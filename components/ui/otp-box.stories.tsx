@@ -1,0 +1,18 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { OtpBox } from './otp-box';
+
+/** Mirrors the kit's OTP frame (#273): typing (focused), empty, then filled, on Neutral/06. */
+const meta = { title: 'UI/OtpBox', component: OtpBox } satisfies Meta<typeof OtpBox>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Desktop: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-6 bg-neutral-6 p-6">
+      <OtpBox aria-label="Typing" className="border-neutral-1" />
+      <OtpBox aria-label="Empty" />
+      <OtpBox aria-label="Filled" defaultValue="3" />
+    </div>
+  ),
+};

@@ -106,7 +106,7 @@ export function ForgotPasswordForm({ locale, dict }: { locale: Locale; dict: Dic
           <Field data-invalid={Boolean(fieldError) || undefined}>
             <FieldLabel htmlFor="identifier">{dict.identifier}</FieldLabel>
             <Input
-              id="identifier" type="text" autoComplete="username" className="h-11"
+              id="identifier" type="text" autoComplete="username"
               value={identifier} onChange={(e) => setIdentifier(e.target.value)}
               aria-invalid={Boolean(fieldError)}
               aria-describedby={fieldError ? 'identifier-error' : undefined}
@@ -132,7 +132,7 @@ export function ForgotPasswordForm({ locale, dict }: { locale: Locale; dict: Dic
             <FieldLabel htmlFor="code">{dict.otpCode}</FieldLabel>
             <Input
               id="code" type="text" inputMode="numeric" autoComplete="one-time-code"
-              maxLength={6} className="h-11"
+              maxLength={6}
               value={code} onChange={(e) => setCode(e.target.value)}
               aria-invalid={Boolean(fieldError)}
               aria-describedby={fieldError ? 'code-error' : undefined}
@@ -152,7 +152,7 @@ export function ForgotPasswordForm({ locale, dict }: { locale: Locale; dict: Dic
         <Field data-invalid={Boolean(fieldError) || undefined}>
           <FieldLabel htmlFor="new-password">{dict.newPassword}</FieldLabel>
           <Input
-            id="new-password" type="password" autoComplete="new-password" className="h-11"
+            id="new-password" type="password" autoComplete="new-password"
             value={password} onChange={(e) => setPassword(e.target.value)}
             aria-invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? 'new-password-error' : undefined}

@@ -227,7 +227,6 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
           placeholder={opts.placeholder}
           aria-invalid={hasError}
           aria-describedby={hasError ? `${name}-error` : undefined}
-          className="h-12 bg-background px-4"
           {...register(name)}
         />
         {opts.hint ? <FieldDescription className="text-xs">{opts.hint}</FieldDescription> : null}
@@ -406,7 +405,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
               {addressFields}
               <Field className="gap-2">
                 <FieldLabel htmlFor="note">{t.contact.note}</FieldLabel>
-                <Input id="note" placeholder={t.contact.notePlaceholder} className="h-12 bg-background px-4" {...register('note')} />
+                <Input id="note" placeholder={t.contact.notePlaceholder} {...register('note')} />
               </Field>
               <fieldset className="flex flex-col gap-2.5">
                 <legend className="mb-2.5 text-sm font-medium">{t.contact.channel}</legend>

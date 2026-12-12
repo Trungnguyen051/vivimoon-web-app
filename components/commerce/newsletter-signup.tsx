@@ -78,7 +78,8 @@ export function NewsletterSignup({ dict }: { dict: Dictionary['newsletter'] }) {
             placeholder={dict.emailPlaceholder}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'newsletter-error' : undefined}
-            className="h-11"
+            // Level with the size="lg" button beside it: 44px, 52px from lg (#273).
+            className="h-11 lg:h-13"
           />
         </Field>
         <Button type="submit" disabled={busy} size="lg" className="sm:w-auto">
