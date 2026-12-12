@@ -5,6 +5,7 @@ import {
   type ProductQuery,
 } from '@/lib/api/schemas/catalog';
 import type { DefaultRx } from '@/lib/api/schemas/rx';
+import { firstParam } from '@/lib/utils/search-params';
 import { parseCardView, type CardView } from './plp-card';
 
 /**
@@ -28,7 +29,7 @@ export type SetKey = (typeof SET_KEYS)[number];
 /** The members of a comma-separated set; none when the param is absent. */
 export const splitSet = (value: string | null | undefined): string[] => value?.split(',').filter(Boolean) ?? [];
 
-type RawParams = URLSearchParams | Record<string, string | undefined>;
+type RawParams = URLSearchParams | Record<string, string | string[] | undefined>;
 
 export type Listing = {
   /** Only the validly parsed fields: a malformed value filters nothing, so nowhere counts it as a filter. */
@@ -44,7 +45,9 @@ export type Listing = {
 };
 
 export function readListing(raw: RawParams): Listing {
-  const params = raw instanceof URLSearchParams ? Object.fromEntries(raw) : raw;
+  // A repeated param reads as its first value, in the browser and on the server alike.
+  const params: Record<string, string | undefined> = {};
+  for (const [key, value] of raw instanceof URLSearchParams ? raw : Object.entries(raw)) params[key] ??= firstParam(value);
   const query = parseProductQueryLoose(params);
   const showAll = new URLSearchParams();
   if (query.quiz) showAll.set('quiz', query.quiz);

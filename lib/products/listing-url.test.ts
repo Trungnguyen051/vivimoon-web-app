@@ -31,6 +31,11 @@ describe('readListing', () => {
     expect(readListing({ color: 'brown', view: undefined }).picked.color).toEqual(['brown']);
   });
 
+  it('reads a repeated param as its first value, from the browser and from the server', () => {
+    expect(readListing(params('color=brown&color=gray')).picked.color).toEqual(['brown']);
+    expect(readListing({ color: ['brown', 'gray'] }).picked.color).toEqual(['brown']);
+  });
+
   it('opens on one page of Người mẫu photos with nothing in the URL', () => {
     expect(readListing({})).toMatchObject({ query: {}, shown: PAGE_SIZE, view: 'face', isFiltered: false });
   });
