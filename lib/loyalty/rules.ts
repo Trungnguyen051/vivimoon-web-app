@@ -1,5 +1,5 @@
 /**
- * The Loyalty earn and spend rules (CONTEXT.md "Loyalty"). PROVISIONAL, pending
+ * The Loyalty earn and spend rules (GLOSSARY.md "Loyalty"). PROVISIONAL, pending
  * Vivimoon's real program design. Pricing is the only caller, so the points a
  * shopper is shown are the ones placement credits (ADR-0024).
  */

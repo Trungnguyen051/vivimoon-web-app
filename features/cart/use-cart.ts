@@ -30,7 +30,7 @@ export function useCart() {
 
   return {
     lines,
-    /** The lines priced and checked out (CONTEXT.md "Cart Line"). */
+    /** The lines priced and checked out (GLOSSARY.md "Cart Line"). */
     tickedLines: ticked,
     hydrated,
     count,

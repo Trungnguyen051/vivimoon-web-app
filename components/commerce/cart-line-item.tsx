@@ -20,7 +20,7 @@ export function CartLineItem({
   line, locale, dict, lineTotal = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, compact = false, ticked, onTick,
 }: {
   line: CartLine; locale: Locale; dict: Dictionary;
-  /** The cart page's checkbox (CONTEXT.md "Cart Line"): set both to render it beside the line. */
+  /** The cart page's checkbox (GLOSSARY.md "Cart Line"): set both to render it beside the line. */
   ticked?: boolean;
   onTick?: (lineKey: string, ticked: boolean) => void;
   /** Set to make a lens line's unit and powers editable in place; the cart re-keys and merges it. */
@@ -158,7 +158,7 @@ function Chip({ label, value, onChange, children, ariaLabel }: {
 // "0.00" rather than "Không độ", so a pair's three chips fit on one row.
 const chipPower = (sph: number) => formatSph(sph).replace('-', '−');
 
-/** A lens line's Purchase Unit and power(s), each editable in place (CONTEXT.md "Purchase Unit"). */
+/** A lens line's Purchase Unit and power(s), each editable in place (GLOSSARY.md "Purchase Unit"). */
 function LensChips({ line, dict, onEdit }: { line: CartLine; dict: Dictionary; onEdit: (line: CartLine) => void }) {
   const unit = purchaseUnitOf(line) ?? 'pair';
   const powers = powersOf(line);

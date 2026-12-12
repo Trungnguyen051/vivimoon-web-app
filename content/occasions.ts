@@ -9,7 +9,7 @@ export type OccasionContent = {
   subline: Text;
   tipsTitle: Text;
   tips: [Text, Text, Text];
-  /** The look video's title. No footage exists yet, so it is shown as a still (CONTEXT.md "Makeup Look"). */
+  /** The look video's title. No footage exists yet, so it is shown as a still (GLOSSARY.md "Makeup Look"). */
   videoTitle: Text;
   /** Copy only — no pricing rule stands behind it. */
   promo?: Text;

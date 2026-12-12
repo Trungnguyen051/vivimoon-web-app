@@ -189,7 +189,7 @@ describe('Purchase Unit (ADR-0023)', () => {
   });
 });
 
-describe('cartReducer — ticked lines (CONTEXT.md "Cart Line")', () => {
+describe('cartReducer — ticked lines (GLOSSARY.md "Cart Line")', () => {
   const two = cartReducer(cartReducer(empty, { type: 'ADD', line: atA }), { type: 'ADD', line: atB });
   const offA = cartReducer(two, { type: 'TICK', lineKey: atA.lineKey, ticked: false });
 

@@ -7,7 +7,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 export type ProductVideoCard = { id: string; title: string; poster: string; url: string; views: string };
 
 /**
- * "Lens trên mắt thật" — this product's VIVIMOON TV clips (CONTEXT.md). Each card
+ * "Lens trên mắt thật" — this product's VIVIMOON TV clips (GLOSSARY.md). Each card
  * plays where the clip lives; the strip hides for a product with none.
  */
 export function ProductVideos({

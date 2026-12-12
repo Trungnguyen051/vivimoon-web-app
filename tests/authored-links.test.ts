@@ -11,7 +11,7 @@ import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
  * that live in *content*.
  *
  * An answer may point a reader at a Guide, an Article or anywhere else in the
- * storefront (`CONTEXT.md`'s FAQ Entry puts those links beside the prose rather than
+ * storefront (`GLOSSARY.md`'s FAQ Entry puts those links beside the prose rather than
  * inside it, which is also what makes them checkable). Fixtures are where a dead link
  * survives longest: nothing type-checks a string, nobody re-reads 26 answers after
  * renaming a route, and the reader who finds it is a shopper who already could not
@@ -103,7 +103,7 @@ describe('authored content links', () => {
 
   it('leaves no Topic tile leading to an empty page', async () => {
     /* The hub draws all six Topics as tiles and the FAQ sidebar lists the same six
-       (`CONTEXT.md` → Topic), so a Topic nothing is filed under is a tile a shopper
+       (`GLOSSARY.md` → Topic), so a Topic nothing is filed under is a tile a shopper
        can click into nothing. The route cannot dangle — `parseTopic` degrades an
        unrecognised category to everything — which is exactly why the emptiness has to
        be caught here instead. */

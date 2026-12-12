@@ -43,7 +43,7 @@ export const mockLoyalty = {
    * (issue #10) — never from inside `place()` itself, so placement tests
    * exercise pricing/shipping/order-shape without this side effect. Debits
    * the points the order spent and credits the points it earned, as two
-   * history entries (CONTEXT.md "Loyalty").
+   * history entries (GLOSSARY.md "Loyalty").
    */
   async award(userId: string, order: Order): Promise<LoyaltyEntry[]> {
     // shortcut: pricing checked the balance before placement, so two orders placed at once can overspend it; enforce in the real ledger.

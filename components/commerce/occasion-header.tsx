@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils/cn';
 /**
  * What an Occasion's page opens with (Figma 72:3): its headline, a tab per Occasion, the
  * advice for choosing a lens, and the look video — a still with no play affordance while
- * no footage exists (CONTEXT.md "Makeup Look"). `poster` is a lens from the page.
+ * no footage exists (GLOSSARY.md "Makeup Look"). `poster` is a lens from the page.
  */
 export function OccasionHeader({
   occasion, count, poster, locale, dict,

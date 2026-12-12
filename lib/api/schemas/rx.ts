@@ -22,7 +22,7 @@ const AXIS_STEPS = axisSteps();
 
 const sphSchema = z.number().refine((v) => SPH_STEPS.includes(v), 'sph is not a stocked step');
 
-/** A shopper's saved starting point per eye (CONTEXT.md "Default Rx"): myopia only, in 0.25 steps. */
+/** A shopper's saved starting point per eye (GLOSSARY.md "Default Rx"): myopia only, in 0.25 steps. */
 const defaultSphSchema = sphSchema.refine((v) => v <= 0 && Number.isInteger(v * 4), 'Use a value of 0 or below in 0.25 steps');
 export const defaultRxSchema = z.object({ left: defaultSphSchema, right: defaultSphSchema });
 export type DefaultRx = z.infer<typeof defaultRxSchema>;
@@ -68,7 +68,7 @@ export const rxSchema = z
   }));
 
 /**
- * How a lens Cart Line is bought (CONTEXT.md "Purchase Unit", ADR-0023): one
+ * How a lens Cart Line is bought (GLOSSARY.md "Purchase Unit", ADR-0023): one
  * lens (`single`) or two (`pair`). A lens's listed price is per single lens.
  */
 export const purchaseUnitSchema = z.enum(['single', 'pair']);

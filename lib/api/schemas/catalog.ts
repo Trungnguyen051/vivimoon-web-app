@@ -37,7 +37,7 @@ export const comfortSchema = z.object({
   sensitiveEyes: z.boolean(),
 });
 
-/** One VIVIMOON TV clip of this product (CONTEXT.md). `url` is where it plays. */
+/** One VIVIMOON TV clip of this product (GLOSSARY.md). `url` is where it plays. */
 export const productVideoSchema = z.object({
   id: z.string(),
   title: localizedTextSchema,
@@ -85,7 +85,7 @@ export const variantSchema = z.object({
   }
 });
 
-/** Lens or accessory (CONTEXT.md "Product Kind"). Only lenses are listed, take an Rx or a Purchase Unit. */
+/** Lens or accessory (GLOSSARY.md "Product Kind"). Only lenses are listed, take an Rx or a Purchase Unit. */
 export const productKindSchema = z.enum(['lens', 'accessory']);
 
 export const productSchema = z.object({
@@ -123,7 +123,7 @@ export const productSchema = z.object({
   /** "Trả lời nhanh cho người mới". */
   faq: z.array(z.object({ question: localizedTextSchema, answer: localizedTextSchema })).optional(),
   /**
-   * "Mua kèm tiết kiệm hơn" (CONTEXT.md "Bundle"): accessory product ids and the
+   * "Mua kèm tiết kiệm hơn" (GLOSSARY.md "Bundle"): accessory product ids and the
    * combo price, which counts the lens as a pair (1 đôi). Provisional numbers.
    */
   bundle: z.object({
@@ -433,7 +433,7 @@ export const productQuerySchema = z.object({
   productLine: blankToUndefined(productLineSchema),
   replacement: blankToUndefined(csvOfEnum(replacementScheduleSchema)),
   brandId: blankToUndefined(z.string()),
-  /** One color, or a comma-separated set of them — a Color Family tile sends its whole set (CONTEXT.md). */
+  /** One color, or a comma-separated set of them — a Color Family tile sends its whole set (GLOSSARY.md). */
   color: blankToUndefined(z.string()),
   /** Inclusive millimetre ranges, as a Lens Facet's diameter bucket or the sidebar's width chips send them. */
   diameter: blankToUndefined(

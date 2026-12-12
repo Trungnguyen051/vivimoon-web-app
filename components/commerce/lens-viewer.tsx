@@ -14,7 +14,7 @@ type Slide = { tab: Tab; image: string; video?: { url: string; title: string } }
 export type ViewerVideo = { id: string; poster: string; url: string; title: string };
 
 /**
- * The PDP gallery (Lens Viewer, CONTEXT.md): one strip of slides across the views
+ * The PDP gallery (Lens Viewer, GLOSSARY.md): one strip of slides across the views
  * Vân lens / Người mẫu / Cận mắt / Dưới nắng / Video. A tab jumps to its first slide
  * and the arrows walk the whole strip, so the counter counts every slide. A view with
  * nothing in it gets no tab; a product with no gallery shows its own images alone.

@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 
 /**
  * "Mã ưu đãi" (Figma 57:807): a code field and the currently valid Vouchers as radios,
- * the applied one checked (CONTEXT.md "Voucher"). Choosing either re-prices the cart;
+ * the applied one checked (GLOSSARY.md "Voucher"). Choosing either re-prices the cart;
  * the server decides what applies and reports a refused code as `error`.
  */
 export function VoucherPicker({

@@ -12,7 +12,7 @@ const ICONS = { freeShipping: Truck, gift: Gift, discount: Percent } as const;
 const short = (n: number) => `${n / 1000}K`;
 
 /**
- * Progress toward the next Spend Tier (CONTEXT.md), as the server reported it:
+ * Progress toward the next Spend Tier (GLOSSARY.md), as the server reported it:
  * "Mua thêm 110.000₫ để được Freeship", a bar, and what that tier gives.
  * Shared by the mini cart and the cart page. `next` absent means every tier is reached.
  *

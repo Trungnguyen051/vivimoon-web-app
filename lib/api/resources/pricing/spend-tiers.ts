@@ -1,7 +1,7 @@
 import type { NextSpendTier, SpendTier } from '@/lib/api/schemas/cart';
 
 /**
- * PROVISIONAL (CONTEXT.md "Spend Tier"): Vivimoon has not confirmed its real
+ * PROVISIONAL (GLOSSARY.md "Spend Tier"): Vivimoon has not confirmed its real
  * promotion rules. Ascending by threshold, in ₫.
  */
 export const SPEND_TIERS = [

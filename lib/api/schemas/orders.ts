@@ -58,7 +58,7 @@ export const orderSchema = z.object({
   totals: pricedCartSchema
     .omit({ lines: true, unavailableLines: true, shippingMethod: true, shippingEtaDays: true, pointsBalance: true, pointsUsable: true })
     .extend({ currency: currencySchema }),
-  // What the order gets at 0₫ (CONTEXT.md "Gift"), as pricing reported it at placement.
+  // What the order gets at 0₫ (GLOSSARY.md "Gift"), as pricing reported it at placement.
   gifts: z.array(giftLineSchema).optional(),
   address: addressSchema,
   // Id of the shipping option charged at placement (localized for display);

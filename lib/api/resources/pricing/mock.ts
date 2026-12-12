@@ -10,7 +10,7 @@ import type {
 } from '@/lib/api/schemas/cart';
 import { spendTiersFor, TIER_GIFT_VARIANT_ID } from './spend-tiers';
 
-/** PROVISIONAL: a 6-month lens comes with this Gift (CONTEXT.md "Gift"). */
+/** PROVISIONAL: a 6-month lens comes with this Gift (GLOSSARY.md "Gift"). */
 const SIX_MONTH_GIFT_VARIANT_ID = 'a-kits-yeu-mat-1';
 
 async function giftLine(variantId: string, reason: GiftLine['reason'], forProductId?: string): Promise<GiftLine | null> {
@@ -55,7 +55,7 @@ function voucherRefusal(v: Voucher, subtotal: number, isMember: boolean): Vouche
 const voucherApplies = (v: Voucher, subtotal: number, isMember: boolean) => voucherRefusal(v, subtotal, isMember) === null;
 
 /**
- * The Vouchers listed to every shopper (CONTEXT.md "Voucher"): filtered by status,
+ * The Vouchers listed to every shopper (GLOSSARY.md "Voucher"): filtered by status,
  * expiry and, for member-only ones, sign-in — not by minSpend, which picking one reports.
  */
 function validVouchers(isMember: boolean): Voucher[] {
@@ -164,7 +164,7 @@ export const mockPricing = {
         throw new PricingError(`line "${line.lineKey}" is not a lens: it takes no unit or prescription`, 'validation_failed');
       }
 
-      // A Gift is never a Cart Line (CONTEXT.md "Gift"): a gift-only item is not for sale.
+      // A Gift is never a Cart Line (GLOSSARY.md "Gift"): a gift-only item is not for sale.
       if ('giftOnly' in found.product && found.product.giftOnly) {
         throw new PricingError(`line "${line.lineKey}" is a gift and cannot be bought`, 'validation_failed');
       }
@@ -205,7 +205,7 @@ export const mockPricing = {
     const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0);
 
     // The Bundle price applies once per complete set added through the Bundle
-    // (CONTEXT.md "Bundle"). Its price counts the lens as a pair; a single lens
+    // (GLOSSARY.md "Bundle"). Its price counts the lens as a pair; a single lens
     // buys the combo less one lens, so either way the set saves the same.
     let bundleSaving = 0;
     for (const [lensId, def] of bundleDefs) {

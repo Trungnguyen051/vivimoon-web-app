@@ -271,7 +271,7 @@ describe('Checkout — member', () => {
   });
 });
 
-describe('Checkout — Loyalty (CONTEXT.md)', () => {
+describe('Checkout — Loyalty (GLOSSARY.md)', () => {
   // 125.000 subtotal: 10% is 12.500₫, so 125 points could be spent.
   const MEMBER_PRICE = ({ usePoints }: { usePoints?: boolean }) => (usePoints
     ? { ...PRICED, total: 127_500, pointsBalance: 320, pointsUsable: 125, pointsUsed: 125, pointsValue: 12_500, pointsToEarn: 12 }

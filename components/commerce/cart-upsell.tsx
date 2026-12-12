@@ -34,7 +34,7 @@ export function CartUpsell({
   const t = dict.spendTier;
   const short = (n: number) => `${n / 1000}K`;
   const acc: Card[] = accessories
-    // Never offer a Gift for sale (CONTEXT.md "Gift").
+    // Never offer a Gift for sale (GLOSSARY.md "Gift").
     .filter((a) => !a.giftOnly && !inCart.includes(a.id))
     .map((a) => ({ kind: 'accessory', key: a.id, line: accessoryLine(a) }));
   const lens: Card[] = lenses.filter((p) => !inCart.includes(p.id)).map((p) => ({ kind: 'lens', key: p.id, product: p }));

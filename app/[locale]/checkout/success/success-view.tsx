@@ -62,7 +62,7 @@ export function SuccessView({ order, etaDays, reads, locale, dict }: {
       sessionStorage.removeItem('vivimoon-last-order');
       // A buy-now order never drew from the real cart (spec §10) — clearing
       // it here would wipe items the shopper never checked out with.
-      // Only the lines this order was placed with leave the cart; unticked ones stay (CONTEXT.md "Cart Line").
+      // Only the lines this order was placed with leave the cart; unticked ones stay (GLOSSARY.md "Cart Line").
       if (!placed.isBuyNow) {
         removeLines(placed.lines.map((l) => l.lineKey));
         setVoucherCode(undefined);

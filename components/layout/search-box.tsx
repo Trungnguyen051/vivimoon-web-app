@@ -13,7 +13,7 @@ import { categoryLabel } from '@/lib/products/search';
 import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 
-/** This device's last Searches, newest first (CONTEXT.md "Search"). Never sent anywhere. */
+/** This device's last Searches, newest first (GLOSSARY.md "Search"). Never sent anywhere. */
 const RECENT_KEY = 'vivimoon:recent-searches';
 const RECENT_MAX = 5;
 /** How long typing has to pause before suggestions are asked for. */

@@ -18,7 +18,7 @@ export const localizedBodySchema = z.object({
 });
 
 /**
- * The subject an Article is grouped under (CONTEXT.md). It files the Knowledge index —
+ * The subject an Article is grouped under (GLOSSARY.md). It files the Knowledge index —
  * today the chip row, and the card eyebrows and article breadcrumb that #129 and #130
  * add — and chooses which Collection the article merchandises beside its body (ADR-0018).
  *
@@ -67,7 +67,7 @@ export const articleSchema = z.object({
  *
  * Its own schema rather than a corner of `Article`: a Makeup Look leads with the look
  * and mentions the lens, where an Article leads with words and merchandises through its
- * Reading Theme. It is also not VIVIMOON TV, which leads with the product — `CONTEXT.md`
+ * Reading Theme. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md`
  * was changed to draw that distinction and reusing either shape would blur it back.
  *
  * `productSlug` is the one place editorial names a catalog thing. It is a slug rather

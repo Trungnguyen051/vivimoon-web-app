@@ -261,7 +261,7 @@ export const en = {
       },
     },
   },
-  // Spend Tiers (CONTEXT.md): {amount}, {threshold} and {value} are formatted prices.
+  // Spend Tiers (GLOSSARY.md): {amount}, {threshold} and {value} are formatted prices.
   spendTier: {
     remaining: {
       freeShipping: 'Spend {amount} more for free shipping',

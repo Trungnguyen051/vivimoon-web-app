@@ -39,7 +39,7 @@ type FacetDef = { stated: (p: Product) => string[]; matches?: (p: Product, value
 /**
  * Every facet a query carries as a value set, with the values a lens states for it. A lens
  * passes a facet when it matches any value in the set: a Color Family sends a set
- * (CONTEXT.md), and the sidebar's checkboxes and chips do the same for every other facet.
+ * (GLOSSARY.md), and the sidebar's checkboxes and chips do the same for every other facet.
  */
 const SET_FACETS = {
   productLine: { stated: (p) => [p.productLine] },
