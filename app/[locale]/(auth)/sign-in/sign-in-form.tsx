@@ -51,7 +51,7 @@ export function SignInForm({ locale, dict }: { locale: Locale; dict: Dictionary[
         <Field data-invalid={Boolean(errors.identifier) || undefined}>
           <FieldLabel htmlFor="identifier">{dict.phone}</FieldLabel>
           <Input
-            id="identifier" type="text" autoComplete="username" className="h-11"
+            id="identifier" type="text" autoComplete="username"
             placeholder={dict.phonePlaceholder}
             aria-invalid={Boolean(errors.identifier)}
             aria-describedby={errors.identifier ? 'identifier-error' : undefined}
@@ -65,7 +65,7 @@ export function SignInForm({ locale, dict }: { locale: Locale; dict: Dictionary[
         <Field data-invalid={Boolean(errors.password) || undefined}>
           <FieldLabel htmlFor="password">{dict.password}</FieldLabel>
           <Input
-            id="password" type="password" autoComplete="current-password" className="h-11"
+            id="password" type="password" autoComplete="current-password"
             placeholder={dict.passwordPlaceholder}
             aria-invalid={Boolean(errors.password)}
             aria-describedby={errors.password ? 'password-error' : undefined}

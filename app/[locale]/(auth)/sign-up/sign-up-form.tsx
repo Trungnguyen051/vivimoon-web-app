@@ -13,6 +13,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { OtpBox } from '@/components/ui/otp-box';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SocialAuth } from '../social-auth';
@@ -84,7 +85,7 @@ export function SignUpForm({ locale, dict }: { locale: Locale; dict: Dict }) {
             <Field data-invalid={Boolean(errors.name) || undefined}>
               <FieldLabel htmlFor="name">{dict.name}</FieldLabel>
               <Input
-                id="name" type="text" autoComplete="name" className="h-11"
+                id="name" type="text" autoComplete="name"
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? 'name-error' : undefined}
                 {...register('name')}
@@ -95,7 +96,7 @@ export function SignUpForm({ locale, dict }: { locale: Locale; dict: Dict }) {
             <Field data-invalid={Boolean(errors.phone) || undefined}>
               <FieldLabel htmlFor="phone">{dict.phone}</FieldLabel>
               <Input
-                id="phone" type="tel" autoComplete="tel" className="h-11"
+                id="phone" type="tel" autoComplete="tel"
                 placeholder={dict.phonePlaceholder}
                 aria-invalid={Boolean(errors.phone)}
                 aria-describedby={errors.phone ? 'phone-error' : undefined}
@@ -108,7 +109,7 @@ export function SignUpForm({ locale, dict }: { locale: Locale; dict: Dict }) {
           <Field data-invalid={Boolean(errors.password) || undefined}>
             <FieldLabel htmlFor="password">{dict.password}</FieldLabel>
             <Input
-              id="password" type="password" autoComplete="new-password" className="h-11"
+              id="password" type="password" autoComplete="new-password"
               placeholder={dict.passwordPlaceholder}
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? 'password-error' : undefined}
@@ -216,11 +217,10 @@ function OtpStage({ dict, challenge, onChallenge, onVerified }: {
 
       <div className="flex justify-center gap-2" role="group" aria-label={dict.otpCode}>
         {digits.map((d, i) => (
-          <Input
+          <OtpBox
             key={i} ref={(el) => { boxes.current[i] = el; }}
             type="text" inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'}
             aria-label={dict.otpDigit.replace('{n}', String(i + 1))}
-            className="size-12 px-0 text-center text-lg"
             value={d}
             onChange={(e) => {
               const v = e.target.value.replace(/\D/g, '').slice(-1);
