@@ -15,7 +15,7 @@ describe('component icons', () => {
         isVendored(path) &&
         !isTest(path) &&
         !isStory(path) &&
-        /from\s+['"]lucide-react['"]/.test(withoutComments(readFileSync(path, 'utf8'))),
+        /['"]lucide-react(?:\/[^'"]*)?['"]/.test(withoutComments(readFileSync(path, 'utf8'))),
     );
     expect(offenders).toEqual([]);
   });
