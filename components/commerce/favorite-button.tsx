@@ -1,23 +1,26 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Heart } from 'lucide-react';
+import { Heart as HeartIcon } from '@untitledui/icons';
 import { apiRequest } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { Button } from '@/components/ui/button';
+import { Heart } from '@/components/ui/heart';
 import { cn } from '@/lib/utils/cn';
 
 export function FavoriteButton({
-  productId, locale, dict, iconOnly = false, label, className,
+  productId, locale, dict, iconOnly = false, size = 'small', label, className,
 }: {
   productId: string; locale: Locale; dict: Dictionary['favorites'];
   /** A heart alone, labelled for assistive tech — the PDP's image and buy-box hearts. */
   iconOnly?: boolean;
   /** The icon-only heart's name where many sit on one page, e.g. "Thêm Sandkiss vào yêu thích". */
   label?: string;
+  /** The kit's Heart size (#272): 28 or 40. */
+  size?: 'small' | 'big';
   className?: string;
 }) {
   const router = useRouter();
@@ -48,6 +51,20 @@ export function FavoriteButton({
     if (result.ok) setFavorited(!favorited);
   }
 
+  if (iconOnly) {
+    return (
+      <Heart
+        on={favorited}
+        size={size}
+        disabled={busy}
+        onClick={toggle}
+        aria-pressed={favorited}
+        aria-label={label ?? dict.add}
+        className={className}
+      />
+    );
+  }
+
   return (
     <Button
       type="button"
@@ -55,11 +72,10 @@ export function FavoriteButton({
       disabled={busy}
       onClick={toggle}
       aria-pressed={favorited}
-      aria-label={iconOnly ? label ?? dict.add : undefined}
       className={cn('gap-2', className)}
     >
-      <Heart className={cn('size-4', favorited && 'fill-current text-destructive')} />
-      {iconOnly ? null : favorited ? dict.remove : dict.add}
+      <HeartIcon className={cn('size-4', favorited && 'fill-current text-red-2')} />
+      {favorited ? dict.remove : dict.add}
     </Button>
   );
 }

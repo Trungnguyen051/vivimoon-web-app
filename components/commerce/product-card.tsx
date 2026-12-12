@@ -75,7 +75,6 @@ export function ProductCard({
             dict={dict.favorites}
             iconOnly
             label={dict.favorites.addNamed.replace('{name}', product.name)}
-            className="size-8 rounded-full border-0 bg-background hover:bg-background/90 md:size-9"
           />
           <CompareToggle productId={product.id} dict={dict} className="size-8 border-0 bg-background md:size-9" />
         </div>
