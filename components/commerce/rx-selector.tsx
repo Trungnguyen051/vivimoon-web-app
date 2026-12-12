@@ -1,7 +1,8 @@
 'use client';
 import { useId } from 'react';
 import Link from 'next/link';
-import { ChevronDown, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
+import { ChevronDown } from '@untitledui/icons';
 import type { DefaultRx, LineRx, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { sphSteps, formatSph } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -58,14 +59,15 @@ function PowerField({
           aria-describedby={zero ? hintId : undefined}
           value={value}
           onChange={(e) => onChange(e.target.value === SAME ? SAME : Number(e.target.value))}
-          className="min-h-12 w-full appearance-none rounded-md border border-input bg-background pr-10 pl-4 text-base tabular-nums transition-colors hover:border-foreground/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          // The kit's Drop down look (#275): text on a Neutral/01 underline. Still a native select.
+          className="w-full appearance-none overflow-clip border-0 border-b border-neutral-1 bg-transparent pr-9 pb-2 text-body-14 tabular-nums text-neutral-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           {sameAsLeft ? <option value={SAME}>{dict.rx.sameAsLeft}</option> : null}
           {STEPS.map((s) => (
             <option key={s} value={s}>{s === 0 ? `${formatSph(s)} (${dict.rx.noPower})` : formatSph(s)}</option>
           ))}
         </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted-foreground" />
+        <ChevronDown aria-hidden className="pointer-events-none absolute right-0 bottom-2 size-6 text-neutral-1" />
       </div>
       {zero ? <p id={hintId} className="text-xs text-muted-foreground">{dict.rx.zeroHint}</p> : null}
     </div>
