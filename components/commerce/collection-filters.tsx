@@ -378,12 +378,8 @@ export function YourRxSheet({ dict }: { dict: Dictionary }) {
       <SheetContent
         side="bottom"
         closeLabel={dict.common.close}
-        className="gap-0 rounded-t-2xl px-4 pt-3 pb-6"
+        className="gap-0 px-4 pt-6 pb-6"
       >
-        <div
-          className="bg-border mx-auto mb-4 h-1 w-10 rounded-full"
-          aria-hidden
-        />
         <SheetTitle className="mb-3 text-2xl font-semibold tracking-tight">
           {t.title}
         </SheetTitle>
