@@ -70,6 +70,8 @@ function PaginationPrevious({
     <PaginationLink
       aria-label="Previous page"
       aria-disabled={disabled || undefined}
+      // A disabled arrow can't be clicked, so it shouldn't be reachable by Tab either.
+      tabIndex={disabled ? -1 : undefined}
       className={cn(
         "size-5 hover:bg-transparent lg:size-6",
         disabled && "pointer-events-none text-neutral-4",
@@ -91,6 +93,8 @@ function PaginationNext({
     <PaginationLink
       aria-label="Next page"
       aria-disabled={disabled || undefined}
+      // A disabled arrow can't be clicked, so it shouldn't be reachable by Tab either.
+      tabIndex={disabled ? -1 : undefined}
       className={cn(
         "size-5 hover:bg-transparent lg:size-6",
         disabled && "pointer-events-none text-neutral-4",
