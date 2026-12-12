@@ -13,8 +13,9 @@ import { sourceFiles, isVendored, withoutComments } from './source-files';
  * stated its size twice and nothing kept the two in step.
  *
  * `size="xl"` covered it; the kit's Big button, `size="lg"`, now does (#271). A height
- * paired with `text-base` — or, since #271, a kit text style — in one class string is the
- * shape of the bug, and that pairing is what this looks for. `min-h-11` on a navigation
+ * paired with `text-base` — or, since #271, the kit's CTA text (Body 16 or 18) — in one
+ * class string is the shape of the bug, and that pairing is what this looks for. Smaller kit
+ * text is a chip or a field at its own fixed height, not a call-to-action (#274). `min-h-11` on a navigation
  * row is a touch target rather than a button, so the height must not be preceded by a
  * word character or a dash.
  *
@@ -27,7 +28,7 @@ describe('large call-to-action buttons', () => {
       .filter((path) => !isVendored(path))
       .flatMap((path) => {
         const source = withoutComments(readFileSync(path, 'utf8'));
-        return [...source.matchAll(/(?:"|'|`)([^"'`\n]*\btext-(?:base|body-\d+)\b[^"'`\n]*)(?:"|'|`)/g)]
+        return [...source.matchAll(/(?:"|'|`)([^"'`\n]*\btext-(?:base|body-1[68])\b[^"'`\n]*)(?:"|'|`)/g)]
           .filter((match) => /(?<![\w-])h-\d\d?\b/.test(match[1]))
           .map((match) => `${path}: ${JSON.stringify(match[1])}`);
       });

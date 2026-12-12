@@ -1,4 +1,5 @@
 'use client';
+import { Checkbox } from '@/components/ui/checkbox';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -147,13 +148,7 @@ function CheckRow({
         !checked && count === 0 && 'cursor-not-allowed opacity-40',
       )}
     >
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={!checked && count === 0}
-        onChange={onChange}
-        className="accent-primary size-5 shrink-0"
-      />
+      <Checkbox checked={checked} disabled={!checked && count === 0} onChange={onChange} />
       <span>
         {children} <Count n={count} />
       </span>
@@ -624,12 +619,11 @@ export function CollectionFilters({
                     !checked && n === 0 && 'cursor-not-allowed opacity-40',
                   )}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={checked}
                     disabled={!checked && n === 0}
                     onChange={() => toggle('material', material)}
-                    className="accent-primary mt-0.5 size-5 shrink-0"
+                    className="mt-0.5"
                   />
                   <span className="space-y-1">
                     <span className="flex items-center gap-1.5 text-sm font-semibold">

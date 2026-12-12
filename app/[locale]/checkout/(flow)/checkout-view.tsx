@@ -1,4 +1,5 @@
 'use client';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -439,12 +440,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
 
         {!isMember && priced?.pointsToEarn ? (
           <label className="flex cursor-pointer items-start gap-4 bg-background p-5 md:px-6">
-            <input
-              type="checkbox"
-              checked={createAccount}
-              onChange={(e) => setCreateAccount(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 cursor-pointer accent-foreground"
-            />
+            <Checkbox checked={createAccount} onChange={(e) => setCreateAccount(e.target.checked)} className="mt-0.5" />
             <span className="flex flex-col gap-0.5">
               <span className="font-medium">{t.loyalty.createAccount.replace('{points}', String(priced.pointsToEarn))}</span>
               <span className="text-sm text-muted-foreground">{t.loyalty.createAccountHint}</span>

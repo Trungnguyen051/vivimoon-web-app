@@ -1,4 +1,5 @@
 'use client';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Plus } from 'lucide-react';
@@ -97,12 +98,7 @@ export function BundleOffer({
                   />
                 ) : null}
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={!unticked.has(l.productId)}
-                    onChange={() => toggle(l.productId)}
-                    className="accent-foreground size-5 shrink-0 cursor-pointer"
-                  />
+                  <Checkbox checked={!unticked.has(l.productId)} onChange={() => toggle(l.productId)} />
                   <span className="bg-background relative size-12 shrink-0 overflow-hidden rounded-md lg:size-16">
                     {l.image ? (
                       <Image
