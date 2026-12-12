@@ -1,0 +1,33 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Button } from './button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './sheet';
+
+/**
+ * Bottom sheet values (#276) from the Finalize UI Mobile frames 1127:2342, 1135:9691 and
+ * 1140:12327 (r20 top corners, 36x4 grabber, Title/20 header, X 24). Rendered open.
+ */
+const meta = {
+  title: 'Kit/Sheet',
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Mobile: Story = {
+  render: () => (
+    <div data-screenshot-width={375} className="h-[600px] bg-white">
+      <Sheet open>
+        <SheetContent side="bottom" closeLabel="Close">
+          <SheetHeader className="pb-1">
+            <SheetTitle>Xác thực OTP</SheetTitle>
+            <SheetDescription>Vui lòng nhập mã OTP được gửi về ZALO/ Số điện thoại 0938123123</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-8">
+            <Button className="w-full">Xác nhận</Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  ),
+};

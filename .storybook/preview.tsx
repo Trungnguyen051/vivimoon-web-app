@@ -2,6 +2,9 @@ import type { Preview } from '@storybook/nextjs-vite';
 import { utmAvo, mightyWings } from '../app/fonts';
 import '../app/globals.css';
 
+// Pop-ups portal out of the story's wrapper, so the font variables also go on <html>, as the root layout does (#276).
+if (typeof document !== 'undefined') document.documentElement.classList.add(utmAvo.variable, mightyWings.variable);
+
 const preview: Preview = {
   parameters: { layout: 'fullscreen' },
   decorators: [

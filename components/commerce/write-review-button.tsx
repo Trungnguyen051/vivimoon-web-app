@@ -97,14 +97,13 @@ export function WriteReviewButton({ productSlug, locale, dict }: { productSlug: 
       {/* Dialog and Sheet are the same Base UI dialog, so the body's DialogTitle serves both. */}
       {desktop ? (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent closeLabel={dict.common.close} className="gap-0 rounded-none bg-background p-0 sm:max-w-[520px]">
+          <DialogContent closeLabel={dict.common.close} className="gap-0 rounded-none bg-background p-0 sm:max-w-[520px] lg:max-w-[520px] lg:gap-0 lg:p-0">
             {body}
           </DialogContent>
         </Dialog>
       ) : (
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl bg-background">
-            <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
+          <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[85dvh] gap-0 overflow-y-auto bg-background">
             {body}
           </SheetContent>
         </Sheet>
