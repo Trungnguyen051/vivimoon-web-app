@@ -2,27 +2,46 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* The finalized UI kit (Figma "Vivimoon Website" › UI kit), named as in Figma (#269, ADR-0027).
+   Where a swatch label and its stored variable disagree, the label wins: Neutral/05 and Green 02. */
+@theme static {
+  --color-primary-1: #F4F0E8;
+  --color-primary-2: #EEE4D1;
+  --color-primary-3: #C4B08E;
+  --color-primary-4: #997E4F;
+  --color-primary-5: #6B4F1D;
+  --color-primary-6: #60543F;
+  --color-neutral-1: #1A1A1A;
+  --color-neutral-2: #595959;
+  --color-neutral-3: #999999;
+  --color-neutral-4: #CCCCCC;
+  --color-neutral-5: #E6E6E6;
+  --color-neutral-6: #F5F5F5;
+  --color-red-1: #FFD7D7;
+  --color-red-2: #D42E2E;
+  --color-blue: #0890FF;
+  --color-green: #57AF53;
+  --color-green-2: rgb(87 175 83 / 0.2);
+
+  --shadow-1: 0 4px 20px 0 #00000014;
+  --shadow-card-1: 0 0 12px 0 #00000014;
+  --shadow-card-2: 0 8px 22px 0 #49342B12;
+  --shadow-bottom-nav: 0 -3px 8px 0 #0000001F;
+  --shadow-primary-button: 0 15px 8px -10px #997E4F4D;
+  --shadow-tier: 0 8px 6.6px -1px #9C855C4D;
+
+  /* Layout grid "Website": 12 columns, 24 gutter, 40 margin; mobile below lg (1024), desktop from it. */
+  --container-page: 90rem;
+  --spacing-gutter: 24px;
+  --spacing-margin: 40px;
+}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
+  --font-sans: var(--font-utm-avo);
+  --font-heading: var(--font-mighty-wings);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -48,75 +67,45 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* shadcn's role tokens, pointed at the kit. Light only: the kit has no dark palette (#269). */
 :root {
-  /* Clean luxury — true-neutral base, single deep-rose accent (locked), ink text */
-  --background: oklch(0.994 0 0);
-  --foreground: oklch(0.16 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0 0);
-  --primary: #997E4F;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.968 0 0);
-  --secondary-foreground: oklch(0.22 0 0);
-  --muted: oklch(0.968 0 0);
-  --muted-foreground: oklch(0.46 0 0);
-  --accent: oklch(0.968 0 0);
-  --accent-foreground: oklch(0.22 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: var(--primary);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --background: #FFFFFF;
+  --foreground: var(--color-neutral-1);
+  --card: #FFFFFF;
+  --card-foreground: var(--color-neutral-1);
+  --popover: #FFFFFF;
+  --popover-foreground: var(--color-neutral-1);
+  --primary: var(--color-primary-4);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--color-neutral-6);
+  --secondary-foreground: var(--color-neutral-1);
+  --muted: var(--color-neutral-6);
+  --muted-foreground: var(--color-neutral-2);
+  --accent: var(--color-neutral-6);
+  --accent-foreground: var(--color-neutral-1);
+  --destructive: var(--color-red-2);
+  --border: var(--color-neutral-5);
+  --input: var(--color-neutral-5);
+  --ring: var(--color-primary-4);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
-  --background: oklch(0.16 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: #C9AE7C;
-  --primary-foreground: oklch(0.16 0 0);
-  --secondary: oklch(0.26 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.26 0 0);
-  --muted-foreground: oklch(0.712 0 0);
-  --accent: oklch(0.26 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: var(--primary);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
+/* Text styles: Title/* is DFVN Mighty Wings, Body/* is UTM Avo, all weight 400, letter-spacing 0.
+   They name the font variables directly: `--font-heading` / `--font-sans` live in `@theme inline`,
+   which inlines them into utilities and never defines them as variables, so var() on them is empty. */
+@utility text-title-64 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 64px; line-height: 88px; font-weight: 400; letter-spacing: 0; }
+@utility text-title-48 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 48px; line-height: 68px; font-weight: 400; letter-spacing: 0; }
+@utility text-title-32 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 32px; line-height: 48px; font-weight: 400; letter-spacing: 0; }
+@utility text-title-28 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 28px; line-height: 40px; font-weight: 400; letter-spacing: 0; }
+@utility text-title-24 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 24px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
+@utility text-title-20 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 20px; line-height: 30px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-28 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 28px; line-height: 40px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-20 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 20px; line-height: 30px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-18 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 18px; line-height: 28px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-16 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-14 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-12 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-9 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 9px; line-height: 12px; font-weight: 400; letter-spacing: 0; }
 
 @layer base {
   * {
@@ -129,7 +118,7 @@
     @apply font-sans;
   }
   h1, h2, h3 {
-    @apply font-heading tracking-tight;
+    @apply font-heading font-normal;
     text-wrap: balance;
   }
   html {
