@@ -60,7 +60,7 @@ export function QuickAdd({
       <DialogTrigger render={trigger}>{label}</DialogTrigger>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100dvh-4rem)] gap-0 overflow-y-auto rounded-none bg-background p-0 sm:max-w-[960px]"
+        className="max-h-[calc(100dvh-4rem)] gap-0 overflow-y-auto rounded-none bg-background p-0 sm:max-w-[960px] lg:max-w-[960px] lg:gap-0 lg:p-0"
       >
         {body}
       </DialogContent>
@@ -68,8 +68,7 @@ export function QuickAdd({
   ) : (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={trigger}>{label}</SheetTrigger>
-      <SheetContent side="bottom" showCloseButton={false} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-2xl bg-background">
-        <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border" />
+      <SheetContent side="bottom" showCloseButton={false} className="max-h-[92dvh] gap-0 overflow-y-auto bg-background">
         {body}
       </SheetContent>
     </Sheet>
