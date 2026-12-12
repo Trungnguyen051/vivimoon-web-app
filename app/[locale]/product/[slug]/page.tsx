@@ -69,8 +69,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const videos = (product.videos ?? []).map((v) => ({
     id: v.id, title: v.title[l], poster: v.poster, url: v.url, views: formatCount(v.views, l),
   }));
-  const favorite = (className: string) => (
-    <FavoriteButton productId={product.id} locale={l} dict={dict.favorites} iconOnly className={className} />
+  const favorite = (size: 'small' | 'big') => (
+    <FavoriteButton productId={product.id} locale={l} dict={dict.favorites} iconOnly size={size} />
   );
   const promos = [
     { Icon: Tag, label: t.promos.firstOrder },
@@ -117,7 +117,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
               dict={dict.viewer}
               imageLabel={dict.common.image}
               common={dict.common}
-              favorite={favorite('size-8 rounded-full border-0 bg-background/90')}
+              favorite={favorite('small')}
             />
 
             <div className="flex min-w-0 flex-col gap-6">
@@ -147,7 +147,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                   instance — its local state (variant, qty, rx draft) is
                   per-product and has no other way to reset without a full page
                   reload. */}
-              <AddToCart key={product.id} product={product} locale={l} dict={dict} favorite={favorite('size-12')}>
+              <AddToCart key={product.id} product={product} locale={l} dict={dict} favorite={favorite('big')}>
                 <ul className="flex flex-wrap gap-2">
                   {promos.map(({ Icon, label }) => (
                     <li key={label} className="inline-flex items-center gap-1.5 rounded-full border bg-muted/60 px-3 py-1.5 text-xs md:text-sm">

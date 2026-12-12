@@ -1,0 +1,51 @@
+import { XClose } from "@untitledui/icons"
+
+import { cn } from "@/lib/utils/cn"
+
+/**
+ * The kit's Toast (UI kit › Feedback & Status, #272), presentational only: no provider or
+ * timer. Its Device property is the `lg` breakpoint, as for Button: a thin border, 14px text
+ * and 343 wide below `lg`; a 2px border, 16px text and 360 wide from it. The left edge is
+ * 4px in the tone's colour. The close button shows when `onClose` is given.
+ */
+const tones = {
+  success: "border-green",
+  error: "border-red-2",
+  neutral: "border-neutral-1",
+} as const
+
+export type ToastTone = keyof typeof tones
+
+export function Toast({
+  tone = "success",
+  onClose,
+  closeLabel,
+  className,
+  children,
+}: {
+  tone?: ToastTone
+  className?: string
+  children: React.ReactNode
+} & (
+  // A close button needs a name for assistive tech, so `onClose` brings `closeLabel` with it.
+  { onClose: () => void; closeLabel: string } | { onClose?: undefined; closeLabel?: undefined }
+)) {
+  return (
+    <div
+      role={tone === "error" ? "alert" : "status"}
+      className={cn(
+        "flex w-[343px] max-w-full items-center gap-2 rounded-2xl border border-l-4 bg-white px-4 py-3 text-body-14 text-neutral-1 shadow-card-1",
+        "lg:w-[360px] lg:justify-between lg:border-2 lg:border-l-4 lg:py-4 lg:pr-4 lg:pl-6 lg:text-body-16",
+        tones[tone],
+        className
+      )}
+    >
+      <p className="min-w-0 flex-1 break-words">{children}</p>
+      {onClose ? (
+        <button type="button" onClick={onClose} aria-label={closeLabel} className="shrink-0">
+          <XClose className="size-5" />
+        </button>
+      ) : null}
+    </div>
+  )
+}
