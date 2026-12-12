@@ -227,7 +227,6 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
           placeholder={opts.placeholder}
           aria-invalid={hasError}
           aria-describedby={hasError ? `${name}-error` : undefined}
-         
           {...register(name)}
         />
         {opts.hint ? <FieldDescription className="text-xs">{opts.hint}</FieldDescription> : null}

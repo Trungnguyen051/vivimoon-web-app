@@ -10,7 +10,7 @@ export function OtpBox({ className, ...props }: React.ComponentProps<"input">) {
     <input
       data-slot="otp-box"
       className={cn(
-        "h-16 w-14 rounded-2xl border border-neutral-4 bg-transparent px-0 text-center text-body-18 text-neutral-1 transition-colors outline-none focus-visible:border-neutral-1 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-red-2",
+        "h-16 w-14 rounded-2xl border border-neutral-4 bg-transparent px-0 text-center text-body-18 text-neutral-1 transition-colors outline-none focus-visible:border-neutral-1 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-red-2",
         className
       )}
       {...props}
