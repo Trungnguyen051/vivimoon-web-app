@@ -55,7 +55,7 @@ export function OrderLineReview({ review, writeHref, productHref, dict }: {
         {confirming ? (
           <span className="flex items-center gap-2 text-xs leading-4">
             {dict.confirmDelete}
-            <Button type="button" size="xs" variant="destructive" disabled={busy} onClick={remove}>{dict.confirm}</Button>
+            <Button type="button" size="xs" variant="outline" tone="red" disabled={busy} onClick={remove}>{dict.confirm}</Button>
             <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>{dict.cancel}</Button>
           </span>
         ) : (

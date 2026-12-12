@@ -118,7 +118,7 @@ export function SignUpForm({ locale, dict }: { locale: Locale; dict: Dict }) {
           </Field>
         </FieldGroup>
 
-        <Button type="submit" disabled={isSubmitting} size="xl" className="w-full">
+        <Button type="submit" disabled={isSubmitting} size="lg" className="w-full">
           {dict.submitSignUp}
         </Button>
 
@@ -248,7 +248,7 @@ function OtpStage({ dict, challenge, onChallenge, onVerified }: {
         )}
       </p>
 
-      <Button type="submit" disabled={busy} size="xl" className="w-full">{dict.continue}</Button>
+      <Button type="submit" disabled={busy} size="lg" className="w-full">{dict.continue}</Button>
     </form>
   );
 }

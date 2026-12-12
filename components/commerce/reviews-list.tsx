@@ -161,7 +161,7 @@ export function ReviewsList({ reviews, dict, locale, productSlug }: {
           )}
 
           {!expanded && shown.length > FIRST_PAGE && (
-            <Button variant="outline" size="xl" className="mt-2 w-full md:w-auto" onClick={() => setExpanded(true)}>
+            <Button variant="outline" size="lg" className="mt-2 w-full md:w-auto" onClick={() => setExpanded(true)}>
               {fill(t.seeAll, { n: number(shown.length) })}
             </Button>
           )}

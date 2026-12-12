@@ -102,11 +102,11 @@ export function SuccessView({ order, etaDays, reads, locale, dict }: {
         <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
           <Link
             href={code ? `/${locale}/orders/track?code=${encodeURIComponent(code)}` : `/${locale}/orders/track`}
-            className={cn(buttonVariants({ size: 'xl' }), 'rounded-none px-6 max-md:px-2 max-md:text-sm')}
+            className={cn(buttonVariants({ size: 'lg' }), 'rounded-none px-6 max-md:px-2 max-md:text-sm')}
           >
             {t.track}
           </Link>
-          <Link href={`/${locale}`} className={cn(buttonVariants({ variant: 'outline', size: 'xl' }), 'rounded-none border-foreground px-6 max-md:px-2 max-md:text-sm')}>
+          <Link href={`/${locale}`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'rounded-none border-foreground px-6 max-md:px-2 max-md:text-sm')}>
             {t.continue}
           </Link>
         </div>
@@ -194,7 +194,7 @@ function PointsBlock({ order, createAccount, locale, dict }: {
           <Link
             key={b.label} href={signUp} data-highlighted={b.highlighted || undefined}
             className={cn(
-              buttonVariants({ variant: 'outline', size: 'xl' }),
+              buttonVariants({ variant: 'outline', size: 'lg' }),
               'rounded-none border-background bg-background px-5 text-foreground hover:bg-background/90',
               createAccount && !b.highlighted && 'bg-transparent text-background hover:bg-background/10 hover:text-background',
             )}

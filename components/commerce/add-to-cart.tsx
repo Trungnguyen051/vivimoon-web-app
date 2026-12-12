@@ -136,7 +136,7 @@ export function AddToCart({
     />
   );
   const addButton = (
-    <Button onClick={onAdd} size="xl" className={quick ? 'flex-1' : 'w-full md:flex-1'}>
+    <Button onClick={onAdd} size="lg" className={quick ? 'flex-1' : 'w-full md:flex-1'}>
       <ShoppingBag className="size-4.5" aria-hidden />
       {dict.common.addToCart}
     </Button>
@@ -184,7 +184,7 @@ export function AddToCart({
           </div>
           <div className="flex flex-col gap-2 md:flex-row md:gap-3">
             {addButton}
-            <Button onClick={onBuyNow} variant="outline" size="xl" className="w-full md:flex-1">
+            <Button onClick={onBuyNow} variant="outline" size="lg" className="w-full md:flex-1">
               {dict.common.buyNow}
             </Button>
             {favorite ? <div className="hidden md:flex">{favorite}</div> : null}

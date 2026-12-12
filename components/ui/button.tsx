@@ -11,8 +11,6 @@ import { cn } from "@/lib/utils/cn"
  * Built as drawn (ADR-0027), including two kit quirks listed for the designer: on mobile, gold
  * buttons set larger text than the other tones, and only the Big gold solid carries the shadow.
  *
- * `default`, `secondary` and `destructive` are temporary aliases for the closest kit look so
- * existing call sites keep working; #278 moves them to the kit names and deletes the aliases.
  * `ghost` and the `xs` / `icon*` sizes are not in the kit and stay as token-styled extras.
  */
 const solid = {
@@ -52,18 +50,11 @@ const buttonVariants = cva(
         outline: `bg-transparent aria-expanded:bg-muted ${disabled.outline}`,
         link: "border-0 text-blue hover:underline underline-offset-4 disabled:opacity-50",
         ghost: "border-transparent hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground disabled:opacity-50",
-        // Temporary aliases (#278).
-        default: `${solid.gold} ${disabled.solid}`,
-        secondary: `${solid.black} ${disabled.solid}`,
-        destructive: `${outline.red} bg-transparent ${disabled.outline}`,
       },
       tone: { gold: "", black: "", white: "", red: "" },
       size: {
         lg: sizes.lg,
         sm: sizes.sm,
-        // Temporary aliases (#278): `xl` was the large call-to-action, `default` the everyday size.
-        xl: sizes.lg,
-        default: sizes.sm,
         xs: "h-6 gap-1 px-2 text-body-12 [&_svg:not([class*='size-'])]:size-3",
         icon: "size-8 [&_svg:not([class*='size-'])]:size-4",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
@@ -78,18 +69,18 @@ const buttonVariants = cva(
       ]),
       // Gold sets larger text on mobile than the other tones (kit quirk); the kit's Disable
       // colour keeps the smaller size, so a disabled gold button drops back to it.
-      { variant: ["solid", "outline", "default"], tone: "gold", size: ["lg", "xl"], class: "text-body-16 max-lg:disabled:text-body-14 lg:text-body-18" },
-      { variant: ["solid", "outline", "default"], tone: "gold", size: ["sm", "default"], class: "text-body-14 max-lg:disabled:text-body-12 lg:text-body-16" },
+      { variant: ["solid", "outline"], tone: "gold", size: "lg", class: "text-body-16 max-lg:disabled:text-body-14 lg:text-body-18" },
+      { variant: ["solid", "outline"], tone: "gold", size: "sm", class: "text-body-14 max-lg:disabled:text-body-12 lg:text-body-16" },
       // Only the Big gold solid carries the Primary Button shadow.
-      { variant: ["solid", "default"], tone: "gold", size: ["lg", "xl"], class: "shadow-primary-button" },
+      { variant: "solid", tone: "gold", size: "lg", class: "shadow-primary-button" },
       // A link is text: no box, Body 16/18 Big and 14/16 Small.
-      { variant: "link", size: ["lg", "xl"], class: "h-auto px-0 text-body-16 lg:h-auto lg:text-body-18" },
-      { variant: "link", size: ["sm", "default"], class: "h-auto px-0 text-body-14 lg:h-auto lg:text-body-16" },
+      { variant: "link", size: "lg", class: "h-auto px-0 text-body-16 lg:h-auto lg:text-body-18" },
+      { variant: "link", size: "sm", class: "h-auto px-0 text-body-14 lg:h-auto lg:text-body-16" },
     ],
     defaultVariants: {
-      variant: "default",
+      variant: "solid",
       tone: "gold",
-      size: "default",
+      size: "sm",
     },
   }
 )
@@ -99,9 +90,9 @@ const buttonVariants = cva(
 // list on its way through cva.
 function Button({
   className,
-  variant = "default",
+  variant = "solid",
   tone = "gold",
-  size = "default",
+  size = "sm",
   ...props
 }: Omit<ButtonPrimitive.Props, "className"> &
   VariantProps<typeof buttonVariants> & { className?: string }) {

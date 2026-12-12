@@ -79,7 +79,7 @@ export function WriteReviewButton({ productSlug, locale, dict }: { productSlug: 
 
   return (
     <div className="flex flex-col gap-2">
-      <Button variant="outline" size="xl" className="w-full" disabled={busy} aria-busy={busy} onClick={start}>
+      <Button variant="outline" size="lg" className="w-full" disabled={busy} aria-busy={busy} onClick={start}>
         {busy ? <Loader2 aria-hidden className="animate-spin" /> : <PenLine aria-hidden />}
         {dict.reviews.write}
       </Button>

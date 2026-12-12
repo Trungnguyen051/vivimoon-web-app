@@ -150,11 +150,11 @@ function MiniCartBody({ locale, dict, accessories, close }: {
             </span>
           </div>
           <p className="text-xs text-muted-foreground">{t.note}</p>
-          <Link href={`/${locale}/checkout`} onClick={close} className={buttonVariants({ size: 'xl', className: 'w-full' })}>
+          <Link href={`/${locale}/checkout`} onClick={close} className={buttonVariants({ size: 'lg', className: 'w-full' })}>
             <Lock aria-hidden className="size-4.5" />
             {dict.cart.checkout}
           </Link>
-          <Link href={`/${locale}/cart`} onClick={close} className={cn(buttonVariants({ size: 'xl', variant: 'outline' }), 'w-full border-foreground')}>
+          <Link href={`/${locale}/cart`} onClick={close} className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'w-full border-foreground')}>
             {t.viewCart}
           </Link>
         </div>

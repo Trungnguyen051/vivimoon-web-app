@@ -109,8 +109,8 @@ export function ReviewForm({ orderId, lineKey, orderHref, productHref, dict }: {
         <h3 className="font-heading text-lg uppercase leading-6">{t.sentTitle}</h3>
         <p className="max-w-[420px] text-[13px] leading-5 text-muted-foreground">{t.sentBody}</p>
         <div className="flex flex-wrap justify-center gap-2 pt-2">
-          <Link href={orderHref} className={buttonVariants({ size: 'xl' })}>{t.backToOrder}</Link>
-          <Link href={productHref} className={buttonVariants({ variant: 'outline', size: 'xl' })}>{t.viewProduct}</Link>
+          <Link href={orderHref} className={buttonVariants({ size: 'lg' })}>{t.backToOrder}</Link>
+          <Link href={productHref} className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.viewProduct}</Link>
         </div>
       </section>
     );
@@ -213,9 +213,9 @@ export function ReviewForm({ orderId, lineKey, orderHref, productHref, dict }: {
           </p>
         ) : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
-          <Link href={orderHref} className={buttonVariants({ variant: 'outline', size: 'xl' })}>{t.backToOrder}</Link>
+          <Link href={orderHref} className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.backToOrder}</Link>
           <Button
-            type="submit" size="xl" disabled={!valid || busy}
+            type="submit" size="lg" disabled={!valid || busy}
             aria-describedby={media.blocked ? 'review-media-blocked' : undefined}
           >
             {busy ? t.sending : t.submit}

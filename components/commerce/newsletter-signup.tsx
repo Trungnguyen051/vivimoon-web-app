@@ -81,7 +81,7 @@ export function NewsletterSignup({ dict }: { dict: Dictionary['newsletter'] }) {
             className="h-11"
           />
         </Field>
-        <Button type="submit" disabled={busy} size="xl" className="sm:w-auto">
+        <Button type="submit" disabled={busy} size="lg" className="sm:w-auto">
           {busy ? dict.pending : dict.submit}
         </Button>
       </form>
