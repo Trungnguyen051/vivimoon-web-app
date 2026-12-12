@@ -26,21 +26,38 @@ function SelectValue({ ...props }: SelectPrimitive.Value.Props) {
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
+// Two kit looks (#275). `field`, the default, is the boxed dropdown the kit's forms and cart lines
+// draw (Block/Thông tin nhận hàng 972:5597), matching Input. `underline` is the "Drop down" sort
+// control (1095:9634): text on a Neutral/01 underline, no box.
+const triggerLooks = {
+  field:
+    "h-10 rounded-xl border border-neutral-4 bg-white px-3 text-body-14 focus-visible:border-neutral-1 data-[size=sm]:h-8 data-[size=sm]:rounded-lg data-[size=sm]:px-2 data-[size=sm]:text-body-12 lg:h-12 lg:px-4 lg:text-body-16 [&_svg]:size-5 lg:[&_svg]:size-6",
+  underline:
+    "border-b border-neutral-1 bg-transparent pb-2 text-body-14 data-[size=sm]:text-body-12 [&_svg]:size-6",
+} as const
+
+// The boxed look for a native <select> that must stay native (the buy-box power picker, #275).
+export const selectFieldClass = triggerLooks.field
+
 function SelectTrigger({
   className,
   size = "default",
+  variant = "field",
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default"
+  variant?: keyof typeof triggerLooks
 }) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
+      data-variant={variant}
       className={cn(
-        // Kit "Drop down" (#275): text on a Neutral/01 underline, no box; the chevron flips while open.
-        "group flex w-fit items-center justify-between gap-3 overflow-clip border-b border-neutral-1 bg-transparent pb-2 text-body-14 whitespace-nowrap text-neutral-1 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive data-placeholder:text-neutral-3 data-[size=sm]:gap-2 data-[size=sm]:text-body-12 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        // The chevron flips while open.
+        "group flex w-fit items-center justify-between gap-3 overflow-clip whitespace-nowrap text-neutral-1 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive data-placeholder:text-neutral-3 data-[size=sm]:gap-2 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        triggerLooks[variant],
         className
       )}
       {...props}
@@ -48,7 +65,7 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDown aria-hidden className="pointer-events-none size-6 transition-transform group-data-popup-open:rotate-180" />
+          <ChevronDown aria-hidden className="pointer-events-none transition-transform group-data-popup-open:rotate-180" />
         }
       />
     </SelectPrimitive.Trigger>

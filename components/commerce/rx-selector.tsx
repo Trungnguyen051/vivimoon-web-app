@@ -7,6 +7,7 @@ import type { DefaultRx, LineRx, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { sphSteps, formatSph } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
+import { selectFieldClass } from '@/components/ui/select';
 
 /** The support guide behind "Hướng dẫn chọn độ" and "Cách đọc đơn kính" (content/mock/support.ts). */
 export const POWER_GUIDE_SLUG = 'chon-do-can-the-nao';
@@ -60,14 +61,14 @@ function PowerField({
           value={value}
           onChange={(e) => onChange(e.target.value === SAME ? SAME : Number(e.target.value))}
           // The kit's Drop down look (#275): text on a Neutral/01 underline. Still a native select.
-          className="w-full appearance-none overflow-clip border-0 border-b border-neutral-1 bg-transparent pr-9 pb-2 text-body-14 tabular-nums text-neutral-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className={cn(selectFieldClass, "w-full appearance-none pr-10 tabular-nums text-neutral-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:pr-12")}
         >
           {sameAsLeft ? <option value={SAME}>{dict.rx.sameAsLeft}</option> : null}
           {STEPS.map((s) => (
             <option key={s} value={s}>{s === 0 ? `${formatSph(s)} (${dict.rx.noPower})` : formatSph(s)}</option>
           ))}
         </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute right-0 bottom-2 size-6 text-neutral-1" />
+        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-neutral-1 lg:right-4 lg:size-6" />
       </div>
       {zero ? <p id={hintId} className="text-xs text-muted-foreground">{dict.rx.zeroHint}</p> : null}
     </div>

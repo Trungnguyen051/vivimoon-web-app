@@ -860,6 +860,7 @@ export function CollectionSort({ dict }: { dict: Dictionary }) {
       items={Object.fromEntries(sorts.map((s) => [s, label(s)]))}
     >
       <SelectTrigger
+        variant="underline"
         aria-label={dict.filters.sort}
         className="min-w-44"
       >
