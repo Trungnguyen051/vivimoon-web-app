@@ -33,6 +33,9 @@ export const isVendored = (path: string) => path.startsWith('components/ui');
 
 export const isTest = (path: string) => /\.test\.tsx?$/.test(path);
 
+/** Storybook stories sit beside the component they show but never ship, like tests (#270). */
+export const isStory = (path: string) => /\.stories\.tsx?$/.test(path);
+
 /**
  * A guard that quotes the spelling it bans would fire on its own prose, so the ones that
  * scan for class strings read the source with its comments removed.

@@ -12,7 +12,8 @@ import { sourceFiles, isVendored, withoutComments } from './source-files';
  * its enabled branch a `Link`, each carrying the same override separately, so one control
  * stated its size twice and nothing kept the two in step.
  *
- * `size="xl"` now covers it. A height paired with `text-base` in one class string is the
+ * `size="xl"` covered it; the kit's Big button, `size="lg"`, now does (#271). A height
+ * paired with `text-base` — or, since #271, a kit text style — in one class string is the
  * shape of the bug, and that pairing is what this looks for. `min-h-11` on a navigation
  * row is a touch target rather than a button, so the height must not be preceded by a
  * word character or a dash.
@@ -26,14 +27,14 @@ describe('large call-to-action buttons', () => {
       .filter((path) => !isVendored(path))
       .flatMap((path) => {
         const source = withoutComments(readFileSync(path, 'utf8'));
-        return [...source.matchAll(/(?:"|'|`)([^"'`\n]*\btext-base\b[^"'`\n]*)(?:"|'|`)/g)]
+        return [...source.matchAll(/(?:"|'|`)([^"'`\n]*\btext-(?:base|body-\d+)\b[^"'`\n]*)(?:"|'|`)/g)]
           .filter((match) => /(?<![\w-])h-\d\d?\b/.test(match[1]))
           .map((match) => `${path}: ${JSON.stringify(match[1])}`);
       });
 
     expect(
       handRolled,
-      `CTA size spelled by hand, use size="xl":\n${handRolled.join('\n')}`
+      `CTA size spelled by hand, use size="lg":\n${handRolled.join('\n')}`
     ).toEqual([]);
   });
 });
