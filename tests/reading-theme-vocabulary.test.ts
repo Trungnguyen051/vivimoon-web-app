@@ -17,7 +17,7 @@ import { catalog } from '@/lib/api/resources/catalog';
  */
 
 /**
- * The word each taxonomy answers to on screen (`CONTEXT.md` → Reading Theme, Topic).
+ * The word each taxonomy answers to on screen (`GLOSSARY.md` → Reading Theme, Topic).
  *
  * Vietnamese is the awkward one: `chủ đề đọc` *contains* `chủ đề`, so "does this string
  * name the other taxonomy" cannot be asked with a bare substring test. It is asked as
@@ -81,7 +81,7 @@ describe('the Reading Theme vocabulary', () => {
 
   /**
    * The collision this taxonomy was renamed to avoid, held against the copy rather than
-   * against the code — `CONTEXT.md` is explicit that both are shopper-visible and both
+   * against the code — `GLOSSARY.md` is explicit that both are shopper-visible and both
    * name themselves on screen, "which is exactly why one word could not serve both".
    *
    * It shipped anyway: every Vietnamese surface said `chủ đề` for both, and one English

@@ -10,7 +10,7 @@ import type { MakeupLook } from '@/lib/api/schemas/editorial';
  * is — there is no "view all" behind it to hold a fifth.
  *
  * These live beside the Article fixtures rather than in the dictionary because they are
- * content: a Look's title is authored per locale the way an Article's is, and `CONTEXT.md`
+ * content: a Look's title is authored per locale the way an Article's is, and `GLOSSARY.md`
  * already makes that argument for Article.
  *
  * The concept is a short portrait clip. No footage exists, so each is a still that opens

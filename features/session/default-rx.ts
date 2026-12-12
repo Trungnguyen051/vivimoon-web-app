@@ -6,7 +6,7 @@ import { defaultRxSchema, type DefaultRx } from '@/lib/api/schemas/rx';
 import type { User } from '@/lib/api/schemas/auth';
 import { useSessionStore } from './session-store';
 
-/** A guest's Default Rx lives on the device (CONTEXT.md "Default Rx"). */
+/** A guest's Default Rx lives on the device (GLOSSARY.md "Default Rx"). */
 export const GUEST_RX_KEY = 'vivimoon-default-rx';
 /** Set by "Xoá tất cả" so the collection doesn't put a cleared Default Rx straight back this session. */
 const CLEARED_KEY = 'vivimoon-default-rx-cleared';

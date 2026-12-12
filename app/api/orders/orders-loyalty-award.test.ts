@@ -60,7 +60,7 @@ describe('order placement awards loyalty points (issue #10)', () => {
 
     expect(after.history).toHaveLength(1);
     expect(after.history[0].orderId).toBe(placed.data.id);
-    // One point per 10.000₫ paid (CONTEXT.md "Loyalty").
+    // One point per 10.000₫ paid (GLOSSARY.md "Loyalty").
     expect(placed.data.totals.pointsToEarn).toBe(Math.floor(placed.data.totals.total / 10_000));
     expect(after.balance).toBe(placed.data.totals.pointsToEarn);
   });

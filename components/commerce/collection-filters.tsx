@@ -665,7 +665,7 @@ export function CollectionFilters({
                 ] ?? color}
               </Chip>
             ))}
-            {/* Trong suốt is the clear Product Line, chosen by the absence of a colour (CONTEXT.md: Không màu). */}
+            {/* Trong suốt is the clear Product Line, chosen by the absence of a colour (GLOSSARY.md: Không màu). */}
             {counts.productLine.trongSuot !== undefined ? (
               <Chip
                 pressed={picked('productLine').includes('trongSuot')}

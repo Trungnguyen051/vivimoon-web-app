@@ -45,7 +45,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   // session-status change is what "merge" reduces to here — it lets a
   // `memberOnly` voucher apply the moment a shopper signs in without a
   // page reload.
-  // Only ticked lines are priced (CONTEXT.md "Cart Line"); an unticked one shows no total.
+  // Only ticked lines are priced (GLOSSARY.md "Cart Line"); an unticked one shows no total.
   const { result, isError } = usePricedCart(tickedLines, hydrated, sessionStatus, undefined, voucherCode);
   // Lines the catalogue can no longer price (ADR-0012). Excluded from every
   // total server-side; here they stay visible and removable so nothing the

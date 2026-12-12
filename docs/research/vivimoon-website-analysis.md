@@ -2,7 +2,7 @@
 
 **Purpose:** Reference analysis of the real vivimoon.vn storefront, captured to reconcile our mock product schema/data against what Vivimoon's actual site sells and how it's structured. Captured via Firecrawl (site map + targeted page scrapes) on 2026-09-06.
 
-**Scope note:** This document catalogs *what the real site has*, objectively. Decisions made as a result of this audit live in `CONTEXT.md` and `docs/adr/0010-*`/`0011-*`, not here.
+**Scope note:** This document catalogs *what the real site has*, objectively. Decisions made as a result of this audit live in `GLOSSARY.md` and `docs/adr/0010-*`/`0011-*`, not here.
 
 ---
 

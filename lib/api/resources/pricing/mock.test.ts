@@ -100,7 +100,7 @@ describe('mockPricing.priceCart', () => {
     expect(result.appliedVouchers.map((v) => v.code)).toEqual(['NEW30']);
   });
 
-  describe('a voucher the shopper picked or typed (CONTEXT.md "Voucher")', () => {
+  describe('a voucher the shopper picked or typed (GLOSSARY.md "Voucher")', () => {
     const priced = (voucherCode: string, userId: string | null = null) =>
       mockPricing.priceCart({ lines: BASELINE_LINES, voucherCode }, userId);
 
@@ -364,7 +364,7 @@ describe('mockPricing.priceCart', () => {
   });
 });
 
-// CONTEXT.md "Loyalty": earn 1 point per 10.000₫ paid; spend at 100₫ a point, up to 10% of the subtotal.
+// GLOSSARY.md "Loyalty": earn 1 point per 10.000₫ paid; spend at 100₫ a point, up to 10% of the subtotal.
 describe('mockPricing.priceCart — Loyalty', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 

@@ -7,7 +7,7 @@ export const MAX_LINE_QUANTITY = 99;
 
 /**
  * The lens product id whose Bundle this line was added through, as one complete
- * set (CONTEXT.md "Bundle"). Absent on lines added any other way.
+ * set (GLOSSARY.md "Bundle"). Absent on lines added any other way.
  */
 const bundleTagSchema = z.string().min(1).optional();
 
@@ -125,9 +125,9 @@ export const shippingSelectionSchema = z.object({
 export const priceCartRequestSchema = z.object({
   lines: z.array(priceLineInputSchema).min(1),
   shipping: shippingSelectionSchema.optional(),
-  // The Voucher the shopper picked or typed. Absent = the best valid one (CONTEXT.md "Voucher").
+  // The Voucher the shopper picked or typed. Absent = the best valid one (GLOSSARY.md "Voucher").
   voucherCode: z.string().trim().min(1).max(40).optional(),
-  // The member's "Dùng N điểm" toggle (CONTEXT.md "Loyalty"). Ignored for a guest.
+  // The member's "Dùng N điểm" toggle (GLOSSARY.md "Loyalty"). Ignored for a guest.
   usePoints: z.boolean().optional(),
 });
 
@@ -157,7 +157,7 @@ export const unavailableLineSchema = z.object({
   variantId: z.string(),
 });
 
-/** A Spend Tier (CONTEXT.md): a threshold in the cart's currency and what reaching it unlocks. */
+/** A Spend Tier (GLOSSARY.md): a threshold in the cart's currency and what reaching it unlocks. */
 export const spendTierSchema = z.object({
   threshold: z.number().int().positive(),
   reward: z.enum(['freeShipping', 'gift', 'discount']),
@@ -172,7 +172,7 @@ export const nextSpendTierSchema = spendTierSchema.omit({ reached: true }).exten
 });
 
 /**
- * A Gift (CONTEXT.md): an item the order gets at 0₫, by a Spend Tier or by
+ * A Gift (GLOSSARY.md): an item the order gets at 0₫, by a Spend Tier or by
  * containing a particular Product (`forProductId`). Never a Cart Line.
  */
 export const giftLineSchema = z.object({
@@ -229,7 +229,7 @@ export const pricedCartSchema = z.object({
   // That option's quoted delivery time, in days.
   shippingEtaDays: z.number().int().positive().optional(),
   total: z.number().int().nonnegative(),
-  // Loyalty (CONTEXT.md). All absent read as 0. The member's balance; absent for a guest.
+  // Loyalty (GLOSSARY.md). All absent read as 0. The member's balance; absent for a guest.
   pointsBalance: z.number().int().nonnegative().optional(),
   // The most this cart may spend: the 10% cap, and for a member their balance too ("Dùng N điểm").
   pointsUsable: z.number().int().nonnegative().optional(),

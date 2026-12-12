@@ -17,7 +17,7 @@ import { lineKey } from '@/lib/cart/line-key';
 import { formatPrice } from '@/lib/utils/format';
 
 /**
- * "Mua kèm tiết kiệm hơn" (CONTEXT.md "Bundle"): the lens as set up in the buy
+ * "Mua kèm tiết kiệm hơn" (GLOSSARY.md "Bundle"): the lens as set up in the buy
  * box plus the Bundle's accessories, each tickable. Only the whole set goes in
  * as a Bundle, the one case the server charges the Bundle price for; the total
  * shown is the server's price of whatever is ticked (ADR-0003).

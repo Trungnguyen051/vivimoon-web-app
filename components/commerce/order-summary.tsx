@@ -21,7 +21,7 @@ export function OrderSummary({
   subtotalLabel?: string;
   /** "Voucher NEW30". Defaults to the plain discount label. */
   discountLabel?: string;
-  /** Gift rows at 0₫, e.g. "Quà tặng lens 6 tháng · Kits Yêu Mắt" (CONTEXT.md "Gift"). */
+  /** Gift rows at 0₫, e.g. "Quà tặng lens 6 tháng · Kits Yêu Mắt" (GLOSSARY.md "Gift"). */
   gifts?: { label: string; name: string }[];
   /** The server's saving, shown under the total as "Tiết kiệm X · Đã gồm VAT". */
   saved?: number;

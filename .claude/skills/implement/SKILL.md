@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Implement a piece of work based on a spec or set of tickets. Use whenever asked to implement, build, or work on a ticket/issue in this repo — runs TDD at the agreed seams, then /code-review, then commits.
+description: Implement a piece of work based on a spec or set of tickets. Use whenever asked to implement, build, or work on a ticket/issue in this repo — runs TDD at the agreed seams, commits, then runs /code-review and commits any fixes.
 # Local fork of mattpocock-skills:implement (plugin ships with
 # disable-model-invocation: true, which hides it from auto-invocation).
 # This copy omits that flag so it's part of this repo's default feature
@@ -10,10 +10,12 @@ description: Implement a piece of work based on a spec or set of tickets. Use wh
 
 Implement the work described by the user in the spec or tickets.
 
-Use /tdd where possible, at pre-agreed seams.
+If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
+
+Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
-Once done, use /code-review to review the work.
+Once done, commit your work to the current branch.
 
-Commit your work to the current branch.
+Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.

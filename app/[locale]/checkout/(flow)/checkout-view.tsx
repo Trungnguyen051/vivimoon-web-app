@@ -55,7 +55,7 @@ function placedOrderPath(order: Order, locale: Locale): string {
 export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const t = dict.checkout;
   const router = useRouter();
-  // Only the ticked lines go to checkout; unticked ones stay in the cart (CONTEXT.md "Cart Line").
+  // Only the ticked lines go to checkout; unticked ones stay in the cart (GLOSSARY.md "Cart Line").
   const { tickedLines: cartLines, hydrated, voucherCode, setVoucherCode } = useCart();
   const { clearBuyNowLine } = useBuyNow();
   // Buy Now (spec §10): snapshot whatever buyNowLine was set on mount, then clear it
@@ -70,7 +70,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   // Memoized: `lines` is a dependency of usePricedCart's price-fetch effect.
   const lines = useMemo(() => (isBuyNow ? [buyNowLine] : cartLines), [isBuyNow, buyNowLine, cartLines]);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // Loyalty (CONTEXT.md): a member's "Dùng N điểm" toggle, and a guest's pre-ticked
+  // Loyalty (GLOSSARY.md): a member's "Dùng N điểm" toggle, and a guest's pre-ticked
   // "Tạo tài khoản" box, which only tells the success page which path to highlight (ADR-0024).
   const [usePoints, setUsePoints] = useState(true); // on by default, per the Figma member frame (58:2); only members ever send it
   const [createAccount, setCreateAccount] = useState(true);

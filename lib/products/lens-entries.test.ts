@@ -28,7 +28,7 @@ describe('lens entry points', () => {
   });
 
   /**
-   * Không màu is the trong suốt Product Line, not a fifth colour (CONTEXT.md). Pinned
+   * Không màu is the trong suốt Product Line, not a fifth colour (GLOSSARY.md). Pinned
    * because the obvious shortcut — bolting it onto the colour entries — yields an empty
    * `?color=` filter and a link into the one collection clear lenses are absent from.
    */

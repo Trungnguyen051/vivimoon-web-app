@@ -3,7 +3,7 @@ import type { Product } from '@/lib/api/schemas/catalog';
 
 import { MATERIAL_VALUES } from './lens-facets';
 
-/** A lens is a Quiz Match when it scores at least this share of the best score (CONTEXT.md "Quiz Match"). */
+/** A lens is a Quiz Match when it scores at least this share of the best score (GLOSSARY.md "Quiz Match"). */
 export const QUIZ_MATCH_SHARE = 0.6;
 
 /** Tag kinds a lens states exactly one of, so the answers can only earn the best weight among them. */

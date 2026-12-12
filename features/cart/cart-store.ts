@@ -30,7 +30,7 @@ export interface CartStore extends CartState {
   /** Drops the lines an order was placed with, keeping the unticked ones. */
   removeLines: (lineKeys: string[]) => void;
   clear: () => void;
-  /** The Voucher the shopper picked or typed in the cart; absent = the server's best (CONTEXT.md "Voucher"). */
+  /** The Voucher the shopper picked or typed in the cart; absent = the server's best (GLOSSARY.md "Voucher"). */
   voucherCode?: string;
   setVoucherCode: (code: string | undefined) => void;
   /**

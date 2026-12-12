@@ -9,7 +9,7 @@ import type { FaqEntry } from '@/lib/api/schemas/support';
  * one file — the same arrangement `home.trust` already has.
  *
  * Deliberately NOT marked up: an answer is paragraphs, and anything a reader
- * should be able to click is a `links` entry beside the prose (`CONTEXT.md` → FAQ
+ * should be able to click is a `links` entry beside the prose (`GLOSSARY.md` → FAQ
  * Entry; ADR-0019 is the separate question of a Guide's shape).
  *
  * Ticket #119 sized these at 3–5 per Topic and `nguoi-moi-deo-lens` carries six. That

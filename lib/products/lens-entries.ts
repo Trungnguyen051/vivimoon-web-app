@@ -7,7 +7,7 @@ import type { Product, ProductLine } from '@/lib/api/schemas/catalog';
  *
  * Two kinds, because the row is not five colours. Four entries gather catalog
  * colors; Không màu selects the trong suốt Product Line by the *absence* of color
- * (CONTEXT.md). A union rather than one shape with optional fields: a `colour`
+ * (GLOSSARY.md). A union rather than one shape with optional fields: a `colour`
  * entry has colors and a `line` entry has a productLine, and neither has to carry
  * the other's emptiness. Same reason `NavItem` is a union.
  */

@@ -11,7 +11,7 @@ export const foldText = (text: string) =>
   text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
 /**
- * The words a shopper sees on a lens, in both locales (CONTEXT.md "Search"): its name,
+ * The words a shopper sees on a lens, in both locales (GLOSSARY.md "Search"): its name,
  * color names and Color Family, Dòng lens, product line, hạn sử dụng, makeup styles and
  * Occasions — plus "lens" itself and whether it comes with a power, which is how shoppers
  * phrase a search ("lens nâu không độ").
@@ -46,7 +46,7 @@ export function matchesSearch(product: Product, query: string): boolean {
 }
 
 /**
- * Every Suggested Category a Search can offer (CONTEXT.md): one filter value — a Color
+ * Every Suggested Category a Search can offer (GLOSSARY.md): one filter value — a Color
  * Family, makeup style, Occasion, Dòng lens or hạn sử dụng. `query` is the listing filter
  * it opens; `label` is how a locale names it, group first ("Màu sắc: Nâu").
  */
