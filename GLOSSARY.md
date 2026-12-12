@@ -119,6 +119,10 @@ _Avoid_: Quiz result (ambiguous with the results screen), recommendation
 One of the six moments a lens is chosen for — Kỷ yếu, Đám cưới, Tiệc, Hẹn hò, Du lịch, Chụp ảnh. An Occasion is both a filter value on any listing and a Collection of its own, whose page opens with that Occasion's advice (a headline, tips, a look video shown as a still while no footage exists) above the lenses. The advice copy is provisional pending Vivimoon's. Distinct from the Reading Theme "lens theo dịp", which files Articles.
 _Avoid_: Moment, khoảnh khắc (in code), event
 
+**Listing**:
+The set of lenses a Collection page shows, which a shopper can filter, sort and page through. A Listing starts from a Collection, a Search's results or a set of Quiz Matches; that starting point and the sort are what the Listing is, and survive "Xoá tất cả", while the filters only narrow it. Its whole state lives in the page's URL, so a shared link opens the same Listing.
+_Avoid_: PLP (in prose), results page, product grid
+
 **Search**:
 Finding lenses by typing words. A Search matches the words a shopper sees on a lens — its name, color name, Dòng lens, hạn sử dụng, makeup style and Occasion — ignoring accents and capitals, and every typed word has to match somewhere. Its results are a listing a shopper can filter like any other. Lenses only: an accessory is never a result.
 _Avoid_: Query (the typed words, not the concept), lookup, tìm kiếm (in code)
