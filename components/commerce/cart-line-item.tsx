@@ -8,6 +8,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { Checkbox } from '@/components/ui/checkbox';
 import { QuantityStepper } from './quantity-stepper';
 import { LineSummary, formatPower, lineTitle } from './line-summary';
 import { STEPS } from './rx-selector';
@@ -95,12 +96,11 @@ export function CartLineItem({
   if (!onTick) return item;
   return (
     <div className="flex items-start gap-3 sm:items-center sm:gap-4">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={ticked}
         onChange={(e) => onTick(line.lineKey, e.target.checked)}
         aria-label={dict.cart.selectLine.replace('{name}', title)}
-        className="mt-5 size-5 shrink-0 cursor-pointer accent-foreground sm:mt-0"
+        className="mt-5 sm:mt-0"
       />
       {item}
     </div>

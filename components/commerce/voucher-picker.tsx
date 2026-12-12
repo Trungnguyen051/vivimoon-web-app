@@ -1,4 +1,5 @@
 'use client';
+import { Radio } from '@/components/ui/radio';
 import { useState } from 'react';
 import { Tag } from 'lucide-react';
 import type { Voucher, VoucherError } from '@/lib/api/schemas/cart';
@@ -76,14 +77,7 @@ export function VoucherPicker({
                   <span className="text-sm font-medium">{v.code} · {v.title}</span>
                   <span className="text-xs text-muted-foreground">{condition(v)}</span>
                 </span>
-                <input
-                  type="radio"
-                  name="voucher"
-                  value={v.code}
-                  checked={checked}
-                  onChange={() => onChoose(v.code)}
-                  className="size-5 shrink-0 cursor-pointer accent-foreground"
-                />
+                <Radio name="voucher" value={v.code} checked={checked} onChange={() => onChoose(v.code)} />
               </label>
             );
           })}

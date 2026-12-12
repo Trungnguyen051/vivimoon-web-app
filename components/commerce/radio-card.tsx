@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { Radio } from '@/components/ui/radio';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -33,10 +34,7 @@ export function RadioCard({
       )}
     >
       <label className={cn('flex min-w-0 flex-1 cursor-pointer gap-3 md:gap-4', children ? 'items-start' : 'items-center')}>
-        <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="sr-only" />
-        <span aria-hidden className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full border border-foreground">
-          {checked ? <span className="size-2.5 rounded-full bg-foreground" /> : null}
-        </span>
+        <Radio name={name} value={value} checked={checked} onChange={onChange} />
         {Icon ? <Icon aria-hidden className="size-6 shrink-0" strokeWidth={1.5} /> : null}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="font-medium">{title}</span>

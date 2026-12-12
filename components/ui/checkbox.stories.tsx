@@ -1,0 +1,17 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Checkbox } from './checkbox';
+
+/** Mirrors the kit's Checkbox frame (#274): unchecked, then checked, on Neutral/06. */
+const meta = { title: 'UI/Checkbox', component: Checkbox } satisfies Meta<typeof Checkbox>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Desktop: Story = {
+  render: () => (
+    <div className="flex items-center gap-6 bg-neutral-6 p-6">
+      <Checkbox aria-label="Unchecked" />
+      <Checkbox aria-label="Checked" defaultChecked />
+    </div>
+  ),
+};

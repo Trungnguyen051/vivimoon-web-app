@@ -1,4 +1,5 @@
 'use client';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -185,12 +186,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             ) : null}
 
             <label className="flex cursor-pointer items-center gap-3 border-b py-5 text-sm md:text-base">
-              <input
-                type="checkbox"
-                checked={allTicked}
-                onChange={(e) => tickAll(e.target.checked)}
-                className="size-5 shrink-0 cursor-pointer accent-foreground"
-              />
+              <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
               {dict.cart.selectAll.replace('{count}', String(lines.length))}
             </label>
 

@@ -1,9 +1,11 @@
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from '@untitledui/icons';
 import { cn } from '@/lib/utils/cn';
 
 /**
- * Shared quantity control with 44px touch targets. Emits the raw next value;
- * the parent decides clamping (PDP clamps at 1) or removal (cart removes at 0).
+ * Shared quantity control. Emits the raw next value; the parent decides clamping
+ * (PDP clamps at 1) or removal (cart removes at 0).
+ * Kit Stepper (#274): Small (28 tall, 24 wide cells) below `lg`, Big (48 tall, 36 wide) from `lg`.
+ * Built as drawn, so the mobile buttons are smaller than a 44px touch target.
  */
 export function QuantityStepper({
   value, onChange, decreaseLabel, increaseLabel, className,
@@ -15,15 +17,16 @@ export function QuantityStepper({
   className?: string;
 }) {
   const btn =
-    'flex h-11 w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    'flex h-full w-6 items-center justify-center text-neutral-1 transition-colors hover:bg-neutral-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-9';
+  const icon = 'size-4 lg:size-5';
   return (
-    <div className={cn('inline-flex items-center rounded-md border', className)}>
+    <div className={cn('inline-flex h-7 items-center overflow-clip rounded-lg border border-neutral-4 lg:h-12', className)}>
       <button type="button" aria-label={decreaseLabel} onClick={() => onChange(value - 1)} className={btn}>
-        <Minus className="h-4 w-4" />
+        <Minus className={icon} />
       </button>
-      <span className="w-10 text-center text-sm tabular-nums" aria-live="polite">{value}</span>
+      <span className="text-body-12 lg:text-body-14 flex h-full w-6 items-center justify-center text-neutral-1 tabular-nums lg:w-9" aria-live="polite">{value}</span>
       <button type="button" aria-label={increaseLabel} onClick={() => onChange(value + 1)} className={btn}>
-        <Plus className="h-4 w-4" />
+        <Plus className={icon} />
       </button>
     </div>
   );
