@@ -38,20 +38,20 @@ const tagLook: Record<Tier, { box: string; gradient: string; text: string; shine
   },
   vilenser: {
     box: "border-primary-3",
-    gradient: "radial-gradient(92px 29.4px at 50% 29.2px, #fffefc 0%, #eee4d1 40%)",
+    gradient: "radial-gradient(92px 29.4px at 50% 29.2px, #fffefc 0%, var(--color-primary-2) 40%)",
     text: "text-primary-4",
     shine: [127.6, 32.6],
   },
   "vip-vilenser": {
     box: "border-primary-5",
-    gradient: "radial-gradient(116px 29.4px at 50% 29.2px, #eee4d1 0%, #d9cab0 28%, #c4b08e 55%)",
+    gradient: "radial-gradient(116px 29.4px at 50% 29.2px, var(--color-primary-2) 0%, #d9cab0 28%, var(--color-primary-3) 55%)",
     text: "text-primary-5",
     shine: [126.3, 32.6],
   },
   "svip-vilenser": {
     box: "border-primary-3",
     gradient:
-      "radial-gradient(123px 29.4px at 50% 29.2px, #c4b08e 0%, #ae9872 14%, #987f55 28%, #826739 41%, #6b4f1d 55%)",
+      "radial-gradient(123px 29.4px at 50% 29.2px, var(--color-primary-3) 0%, #ae9872 14%, #987f55 28%, #826739 41%, #6b4f1d 55%)",
     text: "text-primary-2",
     shine: [127.4, 32.6],
   },

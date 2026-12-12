@@ -24,12 +24,12 @@ export function Toast({
   children,
 }: {
   tone?: ToastTone
-  onClose?: () => void
-  /** Names the close button for assistive tech. */
-  closeLabel?: string
   className?: string
   children: React.ReactNode
-}) {
+} & (
+  // A close button needs a name for assistive tech, so `onClose` brings `closeLabel` with it.
+  { onClose: () => void; closeLabel: string } | { onClose?: undefined; closeLabel?: undefined }
+)) {
   return (
     <div
       role={tone === "error" ? "alert" : "status"}

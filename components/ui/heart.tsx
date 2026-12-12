@@ -19,7 +19,7 @@ export function Heart({
     <button
       type="button"
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-white p-1.5 text-neutral-1 disabled:opacity-50",
+        "flex shrink-0 items-center justify-center rounded-full bg-white p-1.5 text-neutral-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
         sizes[size],
         on && "text-red-2",
         className
