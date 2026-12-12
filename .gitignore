@@ -55,3 +55,8 @@ next-env.d.ts
 # but the per-run dated snapshots and the AST cache are regenerable churn.
 /graphify-out/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/
 /graphify-out/cache/
+
+# Storybook build and screenshot-test failure output (#270)
+/storybook-static
+/.vitest-attachments
+*storybook.log
