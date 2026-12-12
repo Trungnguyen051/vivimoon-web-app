@@ -3,7 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Droplet, Eye, Info, ListFilter, Wind, X } from 'lucide-react';
+import { Droplet, Eye, Info, ListFilter, Wind } from 'lucide-react';
 import {
   rxFilterCleared,
   setRxFilterCleared,
@@ -46,6 +46,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { FilterChip } from '@/components/ui/filter-chip';
+import { FilterToggle } from '@/components/ui/filter-toggle';
 import { Input } from '@/components/ui/input';
 import {
   Sheet,
@@ -237,7 +239,7 @@ function PowerSelect({
       >
         <SelectTrigger
           aria-label={label}
-          className="bg-background h-11 w-full rounded-none px-3 text-sm tabular-nums"
+          className="w-full tabular-nums"
         >
           <SelectValue placeholder={t.choose} />
         </SelectTrigger>
@@ -470,15 +472,13 @@ export function ActiveFilters({ dict }: { dict: Dictionary }) {
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">{c.filtering}</span>
       {chips.map((chip) => (
-        <button
+        <FilterChip
           key={chip.id}
-          type="button"
           onClick={chip.remove}
           aria-label={c.removeFilter.replace('{name}', chip.label)}
-          className="inline-flex items-center gap-1.5 border border-primary bg-primary/10 px-3 py-1.5 text-primary transition-colors hover:bg-primary/20"
         >
-          {chip.label} <X className="size-3.5" aria-hidden />
-        </button>
+          {chip.label}
+        </FilterChip>
       ))}
     </div>
   );
@@ -860,8 +860,9 @@ export function CollectionSort({ dict }: { dict: Dictionary }) {
       items={Object.fromEntries(sorts.map((s) => [s, label(s)]))}
     >
       <SelectTrigger
+        variant="underline"
         aria-label={dict.filters.sort}
-        className="h-10 min-w-44 rounded-none"
+        className="min-w-44"
       >
         <SelectValue />
       </SelectTrigger>
@@ -930,10 +931,9 @@ export function CollectionFiltersSheet({
     <Sheet>
       <SheetTrigger
         render={
-          <Button variant="outline" className="h-11 w-full rounded-none" />
+          <FilterToggle className="w-full justify-center" />
         }
       >
-        <ListFilter className="size-4" aria-hidden />
         {dict.filters.sidebar.title}
       </SheetTrigger>
       <SheetContent

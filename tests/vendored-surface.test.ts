@@ -11,9 +11,10 @@ import { sourceFiles, isVendored, isTest } from './source-files';
  * around twenty more — so "nothing imports it" is not by itself a defect here and no
  * general rule would be honest. These three were removed for a reason and are named one
  * by one; `DialogFooter` for the untranslatable "Close" it carried, the other two as the
- * dead surface that came with it (#100).
+ * dead surface that came with it (#100). `ItemIndicator`, the select's check mark, went
+ * in #275: the kit marks the picked item with a fill, not a tick.
  */
-const REMOVED = ['DialogFooter', 'SheetFooter', 'FieldSeparator'];
+const REMOVED = ['DialogFooter', 'SheetFooter', 'FieldSeparator', 'ItemIndicator'];
 
 describe('deliberately removed primitives', () => {
   it('does not let a registry paste bring them back', () => {
