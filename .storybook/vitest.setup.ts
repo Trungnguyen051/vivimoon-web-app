@@ -58,7 +58,7 @@ async function resizeAndSettle(width: number, height: number) {
     const settled = now === last;
     last = now;
     return settled;
-  }, `the layout settling at ${width}px`);
+  }, `the frame settling at ${width}×${height} (it is ${window.innerWidth}×${window.innerHeight})`);
 }
 
 afterEach(async () => {
