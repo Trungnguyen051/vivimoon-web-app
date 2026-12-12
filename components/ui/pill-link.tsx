@@ -9,7 +9,7 @@ export function PillLink({
   return (
     <Link
       className={cn(
-        'inline-flex h-11 w-fit items-center rounded-full px-6 text-sm font-medium transition-transform hover:-translate-y-px',
+        'inline-flex h-11 w-fit items-center rounded-full px-6 text-body-14 transition-transform hover:-translate-y-px',
         variant === 'dark' ? 'bg-black text-white' : 'bg-white text-black',
         className,
       )}
