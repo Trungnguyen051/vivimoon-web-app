@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
-import { COLLECTION_PAGE_SIZE as PAGE_SIZE, DEFAULT_SORT, occasionSchema, parseProductQueryLoose } from '@/lib/api/schemas/catalog';
+import { DEFAULT_SORT, occasionSchema } from '@/lib/api/schemas/catalog';
 import { SearchX } from 'lucide-react';
 import { ProductGrid } from '@/components/commerce/product-grid';
 import { collectionListId } from '@/lib/analytics/list-id';
@@ -11,7 +11,8 @@ import {
   CollectionSort, DefaultRxAutoApply, YourRxSheet,
 } from '@/components/commerce/collection-filters';
 import { QuizCard } from '@/components/commerce/quiz-card';
-import { cardImage, parseCardView, rxPairLabel, showQuizCard } from '@/lib/products/plp-card';
+import { cardImage, rxPairLabel, showQuizCard } from '@/lib/products/plp-card';
+import { listingHref, readListing, splitSet } from '@/lib/products/listing-url';
 import { quiz, quizSocialProof } from '@/content/quiz';
 import { popularSearches } from '@/content/search';
 import { answersFromOptionIds, quizMatches } from '@/lib/products/quiz-scoring';
@@ -31,9 +32,6 @@ import { PageContainer } from '@/components/layout/page-container';
 /** "Lần đầu đeo lens?" shows only for a shopper who has never worn lenses, and opens the put-in/take-out Guide. */
 const BEGINNER_ANSWER = 'experience-never';
 const FIRST_WEAR_GUIDE = 'cach-deo-va-thao-lens';
-
-/** Query fields that say what the page is, not how it is narrowed: "Xoá tất cả" and "show all" leave them. */
-const PAGE_IDENTITY = ['sort', 'quiz', 'q'];
 
 function resolveTitle(dict: Dictionary, key: string): string {
   const parts = key.split('.');
@@ -63,11 +61,9 @@ export default async function CollectionPage({
   const collection = await catalog.getCollection(slug);
   if (!collection) notFound();
 
-  const query = parseProductQueryLoose(sp);
-  // Paging is `?show=`, whole pages only, so a shared link opens on as many lenses as it showed.
-  const shown = Math.max(PAGE_SIZE, Math.ceil((Number.parseInt(sp.show ?? '', 10) || 0) / PAGE_SIZE) * PAGE_SIZE);
+  const { query, shown, view, isFiltered, showAll } = readListing(sp);
   // With `quiz=` the page is the Quiz's results (#248): its matches, best first unless sorted.
-  const answers = query.quiz ? answersFromOptionIds(query.quiz.split(','), quiz.questions) : [];
+  const answers = query.quiz ? answersFromOptionIds(splitSet(query.quiz), quiz.questions) : [];
   const isQuizResults = answers.length > 0;
   const { products, total, totalAnyPower, counts } = await catalog.searchProducts(
     { ...query, sort: query.sort ?? (isQuizResults ? undefined : DEFAULT_SORT) },
@@ -78,7 +74,6 @@ export default async function CollectionPage({
   const rx = rxPairLabel(query.rx, dict);
 
   // "Xem ảnh": every card shows the chosen view and swaps to the close-up (or, on it, the model) on hover.
-  const view = parseCardView(sp.view);
   const hoverView = view === 'closeUp' ? 'face' : 'closeUp';
   const images = Object.fromEntries(await Promise.all(products.map(async (p) => {
     const gallery = (await catalog.getGallery(p.id))?.contexts;
@@ -98,16 +93,7 @@ export default async function CollectionPage({
   const occasion = occasionSchema.safeParse(slug).data;
   const colors = distinctColorVariants(base.flatMap((p) => p.variants)).map((v) => v.color as string);
 
-  /* The filters the page actually applied, not every query param — a utm tag must not
-     make an genuinely empty collection look filtered and offer a link back to itself. */
   const unfilteredHref = `/${l}/collection/${slug}`;
-  const isFiltered = Object.entries(query).some(([key, value]) => !PAGE_IDENTITY.includes(key) && value !== undefined);
-  // What "show all" keeps: the Quiz answers or the Search words that make this page what it is.
-  const identity = new URLSearchParams(PAGE_IDENTITY.flatMap((key) => {
-    const value = key === 'sort' ? undefined : query[key as 'quiz' | 'q'];
-    return value ? [[key, value]] : [];
-  })).toString();
-  const unfilteredResultsHref = identity ? `${unfilteredHref}?${identity}` : unfilteredHref;
   // A Search's results (#259), unless the page is already a Quiz's.
   const searched = isQuizResults ? undefined : query.q;
 
@@ -242,7 +228,7 @@ export default async function CollectionPage({
               </EmptyContent>
             ) : isFiltered ? (
               <EmptyContent>
-                <Link href={unfilteredResultsHref} className={cn(buttonVariants({ variant: 'outline' }))}>
+                <Link href={listingHref(unfilteredHref, showAll)} className={cn(buttonVariants({ variant: 'outline' }))}>
                   {dict.collection.showAll}
                 </Link>
               </EmptyContent>
