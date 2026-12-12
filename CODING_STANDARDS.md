@@ -1,0 +1,65 @@
+# Coding standards
+
+The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cites carries the reason, and a rule citing PR numbers was raised by review in each of them. `/retro` adds a rule here when a review catches a judgement call twice. Anything lint, `tsc` or a test already enforces stays out.
+
+## Data and seams
+
+- A resource lives at `lib/api/resources/<name>/{index,mock,upstream}.ts`, selected by `API_MODE_<RESOURCE>`; that network seam is the only mock/real swap point. (ADR-0001)
+- A Server Component imports a resource directly for read-only catalog data, and fetches its own `/api/*` for any state a route handler mutates. (ADR-0002)
+- A resource references another resource's IDs only when `DEPENDS_ON` declares it; compose across resources in the page. (ADR-0018)
+
+## Money and cart
+
+- Every price shown comes from `POST /api/cart/price`; the client multiplies nothing a shopper sees. (ADR-0003)
+- Every cart line a caller asks about is rendered, from `lines` or from `unavailableLines`. (ADR-0012)
+- Cart mutations gate on the store's `hydrated` flag. (ADR-0008)
+- A field that feeds `lineKey()` ships in the schema before its UI does, so persisted carts keep their keys. (ADR-0004)
+
+## Derived values
+
+- A value derivable from another field is computed at the point of use by a pure function, and stays out of the schema. (ADR-0005, ADR-0011)
+
+## UI
+
+- Checkout UI branches on the `PaymentIntent` shape (`qrCode` or `redirectUrl`); a new method is an entry in `lib/payments/methods.ts`. (ADR-0007)
+- A route sets its own width through `PageContainer`; the locale layout stays unconstrained. (ADR-0013, ADR-0015)
+- Every `fill` image carries `sizes`. (ADR-0014)
+- `components/ui` primitives are Base UI. (ADR-0016)
+- A Figma difference in look is applied; a Figma difference in behaviour that contradicts an ADR is raised, and the code's rule stands until an ADR changes it. (ADR-0027)
+
+- Repeated items carry an explicit `id` and key on it; content fields repeat. (#33, #34, #52, #59)
+- Every client request renders a visible failure state: each `if (result.ok)` has its else. (#18, #147, #149, #188)
+- An empty section is omitted whole, heading and controls included. (#60, #141, #142, #146, #150)
+- A live region is mounted before its text arrives; a confirmation uses `role="status"`. (#143, #147, #149)
+- A decorative image inside an already-named link or heading has `alt=""`. (#33, #52, #141)
+- A submit handler guards against a double submit with a synchronous `useRef(false)`, as sign-up and add-to-cart do. (#18, #143)
+
+## Testing
+
+- A new test or guard is shown to go red against the bug it names, and the commit says so. (#58, #61, #65, #103, #127, #143, #147, #162)
+- A test walks the source list (schema options, data table, `locales`) and derives its expectation from it. (#45, #50, #59, #60, #140, #147)
+- A link, tile or chip is tested by following it through the real page path to its destination. (#50, #58, #127, #146, #148)
+- Locale-dependent output is asserted in every locale. (#52, #68, #146, #150)
+
+## TypeScript and schemas
+
+- Option lists, limits and counts derive from the schema or one named constant. (#23, #116, #141, #146, #147, #237)
+- A schema field is constrained to the values that render correctly: `.min`/`.max`, required, invariants in both directions. (#23, #27, #148, #149, #237)
+- `searchParams` are read through `lib/utils/search-params.ts`; a malformed value counts as absent. (#62, #141, #145, #216)
+- A per-enum mapping is exhaustive: `Record<Enum, …>` or a `switch` with a `never` default. (#54, #127, #147)
+- The source is typed (`as const`, keyed map) so the call site needs neither a cast nor `!`. (#23, #96, #147)
+- An unauthenticated read returns an explicit `Public*` shape, as `PublicOrder` does. (#184, #233, #237)
+- A lookup for optional decoration returns `undefined` and the page renders without it. (#150, #162)
+
+## Copy and i18n
+
+- Dates and money are formatted through `lib/utils/format.ts`. (#59, #162, #188, #214)
+- A number stays out of the sentence: the dictionary holds `{count}`, code supplies the value. (#45, #68, #141, #150)
+- A fact (threshold, return period, contact detail) is stated once, and both locales say the same thing. (#147, #211, #214)
+- Data stores an id; its name comes from the dictionary. (#60, #184, #188)
+- An error is shown by branching on its code to dictionary copy. (#143, #147)
+- A counted string has `{ one, other }` forms, selected with `Intl.PluralRules`. (#150, #188)
+
+## Vocabulary
+
+- Names in code, tests and copy use the `GLOSSARY.md` term. Wire names that mirror the upstream API keep the upstream spelling. (ADR-0017)
