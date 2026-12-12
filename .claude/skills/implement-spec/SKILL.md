@@ -6,6 +6,8 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # This copy omits that flag so it can trigger on its own in this repo
 # (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/implement-spec/SKILL.md.
+# Local additions to keep on re-sync: steps 4-5 (per-ticket code review,
+# evidence folder, evidence reviewer gate before merge).
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
@@ -32,10 +34,14 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - calls the Skill tool with `tdd` to build the ticket;
-   - merges the integration branch tip into its own branch before reporting done
+   - calls the Skill tool with `implement` to build the ticket (TDD, commit, `code-review`, commit the fixes);
+   - merges the integration branch tip into its own branch;
+   - then runs `npm run typecheck`, `npm test` and, if UI changed, `npm run test:visual`, and saves **evidence** to a per-ticket folder in a shared directory outside the repo: the command output, the code review's report, and a screenshot of each changed screen or story;
+   - reports done with a pointer to that folder, not a summary of it.
 
-5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**.
+   When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
+
+5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
