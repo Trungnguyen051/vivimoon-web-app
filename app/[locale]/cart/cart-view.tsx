@@ -137,10 +137,10 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           </EmptyHeader>
           {/* Two ways on (Figma 64:708): the lens listing, or a recommendation. */}
           <EmptyContent className="flex-row flex-wrap justify-center">
-            <Link href={`/${locale}/collection/${FACET_COLLECTION}`} className={buttonVariants({ size: 'xl' })}>
+            <Link href={`/${locale}/collection/${FACET_COLLECTION}`} className={buttonVariants({ size: 'lg' })}>
               {dict.cart.emptyBrowse}
             </Link>
-            <Link href={`/${locale}/quiz`} className={buttonVariants({ size: 'xl', variant: 'outline' })}>
+            <Link href={`/${locale}/quiz`} className={buttonVariants({ size: 'lg', variant: 'outline' })}>
               {dict.collection.quizCard.cta}
             </Link>
           </EmptyContent>

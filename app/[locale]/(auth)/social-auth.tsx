@@ -19,13 +19,13 @@ export function SocialAuth({ dict, authenticate }: {
 
       <div className="flex gap-4">
         <Button
-          type="button" variant="outline" size="xl" className="flex-1" aria-label={dict.continueWithGoogle}
+          type="button" variant="outline" size="lg" className="flex-1" aria-label={dict.continueWithGoogle}
           onClick={() => authenticate('/api/auth/google', { idToken: DEV_SOCIAL_TOKEN })}
         >
           <GoogleIcon /><span className="hidden md:inline">{dict.continueWithGoogle}</span>
         </Button>
         <Button
-          type="button" size="xl" className="flex-1 bg-black text-white hover:bg-black/90" aria-label={dict.continueWithApple}
+          type="button" size="lg" className="flex-1 bg-black text-white hover:bg-black/90" aria-label={dict.continueWithApple}
           onClick={() => authenticate('/api/auth/apple', { idToken: DEV_SOCIAL_TOKEN })}
         >
           <AppleIcon /><span className="hidden md:inline">{dict.continueWithApple}</span>

@@ -126,7 +126,7 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
 
         {/* Outside the band: the way into every answer must survive an empty row. */}
         <div className="flex justify-center">
-          <Link href={faqHref} className={cn(buttonVariants({ variant: 'outline', size: 'xl' }))}>
+          <Link href={faqHref} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
             {hub.seeAllFaq}
           </Link>
         </div>

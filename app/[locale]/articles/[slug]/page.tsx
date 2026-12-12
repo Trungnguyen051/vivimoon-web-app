@@ -169,20 +169,20 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <Link
                 href={readingThemeHref(destination, locale)}
-                className={cn(buttonVariants({ size: 'xl' }))}
+                className={cn(buttonVariants({ size: 'lg' }))}
               >
                 {dict.articles.collectionBannerCta}
               </Link>
               {/* The other way on (Figma 64:261): a recommendation, for a reader still unsure. */}
               <Link
                 href={`/${locale}/quiz`}
-                className={cn(buttonVariants({ variant: 'outline', size: 'xl' }))}
+                className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
               >
                 {dict.collection.quizCard.cta}
               </Link>
               <Link
                 href={`/${locale}/articles`}
-                className={cn(buttonVariants({ variant: 'outline', size: 'xl' }))}
+                className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
               >
                 {dict.articles.backToIndex}
               </Link>

@@ -147,13 +147,13 @@ export function QrTransferView({
 
         {error ? <p role="alert" className="text-sm font-medium text-destructive">{t.failed}</p> : null}
         <div className="grid w-full grid-cols-2 gap-3 md:gap-4">
-          <Button type="button" variant="outline" size="xl" disabled={busy} onClick={() => act('cod')} className="rounded-none px-2 max-md:text-sm">
+          <Button type="button" variant="outline" size="lg" disabled={busy} onClick={() => act('cod')} className="rounded-none px-2 max-md:text-sm">
             {t.switchToCod}
           </Button>
           {expired ? (
-            <Button type="button" size="xl" disabled={busy} onClick={() => act('renew')} className="rounded-none px-2 max-md:text-sm">{t.newQr}</Button>
+            <Button type="button" size="lg" disabled={busy} onClick={() => act('renew')} className="rounded-none px-2 max-md:text-sm">{t.newQr}</Button>
           ) : (
-            <Button type="button" size="xl" disabled={busy} onClick={() => act('confirm')} className="rounded-none px-2 max-md:text-sm">{t.paid}</Button>
+            <Button type="button" size="lg" disabled={busy} onClick={() => act('confirm')} className="rounded-none px-2 max-md:text-sm">{t.paid}</Button>
           )}
         </div>
       </section>

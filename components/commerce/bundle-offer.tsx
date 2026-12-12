@@ -147,7 +147,7 @@ export function BundleOffer({
               </span>
             </div>
             <Button
-              size="xl"
+              size="lg"
               className="w-full lg:w-auto"
               disabled={ticked.length === 0}
               onClick={() => {

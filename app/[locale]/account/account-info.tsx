@@ -192,10 +192,10 @@ export function AccountInfo({ user, locale, dict, welcome }: { user: User; local
       </Section>
 
       {editing === null && errorAlert}
-      <Button type="button" size="xl" className="w-full" onClick={() => { setPwError(null); setPw({ current: '', next: '' }); setPwOpen(true); }}>{dict.changePassword}</Button>
+      <Button type="button" size="lg" className="w-full" onClick={() => { setPwError(null); setPw({ current: '', next: '' }); setPwOpen(true); }}>{dict.changePassword}</Button>
       <div className="grid grid-cols-2 gap-3">
         <Button type="button" variant="outline" disabled={busy} onClick={signOut}>{dict.signOut}</Button>
-        <Button type="button" variant="outline" className="border-destructive text-destructive" onClick={() => { setDelPw(''); setError(null); setDelOpen(true); }}>{dict.deleteAccount}</Button>
+        <Button type="button" variant="outline" tone="red" onClick={() => { setDelPw(''); setError(null); setDelOpen(true); }}>{dict.deleteAccount}</Button>
       </div>
 
       <Dialog open={pwOpen} onOpenChange={setPwOpen}>
@@ -233,7 +233,7 @@ export function AccountInfo({ user, locale, dict, welcome }: { user: User; local
           )}
           <div className="flex gap-3">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setDelOpen(false)}>{dict.cancel}</Button>
-            <Button type="button" variant="destructive" className="flex-1" disabled={busy} onClick={deleteAccount}>{dict.deleteAccount}</Button>
+            <Button type="button" variant="outline" tone="red" className="flex-1" disabled={busy} onClick={deleteAccount}>{dict.deleteAccount}</Button>
           </div>
         </DialogContent>
       </Dialog>

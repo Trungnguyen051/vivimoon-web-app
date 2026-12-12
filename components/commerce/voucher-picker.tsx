@@ -52,7 +52,7 @@ export function VoucherPicker({
           aria-describedby={error ? 'voucher-error' : undefined}
           className="h-12 flex-1 bg-background px-4"
         />
-        <Button type="submit" variant="outline" size="xl" className="border-foreground px-5">{t.apply}</Button>
+        <Button type="submit" variant="outline" size="lg" className="border-foreground px-5">{t.apply}</Button>
       </form>
       {error ? (
         <p id="voucher-error" role="alert" className="text-sm text-destructive">

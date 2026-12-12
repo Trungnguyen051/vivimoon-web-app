@@ -358,7 +358,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
               {[
                 { label: t.signInPrompt.google, variant: 'outline' as const },
                 { label: t.signInPrompt.zalo, variant: 'outline' as const },
-                { label: t.signInPrompt.signIn, variant: 'default' as const },
+                { label: t.signInPrompt.signIn, variant: 'solid' as const },
               ].map((b) => (
                 <Link
                   key={b.label}
@@ -552,7 +552,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
             type="submit"
             form="checkout-form"
             disabled={isSubmitting || preferenceLoading || hasUnavailableLines}
-            size="xl"
+            size="lg"
             className="w-full rounded-none"
           >
             <Lock aria-hidden className="size-5" />

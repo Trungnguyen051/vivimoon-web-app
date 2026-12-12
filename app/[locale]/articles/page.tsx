@@ -164,7 +164,7 @@ export default async function ArticlesPage({
                 href={hrefWith({ sort: option, shown: undefined })}
                 aria-current={sort === option ? 'true' : undefined}
                 className={cn(
-                  buttonVariants({ variant: sort === option ? 'default' : 'outline', size: 'sm' }),
+                  buttonVariants({ variant: sort === option ? 'solid' : 'outline', size: 'sm' }),
                 )}
               >
                 {dict.articles.sorts[option]}
@@ -204,7 +204,7 @@ export default async function ArticlesPage({
             <ArticleCards bordered title={dict.articles.gridTitle} articles={layout.cards.map(toCard)} />
             {layout.remaining > 0 ? (
               <div className="flex justify-center">
-                <Link href={showMoreHref} className={cn(buttonVariants({ variant: 'outline', size: 'xl' }))}>
+                <Link href={showMoreHref} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
                   {dict.articles.showMore}
                 </Link>
               </div>

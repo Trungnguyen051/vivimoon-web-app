@@ -128,11 +128,11 @@ export function OrderSummary({
         <CardFooter className="flex-col items-stretch gap-2">
           {ctaBlockedReason ? (
             <>
-              <Button disabled size="xl">{ctaIcon}{ctaLabel}</Button>
+              <Button disabled size="lg">{ctaIcon}{ctaLabel}</Button>
               <p className="text-center text-xs text-destructive">{ctaBlockedReason}</p>
             </>
           ) : (
-            <Link href={ctaHref} className={buttonVariants({ size: 'xl' })}>
+            <Link href={ctaHref} className={buttonVariants({ size: 'lg' })}>
               {ctaIcon}{ctaLabel}
             </Link>
           )}

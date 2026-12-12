@@ -57,7 +57,7 @@ export function LeadArticle({
         <p className="text-sm text-muted-foreground">{dateline}</p>
         {/* Size comes from the variant rather than a spelled-out height, so this and
             every other large call to action stay one decision. */}
-        <Link href={href} className={cn(buttonVariants({ size: 'xl' }))}>{ctaLabel}</Link>
+        <Link href={href} className={cn(buttonVariants({ size: 'lg' }))}>{ctaLabel}</Link>
       </div>
     </section>
   );

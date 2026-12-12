@@ -81,7 +81,7 @@ export function SignInForm({ locale, dict }: { locale: Locale; dict: Dictionary[
         {dict.forgotPassword}
       </Link>
 
-      <Button type="submit" disabled={isSubmitting} size="xl" className="w-full">
+      <Button type="submit" disabled={isSubmitting} size="lg" className="w-full">
         {dict.submitSignIn}
       </Button>
 
