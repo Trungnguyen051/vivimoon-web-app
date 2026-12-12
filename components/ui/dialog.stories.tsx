@@ -1,0 +1,39 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { Button } from './button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './dialog';
+
+/**
+ * Pop-up values (#276) are derived from the Finalize UI screens, not the kit (its Overlays
+ * section is empty): 1219:25983 (auth pop-up, 560 / p40 / r24), 1301:33271 (confirm pop-up),
+ * 1424:103588 (mobile pop-up, 343 / p24). Rendered open so the screenshot is deterministic.
+ */
+const meta = {
+  title: 'Kit/Dialog',
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Desktop: Story = {
+  render: () => (
+    <div data-screenshot-width={1440} className="h-[700px] bg-white">
+      <Dialog open>
+        <DialogContent closeLabel="Close">
+          <DialogHeader>
+            <DialogTitle>Huỷ đơn hàng?</DialogTitle>
+            <DialogDescription>Vui lòng cho Vivimoon biết lý do bạn muốn huỷ đơn.</DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1">
+              Bỏ qua
+            </Button>
+            <Button tone="red" className="flex-1">
+              Huỷ đơn hàng
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  ),
+};
