@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect } from 'vitest';
+import { afterEach, expect } from 'vitest';
 import { page } from 'vitest/browser';
 
 /**
@@ -10,25 +10,63 @@ import { page } from 'vitest/browser';
  * rendering a `data-screenshot-width` element (e.g. 375 for a Mobile story, so the `lg:`
  * Desktop looks stay off). The frame is then grown to the story's full height, because an
  * element screenshot is clipped to the frame it renders in.
+ *
+ * Nothing is read or shot until the story has drawn and its height has stopped moving (#286):
+ * Storybook resizes the frame to its own default while running the story, and a shot taken
+ * straight after that came out blank, at the wrong width, or a pixel short.
  */
 const DESKTOP = 1440;
+const MAX_FRAMES = 120; // about two seconds
 
-/** Resize the frame and let the layout settle before anything is measured or shot. */
-async function resize(width: number, height: number) {
-  await page.viewport(width, height);
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+/** The story's full height: the document's, since the body alone stops at the frame when the page scrolls. */
+const pageHeight = () => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+
+/** Resolves once `ready()` holds, checking every frame; fails loudly rather than shoot a blank. */
+async function until(ready: () => boolean, what: string) {
+  for (let i = 0; i < MAX_FRAMES; i++) {
+    if (ready()) return;
+    await nextFrame();
+  }
+  throw new Error(`Screenshot setup: ${what} never happened`);
 }
 
-// The config starts the frame at 1440×900, but the resize below outlives its test; reset it.
-beforeEach(async () => {
-  await resize(DESKTOP, 900);
-});
+/**
+ * The story has painted something: the page holds visible text or an image-like element.
+ * Checked on the whole page, not the story's wrapper, because pop-ups portal out of it.
+ */
+function storyDrawn() {
+  return [...document.body.querySelectorAll('*')].some((el) => {
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return false;
+    return el.matches('img, svg, input, button') || [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+  });
+}
+
+/**
+ * Resizes the frame, then waits until it really has the new size and the page height reads
+ * the same on two frames in a row. `page.viewport` can resolve before the frame has resized,
+ * and two identical reads of the old layout would otherwise pass for settled.
+ */
+async function resizeAndSettle(width: number, height: number) {
+  await page.viewport(width, height);
+  let last = -1;
+  await until(() => {
+    if (window.innerWidth !== width || window.innerHeight !== height) return false;
+    const now = pageHeight();
+    const settled = now === last;
+    last = now;
+    return settled;
+  }, `the layout settling at ${width}px`);
+}
 
 afterEach(async () => {
   await document.fonts.ready;
+  await until(storyDrawn, 'the story drawing');
   const width = Number(document.querySelector('[data-screenshot-width]')?.getAttribute('data-screenshot-width')) || DESKTOP;
   // Reflow at the story's width first; only then is its height the one to grow the frame to.
-  await resize(width, 900);
-  await resize(width, Math.ceil(document.body.scrollHeight));
+  await resizeAndSettle(width, 900);
+  await resizeAndSettle(width, Math.ceil(pageHeight()));
   await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
 });
