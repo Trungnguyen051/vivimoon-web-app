@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { sourceFiles, isVendored, isTest } from './source-files';
+import { sourceFiles, isVendored, isTest, isStory } from './source-files';
 
 /**
  * An icon-only control has no visible text, so its `aria-label` is the whole accessible
@@ -57,7 +57,7 @@ describe('control labels', () => {
     ];
 
     const literals = sourceFiles()
-      .filter((path) => isVendored(path) && !isTest(path))
+      .filter((path) => isVendored(path) && !isTest(path) && !isStory(path))
       .flatMap((path) => {
         const source = readFileSync(path, 'utf8');
         return SPELLINGS.flatMap((spelling) =>

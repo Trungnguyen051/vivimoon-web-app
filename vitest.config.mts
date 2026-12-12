@@ -29,6 +29,8 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'storybook',
+          // Every file shares one browser frame and each test resizes it; in parallel they race.
+          fileParallelism: false,
           setupFiles: ['./.storybook/vitest.setup.ts'],
           browser: {
             enabled: true,
