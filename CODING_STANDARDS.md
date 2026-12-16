@@ -7,6 +7,7 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - A resource lives at `lib/api/resources/<name>/{index,mock,upstream}.ts`, selected by `API_MODE_<RESOURCE>`; that network seam is the only mock/real swap point. (ADR-0001)
 - A Server Component imports a resource directly for read-only catalog data, and fetches its own `/api/*` for any state a route handler mutates. (ADR-0002)
 - A resource references another resource's IDs only when `DEPENDS_ON` declares it; compose across resources in the page. (ADR-0018)
+- A route handler parses the request, reads the session, makes one resource call and maps that resource's errors; work that follows the call lives behind the seam, in the mock adapter. (ADR-0028)
 
 ## Money and cart
 

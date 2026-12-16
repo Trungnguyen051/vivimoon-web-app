@@ -1,5 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mockAuth, resetMockAuthState } from './mock';
+import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
+import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
 
 describe('mockAuth', () => {
   beforeEach(() => { resetMockAuthState(); });
@@ -150,5 +152,61 @@ describe('mockAuth', () => {
     await mockAuth.resetPassword({ resetToken: result.resetToken, newPassword: 'brandnew1' });
     const user = await mockAuth.login({ identifier: '0912345678', password: 'brandnew1' });
     expect(user.id).toBe('u-001');
+  });
+});
+
+// The backend does these when a phone is verified; the mock stands in for it (ADR-0028).
+describe('mockAuth.verifyOtp follow-on steps', () => {
+  beforeEach(() => { resetMockAuthState(); resetMockLoyaltyState(); resetMockOrdersState(); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  const PHONE = '0900000042';
+  const guestOrder = () => mockOrders.place({
+    lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'single', rx: { sph: -2.5 } }],
+    address: { recipient: 'Mới', phone: PHONE, line1: '1 Le Loi', ward: 'Ben Nghe', district: 'District 1', province: 'Ho Chi Minh City', label: 'home' },
+    paymentMethod: 'cod', notificationChannel: 'zalo',
+  }, null);
+
+  async function signUp() {
+    const { otpId, devCode } = await mockAuth.register({ phone: PHONE, name: 'Mới', password: 'abcdefgh' });
+    const result = await mockAuth.verifyOtp({ otpId, code: devCode! });
+    if (result.kind !== 'session') throw new Error('expected a session');
+    return result.user;
+  }
+
+  it('claims the Held Points and joins the guest orders of the phone it verified (ADR-0024, ADR-0026)', async () => {
+    const order = await guestOrder();
+    const user = await signUp();
+    expect((await mockLoyalty.get(user.id)).balance).toBe(order.totals.pointsToEarn);
+    expect(order.totals.pointsToEarn).toBeGreaterThan(0);
+    expect((await mockOrders.list(user.id)).map((o) => o.id)).toEqual([order.id]);
+  });
+
+  it('claims nothing twice: a later OTP sign-in finds no Held Points left', async () => {
+    const order = await guestOrder();
+    const user = await signUp();
+    const { otpId, devCode } = await mockAuth.requestOtp({ identifier: PHONE, purpose: 'login' });
+    await mockAuth.verifyOtp({ otpId, code: devCode! });
+    expect((await mockLoyalty.get(user.id)).balance).toBe(order.totals.pointsToEarn);
+  });
+
+  it('still signs in when both follow-on steps fail', async () => {
+    vi.spyOn(mockLoyalty, 'claimHeld').mockRejectedValue(new Error('ledger down'));
+    vi.spyOn(mockOrders, 'joinGuestOrders').mockRejectedValue(new Error('orders down'));
+    expect((await signUp()).name).toBe('Mới');
+  });
+
+  it('still joins the guest orders when claiming Held Points fails', async () => {
+    const order = await guestOrder();
+    vi.spyOn(mockLoyalty, 'claimHeld').mockRejectedValue(new Error('ledger down'));
+    const user = await signUp();
+    expect((await mockOrders.list(user.id)).map((o) => o.id)).toEqual([order.id]);
+  });
+
+  it('leaves a reset challenge alone: it signs no one in', async () => {
+    const claim = vi.spyOn(mockLoyalty, 'claimHeld');
+    const { otpId, devCode } = await mockAuth.requestOtp({ identifier: '0912345678', purpose: 'reset' });
+    expect((await mockAuth.verifyOtp({ otpId, code: devCode! })).kind).toBe('reset');
+    expect(claim).not.toHaveBeenCalled();
   });
 });

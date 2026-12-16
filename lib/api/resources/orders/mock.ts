@@ -4,14 +4,20 @@ import { phoneKey } from '@/lib/api/schemas/auth';
 import { pricing } from '@/lib/api/resources/pricing';
 import { catalog } from '@/lib/api/resources/catalog';
 import { payments } from '@/lib/api/resources/payments';
+import { loyalty } from '@/lib/api/resources/loyalty';
+// The mock itself, not the resource index: account's mock reaches back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
+import { mockAccount } from '@/lib/api/resources/account/mock';
+import { REVIEW_MEDIA_LIMITS, type EligibleLine, type Review, type ReviewCreate } from '@/lib/api/schemas/catalog';
 import type { Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
+import { hasLiveReview, reviewableLine } from '@/lib/orders/line-review';
+import { shortName } from '@/lib/products/reviews';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 
 /** Thrown by the mock so the route handler can map it to an envelope. */
 export class OrderError extends Error {
-  constructor(message: string, readonly code: 'validation_failed' | 'conflict') {
+  constructor(message: string, readonly code: 'validation_failed' | 'conflict' | 'not_found', readonly field?: string) {
     super(message);
     this.name = 'OrderError';
   }
@@ -170,6 +176,18 @@ export const mockOrders = {
       ...(userId ? { userId } : input.email ? { guestEmail: input.email } : {}),
     };
     store.set(order.id, order);
+
+    // What the backend does on placement (ADR-0028): a member's points are awarded and the method they paid
+    // with remembered; a guest's points are held by phone (ADR-0024). The steps don't depend on each other,
+    // and a failed one never turns a placed order into an error the shopper might retry into a duplicate.
+    if (userId) {
+      await Promise.allSettled([
+        loyalty.award(userId, order),
+        mockAccount.update(userId, { preferredPaymentMethod: order.payment.method }),
+      ]);
+    } else {
+      await loyalty.hold(order.address.phone, order).catch(() => {});
+    }
     return order;
   },
 
@@ -188,6 +206,63 @@ export const mockOrders = {
   /** Called when an account verifies its phone, alongside crediting Held Points (ADR-0026). Returns how many joined. */
   async joinGuestOrders(phone: string, userId: string): Promise<number> {
     return joinIn(store, phone, userId);
+  },
+
+  /** A member writes a Review of one line of their own delivered, paid order. It waits in Review Moderation. */
+  async writeReview(userId: string, orderId: string, input: ReviewCreate): Promise<Review> {
+    const { lineKey, media: mediaIds, ...fields } = input;
+    const order = store.get(orderId);
+    // Same refusal as the order detail: an order id is no oracle for someone else's purchases.
+    const line = order?.userId === userId ? order.lines.find((l) => l.lineKey === lineKey) : undefined;
+    if (!order || !line) throw new OrderError('Order line not found', 'not_found');
+
+    const reviewable = await reviewableLine(order, line);
+    if (!reviewable) throw new OrderError('Only a delivered, paid lens can be reviewed', 'conflict');
+    if (hasLiveReview(reviewable.review)) throw new OrderError('This line already has a review', 'conflict');
+
+    // Each reference must be a file this member uploaded, and together within a Review's limits.
+    const stored = await Promise.all(mediaIds.map((m) => catalog.getReviewMedia(m)));
+    if (stored.some((m) => m?.userId !== userId)) throw new OrderError('Unknown media', 'validation_failed', 'media');
+    const media = stored.map((m, i) => ({ type: m!.type, url: `/api/reviews/media/${mediaIds[i]}` }));
+    for (const type of ['image', 'video'] as const) {
+      if (media.filter((m) => m.type === type).length > REVIEW_MEDIA_LIMITS[type].maxCount) {
+        throw new OrderError('Up to 5 photos and 1 video', 'validation_failed', 'media');
+      }
+    }
+
+    const { product, variant } = reviewable;
+    const { name } = await mockAccount.get(userId);
+    return catalog.createReview({
+      ...fields,
+      productId: product.id,
+      author: shortName(name),
+      variantLabel: line.variantLabel ?? variant.label ?? variant.colorLabel,
+      media,
+      authorUserId: userId,
+      orderId: order.id,
+      lineKey,
+    });
+  },
+
+  /**
+   * The member's delivered, paid order lines of this product with no live Review, newest order first.
+   * The same rules `writeReview` enforces, so a picker never offers a line it would refuse.
+   */
+  async reviewableLines(userId: string, slug: string): Promise<EligibleLine[]> {
+    if (!(await catalog.getProductBySlug(slug))) throw new OrderError(`No product with slug "${slug}"`, 'not_found');
+    const eligible: EligibleLine[] = [];
+    for (const order of await mockOrders.list(userId)) {
+      for (const line of order.lines) {
+        const reviewable = await reviewableLine(order, line);
+        if (reviewable?.product.slug !== slug || hasLiveReview(reviewable.review)) continue;
+        const { variant } = reviewable;
+        eligible.push({
+          orderId: order.id, orderCode: order.code, placedAt: order.placedAt, lineKey: line.lineKey,
+          variantLabel: line.variantLabel ?? variant.label ?? variant.colorLabel ?? '',
+        });
+      }
+    }
+    return eligible;
   },
 
   /** Only a not-yet-packed order can be cancelled; ownership is the route's check. */

@@ -1,4 +1,7 @@
 import { users as seedUsers, type MockUser } from '@/content/mock';
+import { loyalty } from '@/lib/api/resources/loyalty';
+// The mock itself, not the resource index: orders' mock reaches back here through account's, and an index evaluated mid-cycle reads its mock before it exists.
+import { mockOrders } from '@/lib/api/resources/orders/mock';
 import { normalizePhone, type LoginInput, type OtpChallenge, type OtpPurpose, type OtpRequestInput, type OtpVerifyInput, type OtpVerifyResult, type PasswordResetInput, type RegisterInput, type User } from '@/lib/api/schemas/auth';
 
 /** Thrown by the mock so route handlers can map to an error code. */
@@ -40,6 +43,18 @@ function publicUser(u: MockUser): User {
 function findByIdentifier(identifier: string): MockUser | undefined {
   const v = normalizePhone(identifier.trim().toLowerCase());
   return store.find((u) => normalizePhone(u.phone) === v || u.email?.toLowerCase() === v);
+}
+
+/**
+ * What the backend does when a phone is verified (ADR-0028). An account's phone is one it verified at sign-up
+ * (ADR-0021) and can't change; social accounts have none. Claiming clears the Held Points, so a later OTP
+ * sign-in credits nothing twice (ADR-0024); guest orders with that phone join the account at the same moment,
+ * once and for good (ADR-0026). A failure must not report a sign-in that succeeded as failed; what's left waits for the next one.
+ */
+async function signedIn(user: User): Promise<OtpVerifyResult> {
+  const { phone, id } = user;
+  if (phone) await Promise.allSettled([loyalty.claimHeld(phone, id), mockOrders.joinGuestOrders(phone, id)]);
+  return { kind: 'session', user };
 }
 
 function randomId(prefix: string): string {
@@ -130,7 +145,7 @@ export const mockAuth = {
         createdAt: new Date().toISOString(), password: pending.password,
       };
       store.push(created);
-      return { kind: 'session', user: publicUser(created) };
+      return signedIn(publicUser(created));
     }
 
     const user = findByIdentifier(record.identifier);
@@ -141,7 +156,7 @@ export const mockAuth = {
       resets.set(resetToken, { userId: user.id, expiresAt: Date.now() + RESET_TTL_MS });
       return { kind: 'reset', resetToken };
     }
-    return { kind: 'session', user: publicUser(user) };
+    return signedIn(publicUser(user));
   },
 
   async resetPassword({ resetToken, newPassword }: PasswordResetInput): Promise<User> {

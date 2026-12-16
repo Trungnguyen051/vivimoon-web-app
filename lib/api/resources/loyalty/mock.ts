@@ -39,9 +39,7 @@ export const mockLoyalty = {
   },
 
   /**
-   * Called by the orders route handler after `orders.place()` succeeds
-   * (issue #10) — never from inside `place()` itself, so placement tests
-   * exercise pricing/shipping/order-shape without this side effect. Debits
+   * Called by the orders mock once an order is placed (ADR-0028). Debits
    * the points the order spent and credits the points it earned, as two
    * history entries (GLOSSARY.md "Loyalty").
    */

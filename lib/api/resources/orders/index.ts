@@ -19,3 +19,5 @@ export const orders: Orders =
       })();
 
 export { OrderError } from './mock';
+// Placement prices the cart, so its handler maps pricing's refusals too (ADR-0028).
+export { PricingError } from '@/lib/api/resources/pricing';
