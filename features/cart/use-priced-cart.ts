@@ -58,9 +58,11 @@ export interface UsePricedCartResult {
  * `AbortSignal`. The `AbortController` is still fired, so a real network
  * request is actually cancelled when the platform does honor it.
  *
- * `isPending` is true from the moment an edit schedules a re-price, through
- * the debounce and the request, until that request's response arrives
- * (issue #299).
+ * `isPending` is derived at render time (issue #299): it is true whenever the
+ * inputs on this render are not the ones the last settled response was
+ * priced for. So the render that carries an edit is already pending, through
+ * the debounce and the request, with no frame in which checkout could place
+ * an order on a total that is about to change.
  *
  * The last good `result` is retained while `isPending` — no flicker to `—`
  * on every `+` click — except when the cart becomes empty. That case is
@@ -96,7 +98,8 @@ export function usePricedCart(
   { hydrated, sessionStatus, shipping, voucherCode, usePoints }: UsePricedCartOptions,
 ): UsePricedCartResult {
   const [result, setResult] = useState<PricedCart | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  // The inputs the last settled response (good or failed) was priced for.
+  const [pricedFor, setPricedFor] = useState<readonly unknown[] | null>(null);
   const [isError, setIsError] = useState(false);
   const isFirstFireRef = useRef(true);
   const controllerRef = useRef<AbortController | null>(null);
@@ -104,6 +107,9 @@ export function usePricedCart(
   const isEmpty = lines.length === 0;
   const shippingPending = shipping === null;
   const shippingKey = shipping ? `${shipping.province}|${shipping.district}` : '';
+  const inputs = [lines, shippingKey, voucherCode, usePoints, sessionStatus];
+  // With nothing to price, forget what was: the next price is a fresh load, even for the same inputs.
+  if (pricedFor && (isEmpty || shippingPending)) setPricedFor(null);
 
   useEffect(() => {
     if (!hydrated || isEmpty || shippingPending) {
@@ -128,14 +134,13 @@ export function usePricedCart(
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
-      setIsPending(true);
       apiRequest<PricedCart>('/api/cart/price', {
         method: 'POST',
         body: { ...toPricingFields(lines, voucherCode, usePoints), ...(shipping ? { shipping } : {}) },
         signal: controller.signal,
       }).then((res) => {
         if (cancelled) return; // superseded by a newer request — drop this response
-        setIsPending(false);
+        setPricedFor(inputs);
         setIsError(!res.ok);
         if (res.ok) setResult(res.data);
       });
@@ -149,21 +154,18 @@ export function usePricedCart(
       };
     }
 
-    // Pending from the edit, not from the send: for the debounce the result on
-    // screen is already out of date, and checkout must not place an order on it.
-    setIsPending(true);
     const timer = setTimeout(fire, DEBOUNCE_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- shippingKey stands in for `shipping` (an object literal, unstable across renders)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- shippingKey stands in for `shipping` (an object literal, unstable across renders); `inputs` is these same deps
   }, [lines, hydrated, isEmpty, sessionStatus, shippingPending, shippingKey, voucherCode, usePoints]);
 
   const pending = isEmpty || shippingPending;
   return {
     result: pending ? null : result,
-    isPending: pending ? false : isPending,
+    isPending: hydrated && !pending && !(pricedFor && inputs.every((v, i) => v === pricedFor[i])),
     // Nothing is being priced, so nothing is failing — an error from a
     // previous, now-irrelevant cart must not stick to an empty one.
     isError: pending ? false : isError,

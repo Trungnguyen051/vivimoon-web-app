@@ -248,6 +248,27 @@ describe('usePricedCart', () => {
     }
   });
 
+  it('never renders an edited cart as priced: the render that carries the edit is already pending (#299)', async () => {
+    const line = makeLine();
+    const first = [line];
+    const edited = [makeLine({ quantity: 2 })];
+    mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
+    const settledRenders: CartLine[][] = [];
+    const { rerender } = renderHook(({ lines }: { lines: CartLine[] }) => {
+      const priced = usePricedCart(lines, { hydrated: true });
+      if (!priced.isPending) settledRenders.push(lines);
+      return priced;
+    }, { initialProps: { lines: first } });
+    await flushMicrotasks();
+    expect(settledRenders).toContain(first);
+
+    mockedApiRequest.mockReturnValue(deferred<ApiResult<PricedCart>>().promise); // the re-price never answers
+    act(() => {
+      rerender({ lines: edited });
+    });
+    expect(settledRenders).not.toContain(edited);
+  });
+
   it('is not pending when an edit leaves nothing to price: an empty cart or an incomplete address (#299)', async () => {
     const line = makeLine();
     const lines = [line];
@@ -274,6 +295,13 @@ describe('usePricedCart', () => {
       rerender({ lines: [], shipping });
     });
     expect(result.current).toMatchObject({ isPending: false, result: null });
+
+    // The same cart and address come back: a fresh load, pending until its own response arrives.
+    mockedApiRequest.mockReturnValue(deferred<ApiResult<PricedCart>>().promise);
+    act(() => {
+      rerender({ lines, shipping });
+    });
+    expect(result.current.isPending).toBe(true);
   });
 
   it('drops a late (out-of-order) response and keeps the newer request\'s result', async () => {
