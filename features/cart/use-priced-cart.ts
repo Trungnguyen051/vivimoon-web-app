@@ -39,6 +39,8 @@ export interface UsePricedCartResult {
    * this the shopper reads a stale total as a current one (issue #29).
    */
   isError: boolean;
+  /** Sends the last price request again now, no debounce: the way out of a failed one. A no-op when there is nothing to price. */
+  retry: () => void;
 }
 
 /**
@@ -63,6 +65,10 @@ export interface UsePricedCartResult {
  * priced for. So the render that carries an edit is already pending, through
  * the debounce and the request, with no frame in which checkout could place
  * an order on a total that is about to change.
+ *
+ * `retry` re-runs the effect with the debounce skipped (the earlier run's cleanup
+ * drops its response like any superseded one) and marks the render pending, error
+ * cleared, until the answer arrives.
  *
  * The last good `result` is retained while `isPending` — no flicker to `—`
  * on every `+` click — except when the cart becomes empty. That case is
@@ -101,6 +107,8 @@ export function usePricedCart(
   // The inputs the last settled response (good or failed) was priced for.
   const [pricedFor, setPricedFor] = useState<readonly unknown[] | null>(null);
   const [isError, setIsError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  const retryNowRef = useRef(false);
   const isFirstFireRef = useRef(true);
   const controllerRef = useRef<AbortController | null>(null);
   const prevSessionStatusRef = useRef(sessionStatus);
@@ -121,6 +129,7 @@ export function usePricedCart(
       // to wipe, nothing to error.
       controllerRef.current?.abort();
       isFirstFireRef.current = true;
+      retryNowRef.current = false;
       prevSessionStatusRef.current = sessionStatus;
       return;
     }
@@ -146,8 +155,9 @@ export function usePricedCart(
       });
     };
 
-    if (isFirstFireRef.current || sessionChanged) {
+    if (isFirstFireRef.current || sessionChanged || retryNowRef.current) {
       isFirstFireRef.current = false;
+      retryNowRef.current = false;
       fire();
       return () => {
         cancelled = true;
@@ -160,7 +170,14 @@ export function usePricedCart(
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shippingKey stands in for `shipping` (an object literal, unstable across renders); `inputs` is these same deps
-  }, [lines, hydrated, isEmpty, sessionStatus, shippingPending, shippingKey, voucherCode, usePoints]);
+  }, [lines, hydrated, isEmpty, sessionStatus, shippingPending, shippingKey, voucherCode, usePoints, retryTick]);
+
+  const retry = () => {
+    retryNowRef.current = true;
+    setPricedFor(null);
+    setIsError(false);
+    setRetryTick((n) => n + 1);
+  };
 
   const pending = isEmpty || shippingPending;
   return {
@@ -169,5 +186,6 @@ export function usePricedCart(
     // Nothing is being priced, so nothing is failing — an error from a
     // previous, now-irrelevant cart must not stick to an empty one.
     isError: pending ? false : isError,
+    retry,
   };
 }

@@ -328,7 +328,7 @@ export const en = {
     shipping: {
       title: 'Delivery', pending: 'Enter your address to see the delivery option.',
       day: '{n} day', days: '{n} days', arrivesBy: 'Estimated arrival {date}', free: 'Free',
-      failed: 'We could not quote delivery just now. It will be priced when you place the order.',
+      failed: 'We could not quote delivery just now. Try again to place your order.',
     },
     title: 'Checkout', recipient: 'Full name', email: 'Email (optional)', line1: 'Street address',
     ward: 'Ward', district: 'District', province: 'Province / City',

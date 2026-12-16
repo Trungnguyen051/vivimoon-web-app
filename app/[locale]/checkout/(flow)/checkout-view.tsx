@@ -187,7 +187,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   const shippingAddress = watchedProvince && watchedDistrict
     ? { province: watchedProvince, district: watchedDistrict }
     : null;
-  const { result: priced, isPending: pricePending, isError: priceFailed } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingAddress, voucherCode, usePoints: isMember && usePoints });
+  const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingAddress, voucherCode, usePoints: isMember && usePoints });
   // The server's currency, not the line snapshot (a catalogue currency change).
   const currency = priced?.currency ?? lines[0]?.currency ?? 'VND';
   const price = (n: number) => formatPrice(n, currency, locale);
@@ -423,7 +423,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
           )}
         </section>
 
-        <ShippingBlock quote={shippingQuote} failed={priceFailed} currency={currency} locale={locale} dict={dict} step={2} className={section} />
+        <ShippingBlock quote={shippingQuote} failed={priceFailed} onRetry={retryPrice} currency={currency} locale={locale} dict={dict} step={2} className={section} />
 
         <section aria-labelledby="checkout-payment" className={section}>
           <StepHeading id="checkout-payment" step={3}>{t.payment.title}</StepHeading>

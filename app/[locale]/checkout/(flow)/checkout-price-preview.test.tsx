@@ -209,5 +209,31 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
       await waitFor(() => expect(placeOrder()).toBeEnabled());
       expect(failed).not.toBeInTheDocument();
     });
+
+    it('shows a retry beside the failure, sends the price request again, and a success enables it', async () => {
+      let priceResponse: unknown = { ok: true, data: PRICED_RESPONSE };
+      const fetchMock = vi.fn().mockImplementation((path: string) =>
+        Promise.resolve(json(path === '/api/cart/price' ? priceResponse : { ok: true, data: {} })));
+      vi.stubGlobal('fetch', fetchMock);
+      const priceCalls = () => fetchMock.mock.calls.filter(([path]) => path === '/api/cart/price').length;
+      await renderCheckoutPage();
+      await userEvent.type(screen.getByLabelText('District'), 'District 1');
+      await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+
+      priceResponse = { ok: false, error: { code: 'internal', message: 'x' } };
+      await userEvent.type(screen.getByLabelText('District'), '0');
+      const en = getDictionary('en');
+      expect(await screen.findByText(en.checkout.shipping.failed)).toBeInTheDocument();
+      expect(en.checkout.shipping.failed).toBe('We could not quote delivery just now. Try again to place your order.');
+      expect(placeOrder()).toBeDisabled();
+
+      priceResponse = { ok: true, data: PRICED_RESPONSE };
+      const before = priceCalls();
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+      expect(priceCalls()).toBe(before + 1);
+      expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    });
   });
 });

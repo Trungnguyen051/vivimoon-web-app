@@ -304,6 +304,52 @@ describe('usePricedCart', () => {
     expect(result.current.isPending).toBe(true);
   });
 
+  describe('retry (#299)', () => {
+    it('re-sends the last request at once after a failure, pending while in flight, and a success clears isError', async () => {
+      const line = makeLine();
+      mockedApiRequest.mockResolvedValueOnce({ ok: false, error: { code: 'internal', message: 'x' } } as ApiResult<PricedCart>);
+      const lines = [line];
+      const { result } = renderHook(() => usePricedCart(lines, { hydrated: true }));
+      await flushMicrotasks();
+      expect(result.current.isError).toBe(true);
+      expect(result.current.isPending).toBe(false);
+
+      const d = deferred<ApiResult<PricedCart>>();
+      mockedApiRequest.mockReturnValueOnce(d.promise);
+      act(() => result.current.retry());
+      expect(mockedApiRequest).toHaveBeenCalledTimes(2); // no debounce
+      expect(mockedApiRequest.mock.calls[1][1]?.body).toEqual(mockedApiRequest.mock.calls[0][1]?.body);
+      expect(result.current.isPending).toBe(true);
+
+      await act(async () => { d.resolve({ ok: true, data: pricedCartFor(line, 25) }); await Promise.resolve(); await Promise.resolve(); });
+      expect(result.current.isError).toBe(false);
+      expect(result.current.isPending).toBe(false);
+      expect(result.current.result).toEqual(pricedCartFor(line, 25));
+    });
+
+    it('drops the response of the request a retry superseded', async () => {
+      const line = makeLine();
+      const dA = deferred<ApiResult<PricedCart>>();
+      const dB = deferred<ApiResult<PricedCart>>();
+      mockedApiRequest.mockReturnValueOnce(dA.promise).mockReturnValueOnce(dB.promise);
+      const lines = [line];
+      const { result } = renderHook(() => usePricedCart(lines, { hydrated: true }));
+      act(() => result.current.retry());
+      await act(async () => { dB.resolve({ ok: true, data: pricedCartFor(line, 999) }); await Promise.resolve(); await Promise.resolve(); });
+      await act(async () => { dA.resolve({ ok: true, data: pricedCartFor(line, 25) }); await Promise.resolve(); await Promise.resolve(); });
+      expect(result.current.result).toEqual(pricedCartFor(line, 999));
+    });
+
+    it('prices nothing for an empty cart or an incomplete address', () => {
+      const empty = renderHook(() => usePricedCart([], { hydrated: true }));
+      act(() => empty.result.current.retry());
+      const lines = [makeLine()];
+      const noAddress = renderHook(() => usePricedCart(lines, { hydrated: true, shipping: null }));
+      act(() => noAddress.result.current.retry());
+      expect(mockedApiRequest).not.toHaveBeenCalled();
+    });
+  });
+
   it('drops a late (out-of-order) response and keeps the newer request\'s result', async () => {
     vi.useFakeTimers();
     try {
