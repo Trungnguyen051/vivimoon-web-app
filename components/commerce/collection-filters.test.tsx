@@ -68,26 +68,15 @@ describe('CollectionFilters (#194)', () => {
     expect(screen.getByRole('button', { name: `${viDict.filters.colors.black} (0)` })).toBeDisabled();
   });
 
-  it('adds a pick to the facet’s set, shares it through the URL and keeps the scroll', async () => {
-    search = 'replacement=daily&show=16';
+  // What each edit does to the URL is lib/products/listing-url.test.ts; here, one push per control.
+  it('toggles a pick through the URL and keeps the scroll', async () => {
+    search = 'replacement=daily';
     renderFilters();
 
     await userEvent.click(screen.getByRole('checkbox', { name: /^1 tháng/ }));
 
-    // Paging restarts, since the result it counted is gone.
     expect(lastUrl()).toBe('/vi/collection/all-lenses?replacement=daily,monthly');
     expect(push.mock.lastCall![1]).toEqual({ scroll: false });
-  });
-
-  it('removes a pick that is clicked again', async () => {
-    search = 'makeupStyle=pink,orange';
-    renderFilters();
-
-    const pink = screen.getByRole('button', { name: /^Tone hồng/ });
-    expect(pink).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(pink);
-
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?makeupStyle=orange');
   });
 
   it('offers Trong suốt among the colours, as the clear Product Line', async () => {
@@ -133,23 +122,12 @@ describe('CollectionFilters (#194)', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('clears every filter but keeps the sort', async () => {
-    search = 'color=brown&series=eyeconic&sort=price-asc&show=16';
-    renderFilters();
-    await userEvent.click(screen.getByRole('button', { name: t.clearAll }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?sort=price-asc');
-  });
-
-  it('offers no clear link when nothing is filtered', () => {
-    search = 'sort=newest';
+  it('shows a malformed value as no filter at all, since the page ignores it too (#293)', () => {
+    search = 'minPrice=abc';
     renderFilters();
     expect(screen.queryByRole('button', { name: t.clearAll })).not.toBeInTheDocument();
-  });
-
-  it('does not count a malformed rx as a filter — the server ignores it too (review of #216)', () => {
-    search = 'rx=abc';
-    renderFilters();
-    expect(screen.queryByRole('button', { name: t.clearAll })).not.toBeInTheDocument();
+    const { container } = render(<ActiveFilters dict={viDict} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   /**
@@ -209,7 +187,7 @@ describe('"Độ của bạn" (#196)', () => {
   });
 
   it('narrows the grid once both eyes are set, and saves a guest’s Default Rx on the device', async () => {
-    search = 'color=brown&show=16';
+    search = 'color=brown';
     renderFilters();
     expect(screen.getByRole('heading', { name: y.title })).toBeInTheDocument();
     await pickPower(viDict.rx.leftEye, '-2.50');
@@ -296,8 +274,8 @@ describe('CollectionSort (#194)', () => {
     expect(screen.getByRole('combobox', { name: viDict.filters.sort })).toHaveTextContent('Sắp xếp: Bán chạy');
   });
 
-  it.each(['newest', 'price-asc', 'price-desc'] as const)('sorts by %s through the URL, restarting the paging', async (sort) => {
-    search = 'color=brown&show=16';
+  it.each(['newest', 'price-asc', 'price-desc'] as const)('sorts by %s through the URL', async (sort) => {
+    search = 'color=brown';
     render(<CollectionSort dict={viDict} />);
     await userEvent.click(screen.getByRole('combobox', { name: viDict.filters.sort }));
     await userEvent.click(await screen.findByRole('option', { name: viDict.filters.sorts[sort] }));
@@ -334,7 +312,7 @@ describe('CollectionImageView (#195)', () => {
     search = '';
   });
 
-  it('defaults to Người mẫu and writes the chosen view to the URL, keeping the paging', async () => {
+  it('defaults to Người mẫu and writes the chosen view to the URL', async () => {
     search = 'show=16';
     render(<CollectionImageView dict={viDict} />);
     expect(screen.getByRole('button', { name: 'Người mẫu' })).toHaveAttribute('aria-pressed', 'true');
@@ -345,13 +323,10 @@ describe('CollectionImageView (#195)', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('drops the param when going back to the default', async () => {
+  it('shows the view the URL holds', () => {
     search = 'view=eye';
     render(<CollectionImageView dict={viDict} />);
     expect(screen.getByRole('button', { name: 'Vân lens' })).toHaveAttribute('aria-pressed', 'true');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Người mẫu' }));
-    expect(replace).toHaveBeenLastCalledWith('/vi/collection/all-lenses', { scroll: false });
   });
 });
 

@@ -14,7 +14,6 @@ import { POWER_GUIDE_SLUG } from './rx-selector';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { FacetCounts } from '@/lib/api/resources/catalog';
 import {
-  COLLECTION_PAGE_SIZE as PAGE_SIZE,
   DEFAULT_SORT,
   PRICE_PRESETS,
   lensSeriesSchema,
@@ -22,7 +21,6 @@ import {
   occasionSchema,
   parseDiameterRange,
   parseRxPair,
-  productQuerySchema,
   replacementScheduleSchema,
 } from '@/lib/api/schemas/catalog';
 import {
@@ -56,21 +54,27 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils/cn';
-import { CARD_VIEWS, parseCardView, rxPairLabel } from '@/lib/products/plp-card';
+import { CARD_VIEWS, rxPairLabel } from '@/lib/products/plp-card';
+import {
+  SET_KEYS,
+  clearFilters,
+  clearRx,
+  listingHref,
+  loadMore,
+  readListing,
+  setPriceRange,
+  setRx,
+  setSort,
+  setView,
+  toggleValue,
+  type SetKey,
+} from '@/lib/products/listing-url';
 import { formatPrice } from '@/lib/utils/format';
 
-/**
- * Every field a collection URL can carry, so "Xoá tất cả" cannot fall behind one. `sort`
- * survives it, and so do `quiz` and `q`: the answers or the typed words are what the results
- * page is, not a filter on it.
- */
-const FILTER_KEYS = Object.keys(productQuerySchema.shape).filter(
-  (key) => key !== 'sort' && key !== 'quiz' && key !== 'q',
-);
 const SORTS = ['bestselling', 'newest', 'price-asc', 'price-desc'] as const;
 const COMPARE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
 
-/** Navigates to the collection with new params, keeping the scroll and restarting the paging. */
+/** The Listing the URL holds (`lib/products/listing-url.ts`), and a way to go to an edited one, keeping the scroll. */
 function useSetParams() {
   const router = useRouter();
   const pathname = usePathname();
@@ -78,18 +82,11 @@ function useSetParams() {
   return {
     params,
     pathname,
-    navigate(
-      edit: (next: URLSearchParams) => void,
-      { keepPaging = false, replace = false } = {},
-    ) {
-      const next = new URLSearchParams(params.toString());
-      if (!keepPaging) next.delete('show');
-      edit(next);
-      const query = next.toString();
-      router[replace ? 'replace' : 'push'](
-        query ? `${pathname}?${query}` : pathname,
-        { scroll: false },
-      );
+    listing: readListing(params),
+    navigate(next: URLSearchParams, { replace = false } = {}) {
+      router[replace ? 'replace' : 'push'](listingHref(pathname, next), {
+        scroll: false,
+      });
     },
   };
 }
@@ -292,9 +289,9 @@ function PowerSelect({
  */
 function YourRxFields({ dict }: { dict: Dictionary }) {
   const t = dict.filters.sidebar.yourRx;
-  const { params, navigate } = useSetParams();
+  const { params, listing, navigate } = useSetParams();
   const { save } = useDefaultRx();
-  const urlRx = params.get('rx') ?? '';
+  const urlRx = listing.query.rx ?? '';
   const [draft, setDraft] = useState<{ left?: number; right?: number }>(
     () => parseRxPair(urlRx) ?? {},
   );
@@ -310,8 +307,9 @@ function YourRxFields({ dict }: { dict: Dictionary }) {
     setDraft(next);
     if (next.left === undefined || next.right === undefined) return;
     setRxFilterCleared(false);
-    void save({ left: next.left, right: next.right });
-    navigate((p) => p.set('rx', `${next.left},${next.right}`));
+    const rx = { left: next.left, right: next.right };
+    void save(rx);
+    navigate(setRx(params, rx));
   };
 
   return (
@@ -341,20 +339,17 @@ function YourRxFields({ dict }: { dict: Dictionary }) {
  * takes it off ("Xoá tất cả", "Xem tất cả"), it stays off for the session. Renders nothing.
  */
 export function DefaultRxAutoApply() {
-  const { params, navigate } = useSetParams();
+  const { params, listing, navigate } = useSetParams();
   const { defaultRx, ready } = useDefaultRx();
   // A malformed `rx` filters nothing server-side, so it mustn't block the saved Default Rx either.
-  const hasRx = parseRxPair(params.get('rx') ?? '') !== null;
+  const hasRx = listing.query.rx !== undefined;
   const hadRx = useRef(hasRx);
 
   useEffect(() => {
     if (hadRx.current && !hasRx) setRxFilterCleared(true);
     hadRx.current = hasRx;
     if (!ready || !defaultRx || hasRx || rxFilterCleared()) return;
-    navigate((next) => next.set('rx', `${defaultRx.left},${defaultRx.right}`), {
-      keepPaging: true,
-      replace: true,
-    });
+    navigate(setRx(params, defaultRx, { keepPaging: true }), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, defaultRx?.left, defaultRx?.right, hasRx]);
 
@@ -397,10 +392,10 @@ export function YourRxSheet({ dict }: { dict: Dictionary }) {
 
 /** Removes the power filter from this listing; the saved Default Rx stays, and isn't re-applied this session. */
 function useClearRx() {
-  const { navigate } = useSetParams();
+  const { params, navigate } = useSetParams();
   return () => {
     setRxFilterCleared(true);
-    navigate((next) => next.delete('rx'));
+    navigate(clearRx(params));
   };
 }
 
@@ -411,12 +406,12 @@ export function ClearRxFilter({ children }: { children: ReactNode }) {
 
 /** "Đang lọc:" — every applied filter as a removable chip, the Default Rx first (Figma 70:622). */
 export function ActiveFilters({ dict }: { dict: Dictionary }) {
-  const { params, navigate } = useSetParams();
-  const clearRx = useClearRx();
+  const { params, listing, navigate } = useSetParams();
+  const removeRx = useClearRx();
   const t = dict.filters.sidebar;
   const c = dict.collection;
   const named = (table: object, value: string) => (table as Record<string, string | undefined>)[value];
-  const labelOf: Record<string, (value: string) => string | undefined> = {
+  const labelOf: Record<SetKey, (value: string) => string | undefined> = {
     material: (v) => named(dict.nav.facets.materials, MATERIAL_VALUES.find((m) => m.material === v)?.id ?? ''),
     color: (v) => named(dict.filters.colors, v),
     productLine: (v) => named(dict.filters.productLines, v),
@@ -433,23 +428,18 @@ export function ActiveFilters({ dict }: { dict: Dictionary }) {
   };
 
   const chips: { id: string; label: string; remove: () => void }[] = [];
-  const rx = rxPairLabel(params.get('rx'), dict);
-  if (rx) chips.push({ id: 'rx', label: c.rx.chip.replace('{rx}', rx), remove: clearRx });
-  for (const key of Object.keys(labelOf)) {
-    const values = params.get(key)?.split(',').filter(Boolean) ?? [];
-    for (const value of values) {
+  const rx = rxPairLabel(listing.query.rx, dict);
+  if (rx) chips.push({ id: 'rx', label: c.rx.chip.replace('{rx}', rx), remove: removeRx });
+  for (const key of SET_KEYS) {
+    for (const value of listing.picked[key]) {
       chips.push({
         id: `${key}:${value}`,
         label: labelOf[key](value) ?? value,
-        remove: () => navigate((next) => {
-          const rest = values.filter((v) => v !== value);
-          if (rest.length > 0) next.set(key, rest.join(','));
-          else next.delete(key);
-        }),
+        remove: () => navigate(toggleValue(params, key, value)),
       });
     }
   }
-  const [min, max] = [params.get('minPrice'), params.get('maxPrice')].map((v) => (v && /^\d+$/.test(v) ? Number(v) : undefined));
+  const { minPrice: min, maxPrice: max } = listing.query;
   if (min !== undefined || max !== undefined) {
     const preset = PRICE_PRESETS.find((p) => p.min === min && p.max === max);
     const money = (n: number) => formatPrice(n, 'VND', 'vi');
@@ -459,7 +449,7 @@ export function ActiveFilters({ dict }: { dict: Dictionary }) {
         ? t.pricePresets[preset.id]
         : min !== undefined && max !== undefined ? `${money(min)} – ${money(max)}`
         : min !== undefined ? `≥ ${money(min)}` : `≤ ${money(max!)}`,
-      remove: () => navigate((next) => { next.delete('minPrice'); next.delete('maxPrice'); }),
+      remove: () => navigate(setPriceRange(params, undefined, undefined)),
     });
   }
   if (chips.length === 0) return null;
@@ -507,40 +497,19 @@ export function CollectionFilters({
 }) {
   const t = dict.filters.sidebar;
   const facets = dict.nav.facets;
-  const { params, pathname, navigate } = useSetParams();
+  const { params, pathname, listing, navigate } = useSetParams();
   const rxTitleId = useId();
 
-  const picked = (key: string) =>
-    params.get(key)?.split(',').filter(Boolean) ?? [];
-  const toggle = (key: string, value: string) =>
-    navigate((next) => {
-      const current = picked(key);
-      const set = current.includes(value)
-        ? current.filter((v) => v !== value)
-        : [...current, value];
-      if (set.length > 0) next.set(key, set.join(','));
-      else next.delete(key);
-    });
+  const picked = (key: SetKey) => listing.picked[key];
+  const toggle = (key: SetKey, value: string) =>
+    navigate(toggleValue(params, key, value));
   const count = (key: keyof FacetCounts, value: string) =>
     counts[key][value] ?? 0;
-  const hasFilters = FILTER_KEYS.some((key) =>
-    key === 'rx'
-      ? parseRxPair(params.get('rx') ?? '') !== null
-      : params.get(key),
-  );
 
   const setPrice = (min: string | undefined, max: string | undefined) =>
-    navigate((next) => {
-      for (const [key, value] of [
-        ['minPrice', min],
-        ['maxPrice', max],
-      ] as const) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-    });
-  const minPrice = params.get('minPrice') ?? '';
-  const maxPrice = params.get('maxPrice') ?? '';
+    navigate(setPriceRange(params, min, max));
+  const minPrice = listing.query.minPrice?.toString() ?? '';
+  const maxPrice = listing.query.maxPrice?.toString() ?? '';
   const applyTypedPrice = (form: HTMLElement) => {
     const read = (name: string) =>
       (form.querySelector(`[name=${name}]`) as HTMLInputElement).value.replace(
@@ -559,16 +528,14 @@ export function CollectionFilters({
           <ListFilter className="size-5" aria-hidden />
           {t.title}
         </h2>
-        {hasFilters ? (
+        {listing.isFiltered ? (
           <button
             type="button"
             className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
             onClick={() => {
               // Clears the filter, not the saved Default Rx — so it mustn't come straight back.
-              if (params.get('rx')) setRxFilterCleared(true);
-              navigate((next) =>
-                FILTER_KEYS.forEach((key) => next.delete(key)),
-              );
+              if (listing.query.rx) setRxFilterCleared(true);
+              navigate(clearFilters(params));
             }}
           >
             {t.clearAll}
@@ -847,10 +814,7 @@ export function CollectionSort({ dict }: { dict: Dictionary }) {
     <Select
       value={params.get('sort') ?? fallback}
       onValueChange={(value) =>
-        navigate((next) => {
-          if (value && value !== fallback) next.set('sort', value);
-          else next.delete('sort');
-        })
+        navigate(setSort(params, value && value !== fallback ? value : undefined))
       }
       // Base UI reads the trigger's text from `items`, so the chosen sort reads "Sắp xếp: …".
       items={Object.fromEntries(sorts.map((s) => [s, label(s)]))}
@@ -890,7 +854,7 @@ export function CollectionLoadMore({
   total: number;
 }) {
   const t = dict.filters.sidebar;
-  const { navigate } = useSetParams();
+  const { params, navigate } = useSetParams();
   return (
     <div className="flex flex-col items-center gap-3 pt-6">
       <p className="text-muted-foreground text-sm">
@@ -902,11 +866,7 @@ export function CollectionLoadMore({
         <Button
           variant="outline"
           className="h-12 w-full rounded-none px-6 md:w-auto"
-          onClick={() =>
-            navigate((next) => next.set('show', String(shown + PAGE_SIZE)), {
-              keepPaging: true,
-            })
-          }
+          onClick={() => navigate(loadMore(params, shown))}
         >
           {t.loadMore}
         </Button>
@@ -951,8 +911,8 @@ export function CollectionFiltersSheet({
  * Kept in `?view=` so a shared link shows the same photos; the paging stays. Người mẫu is the default.
  */
 export function CollectionImageView({ dict, className }: { dict: Dictionary; className?: string }) {
-  const { params, navigate } = useSetParams();
-  const current = parseCardView(params.get('view') ?? undefined);
+  const { params, listing, navigate } = useSetParams();
+  const current = listing.view;
   return (
     <div role="group" aria-label={dict.collection.imageView} className={cn('flex items-center gap-2 lg:gap-3', className)}>
       <span className="text-[11px] text-muted-foreground lg:text-sm" aria-hidden>{dict.collection.imageView}</span>
@@ -962,12 +922,7 @@ export function CollectionImageView({ dict, className }: { dict: Dictionary; cla
             key={view}
             type="button"
             aria-pressed={current === view}
-            onClick={() =>
-              navigate((next) => {
-                if (view === 'face') next.delete('view');
-                else next.set('view', view);
-              }, { keepPaging: true, replace: true })
-            }
+            onClick={() => navigate(setView(params, view), { replace: true })}
             className={cn(
               'border px-2.5 py-1 text-[11px] whitespace-nowrap transition-colors lg:border-0 lg:px-3.5 lg:py-2 lg:text-sm',
               current === view ? 'border-foreground bg-foreground text-background' : 'border-border hover:bg-muted',

@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "app/[locale]/collection/[slug]/page.tsx": {
-    "mtime": 1794808861.0107572,
-    "seen": 1794809291.628057,
-    "ast_hash": "9ae8535d7005dd31f5b10d205c5fa8ff",
+    "mtime": 1797091743.7244716,
+    "seen": 1797091860.612746,
+    "ast_hash": "f035022aacdd153c9aefdd4994c41369",
     "semantic_hash": ""
   },
   "app/[locale]/layout.tsx": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "components/commerce/collection-filters.tsx": {
-    "mtime": 1797087301.7694259,
-    "seen": 1797091486.371072,
-    "ast_hash": "4d0e314ce939106891954b3fc5164d63",
+    "mtime": 1797091754.9570744,
+    "seen": 1797091860.612855,
+    "ast_hash": "37eb9ec4a1da3bd210a7b53203772a94",
     "semantic_hash": ""
   },
   "components/commerce/hero-carousel.tsx": {
@@ -756,9 +756,9 @@
     "semantic_hash": ""
   },
   "lib/api/resources/catalog/mock.ts": {
-    "mtime": 1797087301.7737484,
-    "seen": 1797091486.3712819,
-    "ast_hash": "ae3e548357116547da2b1549141287e4",
+    "mtime": 1797091743.7251108,
+    "seen": 1797091860.613077,
+    "ast_hash": "b589a45360dca964ffae5a82b1c27eb7",
     "semantic_hash": ""
   },
   "lib/api/response.ts": {
@@ -2190,9 +2190,9 @@
     "semantic_hash": ""
   },
   "components/commerce/collection-filters.test.tsx": {
-    "mtime": 1794802909.2776787,
-    "seen": 1794803358.8216,
-    "ast_hash": "567f515cdfb038719f9bbb23f7682f28",
+    "mtime": 1797091790.127979,
+    "seen": 1797091860.612854,
+    "ast_hash": "ea987615a8410f1491e061c3bfa78a9d",
     "semantic_hash": ""
   },
   "lib/products/filters-colors.test.ts": {
@@ -4281,6 +4281,18 @@
     "mtime": 1797091025.697574,
     "seen": 1797091486.37143,
     "ast_hash": "9dc33306bef53499856d1cd05748790b",
+    "semantic_hash": ""
+  },
+  "lib/products/listing-url.test.ts": {
+    "mtime": 1797091973.9993732,
+    "seen": 1797092326.050237,
+    "ast_hash": "4ebdcfbacd221cc2d4aacf4d1841aa60",
+    "semantic_hash": ""
+  },
+  "lib/products/listing-url.ts": {
+    "mtime": 1797091973.999067,
+    "seen": 1797092326.050238,
+    "ast_hash": "cded7036de614978633ddbb7a494cfe9",
     "semantic_hash": ""
   }
 }

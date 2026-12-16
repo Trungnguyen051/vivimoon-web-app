@@ -7,6 +7,7 @@ import { filterReviews } from '@/lib/products/reviews';
 import { answersFromOptionIds, quizMatches } from '@/lib/products/quiz-scoring';
 import { matchesSearch, suggestedCategories } from '@/lib/products/search';
 import { quiz } from '@/content/quiz';
+import { splitSet, type SetKey } from '@/lib/products/listing-url';
 
 /** Helpful Votes cast here, per Review id: the voting members. Seeded `helpfulVoteCount` is the base they add to. */
 let helpfulVotes = new Map<string, Set<string>>();
@@ -65,7 +66,7 @@ const SET_FACETS = {
   makeupStyle: { stated: (p) => p.makeupStyles ?? [] },
   series: { stated: (p) => p.series ?? [] },
   occasion: { stated: (p) => p.occasions ?? [] },
-} satisfies Record<string, FacetDef>;
+} satisfies Record<SetKey, FacetDef>;
 
 type SetFacet = keyof typeof SET_FACETS;
 export type FacetKey = SetFacet | 'price';
@@ -104,7 +105,7 @@ function applies(p: Product, query: ProductQuery, skip?: FacetKey): boolean {
   for (const facet of SET_FACET_KEYS) {
     const value = query[facet];
     if (facet === skip || value === undefined) continue;
-    if (!value.split(',').some((v) => matchesValue(facet, p, v))) return false;
+    if (!splitSet(value).some((v) => matchesValue(facet, p, v))) return false;
   }
   if (query.rx !== undefined && !inStockForBothEyes(p, query.rx)) return false;
   if (query.q !== undefined && !matchesSearch(p, query.q)) return false;
@@ -117,7 +118,7 @@ function applies(p: Product, query: ProductQuery, skip?: FacetKey): boolean {
  */
 function quizScope(scope: Product[], query: ProductQuery): Product[] {
   if (query.quiz === undefined) return scope;
-  const answers = answersFromOptionIds(query.quiz.split(','), quiz.questions);
+  const answers = answersFromOptionIds(splitSet(query.quiz), quiz.questions);
   return quizMatches(answers, quiz.questions, scope).matches.map((m) => m.product);
 }
 
@@ -141,7 +142,7 @@ function facetCounts(scope: Product[], query: ProductQuery): FacetCounts {
   const counts = {} as FacetCounts;
   for (const facet of SET_FACET_KEYS) {
     const base = scope.filter((p) => applies(p, query, facet));
-    const options = new Set([...scope.flatMap(SET_FACETS[facet].stated), ...(query[facet]?.split(',') ?? [])]);
+    const options = new Set([...scope.flatMap(SET_FACETS[facet].stated), ...splitSet(query[facet])]);
     counts[facet] = Object.fromEntries(
       [...options].map((value) => [value, base.filter((p) => matchesValue(facet, p, value)).length]),
     );
