@@ -7,9 +7,27 @@ import type { CartLine } from './cart.types';
 
 const DEBOUNCE_MS = 300;
 
-/** Only the fields the server needs to price a line — never a price itself. */
-export function toPriceLines(lines: CartLine[]) {
-  return lines.map((l) => ({ lineKey: l.lineKey, variantId: l.variantId, purchaseUnit: l.purchaseUnit, rx: l.rx, quantity: l.quantity, bundle: l.bundle }));
+/**
+ * The fields that decide what an order costs, never a price itself. The price
+ * preview and the order placement both build their request from this, so the
+ * total shown is priced from the same inputs as the total charged (issue #299).
+ */
+export function toPricingFields(lines: CartLine[], voucherCode?: string, usePoints?: boolean) {
+  return {
+    lines: lines.map((l) => ({ lineKey: l.lineKey, variantId: l.variantId, purchaseUnit: l.purchaseUnit, rx: l.rx, quantity: l.quantity, bundle: l.bundle })),
+    ...(voucherCode ? { voucherCode } : {}),
+    ...(usePoints ? { usePoints: true } : {}),
+  };
+}
+
+export interface UsePricedCartOptions {
+  hydrated: boolean;
+  sessionStatus?: SessionStatus;
+  shipping?: { province: string; district: string } | null;
+  /** The Voucher the shopper picked or typed; absent prices with the best one. A change re-prices like a line edit. */
+  voucherCode?: string;
+  /** A member's "Dùng N điểm" toggle. A change re-prices like a line edit. */
+  usePoints?: boolean;
 }
 
 export interface UsePricedCartResult {
@@ -40,6 +58,10 @@ export interface UsePricedCartResult {
  * `AbortSignal`. The `AbortController` is still fired, so a real network
  * request is actually cancelled when the platform does honor it.
  *
+ * `isPending` is true from the moment an edit schedules a re-price, through
+ * the debounce and the request, until that request's response arrives
+ * (issue #299).
+ *
  * The last good `result` is retained while `isPending` — no flicker to `—`
  * on every `+` click — except when the cart becomes empty. That case is
  * handled by deriving the returned value straight from `lines.length` at
@@ -54,8 +76,8 @@ export interface UsePricedCartResult {
  * (a login without a page navigation) needs an explicit re-fire, because
  * neither `lines` nor `hydrated` changes when a shopper signs in. That
  * re-fire is immediate, like the first fire, since it's a context change
- * rather than an edit worth debouncing. Omitting the argument (existing
- * callers, tests) makes it always `undefined` and this branch never trips.
+ * rather than an edit worth debouncing. Omitting the option (the
+ * Bundle offer, tests) makes it always `undefined` and this branch never trips.
  *
  * `shipping` (optional, M5.4 issue #21) is checkout's price preview: `null`
  * means "shipping-aware, but the address isn't complete enough to quote
@@ -66,18 +88,12 @@ export interface UsePricedCartResult {
  * actually charge. The very first time an address becomes complete is a
  * first fire (immediate), same as the very first price on hydration;
  * every address edit after that debounces like a line edit. Omitting the
- * argument entirely (the cart page) never engages any of this — no address
+ * option entirely (the cart page) never engages any of this — no address
  * exists there (Task 7).
  */
 export function usePricedCart(
   lines: CartLine[],
-  hydrated: boolean,
-  sessionStatus?: SessionStatus,
-  shipping?: { province: string; district: string } | null,
-  /** The Voucher the shopper picked or typed; absent prices with the best one. A change re-prices like a line edit. */
-  voucherCode?: string,
-  /** A member's "Dùng N điểm" toggle. A change re-prices like a line edit. */
-  usePoints?: boolean,
+  { hydrated, sessionStatus, shipping, voucherCode, usePoints }: UsePricedCartOptions,
 ): UsePricedCartResult {
   const [result, setResult] = useState<PricedCart | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -115,7 +131,7 @@ export function usePricedCart(
       setIsPending(true);
       apiRequest<PricedCart>('/api/cart/price', {
         method: 'POST',
-        body: { lines: toPriceLines(lines), ...(shipping ? { shipping } : {}), ...(voucherCode ? { voucherCode } : {}), ...(usePoints ? { usePoints } : {}) },
+        body: { ...toPricingFields(lines, voucherCode, usePoints), ...(shipping ? { shipping } : {}) },
         signal: controller.signal,
       }).then((res) => {
         if (cancelled) return; // superseded by a newer request — drop this response
@@ -133,6 +149,9 @@ export function usePricedCart(
       };
     }
 
+    // Pending from the edit, not from the send: for the debounce the result on
+    // screen is already out of date, and checkout must not place an order on it.
+    setIsPending(true);
     const timer = setTimeout(fire, DEBOUNCE_MS);
     return () => {
       cancelled = true;

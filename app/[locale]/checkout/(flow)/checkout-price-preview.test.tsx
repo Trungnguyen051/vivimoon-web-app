@@ -154,6 +154,7 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
     await waitFor(() => expect(screen.getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
 
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
 
@@ -163,5 +164,50 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     // no client-computed total ever rides along with it.
     expect(body).not.toHaveProperty('total');
     expect(body).not.toHaveProperty('subtotal');
+  });
+
+  describe('"Place order" waits for a current price (#299)', () => {
+    const placeOrder = () => screen.getByRole('button', { name: /Place order/ });
+
+    it('is disabled while the price is pending, and enabled once the fresh price arrives', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) =>
+        path === '/api/cart/price'
+          ? gate.then(() => json({ ok: true, data: PRICED_RESPONSE }))
+          : Promise.resolve(json({ ok: true, data: {} }))));
+      await renderCheckoutPage();
+      // Nothing to price yet, so nothing to wait for: a click must still reach the form's validation.
+      expect(placeOrder()).toBeEnabled();
+
+      await userEvent.type(screen.getByLabelText('District'), 'District 1');
+      await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+      expect(placeOrder()).toBeDisabled();
+
+      await act(async () => { release(); });
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+      expect(placeOrder()).toHaveTextContent('115.000₫');
+    });
+
+    it('is disabled after a failed re-price, with the failure shown, until a fresh price arrives', async () => {
+      let priceResponse: unknown = { ok: true, data: PRICED_RESPONSE };
+      vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) =>
+        Promise.resolve(json(path === '/api/cart/price' ? priceResponse : { ok: true, data: {} }))));
+      await renderCheckoutPage();
+      await userEvent.type(screen.getByLabelText('District'), 'District 1');
+      await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+      await waitFor(() => expect(placeOrder()).toHaveTextContent('115.000₫'));
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+
+      priceResponse = { ok: false, error: { code: 'internal', message: 'x' } };
+      await userEvent.type(screen.getByLabelText('District'), '0');
+      const failed = await screen.findByText(getDictionary('en').checkout.shipping.failed);
+      expect(placeOrder()).toBeDisabled();
+
+      priceResponse = { ok: true, data: PRICED_RESPONSE };
+      await userEvent.type(screen.getByLabelText('District'), '1');
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+      expect(failed).not.toBeInTheDocument();
+    });
   });
 });

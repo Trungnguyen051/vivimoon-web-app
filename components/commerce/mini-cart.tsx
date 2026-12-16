@@ -52,7 +52,7 @@ function MiniCartBody({ locale, dict, accessories, close }: {
   const added = useMiniCartStore((s) => s.added);
   const { lines, hydrated, count, currency, add, updateQty, remove, edit } = useCart();
   const sessionStatus = useSessionStore((s) => s.status);
-  const { result } = usePricedCart(lines, hydrated, sessionStatus);
+  const { result } = usePricedCart(lines, { hydrated, sessionStatus });
   const price = (n: number) => formatPrice(n, result?.currency ?? currency, locale);
   const unavailable = new Set(result?.unavailableLines.map((l) => l.lineKey));
 

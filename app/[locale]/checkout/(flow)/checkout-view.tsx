@@ -12,7 +12,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { useCart } from '@/features/cart/use-cart';
 import { useBuyNow } from '@/features/cart/use-buy-now';
 import { useCartStore } from '@/features/cart/cart-store';
-import { toPriceLines, usePricedCart } from '@/features/cart/use-priced-cart';
+import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
 import { paymentMethods } from '@/lib/payments/methods';
@@ -187,18 +187,18 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   const shippingAddress = watchedProvince && watchedDistrict
     ? { province: watchedProvince, district: watchedDistrict }
     : null;
-  const { result: priced, isPending: pricePending, isError: priceFailed } = usePricedCart(lines, hydrated || isBuyNow, sessionStatus, shippingAddress, voucherCode, isMember && usePoints);
+  const { result: priced, isPending: pricePending, isError: priceFailed } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingAddress, voucherCode, usePoints: isMember && usePoints });
   // The server's currency, not the line snapshot (a catalogue currency change).
   const currency = priced?.currency ?? lines[0]?.currency ?? 'VND';
   const price = (n: number) => formatPrice(n, currency, locale);
-  // The delivery promise is withheld while a re-quote is in flight or failed.
-  // shortcut: the hook's 300ms debounce isn't reported as pending, so an address edit can show the
-  // previous option for that long; upgrade by having usePricedCart flag pending when it schedules.
+  // The delivery promise is withheld from the edit until its re-quote arrives, and after a failed one.
   const shippingQuote = !pricePending && !priceFailed && priced?.shippingMethod && priced.shippingEtaDays
     ? { method: priced.shippingMethod, etaDays: priced.shippingEtaDays, fee: priced.shipping }
     : null;
   // Placement refuses a cart with an unavailable line (ADR-0012), so the button is blocked here.
   const hasUnavailableLines = (priced?.unavailableLines?.length ?? 0) > 0;
+  // The total on the button must be the one placement will charge (#299), so it waits for a current price.
+  const priceNotCurrent = pricePending || priceFailed;
 
   const labels: Record<FieldName, string> = {
     recipient: t.recipient, phone: t.phone, email: t.email, province: t.province,
@@ -257,7 +257,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
     const result = await apiRequest<Order>('/api/orders', {
       method: 'POST',
       body: {
-        lines: toPriceLines(lines),
+        ...toPricingFields(lines, voucherCode, isMember && usePoints),
         address: {
           recipient: data.recipient, phone: data.phone, line1: data.line1,
           ward: data.ward, district: data.district, province: data.province, label: data.label,
@@ -266,8 +266,6 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
         notificationChannel: data.notificationChannel,
         ...(note ? { note } : {}),
         paymentMethod,
-        ...(voucherCode ? { voucherCode } : {}),
-        ...(isMember && usePoints ? { usePoints: true } : {}),
       },
     });
     if (!result.ok) {
@@ -546,7 +544,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
           <Button
             type="submit"
             form="checkout-form"
-            disabled={isSubmitting || preferenceLoading || hasUnavailableLines}
+            disabled={isSubmitting || preferenceLoading || hasUnavailableLines || priceNotCurrent}
             size="lg"
             className="w-full rounded-none"
           >

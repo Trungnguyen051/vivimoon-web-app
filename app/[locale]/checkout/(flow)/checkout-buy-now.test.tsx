@@ -67,7 +67,7 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
     useCartStore.getState().add(makeLine());
     useCartStore.getState().setBuyNowLine(makeLine({ lineKey: 'buy-now-line', variantId: 'p-hazel-monthly-brown-30', sku: 'SKU-BN' }));
 
-    const fetchMock = vi.fn().mockResolvedValue(json({ ok: true, data: ORDER_RESPONSE }));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json({ ok: true, data: ORDER_RESPONSE }))); // a fresh Response each call: a body reads once
     vi.stubGlobal('fetch', fetchMock);
 
     await renderCheckoutPage();
@@ -79,6 +79,7 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
     expect(useCartStore.getState().lines[0].lineKey).toBe('existing');
 
     await fillRequiredFields();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
@@ -108,11 +109,12 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
   it('falls back to the real cart lines when no buyNowLine is set', async () => {
     useCartStore.getState().add(makeLine());
 
-    const fetchMock = vi.fn().mockResolvedValue(json({ ok: true, data: ORDER_RESPONSE }));
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json({ ok: true, data: ORDER_RESPONSE }))); // a fresh Response each call: a body reads once
     vi.stubGlobal('fetch', fetchMock);
 
     await renderCheckoutPage();
     await fillRequiredFields();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { usePricedCart } from './use-priced-cart';
+import { toPricingFields, usePricedCart } from './use-priced-cart';
 import { apiRequest, type ApiResult } from '@/lib/api/client';
 import type { CartLine } from './cart.types';
 import type { PricedCart } from '@/lib/api/schemas/cart';
@@ -62,10 +62,25 @@ beforeEach(() => {
   mockedApiRequest.mockReset();
 });
 
+describe('toPricingFields', () => {
+  it('carries the pricing inputs of each line, the Voucher code and the points toggle, and no price', () => {
+    const line = makeLine({ quantity: 2, purchaseUnit: 'pair' });
+    expect(toPricingFields([line], 'NEW30', true)).toEqual({
+      lines: [{ lineKey: 'k1', variantId: 'v1', purchaseUnit: 'pair', rx: undefined, quantity: 2, bundle: undefined }],
+      voucherCode: 'NEW30',
+      usePoints: true,
+    });
+  });
+
+  it('leaves out a Voucher code and a points toggle that are not set', () => {
+    expect(Object.keys(toPricingFields([makeLine()], undefined, false))).toEqual(['lines']);
+  });
+});
+
 describe('usePricedCart', () => {
   it('does not fire before hydration', () => {
     const lines = [makeLine()];
-    const { result } = renderHook(({ lines, hydrated }) => usePricedCart(lines, hydrated), {
+    const { result } = renderHook(({ lines, hydrated }) => usePricedCart(lines, { hydrated }), {
       initialProps: { lines, hydrated: false },
     });
     expect(mockedApiRequest).not.toHaveBeenCalled();
@@ -78,7 +93,7 @@ describe('usePricedCart', () => {
     mockedApiRequest.mockResolvedValue({ ok: true, data: priced });
 
     const lines = [line];
-    const { result } = renderHook(() => usePricedCart(lines, true));
+    const { result } = renderHook(() => usePricedCart(lines, { hydrated: true }));
 
     await flushMicrotasks();
 
@@ -90,7 +105,7 @@ describe('usePricedCart', () => {
   it('sends only lineKey/variantId/purchaseUnit/rx/quantity — never a client-supplied price', async () => {
     const line = makeLine();
     mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
-    renderHook(() => usePricedCart([line], true));
+    renderHook(() => usePricedCart([line], { hydrated: true }));
     await flushMicrotasks();
 
     const [path, init] = mockedApiRequest.mock.calls[0];
@@ -104,7 +119,7 @@ describe('usePricedCart', () => {
     const priced = pricedCartFor(line, 25);
     mockedApiRequest.mockResolvedValue({ ok: true, data: priced });
 
-    const { result, rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, true), {
+    const { result, rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, { hydrated: true }), {
       initialProps: { lines: [line] },
     });
     await flushMicrotasks();
@@ -125,7 +140,7 @@ describe('usePricedCart', () => {
       const line = makeLine();
       mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
 
-      const { rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, true), {
+      const { rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, { hydrated: true }), {
         initialProps: { lines: [line] },
       });
       await act(async () => {
@@ -161,7 +176,7 @@ describe('usePricedCart', () => {
       const priced = pricedCartFor(line, 25);
       mockedApiRequest.mockResolvedValue({ ok: true, data: priced });
 
-      const { result, rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, true), {
+      const { result, rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, { hydrated: true }), {
         initialProps: { lines: [line] },
       });
       await act(async () => {
@@ -196,6 +211,71 @@ describe('usePricedCart', () => {
     }
   });
 
+  it('is pending from an edit through the debounce, until the fresh price arrives (#299)', async () => {
+    vi.useFakeTimers();
+    try {
+      const line = makeLine();
+      mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
+      const { result, rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, { hydrated: true }), {
+        initialProps: { lines: [line] },
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(result.current.isPending).toBe(false);
+
+      const line2 = makeLine({ quantity: 2 });
+      const priced2 = pricedCartFor(line2, 50);
+      mockedApiRequest.mockResolvedValue({ ok: true, data: priced2 });
+      act(() => {
+        rerender({ lines: [line2] });
+      });
+      expect(result.current.isPending).toBe(true); // scheduled, not yet sent
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(299);
+      });
+      expect(mockedApiRequest).toHaveBeenCalledTimes(1);
+      expect(result.current.isPending).toBe(true);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2);
+      });
+      expect(result.current.result).toEqual(priced2);
+      expect(result.current.isPending).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is not pending when an edit leaves nothing to price: an empty cart or an incomplete address (#299)', async () => {
+    const line = makeLine();
+    const lines = [line];
+    const shipping = { province: 'Ho Chi Minh City', district: 'District 1' };
+    mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
+    const { result, rerender } = renderHook(
+      (props: { lines: CartLine[]; shipping: { province: string; district: string } | null }) =>
+        usePricedCart(props.lines, { hydrated: true, shipping: props.shipping }),
+      { initialProps: { lines, shipping: shipping as { province: string; district: string } | null } },
+    );
+    await flushMicrotasks();
+
+    // An edit that schedules a re-price, then the address is cleared inside the debounce.
+    act(() => {
+      rerender({ lines, shipping: { ...shipping, district: 'District 2' } });
+    });
+    expect(result.current.isPending).toBe(true);
+    act(() => {
+      rerender({ lines, shipping: null });
+    });
+    expect(result.current).toMatchObject({ isPending: false, result: null });
+
+    act(() => {
+      rerender({ lines: [], shipping });
+    });
+    expect(result.current).toMatchObject({ isPending: false, result: null });
+  });
+
   it('drops a late (out-of-order) response and keeps the newer request\'s result', async () => {
     vi.useFakeTimers();
     try {
@@ -203,7 +283,7 @@ describe('usePricedCart', () => {
       const dA = deferred<ApiResult<PricedCart>>();
       mockedApiRequest.mockReturnValueOnce(dA.promise);
 
-      const { result, rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, true), {
+      const { result, rerender } = renderHook(({ lines }: { lines: CartLine[] }) => usePricedCart(lines, { hydrated: true }), {
         initialProps: { lines: [lineA] },
       });
       // Request A fires immediately (first fire, no debounce).
@@ -252,7 +332,7 @@ describe('usePricedCart', () => {
       mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
 
       const { rerender } = renderHook(
-        ({ sessionStatus }: { sessionStatus: SessionStatus }) => usePricedCart(lines, true, sessionStatus),
+        ({ sessionStatus }: { sessionStatus: SessionStatus }) => usePricedCart(lines, { hydrated: true, sessionStatus }),
         { initialProps: { sessionStatus: 'anonymous' as SessionStatus } },
       );
       await flushMicrotasks();
@@ -271,7 +351,7 @@ describe('usePricedCart', () => {
       mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
 
       const { rerender } = renderHook(
-        ({ sessionStatus }: { sessionStatus: SessionStatus }) => usePricedCart(lines, true, sessionStatus),
+        ({ sessionStatus }: { sessionStatus: SessionStatus }) => usePricedCart(lines, { hydrated: true, sessionStatus }),
         { initialProps: { sessionStatus: 'anonymous' as SessionStatus } },
       );
       await flushMicrotasks();
@@ -286,7 +366,7 @@ describe('usePricedCart', () => {
 
     it('login with an empty guest cart does not fire or error', async () => {
       const { result, rerender } = renderHook(
-        ({ sessionStatus }: { sessionStatus: SessionStatus }) => usePricedCart([], true, sessionStatus),
+        ({ sessionStatus }: { sessionStatus: SessionStatus }) => usePricedCart([], { hydrated: true, sessionStatus }),
         { initialProps: { sessionStatus: 'anonymous' as SessionStatus } },
       );
       expect(result.current.result).toBeNull();
@@ -304,7 +384,7 @@ describe('usePricedCart', () => {
       const lines = [line]; // stable reference — this rerender changes nothing
       mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
 
-      const { rerender } = renderHook(() => usePricedCart(lines, true), { initialProps: {} });
+      const { rerender } = renderHook(() => usePricedCart(lines, { hydrated: true }), { initialProps: {} });
       await flushMicrotasks();
       expect(mockedApiRequest).toHaveBeenCalledTimes(1);
 
@@ -320,7 +400,7 @@ describe('usePricedCart', () => {
   describe('checkout price preview — shipping-aware address quoting (M5.4, issue #21)', () => {
     it('never fires while shipping is null (address not complete enough to quote yet)', () => {
       const lines = [makeLine()];
-      const { result } = renderHook(() => usePricedCart(lines, true, undefined, null));
+      const { result } = renderHook(() => usePricedCart(lines, { hydrated: true, shipping: null }));
       expect(mockedApiRequest).not.toHaveBeenCalled();
       expect(result.current.result).toBeNull();
     });
@@ -328,7 +408,7 @@ describe('usePricedCart', () => {
     it('omitting shipping entirely (the cart page) never engages this gating', async () => {
       const line = makeLine();
       mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
-      renderHook(() => usePricedCart([line], true));
+      renderHook(() => usePricedCart([line], { hydrated: true }));
       await flushMicrotasks();
       expect(mockedApiRequest).toHaveBeenCalledTimes(1);
     });
@@ -341,7 +421,7 @@ describe('usePricedCart', () => {
 
       const { result, rerender } = renderHook(
         ({ shipping }: { shipping: { province: string; district: string } | null }) =>
-          usePricedCart(lines, true, undefined, shipping),
+          usePricedCart(lines, { hydrated: true, shipping }),
         { initialProps: { shipping: null as { province: string; district: string } | null } },
       );
       expect(mockedApiRequest).not.toHaveBeenCalled();
@@ -368,7 +448,7 @@ describe('usePricedCart', () => {
 
         const { rerender } = renderHook(
           ({ shipping }: { shipping: { province: string; district: string } }) =>
-            usePricedCart(lines, true, undefined, shipping),
+            usePricedCart(lines, { hydrated: true, shipping }),
           { initialProps: { shipping: { province: 'Ho Chi Minh City', district: 'District 1' } } },
         );
         await act(async () => { await Promise.resolve(); });
@@ -397,7 +477,7 @@ describe('usePricedCart', () => {
 
       const { result, rerender } = renderHook(
         ({ shipping }: { shipping: { province: string; district: string } | null }) =>
-          usePricedCart(lines, true, undefined, shipping),
+          usePricedCart(lines, { hydrated: true, shipping }),
         {
           initialProps: {
             shipping: { province: 'Ho Chi Minh City', district: 'District 1' } as { province: string; district: string } | null,
