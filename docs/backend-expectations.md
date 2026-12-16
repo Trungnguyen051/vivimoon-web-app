@@ -1,0 +1,63 @@
+# What the frontend expects of the backend
+
+For the backend developer. Vivimoon's backend owns commerce rules; until it exists, the mock adapters under `lib/api/resources/` stand in for it (ADR-0028). Each line below is a behaviour the storefront relies on, with the ADR, `GLOSSARY.md` term or test that defines it. The shapes the frontend reads are the schemas in `lib/api/schemas/`; a real adapter translates the backend's shapes into them.
+
+A route handler makes one resource call, so each behaviour here happens inside the backend call named, not in a second request from the storefront.
+
+## Pricing a cart
+
+- The backend prices every line from its own catalogue and ignores any price the client posts. (ADR-0003; `lib/api/resources/pricing/mock.test.ts`, "ignores a posted unitPrice")
+- A line that cannot be priced is reported in `unavailableLines`, never dropped: every requested line comes back in exactly one of `lines` or `unavailableLines`. (ADR-0012; `pricing/mock.test.ts`, "every requested line comes back in exactly one of lines/unavailableLines")
+- A lens is priced per single lens and each line carries a Purchase Unit: a pair costs two. An accessory has no Purchase Unit and no Rx. (ADR-0023; GLOSSARY "Purchase Unit", "Product Kind")
+- At most one Voucher applies per order. With no code sent, the best currently valid one is pre-selected; a picked or typed code replaces it. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "auto-applies the best applicable voucher and does not stack")
+- The response lists every currently valid Voucher, member-only ones only for a signed-in member; an expired or used one never applies. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "lists every currently valid Voucher for the radio list")
+- A Bundle's saving applies only when the whole Bundle was added together, once per complete set. (GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
+- Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the tiers and the amount left to the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
+- With no shipping option chosen, the cheapest quoted option for the address is charged, and the response names it. (`pricing/mock.test.ts`, "auto-selecting the cheapest shipping option")
+- The response says what the order earns in points and what a member may spend; a guest never spends. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
+
+## Placing an order
+
+- Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
+- Placing an order awards a member its points, debiting the points spent and crediting the points earned as two history entries. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
+- A guest order's points are held against the order's phone number and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
+- Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method they paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
+- A failure in awarding or holding points, or in saving the payment method, leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
+- The Order Code is random and unguessable: it is the only credential Order Lookup asks for. (ADR-0022; GLOSSARY "Order Code")
+- A QR or e-wallet order carries a payment intent with either a `qrCode` or a `redirectUrl`; a COD order carries none. (ADR-0007, ADR-0025; `lib/api/resources/payments/mock.test.ts`)
+- A QR order still unpaid when its hold runs out is expired, and can be renewed or switched to COD. (`lib/api/resources/orders/mock-payment.test.ts`)
+
+## Looking an order up
+
+- Order Lookup is public and by Order Code alone, read leniently (surrounding spaces, a leading `#`, case); an unknown code is "not found". (ADR-0022; GLOSSARY "Order Lookup")
+- An order read by its internal id belongs to one account; anyone else's id answers as a missing one. (`app/api/orders/[id]/route.ts`; `app/api/orders/[id]/reviews/route.test.ts`, "refuses a line on someone else's order like a missing one")
+
+## Verifying a phone
+
+- An account exists only once its sign-up phone is verified, and the phone cannot change afterwards. (ADR-0021)
+- Verifying a phone credits that phone's Held Points to the account and clears them, so they pay out once. (ADR-0024; `lib/api/resources/auth/mock.test.ts`, "claims the Held Points and joins the guest orders")
+- Verifying a phone joins every guest order placed with it to the account, once and for good, however the number was typed. (ADR-0026; `app/api/auth/auth-routes.test.ts`, "verifying a phone joins every guest order placed with it")
+- A failure in claiming points or joining orders leaves the sign-in a success; what is left is picked up at the next verification. (ADR-0028; `auth/mock.test.ts`, "still signs in when both follow-on steps fail")
+- A `reset` challenge returns a one-time reset token and signs no one in. (`auth/mock.test.ts`, "leaves a reset challenge alone")
+- Sessions are signed and expire. (ADR-0009; `lib/auth/cookie.test.ts`)
+
+## Reviews
+
+- A member may review a line of their own order only when the order is delivered and paid and the line is a lens; a Gift is not a line and cannot be reviewed. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses an undelivered line, and a delivered but unpaid one")
+- One live (pending or approved) Review per order line; a rejected or deleted one can be written again. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses a second live Review of the same line")
+- A new Review is pending until Review Moderation approves or rejects it, stays off the product page until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
+- A Review carries at most 5 photos (JPEG, PNG or WebP, 5 MB each) and 1 video (MP4, 50 MB, 30 seconds), each a file its writer uploaded. (`REVIEW_MEDIA_LIMITS` in `lib/api/schemas/catalog.ts`; `orders/mock.test.ts`, "refuses one image over the limit")
+- "Which lines can this member review" answers with the same rules, so the product page never offers a line the write would refuse. (`app/api/products/[slug]/reviews/eligibility/route.test.ts`)
+- A Helpful Vote is one per member per Review, can be taken back, and never on the member's own Review. (GLOSSARY "Helpful Vote")
+
+## Provisional values
+
+These are the mock's placeholders, pending Vivimoon's real rules.
+
+- Loyalty rates: one point per 10.000₫ paid, a point worth 100₫ when spent, at most 10% of the subtotal spent per order. (GLOSSARY "Loyalty"; `lib/loyalty/rules.ts`)
+- Spend Tier thresholds and rewards: free shipping from 300.000₫, a Gift from 500.000₫, 50.000₫ off from 800.000₫. (GLOSSARY "Spend Tier"; `lib/api/resources/pricing/spend-tiers.ts`)
+- The mock approves a pending Review by itself after 60 seconds; real Review Moderation is the backend's. (`AUTO_APPROVE_MS` in `lib/api/resources/catalog/mock.ts`)
+
+## Open questions for the backend
+
+- Should `POST /api/orders` accept the total the shopper saw in the price preview, and refuse the order when the placed total differs? Today the order request does not send it; the frontend instead blocks "Đặt hàng" until the preview is current (#299).
