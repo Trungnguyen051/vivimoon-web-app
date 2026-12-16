@@ -51,7 +51,7 @@ export default async function CollectionPage({
   params, searchParams,
 }: {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale, slug } = await params;
   const sp = await searchParams;

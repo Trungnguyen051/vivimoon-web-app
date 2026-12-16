@@ -103,6 +103,12 @@ describe('editing a Listing', () => {
     expect(text(toggleValue(params('makeupStyle=pink&color=brown'), 'makeupStyle', 'pink'))).toBe('color=brown');
   });
 
+  it('adds a second Product Line to one a link arrived with', () => {
+    const next = toggleValue(params('productLine=coMau'), 'productLine', 'trongSuot');
+    expect(text(next)).toBe('productLine=coMau,trongSuot');
+    expect(readListing(next).picked.productLine).toEqual(['coMau', 'trongSuot']);
+  });
+
   it('starts a set over from a malformed one, which was narrowing nothing', () => {
     expect(text(toggleValue(params('replacement=daily,weekly'), 'replacement', 'monthly'))).toBe('replacement=monthly');
   });

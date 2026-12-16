@@ -430,7 +430,7 @@ export function parseRxPair(value: string): DefaultRx | null {
 
 /** Parses raw URL search params, so pages can hand `searchParams` straight in. */
 export const productQuerySchema = z.object({
-  productLine: blankToUndefined(productLineSchema),
+  productLine: blankToUndefined(csvOfEnum(productLineSchema)),
   replacement: blankToUndefined(csvOfEnum(replacementScheduleSchema)),
   brandId: blankToUndefined(z.string()),
   /** One color, or a comma-separated set of them — a Color Family tile sends its whole set (GLOSSARY.md). */
