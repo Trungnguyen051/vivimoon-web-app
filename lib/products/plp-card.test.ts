@@ -60,6 +60,12 @@ describe('quiz card rules', () => {
     expect(showQuizCard({ rx: 'abc', minPrice: '1' }, 20)).toBe(true);
   });
 
+  it('reads a repeated param as its first value rather than throwing', () => {
+    expect(showQuizCard({ q: ['lens', 'lens'] }, 20)).toBe(false);
+    expect(showQuizCard({ q: [' ', 'lens'], rx: ['abc', '-2.50,-3.00'] }, 20)).toBe(true);
+    expect(activeFilterGroups({ rx: ['-2.50,-3.00', 'abc'] })).toBe(1);
+  });
+
   it('hides under 6 results', () => {
     expect(showQuizCard({}, 5)).toBe(false);
   });

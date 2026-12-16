@@ -3,6 +3,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { MATERIAL_VALUES } from './lens-facets';
 import { formatSph } from './rx-ranges';
 import { fill } from '@/lib/i18n/fill';
+import { firstParam } from '@/lib/utils/search-params';
 
 /** "Xem ảnh" on the PLP (#195). `face` (Người mẫu) is the default and never written to the URL. */
 export const CARD_VIEWS = ['eye', 'face', 'closeUp'] as const;
@@ -46,6 +47,9 @@ export function rxPairLabel(rx: string | null | undefined, dict: Dictionary): st
     : fill(t.pair, { left: formatSph(pair.left), right: formatSph(pair.right) });
 }
 
+/** A page's search params as Next hands them over: a repeated param is an array. */
+type RawParams = Record<string, string | string[] | undefined>;
+
 /**
  * Filter groups as the shopper sees them in the sidebar: Màu sắc covers colour and the
  * clear line, Khoảng giá covers min and max, and Độ của bạn (`rx=L,R`, #196) is one.
@@ -56,10 +60,11 @@ const FILTER_GROUPS: string[][] = [
 ];
 
 /** A malformed `rx` filters nothing (#196), so it isn't a group either. */
-export const activeFilterGroups = (params: Record<string, string | undefined>) =>
-  FILTER_GROUPS.filter((keys) => keys.some((key) => params[key])).length
-  + (params.rx && parseRxPair(params.rx) ? 1 : 0);
+export const activeFilterGroups = (params: RawParams) =>
+  FILTER_GROUPS.filter((keys) => keys.some((key) => firstParam(params[key]))).length
+  + (parseRxPair(firstParam(params.rx) ?? '') ? 1 : 0);
 
 /** The designer's "Rule hiện / ẩn card Quiz" (Figma PLP 55:2). */
-export const showQuizCard = (params: Record<string, string | undefined>, total: number) =>
-  params.from !== 'quiz' && !params.quiz && !params.q?.trim() && activeFilterGroups(params) < 2 && total >= 6;
+export const showQuizCard = (params: RawParams, total: number) =>
+  firstParam(params.from) !== 'quiz' && !firstParam(params.quiz) && !firstParam(params.q)?.trim()
+  && activeFilterGroups(params) < 2 && total >= 6;
