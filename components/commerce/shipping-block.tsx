@@ -4,6 +4,7 @@ import { formatPrice } from '@/lib/utils/format';
 import type { Currency } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { Button } from '@/components/ui/button';
 import { shippingMethodName } from '@/lib/orders/shipping-method-name';
 import { StepHeading } from './step-heading';
 
@@ -24,11 +25,13 @@ export type ShippingQuote = { method: string; etaDays: number; fee: number };
  * until the address can be quoted, and while a re-quote is in flight or failed,
  * so an old option is never presented as the current one.
  */
-export function ShippingBlock({ quote, failed, currency, locale, dict, step, className }: {
+export function ShippingBlock({ quote, failed, currency, locale, dict, step, className, onRetry }: {
   quote: ShippingQuote | null; failed: boolean; currency: Currency; locale: Locale; dict: Dictionary;
   /** Checkout's block number, drawn before the title. */
   step?: number;
   className?: string;
+  /** Re-sends the failed price request; the retry button shows beside the failure when given. */
+  onRetry?: () => void;
 }) {
   const t = dict.checkout.shipping;
   const headingId = useId();
@@ -55,7 +58,12 @@ export function ShippingBlock({ quote, failed, currency, locale, dict, step, cla
           <p className="font-semibold">{quote.fee === 0 ? t.free : formatPrice(quote.fee, currency, locale)}</p>
         </div>
       ) : (
-        <p className="border border-dashed p-5 text-sm text-muted-foreground">{failed ? t.failed : t.pending}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-dashed p-5">
+          <p className="text-sm text-muted-foreground">{failed ? t.failed : t.pending}</p>
+          {failed && onRetry ? (
+            <Button type="button" size="sm" variant="outline" onClick={onRetry} className="rounded-none">{dict.errorPage.retry}</Button>
+          ) : null}
+        </div>
       )}
     </section>
   );

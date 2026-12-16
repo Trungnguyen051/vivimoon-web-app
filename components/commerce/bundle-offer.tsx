@@ -57,7 +57,7 @@ export function BundleOffer({
     }));
   }, [items, unticked, lensLine, product.id]);
 
-  const { result } = usePricedCart(ticked, true);
+  const { result } = usePricedCart(ticked, { hydrated: true });
   const saving = result?.bundleSaving ?? 0;
   const price = (n: number) =>
     formatPrice(n, product.variants[0].currency, locale);

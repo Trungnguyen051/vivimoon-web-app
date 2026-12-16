@@ -326,7 +326,7 @@ export const vi: Dictionary = {
     shipping: {
       title: 'Vận chuyển', pending: 'Nhập địa chỉ để xem phương thức vận chuyển.',
       day: '{n} ngày', days: '{n} ngày', arrivesBy: 'Dự kiến nhận {date}', free: 'Miễn phí',
-      failed: 'Chưa tính được phí vận chuyển lúc này. Phí sẽ được tính khi bạn đặt hàng.',
+      failed: 'Chưa tính được phí vận chuyển lúc này. Vui lòng thử lại để đặt hàng.',
     },
     title: 'Thanh toán', recipient: 'Họ và tên', email: 'Email (không bắt buộc)', line1: 'Địa chỉ cụ thể',
     ward: 'Phường / Xã', district: 'Quận / Huyện', province: 'Tỉnh / Thành phố',

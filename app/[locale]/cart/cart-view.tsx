@@ -46,7 +46,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   // `memberOnly` voucher apply the moment a shopper signs in without a
   // page reload.
   // Only ticked lines are priced (GLOSSARY.md "Cart Line"); an unticked one shows no total.
-  const { result, isError } = usePricedCart(tickedLines, hydrated, sessionStatus, undefined, voucherCode);
+  const { result, isError } = usePricedCart(tickedLines, { hydrated, sessionStatus, voucherCode });
   // Lines the catalogue can no longer price (ADR-0012). Excluded from every
   // total server-side; here they stay visible and removable so nothing the
   // shopper put in their cart disappears without them seeing it.

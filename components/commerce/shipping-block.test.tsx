@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { ShippingBlock } from './shipping-block';
 
@@ -38,6 +39,17 @@ describe('ShippingBlock', () => {
     vi.setSystemTime(new Date('2026-09-29T20:00:00-05:00')); // already 30/09 in Vietnam
     render(<ShippingBlock quote={{ method: 'standard', etaDays: 2, fee: 15_000 }} failed={false} currency="VND" locale="en" dict={getDictionary('en')} />);
     expect(screen.getByRole('region')).toHaveTextContent('Estimated arrival 02/10');
+  });
+
+  it.each([
+    ['vi', 'Chưa tính được phí vận chuyển lúc này. Vui lòng thử lại để đặt hàng.', 'Thử lại'],
+    ['en', 'We could not quote delivery just now. Try again to place your order.', 'Try again'],
+  ] as const)('offers a retry beside the failure (%s)', async (locale, message, label) => {
+    const onRetry = vi.fn();
+    render(<ShippingBlock quote={null} failed currency="VND" locale={locale} dict={getDictionary(locale)} onRetry={onRetry} />);
+    expect(screen.getByRole('region')).toHaveTextContent(message);
+    await userEvent.click(screen.getByRole('button', { name: label }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it('says the quote failed rather than showing an old one', () => {

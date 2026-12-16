@@ -126,6 +126,7 @@ describe('Checkout — guest', () => {
     await userEvent.type(screen.getByLabelText('Order note'), 'Office hours');
     await userEvent.click(screen.getByRole('radio', { name: 'SMS' }));
     await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
@@ -153,6 +154,7 @@ describe('Checkout — guest', () => {
     await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
     await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
     await userEvent.click(screen.getByRole('radio', { name: /Scan QR/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/qr/VVM-QR1'));
@@ -162,6 +164,7 @@ describe('Checkout — guest', () => {
     vi.stubGlobal('fetch', api([]));
     await renderCheckoutPage();
     await userEvent.click(screen.getByRole('radio', { name: 'Email' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
     expect(await screen.findByText('Enter an email to get updates by email')).toBeInTheDocument();
   });
@@ -297,9 +300,32 @@ describe('Checkout — Loyalty (GLOSSARY.md)', () => {
 
     await userEvent.click(toggle);
     expect(await screen.findByText('Reward points')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
     expect(orderBody(fetchMock)).toMatchObject({ usePoints: true });
+  });
+
+  it('places the order with the lines, Voucher code and points field the total on screen was priced with (#299)', async () => {
+    const fetchMock = api([HOME], MEMBER_PRICE);
+    vi.stubGlobal('fetch', fetchMock);
+    useCartStore.setState({ voucherCode: 'NEW30' });
+    signIn();
+    await renderCheckoutPage();
+    expect(await screen.findByText('Reward points')).toBeInTheDocument();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
+    useCartStore.setState({ voucherCode: undefined });
+
+    const [, previewInit] = fetchMock.mock.calls.findLast((c) => c[0] === '/api/cart/price')!;
+    const preview = JSON.parse(previewInit.body as string);
+    const order = orderBody(fetchMock);
+    expect(preview).toMatchObject({ voucherCode: 'NEW30', usePoints: true });
+    expect(preview.lines).toHaveLength(1);
+    expect({ lines: order.lines, voucherCode: order.voucherCode, usePoints: order.usePoints })
+      .toEqual({ lines: preview.lines, voucherCode: preview.voucherCode, usePoints: preview.usePoints });
   });
 
   it('shows a guest their held points and a pre-ticked account box that creates no account', async () => {
@@ -320,6 +346,7 @@ describe('Checkout — Loyalty (GLOSSARY.md)', () => {
     expect(box).toBeChecked();
     await userEvent.click(box);
 
+    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(orderBody(fetchMock)).not.toHaveProperty('usePoints');
