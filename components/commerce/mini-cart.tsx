@@ -69,7 +69,7 @@ function MiniCartBody({ locale, dict, accessories, close }: {
     <>
       <div className="flex items-center justify-between px-4 pt-6 pb-4 sm:px-6">
         <SheetTitle className="text-2xl font-semibold tracking-tight sm:text-[28px]">
-          {fill(t.title, { count: count })}
+          {fill(t.title, { count })}
         </SheetTitle>
         <SheetClose render={<Button variant="ghost" size="icon-sm" />}>
           <X className="size-5" />

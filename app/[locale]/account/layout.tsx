@@ -33,7 +33,7 @@ export default async function AccountLayout({
     <AccountShell
       locale={locale}
       name={user.name}
-      memberSince={fill(dict.account.memberSince, { date: date })}
+      memberSince={fill(dict.account.memberSince, { date })}
       orderCount={orders.length}
       dict={{
         accountInfo: dict.account.accountInfo, orders: dict.orders.title, favorites: dict.favorites.title,

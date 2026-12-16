@@ -77,7 +77,7 @@ export function QuizFlow({
     <div className="mx-auto max-w-xl space-y-8">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
-          <p>{fill(dict.quiz.step, { n: step + 1, total: total })}</p>
+          <p>{fill(dict.quiz.step, { n: step + 1, total })}</p>
           <Link href={`/${locale}`} className="underline underline-offset-4 hover:text-foreground">{dict.quiz.exit}</Link>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">

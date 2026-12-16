@@ -195,7 +195,7 @@ export default async function CollectionPage({
               </EmptyMedia>
               {/* Only blame the powers when dropping them would actually show lenses. */}
               <EmptyTitle>
-                {rx && totalAnyPower > 0 ? fill(dict.collection.rx.noResults, { rx: rx })
+                {rx && totalAnyPower > 0 ? fill(dict.collection.rx.noResults, { rx })
                   : searched && !isFiltered ? fill(dict.search.none, { q: searched })
                   : dict.collection.noResults}
               </EmptyTitle>
@@ -240,7 +240,7 @@ export default async function CollectionPage({
             dict={dict}
             listId={collectionListId(collection.slug, query, colors)}
             images={images}
-            rxLine={rx ? fill(dict.collection.card.rxInStock, { rx: rx }) : undefined}
+            rxLine={rx ? fill(dict.collection.card.rxInStock, { rx }) : undefined}
             fourth={showQuizCard(sp, total) ? (
               <QuizCard
                 locale={l}

@@ -18,7 +18,6 @@ const SUB_RATINGS = ['comfort', 'colorMatch', 'easeOfWear'] as const;
 type SubRatingKey = (typeof SUB_RATINGS)[number];
 const { bodyMin: BODY_MIN, bodyMax: BODY_MAX, maxTags: MAX_TAGS, titleMax: TITLE_MAX } = REVIEW_TEXT_LIMITS;
 
-
 type ReviewFormDict = Pick<Dictionary, 'writeReview' | 'reviews'>;
 
 /** Five native radios drawn as stars: arrow keys, labels and the required state come with them. */

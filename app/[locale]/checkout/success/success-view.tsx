@@ -133,7 +133,7 @@ function confirmationLine(order: PaymentOrder, email: string | undefined, dict: 
   // The order keeps no email for anyone holding its code (ADR-0022); only this browser's checkout snapshot has it.
   const contact = channel === 'email' ? email && maskEmail(email) : maskPhone(order.address.phone);
   const name = dict.checkout.contact.channels[channel];
-  const sent = contact ? fill(t.sentVia, { channel: name, contact: contact }) : fill(t.sentViaChannel, { channel: name });
+  const sent = contact ? fill(t.sentVia, { channel: name, contact }) : fill(t.sentViaChannel, { channel: name });
   return `${sent} ${t.lookupHint}`;
 }
 
@@ -171,8 +171,8 @@ function PointsBlock({ order, createAccount, locale, dict }: {
     return (
       <section data-testid="points-member" className={panel}>
         {heading(balance === null
-          ? fill(t.member.earned, { points: points })
-          : fill(t.member.total, { points: points, total: balance }))}
+          ? fill(t.member.earned, { points })
+          : fill(t.member.total, { points, total: balance }))}
         <Link href={`/${locale}/account/loyalty`} className="self-start text-sm underline underline-offset-4">{t.member.link}</Link>
       </section>
     );
@@ -188,7 +188,7 @@ function PointsBlock({ order, createAccount, locale, dict }: {
   ];
   return (
     <section data-testid="points-guest" className={panel}>
-      {heading(fill(t.guest.title, { points: points }))}
+      {heading(fill(t.guest.title, { points }))}
       <p className="max-w-[560px] text-background/80">{fill(t.guest.body, { phone: maskPhone(order.address.phone) })}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         {buttons.map((b) => (

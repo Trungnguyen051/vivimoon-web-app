@@ -192,7 +192,7 @@ export function SearchBox({
               ) : null}
             </>
           ) : !current ? null : current.total === 0 ? (
-            <p className="text-sm text-muted-foreground">{fill(t.none, { q: q })}</p>
+            <p className="text-sm text-muted-foreground">{fill(t.none, { q })}</p>
           ) : (
             <>
               {current.categories.length > 0 ? (
@@ -232,7 +232,7 @@ export function SearchBox({
                 </ul>
               </Group>
               <Link href={resultsHref(q)} onClick={open(q)} className="block text-sm font-medium underline underline-offset-4">
-                {fill(t.seeAll, { n: current.total, q: q })}
+                {fill(t.seeAll, { n: current.total, q })}
               </Link>
             </>
           )}

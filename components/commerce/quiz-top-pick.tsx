@@ -32,7 +32,7 @@ export function QuizTopPick({
           <Image src={product.images[0]} alt="" fill className="object-cover" sizes="(max-width:640px) 100vw, 14rem" />
         ) : null}
         <span className="absolute left-2 top-2 bg-primary px-2 py-1 text-xs font-medium text-primary-foreground">
-          {fill(t.badge, { percent: percent })}
+          {fill(t.badge, { percent })}
         </span>
       </Link>
       <div className="flex flex-col gap-3">

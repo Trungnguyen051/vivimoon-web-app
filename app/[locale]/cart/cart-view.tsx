@@ -156,7 +156,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     const forLine = g.forProductId ? tickedLines.find((l) => l.productId === g.forProductId) : undefined;
     if (!forLine) return fill(dict.cart.gift, { name: g.name });
     const product = [forLine.name, forLine.replacement && dict.filters.replacements[forLine.replacement]].filter(Boolean).join(' ');
-    return fill(dict.cart.giftWith, { name: g.name, product: product });
+    return fill(dict.cart.giftWith, { name: g.name, product });
   };
   const giftThreshold = result?.spendTiers?.find((t) => t.reward === 'gift')?.threshold ?? 0;
   const appliedVoucher = result?.appliedVouchers[0];
@@ -168,7 +168,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
       <PageContainer className="pb-12 md:pb-20">
         <div className="flex items-end justify-between gap-4 pb-6">
           <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
-            {fill(dict.cart.titleCount, { count: count })}
+            {fill(dict.cart.titleCount, { count })}
           </h1>
           <Link href={`/${locale}`} className="flex items-center gap-1.5 pb-1 text-sm underline underline-offset-4 md:text-base">
             <ChevronLeft aria-hidden className="hidden size-4 md:block" />

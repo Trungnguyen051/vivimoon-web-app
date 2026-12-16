@@ -427,7 +427,7 @@ export function ActiveFilters({ dict }: { dict: Dictionary }) {
 
   const chips: { id: string; label: string; remove: () => void }[] = [];
   const rx = rxPairLabel(listing.query.rx, dict);
-  if (rx) chips.push({ id: 'rx', label: fill(c.rx.chip, { rx: rx }), remove: removeRx });
+  if (rx) chips.push({ id: 'rx', label: fill(c.rx.chip, { rx }), remove: removeRx });
   for (const key of SET_KEYS) {
     for (const value of listing.picked[key]) {
       chips.push({

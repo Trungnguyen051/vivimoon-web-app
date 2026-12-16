@@ -18,16 +18,20 @@ const names = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) =
 describe('message placeholders', () => {
   it('names the same placeholders in en and vi for every key', () => {
     const viStrings = new Map(strings(vi));
-    const differing = strings(en).flatMap(([key, text]) =>
-      names(text) === names(viStrings.get(key) ?? '') ? [] : [`${key}: en {${names(text)}} vs vi {${names(viStrings.get(key) ?? '')}}`]
-    );
+    const enStrings = new Map(strings(en));
+    const keys = new Set([...enStrings.keys(), ...viStrings.keys()]);
+    const differing = [...keys].flatMap((key) => {
+      const a = enStrings.get(key); const b = viStrings.get(key);
+      if (a === undefined || b === undefined) return [`${key}: missing in ${a === undefined ? 'en' : 'vi'}`];
+      return names(a) === names(b) ? [] : [`${key}: en {${names(a)}} vs vi {${names(b)}}`];
+    });
     expect(differing, `placeholders differ between locales:\n${differing.join('\n')}`).toEqual([]);
   });
 
   it('is filled through fill(), never an inline .replace', () => {
     const inline = sourceFiles()
       .filter((path) => path !== 'lib/i18n/fill.ts')
-      .filter((path) => /\.replace\(\s*'\{/.test(withoutComments(readFileSync(path, 'utf8'))));
+      .filter((path) => /\.replace(?:All)?\(\s*['"`]\{/.test(withoutComments(readFileSync(path, 'utf8'))));
     expect(inline, `inline placeholder replace — use fill() from lib/i18n/fill.ts:\n${inline.join('\n')}`).toEqual([]);
   });
 });
