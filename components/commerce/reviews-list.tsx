@@ -17,6 +17,7 @@ import { HelpfulButton } from './helpful-button';
 import { WriteReviewButton } from './write-review-button';
 import { apiRequest } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * Stars, average and count, read from the reviews themselves. The product page's header
@@ -42,8 +43,6 @@ const SUB_RATINGS = ['comfort', 'colorMatch', 'easeOfWear'] as const;
 /** Reviews shown before "See all" — the wireframe shows a short first page. */
 const FIRST_PAGE = 4;
 
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
 
 export function ReviewsList({ reviews, dict, locale, productSlug }: {
   reviews: Review[]; dict: Dictionary; locale: Locale;

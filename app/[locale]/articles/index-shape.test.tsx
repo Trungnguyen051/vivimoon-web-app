@@ -5,6 +5,7 @@ import { articles, makeupLooks } from '@/content/mock';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { CARDS_PER_PAGE } from '@/lib/editorial/index-layout';
 import { readingMinutes } from '@/lib/editorial/reading-time';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * The index as a page rather than a grid (#129): one article leads at full width, the
@@ -56,7 +57,7 @@ describe('the Knowledge index', () => {
 
     expect(
       screen.getAllByText(
-        new RegExp(`${newest.author}.*${viDict.articles.readingTime.replace('{count}', String(minutes))}`),
+        new RegExp(`${newest.author}.*${fill(viDict.articles.readingTime, { count: minutes })}`),
       ).length,
     ).toBeGreaterThan(0);
     // The Reading Theme rides as the card's eyebrow.

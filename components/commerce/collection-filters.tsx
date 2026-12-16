@@ -70,6 +70,7 @@ import {
   type SetKey,
 } from '@/lib/products/listing-url';
 import { formatPrice } from '@/lib/utils/format';
+import { fill } from '@/lib/i18n/fill';
 
 const SORTS = ['bestselling', 'newest', 'price-asc', 'price-desc'] as const;
 const COMPARE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
@@ -216,11 +217,8 @@ function PowerSelect({
   if (offerSame) items[SAME] = `${dict.rx.sameAsLeft} (${formatSph(left)})`;
   // The header states the grid the list is really on, so it can't claim 0.25 where it widens.
   const step = RX_STEP_NOTE.coarse
-    ? t.stepCoarse
-        .replace('{fine}', RX_STEP_NOTE.fine)
-        .replace('{coarse}', RX_STEP_NOTE.coarse)
-        .replace('{below}', RX_STEP_NOTE.below!)
-    : t.step.replace('{fine}', RX_STEP_NOTE.fine);
+    ? fill(t.stepCoarse, { fine: RX_STEP_NOTE.fine, coarse: RX_STEP_NOTE.coarse, below: RX_STEP_NOTE.below! })
+    : fill(t.step, { fine: RX_STEP_NOTE.fine });
 
   return (
     <div className="min-w-0 space-y-1.5">
@@ -429,7 +427,7 @@ export function ActiveFilters({ dict }: { dict: Dictionary }) {
 
   const chips: { id: string; label: string; remove: () => void }[] = [];
   const rx = rxPairLabel(listing.query.rx, dict);
-  if (rx) chips.push({ id: 'rx', label: c.rx.chip.replace('{rx}', rx), remove: removeRx });
+  if (rx) chips.push({ id: 'rx', label: fill(c.rx.chip, { rx }), remove: removeRx });
   for (const key of SET_KEYS) {
     for (const value of listing.picked[key]) {
       chips.push({
@@ -461,7 +459,7 @@ export function ActiveFilters({ dict }: { dict: Dictionary }) {
         <FilterChip
           key={chip.id}
           onClick={chip.remove}
-          aria-label={c.removeFilter.replace('{name}', chip.label)}
+          aria-label={fill(c.removeFilter, { name: chip.label })}
         >
           {chip.label}
         </FilterChip>
@@ -808,7 +806,7 @@ export function CollectionSort({ dict }: { dict: Dictionary }) {
   const sorts = params.get('quiz') ? (['match', ...SORTS] as const) : SORTS;
   const fallback = sorts[0] === 'match' ? 'match' : DEFAULT_SORT;
   const label = (sort: (typeof sorts)[number]) =>
-    dict.filters.sidebar.sortBy.replace('{sort}', dict.filters.sorts[sort]);
+    fill(dict.filters.sidebar.sortBy, { sort: dict.filters.sorts[sort] });
 
   return (
     <Select
@@ -858,9 +856,7 @@ export function CollectionLoadMore({
   return (
     <div className="flex flex-col items-center gap-3 pt-6">
       <p className="text-muted-foreground text-sm">
-        {t.showing
-          .replace('{shown}', String(shown))
-          .replace('{total}', String(total))}
+        {fill(t.showing, { shown, total })}
       </p>
       {shown < total ? (
         <Button

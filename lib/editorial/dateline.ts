@@ -2,6 +2,7 @@ import type { Article } from '@/lib/api/schemas/editorial';
 import type { Locale } from '@/lib/i18n/config';
 import { formatPublishedDate } from '@/lib/utils/format';
 import { readingMinutes } from './reading-time';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * Author · reading time · date — the one line that dates an Article.
@@ -18,7 +19,7 @@ import { readingMinutes } from './reading-time';
 export function articleDateline(article: Article, locale: Locale, readingTimeTemplate: string): string {
   return [
     article.author,
-    readingTimeTemplate.replace('{count}', String(readingMinutes(article.body[locale]))),
+    fill(readingTimeTemplate, { count: readingMinutes(article.body[locale]) }),
     formatPublishedDate(article.publishedAt, locale),
   ].join(' · ');
 }

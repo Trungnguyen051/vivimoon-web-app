@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils/cn';
 import { FACET_COLLECTION } from '@/lib/products/lens-facets';
 import { answersFromOptionIds } from '@/lib/products/quiz-scoring';
 import { quiz } from '@/content/quiz';
+import { fill } from '@/lib/i18n/fill';
 
 /** The Quiz's last answers on this device, as comma-separated option ids. Present = the Quiz was taken. */
 const QUIZ_ANSWERS_KEY = 'vivimoon:quiz-answers';
@@ -72,7 +73,7 @@ export function QuizCard({
         <Sparkle className="size-5 md:size-6" aria-hidden />
       </span>
       <h2 className="font-heading text-xl leading-tight md:text-[28px] md:leading-9">{t.title}</h2>
-      <p className="text-xs text-muted-foreground md:text-base">{t.body.replace('{count}', String(questionCount))}</p>
+      <p className="text-xs text-muted-foreground md:text-base">{fill(t.body, { count: questionCount })}</p>
       <Link
         href={saved ? quizResultsHref(locale, saved) : `/${locale}/quiz`}
         className={cn(buttonVariants(), 'h-auto w-full gap-2 rounded-none bg-foreground text-background hover:bg-foreground/85 px-3 py-3 text-xs whitespace-normal md:px-5 md:py-3.5 md:text-base')}

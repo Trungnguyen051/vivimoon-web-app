@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ProductVideos } from './product-videos';
 import { en } from '@/lib/i18n/dictionaries/en';
+import { fill } from '@/lib/i18n/fill';
 
 const t = en.pdp.videos;
 const videos = [
@@ -14,9 +15,9 @@ describe('ProductVideos', () => {
     render(<ProductVideos videos={videos} productLabel="Aqua · 190K" moreHref="/tv" dict={t} />);
     expect(screen.getByRole('heading', { name: t.title })).toBeInTheDocument();
     expect(screen.getByText('Look one')).toBeInTheDocument();
-    expect(screen.getByText(t.views.replace('{n}', '96k'))).toBeInTheDocument();
+    expect(screen.getByText(fill(t.views, { n: '96k' }))).toBeInTheDocument();
     expect(screen.getAllByText('Aqua · 190K')).toHaveLength(videos.length);
-    expect(screen.getByRole('link', { name: t.play.replace('{title}', 'Look two') })).toHaveAttribute('href', 'https://example.com/v2');
+    expect(screen.getByRole('link', { name: fill(t.play, { title: 'Look two' }) })).toHaveAttribute('href', 'https://example.com/v2');
     expect(screen.getByRole('link', { name: t.more })).toHaveAttribute('href', '/tv');
   });
 

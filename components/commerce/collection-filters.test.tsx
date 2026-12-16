@@ -9,6 +9,7 @@ import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { LENS_FACETS, facetAnchorId } from '@/lib/products/lens-facets';
 import type { FacetCounts } from '@/lib/api/resources/catalog';
+import { fill } from '@/lib/i18n/fill';
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -353,7 +354,7 @@ describe('"Đang lọc:" chips (#246)', () => {
   it('removing a chip drops only that value', async () => {
     search = 'occasion=party,date&rx=-2.5,-3';
     render(<ActiveFilters dict={viDict} />);
-    await userEvent.click(screen.getByRole('button', { name: viDict.collection.removeFilter.replace('{name}', t.occasions.party) }));
+    await userEvent.click(screen.getByRole('button', { name: fill(viDict.collection.removeFilter, { name: t.occasions.party }) }));
     expect(lastUrl()).toBe('/vi/collection/all-lenses?occasion=date&rx=-2.5,-3');
   });
 

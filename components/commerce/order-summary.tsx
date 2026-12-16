@@ -8,6 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils/cn';
+import { fill } from '@/lib/i18n/fill';
 
 export function OrderSummary({
   subtotal, bundleSaving, discount, tierDiscount, spendTiers, shipping, total, currency, locale, dict, ctaHref, ctaLabel,
@@ -94,10 +95,10 @@ export function OrderSummary({
         {tierDiscount ? (
           <div className="flex justify-between">
             <span className="text-muted-foreground">
-              {dict.cart.tierDiscount.replace('{threshold}', formatPrice(
+              {fill(dict.cart.tierDiscount, { threshold: formatPrice(
                 // The highest reached discount tier names the row.
                 spendTiers?.findLast((t) => t.reward === 'discount' && t.reached)?.threshold ?? 0, currency, locale,
-              ))}
+              ) })}
             </span>
             <span className="tabular-nums">-{formatPrice(tierDiscount, currency, locale)}</span>
           </div>
@@ -119,7 +120,7 @@ export function OrderSummary({
         </div>
         {saved !== undefined ? (
           <p className="text-xs text-muted-foreground">
-            {saved > 0 ? dict.cart.saved.replace('{amount}', formatPrice(saved, currency, locale)) : dict.cart.vatIncluded}
+            {saved > 0 ? fill(dict.cart.saved, { amount: formatPrice(saved, currency, locale) }) : dict.cart.vatIncluded}
           </p>
         ) : null}
         {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}

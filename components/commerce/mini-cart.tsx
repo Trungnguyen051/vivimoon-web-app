@@ -19,6 +19,7 @@ import { TIER_GIFT_VARIANT_ID } from '@/lib/api/resources/pricing/spend-tiers';
 import { CartLineItem } from './cart-line-item';
 import { SpendTierProgress } from './spend-tier-progress';
 import { formatPowers } from './line-summary';
+import { fill } from '@/lib/i18n/fill';
 
 /** How many accessories "Thêm để đủ Freeship" suggests. */
 const SUGGESTIONS = 2;
@@ -68,7 +69,7 @@ function MiniCartBody({ locale, dict, accessories, close }: {
     <>
       <div className="flex items-center justify-between px-4 pt-6 pb-4 sm:px-6">
         <SheetTitle className="text-2xl font-semibold tracking-tight sm:text-[28px]">
-          {t.title.replace('{count}', String(count))}
+          {fill(t.title, { count })}
         </SheetTitle>
         <SheetClose render={<Button variant="ghost" size="icon-sm" />}>
           <X className="size-5" />
@@ -80,8 +81,8 @@ function MiniCartBody({ locale, dict, accessories, close }: {
         <p role="status" className="mx-0 flex items-center gap-2.5 bg-foreground px-4 py-3 text-sm text-background sm:mx-6 sm:rounded-md">
           <CircleCheck aria-hidden className="size-5 shrink-0" />
           {added.length === 1
-            ? t.added.replace('{item}', describe(added[0], dict))
-            : t.addedMany.replace('{count}', String(added.length))}
+            ? fill(t.added, { item: describe(added[0], dict) })
+            : fill(t.addedMany, { count: added.length })}
         </p>
       ) : null}
 
@@ -131,7 +132,7 @@ function MiniCartBody({ locale, dict, accessories, close }: {
                     {/* The listed price, as on any product card; totals stay the server's. */}
                     <span className="text-muted-foreground tabular-nums">{price(line.unitPrice)}</span>
                   </span>
-                  <Button variant="outline" size="icon" aria-label={t.addItem.replace('{name}', line.name)} onClick={() => add(line)}>
+                  <Button variant="outline" size="icon" aria-label={fill(t.addItem, { name: line.name })} onClick={() => add(line)}>
                     <Plus className="size-4" />
                   </Button>
                 </div>

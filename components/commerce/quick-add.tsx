@@ -16,6 +16,7 @@ import { RETURNS_FAQ } from './product-reassurance';
 import { cn } from '@/lib/utils/cn';
 import { formatCount } from '@/lib/utils/format';
 import { lineLabel } from '@/lib/products/plp-card';
+import { fill } from '@/lib/i18n/fill';
 
 const THUMBS = 5;
 
@@ -84,7 +85,7 @@ function QuickAddBody({
   const images = product.images.slice(0, THUMBS);
   const tag = [
     lineLabel(product, dict),
-    product.comfort ? dict.quickAdd.wearUpTo.replace('{n}', String(product.comfort.wearHours)) : undefined,
+    product.comfort ? fill(dict.quickAdd.wearUpTo, { n: product.comfort.wearHours }) : undefined,
     product.comfort?.sensitiveEyes ? dict.quickAdd.sensitiveOk : undefined,
   ].filter(Boolean).join(' · ');
 
@@ -137,7 +138,7 @@ function QuickAddBody({
                   </>
                 ) : null}
                 {product.reviewCount > 0 && product.soldCount ? <span aria-hidden>·</span> : null}
-                {product.soldCount ? <span>{dict.pdp.sold.replace('{n}', formatCount(product.soldCount, locale))}</span> : null}
+                {product.soldCount ? <span>{fill(dict.pdp.sold, { n: formatCount(product.soldCount, locale) })}</span> : null}
               </div>
             ) : null}
           </div>

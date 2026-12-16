@@ -7,6 +7,7 @@ import { readingMinutes } from '@/lib/editorial/reading-time';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { en as enDict } from '@/lib/i18n/dictionaries/en';
 import { catalog } from '@/lib/api/resources/catalog';
+import { fill } from '@/lib/i18n/fill';
 
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
@@ -56,7 +57,7 @@ describe('an article page', () => {
     const minutes = readingMinutes(merchandised.body.vi);
 
     const dateline = screen.getByText(new RegExp(merchandised.author));
-    expect(dateline).toHaveTextContent(viDict.articles.readingTime.replace('{count}', String(minutes)));
+    expect(dateline).toHaveTextContent(fill(viDict.articles.readingTime, { count: minutes }));
   });
 
   it('renders the body as plain paragraphs, with no markup reaching the page', async () => {
@@ -122,9 +123,9 @@ describe('an article page', () => {
     const count = countReadingTheme(entry, inCollection);
 
     expect(count).toBeGreaterThan(0);
-    const line = (count === 1
+    const line = fill(count === 1
       ? viDict.articles.collectionBannerCount.one
-      : viDict.articles.collectionBannerCount.other).replace('{count}', String(count));
+      : viDict.articles.collectionBannerCount.other, { count: count });
     expect(screen.getByText(line)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: viDict.articles.collectionBannerCta }))
       .toHaveAttribute('href', expect.stringContaining(`/vi/collection/${entry.collection}`));
@@ -142,7 +143,7 @@ describe('an article page', () => {
     spy.mockRestore();
     const entry = readingThemeDestination(singular.readingTheme)!;
 
-    const line = viDict.articles.collectionBannerCount.one.replace('{count}', '1');
+    const line = fill(viDict.articles.collectionBannerCount.one, { count: '1' });
     expect(screen.getByText(line)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: viDict.articles.collectionBannerCta }))
       .toHaveAttribute('href', expect.stringContaining(`/vi/collection/${entry.collection}`));

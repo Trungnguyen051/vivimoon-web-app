@@ -8,6 +8,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
 import { toIntlLocale } from '@/lib/utils/format';
+import { fill } from '@/lib/i18n/fill';
 
 type Vote = { hasVoted: boolean; voteCount: number; userId?: string };
 
@@ -31,7 +32,7 @@ export function HelpfulButton({
   const [failed, setFailed] = useState(false);
   // A tap belongs to whoever made it: after sign-out or a switch of account, the server's flags apply again.
   const vote = mine && mine.userId === userId ? mine : { hasVoted, voteCount };
-  const label = dict.helpful.replace('{n}', (marketplaceCount + vote.voteCount).toLocaleString(toIntlLocale(locale)));
+  const label = fill(dict.helpful, { n: (marketplaceCount + vote.voteCount).toLocaleString(toIntlLocale(locale)) });
 
   if (isOwn) {
     return (

@@ -5,6 +5,14 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { fill } from '@/lib/i18n/fill';
+
+/**
+ * Each Spend Tier string names only some of the values on offer ("free shipping" has no
+ * `{value}`, a discount does), so `fill` is given just the ones the string holds.
+ */
+export const fillTier = (s: string, offered: Record<string, string>) =>
+  fill(s, Object.fromEntries(Object.entries(offered).filter(([name]) => s.includes(`{${name}}`))));
 
 const ICONS = { freeShipping: Truck, gift: Gift, discount: Percent } as const;
 
@@ -26,10 +34,8 @@ export function SpendTierProgress({
 }) {
   const t = dict.spendTier;
   const price = (n: number) => formatPrice(n, currency, locale);
-  const fill = (s: string) =>
-    s.replace('{amount}', price(next?.remaining ?? 0))
-      .replace('{threshold}', price(next?.threshold ?? 0))
-      .replace('{value}', price(next?.value ?? 0));
+  const tierText = (s: string) =>
+    fillTier(s, { amount: price(next?.remaining ?? 0), threshold: price(next?.threshold ?? 0), value: price(next?.value ?? 0) });
   const Icon = tiers ? Gift : next ? ICONS[next.reward] : PartyPopper;
   const top = tiers?.at(-1);
   // How far the cart is, read back from the server's "remaining"; a share of the bar, not an amount shown to anyone (ADR-0003).
@@ -39,9 +45,9 @@ export function SpendTierProgress({
 
   const reached = tiers?.filter((tier) => tier.reached) ?? [];
   const reachedText = reached.length > 0 && next
-    ? `${t.reached.replace('{rewards}', reached.map((tier) => t.rewards[tier.reward].replace('{value}', short(tier.value ?? 0))).join(t.and))} `
+    ? `${fill(t.reached, { rewards: reached.map((tier) => fillTier(t.rewards[tier.reward], { value: short(tier.value ?? 0) })).join(t.and) })} `
     : '';
-  const sentence = next ? reachedText + fill(t.remaining[next.reward]) : t.allReached;
+  const sentence = next ? reachedText + tierText(t.remaining[next.reward]) : t.allReached;
 
   return (
     <div className={cn('flex flex-col gap-2 rounded-lg bg-muted/60 p-4', className)}>
@@ -54,7 +60,7 @@ export function SpendTierProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(percent)}
-        aria-label={next ? fill(t.caption[next.reward]) : t.allReached}
+        aria-label={next ? tierText(t.caption[next.reward]) : t.allReached}
         className="h-1.5 overflow-hidden rounded-full bg-border"
       >
         <div className="h-full rounded-full bg-foreground transition-[width]" style={{ width: `${percent}%` }} />
@@ -65,13 +71,13 @@ export function SpendTierProgress({
           {tiers.map((tier) => (
             <li key={tier.threshold} className={cn('flex items-center gap-1 text-right', tier.reached ? 'font-medium' : 'text-muted-foreground')}>
               {short(tier.threshold)}
-              <span className="hidden sm:inline"> · {t.marks[tier.reward].replace('{value}', short(tier.value ?? 0))}</span>
+              <span className="hidden sm:inline"> · {fillTier(t.marks[tier.reward], { value: short(tier.value ?? 0) })}</span>
               {tier.reached ? <Check aria-hidden className="size-3.5" /> : null}
             </li>
           ))}
         </ol>
       ) : next ? (
-        <p className="text-xs text-muted-foreground">{fill(t.caption[next.reward])}</p>
+        <p className="text-xs text-muted-foreground">{tierText(t.caption[next.reward])}</p>
       ) : null}
     </div>
   );

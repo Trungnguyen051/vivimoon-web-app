@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils/cn';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { fill } from '@/lib/i18n/fill';
 
 /** How many lenses the in-body strip shows, as the design draws it. */
 const STRIP_SIZE = 3;
@@ -159,10 +160,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
             <div className="flex flex-col gap-1">
               <h2 className="text-2xl font-semibold tracking-tight">{dict.articles.collectionBannerTitle}</h2>
               <p className="text-muted-foreground">
-                {(plural.select(count) === 'one'
+                {fill(plural.select(count) === 'one'
                   ? dict.articles.collectionBannerCount.one
                   : dict.articles.collectionBannerCount.other
-                ).replace('{count}', String(count))}
+                , { count: count })}
               </p>
             </div>
             {/* Stacks on a phone. */}

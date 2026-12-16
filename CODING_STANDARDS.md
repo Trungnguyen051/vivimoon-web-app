@@ -59,6 +59,7 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - A fact (threshold, return period, contact detail) is stated once, and both locales say the same thing. (#147, #211, #214)
 - Data stores an id; its name comes from the dictionary. (#60, #184, #188)
 - An error is shown by branching on its code to dictionary copy. (#143, #147)
+- A message placeholder is filled with `fill()` from `lib/i18n/fill.ts`, never an inline `.replace('{…}', …)`; every value names a placeholder the string has, and the other way round. (#300)
 - A counted string has `{ one, other }` forms, selected with `Intl.PluralRules`. (#150, #188)
 
 ## Vocabulary

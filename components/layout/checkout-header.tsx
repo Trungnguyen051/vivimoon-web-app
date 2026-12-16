@@ -6,6 +6,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { contactHotline } from '@/lib/support/contact-channels';
 import { cn } from '@/lib/utils/cn';
 import { Logo } from './logo';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * The slim checkout header (Figma 58:4): logo, the 3-step indicator, "Thanh toán bảo
@@ -52,7 +53,7 @@ export function CheckoutHeader({ locale, dict, step }: { locale: Locale; dict: D
         <div className="hidden items-center gap-4 text-sm text-muted-foreground lg:flex">
           <span className="flex items-center gap-1.5"><Lock aria-hidden className="size-4" />{t.secure}</span>
           <span className="flex items-center gap-1.5">
-            <Phone aria-hidden className="size-4" />{t.support.replace('{phone}', contactHotline().value)}
+            <Phone aria-hidden className="size-4" />{fill(t.support, { phone: contactHotline().value })}
           </span>
         </div>
       </div>

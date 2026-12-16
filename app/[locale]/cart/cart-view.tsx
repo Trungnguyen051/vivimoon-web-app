@@ -26,6 +26,7 @@ import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { formatPrice } from '@/lib/utils/format';
 import { PageContainer } from '@/components/layout/page-container';
+import { fill } from '@/lib/i18n/fill';
 
 const RETURNS_FAQ = 'faq?category=doi-tra-va-bao-hanh';
 
@@ -153,9 +154,9 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   const gifts = result?.gifts ?? [];
   const giftTitle = (g: GiftLine) => {
     const forLine = g.forProductId ? tickedLines.find((l) => l.productId === g.forProductId) : undefined;
-    if (!forLine) return dict.cart.gift.replace('{name}', g.name);
+    if (!forLine) return fill(dict.cart.gift, { name: g.name });
     const product = [forLine.name, forLine.replacement && dict.filters.replacements[forLine.replacement]].filter(Boolean).join(' ');
-    return dict.cart.giftWith.replace('{name}', g.name).replace('{product}', product);
+    return fill(dict.cart.giftWith, { name: g.name, product });
   };
   const giftThreshold = result?.spendTiers?.find((t) => t.reward === 'gift')?.threshold ?? 0;
   const appliedVoucher = result?.appliedVouchers[0];
@@ -167,7 +168,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
       <PageContainer className="pb-12 md:pb-20">
         <div className="flex items-end justify-between gap-4 pb-6">
           <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
-            {dict.cart.titleCount.replace('{count}', String(count))}
+            {fill(dict.cart.titleCount, { count })}
           </h1>
           <Link href={`/${locale}`} className="flex items-center gap-1.5 pb-1 text-sm underline underline-offset-4 md:text-base">
             <ChevronLeft aria-hidden className="hidden size-4 md:block" />
@@ -187,7 +188,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
             <label className="flex cursor-pointer items-center gap-3 border-b py-5 text-sm md:text-base">
               <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
-              {dict.cart.selectAll.replace('{count}', String(lines.length))}
+              {fill(dict.cart.selectAll, { count: lines.length })}
             </label>
 
             {lines.map((l) => {
@@ -231,7 +232,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                 {dict.cart.moveToFavorites}
               </button>
               {moved !== null ? (
-                <p role="status" className="text-sm">{dict.cart.movedToFavorites.replace('{count}', String(moved))}</p>
+                <p role="status" className="text-sm">{fill(dict.cart.movedToFavorites, { count: moved })}</p>
               ) : null}
             </div>
           </div>
@@ -239,16 +240,16 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           <OrderSummary
             className="gap-5 rounded-lg bg-muted/60 py-6 ring-0 max-lg:bg-transparent max-lg:[--card-spacing:0px] md:py-8 lg:[--card-spacing:--spacing(8)] [&_[data-slot=card-footer]]:border-0 [&_[data-slot=card-footer]]:bg-transparent [&_[data-slot=card-footer]]:pt-0 [&_[data-slot=card-title]]:text-2xl"
             subtotal={result?.subtotal ?? null}
-            subtotalLabel={dict.cart.subtotalCount.replace('{count}', String(tickedCount))}
+            subtotalLabel={fill(dict.cart.subtotalCount, { count: tickedCount })}
             bundleSaving={result?.bundleSaving}
             gifts={gifts.map((g) => ({
               label: g.reason === 'product'
                 ? dict.cart.giftRows.product
-                : dict.cart.giftRows.spendTier.replace('{threshold}', price(giftThreshold)),
+                : fill(dict.cart.giftRows.spendTier, { threshold: price(giftThreshold) }),
               name: g.name,
             }))}
             discount={result?.discount ?? null}
-            discountLabel={appliedVoucher ? dict.cart.voucherRow.replace('{code}', appliedVoucher.code) : undefined}
+            discountLabel={appliedVoucher ? fill(dict.cart.voucherRow, { code: appliedVoucher.code }) : undefined}
             tierDiscount={result?.tierDiscount}
             spendTiers={result?.spendTiers}
             shipping={result?.shipping ?? null}
@@ -303,9 +304,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               >
                 <Sparkles aria-hidden className="size-4.5 shrink-0" strokeWidth={1.5} />
                 <span className="min-w-0 flex-1">
-                  {dict.cart.pointsPrompt
-                    .replace('{points}', String(result.pointsUsable))
-                    .replace('{earn}', String(result.pointsToEarn ?? 0))}
+                  {fill(dict.cart.pointsPrompt, { points: result.pointsUsable, earn: result.pointsToEarn ?? 0 })}
                 </span>
                 <ChevronRight aria-hidden className="size-4 shrink-0" />
               </Link>

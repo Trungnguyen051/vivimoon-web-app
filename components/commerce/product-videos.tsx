@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronRight, Play } from 'lucide-react';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 
 /** A clip already resolved to one locale by the page; `views` is already formatted. */
 export type ProductVideoCard = { id: string; title: string; poster: string; url: string; views: string };
@@ -42,7 +43,7 @@ export function ProductVideos({
               href={v.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={dict.play.replace('{title}', v.title)}
+              aria-label={fill(dict.play, { title: v.title })}
               className="group relative flex flex-col gap-1.5"
             >
               <span className="relative block aspect-[322/520] overflow-hidden rounded-xl bg-muted">
@@ -60,7 +61,7 @@ export function ProductVideos({
               </span>
             </a>
             <p className="text-sm font-medium leading-snug md:text-base">{v.title}</p>
-            <p className="text-xs text-muted-foreground md:text-sm">{dict.views.replace('{n}', v.views)}</p>
+            <p className="text-xs text-muted-foreground md:text-sm">{fill(dict.views, { n: v.views })}</p>
           </li>
         ))}
       </ul>

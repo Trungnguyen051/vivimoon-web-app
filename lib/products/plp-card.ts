@@ -2,6 +2,7 @@ import { parseRxPair, type LensGalleryContexts, type Product } from '@/lib/api/s
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { MATERIAL_VALUES } from './lens-facets';
 import { formatSph } from './rx-ranges';
+import { fill } from '@/lib/i18n/fill';
 
 /** "Xem ảnh" on the PLP (#195). `face` (Người mẫu) is the default and never written to the URL. */
 export const CARD_VIEWS = ['eye', 'face', 'closeUp'] as const;
@@ -41,8 +42,8 @@ export function rxPairLabel(rx: string | null | undefined, dict: Dictionary): st
   if (!pair) return null;
   const t = dict.collection.rx;
   return pair.left === pair.right
-    ? t.same.replace('{power}', formatSph(pair.left))
-    : t.pair.replace('{left}', formatSph(pair.left)).replace('{right}', formatSph(pair.right));
+    ? fill(t.same, { power: formatSph(pair.left) })
+    : fill(t.pair, { left: formatSph(pair.left), right: formatSph(pair.right) });
 }
 
 /**

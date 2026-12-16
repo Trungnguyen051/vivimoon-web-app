@@ -12,6 +12,7 @@ import { formatCount } from '@/lib/utils/format';
 import { distinctColorVariants } from '@/lib/products/variant-colors';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { specLine } from '@/lib/products/plp-card';
+import { fill } from '@/lib/i18n/fill';
 
 const SWATCHES_SHOWN = 3;
 
@@ -74,7 +75,7 @@ export function ProductCard({
             locale={locale}
             dict={dict.favorites}
             iconOnly
-            label={dict.favorites.addNamed.replace('{name}', product.name)}
+            label={fill(dict.favorites.addNamed, { name: product.name })}
           />
           <CompareToggle productId={product.id} dict={dict} className="size-8 border-0 bg-background md:size-9" />
         </div>
@@ -102,7 +103,7 @@ export function ProductCard({
             ))}
             {colors.length > SWATCHES_SHOWN ? (
               <span className="text-xs text-muted-foreground">
-                {dict.collection.card.moreColors.replace('{n}', String(colors.length - SWATCHES_SHOWN))}
+                {fill(dict.collection.card.moreColors, { n: colors.length - SWATCHES_SHOWN })}
               </span>
             ) : null}
           </div>
@@ -116,7 +117,7 @@ export function ProductCard({
               </>
             ) : null}
             {product.reviewCount > 0 && product.soldCount ? <span aria-hidden>·</span> : null}
-            {product.soldCount ? <span>{dict.pdp.sold.replace('{n}', formatCount(product.soldCount, locale))}</span> : null}
+            {product.soldCount ? <span>{fill(dict.pdp.sold, { n: formatCount(product.soldCount, locale) })}</span> : null}
           </div>
         ) : null}
         {/* As the frame draws it: price, "/ chiếc", then the discount as a boxed chip — no struck-through price. */}

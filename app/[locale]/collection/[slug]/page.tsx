@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { PageContainer } from '@/components/layout/page-container';
+import { fill } from '@/lib/i18n/fill';
 
 /** "Lần đầu đeo lens?" shows only for a shopper who has never worn lenses, and opens the put-in/take-out Guide. */
 const BEGINNER_ANSWER = 'experience-never';
@@ -113,11 +114,9 @@ export default async function CollectionPage({
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.quiz.results.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <p className="text-muted-foreground">
-              {dict.quiz.results.summary
-                .replace('{n}', String(matches.length))
-                .replace('{answers}', answers.map((a) =>
+              {fill(dict.quiz.results.summary, { n: matches.length, answers: answers.map((a) =>
                   quiz.questions.find((q) => q.id === a.questionId)?.options.find((o) => o.id === a.optionId)?.label[l],
-                ).join(' · '))}
+                ).join(' · ') })}
             </p>
             <Link href={`/${l}/quiz`} className="underline underline-offset-4">{dict.quiz.results.redo}</Link>
             <Link href={`/${l}/quiz?answers=${query.quiz}`} className="underline underline-offset-4">{dict.quiz.results.edit}</Link>
@@ -134,7 +133,7 @@ export default async function CollectionPage({
               <BreadcrumbItem><BreadcrumbPage>{dict.search.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.search.resultsFor.replace('{q}', searched)}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{fill(dict.search.resultsFor, { q: searched })}</h1>
         </>
       ) : occasion ? (
         <OccasionHeader occasion={occasion} count={base.length} poster={base[0]?.images[0]} locale={l} dict={dict} />
@@ -177,7 +176,7 @@ export default async function CollectionPage({
             <div className="flex items-center justify-between gap-4">
               <p className="text-sm text-muted-foreground">
                 {rx
-                  ? dict.collection.rx.count.replace('{n}', String(total)).replace('{total}', String(totalAnyPower))
+                  ? fill(dict.collection.rx.count, { n: total, total: totalAnyPower })
                   : `${total} ${dict.collection.productsLabel}`}
               </p>
               <div className="flex items-center gap-6">
@@ -196,8 +195,8 @@ export default async function CollectionPage({
               </EmptyMedia>
               {/* Only blame the powers when dropping them would actually show lenses. */}
               <EmptyTitle>
-                {rx && totalAnyPower > 0 ? dict.collection.rx.noResults.replace('{rx}', rx)
-                  : searched && !isFiltered ? dict.search.none.replace('{q}', searched)
+                {rx && totalAnyPower > 0 ? fill(dict.collection.rx.noResults, { rx })
+                  : searched && !isFiltered ? fill(dict.search.none, { q: searched })
                   : dict.collection.noResults}
               </EmptyTitle>
             </EmptyHeader>
@@ -241,7 +240,7 @@ export default async function CollectionPage({
             dict={dict}
             listId={collectionListId(collection.slug, query, colors)}
             images={images}
-            rxLine={rx ? dict.collection.card.rxInStock.replace('{rx}', rx) : undefined}
+            rxLine={rx ? fill(dict.collection.card.rxInStock, { rx }) : undefined}
             fourth={showQuizCard(sp, total) ? (
               <QuizCard
                 locale={l}

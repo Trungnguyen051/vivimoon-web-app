@@ -1,5 +1,6 @@
 import { toIntlLocale } from '@/lib/utils/format';
 import type { QuizDefinition } from '@/lib/api/schemas/discovery';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * PROVISIONAL — owner: Vivimoon. The three questions and their options are the
@@ -65,5 +66,5 @@ export const QUIZ_MATCHES = 12_400;
  * free to drift — the dictionary key being shared does not make the expression shared.
  */
 export function quizSocialProof(template: string, locale: 'en' | 'vi'): string {
-  return template.replace('{count}', new Intl.NumberFormat(toIntlLocale(locale)).format(QUIZ_MATCHES));
+  return fill(template, { count: new Intl.NumberFormat(toIntlLocale(locale)).format(QUIZ_MATCHES) });
 }

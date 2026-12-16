@@ -11,6 +11,7 @@ import { quizResultsHref, saveQuizAnswers } from '@/components/commerce/quiz-car
 import { FACET_COLLECTION } from '@/lib/products/lens-facets';
 import { answersFromOptionIds } from '@/lib/products/quiz-scoring';
 import { cn } from '@/lib/utils/cn';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * Client step-wizard: one question per screen, in-memory answers keyed by question id.
@@ -76,7 +77,7 @@ export function QuizFlow({
     <div className="mx-auto max-w-xl space-y-8">
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
-          <p>{dict.quiz.step.replace('{n}', String(step + 1)).replace('{total}', String(total))}</p>
+          <p>{fill(dict.quiz.step, { n: step + 1, total })}</p>
           <Link href={`/${locale}`} className="underline underline-offset-4 hover:text-foreground">{dict.quiz.exit}</Link>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -133,7 +134,7 @@ export function QuizFlow({
         <div className="flex flex-col items-end gap-1.5">
           <Button type="button" onClick={goNext} disabled={!selectedOptionId}>
             {!isLast ? dict.quiz.next
-              : matchCount !== null ? dict.quiz.submitCount.replace('{n}', String(matchCount))
+              : matchCount !== null ? fill(dict.quiz.submitCount, { n: matchCount })
               : dict.quiz.submit}
           </Button>
           {!selectedOptionId ? <p className="text-xs text-muted-foreground">{dict.quiz.unanswered}</p> : null}

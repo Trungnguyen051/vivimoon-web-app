@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Clock, Droplet, Eye } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 
 /** "Độ thoải mái khi đeo" — hidden for a lens with no comfort data. */
 export function ComfortHighlight({
@@ -12,7 +13,7 @@ export function ComfortHighlight({
   if (!comfort) return null;
   const stats = [
     { Icon: Droplet, label: dict.waterContent, value: waterContent },
-    { Icon: Clock, label: dict.wearHours, value: dict.wearHoursValue.replace('{n}', String(comfort.wearHours)) },
+    { Icon: Clock, label: dict.wearHours, value: fill(dict.wearHoursValue, { n: comfort.wearHours }) },
     { Icon: Eye, label: dict.sensitiveEyes, value: comfort.sensitiveEyes ? dict.suitable : dict.notSuitable },
   ];
 

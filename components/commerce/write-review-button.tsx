@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { toIntlLocale } from '@/lib/utils/format';
 import { useDesktop } from './use-desktop';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * "Viết đánh giá" on the product page, branching on the member's Review eligibility for the lens:
@@ -65,7 +66,7 @@ export function WriteReviewButton({ productSlug, locale, dict }: { productSlug: 
               className="group flex items-center gap-4 border px-4 py-4 transition-colors hover:border-foreground focus-visible:border-foreground focus-visible:outline-none md:px-5"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="font-medium">{t.order.replace('{code}', l.orderCode)}</span>
+                <span className="font-medium">{fill(t.order, { code: l.orderCode })}</span>
                 {l.variantLabel ? <span className="text-sm text-muted-foreground">{l.variantLabel}</span> : null}
                 <span className="text-xs text-muted-foreground">{dict.orderDetail.placedOn}: {date(l.placedAt)}</span>
               </span>

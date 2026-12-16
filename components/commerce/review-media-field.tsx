@@ -5,6 +5,7 @@ import { uploadFile } from '@/lib/api/upload';
 import { REVIEW_MEDIA_LIMITS, type ReviewMediaRef } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { FieldError } from '@/components/ui/field';
+import { fill } from '@/lib/i18n/fill';
 
 type MediaDict = Pick<Dictionary['writeReview'], 'media' | 'optional'>;
 type Kind = ReviewMediaRef['type'];
@@ -15,8 +16,6 @@ type Upload = {
 /** What the form needs from the grid: the references to send, and whether sending must wait. */
 export type MediaState = { ids: string[]; blocked: 'uploading' | 'failed' | null };
 
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
 const kindOf = (type: string): Kind | null =>
   (REVIEW_MEDIA_LIMITS.image.types as readonly string[]).includes(type) ? 'image' : type === 'video/mp4' ? 'video' : null;
 const ACCEPT = [...REVIEW_MEDIA_LIMITS.image.types, ...REVIEW_MEDIA_LIMITS.video.types].join(',');

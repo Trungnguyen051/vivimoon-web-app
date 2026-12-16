@@ -7,6 +7,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Button } from '@/components/ui/button';
 import { shippingMethodName } from '@/lib/orders/shipping-method-name';
 import { StepHeading } from './step-heading';
+import { fill } from '@/lib/i18n/fill';
 
 // Arrival is the shop's calendar (Vietnam), written dd/mm in both locales as on the wireframe.
 const ARRIVAL_FORMAT = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
@@ -49,10 +50,10 @@ export function ShippingBlock({ quote, failed, currency, locale, dict, step, cla
           <Truck aria-hidden className="size-6 shrink-0" strokeWidth={1.5} />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <p className="font-medium">
-              {shippingMethodName(quote.method, dict)} · {(quote.etaDays === 1 ? t.day : t.days).replace('{n}', String(quote.etaDays))}
+              {shippingMethodName(quote.method, dict)} · {fill(quote.etaDays === 1 ? t.day : t.days, { n: quote.etaDays })}
             </p>
             <p className="text-sm text-muted-foreground">
-              {t.arrivesBy.replace('{date}', arrivalDate(now, quote.etaDays))}
+              {fill(t.arrivesBy, { date: arrivalDate(now, quote.etaDays) })}
             </p>
           </div>
           <p className="font-semibold">{quote.fee === 0 ? t.free : formatPrice(quote.fee, currency, locale)}</p>

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils/cn';
 import type { Locale } from '@/lib/i18n/config';
 import type { HistoryLine } from './order-history-card';
 import { useBuyAgain } from './use-buy-again';
+import { fill } from '@/lib/i18n/fill';
 
 /** Under an order: "Mua lại" for anyone; the way back to order history only for a signed-in member. */
 export function OrderActions({ lines, locale, dict, signedIn }: {
@@ -26,7 +27,7 @@ export function OrderActions({ lines, locale, dict, signedIn }: {
       </div>
       {missing > 0 ? (
         <p role="alert" className="text-sm text-destructive">
-          {dict.unavailable.replace('{n}', String(missing))}{' '}
+          {fill(dict.unavailable, { n: missing })}{' '}
           <Link href={`/${locale}/cart`} className="underline underline-offset-4">{dict.viewCart}</Link>
         </p>
       ) : null}

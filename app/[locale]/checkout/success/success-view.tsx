@@ -20,6 +20,7 @@ import { shippingMethodName } from '@/lib/orders/shipping-method-name';
 import { arrivalDate } from '@/components/commerce/shipping-block';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { OrderStatusTimeline } from '@/components/commerce/order-status-timeline';
+import { fill } from '@/lib/i18n/fill';
 
 /** One "Chuẩn bị cho lần đeo đầu tiên" card, already resolved to this locale by the page. */
 export type FirstWearRead = { key: string; title: string; image: string; href: string } & (
@@ -132,7 +133,7 @@ function confirmationLine(order: PaymentOrder, email: string | undefined, dict: 
   // The order keeps no email for anyone holding its code (ADR-0022); only this browser's checkout snapshot has it.
   const contact = channel === 'email' ? email && maskEmail(email) : maskPhone(order.address.phone);
   const name = dict.checkout.contact.channels[channel];
-  const sent = contact ? t.sentVia.replace('{channel}', name).replace('{contact}', contact) : t.sentViaChannel.replace('{channel}', name);
+  const sent = contact ? fill(t.sentVia, { channel: name, contact }) : fill(t.sentViaChannel, { channel: name });
   return `${sent} ${t.lookupHint}`;
 }
 
@@ -170,8 +171,8 @@ function PointsBlock({ order, createAccount, locale, dict }: {
     return (
       <section data-testid="points-member" className={panel}>
         {heading(balance === null
-          ? t.member.earned.replace('{points}', String(points))
-          : t.member.total.replace('{points}', String(points)).replace('{total}', String(balance)))}
+          ? fill(t.member.earned, { points })
+          : fill(t.member.total, { points, total: balance }))}
         <Link href={`/${locale}/account/loyalty`} className="self-start text-sm underline underline-offset-4">{t.member.link}</Link>
       </section>
     );
@@ -187,8 +188,8 @@ function PointsBlock({ order, createAccount, locale, dict }: {
   ];
   return (
     <section data-testid="points-guest" className={panel}>
-      {heading(t.guest.title.replace('{points}', String(points)))}
-      <p className="max-w-[560px] text-background/80">{t.guest.body.replace('{phone}', maskPhone(order.address.phone))}</p>
+      {heading(fill(t.guest.title, { points }))}
+      <p className="max-w-[560px] text-background/80">{fill(t.guest.body, { phone: maskPhone(order.address.phone) })}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         {buttons.map((b) => (
           <Link
@@ -215,7 +216,7 @@ function OrderInfo({ order, etaDays, locale, dict }: {
   const shipping = order.shippingMethod
     ? [
         shippingMethodName(order.shippingMethod, dict),
-        etaDays ? t.info.eta.replace('{date}', arrivalDate(Date.parse(order.placedAt), etaDays)) : null,
+        etaDays ? fill(t.info.eta, { date: arrivalDate(Date.parse(order.placedAt), etaDays) }) : null,
       ].filter(Boolean).join(' · ')
     : '—';
   // COD is settled at the door, so it has no status to report.
@@ -271,7 +272,7 @@ function FirstWearReads({ reads, dict }: { reads: FirstWearRead[]; dict: Diction
                 </span>
                 <span className="text-[13px] font-medium leading-5 md:text-lg md:leading-6">{r.title}</span>
                 <span className="text-xs text-muted-foreground md:text-sm">
-                  {r.kind === 'video' ? t.video.replace('{duration}', r.duration) : t.article.replace('{minutes}', String(r.minutes))}
+                  {r.kind === 'video' ? fill(t.video, { duration: r.duration }) : fill(t.article, { minutes: r.minutes })}
                 </span>
               </Link>
             </li>

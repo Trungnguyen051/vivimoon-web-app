@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ComfortHighlight } from './comfort-highlight';
 import { en } from '@/lib/i18n/dictionaries/en';
+import { fill } from '@/lib/i18n/fill';
 
 const t = en.pdp.comfort;
 
@@ -10,7 +11,7 @@ describe('ComfortHighlight', () => {
     render(<ComfortHighlight comfort={{ wearHours: 12, sensitiveEyes: true }} waterContent="45%" whyHref="/why" dict={t} />);
     expect(screen.getByText(t.title)).toBeInTheDocument();
     expect(screen.getByText('45%')).toBeInTheDocument();
-    expect(screen.getByText(t.wearHoursValue.replace('{n}', '12'))).toBeInTheDocument();
+    expect(screen.getByText(fill(t.wearHoursValue, { n: '12' }))).toBeInTheDocument();
     expect(screen.getByText(t.suitable)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.why })).toHaveAttribute('href', '/why');
   });

@@ -15,6 +15,7 @@ import { STEPS } from './rx-selector';
 import { formatSph } from '@/lib/products/rx-ranges';
 import { editLens, powersOf, type Eye } from '@/lib/cart/edit-line';
 import { purchaseUnitOf, type PurchaseUnit } from '@/lib/api/schemas/rx';
+import { fill } from '@/lib/i18n/fill';
 
 export function CartLineItem({
   line, locale, dict, lineTotal = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, compact = false, ticked, onTick,
@@ -99,7 +100,7 @@ export function CartLineItem({
       <Checkbox
         checked={ticked}
         onChange={(e) => onTick(line.lineKey, e.target.checked)}
-        aria-label={dict.cart.selectLine.replace('{name}', title)}
+        aria-label={fill(dict.cart.selectLine, { name: title })}
         className="mt-5 sm:mt-0"
       />
       {item}
