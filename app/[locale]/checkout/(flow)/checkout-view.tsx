@@ -37,6 +37,7 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AddressCards } from './address-cards';
+import { fill } from '@/lib/i18n/fill';
 
 const RETURNS_FAQ = 'support/faq?category=doi-tra-va-bao-hanh#faq-dieu-kien-doi-tra';
 const ADDRESS_FIELDS = ['recipient', 'phone', 'line1', 'ward', 'district', 'province', 'label'] as const;
@@ -294,11 +295,11 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   const gifts = priced?.gifts ?? [];
   const giftThreshold = priced?.spendTiers?.find((s) => s.reward === 'gift')?.threshold ?? 0;
   const giftLabel = (g: GiftLine) =>
-    g.reason === 'product' ? dict.cart.giftRows.product : dict.cart.giftRows.spendTier.replace('{threshold}', price(giftThreshold));
+    g.reason === 'product' ? dict.cart.giftRows.product : fill(dict.cart.giftRows.spendTier, { threshold: price(giftThreshold) });
   const appliedVoucher = priced?.appliedVouchers[0];
   // "Đơn này tích N điểm" under the total; a guest's are held against their phone (ADR-0024).
   const earnNote = priced?.pointsToEarn
-    ? (isMember ? t.loyalty.earn : t.loyalty.earnHeld).replace('{points}', String(priced.pointsToEarn))
+    ? fill(isMember ? t.loyalty.earn : t.loyalty.earnHeld, { points: priced.pointsToEarn })
     : undefined;
   const [voucherOpen, setVoucherOpen] = useState(false);
   const showVoucherPicker = voucherOpen || Boolean(priced?.voucherError);
@@ -332,9 +333,9 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
               {user?.avatarUrl ? <Image src={user.avatarUrl} alt="" fill className="object-cover" sizes="48px" /> : user?.name.charAt(0)}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="font-semibold">{t.member.greeting.replace('{name}', user?.name ?? '')}</p>
+              <p className="font-semibold">{fill(t.member.greeting, { name: user?.name ?? '' })}</p>
               <p className="text-sm text-muted-foreground">
-                {[points !== null && t.member.points.replace('{points}', points.toLocaleString(locale)), selectedAddressId && t.member.prefilled]
+                {[points !== null && fill(t.member.points, { points: points.toLocaleString(locale) }), selectedAddressId && t.member.prefilled]
                   .filter(Boolean).join(' · ')}
               </p>
             </div>
@@ -439,7 +440,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
           <label className="flex cursor-pointer items-start gap-4 bg-background p-5 md:px-6">
             <Checkbox checked={createAccount} onChange={(e) => setCreateAccount(e.target.checked)} className="mt-0.5" />
             <span className="flex flex-col gap-0.5">
-              <span className="font-medium">{t.loyalty.createAccount.replace('{points}', String(priced.pointsToEarn))}</span>
+              <span className="font-medium">{fill(t.loyalty.createAccount, { points: priced.pointsToEarn })}</span>
               <span className="text-sm text-muted-foreground">{t.loyalty.createAccountHint}</span>
             </span>
           </label>
@@ -452,7 +453,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
           className="gap-5 rounded-none bg-background py-5 ring-0 md:py-8 [--card-spacing:--spacing(5)] md:[--card-spacing:--spacing(8)] lg:pb-0"
           title={(
             <div className="flex items-baseline justify-between gap-4">
-              <h2 className="font-heading text-2xl md:text-[1.75rem]">{t.summary.title.replace('{count}', String(itemCount))}</h2>
+              <h2 className="font-heading text-2xl md:text-[1.75rem]">{fill(t.summary.title, { count: itemCount })}</h2>
               <Link href={`/${locale}/cart`} className="text-sm underline underline-offset-4">{t.summary.editCart}</Link>
             </div>
           )}
@@ -460,7 +461,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
           bundleSaving={priced?.bundleSaving}
           gifts={gifts.map((g) => ({ label: giftLabel(g), name: g.name }))}
           discount={priced?.discount ?? null}
-          discountLabel={appliedVoucher ? dict.cart.voucherRow.replace('{code}', appliedVoucher.code) : undefined}
+          discountLabel={appliedVoucher ? fill(dict.cart.voucherRow, { code: appliedVoucher.code }) : undefined}
           tierDiscount={priced?.tierDiscount}
           spendTiers={priced?.spendTiers}
           shipping={priced?.shipping ?? null}
@@ -519,12 +520,10 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
               <Sparkles aria-hidden className="size-5 shrink-0" strokeWidth={1.5} />
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <p id="checkout-use-points" className="font-medium">
-                  {t.loyalty.use.replace('{points}', String(usePoints && priced.pointsUsed ? priced.pointsUsed : priced.pointsUsable))}
+                  {fill(t.loyalty.use, { points: usePoints && priced.pointsUsed ? priced.pointsUsed : priced.pointsUsable })}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {t.loyalty.balance
-                    .replace('{balance}', (priced.pointsBalance ?? 0).toLocaleString(locale))
-                    .replace('{value}', price(POINT_VALUE))}
+                  {fill(t.loyalty.balance, { balance: (priced.pointsBalance ?? 0).toLocaleString(locale), value: price(POINT_VALUE) })}
                 </p>
               </div>
               <button
@@ -549,7 +548,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
             className="w-full rounded-none"
           >
             <Lock aria-hidden className="size-5" />
-            {priced ? t.placeOrderTotal.replace('{total}', price(priced.total)) : t.placeOrder}
+            {priced ? fill(t.placeOrderTotal, { total: price(priced.total) }) : t.placeOrder}
           </Button>
         </div>
         <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground lg:justify-start lg:px-8 lg:pt-4">

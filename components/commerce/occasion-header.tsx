@@ -6,6 +6,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { occasionContent } from '@/content/occasions';
 import { cn } from '@/lib/utils/cn';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * What an Occasion's page opens with (Figma 72:3): its headline, a tab per Occasion, the
@@ -24,7 +25,7 @@ export function OccasionHeader({
     <header className="space-y-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{c.headline[locale]}</h1>
-        <p className="mt-2 text-sm text-muted-foreground md:text-base">{c.subline[locale].replace('{n}', String(count))}</p>
+        <p className="mt-2 text-sm text-muted-foreground md:text-base">{fill(c.subline[locale], { n: count })}</p>
       </div>
 
       <nav aria-label={dict.filters.sidebar.occasion} className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">

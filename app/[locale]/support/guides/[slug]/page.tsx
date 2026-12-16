@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils/cn';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { fill } from '@/lib/i18n/fill';
 
 /** How many lenses a Guide's row shows, as the design draws it. */
 const STRIP_SIZE = 3;
@@ -91,7 +92,7 @@ export default async function GuidePage({
               because instructions about someone's eyes going stale is a safety problem
               an opinion piece about lens colour is not. */}
           <p className="text-sm text-muted-foreground">
-            {dict.articles.readingTime.replace('{count}', String(readingMinutes(body)))}
+            {fill(dict.articles.readingTime, { count: readingMinutes(body) })}
             {' · '}
             {copy.updatedOn} {formatPublishedDate(guide.updatedAt, locale)}
           </p>

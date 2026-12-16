@@ -12,6 +12,8 @@ import { formatPrice } from '@/lib/utils/format';
 import { Button } from '@/components/ui/button';
 import { lineTitle } from './line-summary';
 import { QuickAdd } from './quick-add';
+import { fill } from '@/lib/i18n/fill';
+import { fillTier } from './spend-tier-progress';
 
 /** How many cards the row shows: four on desktop (Figma 57:807), the first two on a phone (206:1043). */
 const CARDS = 4;
@@ -45,7 +47,7 @@ export function CartUpsell({
   return (
     <section aria-labelledby="cart-upsell" className="w-full bg-muted/60 px-4 py-12 md:px-10 md:py-20">
       <h2 id="cart-upsell" className="font-heading text-2xl tracking-tight md:text-4xl">
-        {next ? t.upsell[next.reward].replace('{value}', short(next.value ?? 0)) : t.upsellDone}
+        {next ? fillTier(t.upsell[next.reward], { value: short(next.value ?? 0) }) : t.upsellDone}
       </h2>
       <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 md:mt-10 md:grid-cols-4 md:gap-6">
         {cards.map((card, i) => {
@@ -70,7 +72,7 @@ export function CartUpsell({
                 <Button
                   variant="outline"
                   className="mt-3 h-10 w-full border-foreground md:h-11"
-                  aria-label={dict.miniCart.addItem.replace('{name}', title)}
+                  aria-label={fill(dict.miniCart.addItem, { name: title })}
                   onClick={() => onAdd(card.line)}
                 >
                   <Plus className="size-4" aria-hidden />

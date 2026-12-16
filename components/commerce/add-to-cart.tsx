@@ -23,6 +23,7 @@ import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { toGa4Items } from '@/lib/analytics/events';
 import type { CartLine } from '@/features/cart/cart.types';
 import { lensLineOf } from '@/lib/products/lens-facets';
+import { fill } from '@/lib/i18n/fill';
 
 
 export function AddToCart({
@@ -163,7 +164,7 @@ export function AddToCart({
         <span className="inline-flex h-11 items-center rounded-md border border-primary bg-primary px-4 text-sm text-primary-foreground">
           {replacement}
         </span>
-        <p className="text-xs text-muted-foreground md:basis-full">{dict.pdp.replacementOnly.replace('{r}', replacement)}</p>
+        <p className="text-xs text-muted-foreground md:basis-full">{fill(dict.pdp.replacementOnly, { r: replacement })}</p>
       </div>
       {product.requiresRx ? (
         <RxSelector value={rxDraft} onChange={onRxChange} guideHref={`/${locale}/support/guides/${POWER_GUIDE_SLUG}`} dict={dict} />
@@ -178,7 +179,7 @@ export function AddToCart({
             {unit ? (
               // Stock counts lenses; a pair takes two.
               <span className="text-sm text-muted-foreground/80">
-                {dict.pdp.stockLeft[unit].replace('{count}', String(Math.floor(variant.stock / lenses)))}
+                {fill(dict.pdp.stockLeft[unit], { count: Math.floor(variant.stock / lenses) })}
               </span>
             ) : null}
           </div>

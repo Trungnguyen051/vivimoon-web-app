@@ -7,6 +7,7 @@ import type { ApiResult } from '@/lib/api/client';
 import type { User } from '@/lib/api/schemas/auth';
 import type { Order } from '@/lib/api/schemas/orders';
 import { AccountShell } from './account-shell';
+import { fill } from '@/lib/i18n/fill';
 
 /** Same-origin round-trip for mutable state, as in profile/page.tsx (ADR-0002). */
 async function fetchData<T>(path: string, locale: string): Promise<T> {
@@ -32,7 +33,7 @@ export default async function AccountLayout({
     <AccountShell
       locale={locale}
       name={user.name}
-      memberSince={dict.account.memberSince.replace('{date}', date)}
+      memberSince={fill(dict.account.memberSince, { date: date })}
       orderCount={orders.length}
       dict={{
         accountInfo: dict.account.accountInfo, orders: dict.orders.title, favorites: dict.favorites.title,

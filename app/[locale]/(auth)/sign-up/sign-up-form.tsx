@@ -17,6 +17,7 @@ import { OtpBox } from '@/components/ui/otp-box';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SocialAuth } from '../social-auth';
+import { fill } from '@/lib/i18n/fill';
 
 type Dict = Dictionary['auth'];
 const CODE_LENGTH = 6;
@@ -156,7 +157,7 @@ function OtpStage({ dict, challenge, onChallenge, onVerified }: {
     return () => clearInterval(t);
   }, [challenge.otpId]);
 
-  function fill(from: number, chars: string) {
+  function fillDigits(from: number, chars: string) {
     const next = [...digits];
     for (let i = 0; i < chars.length && from + i < CODE_LENGTH; i++) next[from + i] = chars[i];
     setDigits(next);
@@ -204,7 +205,7 @@ function OtpStage({ dict, challenge, onChallenge, onVerified }: {
     <form onSubmit={verify} noValidate className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold uppercase tracking-tight">{dict.otpHeading}</h1>
-        <p className="text-sm text-muted-foreground">{dict.otpSent.replace('{phone}', challenge.values.phone)}</p>
+        <p className="text-sm text-muted-foreground">{fill(dict.otpSent, { phone: challenge.values.phone })}</p>
       </div>
       {challenge.devCode ? (
         <Alert><AlertDescription>{dict.devCodeNotice} {challenge.devCode}</AlertDescription></Alert>
@@ -220,11 +221,11 @@ function OtpStage({ dict, challenge, onChallenge, onVerified }: {
           <OtpBox
             key={i} ref={(el) => { boxes.current[i] = el; }}
             type="text" inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'}
-            aria-label={dict.otpDigit.replace('{n}', String(i + 1))}
+            aria-label={fill(dict.otpDigit, { n: i + 1 })}
             value={d}
             onChange={(e) => {
               const v = e.target.value.replace(/\D/g, '').slice(-1);
-              if (v) fill(i, v);
+              if (v) fillDigits(i, v);
               else setDigits(digits.map((x, j) => (j === i ? '' : x)));
             }}
             onKeyDown={(e) => {
@@ -232,7 +233,7 @@ function OtpStage({ dict, challenge, onChallenge, onVerified }: {
             }}
             onPaste={(e) => {
               e.preventDefault();
-              fill(0, e.clipboardData.getData('text').replace(/\D/g, '').slice(0, CODE_LENGTH));
+              fillDigits(0, e.clipboardData.getData('text').replace(/\D/g, '').slice(0, CODE_LENGTH));
             }}
           />
         ))}
@@ -240,7 +241,7 @@ function OtpStage({ dict, challenge, onChallenge, onVerified }: {
 
       <p className="text-center text-sm text-muted-foreground">
         {secondsLeft > 0 ? (
-          dict.otpExpires.replace('{n}', String(secondsLeft))
+          fill(dict.otpExpires, { n: secondsLeft })
         ) : (
           <button type="button" onClick={resend} className="text-primary underline underline-offset-4">
             {dict.resendCode}

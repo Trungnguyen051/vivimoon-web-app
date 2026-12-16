@@ -10,6 +10,7 @@ import { locales } from '@/lib/i18n/config';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { en as enDict } from '@/lib/i18n/dictionaries/en';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { fill } from '@/lib/i18n/fill';
 
 // The product cards reach for the cart store's router.
 vi.mock('next/navigation', async (orig) => ({
@@ -58,7 +59,7 @@ describe('a Guide page', () => {
 
     const byline = screen.getByText(new RegExp(copy.updatedOn));
     expect(byline).toHaveTextContent(
-      viDict.articles.readingTime.replace('{count}', String(readingMinutes(body))),
+      fill(viDict.articles.readingTime, { count: readingMinutes(body) }),
     );
     expect(guide.updatedAt >= guide.publishedAt).toBe(true);
   });

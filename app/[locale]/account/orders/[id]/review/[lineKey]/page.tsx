@@ -7,6 +7,7 @@ import { withProducts } from '@/components/commerce/history-lines';
 import { ReviewForm } from '@/components/commerce/review-form';
 import type { ApiResult } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
+import { fill } from '@/lib/i18n/fill';
 
 /** Writing a Review of one order line (#227). Through the order route, like the order detail, for its line Review states. */
 export default async function WriteReviewPage({ params }: { params: Promise<{ locale: string; id: string; lineKey: string }> }) {
@@ -42,7 +43,7 @@ export default async function WriteReviewPage({ params }: { params: Promise<{ lo
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-[13px] font-medium leading-5">{product?.name ?? line.variantId}</p>
-          {variant ? <p className="text-xs leading-4 text-muted-foreground">{dict.writeReview.variant.replace('{v}', variant)}</p> : null}
+          {variant ? <p className="text-xs leading-4 text-muted-foreground">{fill(dict.writeReview.variant, { v: variant })}</p> : null}
           <p className="text-xs leading-4 text-muted-foreground">{dict.orderDetail.title} #{result.data.code}</p>
         </div>
       </div>

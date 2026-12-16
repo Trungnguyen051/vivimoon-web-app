@@ -14,13 +14,12 @@ import { cn } from '@/lib/utils/cn';
 import type { Order, OrderLine } from '@/lib/api/schemas/orders';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 
 /** An order line plus the catalogue facts the card shows; `product` is null once the variant is gone (ADR-0012). */
 export type HistoryLine = OrderLine & {
   product: { id: string; slug: string; name: string; image?: string; sku: string; color?: string; compareAtPrice?: number; price: number } | null;
 };
-
-const fill = (template: string, n: number) => template.replace('{n}', String(n));
 
 export function OrderHistoryCard({
   order, lines, locale, dict,
@@ -82,12 +81,12 @@ export function OrderHistoryCard({
 
         {lines.length > 1 ? (
           <button type="button" onClick={() => setExpanded((e) => !e)} className="self-start text-sm text-muted-foreground underline underline-offset-4">
-            {expanded ? t.showLess : fill(t.showMore, lines.length - 1)}
+            {expanded ? t.showLess : fill(t.showMore, { n: lines.length - 1 })}
           </button>
         ) : null}
 
         <div className="flex items-center justify-between border-t pt-3 font-medium">
-          <span>{fill(t.totalItems, itemCount)}</span>
+          <span>{fill(t.totalItems, { n: itemCount })}</span>
           <span>{formatPrice(order.totals.total, order.totals.currency, locale)}</span>
         </div>
 
@@ -109,7 +108,7 @@ export function OrderHistoryCard({
 
         {missing > 0 ? (
           <p role="alert" className="text-sm text-destructive">
-            {fill(t.unavailable, missing)}{' '}
+            {fill(t.unavailable, { n: missing })}{' '}
             <Link href={`/${locale}/cart`} className="underline underline-offset-4">{t.viewCart}</Link>
           </p>
         ) : null}

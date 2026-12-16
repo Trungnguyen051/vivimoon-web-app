@@ -10,6 +10,7 @@ import type { CartLine } from '@/features/cart/cart.types';
 import type { PriceCartRequest, PricedCart } from '@/lib/api/schemas/cart';
 import { mockPricing } from '@/lib/api/resources/pricing/mock';
 import { formatPrice } from '@/lib/utils/format';
+import { fill } from '@/lib/i18n/fill';
 
 vi.mock('@/lib/api/client', () => ({ apiRequest: vi.fn() }));
 const mockedApiRequest = vi.mocked(apiRequest);
@@ -222,11 +223,11 @@ describe('CartPage — Spend Tier discount (#198)', () => {
     const row = (label: string) => screen.getByText(label).parentElement!.lastElementChild!.textContent;
 
     const priced = await mockPricing.priceCart({ lines: [{ lineKey: 'k', variantId: 'p-aqua-daily-30', quantity: 7, purchaseUnit: 'single', rx: { sph: -2.5 } }] });
-    const voucherRow = dict.cart.voucherRow.replace('{code}', priced.appliedVouchers[0].code);
+    const voucherRow = fill(dict.cart.voucherRow, { code: priced.appliedVouchers[0].code });
     await waitFor(() => expect(screen.getByText(voucherRow)).toBeInTheDocument());
-    expect(row(dict.cart.subtotalCount.replace('{count}', '7'))).toBe(vnd(875_000));
+    expect(row(fill(dict.cart.subtotalCount, { count: '7' }))).toBe(vnd(875_000));
     expect(row(voucherRow)).toBe(`-${vnd(priced.discount)}`);
-    expect(row(dict.cart.tierDiscount.replace('{threshold}', vnd(800_000)))).toBe(`-${vnd(50_000)}`);
+    expect(row(fill(dict.cart.tierDiscount, { threshold: vnd(800_000) }))).toBe(`-${vnd(50_000)}`);
     expect(row(dict.cart.shipping)).toBe(dict.cart.free);
     expect(row(dict.cart.total)).toBe(vnd(875_000 - priced.discount - 50_000));
   });

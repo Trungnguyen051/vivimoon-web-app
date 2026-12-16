@@ -10,6 +10,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { fill } from '@/lib/i18n/fill';
 
 /**
  * "Mã ưu đãi" (Figma 57:807): a code field and the currently valid Vouchers as radios,
@@ -28,11 +29,11 @@ export function VoucherPicker({
 }) {
   const t = dict.cart.voucher;
   const [code, setCode] = useState('');
+  // The expiry date is "30/10" in both locales, on the shop's calendar.
   const condition = (v: Voucher) =>
     v.minSpend
-      ? t.minSpend.replace('{amount}', formatPrice(v.minSpend, currency, locale))
-      : t.expires.replace('{date}', // "30/10" in both locales, on the shop's calendar.
-        new Date(v.expiresAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }));
+      ? fill(t.minSpend, { amount: formatPrice(v.minSpend, currency, locale) })
+      : fill(t.expires, { date: new Date(v.expiresAt).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) });
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -57,7 +58,7 @@ export function VoucherPicker({
       </form>
       {error ? (
         <p id="voucher-error" role="alert" className="text-sm text-destructive">
-          {t.errors[error.reason].replace('{code}', error.code)}
+          {fill(t.errors[error.reason], { code: error.code })}
         </p>
       ) : null}
       {vouchers.length > 0 ? (

@@ -5,6 +5,7 @@ import { SearchBox } from './search-box';
 import { apiRequest } from '@/lib/api/client';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { popularSearches } from '@/content/search';
+import { fill } from '@/lib/i18n/fill';
 
 vi.mock('@/lib/api/client', () => ({ apiRequest: vi.fn() }));
 const api = vi.mocked(apiRequest);
@@ -76,7 +77,7 @@ describe('SearchBox (#260)', () => {
     api.mockResolvedValue({ ok: true, data: { categories: [], products: [], total: 0 } } as never);
     box();
     await userEvent.type(field(), 'zzzz');
-    expect(await screen.findByText(t.none.replace('{q}', 'zzzz'))).toBeInTheDocument();
+    expect(await screen.findByText(fill(t.none, { q: 'zzzz' }))).toBeInTheDocument();
   });
 
   it('remembers a search when its results are opened, newest first and at most five', async () => {

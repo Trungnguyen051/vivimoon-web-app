@@ -13,6 +13,7 @@ import { BANK_TRANSFER, formatAccountNumber } from '@/lib/payments/bank-transfer
 import { formatPrice } from '@/lib/utils/format';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { Button } from '@/components/ui/button';
+import { fill } from '@/lib/i18n/fill';
 
 /** An order line as the summary shows it; titles and images are looked up by the server page. */
 export type QrLine = { lineKey: string; title: string; image?: string; summary: string | null; lineTotal: number };
@@ -110,7 +111,7 @@ export function QrTransferView({
             </p>
             <figure className="flex flex-col items-center gap-3 border p-4 pb-3">
               <svg
-                ref={qrRef} role="img" aria-label={t.qrLabel.replace('{code}', order.code)} data-qr={order.payment.intent?.qrCode}
+                ref={qrRef} role="img" aria-label={fill(t.qrLabel, { code: order.code })} data-qr={order.payment.intent?.qrCode}
                 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" className="size-52 bg-muted text-foreground md:size-60"
               >
                 <rect width="240" height="240" fill="#f3f3f3" />
@@ -130,8 +131,8 @@ export function QrTransferView({
                     {d.copy ? (
                       <CopyButton
                         value={d.copy}
-                        label={t.copy.replace('{label}', d.label)}
-                        copiedLabel={t.copied.replace('{label}', d.label)}
+                        label={fill(t.copy, { label: d.label })}
+                        copiedLabel={fill(t.copied, { label: d.label })}
                       />
                     ) : null}
                   </dd>
@@ -140,7 +141,7 @@ export function QrTransferView({
             </dl>
             <p className="flex w-full items-start gap-3 bg-muted/60 p-4 text-left text-sm text-muted-foreground">
               <Info aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-              {t.note.replace('{n}', String(QR_HOLD_MINUTES))}
+              {fill(t.note, { n: QR_HOLD_MINUTES })}
             </p>
           </>
         )}
@@ -160,7 +161,7 @@ export function QrTransferView({
 
       <aside aria-labelledby="qr-order" className="flex flex-col gap-5 self-start bg-background p-5 md:p-8">
         <div className="flex flex-col gap-2">
-          <h2 id="qr-order" className="font-heading text-2xl md:text-[28px]">{t.order.replace('{code}', order.code)}</h2>
+          <h2 id="qr-order" className="font-heading text-2xl md:text-[28px]">{fill(t.order, { code: order.code })}</h2>
           <p className="text-sm text-muted-foreground">{expired ? t.expired : t.awaiting}</p>
         </div>
         <ul className="flex flex-col max-lg:divide-y lg:gap-4">
@@ -182,7 +183,7 @@ export function QrTransferView({
           <span className="text-2xl font-semibold tabular-nums">{price(total)}</span>
         </div>
         <p className="text-sm text-muted-foreground">
-          {t.deliverTo.replace('{address}', [address.recipient, address.phone, `${address.district}, ${address.province}`].join(' · '))}
+          {fill(t.deliverTo, { address: [address.recipient, address.phone, `${address.district}, ${address.province}`].join(' · ') })}
         </p>
         <Link href={`/${locale}/support`} className="flex items-center gap-2 self-center text-sm underline underline-offset-4 lg:self-start">
           <MessageSquare aria-hidden className="size-4" strokeWidth={1.5} />{t.help}

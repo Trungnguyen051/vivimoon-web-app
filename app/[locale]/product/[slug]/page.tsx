@@ -25,6 +25,7 @@ import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { PageContainer } from '@/components/layout/page-container';
+import { fill } from '@/lib/i18n/fill';
 
 /** Where the PDP's links lead: articles, guides and FAQ entries in content/mock. */
 const WHY_COMFORTABLE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
@@ -94,7 +95,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
               <BreadcrumbSeparator />
               <BreadcrumbItem>
                 <BreadcrumbLink render={<Link href={`/${l}/collection/all-lenses?replacement=${product.replacement}`} />}>
-                  {t.lensesOf.replace('{r}', dict.filters.replacements[product.replacement])}
+                  {fill(t.lensesOf, { r: dict.filters.replacements[product.replacement] })}
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -136,7 +137,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                   {product.soldCount ? (
                     <>
                       {reviews.length > 0 ? <span aria-hidden className="text-border">|</span> : null}
-                      <span>{t.sold.replace('{n}', formatCount(product.soldCount, l))}</span>
+                      <span>{fill(t.sold, { n: formatCount(product.soldCount, l) })}</span>
                     </>
                   ) : null}
                 </div>

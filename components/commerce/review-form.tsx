@@ -11,14 +11,13 @@ import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { ReviewMediaField, type MediaState } from './review-media-field';
+import { fill } from '@/lib/i18n/fill';
 
 const TAGS: ReviewTag[] = ['sensitiveEyes', 'allDay', 'beginner', 'myopic'];
 const SUB_RATINGS = ['comfort', 'colorMatch', 'easeOfWear'] as const;
 type SubRatingKey = (typeof SUB_RATINGS)[number];
 const { bodyMin: BODY_MIN, bodyMax: BODY_MAX, maxTags: MAX_TAGS, titleMax: TITLE_MAX } = REVIEW_TEXT_LIMITS;
 
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key]));
 
 type ReviewFormDict = Pick<Dictionary, 'writeReview' | 'reviews'>;
 

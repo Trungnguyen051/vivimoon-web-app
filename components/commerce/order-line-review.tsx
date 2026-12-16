@@ -7,6 +7,7 @@ import type { LineReview } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { fill } from '@/lib/i18n/fill';
 
 const TONE = {
   pending: 'bg-secondary text-primary',
@@ -65,7 +66,7 @@ export function OrderLineReview({ review, writeHref, productHref, dict }: {
         )}
       </div>
       {status === 'rejected' && review.reason ? (
-        <p className="text-xs leading-4 text-muted-foreground">{dict.reason.replace('{reason}', review.reason)}</p>
+        <p className="text-xs leading-4 text-muted-foreground">{fill(dict.reason, { reason: review.reason })}</p>
       ) : null}
       {error ? <p role="alert" className="text-xs leading-4 text-destructive">{error}</p> : null}
     </div>
