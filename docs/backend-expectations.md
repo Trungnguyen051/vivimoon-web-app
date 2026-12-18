@@ -31,6 +31,8 @@ A route handler makes one resource call, so each behaviour here happens inside t
 
 - Order Lookup is public and by Order Code alone, read leniently (surrounding spaces, a leading `#`, case); an unknown code is "not found". (ADR-0022; GLOSSARY "Order Lookup")
 - An order read by its internal id belongs to one account; anyone else's id answers as a missing one. (`app/api/orders/[id]/route.ts`; `app/api/orders/[id]/reviews/route.test.ts`, "refuses a line on someone else's order like a missing one")
+- Backend decides what the typed code matches. The field is labelled "Mã đơn hàng/ Mã vận đơn" and the storefront sends what was typed; the mock matches the Order Code only. A waybill code is printed on the parcel and is not secret, so matching it would show the recipient's name, phone and address to anyone who reads a label (ADR-0022).
+- An Order may carry a time for each timeline step and an expected delivery date. The storefront shows them where the design draws them and hides what is absent; whether a step is done comes from the Order, not from a rule in the storefront.
 
 ## Verifying a phone
 
@@ -49,6 +51,45 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - A Review carries at most 5 photos (JPEG, PNG or WebP, 5 MB each) and 1 video (MP4, 50 MB, 30 seconds), each a file its writer uploaded. (`REVIEW_MEDIA_LIMITS` in `lib/api/schemas/catalog.ts`; `orders/mock.test.ts`, "refuses one image over the limit")
 - "Which lines can this member review" answers with the same rules, so the product page never offers a line the write would refuse. (`app/api/products/[slug]/reviews/eligibility/route.test.ts`)
 - A Helpful Vote is one per member per Review, can be taken back, and never on the member's own Review. (GLOSSARY "Helpful Vote")
+
+## Search
+
+The storefront sends the typed words, the tab, the sort value and the page, and shows what comes back in the order received. It holds no matching, ordering or suggestion rule of its own. (ADR-0031; GLOSSARY "Search")
+
+- Backend decides what a Search matches. The mock matches a lens on the words shown on it (name, colour, Dòng lens, hạn sử dụng, makeup style, Occasion, có độ / không độ) and an Article on its title, ignoring accents and capitals; every typed word has to match. The designer's note says "title only", but the keywords the design itself draws ("Lens khoá ẩm", "Lens cận", "Lens 6 tháng") find no lens under that rule.
+- Backend decides what each sort value orders by: `default`, best-selling, price up, price down, newest. The mock's default is best match first, then best-selling.
+- The search response carries a total for lenses and a total for Articles, plus one page of the asked tab: 24 lenses or 12 Articles. The "all" tab asks for the first 8 lenses and 6 Articles.
+- The suggest response, asked for from 2 typed characters, carries keyword suggestions, lenses and Articles, each with its total. The storefront shows the first 4 / 4 / 3 on desktop and 3 / 2 / 2 on mobile. Backend decides which keywords are suggested; the mock offers the typed words, matching lens names and matching popular keywords, and only ones that find a result.
+- Backend supplies the popular keywords (the design's "admin cấu hình"). The mock returns the six the design draws.
+- Backend decides which lenses are best-sellers, shown in the search panel and under "Có thể bạn sẽ thích" when a Search finds nothing.
+- Backend logs Searches that find nothing. The storefront writes no log.
+- Articles in results come from the same source as the Knowledge pages.
+
+## Loyalty Lookup
+
+The storefront sends a phone number, then the one-time code, and shows what comes back. It works out no tier, threshold or amount of its own. (GLOSSARY "Loyalty Lookup")
+
+- The response carries the member tier, name, phone, member-since month, total spend, the next tier with the amount still to spend, and when the figures were last updated. A field left out is hidden.
+- The same resource carries the tier table: each tier's name, minimum spend, discount on every order and birthday offer.
+- Backend decides who is a member, which orders count as spend and where the thresholds sit. The mock counts delivered orders on the phone, member and guest alike, against the four thresholds the design draws (0₫, 1.500.000₫, 5.000.000₫, 10.000.000₫); a phone with no delivered order comes back as Thường with 0₫.
+- The lookup code is always sent, so the form never reveals whether a number is known. Verifying it signs nobody in, creates no account and claims no Held Points.
+- Backend decides how long a verified lookup stays unlocked and says when it has expired; the storefront then asks for a new code. The mock keeps it 30 minutes.
+- A tier's discount is applied by the pricing endpoint and its birthday offer by the backend; the storefront only shows the lines it is given.
+- Testimonials, the "Vivimoon moments" pictures and the FAQ arrive as content.
+
+## Knowledge and support
+
+The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they arrive, in the order received. It holds no selection or ordering rule of its own. (ADR-0032; GLOSSARY "Lead Article", "Makeup Look", "FAQ Entry", "Policy")
+
+- Backend decides which Article is featured ("NỔI BẬT") and returns it apart from the list. The mock returns the newest.
+- Backend decides the order of Articles and pages them: 12 a page for desktop, 6 at a time for the mobile "Xem thêm bài viết" button. The response carries the total.
+- An Article's body and a Policy's body are a list of blocks: paragraph, subheading or picture. No markup.
+- Backend decides which Articles are related to an Article. The storefront shows the first three; the mock returns the newest others with the same Reading Theme.
+- A Makeup Look carries a picture, the lens it wears and, when there is one, a video. The storefront shows the play control only when a video is present.
+- The lens count in an article's closing banner is counted from the collection it opens, never authored.
+- Backend supplies the FAQ Entries and their order. The mock returns the eight questions the design draws.
+- Backend supplies the six Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`): title, optional picture, body. The mock holds the returns text the design draws; the other five have no text in the design yet.
+- Return and warranty terms are Policy content. The storefront states no window of its own.
 
 ## Provisional values
 
