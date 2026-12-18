@@ -593,10 +593,12 @@ export const en = {
     errors: { required: 'Required' },
   },
   footer: {
-    policies: 'Policies', about: 'About Vivimoon', customerCare: 'Customer Care',
-    tagline: 'Vivimoon — high-quality contact lenses.',
-    shipping: 'Shipping', returns: 'Returns',
-    hotline: 'Hotline', rights: '© 2026 Vivimoon',
+    support: 'Support', returnsPolicy: 'Returns policy', shippingPolicy: 'Shipping policy',
+    allPolicies: 'See all policies', allStores: 'See all stores',
+    contact: 'Contact', socialTitle: 'Social media',
+    social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
+    licence: 'Licence issued by: {issuer}',
+    badge: 'Registered with the Ministry of Industry and Trade',
   },
   support: {
     hub: {

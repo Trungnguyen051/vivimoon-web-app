@@ -1,21 +1,21 @@
-import { Fragment } from 'react';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 /**
- * The design's bar carries three separate claims divided by `·`, so it takes
- * segments rather than one string: each claim stays its own translatable unit,
- * the separator stays presentation, and the line can wrap on narrow screens
- * instead of overflowing (#40).
+ * The gold bar above the header (Figma 1095:7806, 1157:42580). Desktop draws the three claims
+ * divided by `·`; mobile draws only the free shipping one, at 9px, so it fits one line at 375.
+ * Not a link, no close button, and not sticky: it scrolls away and the header stays.
  */
-export function AnnouncementBar({ segments }: { segments: string[] }) {
+export function AnnouncementBar({ claims }: { claims: Dictionary['announcement'] }) {
   return (
-    <div className="bg-foreground text-background">
-      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2.5 text-center text-xs font-medium tracking-wide md:px-10">
-        {segments.map((segment, i) => (
-          <Fragment key={i}>
-            {i > 0 ? <span aria-hidden className="text-background/50">·</span> : null}
-            <span>{segment}</span>
-          </Fragment>
-        ))}
+    <div className="bg-primary px-4 py-1 text-center text-[9px] leading-3 text-primary-foreground lg:py-1.5 lg:text-sm lg:leading-5">
+      <p>
+        {claims.freeShipping}
+        <span className="hidden lg:inline">
+          {' · '}
+          {claims.authentic}
+          {' · '}
+          {claims.licensed}
+        </span>
       </p>
     </div>
   );
