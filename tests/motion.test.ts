@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { compile } from '@tailwindcss/node';
 import { sourceFiles, isTest, withoutComments } from './source-files';
@@ -23,11 +23,15 @@ const GLOBALS = 'app/globals.css';
 
 const TOKEN_DURATION = /\bduration-(?:fast|base|slow|fly-to-cart)\b/;
 const TOKEN_EASE = /\bease-(?:out|in-out)\b/;
-const MOVES = /\btransition(?:-[a-z]+)?\b|\banimate-[a-z]/;
+const MOVES = /\btransition(?:-[a-z]+)?\b|\banimate-[a-z[]/;
 
 describe('motion tokens', () => {
-  it.each(Object.entries(TOKENS))('%s is a utility worth %s', async (utility, value) => {
-    const compiler = await compile(readFileSync(GLOBALS, 'utf8'), { base: process.cwd(), onDependency: () => {} });
+  let compiler: Awaited<ReturnType<typeof compile>>;
+  beforeAll(async () => {
+    compiler = await compile(readFileSync(GLOBALS, 'utf8'), { base: process.cwd(), onDependency: () => {} });
+  });
+
+  it.each(Object.entries(TOKENS))('%s is a utility worth %s', (utility, value) => {
     const css = compiler.build([utility]).replace(/\s+/g, '');
     const rule = css.match(new RegExp(`\\.${utility}\\{[^}]*\\}`))?.[0] ?? '';
     // The theme variable the utility reads is printed in :root, so follow it to its value.
@@ -72,6 +76,12 @@ describe('motion guard', () => {
     expect(rule, 'keyframe motion (an accordion) snaps').toMatch(/animation-duration:\s*0s\s*!important/);
     expect(rule, 'only opacity transitions remain').toMatch(/transition-property:\s*opacity\s*!important/);
     expect(rule, 'what remains runs at fast').toMatch(/transition-duration:\s*var\(--transition-duration-fast\)\s*!important/);
+    expect(rule, 'a closing popup fades in place before its exit translate applies').toMatch(
+      /\[data-ending-style\]\s*\{[^}]*transition-delay:\s*0s,\s*var\(--transition-duration-fast\)/,
+    );
+    for (const name of ['reduced-motion-fade-out', 'reduced-motion-fade-in']) {
+      expect(css, `the page change falls back to the ${name} keyframes`).toContain(`@keyframes ${name}`);
+    }
   });
 
   it('leaves reduced motion to the global rule: no component carries its own', () => {

@@ -153,6 +153,13 @@
     transition-duration: var(--transition-duration-fast) !important;
     transition-delay: 0s !important;
   }
+  /* A closing Base UI popup (a sheet, a dialog) fades where it stands: its exit translate or
+     scale waits out the fade instead of snapping it off screen before the fade is seen. */
+  [data-ending-style] {
+    transition-property: opacity, translate, scale, transform !important;
+    transition-duration: var(--transition-duration-fast), 0s, 0s, 0s !important;
+    transition-delay: 0s, var(--transition-duration-fast), var(--transition-duration-fast), var(--transition-duration-fast) !important;
+  }
   ::view-transition-group(*) {
     animation: none !important;
   }
