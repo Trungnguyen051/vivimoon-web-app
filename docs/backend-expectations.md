@@ -176,6 +176,15 @@ The account pages show what comes back and hold no rule about orders, vouchers o
 - Saving a code answers with the voucher, or with "Mã không tồn tại hoặc đã hết hạn" or "Mã này đã có trong ví".
 - The address list carries the most an account may save (the design writes 10). Backend refuses one more, and refuses to delete the default.
 
+## About page
+
+The About page shows what it is given and holds no text, figure or picture of its own. (GLOSSARY "About")
+
+- One read returns the page: the opening (a title in two lines, a text, pictures), the figures (a value as text, such as "30", "50k" or "12 năm", and a caption), the story (title, paragraphs, pictures), the brand philosophy (title, and cards of a title, a text and a picture) and the beliefs (title, a picture, and items of a title and a text).
+- Every text arrives in Vietnamese and English.
+- Backend decides the figures, how many pictures the opening and the story carry, and every order. The mock returns what the design draws: three figures, four opening pictures, six story pictures, three cards and four beliefs.
+- Vivimoon supplies the 14 pictures. Until they arrive the mock returns a grey stand-in for each.
+
 ## Provisional values
 
 These are the mock's placeholders, pending Vivimoon's real rules.

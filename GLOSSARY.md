@@ -152,12 +152,16 @@ Finding lenses and Articles by typing words. A Search's results are a page of th
 _Avoid_: Query (the typed words, not the concept), lookup, tìm kiếm (in code), Suggested Category (removed with the Finalize UI)
 
 **Home**:
-The storefront's front door: two picture panels, one opening the brand story and one opening Products Home, above the footer. Home carries no header, menu, search, account or cart; it only sends the visitor one of two ways. The logo on every other page returns here, and "Trang chủ" in a designer note means this page (ADR-0033).
+The storefront's front door: two picture panels, one opening About and one opening Products Home, above the footer. Home carries no header, menu, search, account or cart; it only sends the visitor one of two ways. The logo on every other page returns here, and "Trang chủ" in a designer note means this page (ADR-0033).
 _Avoid_: Homepage (meant Products Home before the Finalize UI), landing page, splash (in copy)
 
 **Products Home**:
 The page behind "Sản phẩm" in the menu: the merchandised entrance to the catalog, with the hero, occasions, makeup looks, a featured new lens, the quiz, colour and duration tiles, VIVIMOON TV and the returns banner. Every tile opens the product list with one filter on (ADR-0036), and all of its content arrives from the API. It was the storefront's home before Home existed. Distinct from the product list, which is a Listing of every lens.
 _Avoid_: Homepage, home (that is Home), shop page
+
+**About**:
+Vivimoon's brand page, behind "Về Vivimoon" in the menu and behind Home's "Câu chuyện thương hiệu" panel: the two names mean this one page. It tells who the brand is in five parts (an opening with pictures, three figures, the story, the brand philosophy and what Vivimoon believes). It sells nothing and carries no link of its own. Its text, figures and pictures are content the backend supplies.
+_Avoid_: Brand story page, About us, Giới thiệu
 
 **Article**:
 One editorial piece behind Products Home's Kiến thức section, with a title, excerpt and body in every supported locale. Unlike UI copy, an Article's translations live with the content in the fixtures rather than in the dictionary — an article is authored as a whole in each language, and a dictionary key per paragraph would not scale. Its body is a list of blocks (paragraph, subheading, picture), never markup, so rendering needs no parser (ADR-0032). Articles reference no Product, which is why `editorial` is its own resource key rather than part of `discovery`.
