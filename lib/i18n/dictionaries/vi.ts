@@ -332,8 +332,6 @@ export const vi: Dictionary = {
     ward: 'Phường / Xã', district: 'Quận / Huyện', province: 'Tỉnh / Thành phố',
     phone: 'Số điện thoại', placeOrder: 'Đặt hàng', placeOrderTotal: 'Đặt hàng · {total}',
     success: 'Cảm ơn bạn! Đơn hàng đã được xác nhận.', orderId: 'Mã đơn hàng',
-    steps: { label: 'Các bước đặt hàng', cart: 'Giỏ hàng', info: 'Thông tin & thanh toán', done: 'Hoàn tất' },
-    secure: 'Thanh toán bảo mật', support: 'Hỗ trợ: {phone}',
     signInPrompt: {
       title: 'Đã có tài khoản? Đăng nhập để tự điền địa chỉ & dùng điểm',
       optional: 'Không bắt buộc - bạn vẫn có thể đặt hàng ngay',
