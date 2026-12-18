@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE (throwaway): storefront motion vocabulary</title>
+<style>
+/* PROTOTYPE, throwaway. Answers issue 310: which transitions, durations and easings the storefront has.
+   Plain HTML + the browser View Transition API + CSS transitions + Element.animate(): the same building
+   blocks the real app would use (React <ViewTransition>, Base UI data-starting-style, WAAPI). */
+:root{
+  --p4:#997E4F;--p1:#F4F0E8;--p2:#EEE4D1;--n1:#1A1A1A;--n2:#595959;--n3:#999;--n4:#CCC;--n5:#E6E6E6;--n6:#F5F5F5;--red:#D42E2E;--green:#57AF53;
+  --fast:150ms;--base:250ms;--slow:400ms;--slide-d:250ms;
+  --ease-out:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.4,0,.2,1);--ease-pop:cubic-bezier(.22,1,.36,1);
+  --m:1;--slide-in:24px;--slide-out:-24px;--slide-o:0;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,sans-serif;color:var(--n1);background:#8a8a8a;display:flex;height:100vh;overflow:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+#panel{width:340px;flex:none;background:#fff;overflow:auto;padding:16px;border-right:1px solid var(--n4);font-size:13px}
+#panel h1{font-size:15px;margin:0 0 2px}#panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--n2);margin:18px 0 6px}
+#panel .warn{background:#fff6d6;padding:6px 8px;border-radius:6px;margin:8px 0}
+#panel label{display:flex;align-items:center;gap:8px;margin:4px 0}#panel label span{width:86px;flex:none}#panel input[type=range]{flex:1}
+#panel output{width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{border:1px solid var(--n4);background:#fff;border-radius:6px;padding:4px 8px}.seg button.on{background:var(--n1);color:#fff;border-color:var(--n1)}
+#panel ol{padding-left:18px;margin:0}#panel li{margin:3px 0}
+#log{background:var(--n1);color:#fff;border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,monospace;min-height:56px;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid var(--n5);padding:3px 4px;text-align:left;vertical-align:top}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;padding:16px}
+#device{position:relative;overflow:hidden;background:#fff;display:flex;flex-direction:column;box-shadow:0 10px 40px #0006}
+#device.mobile{width:375px;height:min(760px,100%);border-radius:24px}
+#device.desktop{width:min(1040px,100%);height:min(720px,100%);border-radius:8px}
+
+#hdr{view-transition-name:hdr;height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--n5);background:#fff}
+#hdr .logo{flex:1;text-align:center;font-weight:600;letter-spacing:.2em;background:none;border:0}
+.ico{background:none;border:0;font-size:20px;position:relative;padding:4px;transition:opacity var(--fast)}.ico:hover{opacity:.6}
+#badge{position:absolute;top:-2px;right:-6px;background:var(--red);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center}
+#badge.pop{animation:pop var(--base) var(--ease-pop)}
+@keyframes pop{50%{scale:calc(1 + .5*var(--m))}}
+#page{view-transition-name:page;flex:1;overflow:auto;background:#fff;padding:16px}
+.desktop #page{padding:24px 40px}
+
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--n5);margin-bottom:12px}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 2px;color:var(--n3);transition:color var(--fast)}
+.tabs button.on{color:var(--n1);border-color:var(--n1)}
+.chips{display:flex;gap:8px;margin-bottom:12px}.chips button{border:1px solid var(--n1);border-radius:99px;background:#fff;padding:6px 14px;transition:background var(--fast),color var(--fast)}.chips button.on{background:var(--n1);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.desktop .grid{grid-template-columns:repeat(4,1fr);gap:24px}
+.card .ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;cursor:pointer}
+.pimg{width:100%;height:100%;transition:scale var(--slow) var(--ease-out)}
+.desktop .card .ph:hover .pimg{scale:calc(1 + .05*var(--m))}
+.heart{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:#fff}
+.card h3{font-size:14px;font-weight:500;margin:8px 0 0}.price{font-weight:600;margin:2px 0 8px}
+.btn{display:block;width:100%;border-radius:99px;padding:9px 12px;border:1px solid var(--p4);background:#fff;color:var(--p4);margin-top:6px;transition:opacity var(--fast),scale var(--fast)}
+.btn.pri{background:var(--p4);color:#fff}.btn:hover{opacity:.85}.btn:active{scale:calc(1 - .03*var(--m))}
+.back{background:none;border:0;padding:0;margin-bottom:12px;color:var(--n2)}
+#gal{width:100%;aspect-ratio:1;max-width:420px}
+.pdp{display:block}.desktop .pdp{display:grid;grid-template-columns:420px 1fr;gap:40px}
+.acc{border-bottom:1px solid var(--n5)}.acc>button{display:flex;justify-content:space-between;width:100%;background:none;border:0;padding:12px 0;font-weight:500}
+.acc>button i{transition:rotate var(--base) var(--ease-io);font-style:normal}.acc.open>button i{rotate:180deg}
+.acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--base) var(--ease-io)}.acc.open .acc-body{grid-template-rows:1fr}
+.acc-body>div{overflow:hidden;color:var(--n2)}.acc-body p{margin:0 0 12px}
+.rm .acc-body,.rm .acc>button i{transition:none}
+.line{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--n5)}.line .pimg{width:56px;height:56px;border-radius:8px;flex:none}
+.field{display:block;border:1px solid var(--n4);border-radius:12px;padding:10px 12px;margin-bottom:10px;color:var(--n3)}
+.ok{text-align:center;padding-top:60px}.ok b{display:grid;place-items:center;margin:0 auto 16px;width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;font-size:30px}
+
+/* overlays: closed state is the default; .open carries the enter timing, the base rule the exit timing */
+#scrim{position:absolute;inset:0;background:#1a1a1a99;opacity:0;visibility:hidden;transition:opacity var(--fast) var(--ease-io),visibility 0s var(--fast);z-index:20}
+#scrim.open{opacity:1;visibility:visible;transition:opacity var(--base) var(--ease-out)}
+.ov{position:absolute;z-index:21;background:#fff;padding:20px;visibility:hidden;opacity:calc(1 - var(--m));
+  transition:transform var(--base) var(--ease-io),opacity var(--fast) var(--ease-io),visibility 0s var(--base)}
+.ov.open{visibility:visible;opacity:1;transition:transform var(--slow) var(--ease-out),opacity var(--base) var(--ease-out)}
+.ov h2{margin:0 0 12px;font-size:16px}.ov .x{position:absolute;top:14px;right:14px;background:none;border:0;font-size:18px}
+#sheet{left:0;right:0;bottom:0;border-radius:20px 20px 0 0;transform:translateY(calc(100%*var(--m)))}
+#sheet.open{transform:none}
+#menu{left:0;top:0;bottom:0;width:78%;max-width:320px;transform:translateX(calc(-100%*var(--m)))}
+#menu.open{transform:none}#menu a{display:block;padding:12px 0;border-bottom:1px solid var(--n5)}
+/* dialog (and desktop quick-add): fade + slight scale, shorter than a sheet */
+#dialog,.desktop #sheet{left:50%;top:50%;bottom:auto;right:auto;width:min(420px,calc(100% - 32px));border-radius:24px;opacity:0;
+  transform:translate(-50%,-50%) scale(calc(1 - .05*var(--m)));
+  transition:transform var(--fast) var(--ease-io),opacity var(--fast) var(--ease-io),visibility 0s var(--fast)}
+#dialog.open,.desktop #sheet.open{opacity:1;transform:translate(-50%,-50%);transition:transform var(--base) var(--ease-pop),opacity var(--base) var(--ease-out)}
+.qa{display:flex;gap:12px;align-items:center;margin-bottom:12px}.qa .pimg{width:64px;height:64px;border-radius:8px;flex:none}
+.pw{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}.pw span{background:var(--n6);border-radius:6px;padding:4px 9px;font-size:12px}
+#toasts{position:absolute;z-index:30;top:66px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.desktop #toasts{align-items:flex-end;right:24px}
+.toast{background:#fff;border:1px solid var(--green);border-left-width:4px;border-radius:16px;padding:10px 16px;width:min(343px,calc(100% - 32px));box-shadow:0 0 12px #00000014;
+  opacity:0;transform:translateY(calc(-12px*var(--m)));transition:opacity var(--fast) var(--ease-io),transform var(--fast) var(--ease-io)}
+.toast.in{opacity:1;transform:none;transition:opacity var(--base) var(--ease-out),transform var(--base) var(--ease-pop)}
+.fly{position:fixed;z-index:99;pointer-events:none}.fly>*{width:100%;height:100%;border-radius:12px;overflow:hidden}
+
+/* page transitions */
+::view-transition-old(root),::view-transition-old(hdr){display:none}
+::view-transition-new(root),::view-transition-new(hdr){animation:none}
+::view-transition-group(hdr){animation:none}
+::view-transition-group(page){overflow:clip}
+::view-transition-image-pair(page){isolation:auto}
+::view-transition-old(page),::view-transition-new(page){mix-blend-mode:normal}
+::view-transition-old(page){animation:var(--fast) var(--ease-io) both fade-out}
+::view-transition-new(page){animation:var(--base) var(--ease-out) both fade-in}
+html[data-vt=swap]::view-transition-new(page){animation-duration:var(--fast)}
+html[data-vt=fwd]::view-transition-old(page){animation:var(--slide-d) var(--ease-out) both out-fwd}
+html[data-vt=fwd]::view-transition-new(page){animation:var(--slide-d) var(--ease-out) both in-fwd}
+html[data-vt=back]::view-transition-old(page){animation:var(--slide-d) var(--ease-out) both out-back}
+html[data-vt=back]::view-transition-new(page){animation:var(--slide-d) var(--ease-out) both in-back}
+::view-transition-group(pimg){animation-duration:var(--slow);animation-timing-function:var(--ease-out)}
+@keyframes fade-in{from{opacity:0}}@keyframes fade-out{to{opacity:0}}
+@keyframes in-fwd{from{translate:var(--slide-in) 0;opacity:var(--slide-o)}}
+@keyframes out-fwd{to{translate:var(--slide-out) 0;opacity:var(--slide-o)}}
+@keyframes in-back{from{translate:var(--slide-out) 0;opacity:var(--slide-o)}}
+@keyframes out-back{to{translate:var(--slide-in) 0;opacity:var(--slide-o)}}
+</style>
+</head>
+<body>
+<aside id="panel">
+  <h1>Motion vocabulary prototype</h1>
+  <div>Throwaway. Click around the storefront on the right; change the feel here.</div>
+  <div class="warn" id="nosupport" hidden>This browser has no View Transition API: page transitions will not animate. Use a current Chrome, Safari or Firefox.</div>
+  <h2>Feel</h2>
+  <div class="seg" id="presets"><button data-preset="A">A · Calm</button><button data-preset="B">B · Balanced</button><button data-preset="C">C · Expressive</button></div>
+  <h2>Tokens</h2>
+  <label><span>fast</span><input type="range" min="50" max="400" step="10" data-t="fast"><output></output></label>
+  <label><span>base</span><input type="range" min="100" max="600" step="10" data-t="base"><output></output></label>
+  <label><span>slow</span><input type="range" min="150" max="900" step="10" data-t="slow"><output></output></label>
+  <label><span>fly-to-cart</span><input type="range" min="200" max="1500" step="50" data-t="fly"><output></output></label>
+  <label><span>Mobile slide</span><div class="seg" id="slide"><button data-slide="shift">Shift 24px + fade</button><button data-slide="push">Full push</button></div></label>
+  <label><span>Bounce</span><div class="seg" id="pop"><button data-pop="0">Off</button><button data-pop="1">On (dialog, toast, badge)</button></div></label>
+  <h2>View</h2>
+  <label><span>Screen</span><div class="seg" id="vp"><button data-vp="mobile">Mobile 375</button><button data-vp="desktop">Desktop</button></div></label>
+  <label><span>Speed</span><div class="seg" id="speed"><button data-speed="1">1×</button><button data-speed="0.5">½×</button><button data-speed="0.2">⅕× slow-mo</button></div></label>
+  <label><input type="checkbox" id="rm"> Reduced motion (as a shopper with that setting sees it)</label>
+  <h2>Last motion played</h2>
+  <div id="log">Nothing yet.</div>
+  <h2>Things to try</h2>
+  <ol>
+    <li>Tap a <b>product image</b>: it morphs into the gallery; header stays put. "← Quay lại" morphs it back.</li>
+    <li>Tap the <b>logo</b> or the <b>cart icon</b>: plain page crossfade.</li>
+    <li>Mobile: cart → <b>Thanh toán</b> → <b>Đặt hàng</b> slides forward; "←" slides back. Desktop: crossfade.</li>
+    <li><b>Tabs and filter chips</b> on the list: quick same-page crossfade.</li>
+    <li><b>Thêm vào giỏ</b> on a card: bottom sheet (mobile) or dialog (desktop). Add from it: the product flies to the cart and the badge bumps.</li>
+    <li>On the product page, <b>Thêm vào giỏ</b> flies from the gallery.</li>
+    <li><b>☰</b> side menu, <b>👤</b> sign-in dialog; close each by the ✕ or the dark backdrop.</li>
+    <li><b>♡</b> on a card, or "Gửi mã" in the dialog: toast.</li>
+    <li>Product page <b>accordions</b>.</li>
+    <li>Turn on <b>Reduced motion</b> and repeat 1, 3, 5.</li>
+  </ol>
+  <h2>Where each token is used</h2>
+  <table id="map"></table>
+</aside>
+<div id="stage">
+  <div id="device" class="mobile">
+    <header id="hdr">
+      <button class="ico" data-act="menu">☰</button>
+      <button class="logo" data-act="home">VIVIMOON</button>
+      <button class="ico" data-act="signin">👤</button>
+      <button class="ico" id="cart" data-act="cart">🛒<span id="badge">0</span></button>
+    </header>
+    <main id="page"></main>
+    <div id="scrim" data-act="close"></div>
+    <div id="sheet" class="ov"></div>
+    <div id="menu" class="ov"><button class="x" data-act="close">✕</button><h2>Menu</h2><a>Kính áp tròng</a><a>Lens cận</a><a>Kiến thức</a><a>Hỗ trợ</a><a>Về Vivimoon</a></div>
+    <div id="dialog" class="ov"><button class="x" data-act="close">✕</button><h2>Đăng nhập</h2><span class="field">Số điện thoại</span><button class="btn pri" data-act="otp">Gửi mã</button></div>
+    <div id="toasts"></div>
+  </div>
+</div>
+<script>
+const $=s=>document.querySelector(s), H=document.documentElement;
+const P=[['Sandless','#c9a27a','#5b3a1e'],['Shadow End','#9c8f86','#3a302b'],['Golden Hour','#d7b25a','#6b4f1d'],['Olive Air','#9aa36a','#3f4a22']];
+const img=(i,extra='')=>`<div class="pimg" ${extra} style="background:radial-gradient(circle at 50% 50%,#111 0 12%,${P[i][2]} 13% 26%,${P[i][1]} 27% 44%,#f3e6dc 45%)"></div>`;
+const PRESETS={A:{fast:120,base:200,slow:300,fly:500,slide:'shift',pop:0},B:{fast:150,base:250,slow:400,fly:600,slide:'shift',pop:0},C:{fast:200,base:350,slow:500,fly:800,slide:'push',pop:1}};
+let T={...PRESETS.B},preset='B',speed=1,vp='mobile',rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur='list',curP=0,tab=0,chip=false,count=0,qaP=0;
+
+function apply(){
+  const k=1/speed,ms=v=>Math.round(v*k)+'ms',set=(n,v)=>H.style.setProperty(n,v);
+  set('--fast',ms(T.fast));set('--base',ms(rm?T.fast:T.base));set('--slow',ms(rm?T.fast:T.slow));
+  const push=T.slide==='push'&&!rm;
+  set('--slide-d',ms(rm?T.fast:push?T.slow:T.base));
+  set('--slide-in',rm?'0px':push?'100%':'24px');set('--slide-out',rm?'0px':push?'-30%':'-24px');set('--slide-o',push?1:0);
+  set('--ease-pop',T.pop&&!rm?'cubic-bezier(.34,1.56,.64,1)':'cubic-bezier(.22,1,.36,1)');
+  set('--m',rm?0:1);H.classList.toggle('rm',rm);
+  $('#device').className=vp;$('#rm').checked=rm;
+  document.querySelectorAll('[data-t]').forEach(r=>{r.value=T[r.dataset.t];r.nextElementSibling.textContent=T[r.dataset.t]+'ms'});
+  const on=(sel,attr,val)=>document.querySelectorAll(sel+' button').forEach(b=>b.classList.toggle('on',b.dataset[attr]==String(val)));
+  on('#presets','preset',preset);on('#slide','slide',T.slide);on('#pop','pop',T.pop);on('#vp','vp',vp);on('#speed','speed',speed);
+  const out='ease-out (.22,1,.36,1)',io='ease-in-out (.4,0,.2,1)';
+  $('#map').innerHTML=[['Motion','In','Out'],
+   ['Hover, press, colour',`fast ${T.fast}`,'same'],
+   ['Page crossfade',`base ${T.base} · ${out}`,`fast ${T.fast}`],
+   ['Tabs / filters crossfade',`fast ${T.fast}`,`fast ${T.fast}`],
+   ['Card → gallery morph',`slow ${T.slow} · ${out}`,'same, reversed'],
+   ['Mobile forward / back',T.slide==='push'?`slow ${T.slow} · full push`:`base ${T.base} · 24px shift + fade`,'mirrored'],
+   ['Dialog',`base ${T.base} · fade + scale 95%`,`fast ${T.fast}`],
+   ['Bottom sheet, side menu',`slow ${T.slow} · slide · ${out}`,`base ${T.base} · ${io}`],
+   ['Backdrop',`base ${T.base}`,`fast ${T.fast}`],
+   ['Accordion',`base ${T.base} · ${io}`,'same'],
+   ['Toast',`base ${T.base} · 12px drop + fade`,`fast ${T.fast}, after 2.6s`],
+   ['Fly-to-cart',`${T.fly} arc, then badge bump base ${T.base}`,'—'],
+   ['Reduced motion','no movement, no morph, no flight; fades only at fast','']
+  ].map((r,i)=>'<tr>'+r.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('');
+}
+const log=t=>$('#log').textContent=t+(rm?'\n[reduced motion: movement removed, '+T.fast+'ms fade]':'')+(speed!=1?'\n[shown at '+speed+'× speed]':'');
+
+function render(){
+  const order=[[0,1,2,3],[3,2,1,0],[2,0]][tab],list=chip?[...order].reverse():order;
+  const back=(to,label='Quay lại')=>`<button class="back" data-act="back" data-to="${to}">← ${label}</button>`;
+  $('#page').innerHTML={
+   list:()=>`<div class="tabs">${['Cận mắt','Lens','Ảnh mẫu'].map((t,i)=>`<button data-act="tab" data-i="${i}" class="${i==tab?'on':''}">${t}</button>`).join('')}</div>
+     <div class="chips"><button data-act="chip" class="${chip?'on':''}">Bộ lọc: giá giảm dần</button></div>
+     <div class="grid">${list.map(i=>`<div class="card" data-p="${i}"><div class="ph" data-act="open" data-i="${i}">${img(i)}<button class="heart" data-act="fav">♡</button></div>
+       <h3>${P[i][0]}</h3><div class="price">95.000₫</div><button class="btn" data-act="quick" data-i="${i}">Thêm vào giỏ</button><button class="btn pri" data-act="open" data-i="${i}">Chi tiết</button></div>`).join('')}</div>`,
+   product:()=>`${back('list')}<div class="pdp"><div>${img(curP,'id="gal"')}</div><div><h2>${P[curP][0]}</h2><div class="price">95.000₫ / chiếc</div>
+     <button class="btn pri" data-act="add">Thêm vào giỏ</button><button class="btn" data-act="buy">Mua ngay</button><br>
+     ${['Mô tả sản phẩm','Thông số','Hướng dẫn sử dụng'].map(t=>`<div class="acc"><button data-act="acc">${t}<i>⌄</i></button><div class="acc-body"><div><p>Chu kỳ thay 1 tháng · GDIA 13.1 · Độ ẩm 38%. Nội dung mẫu để xem chuyển động mở và đóng của phần này, dài vài dòng cho dễ nhìn.</p></div></div></div>`).join('')}</div></div>`,
+   cart:()=>`${back('list','Tiếp tục mua')}<h2>Giỏ hàng (${count})</h2>${count?`<div class="line">${img(curP)}<div>${P[curP][0]}<br><b>95.000₫</b> × ${count}</div></div>`:'<p>Giỏ hàng trống.</p>'}
+     <br><button class="btn pri" data-act="fwd" data-to="checkout">Thanh toán</button>`,
+   checkout:()=>`${back('cart','Giỏ hàng')}<h2>Thanh toán</h2><span class="field">Họ và tên</span><span class="field">Số điện thoại</span><span class="field">Địa chỉ</span>
+     <button class="btn pri" data-act="fwd" data-to="success">Đặt hàng</button>`,
+   success:()=>`<div class="ok"><b>✓</b><h2>Đặt hàng thành công</h2><p>Mã đơn VM-000123</p><button class="btn" data-act="home">Về trang chủ</button></div>`,
+  }[cur]();
+}
+
+function go(to,type='fade',o={}){
+  closeAll();
+  if((type==='fwd'||type==='back')&&vp==='desktop')type='fade';
+  const morph=o.morph&&!rm,from=cur,name=(el)=>el&&(el.style.viewTransitionName='pimg');
+  if(morph)name(from==='product'?$('#gal'):$(`[data-p="${o.p}"] .pimg`));
+  const update=()=>{cur=to;if(o.p!=null)curP=o.p;if(o.tab!=null)tab=o.tab;if(o.chip!=null)chip=o.chip;render();$('#page').scrollTop=0;
+    if(morph)name(to==='product'?$('#gal'):$(`[data-p="${curP}"] .pimg`))};
+  log({fade:`Page crossfade · out fast ${T.fast}ms, in base ${T.base}ms · header anchored`+(o.morph?`\n+ image morph · slow ${T.slow}ms · ease-out`:''),
+       swap:`Same-page crossfade · fast ${T.fast}ms`,
+       fwd:`Forward slide · ${T.slide==='push'?'full push, slow '+T.slow:'24px shift + fade, base '+T.base}ms`,
+       back:`Back slide · ${T.slide==='push'?'full push, slow '+T.slow:'24px shift + fade, base '+T.base}ms`}[type]);
+  if(!document.startViewTransition)return update();
+  H.dataset.vt=type;
+  document.startViewTransition(update).finished.finally(()=>{delete H.dataset.vt;document.querySelectorAll('.pimg').forEach(e=>e.style.viewTransitionName='')});
+}
+
+function openOv(id,what){closeAll();$('#scrim').classList.add('open');$(id).classList.add('open');log(what)}
+function closeAll(){document.querySelectorAll('.ov.open,#scrim.open').forEach(e=>e.classList.remove('open'))}
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;$('#toasts').append(t);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('in')));
+  setTimeout(()=>{t.classList.remove('in');setTimeout(()=>t.remove(),T.fast/speed+50)},2600);
+  log(`Toast · in base ${T.base}ms (12px drop + fade), out fast ${T.fast}ms after 2.6s`);
+}
+function bump(){const b=$('#badge');b.textContent=count;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');if(cur==='cart')render()}
+function fly(src){
+  count++;
+  if(rm){bump();return log('Fly-to-cart skipped · badge just updates')}
+  const s=src.getBoundingClientRect(),c=$('#cart').getBoundingClientRect(),d=T.fly/speed;
+  const w=document.createElement('div');w.className='fly';w.style.cssText=`left:${s.left}px;top:${s.top}px;width:${s.width}px;height:${s.height}px`;
+  const i=src.cloneNode(true);i.removeAttribute('id');i.style.viewTransitionName='';w.append(i);document.body.append(w);
+  const dx=c.left+c.width/2-(s.left+s.width/2),dy=c.top+c.height/2-(s.top+s.height/2);
+  // two easings on two axes give the arc: up quickly, across late
+  w.animate([{transform:'translateX(0)'},{transform:`translateX(${dx}px)`}],{duration:d,easing:'cubic-bezier(.5,0,.9,.7)',fill:'forwards'});
+  i.animate([{transform:'translateY(0) scale(1)',opacity:1},{opacity:1,offset:.75},{transform:`translateY(${dy}px) scale(${18/s.width})`,opacity:.2}],{duration:d,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'})
+   .finished.then(()=>{w.remove();bump()});
+  log(`Fly-to-cart · ${T.fly}ms arc, shrinks into the cart icon\nthen badge bump · base ${T.base}ms`);
+}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act],[data-preset],[data-slide],[data-pop],[data-vp],[data-speed]');if(!el)return;
+  const d=el.dataset;
+  if(d.preset){T={...PRESETS[d.preset]};preset=d.preset;return apply()}
+  if(d.slide){T.slide=d.slide;preset='';return apply()}
+  if(d.pop){T.pop=+d.pop;preset='';return apply()}
+  if(d.vp){vp=d.vp;return apply()}
+  if(d.speed){speed=+d.speed;return apply()}
+  ({
+    home:()=>go('list'),cart:()=>go('cart'),
+    open:()=>go('product','fade',{p:+d.i,morph:true}),
+    back:()=>d.to==='list'&&cur==='product'?go('list','fade',{morph:true,p:curP}):go(d.to,cur==='cart'?'fade':'back'),
+    fwd:()=>go(d.to,'fwd'),buy:()=>{count=count||1;$('#badge').textContent=count;go('cart','fwd')},
+    tab:()=>go('list','swap',{tab:+d.i}),chip:()=>go('list','swap',{chip:!chip}),
+    quick:()=>{qaP=+d.i;$('#sheet').innerHTML=`<button class="x" data-act="close">✕</button><h2>Thêm nhanh vào giỏ</h2><div class="qa">${img(qaP,'id="qaimg"')}<div><b>${P[qaP][0]}</b><br>95.000₫ / chiếc</div></div>
+      Độ cận<div class="pw">${[0,0.5,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3].map(v=>`<span>${v}</span>`).join('')}</div><button class="btn pri" data-act="qadd">Thêm vào giỏ</button>`;
+      openOv('#sheet',vp==='mobile'?`Bottom sheet · in slow ${T.slow}ms slide (ease-out), out base ${T.base}ms`:`Dialog · in base ${T.base}ms fade + scale, out fast ${T.fast}ms`)},
+    qadd:()=>{curP=qaP;fly($('#qaimg'));closeAll()},
+    add:()=>fly($('#gal')),
+    menu:()=>openOv('#menu',`Side menu · in slow ${T.slow}ms slide (ease-out), out base ${T.base}ms`),
+    signin:()=>openOv('#dialog',`Dialog · in base ${T.base}ms fade + scale 95%, out fast ${T.fast}ms`),
+    otp:()=>{closeAll();toast('Đã gửi mã xác thực')},
+    fav:()=>{e.stopPropagation();el.textContent=el.textContent==='♡'?'♥':'♡';toast('Đã lưu vào yêu thích')},
+    acc:()=>{el.parentElement.classList.toggle('open');log(`Accordion · base ${T.base}ms · ease-in-out`+(rm?' (instant under reduced motion)':''))},
+    close:()=>closeAll(),
+  })[d.act]?.();
+},true);
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.t){T[t.dataset.t]=+t.value;preset='';apply()}if(t.id==='rm'){rm=t.checked;apply()}});
+$('#nosupport').hidden=!!document.startViewTransition;
+apply();render();
+</script>
+</body>
+</html>
