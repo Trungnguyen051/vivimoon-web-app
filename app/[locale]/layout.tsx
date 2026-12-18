@@ -38,6 +38,10 @@ export default async function LocaleLayout({
       <BoundaryStringsProvider value={{ locale: locale as Locale, notFound: dict.notFound, errorPage: dict.errorPage }}>
         <main>{children}</main>
       </BoundaryStringsProvider>
+      {/* The gap above the footer; Home's frames draw the footer straight under the panels. An empty div's margin collapses like the footer's own did. */}
+      <SiteChrome>
+        <div aria-hidden data-footer-gap className="mt-24" />
+      </SiteChrome>
       <Footer locale={locale as Locale} dict={dict} />
       <SiteChrome>
         <ComparisonTray locale={locale as Locale} dict={dict} />

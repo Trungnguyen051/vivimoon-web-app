@@ -62,7 +62,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const email = contactEmail();
 
   return (
-    <footer className="mt-24 bg-[#141414]">
+    <footer className="bg-[#141414]">
       <div className="flex flex-col items-center gap-5 px-4 pt-8 pb-6 lg:gap-10 lg:p-10">
         <Logo className="h-[45px] lg:h-14" surface="dark" />
         <Separator className="hidden bg-neutral-2 lg:block" />

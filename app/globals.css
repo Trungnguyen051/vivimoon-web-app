@@ -160,6 +160,10 @@
     transition-duration: var(--transition-duration-fast), 0s, 0s, 0s !important;
     transition-delay: 0s, var(--transition-duration-fast), var(--transition-duration-fast), var(--transition-duration-fast) !important;
   }
+  /* Only transitions are cut above, so a hover zoom would still snap: a picture marked to zoom stays still. */
+  [data-hover-zoom] {
+    scale: none !important;
+  }
   ::view-transition-group(*) {
     animation: none !important;
   }

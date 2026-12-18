@@ -675,6 +675,13 @@ export const en = {
       resultsFor: 'Results for',
     },
   },
+  /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */
+  homeSplash: {
+    heading: 'Vivimoon',
+    brandStory: { title: 'Our story', body: 'Vivimoon’s journey to celebrate the beauty in every gaze' },
+    products: { title: 'Products', body: 'A lens collection in every style, so you shine with confidence in every moment' },
+    explore: 'Explore now',
+  },
   /* The pages the header and footer link to before they are designed (spec #326). */
   emptyPages: {
     stores: 'Stores / showroom',
