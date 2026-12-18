@@ -161,6 +161,21 @@ The storefront shows the lines, rows and totals it is given and adds up no money
 - Backend decides which products fill "Mua thêm để được freeship", "Khám phá sản phẩm" and "Có thể bạn cũng thích". The mock returns best-sellers.
 - The storefront no longer pre-picks a member's last payment method; saving it at placement is the backend's to keep or drop.
 
+## Account pages
+
+The account pages show what comes back and hold no rule about orders, vouchers or limits. (ADR-0039; GLOSSARY "Order Action", "Voucher Wallet")
+
+- The account says whether its birthday is locked. Backend refuses a second change of birthday.
+- Changing a password: backend decides how many wrong tries lock it and for how long (the design writes 5 tries and 15 minutes), returns the message shown, and signs the other devices out. An account without a password sets one without giving a current one.
+- The order list takes a status and a page of 10 and returns the orders, the total and a count for each tab (all, chờ xác nhận, đang giao, đã giao, đã huỷ). Backend decides the order; the mock returns newest first.
+- Each Order carries the Order Actions it allows. Backend decides who may cancel, when a return or a review is offered, and when an unpaid QR or MoMo order is cancelled by itself (the design writes 15 minutes). The mock allows cancel while `placed` or `confirmed`.
+- Each Order carries its subtotal, discount, shipping fee and total, and may carry the sales channel shown as "Nền tảng".
+- Cancelling takes one of five reasons and, for "Lý do khác", up to 200 characters. Backend returns the order's Voucher to the wallet if it is still valid and makes any refund.
+- "Đã nhận được hàng" marks an Order delivered. Backend also does so when the carrier reports delivery.
+- The Voucher Wallet returns the member's vouchers with their state, a count for each tab, the days left when a voucher is close to expiry, the terms as lines of text and, for a used one, the Order Code and date. Backend decides what arrives by itself (welcome, tier, birthday, promotions), the sorting, when "close to expiry" starts (the design writes 3 days) and how long used and expired ones stay (the design writes 90 days).
+- Saving a code answers with the voucher, or with "Mã không tồn tại hoặc đã hết hạn" or "Mã này đã có trong ví".
+- The address list carries the most an account may save (the design writes 10). Backend refuses one more, and refuses to delete the default.
+
 ## Provisional values
 
 These are the mock's placeholders, pending Vivimoon's real rules.

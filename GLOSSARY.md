@@ -5,15 +5,19 @@ A contact-lens and eyewear e-commerce storefront for the Vietnamese market, buil
 ## Language
 
 **Voucher**:
-A discount currently valid to apply to a cart. Every shopper sees the same currently-valid list, filtered by status, expiry and (for member-only Vouchers) sign-in — not a personally issued or claimed subset. The best one is pre-selected; the shopper may switch to another from the list or type its code, in the cart only (ADR-0038). The picked code is kept with the cart; the account wallet's "Dùng" sets it and sign-out clears it. At most one Voucher applies per order.
+A discount currently valid to apply to a cart. In the cart every shopper sees the same currently-valid list, filtered by status, expiry and (for member-only Vouchers) sign-in. A member's own saved and issued vouchers are the Voucher Wallet. The best one is pre-selected; the shopper may switch to another from the list or type its code, in the cart only (ADR-0038). The picked code is kept with the cart; the account wallet's "Dùng" sets it and sign-out clears it. At most one Voucher applies per order.
 _Avoid_: Coupon, promo code, claimed voucher
+
+**Voucher Wallet**:
+A member's own vouchers, on the account page "Ví Voucher": those the backend issued and those the member saved by code, each in one of three states (có thể dùng, đã dùng, hết hạn). A used one names the order it was spent on. "Dùng" hands the cart a picked code; whether it applies is still the pricing endpoint's answer (ADR-0039).
+_Avoid_: Voucher list, my vouchers, coupon wallet
 
 **Favorites**:
 A shopper's saved list of Product references. A favorite whose Product has since left the catalog is silently omitted from the list rather than shown as unavailable.
 _Avoid_: Wishlist, saved items
 
 **Address**:
-A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It carries no email. Exactly one saved Address is the account's default; deleting the default automatically promotes the next most-recently-added remaining Address, so an account with saved Addresses is never left without one.
+A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It carries no email. Exactly one saved Address is the account's default, and the first one saved becomes it. The default cannot be deleted; the shopper makes another Address the default first (ADR-0039), so an account with saved Addresses is never left without one. The backend sets how many an account may save.
 _Avoid_: Shipping address, delivery address (same concept — Address)
 
 **Address Book**:
@@ -25,7 +29,7 @@ A shopper's per-eye contact-lens prescription, captured at add-to-cart as line m
 _Avoid_: Prescription, power
 
 **Default Rx**:
-A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from Account info and from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the power chips at add-to-cart, pair first, falling back to the first power the product offers when its own is not offered (ADR-0037), but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
+A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the power chips at add-to-cart, pair first, falling back to the first power the product offers when its own is not offered (ADR-0037), but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
 _Avoid_: Eye power, độ cận (in code), saved prescription
 
 **Product Line**:
@@ -74,6 +78,10 @@ A PDP action that takes the shopper's current Rx selection straight to checkout 
 **Order Code**:
 The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up (ADR-0022), so it is never sequential.
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
+
+**Order Action**:
+Something a shopper may do to an Order now: cancel, confirm it was received, return, review, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
+_Avoid_: Order button, status rule
 
 **Order Lookup**:
 The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link.
