@@ -662,6 +662,20 @@ export const vi: Dictionary = {
       resultsFor: 'Kết quả cho',
     },
   },
+  /* The pages the header and footer link to before they are designed (spec #326). */
+  emptyPages: {
+    stores: 'Hệ thống cửa hàng/ showroom',
+    promotions: 'Chính sách khuyến mãi',
+    complaints: 'Tiếp nhận & xử lý khiếu nại',
+    accessories: 'Phụ kiện',
+    loyalty: 'Tra cứu tích điểm',
+  },
+  /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
+  accessoryCategories: {
+    'lens-solution': 'Nước ngâm lens',
+    'eye-drops': 'Nước nhỏ mắt',
+    'case-and-tools': 'Hộp & dụng cụ',
+  },
   notFound: {
     title: 'Không tìm thấy trang này',
     body: 'Có thể liên kết đã cũ, hoặc trang đã được chuyển đi. Mọi thứ khác vẫn ở đây.',

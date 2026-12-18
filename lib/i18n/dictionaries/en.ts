@@ -1,3 +1,5 @@
+import type { AccessoryCategoryId } from '@/lib/products/accessory-categories';
+
 export const en = {
   nav: {
     new: 'New', men: 'Men', women: 'Women', sport: 'Sport', accessories: 'Accessories', sale: 'Sale',
@@ -671,6 +673,20 @@ export const en = {
       resultsFor: 'Results for',
     },
   },
+  /* The pages the header and footer link to before they are designed (spec #326). */
+  emptyPages: {
+    stores: 'Stores / showroom',
+    promotions: 'Promotions policy',
+    complaints: 'Complaints & resolution',
+    accessories: 'Accessories',
+    loyalty: 'Loyalty lookup',
+  },
+  /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
+  accessoryCategories: {
+    'lens-solution': 'Lens solution',
+    'eye-drops': 'Eye drops',
+    'case-and-tools': 'Cases & tools',
+  } satisfies Record<AccessoryCategoryId, string>,
   notFound: {
     title: 'We cannot find that page',
     body: 'The link may be out of date, or the page may have moved. Everything else is still here.',
