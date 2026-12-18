@@ -75,6 +75,10 @@ _Avoid_: Rewards, points program
 The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account.
 _Avoid_: Points lookup, tier check
 
+**Account Menu**:
+The panel a signed-in shopper opens from the header's account icon: a greeting, the member tier card, the birthday banner while the account has no birthday, and one list of rows (account info, order history, voucher wallet, address book, change password, sign out). The account pages' sidebar is built from the same list. It is the only account menu on mobile.
+_Avoid_: Account hub, side menu (in code), account drawer
+
 **Held Points**:
 Loyalty points earned by a guest order, kept against the order's phone number until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
 _Avoid_: Pending points, guest points

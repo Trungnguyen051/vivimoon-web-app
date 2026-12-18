@@ -41,7 +41,20 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - Verifying a phone joins every guest order placed with it to the account, once and for good, however the number was typed. (ADR-0026; `app/api/auth/auth-routes.test.ts`, "verifying a phone joins every guest order placed with it")
 - A failure in claiming points or joining orders leaves the sign-in a success; what is left is picked up at the next verification. (ADR-0028; `auth/mock.test.ts`, "still signs in when both follow-on steps fail")
 - A `reset` challenge returns a one-time reset token and signs no one in. (`auth/mock.test.ts`, "leaves a reset challenge alone")
+- Setting the new password with that token signs the shopper in and answers with the account. (ADR-0035)
 - Sessions are signed and expire. (ADR-0009; `lib/auth/cookie.test.ts`)
+
+## Signing in and signing up
+
+The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
+
+- A failed sign-in says how many tries are left and, once locked, until when. Backend decides the number of tries and the length of the lock; the design writes 5 tries and 15 minutes. The mock counts per phone.
+- A code request names its channel, Zalo or SMS. A wrong code says how many tries are left; a send lock says until when. Backend decides both; the design writes 5 tries and 15 minutes.
+- Backend checks the password rule too (at least 8 characters, letters and digits), and refuses a new password equal to the old one.
+- Sign-up answers "this phone already has an account", and forgot password may answer "no account with this phone". Backend decides whether forgot password reveals that; the mock does, so the drawn state can be reached.
+- The account may carry a short name for greetings ("Minh Anh"); without it the full name is shown.
+- Backend decides which vouchers a new account receives. The welcome step lists what the voucher wallet returns; the mock returns the two the design draws.
+- The storefront signs in by phone and password only. The Google and Apple endpoints stay, unused, until the design draws them again.
 
 ## Reviews
 
@@ -75,6 +88,9 @@ The storefront sends a phone number, then the one-time code, and shows what come
 - The lookup code is always sent, so the form never reveals whether a number is known. Verifying it signs nobody in, creates no account and claims no Held Points.
 - Backend decides how long a verified lookup stays unlocked and says when it has expired; the storefront then asks for a new code. The mock keeps it 30 minutes.
 - A tier's discount is applied by the pricing endpoint and its birthday offer by the backend; the storefront only shows the lines it is given.
+- A signed-in member needs no code for their own phone: the session unlocks the result, on the Loyalty Lookup page and in the Account Menu's tier card. Another number still needs its code.
+- For the Account Menu the response also carries the four tiers in order, the top tier's benefit line, and a tier-up notice to show once ("Chúc mừng bạn đã lên hạng ..."). Backend decides when a tier-up is announced.
+- The Account Menu's voucher count is the number of vouchers the wallet returns.
 - Testimonials, the "Vivimoon moments" pictures and the FAQ arrive as content.
 
 ## Knowledge and support

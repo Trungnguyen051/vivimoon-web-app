@@ -1,6 +1,6 @@
 # A phone sign-up is not an account until its OTP is verified
 
-**Status:** accepted — settled during the account/auth redesign grill (Figma "Tài khoản").
+**Status:** accepted — settled during the account/auth redesign grill (Figma "Tài khoản"). Amended by ADR-0035: sign-in is by phone and password only.
 
 Sign-up used to create the account immediately and offer OTP verification as an optional follow-up ("verification is not a gate"). The redesign makes the phone number the sign-in identifier: the sign-in screen asks for a phone and a password, and the sign-up flow goes name + phone + password → a six-box OTP screen with no skip → the welcome step.
 
