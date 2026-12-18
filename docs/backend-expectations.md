@@ -50,6 +50,19 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - "Which lines can this member review" answers with the same rules, so the product page never offers a line the write would refuse. (`app/api/products/[slug]/reviews/eligibility/route.test.ts`)
 - A Helpful Vote is one per member per Review, can be taken back, and never on the member's own Review. (GLOSSARY "Helpful Vote")
 
+## Search
+
+The storefront sends the typed words, the tab, the sort value and the page, and shows what comes back in the order received. It holds no matching, ordering or suggestion rule of its own. (ADR-0031; GLOSSARY "Search")
+
+- Backend decides what a Search matches. The mock matches a lens on the words shown on it (name, colour, Dòng lens, hạn sử dụng, makeup style, Occasion, có độ / không độ) and an Article on its title, ignoring accents and capitals; every typed word has to match. The designer's note says "title only", but the keywords the design itself draws ("Lens khoá ẩm", "Lens cận", "Lens 6 tháng") find no lens under that rule.
+- Backend decides what each sort value orders by: `default`, best-selling, price up, price down, newest. The mock's default is best match first, then best-selling.
+- The search response carries a total for lenses and a total for Articles, plus one page of the asked tab: 24 lenses or 12 Articles. The "all" tab asks for the first 8 lenses and 6 Articles.
+- The suggest response, asked for from 2 typed characters, carries keyword suggestions, lenses and Articles, each with its total. The storefront shows the first 4 / 4 / 3 on desktop and 3 / 2 / 2 on mobile. Backend decides which keywords are suggested; the mock offers the typed words, matching lens names and matching popular keywords, and only ones that find a result.
+- Backend supplies the popular keywords (the design's "admin cấu hình"). The mock returns the six the design draws.
+- Backend decides which lenses are best-sellers, shown in the search panel and under "Có thể bạn sẽ thích" when a Search finds nothing.
+- Backend logs Searches that find nothing. The storefront writes no log.
+- Articles in results come from the same source as the Knowledge pages.
+
 ## Provisional values
 
 These are the mock's placeholders, pending Vivimoon's real rules.

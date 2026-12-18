@@ -120,16 +120,12 @@ One of the six moments a lens is chosen for — Kỷ yếu, Đám cưới, Tiệ
 _Avoid_: Moment, khoảnh khắc (in code), event
 
 **Listing**:
-The set of lenses a Collection page shows, which a shopper can filter, sort and page through. A Listing starts from a Collection, a Search's results or a set of Quiz Matches; that starting point and the sort are what the Listing is, and survive "Xoá tất cả", while the filters only narrow it. Its whole state lives in the page's URL, so a shared link opens the same Listing.
+The set of lenses a Collection page shows, which a shopper can filter, sort and page through. A Listing starts from a Collection or a set of Quiz Matches; that starting point and the sort are what the Listing is, and survive "Xoá tất cả", while the filters only narrow it. Its whole state lives in the page's URL, so a shared link opens the same Listing.
 _Avoid_: PLP (in prose), results page, product grid
 
 **Search**:
-Finding lenses by typing words. A Search matches the words a shopper sees on a lens — its name, color name, Dòng lens, hạn sử dụng, makeup style and Occasion — ignoring accents and capitals, and every typed word has to match somewhere. Its results are a listing a shopper can filter like any other. Lenses only: an accessory is never a result.
-_Avoid_: Query (the typed words, not the concept), lookup, tìm kiếm (in code)
-
-**Suggested Category**:
-A way of browsing that a Search offers beside its results: one filter value — a Color Family, makeup style, Occasion, Dòng lens or hạn sử dụng — whose name matches the typed words, shown with how many lenses it holds. It opens the listing narrowed by that one value, not the Search's results.
-_Avoid_: Search category, suggestion (ambiguous with a suggested lens or keyword)
+Finding lenses and Articles by typing words. A Search's results are a page of their own, split into lenses and Articles; it is not a Listing, so its lenses can be sorted and paged but not filtered. What a Search matches, and in what order, is the backend's answer; the storefront shows it as received. A Guide, an FAQ Entry and an accessory are never results.
+_Avoid_: Query (the typed words, not the concept), lookup, tìm kiếm (in code), Suggested Category (removed with the Finalize UI)
 
 **Trust Badge**:
 One of the four promises the homepage states beneath VIVIMOON TV — authenticity, free consultation, 30-day returns, express delivery. A Trust Badge is a claim Vivimoon stands behind rather than a feature of the storefront, so its wording comes from Vivimoon and the evidence for it is theirs; the same is true of the regulatory line in the announcement bar.
