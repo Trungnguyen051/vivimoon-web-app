@@ -1,7 +1,9 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Header } from './header';
+import { CART_BADGE_HANDLE, CART_ICON_HANDLE, Header } from './header';
+import { useCartStore } from '@/features/cart/cart-store';
+import type { CartLine } from '@/lib/api/schemas/cart';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { homePath, locales } from '@/lib/i18n/config';
@@ -16,17 +18,24 @@ vi.mock('next/navigation', () => ({
 }));
 
 /**
- * The header's own behaviour, as opposed to the nav's: opening search and what that
- * does to everything around it, and the language toggle that replaced a `select`.
+ * The header's own behaviour, as opposed to the nav's: what it holds and in which order,
+ * opening search and what that does to everything around it, and the cart icon.
  *
  * The nav must leave the accessibility tree while search is open, not merely fade.
  * A screen reader being read five links that are visually gone is the failure this
  * is here to stop, and it is invisible on screen (#74).
  */
+const line = (id: string, quantity: number): CartLine => ({
+  lineKey: id, productId: `p-${id}`, variantId: `v-${id}`, name: id, sku: id, unitPrice: 190_000,
+  currency: 'VND', quantity, purchaseUnit: 'pair', lensLine: 'moisture', replacement: 'monthly',
+  rx: { sameBothEyes: true, left: { sph: -1 }, right: { sph: -1 } },
+});
+
 describe('Header', () => {
   afterEach(() => {
     nav.pathname = '/vi';
     nav.search = '';
+    useCartStore.setState({ lines: [] });
   });
 
   it('opens the search field focused, and closes it on Escape', async () => {
@@ -72,35 +81,69 @@ describe('Header', () => {
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(href!, { stripLocale: true }))).not.toBeNull();
   });
 
-  it('offers both locales and marks the current one', () => {
+  it('reads logo, menu, menu row, search, account, cart in the document (the desktop order)', () => {
     render(<Header locale="vi" dict={viDict} />);
 
-    const group = screen.getByRole('group', { name: viDict.common.language });
-    const en = within(group).getByRole('link', { name: 'en' });
-    const vn = within(group).getByRole('link', { name: 'vi' });
-
-    expect(vn).toHaveAttribute('aria-current', 'true');
-    expect(en).not.toHaveAttribute('aria-current');
-    // The switch preserves where you are rather than dropping you on the homepage.
-    expect(en).toHaveAttribute('href', '/en');
-  });
-
-  it('keeps the query string when switching locale', () => {
-    nav.pathname = '/vi/collection/all-lenses';
-    nav.search = 'color=brown&sort=newest';
-    render(<Header locale="vi" dict={viDict} />);
-
-    const group = screen.getByRole('group', { name: viDict.common.language });
-    // A filtered collection stays filtered in the other language.
-    expect(within(group).getByRole('link', { name: 'en' })).toHaveAttribute(
-      'href',
-      '/en/collection/all-lenses?color=brown&sort=newest',
+    const items = [
+      screen.getByRole('link', { name: 'Vivimoon' }),
+      screen.getByRole('button', { name: viDict.common.menu }),
+      screen.getByRole('navigation', { name: viDict.common.mainNav }),
+      screen.getByRole('button', { name: viDict.common.search }),
+      screen.getByRole('link', { name: viDict.account.title }),
+      screen.getByRole('link', { name: viDict.cart.title }),
+    ];
+    const inDocumentOrder = [...items].sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
     );
+    expect(inDocumentOrder).toEqual(items);
   });
 
-  it('shows the cart as a cart, and keeps the count on it', () => {
+  it('holds no language switch and no favourites heart', () => {
     render(<Header locale="vi" dict={viDict} />);
 
-    expect(screen.getByRole('link', { name: viDict.cart.title })).toHaveAttribute('href', '/vi/cart');
+    expect(screen.queryByRole('group', { name: viDict.common.language })).not.toBeInTheDocument();
+    for (const locale of locales) expect(screen.queryByRole('link', { name: locale })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: viDict.favorites.title })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: viDict.favorites.title })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('opens the cart page from the cart icon in %s', (locale) => {
+    render(<Header locale={locale} dict={getDictionary(locale)} />);
+
+    const href = screen.getByRole('link', { name: getDictionary(locale).cart.title }).getAttribute('href');
+    expect(href).toBe(`/${locale}/cart`);
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(href!, { stripLocale: true }))).not.toBeNull();
+  });
+
+  /** The fly-to-cart flight aims at these two (spec #326): exactly one of each, with or without a count. */
+  describe.each([
+    ['an empty cart', []],
+    ['a filled cart', [line('a', 2), line('b', 1)]],
+  ])('with %s', (_, lines) => {
+    beforeEach(() => useCartStore.setState({ lines, hydrated: true }));
+
+    it('resolves each cart handle to exactly one element, the icon being the cart link', () => {
+      const { container } = render(<Header locale="vi" dict={viDict} />);
+
+      const icon = container.querySelectorAll(`[data-handle="${CART_ICON_HANDLE}"]`);
+      const badge = container.querySelectorAll(`[data-handle="${CART_BADGE_HANDLE}"]`);
+      expect(icon).toHaveLength(1);
+      expect(badge).toHaveLength(1);
+      expect(icon[0]).toBe(screen.getByRole('link', { name: viDict.cart.title }));
+      expect(icon[0]).toContainElement(badge[0] as HTMLElement);
+    });
+
+    it("shows the cart's count on the badge, and hides it at zero while it stays in the document", () => {
+      const { container } = render(<Header locale="vi" dict={viDict} />);
+
+      const badge = container.querySelector(`[data-handle="${CART_BADGE_HANDLE}"]`);
+      const count = lines.reduce((sum, l) => sum + l.quantity, 0);
+      expect(badge).toBeInTheDocument();
+      if (count === 0) expect(badge).not.toBeVisible();
+      else {
+        expect(badge).toBeVisible();
+        expect(badge).toHaveTextContent(String(count));
+      }
+    });
   });
 });

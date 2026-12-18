@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Menu } from 'lucide-react';
+import { Menu01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { getNavItems } from './nav-items';
@@ -23,9 +23,9 @@ export function MobileNav({ locale, dict }: { locale: Locale; dict: Dictionary }
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label={dict.common.menu}
-        className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted lg:hidden"
+        className="flex size-10 items-center justify-center rounded-full hover:bg-muted lg:hidden"
       >
-        <Menu className="h-5 w-5" />
+        <Menu01 className="size-6" />
       </SheetTrigger>
       <SheetContent side="left" closeLabel={dict.common.close} className="w-80 max-w-[85vw]">
         <SheetHeader className="border-b">

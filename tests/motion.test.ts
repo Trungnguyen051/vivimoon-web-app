@@ -17,7 +17,12 @@ const TOKENS = {
 } as const;
 
 /** Files converted to the vocabulary. A later area adds each file it converts. */
-const CONVERTED = ['components/ui/sheet.tsx', 'components/ui/accordion.tsx'];
+const CONVERTED = [
+  'components/ui/sheet.tsx',
+  'components/ui/accordion.tsx',
+  'components/layout/announcement-bar.tsx',
+  'components/layout/header.tsx',
+];
 
 const GLOBALS = 'app/globals.css';
 
