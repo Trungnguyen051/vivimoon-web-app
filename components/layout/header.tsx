@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ShoppingCart, User, Search } from 'lucide-react';
-import type { Locale } from '@/lib/i18n/config';
+import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Logo } from './logo';
 import { MegaNav } from './mega-nav';
@@ -31,7 +31,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         <MobileNav locale={locale} dict={dict} />
         {/* The design draws the wordmark at 48px tall; it steps down on narrow
             screens so it does not crowd the drawer trigger (no mobile frame yet). */}
-        <Link href={`/${locale}`} className="shrink-0">
+        <Link href={homePath(locale)} className="shrink-0">
           <Logo className="h-8 md:h-12" priority />
         </Link>
 

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { homePath } from '@/lib/i18n/config';
 import { useBoundaryStrings } from '@/components/layout/boundary-strings';
 import { PageContainer } from '@/components/layout/page-container';
 import { buttonVariants } from '@/components/ui/button';
@@ -25,7 +26,7 @@ export default function LocaleNotFound() {
         <p className="text-6xl font-semibold tracking-tight">404</p>
         <h1 className="text-2xl font-semibold tracking-tight">{notFound.title}</h1>
         <p className="text-muted-foreground">{notFound.body}</p>
-        <Link href={`/${locale}`} className={cn(buttonVariants())}>
+        <Link href={homePath(locale)} className={cn(buttonVariants())}>
           {notFound.back}
         </Link>
       </div>
