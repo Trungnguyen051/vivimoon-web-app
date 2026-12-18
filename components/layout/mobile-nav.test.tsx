@@ -134,18 +134,21 @@ describe('MobileNav', () => {
     expect(shown).toEqual(labels);
   });
 
-  it('opens the four Lens Facets from Sản phẩm, then Xem tất cả to the whole product list', async () => {
-    await openDrawer();
-    const products = await screen.findByRole('button', { name: viDict.nav.products });
-    expect(screen.queryByRole('button', { name: viDict.nav.facets.color })).not.toBeInTheDocument();
+  it.each(locales)('opens the four Lens Facets from Sản phẩm, then Xem tất cả to the whole product list (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    render(<MobileNav locale={locale} dict={dict} />);
+    await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
+    const products = await screen.findByRole('button', { name: dict.nav.products });
+    expect(screen.queryByRole('button', { name: dict.nav.facets.color })).not.toBeInTheDocument();
 
     await userEvent.click(products);
 
     const rows = [...document.querySelectorAll('nav a, nav button')].map((el) => el.textContent?.trim());
-    const facets = LENS_FACETS.map((facet) => viDict.nav.facets[facet.id]);
+    const facets = LENS_FACETS.map((facet) => dict.nav.facets[facet.id]);
     const start = rows.indexOf(facets[0]);
-    expect(rows.slice(start, start + facets.length + 1)).toEqual([...facets, viDict.nav.seeAll]);
-    expect(screen.getByRole('link', { name: viDict.nav.seeAll })).toHaveAttribute('href', facetHref('vi'));
+    expect(rows.slice(start, start + facets.length + 1)).toEqual([...facets, dict.nav.seeAll]);
+    // The unfiltered product list; tests/nav-destinations.test.ts follows facetHrefs to a real route.
+    expect(screen.getByRole('link', { name: dict.nav.seeAll })).toHaveAttribute('href', `/${locale}/collection/all-lenses`);
   });
 
   it('leads each plain entry of the menu definition to its page', async () => {
