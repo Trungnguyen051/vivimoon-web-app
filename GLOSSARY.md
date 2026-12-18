@@ -108,7 +108,7 @@ The check every Review written on Vivimoon passes before it shows on the product
 _Avoid_: Approval (on its own), review queue
 
 **Eye Enlargement**:
-A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived from a lens's graphic diameter — the colored/graphic-zone diameter, distinct from its total diameter — shown only as a Comparison Matrix column — never a stored product attribute (see ADR-0011).
+A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived from a lens's graphic diameter — the colored/graphic-zone diameter, distinct from its total diameter — never a stored product attribute (see ADR-0011). It was shown only in the comparison view, retired by ADR-0037, so nothing shows it now.
 _Avoid_: Enlargement factor, magnification
 
 **Lens Viewer**:
@@ -185,7 +185,7 @@ _Avoid_: Filter group, menu section, category, attribute
 The announcement bar, header and footer drawn around a page. Every page has all three except Home, which has only the footer (ADR-0034).
 
 **Expiry**:
-How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 tháng. Expiry is the shopper-facing name for this axis wherever it appears: the Sản Phẩm menu, the collection filter, and the Comparison Matrix. The catalog field behind it stays `replacement`, which frames the same axis as a replacement cadence because that is what Vivimoon's backend contract calls it (ADR-0017).
+How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 tháng. Expiry is the shopper-facing name for this axis wherever it appears: the Sản Phẩm menu and the collection filter. The catalog field behind it stays `replacement`, which frames the same axis as a replacement cadence because that is what Vivimoon's backend contract calls it (ADR-0017).
 _Avoid_: Lifespan, Duration, Replacement schedule, Wear duration (one concept — Expiry is the canonical shopper-facing term; `replacement` is the wire name only)
 
 **Topic**:
