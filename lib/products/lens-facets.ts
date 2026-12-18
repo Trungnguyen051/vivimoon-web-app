@@ -118,13 +118,15 @@ export function facetHref(locale: Locale): string {
 /**
  * How a bucket reads to a shopper. Derived from the range rather than stored beside it,
  * because a label and a filter that can disagree eventually do — and these are numbers
- * rather than copy, so there is nothing here to translate. The menu and the collection
- * filter both call it, in the drawn form `13.0 - 13.5`; a single-width range says one number.
+ * rather than copy, so there is nothing here to translate. This is the product list's form
+ * (`14.3 - 14.5mm`); the menu draws its own (`facet-value.tsx`).
+ *
+ * A single-width bucket says one number, as in `14.0mm`.
  */
 export function diameterBucketLabel(bucket: DiameterBucket): string {
   return bucket.min === bucket.max
-    ? bucket.min.toFixed(1)
-    : `${bucket.min.toFixed(1)} - ${bucket.max.toFixed(1)}`;
+    ? `${bucket.min.toFixed(1)}mm`
+    : `${bucket.min} - ${bucket.max}mm`;
 }
 
 /**

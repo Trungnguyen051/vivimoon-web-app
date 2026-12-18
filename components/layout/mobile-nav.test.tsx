@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MobileNav } from './mobile-nav';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { LENS_FACETS, facetValueHref } from '@/lib/products/lens-facets';
+import { LENS_FACETS, facetHref, facetValueHref } from '@/lib/products/lens-facets';
+import { locales } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 import { valueLabel } from './facet-value';
 import { getNavItems } from './nav-items';
 
@@ -25,13 +27,19 @@ describe('MobileNav', () => {
     await userEvent.click(screen.getByRole('button', { name: viDict.common.menu }));
   }
 
+  /** The Lens Facets sit behind the Sản phẩm row. */
+  async function openProducts() {
+    await openDrawer();
+    await userEvent.click(await screen.findByRole('button', { name: viDict.nav.products }));
+  }
+
   /**
    * The drawer offers the same four Lens Facets the desktop panel does, from the same
    * data (#87). There is no hover on touch, so a facet is a section to expand rather
    * than a row that only leads away — expansion is the whole interaction (#113).
    */
   it('shows one collapsed section per Lens Facet, and no values until asked', async () => {
-    await openDrawer();
+    await openProducts();
 
     for (const facet of LENS_FACETS) {
       const trigger = await screen.findByRole('button', { name: viDict.nav.facets[facet.id] });
@@ -46,7 +54,7 @@ describe('MobileNav', () => {
   });
 
   it('reveals a facet\'s values when expanded and hides them again when collapsed', async () => {
-    await openDrawer();
+    await openProducts();
     const trigger = await screen.findByRole('button', { name: viDict.nav.facets.expiry });
 
     await userEvent.click(trigger);
@@ -64,7 +72,7 @@ describe('MobileNav', () => {
    * and forgotten in this drawer fails rather than passing unnoticed.
    */
   it('opens the catalog narrowed to every value, for every facet', async () => {
-    await openDrawer();
+    await openProducts();
 
     for (const facet of LENS_FACETS) {
       await userEvent.click(await screen.findByRole('button', { name: viDict.nav.facets[facet.id] }));
@@ -83,7 +91,7 @@ describe('MobileNav', () => {
    * Không màu is among them — it is a value of this facet, not an absence of one.
    */
   it('names every colour, Không màu included, and leaves the swatches to the eye', async () => {
-    await openDrawer();
+    await openProducts();
     await userEvent.click(await screen.findByRole('button', { name: viDict.nav.facets.color }));
 
     const clear = screen.getByRole('link', { name: viDict.home.shopByFilter.colors.clear });
@@ -96,7 +104,7 @@ describe('MobileNav', () => {
   });
 
   it('opens a section from the keyboard', async () => {
-    await openDrawer();
+    await openProducts();
     const trigger = await screen.findByRole('button', { name: viDict.nav.facets.accessories });
 
     trigger.focus();
@@ -108,21 +116,36 @@ describe('MobileNav', () => {
   });
 
   it('offers Chất liệu nowhere', async () => {
-    await openDrawer();
+    await openProducts();
 
     expect(screen.queryByText('Chất liệu')).not.toBeInTheDocument();
   });
 
-  it('shows the five entries of the menu definition, in order', async () => {
-    await openDrawer();
-    const labels = getNavItems(viDict, 'vi').map((item) => item.label);
-    await screen.findByRole('link', { name: viDict.nav.about });
+  it.each(locales)('shows the five entries of the menu definition, in order (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    render(<MobileNav locale={locale} dict={dict} />);
+    await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
+    const labels = getNavItems(dict, locale).map((item) => item.label);
+    await screen.findByRole('link', { name: dict.nav.about });
 
-    // Sản phẩm is the four Lens Facet rows here (its own row is the mobile menu ticket); the other four entries are rows of their own.
     const shown = [...document.querySelectorAll('nav a, nav button')]
       .map((el) => el.textContent?.trim())
       .filter((text) => labels.includes(text!));
-    expect(shown).toEqual(labels.filter((label) => label !== viDict.nav.products));
+    expect(shown).toEqual(labels);
+  });
+
+  it('opens the four Lens Facets from Sản phẩm, then Xem tất cả to the whole product list', async () => {
+    await openDrawer();
+    const products = await screen.findByRole('button', { name: viDict.nav.products });
+    expect(screen.queryByRole('button', { name: viDict.nav.facets.color })).not.toBeInTheDocument();
+
+    await userEvent.click(products);
+
+    const rows = [...document.querySelectorAll('nav a, nav button')].map((el) => el.textContent?.trim());
+    const facets = LENS_FACETS.map((facet) => viDict.nav.facets[facet.id]);
+    const start = rows.indexOf(facets[0]);
+    expect(rows.slice(start, start + facets.length + 1)).toEqual([...facets, viDict.nav.seeAll]);
+    expect(screen.getByRole('link', { name: viDict.nav.seeAll })).toHaveAttribute('href', facetHref('vi'));
   });
 
   it('leads each plain entry of the menu definition to its page', async () => {

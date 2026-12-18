@@ -657,7 +657,7 @@ export function CollectionFilters({
 
         <Group
           value="diameter"
-          title={facets.diameter}
+          title={t.diameter}
         >
           <div className="flex flex-wrap gap-2">
             {Object.keys(counts.diameter)

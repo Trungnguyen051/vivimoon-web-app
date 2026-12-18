@@ -4,7 +4,7 @@ export const vi: Dictionary = {
   nav: {
     new: 'Mới', men: 'Nam', women: 'Nữ', sport: 'Thể thao', accessories: 'Phụ kiện', sale: 'Giảm giá',
     about: 'Về Vivimoon', products: 'Sản phẩm', knowledge: 'Kiến thức', support: 'Hỗ trợ', orderTracking: 'Tra cứu đơn hàng',
-    lookup: 'Tra cứu', loyaltyLookup: 'Tra cứu tích điểm',
+    lookup: 'Tra cứu', loyaltyLookup: 'Tra cứu tích điểm', seeAll: 'Xem tất cả',
     // The four Lens Facets the Sản phẩm menu browses by. `expiry` says the same words
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
@@ -150,7 +150,7 @@ export const vi: Dictionary = {
     replacements: { daily: '1 ngày', monthly: '1 tháng', threeMonth: '3 tháng', sixMonth: '6 tháng' },
     sorts: { newest: 'Mới nhất', 'price-asc': 'Giá: thấp đến cao', 'price-desc': 'Giá: cao đến thấp', bestselling: 'Bán chạy', match: 'Phù hợp nhất' },
     sidebar: {
-      title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', makeupStyle: 'Phong cách makeup',
+      title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
       series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá', priceFrom: 'Từ ₫', priceTo: 'Đến ₫',
       compareLines: 'So sánh 2 dòng lens',
       materialNotes: {

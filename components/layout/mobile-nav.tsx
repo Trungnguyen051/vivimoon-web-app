@@ -5,7 +5,7 @@ import { Menu01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { getNavItems } from './nav-items';
-import { LENS_FACETS, facetValueHref } from '@/lib/products/lens-facets';
+import { LENS_FACETS, facetHref, facetValueHref } from '@/lib/products/lens-facets';
 import { Swatches, valueLabel } from './facet-value';
 import { LocaleSwitcher } from './locale-switcher';
 import { SearchBox } from './search-box';
@@ -44,45 +44,58 @@ export function MobileNav({ locale, dict }: { locale: Locale; dict: Dictionary }
             screen: Màu sắc and Đường kính carry five values each, which is ~220px on
             top of a drawer that already fills most of a small phone. The popup is
             `h-full` and the dialog locks body scroll, so without a scroll region here
-            the rows below Sản Phẩm — and the locale switcher — simply cannot be
+            the rows below Sản phẩm — and the locale switcher — simply cannot be
             reached. `min-h-0` is the half that is easy to miss: a flex child will not
             shrink below its content without it, so `overflow-y-auto` alone does
             nothing. Four fixed rows never had this problem. */}
         <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2">
           {items.map((item) =>
-            /* Sản Phẩm's four Lens Facets, each an expandable section carrying its own
-               values — the same four the desktop panel shows, from the same data. There
-               is no hover on touch, so there is no active facet to mirror: expanding is
-               the whole interaction. One open at a time, which is what the group
-               accordion below already does — the drawer's own idiom (#113). */
+            /* Sản phẩm is a row that opens the four Lens Facets, each an expandable section
+               carrying its own values (the same data the desktop panel reads), then
+               "Xem tất cả" to the whole product list. No hover on touch: expanding is the
+               whole interaction (#113). */
             item.kind === 'facets' ? (
               <Accordion key={item.id}>
-                {LENS_FACETS.map((facet) => (
-                  <AccordionItem key={facet.id} value={facet.id} className="border-b-0">
-                    <AccordionTrigger className={`${ROW_CLASS} hover:bg-muted hover:no-underline`}>
-                      {dict.nav.facets[facet.id]}
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-0">
-                      {facet.values.map((value) => (
-                        <SheetClose
-                          key={value.id}
-                          render={
-                            <Link
-                              href={facetValueHref(value, locale)}
-                              className={`${ROW_CLASS} gap-2 pl-6 font-normal hover:bg-muted`}
-                            />
-                          }
-                        >
-                          {valueLabel(value, dict)}
-                          {/* Smaller than the desktop panel's: a drawer row is tighter
-                              and indented, so the label keeps the width it needs. A
-                              family carries three shades, Không màu one. */}
-                          {value.kind === 'colour' ? <Swatches value={value} className="size-4" /> : null}
-                        </SheetClose>
+                <AccordionItem value={item.id} className="border-b-0">
+                  <AccordionTrigger className={`${ROW_CLASS} hover:bg-muted hover:no-underline`}>
+                    {item.label}
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-0 pl-4">
+                    <Accordion>
+                      {LENS_FACETS.map((facet) => (
+                        <AccordionItem key={facet.id} value={facet.id} className="border-b-0">
+                          <AccordionTrigger className={`${ROW_CLASS} hover:bg-muted hover:no-underline`}>
+                            {dict.nav.facets[facet.id]}
+                          </AccordionTrigger>
+                          <AccordionContent className="pb-0">
+                            {facet.values.map((value) => (
+                              <SheetClose
+                                key={value.id}
+                                render={
+                                  <Link
+                                    href={facetValueHref(value, locale)}
+                                    className={`${ROW_CLASS} gap-2 pl-6 font-normal hover:bg-muted`}
+                                  />
+                                }
+                              >
+                                {valueLabel(value, dict)}
+                                {/* Smaller than the desktop panel's: a drawer row is tighter
+                                    and indented, so the label keeps the width it needs. A
+                                    family carries three shades, Không màu one. */}
+                                {value.kind === 'colour' ? <Swatches value={value} className="size-4" /> : null}
+                              </SheetClose>
+                            ))}
+                          </AccordionContent>
+                        </AccordionItem>
                       ))}
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
+                    </Accordion>
+                    <SheetClose
+                      render={<Link href={facetHref(locale)} className={`${ROW_CLASS} hover:bg-muted`} />}
+                    >
+                      {dict.nav.seeAll}
+                    </SheetClose>
+                  </AccordionContent>
+                </AccordionItem>
               </Accordion>
             ) : item.kind === 'group' ? (
               <Accordion key={item.id}>

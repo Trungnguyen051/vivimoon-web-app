@@ -48,7 +48,7 @@ describe('CollectionFilters (#194)', () => {
     renderFilters();
     const groups = screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent);
     expect(groups).toEqual([
-      t.lensLine, viDict.nav.facets.color, viDict.nav.facets.expiry, viDict.nav.facets.diameter,
+      t.lensLine, viDict.nav.facets.color, viDict.nav.facets.expiry, t.diameter,
       t.makeupStyle, t.series, t.occasion, t.price,
     ]);
   });
@@ -57,7 +57,7 @@ describe('CollectionFilters (#194)', () => {
     renderFilters();
     expect(screen.getByRole('checkbox', { name: `${viDict.filters.replacements.monthly} (12)` })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `${t.makeupStyles.pink} (6)` })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '14.2 (12)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '14.2mm (12)' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: new RegExp(viDict.nav.facets.materials.breathable) })).toHaveAccessibleName(
       expect.stringContaining('(14)'),
     );
@@ -137,7 +137,7 @@ describe('CollectionFilters (#194)', () => {
   it('shows a menu bucket the shopper arrived with as a picked chip', () => {
     search = 'diameter=14.3-14.5';
     render(<CollectionFilters dict={viDict} counts={{ ...counts, diameter: { ...counts.diameter, '14.3-14.5': 3 } }} />);
-    expect(screen.getByRole('button', { name: '14.3 - 14.5 (3)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '14.3 - 14.5mm (3)' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('links the lens-line comparison', () => {
