@@ -131,12 +131,20 @@ _Avoid_: PLP (in prose), results page, product grid
 Finding lenses and Articles by typing words. A Search's results are a page of their own, split into lenses and Articles; it is not a Listing, so its lenses can be sorted and paged but not filtered. What a Search matches, and in what order, is the backend's answer; the storefront shows it as received. A Guide, an FAQ Entry and an accessory are never results.
 _Avoid_: Query (the typed words, not the concept), lookup, tìm kiếm (in code), Suggested Category (removed with the Finalize UI)
 
+**Home**:
+The storefront's front door: two picture panels, one opening the brand story and one opening Products Home, above the footer. Home carries no header, menu, search, account or cart; it only sends the visitor one of two ways. The logo on every other page returns here, and "Trang chủ" in a designer note means this page (ADR-0033).
+_Avoid_: Homepage (meant Products Home before the Finalize UI), landing page, splash (in copy)
+
+**Products Home**:
+The page behind "Sản phẩm" in the menu: the merchandised entrance to the catalog, with the hero, occasions, makeup looks, the quiz, colour and duration tiles and VIVIMOON TV. It was the storefront's home before Home existed. Distinct from the product list, which is a Listing of every lens.
+_Avoid_: Homepage, home (that is Home), shop page
+
 **Trust Badge**:
-One of the four promises the homepage states beneath VIVIMOON TV — authenticity, free consultation, 30-day returns, express delivery. A Trust Badge is a claim Vivimoon stands behind rather than a feature of the storefront, so its wording comes from Vivimoon and the evidence for it is theirs; the same is true of the regulatory line in the announcement bar.
+One of the four promises Products Home states beneath VIVIMOON TV — authenticity, free consultation, 30-day returns, express delivery. A Trust Badge is a claim Vivimoon stands behind rather than a feature of the storefront, so its wording comes from Vivimoon and the evidence for it is theirs; the same is true of the regulatory line in the announcement bar.
 _Avoid_: USP strip, trust signals, guarantees
 
 **Article**:
-One editorial piece behind the homepage's Kiến thức section, with a title, excerpt and body in every supported locale. Unlike UI copy, an Article's translations live with the content in the fixtures rather than in the dictionary — an article is authored as a whole in each language, and a dictionary key per paragraph would not scale. Its body is a list of blocks (paragraph, subheading, picture), never markup, so rendering needs no parser (ADR-0032). Articles reference no Product, which is why `editorial` is its own resource key rather than part of `discovery`.
+One editorial piece behind Products Home's Kiến thức section, with a title, excerpt and body in every supported locale. Unlike UI copy, an Article's translations live with the content in the fixtures rather than in the dictionary — an article is authored as a whole in each language, and a dictionary key per paragraph would not scale. Its body is a list of blocks (paragraph, subheading, picture), never markup, so rendering needs no parser (ADR-0032). Articles reference no Product, which is why `editorial` is its own resource key rather than part of `discovery`.
 _Avoid_: Post, blog entry, news item
 
 **Reading Theme**:
@@ -162,7 +170,7 @@ A Makeup Look is a short portrait video that plays inside its card, and its capt
 _Avoid_: Look video, tutorial, VIVIMOON TV (a different band — see below)
 
 **VIVIMOON TV**:
-The homepage's video strip, where each card merchandises one Product — its title is the product's name and its tags are the product's attributes. Distinct from a Makeup Look, which is organised around the look rather than around the thing being sold. The homepage's other "Makeup look" row is a third thing again: still images that open filtered collections, a browsing entry point rather than video.
+Products Home's video strip, where each card merchandises one Product — its title is the product's name and its tags are the product's attributes. Distinct from a Makeup Look, which is organised around the look rather than around the thing being sold. Products Home's other "Makeup look" row is a third thing again: still images that open filtered collections, a browsing entry point rather than video.
 _Avoid_: Video carousel, product videos (ambiguous with Makeup Look)
 
 **Color Family**:

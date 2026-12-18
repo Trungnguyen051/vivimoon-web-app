@@ -11,7 +11,7 @@ We considered:
 
 We chose:
 - **Path segments stay English for both locales.** The designer's paths are illustration. A new page takes an English segment: the search results page is `/search`, not `/tim-kiem`.
-- **`vi` is the default locale.** A visitor to the bare domain lands on `/vi`. Both `/vi` and `/en` prefixes stay visible in the URL.
+- **`vi` is the default locale.** A visitor to the bare domain lands on `/vi`. (Amended by ADR-0033: the bare domain lands on `/vi/home`.) Both `/vi` and `/en` prefixes stay visible in the URL.
 - **The language switch is hidden, and the English routes and content stay.** `/en/...` still works for anyone who types it. The dictionary stays complete in both locales, so new copy added by the restyle gets an English entry too.
 - **No redirects.** Nothing is live, and no path changes.
 
