@@ -3,6 +3,9 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Header } from './header';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { homePath, locales } from '@/lib/i18n/config';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const nav = vi.hoisted(() => ({ pathname: '/vi', search: '' }));
 
@@ -59,6 +62,14 @@ describe('Header', () => {
     expect(input).toHaveAttribute('name', 'q');
     expect(input).toBeRequired();
     expect(screen.getByRole('search')).toHaveAttribute('action', '/vi/collection/all-lenses');
+  });
+
+  it.each(locales)('takes the logo to Home in %s (ADR-0033)', (locale) => {
+    render(<Header locale={locale} dict={getDictionary(locale)} />);
+
+    const href = screen.getByRole('link', { name: 'Vivimoon' }).getAttribute('href');
+    expect(href).toBe(homePath(locale));
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(href!, { stripLocale: true }))).not.toBeNull();
   });
 
   it('offers both locales and marks the current one', () => {

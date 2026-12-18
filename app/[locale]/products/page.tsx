@@ -34,7 +34,7 @@ const TV_THUMBS: Record<string, string> = {
   torica: '/images/tv-thumb-4.jpg',
 };
 
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function ProductsHomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const l = locale as Locale;

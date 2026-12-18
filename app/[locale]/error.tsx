@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { homePath } from '@/lib/i18n/config';
 import { useBoundaryStrings } from '@/components/layout/boundary-strings';
 import { PageContainer } from '@/components/layout/page-container';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -39,7 +40,7 @@ export default function LocaleError({
         <p className="text-muted-foreground">{errorPage.body}</p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Button onClick={() => retry()}>{errorPage.retry}</Button>
-          <Link href={`/${locale}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+          <Link href={homePath(locale)} className={cn(buttonVariants({ variant: 'outline' }))}>
             {errorPage.back}
           </Link>
         </div>

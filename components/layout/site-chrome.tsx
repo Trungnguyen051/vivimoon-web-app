@@ -1,11 +1,11 @@
 'use client';
 import { usePathname } from 'next/navigation';
-import { isLocale } from '@/lib/i18n/config';
+import { homePath, locales } from '@/lib/i18n/config';
 
 /** Whether the bar, header and overlays show: everywhere except Home, `/{locale}/home` (ADR-0034). The footer shows everywhere. */
 export function showsSiteChrome(pathname: string): boolean {
-  const [, locale, page, ...rest] = pathname.replace(/\/$/, '').split('/');
-  return !(isLocale(locale ?? '') && page === 'home' && rest.length === 0);
+  const path = pathname.replace(/\/$/, '');
+  return !locales.some((locale) => path === homePath(locale));
 }
 
 /**
