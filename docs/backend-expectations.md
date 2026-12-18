@@ -77,6 +77,20 @@ The storefront sends a phone number, then the one-time code, and shows what come
 - A tier's discount is applied by the pricing endpoint and its birthday offer by the backend; the storefront only shows the lines it is given.
 - Testimonials, the "Vivimoon moments" pictures and the FAQ arrive as content.
 
+## Knowledge and support
+
+The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they arrive, in the order received. It holds no selection or ordering rule of its own. (ADR-0032; GLOSSARY "Lead Article", "Makeup Look", "FAQ Entry", "Policy")
+
+- Backend decides which Article is featured ("NỔI BẬT") and returns it apart from the list. The mock returns the newest.
+- Backend decides the order of Articles and pages them: 12 a page for desktop, 6 at a time for the mobile "Xem thêm bài viết" button. The response carries the total.
+- An Article's body and a Policy's body are a list of blocks: paragraph, subheading or picture. No markup.
+- Backend decides which Articles are related to an Article. The storefront shows the first three; the mock returns the newest others with the same Reading Theme.
+- A Makeup Look carries a picture, the lens it wears and, when there is one, a video. The storefront shows the play control only when a video is present.
+- The lens count in an article's closing banner is counted from the collection it opens, never authored.
+- Backend supplies the FAQ Entries and their order. The mock returns the eight questions the design draws.
+- Backend supplies the six Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`): title, optional picture, body. The mock holds the returns text the design draws; the other five have no text in the design yet.
+- Return and warranty terms are Policy content. The storefront states no window of its own.
+
 ## Provisional values
 
 These are the mock's placeholders, pending Vivimoon's real rules.
