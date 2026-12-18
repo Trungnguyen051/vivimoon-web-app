@@ -5,7 +5,7 @@ A contact-lens and eyewear e-commerce storefront for the Vietnamese market, buil
 ## Language
 
 **Voucher**:
-A discount currently valid to apply to a cart. Every shopper sees the same currently-valid list, filtered by status, expiry and (for member-only Vouchers) sign-in — not a personally issued or claimed subset. The best one is pre-selected; the shopper may switch to another from the list or type its code. At most one Voucher applies per order.
+A discount currently valid to apply to a cart. Every shopper sees the same currently-valid list, filtered by status, expiry and (for member-only Vouchers) sign-in — not a personally issued or claimed subset. The best one is pre-selected; the shopper may switch to another from the list or type its code, in the cart only (ADR-0038). The picked code is kept with the cart; the account wallet's "Dùng" sets it and sign-out clears it. At most one Voucher applies per order.
 _Avoid_: Coupon, promo code, claimed voucher
 
 **Favorites**:
@@ -13,8 +13,12 @@ A shopper's saved list of Product references. A favorite whose Product has since
 _Avoid_: Wishlist, saved items
 
 **Address**:
-A shopper's saved Vietnamese shipping address (province/district/ward). Exactly one saved Address is the account's default; deleting the default automatically promotes the next most-recently-added remaining Address, so an account with saved Addresses is never left without one.
+A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It carries no email. Exactly one saved Address is the account's default; deleting the default automatically promotes the next most-recently-added remaining Address, so an account with saved Addresses is never left without one.
 _Avoid_: Shipping address, delivery address (same concept — Address)
+
+**Address Book**:
+The pop-up that lists a member's saved Addresses and adds, edits, deletes and sets the default. Checkout opens it to fill the form; the account pages use the same one (ADR-0038).
+_Avoid_: Address cards, address manager
 
 **Rx**:
 A shopper's per-eye contact-lens prescription, captured at add-to-cart as line metadata rather than a purchasable product variant. A `single` Cart Line's Rx is one `sph` with no eye (ADR-0023). `sph` is always present; `cyl`/`axis` apply only to toric lenses (deferred past M2 — no selector collects them yet, see ADR-0004) and `add` (banded low/mid/high, not a numeric power) only to multifocal lenses. Rx is fully decoupled from the product taxonomy (ADR-0010): the Rx rules branch on their own `rxLensTypeSchema`, and the buy box collects `sph` alone, so no Product can reach the toric/multifocal branches until a real line for them exists.
@@ -57,11 +61,11 @@ The products a shopper opened on this device, newest first, shown as "Sản ph�
 _Avoid_: History, viewed products
 
 **Spend Tier**:
-A cart-subtotal threshold that unlocks a reward — free shipping, a free Gift, or an amount off. The cart and mini cart show progress toward the next one. Thresholds are provisional pending Vivimoon's real promotion rules.
+A cart-subtotal threshold that unlocks a reward — free shipping, a free Gift, or an amount off. The cart shows progress toward free shipping only (ADR-0038); the other rewards apply without being advertised. Thresholds are provisional pending Vivimoon's real promotion rules.
 _Avoid_: Milestone, free-shipping bar
 
 **Gift**:
-An item added to an order at 0₫ because the order qualifies for it — by a Spend Tier or by containing a particular Product. It is shown as its own line, is never chosen or removed by the shopper, and is not a Cart Line.
+An item added to an order at 0₫ because the order qualifies for it — by a Spend Tier or by containing a particular Product. It is shown under the Cart Line it comes with, or as its own line when it comes with none, is never chosen or removed by the shopper, and is not a Cart Line.
 _Avoid_: Freebie, gift with purchase (in code)
 
 **Buy Now**:
@@ -80,7 +84,7 @@ The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present 
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:
-A per-account points balance and history, plus a member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser) and a total spend kept per phone number. An order earns one point per 10.000₫ paid. A member may spend points at checkout, worth 100₫ each, up to 10% of the order's subtotal; points spent and earned both appear in the history. The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart. Earn and spend rates are provisional pending Vivimoon's real program design.
+A per-account points balance and history, plus a member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser) and a total spend kept per phone number. An order earns one point per 10.000₫ paid. Whether an order spends points is the backend's: checkout has no control for it (ADR-0038). Points spent and earned both appear in the history. The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart. Earn and spend rates are provisional pending Vivimoon's real program design.
 _Avoid_: Rewards, points program
 
 **Loyalty Lookup**:
@@ -92,8 +96,16 @@ The panel a signed-in shopper opens from the header's account icon: a greeting, 
 _Avoid_: Account hub, side menu (in code), account drawer
 
 **Held Points**:
-Loyalty points earned by a guest order, kept against the order's phone number until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
+Loyalty points earned by a guest order, kept against the order's Loyalty Phone until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
 _Avoid_: Pending points, guest points
+
+**Loyalty Phone**:
+The phone number an order's points are for, typed at checkout as "Số điện thoại tích điểm", apart from the recipient's phone. What it does is the backend's (ADR-0038).
+_Avoid_: Points phone, member phone
+
+**Shipping Option**:
+A way to deliver an order that the shopper picks at checkout, such as Hoả tốc or Thường. The backend supplies the options and the fee.
+_Avoid_: Shipping method (in copy), delivery type
 
 **Review**:
 A shopper's rating and write-up of a product. It either comes from a marketplace listing (a Mirrored Review) or was written on Vivimoon by a member about a delivered, paid order line they bought, including guest orders that joined their account (ADR-0026). One live (pending or approved) Review per order line; a rejected or deleted one can be written again. Gifts can't be reviewed. A member may delete their own Review but not edit it. Reviews are written from the order in the account; the product page shows only buyers' photos (ADR-0037).

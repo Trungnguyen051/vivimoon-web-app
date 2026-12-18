@@ -20,7 +20,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 
 - Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
 - Placing an order awards a member its points, debiting the points spent and crediting the points earned as two history entries. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
-- A guest order's points are held against the order's phone number and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
+- A guest order's points are held against the order's Loyalty Phone and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
 - Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method they paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
 - A failure in awarding or holding points, or in saving the payment method, leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
 - The Order Code is random and unguessable: it is the only credential Order Lookup asks for. (ADR-0022; GLOSSARY "Order Code")
@@ -142,6 +142,24 @@ The header and footer show what they are given. The storefront decides no list, 
 - The announcement bar's claims are fixed text. Its "300.000₫" must stay equal to the free-shipping threshold the pricing endpoint applies; if the claims are to change without a release, backend supplies them.
 - Backend supplies the stores (two are drawn: Hà Nội and TP.HCM), the hotline, the email, the three social addresses, the company name and licence line, and the Bộ Công Thương registration link. Until they arrive the social icons and the badge are not links.
 - The number on the cart badge is the count of what the cart holds.
+
+## Cart and checkout
+
+The storefront shows the lines, rows and totals it is given and adds up no money of its own. (ADR-0003, ADR-0038)
+
+- The pricing response carries, for each line, its discount percent when it has one (the "-28%" mark).
+- It carries one total for "Giảm giá", and that total split into the product discount and the Voucher discount with its code. The mobile "Chi tiết thanh toán" sheet shows the split.
+- It carries the free-shipping threshold and the amount left to reach it. The storefront hides the bar once it is reached. Backend decides the threshold.
+- It lists every Voucher with whether it can be used now and, when it cannot, the amount still missing. Backend decides whether a guest may use a picked or typed code.
+- Backend decides which Gift comes with which line. A Gift tied to a line is shown under it; one tied to none is shown as its own row.
+- Shipping Options (an id and the label shown, such as "Hoả tốc (1-2 giờ)") are available before an address is typed. The fee arrives in the total once the address and the picked option are sent. Backend decides where each option is offered. The mock offers Hoả tốc and Thường.
+- `GET /api/locations` supplies the provinces and, for a province, its wards. Addresses have two levels; there is no district.
+- An order carries a Loyalty Phone apart from the recipient's phone. Backend decides what it does, for a guest and for a member. The mock holds a guest's points against it (ADR-0024).
+- The storefront sends no notification channel and no "spend points" flag. Backend decides both.
+- Backend decides when a QR transfer counts as paid. The mock marks it paid when the shopper presses "Chuyển khoản thành công".
+- An unpaid QR order can be cancelled with its Order Code alone, from the QR page. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
+- Backend decides which products fill "Mua thêm để được freeship", "Khám phá sản phẩm" and "Có thể bạn cũng thích". The mock returns best-sellers.
+- The storefront no longer pre-picks a member's last payment method; saving it at placement is the backend's to keep or drop.
 
 ## Provisional values
 
