@@ -9,7 +9,7 @@ import { Swatches, valueLabel } from './facet-value';
 import { cn } from '@/lib/utils/cn';
 
 /**
- * Sản Phẩm, as the design draws it: four Lens Facets down the left, the active facet's
+ * Sản phẩm, as the design draws it: four Lens Facets down the left, the active facet's
  * values down the right (#87).
  *
  * The old menu listed five collection names — how Vivimoon groups its stock, not what a
@@ -56,7 +56,7 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
               <Link
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
-                href={facetHref(facet, locale)}
+                href={facetHref(locale)}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.

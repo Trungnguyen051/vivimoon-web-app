@@ -7,7 +7,6 @@ import {
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { LENS_FACETS, facetAnchorId } from '@/lib/products/lens-facets';
 import type { FacetCounts } from '@/lib/api/resources/catalog';
 import { fill } from '@/lib/i18n/fill';
 
@@ -49,7 +48,7 @@ describe('CollectionFilters (#194)', () => {
     renderFilters();
     const groups = screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent);
     expect(groups).toEqual([
-      t.lensLine, viDict.nav.facets.color, viDict.nav.facets.expiry, viDict.nav.facets.diameter,
+      t.lensLine, viDict.nav.facets.color, viDict.nav.facets.expiry, t.diameter,
       t.makeupStyle, t.series, t.occasion, t.price,
     ]);
   });
@@ -139,17 +138,6 @@ describe('CollectionFilters (#194)', () => {
     search = 'diameter=14.3-14.5';
     render(<CollectionFilters dict={viDict} counts={{ ...counts, diameter: { ...counts.diameter, '14.3-14.5': 3 } }} />);
     expect(screen.getByRole('button', { name: '14.3 - 14.5mm (3)' })).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  /**
-   * A facet name in the menu opens this page aimed at that facet's group, via a fragment.
-   * The id comes from the same function the menu's href is built from, so they can't drift.
-   */
-  it.each(LENS_FACETS.map((facet) => facet.id))('gives %s a control the menu can aim at', (facetId) => {
-    const { container } = renderFilters();
-    const control = container.querySelector(`#${facetAnchorId(facetId)}`);
-    expect(control, `nothing answers #${facetAnchorId(facetId)}`).not.toBeNull();
-    expect(control!.tagName.toLowerCase()).toBe('button');
   });
 
   it('links the lens-line comparison', () => {

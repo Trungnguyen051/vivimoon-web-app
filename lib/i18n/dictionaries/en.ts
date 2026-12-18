@@ -4,10 +4,11 @@ export const en = {
   nav: {
     new: 'New', men: 'Men', women: 'Women', sport: 'Sport', accessories: 'Accessories', sale: 'Sale',
     about: 'About Vivimoon', products: 'Products', knowledge: 'Knowledge', support: 'Support', orderTracking: 'Track order',
-    // The four Lens Facets the Sản Phẩm menu browses by. `expiry` says the same word
+    lookup: 'Lookup', loyaltyLookup: 'Check loyalty points', seeAll: 'See all',
+    // The four Lens Facets the Sản phẩm menu browses by. `expiry` says the same word
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
-      color: 'Color', diameter: 'Diameter (DIA)', expiry: 'Expiry', material: 'Material',
+      color: 'Color', expiry: 'Expiry', diameter: 'Diameter (GDIA)', accessories: 'Accessories',
       materials: { moisture: 'Moisture-lock lenses', breathable: 'Breathable lenses' },
     },
   },
@@ -147,7 +148,7 @@ export const en = {
     replacements: { daily: '1 day', monthly: '1 month', threeMonth: '3 months', sixMonth: '6 months' },
     sorts: { newest: 'Newest', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low', bestselling: 'Best selling', match: 'Best match' },
     sidebar: {
-      title: 'Filters', clearAll: 'Clear all', lensLine: 'Lens line', makeupStyle: 'Makeup style',
+      title: 'Filters', clearAll: 'Clear all', lensLine: 'Lens line', diameter: 'Diameter (DIA)', makeupStyle: 'Makeup style',
       series: 'Collection', occasion: 'Occasion', price: 'Price range', priceFrom: 'From ₫', priceTo: 'To ₫',
       compareLines: 'Compare the 2 lens lines',
       materialNotes: {
