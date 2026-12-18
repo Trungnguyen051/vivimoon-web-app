@@ -11,13 +11,14 @@
  * third copy. The design's values win, and both surfaces read them from here so the
  * question cannot be answered twice again.
  *
- * **No hrefs, deliberately (#158).** This storefront is a wireframe against Vivimoon's
- * real content, and a channel is text until Vivimoon supplies the real one. An invented
- * `m.me/vivimoon` renders as a working link and lands a shopper on a "page not found",
- * which is worse than plain text in the one way that matters: it looks finished. A
- * `tel:` or `mailto:` built from a placeholder number is the same mistake wearing a
- * protocol. When the real details arrive, adding an `href` here is a smaller change
- * than discovering which of these ever worked.
+ * **Hrefs on two channels only (#158, spec #326).** A channel is text until Vivimoon
+ * supplies the real one: an invented `m.me/vivimoon` renders as a working link and lands
+ * a shopper on a "page not found", which looks finished. The footer's frames make the
+ * hotline tap-to-call and the email tap-to-write, so those two carry a `tel:` and a
+ * `mailto:` built from the values below; the social handles stay text.
+ *
+ * It also holds the stores and the company lines the footer draws. Every value here is
+ * the backend's to supply later (`docs/backend-expectations.md`, "Site shell").
  *
  * Labels are not here: a channel's name is UI copy and belongs in the dictionary with
  * the parity the `Dictionary` type gives it. This module owns the values a reader sees.
@@ -28,6 +29,8 @@ export type ContactChannel = {
   id: ContactChannelId;
   /** What a reader sees — a number, an address or a handle, not a translated word. */
   value: string;
+  /** Where tapping it goes, for a channel whose real destination is known. */
+  href?: string;
 };
 
 const HOTLINE = '0909.000.000';
@@ -39,12 +42,12 @@ const EMAIL = 'vivimoon@gmail.com';
  * renamed or deleted entry would type-check and then throw on `undefined.value` in the
  * footer — which is to say everywhere.
  */
-const CHANNELS: Record<ContactChannelId, ContactChannel> = {
-  hotline: { id: 'hotline', value: HOTLINE },
-  email: { id: 'email', value: EMAIL },
+const CHANNELS = {
+  hotline: { id: 'hotline', value: HOTLINE, href: `tel:${HOTLINE.replace(/\D/g, '')}` },
+  email: { id: 'email', value: EMAIL, href: `mailto:${EMAIL}` },
   facebook: { id: 'facebook', value: 'Vivimoon' },
   instagram: { id: 'instagram', value: '@vivimoon' },
-};
+} as const satisfies Record<ContactChannelId, ContactChannel>;
 
 /** The order the hub draws them in. */
 export const CONTACT_CHANNELS: ContactChannel[] = [
@@ -54,3 +57,15 @@ export const CONTACT_CHANNELS: ContactChannel[] = [
 /** The two the footer shows, read from the same place the hub renders. */
 export const contactHotline = () => CHANNELS.hotline;
 export const contactEmail = () => CHANNELS.email;
+
+/** The two showrooms the footer draws. An address is what a reader sees, in either locale. */
+export const STORES = [
+  { id: 'ha-noi', address: '23B4 Phạm Ngọc Thạch, Đống Đa, Hà Nội' },
+  { id: 'ho-chi-minh', address: '224 Quang Trung, Phường 10, Gò Vấp, TP.HCM' },
+] as const;
+
+/** The company lines under the footer. The words around the issuer are dictionary copy. */
+export const COMPANY = {
+  name: 'CÔNG TY TNHH THƯƠNG MẠI XUẤT NHẬP KHẨU ISU',
+  licenceIssuer: 'Sở kế hoạch và đầu tư thành phố Hà Nội',
+} as const;

@@ -22,6 +22,7 @@ const CONVERTED = [
   'components/ui/accordion.tsx',
   'components/layout/announcement-bar.tsx',
   'components/layout/header.tsx',
+  'components/layout/footer.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';
