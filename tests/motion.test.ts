@@ -1,0 +1,84 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { compile } from '@tailwindcss/node';
+import { sourceFiles, isTest, withoutComments } from './source-files';
+
+/**
+ * The motion vocabulary (#310, spec #326): six names, defined once in the theme. A component
+ * says `duration-base ease-in-out`, never a number, so a later change of timing is one edit.
+ */
+const TOKENS = {
+  'duration-fast': '150ms',
+  'duration-base': '250ms',
+  'duration-slow': '400ms',
+  'duration-fly-to-cart': '600ms',
+  'ease-out': 'cubic-bezier(.22,1,.36,1)',
+  'ease-in-out': 'cubic-bezier(.4,0,.2,1)',
+} as const;
+
+/** Files converted to the vocabulary. A later area adds each file it converts. */
+const CONVERTED = ['components/ui/sheet.tsx', 'components/ui/accordion.tsx'];
+
+const GLOBALS = 'app/globals.css';
+
+const TOKEN_DURATION = /\bduration-(?:fast|base|slow|fly-to-cart)\b/;
+const TOKEN_EASE = /\bease-(?:out|in-out)\b/;
+const MOVES = /\btransition(?:-[a-z]+)?\b|\banimate-[a-z]/;
+
+describe('motion tokens', () => {
+  it.each(Object.entries(TOKENS))('%s is a utility worth %s', async (utility, value) => {
+    const compiler = await compile(readFileSync(GLOBALS, 'utf8'), { base: process.cwd(), onDependency: () => {} });
+    const css = compiler.build([utility]).replace(/\s+/g, '');
+    const rule = css.match(new RegExp(`\\.${utility}\\{[^}]*\\}`))?.[0] ?? '';
+    // The theme variable the utility reads is printed in :root, so follow it to its value.
+    const variable = rule.match(/var\((--[a-z-]+)\)/)?.[1];
+    const resolved = variable ? css.match(new RegExp(`${variable}:([^;}]+)`))?.[1] : rule;
+    expect(resolved?.replace(/0\./g, '.')).toContain(value.replace(/\s+/g, ''));
+  });
+});
+
+describe('motion guard', () => {
+  it.each(CONVERTED)('%s names its timing with tokens only', (path) => {
+    const source = withoutComments(readFileSync(path, 'utf8'));
+    const raw = [
+      ...(source.match(/\bduration-(?:\d+|\[[^\]]*\]|\([^)]*\))/g) ?? []),
+      ...(source.match(/\bdelay-(?:\d+|\[[^\]]*\])/g) ?? []),
+      ...(source.match(/\bease-(?:linear|in(?!-out)\b|\[[^\]]*\]|\([^)]*\))/g) ?? []),
+      ...(source.match(/cubic-bezier|\b\d*\.?\d+m?s\b/g) ?? []),
+    ];
+    expect(raw, `raw duration or easing in ${path}`).toEqual([]);
+  });
+
+  /** A class list that moves without naming its timing falls back to Tailwind's default 150ms. */
+  it.each(CONVERTED)('%s gives every moving class list a duration and an easing token', (path) => {
+    const lists = withoutComments(readFileSync(path, 'utf8')).match(/"[^"]*"/g) ?? [];
+    const untimed = lists.filter((list) => MOVES.test(list) && !(TOKEN_DURATION.test(list) && TOKEN_EASE.test(list)));
+    expect(untimed, `class list moves without token timing in ${path}`).toEqual([]);
+  });
+
+  /**
+   * Reduced motion is one rule, in the global stylesheet: nothing moves, an accordion snaps,
+   * only fast fades remain, and the view-transition pseudo-elements (the page change, #338)
+   * inherit it. Read from the stylesheet, since jsdom runs no animation to time.
+   */
+  it('keeps one global reduced-motion rule that covers view transitions', () => {
+    const css = readFileSync(GLOBALS, 'utf8');
+    const blocks = css.split('@media (prefers-reduced-motion: reduce)');
+    expect(blocks, 'exactly one reduced-motion rule in the global stylesheet').toHaveLength(2);
+    const rule = blocks[1];
+    for (const selector of ['::view-transition-group(*)', '::view-transition-old(*)', '::view-transition-new(*)']) {
+      expect(rule, `the rule covers ${selector}`).toContain(selector);
+    }
+    expect(rule, 'keyframe motion (an accordion) snaps').toMatch(/animation-duration:\s*0s\s*!important/);
+    expect(rule, 'only opacity transitions remain').toMatch(/transition-property:\s*opacity\s*!important/);
+    expect(rule, 'what remains runs at fast').toMatch(/transition-duration:\s*var\(--transition-duration-fast\)\s*!important/);
+  });
+
+  it('leaves reduced motion to the global rule: no component carries its own', () => {
+    const own = sourceFiles().filter(
+      (path) =>
+        !isTest(path) && /\bmotion-(?:reduce|safe):|prefers-reduced-motion/.test(withoutComments(readFileSync(path, 'utf8'))),
+    );
+    expect(own).toEqual([]);
+  });
+});
