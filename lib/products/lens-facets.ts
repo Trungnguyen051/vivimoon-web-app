@@ -137,12 +137,3 @@ export function diameterBucketLabel(bucket: DiameterBucket): string {
 export function facetHrefs(locale: Locale): string[] {
   return [facetHref(locale), ...LENS_FACETS.flatMap((facet) => facet.values.map((value) => facetValueHref(value, locale)))];
 }
-
-/**
- * The same destinations as paths, with the filter stripped off. Sản phẩm marks itself
- * current while a shopper is inside any of them, and a shopper is just as inside
- * `…/all-lenses` arriving by one value as by another, so the query is not part of the question.
- */
-export function facetDestinations(locale: Locale): string[] {
-  return [...new Set(facetHrefs(locale).map((href) => href.split(/[?#]/, 1)[0]))];
-}

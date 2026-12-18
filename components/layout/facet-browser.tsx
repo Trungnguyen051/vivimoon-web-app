@@ -1,11 +1,12 @@
 'use client';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { LENS_FACETS, facetHref, facetValueHref, type LensFacet } from '@/lib/products/lens-facets';
 import { Swatches, valueLabel } from './facet-value';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -28,9 +29,18 @@ import { cn } from '@/lib/utils/cn';
  */
 export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const [active, setActive] = useState(0);
+  // The Lens Facet whose values are fading out, stacked under the new ones, for the crossfade.
+  const [leaving, setLeaving] = useState<number | null>(null);
   const facetRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const activeFacet: LensFacet = LENS_FACETS[active];
   const facetDomId = (facet: LensFacet) => `facet-${facet.id}`;
+
+  /** Changing Lens Facet crossfades the values over fast: the old column fades out as the new one fades in. */
+  const show = (index: number) => {
+    if (index === active) return;
+    setLeaving(active);
+    setActive(index);
+  };
 
   /** Arrowing moves focus and the panel together, so both input modes see one thing. */
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -42,13 +52,36 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
 
     event.preventDefault();
     const index = Math.max(0, Math.min(LENS_FACETS.length - 1, next));
-    setActive(index);
+    show(index);
     facetRefs.current[index]?.focus();
   };
 
+  const valuesClass = (facet: LensFacet) =>
+    cn('col-start-3 row-span-2 row-start-1 flex flex-col', facet.id === 'color' ? 'gap-4' : 'gap-6');
+
+  const values = (facet: LensFacet) =>
+    facet.values.map((value) => (
+      <li key={value.id}>
+        <Link
+          href={facetValueHref(value, locale)}
+          className={cn(
+            'flex items-center gap-2 text-foreground',
+            // Colours are drawn at 16px beside their swatches, every other value at 18px.
+            value.kind === 'colour' ? 'text-body-16' : 'text-body-18',
+          )}
+        >
+          {valueLabel(value, dict)}
+          {value.kind === 'colour' ? <Swatches value={value} /> : null}
+        </Link>
+      </li>
+    ));
+
   return (
-    <div className="flex gap-6 p-4">
-      <ul className="flex w-[200px] shrink-0 flex-col gap-6" onKeyDown={onKeyDown}>
+    // Drawn as two columns split by a rule: the groups with "Xem tất cả" under them, and the
+    // active group's values. "Xem tất cả" comes last in the document so that Tab goes from the
+    // groups straight into the values, as it did before the button was drawn.
+    <div className="grid w-[489px] grid-cols-[200px_auto_1fr] grid-rows-[auto_1fr] gap-x-6 gap-y-6">
+      <ul className="col-start-1 row-start-1 flex flex-col gap-4" onKeyDown={onKeyDown}>
         {LENS_FACETS.map((facet, index) => {
           const isActive = index === active;
           return (
@@ -61,36 +94,51 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.
                 tabIndex={isActive ? 0 : -1}
-                onMouseEnter={() => setActive(index)}
-                onFocus={() => setActive(index)}
+                onMouseEnter={() => show(index)}
+                onFocus={() => show(index)}
                 className={cn(
-                  'flex items-center justify-between gap-2 text-base',
-                  isActive ? 'text-[#997e4f]' : 'text-foreground',
+                  'flex items-center gap-2 text-body-16 transition-colors duration-fast ease-out',
+                  isActive ? 'text-primary-4' : 'text-foreground',
                 )}
               >
                 {dict.nav.facets[facet.id]}
-                {isActive ? <ChevronRight className="size-6" aria-hidden="true" /> : null}
+                {isActive ? <ArrowRight className="size-6" aria-hidden="true" /> : null}
               </Link>
             </li>
           );
         })}
       </ul>
 
-      <div className="w-px self-stretch bg-border" aria-hidden="true" />
+      <div className="col-start-2 row-span-2 row-start-1 w-px bg-border" aria-hidden="true" />
 
-      <ul aria-labelledby={facetDomId(activeFacet)} className="flex flex-col gap-6">
-        {activeFacet.values.map((value) => (
-          <li key={value.id}>
-            <Link
-              href={facetValueHref(value, locale)}
-              className="flex items-center gap-2 text-base text-foreground"
-            >
-              {valueLabel(value, dict)}
-              {value.kind === 'colour' ? <Swatches value={value} /> : null}
-            </Link>
-          </li>
-        ))}
+      {/* Both columns share one grid cell. Keyed on the Lens Facet, so each change mounts a
+          fresh column that fades in, while the one it replaces fades out and then goes. The
+          leaving one comes second, so Tab from the Lens Facets reaches the live values first. */}
+      <ul
+        key={activeFacet.id}
+        aria-labelledby={facetDomId(activeFacet)}
+        className={cn(valuesClass(activeFacet), 'transition-opacity duration-fast ease-out starting:opacity-0')}
+      >
+        {values(activeFacet)}
       </ul>
+      {leaving === null || leaving === active ? null : (
+        <ul
+          key={`leaving-${LENS_FACETS[leaving].id}`}
+          aria-hidden="true"
+          inert
+          onTransitionEnd={() => setLeaving(null)}
+          className={cn(valuesClass(LENS_FACETS[leaving]), 'opacity-0 transition-opacity duration-fast ease-in-out starting:opacity-100')}
+        >
+          {values(LENS_FACETS[leaving])}
+        </ul>
+      )}
+
+      {/* The desktop Phụ kiện panel draws no "Xem tất cả" (spec #326, designer gap 6). */}
+      {activeFacet.id === 'accessories' ? null : (
+        <Link href={facetHref(locale)} className={cn(buttonVariants(), 'col-start-1 row-start-2 self-start justify-self-start')}>
+          {dict.nav.seeAll}
+        </Link>
+      )}
     </div>
   );
 }
