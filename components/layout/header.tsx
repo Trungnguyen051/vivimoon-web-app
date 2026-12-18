@@ -32,6 +32,7 @@ const ACTION_CLASS =
  * and cart. The logo is the one control drawn in a different place per width, so it is
  * rendered once per width (the other is `display: none`) and each width is read in its drawn
  * order. Everything else is one element, so the cart handle resolves to exactly one icon.
+ * Named `site-header` so a page change leaves it still (`app/globals.css`, #338).
  */
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const { count } = useCart();
@@ -43,7 +44,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   }, [searchOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background lg:border-b-0">
+    <header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] lg:border-b-0">
       <div className="relative flex items-center px-2 py-1 lg:px-8 lg:py-4">
         <Link href={homePath(locale)} className="ml-2 hidden lg:block">
           <Logo className="h-12" priority />

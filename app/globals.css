@@ -138,6 +138,37 @@
   }
 }
 
+/* The page change (#310, #338): `PageTransition` gives each page the `page` class as it enters and
+   leaves. Both start together: the old page fades out over fast, the new one in over base, with the
+   browser's own fade keyframes. Taps pass through to the live page while it runs. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page),
+::view-transition-old(site-header):only-child {
+  animation-duration: var(--transition-duration-fast);
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-new(.page),
+::view-transition-new(site-header):only-child {
+  animation-duration: var(--transition-duration-base);
+  animation-timing-function: var(--ease-out);
+}
+/* The header is anchored: on both pages it neither fades nor is covered by the fading page. Only its
+   new image shows (two stacked opaque images would blend brighter), and that one even under reduced
+   motion, hence the !important against the global rule's. To and from Home, where there is no header,
+   it is on one side only (:only-child) and comes or goes with the page, timed above. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 1;
+}
+::view-transition-old(site-header):not(:only-child) {
+  display: none;
+}
+::view-transition-new(site-header):not(:only-child) {
+  animation: none !important;
+}
+
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.
    No component carries its own. The view-transition pseudo-elements are included, so the page
    change and every transition a later area adds inherit it: named elements stop morphing

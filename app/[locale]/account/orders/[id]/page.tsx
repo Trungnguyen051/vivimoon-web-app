@@ -6,6 +6,7 @@ import { fetchViaSelf } from '@/lib/api/server-fetch';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import type { ApiResult } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /**
  * Goes through the same-origin route handler rather than importing the
@@ -33,10 +34,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
   const order = await fetchOrder(id, locale);
 
   return (
-    <>
-      <div className="mx-auto w-full max-w-[720px]">
-        <OrderDetailView order={order} locale={locale} dict={dict} signedIn />
-      </div>
-    </>
+    <PageTransition>
+      <>
+        <div className="mx-auto w-full max-w-[720px]">
+          <OrderDetailView order={order} locale={locale} dict={dict} signedIn />
+        </div>
+      </>
+    </PageTransition>
   );
 }

@@ -23,6 +23,7 @@ import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/comp
 import { buttonVariants } from '@/components/ui/button';
 import { quizSocialProof } from '@/content/quiz';
 import { cn } from '@/lib/utils/cn';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /** The grid's anchor, so showing more lands on the new cards rather than at the top. */
 const GRID_ANCHOR = 'more-articles';
@@ -106,145 +107,147 @@ export default async function ArticlesPage({
   });
 
   return (
-    <PageContainer>
-      <div className="flex flex-col gap-10 py-12">
-        <div className="flex flex-col gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.articles.title}</h1>
-          <p className="max-w-2xl text-muted-foreground">{dict.articles.subtitle}</p>
-        </div>
+    <PageTransition>
+      <PageContainer>
+        <div className="flex flex-col gap-10 py-12">
+          <div className="flex flex-col gap-3">
+            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.articles.title}</h1>
+            <p className="max-w-2xl text-muted-foreground">{dict.articles.subtitle}</p>
+          </div>
 
-        {layout.lead ? (
-          <LeadArticle
-            eyebrow={dict.articles.leadEyebrow}
-            theme={dict.articles.readingThemes[layout.lead.readingTheme]}
-            title={layout.lead.title[locale]}
-            excerpt={layout.lead.excerpt[locale]}
-            image={layout.lead.image}
-            href={`/${locale}/articles/${layout.lead.slug}`}
-            dateline={articleDateline(layout.lead, locale, dict.articles.readingTime)}
-            ctaLabel={dict.common.seeMore}
+          {layout.lead ? (
+            <LeadArticle
+              eyebrow={dict.articles.leadEyebrow}
+              theme={dict.articles.readingThemes[layout.lead.readingTheme]}
+              title={layout.lead.title[locale]}
+              excerpt={layout.lead.excerpt[locale]}
+              image={layout.lead.image}
+              href={`/${locale}/articles/${layout.lead.slug}`}
+              dateline={articleDateline(layout.lead, locale, dict.articles.readingTime)}
+              ctaLabel={dict.common.seeMore}
+            />
+          ) : null}
+
+          <ReadingThemeChips
+            label={dict.articles.filterLabel}
+            chips={[
+              { id: 'all', label: dict.articles.allThemes, href: hrefWith({ theme: undefined, shown: undefined }), active: readingTheme === undefined },
+              ...readingThemeSchema.options.map((theme) => ({
+                id: theme,
+                label: dict.articles.readingThemes[theme],
+                /* Narrowing resets the page count: a shopper who expanded one list has not
+                   asked to see twelve of the next. */
+                href: hrefWith({ theme, shown: undefined }),
+                active: readingTheme === theme,
+              })),
+            ]}
           />
-        ) : null}
 
-        <ReadingThemeChips
-          label={dict.articles.filterLabel}
-          chips={[
-            { id: 'all', label: dict.articles.allThemes, href: hrefWith({ theme: undefined, shown: undefined }), active: readingTheme === undefined },
-            ...readingThemeSchema.options.map((theme) => ({
-              id: theme,
-              label: dict.articles.readingThemes[theme],
-              /* Narrowing resets the page count: a shopper who expanded one list has not
-                 asked to see twelve of the next. */
-              href: hrefWith({ theme, shown: undefined }),
-              active: readingTheme === theme,
-            })),
-          ]}
-        />
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            {/* The other two controls ride along as hidden fields rather than being
+                dropped on submit. */}
+            <SearchForm
+              action={`/${locale}/articles`}
+              label={dict.articles.searchLabel}
+              placeholder={dict.articles.searchPlaceholder}
+              defaultValue={q}
+              className="sm:w-80"
+            >
+              {readingTheme ? <input type="hidden" name="theme" value={readingTheme} /> : null}
+              {sort !== 'newest' ? <input type="hidden" name="sort" value={sort} /> : null}
+            </SearchForm>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          {/* The other two controls ride along as hidden fields rather than being
-              dropped on submit. */}
-          <SearchForm
-            action={`/${locale}/articles`}
-            label={dict.articles.searchLabel}
-            placeholder={dict.articles.searchPlaceholder}
-            defaultValue={q}
-            className="sm:w-80"
-          >
-            {readingTheme ? <input type="hidden" name="theme" value={readingTheme} /> : null}
-            {sort !== 'newest' ? <input type="hidden" name="sort" value={sort} /> : null}
-          </SearchForm>
-
-          {/* Links rather than a select: the sort has two options and no JavaScript has to
-              run for either of them to work. */}
-          <nav aria-label={dict.articles.sortLabel} className="flex items-center gap-2">
-            {articleSortSchema.options.map((option) => (
-              <Link
-                key={option}
-                href={hrefWith({ sort: option, shown: undefined })}
-                aria-current={sort === option ? 'true' : undefined}
-                className={cn(
-                  buttonVariants({ variant: sort === option ? 'solid' : 'outline', size: 'sm' }),
-                )}
-              >
-                {dict.articles.sorts[option]}
-              </Link>
-            ))}
-          </nav>
-        </div>
-
-        {layout.lead === undefined ? (
-          <Empty className="rounded-xl border py-16">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <SearchX />
-              </EmptyMedia>
-              <EmptyTitle>{dict.articles.noResults}</EmptyTitle>
-            </EmptyHeader>
-            {/* Only when something is actually filtering. An upstream editorial resource
-                that returns nothing at all would otherwise offer a button back to the
-                page the shopper is already looking at. */}
-            {readingTheme || q ? (
-              <EmptyContent>
+            {/* Links rather than a select: the sort has two options and no JavaScript has to
+                run for either of them to work. */}
+            <nav aria-label={dict.articles.sortLabel} className="flex items-center gap-2">
+              {articleSortSchema.options.map((option) => (
                 <Link
-                  href={`/${locale}/articles`}
-                  className={cn(buttonVariants({ variant: 'outline' }))}
+                  key={option}
+                  href={hrefWith({ sort: option, shown: undefined })}
+                  aria-current={sort === option ? 'true' : undefined}
+                  className={cn(
+                    buttonVariants({ variant: sort === option ? 'solid' : 'outline', size: 'sm' }),
+                  )}
                 >
-                  {dict.articles.showAll}
+                  {dict.articles.sorts[option]}
                 </Link>
-              </EmptyContent>
-            ) : null}
-          </Empty>
-        ) : null}
+              ))}
+            </nav>
+          </div>
 
-        {/* Omitted entirely below two matches — heading and all. A heading over an empty
-            band reads as a bug rather than as an honest empty. */}
-        {layout.hasGrid ? (
-          <section id={GRID_ANCHOR} className="flex flex-col gap-10">
-            <ArticleCards bordered title={dict.articles.gridTitle} articles={layout.cards.map(toCard)} />
-            {layout.remaining > 0 ? (
-              <div className="flex justify-center">
-                <Link href={showMoreHref} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
-                  {dict.articles.showMore}
-                </Link>
-              </div>
-            ) : null}
-          </section>
-        ) : null}
+          {layout.lead === undefined ? (
+            <Empty className="rounded-xl border py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SearchX />
+                </EmptyMedia>
+                <EmptyTitle>{dict.articles.noResults}</EmptyTitle>
+              </EmptyHeader>
+              {/* Only when something is actually filtering. An upstream editorial resource
+                  that returns nothing at all would otherwise offer a button back to the
+                  page the shopper is already looking at. */}
+              {readingTheme || q ? (
+                <EmptyContent>
+                  <Link
+                    href={`/${locale}/articles`}
+                    className={cn(buttonVariants({ variant: 'outline' }))}
+                  >
+                    {dict.articles.showAll}
+                  </Link>
+                </EmptyContent>
+              ) : null}
+            </Empty>
+          ) : null}
 
-        {/* The band shows every Look there is and is not part of the query, so it
-            renders whatever the chips and the search box do — but an upstream editorial
-            resource may legitimately have none, and a heading over an empty band reads
-            as a bug here for the same reason it does over the grid. */}
-        {looks.length > 0 ? (
-          <MakeupLooks
-            title={dict.articles.makeupLooksTitle}
-            looks={looks.map((look) => ({
-              id: look.id,
-              title: look.title[locale],
-              image: look.image,
-              lensName: look.lensName,
-              href: `/${locale}/product/${look.productSlug}`,
-            }))}
+          {/* Omitted entirely below two matches — heading and all. A heading over an empty
+              band reads as a bug rather than as an honest empty. */}
+          {layout.hasGrid ? (
+            <section id={GRID_ANCHOR} className="flex flex-col gap-10">
+              <ArticleCards bordered title={dict.articles.gridTitle} articles={layout.cards.map(toCard)} />
+              {layout.remaining > 0 ? (
+                <div className="flex justify-center">
+                  <Link href={showMoreHref} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
+                    {dict.articles.showMore}
+                  </Link>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {/* The band shows every Look there is and is not part of the query, so it
+              renders whatever the chips and the search box do — but an upstream editorial
+              resource may legitimately have none, and a heading over an empty band reads
+              as a bug here for the same reason it does over the grid. */}
+          {looks.length > 0 ? (
+            <MakeupLooks
+              title={dict.articles.makeupLooksTitle}
+              looks={looks.map((look) => ({
+                id: look.id,
+                title: look.title[locale],
+                image: look.image,
+                lensName: look.lensName,
+                href: `/${locale}/product/${look.productSlug}`,
+              }))}
+            />
+          ) : null}
+
+          {/* The same copy the homepage shows, from one place in the dictionary: the teaser
+              must claim no question count (#35), and a second copy here would be a second
+              thing for that guard to miss. */}
+          <QuizCta
+            eyebrow={dict.home.quiz.eyebrow}
+            title={dict.home.quiz.title}
+            subtitle={dict.home.quiz.subtitle}
+            socialProof={quizSocialProof(dict.home.quiz.socialProof, locale)}
+            ctaLabel={dict.home.quiz.cta}
+            revisitLabel={dict.collection.quizCard.revisit}
+            locale={locale}
+            steps={dict.home.quiz.steps}
           />
-        ) : null}
 
-        {/* The same copy the homepage shows, from one place in the dictionary: the teaser
-            must claim no question count (#35), and a second copy here would be a second
-            thing for that guard to miss. */}
-        <QuizCta
-          eyebrow={dict.home.quiz.eyebrow}
-          title={dict.home.quiz.title}
-          subtitle={dict.home.quiz.subtitle}
-          socialProof={quizSocialProof(dict.home.quiz.socialProof, locale)}
-          ctaLabel={dict.home.quiz.cta}
-          revisitLabel={dict.collection.quizCard.revisit}
-          locale={locale}
-          steps={dict.home.quiz.steps}
-        />
-
-        <NewsletterSignup dict={dict.newsletter} />
-      </div>
-    </PageContainer>
+          <NewsletterSignup dict={dict.newsletter} />
+        </div>
+      </PageContainer>
+    </PageTransition>
   );
 }

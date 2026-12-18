@@ -29,6 +29,7 @@ import Link from 'next/link';
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /** "Lần đầu đeo lens?" shows only for a shopper who has never worn lenses, and opens the put-in/take-out Guide. */
 const BEGINNER_ANSWER = 'experience-never';
@@ -99,163 +100,165 @@ export default async function CollectionPage({
   const searched = isQuizResults ? undefined : query.q;
 
   return (
-    <PageContainer>
-      {isQuizResults ? (
-        <>
-          <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink render={<Link href={unfilteredHref} />}>{resolveTitle(dict, collection.title)}</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem><BreadcrumbPage>{dict.quiz.results.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.quiz.results.title}</h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <p className="text-muted-foreground">
-              {fill(dict.quiz.results.summary, { n: matches.length, answers: answers.map((a) =>
-                  quiz.questions.find((q) => q.id === a.questionId)?.options.find((o) => o.id === a.optionId)?.label[l],
-                ).join(' · ') })}
-            </p>
-            <Link href={`/${l}/quiz`} className="underline underline-offset-4">{dict.quiz.results.redo}</Link>
-            <Link href={`/${l}/quiz?answers=${query.quiz}`} className="underline underline-offset-4">{dict.quiz.results.edit}</Link>
-          </div>
-        </>
-      ) : searched ? (
-        <>
-          <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink render={<Link href={unfilteredHref} />}>{resolveTitle(dict, collection.title)}</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem><BreadcrumbPage>{dict.search.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{fill(dict.search.resultsFor, { q: searched })}</h1>
-        </>
-      ) : occasion ? (
-        <OccasionHeader occasion={occasion} count={base.length} poster={base[0]?.images[0]} locale={l} dict={dict} />
-      ) : (
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{resolveTitle(dict, collection.title)}</h1>
-      )}
-      {topPick ? (
-        <div className="mt-6 space-y-4 md:mt-8">
-          <QuizTopPick
-            product={topPick}
-            percent={bestPercent}
-            reasons={quizReasons(topPick, answers, dict)}
-            locale={l}
-            dict={dict}
-          />
-          {answers[0]?.optionId === BEGINNER_ANSWER ? (
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-muted p-4 text-sm md:px-6">
-              <p className="font-medium">{dict.quiz.beginner.title}</p>
-              <Link href={`/${l}/support/guides/${FIRST_WEAR_GUIDE}`} className="underline underline-offset-4">
-                {dict.quiz.beginner.guide}
-              </Link>
-              <Link href={`/${l}/support`} className="text-muted-foreground underline underline-offset-4">
-                {dict.quiz.beginner.all}
-              </Link>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      <div className="mt-6 flex items-start gap-10 md:mt-8">
-        <aside className="hidden w-66 shrink-0 lg:block">
-          <CollectionFilters dict={dict} counts={counts} />
-        </aside>
-        <div className="min-w-0 flex-1 space-y-6">
-          <DefaultRxAutoApply />
-          <div className="grid grid-cols-2 gap-2 lg:hidden">
-            <CollectionFiltersSheet dict={dict} counts={counts} />
-            <YourRxSheet dict={dict} />
-          </div>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-sm text-muted-foreground">
-                {rx
-                  ? fill(dict.collection.rx.count, { n: total, total: totalAnyPower })
-                  : `${total} ${dict.collection.productsLabel}`}
+    <PageTransition>
+      <PageContainer>
+        {isQuizResults ? (
+          <>
+            <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={<Link href={unfilteredHref} />}>{resolveTitle(dict, collection.title)}</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem><BreadcrumbPage>{dict.quiz.results.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.quiz.results.title}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <p className="text-muted-foreground">
+                {fill(dict.quiz.results.summary, { n: matches.length, answers: answers.map((a) =>
+                    quiz.questions.find((q) => q.id === a.questionId)?.options.find((o) => o.id === a.optionId)?.label[l],
+                  ).join(' · ') })}
               </p>
-              <div className="flex items-center gap-6">
-                <CollectionImageView dict={dict} className="hidden lg:flex" />
-                <CollectionSort dict={dict} />
-              </div>
+              <Link href={`/${l}/quiz`} className="underline underline-offset-4">{dict.quiz.results.redo}</Link>
+              <Link href={`/${l}/quiz?answers=${query.quiz}`} className="underline underline-offset-4">{dict.quiz.results.edit}</Link>
             </div>
-            <CollectionImageView dict={dict} className="lg:hidden" />
-            <ActiveFilters dict={dict} />
-          </div>
-        {products.length === 0 ? (
-          <Empty className="rounded-xl border py-16">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <SearchX />
-              </EmptyMedia>
-              {/* Only blame the powers when dropping them would actually show lenses. */}
-              <EmptyTitle>
-                {rx && totalAnyPower > 0 ? fill(dict.collection.rx.noResults, { rx })
-                  : searched && !isFiltered ? fill(dict.search.none, { q: searched })
-                  : dict.collection.noResults}
-              </EmptyTitle>
-            </EmptyHeader>
-            {/* A real control, not an instruction (#43). Named for its outcome rather
-                than repeating the filter row's "clear" — two controls, one accessible name,
-                is what a screen reader would otherwise announce. */}
-            {rx && totalAnyPower > 0 ? (
-              <EmptyContent>
-                <ClearRxFilter>{dict.collection.rx.clear}</ClearRxFilter>
-              </EmptyContent>
-            ) : searched && !isFiltered ? (
-              // Nothing matches the words themselves: other ways in, not a way back to the same empty page.
-              <EmptyContent>
-                <p className="text-sm text-muted-foreground">{dict.search.popular}</p>
-                <ul className="flex flex-wrap justify-center gap-2">
-                  {popularSearches[l].map((keyword) => (
-                    <li key={keyword}>
-                      <Link
-                        href={`${unfilteredHref}?q=${encodeURIComponent(keyword)}`}
-                        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'rounded-none')}
-                      >
-                        {keyword}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Link href={`/${l}/quiz`} className="text-sm underline underline-offset-4">{dict.collection.quizCard.cta}</Link>
-              </EmptyContent>
-            ) : isFiltered ? (
-              <EmptyContent>
-                <Link href={listingHref(unfilteredHref, showAll)} className={cn(buttonVariants({ variant: 'outline' }))}>
-                  {dict.collection.showAll}
-                </Link>
-              </EmptyContent>
-            ) : null}
-          </Empty>
+          </>
+        ) : searched ? (
+          <>
+            <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={<Link href={unfilteredHref} />}>{resolveTitle(dict, collection.title)}</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem><BreadcrumbPage>{dict.search.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{fill(dict.search.resultsFor, { q: searched })}</h1>
+          </>
+        ) : occasion ? (
+          <OccasionHeader occasion={occasion} count={base.length} poster={base[0]?.images[0]} locale={l} dict={dict} />
         ) : (
-          <ProductGrid
-            products={products}
-            locale={l}
-            dict={dict}
-            listId={collectionListId(collection.slug, query, colors)}
-            images={images}
-            rxLine={rx ? fill(dict.collection.card.rxInStock, { rx }) : undefined}
-            fourth={showQuizCard(sp, total) ? (
-              <QuizCard
-                locale={l}
-                dict={dict}
-                questionCount={quiz.questions.length}
-                socialProof={quizSocialProof(dict.home.quiz.socialProof, l)}
-              />
-            ) : null}
-            // Three across beside the sidebar, as the frame draws it.
-            className="lg:grid-cols-3"
-          />
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{resolveTitle(dict, collection.title)}</h1>
         )}
-          {total > 0 ? <CollectionLoadMore dict={dict} shown={products.length} total={total} /> : null}
+        {topPick ? (
+          <div className="mt-6 space-y-4 md:mt-8">
+            <QuizTopPick
+              product={topPick}
+              percent={bestPercent}
+              reasons={quizReasons(topPick, answers, dict)}
+              locale={l}
+              dict={dict}
+            />
+            {answers[0]?.optionId === BEGINNER_ANSWER ? (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-muted p-4 text-sm md:px-6">
+                <p className="font-medium">{dict.quiz.beginner.title}</p>
+                <Link href={`/${l}/support/guides/${FIRST_WEAR_GUIDE}`} className="underline underline-offset-4">
+                  {dict.quiz.beginner.guide}
+                </Link>
+                <Link href={`/${l}/support`} className="text-muted-foreground underline underline-offset-4">
+                  {dict.quiz.beginner.all}
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="mt-6 flex items-start gap-10 md:mt-8">
+          <aside className="hidden w-66 shrink-0 lg:block">
+            <CollectionFilters dict={dict} counts={counts} />
+          </aside>
+          <div className="min-w-0 flex-1 space-y-6">
+            <DefaultRxAutoApply />
+            <div className="grid grid-cols-2 gap-2 lg:hidden">
+              <CollectionFiltersSheet dict={dict} counts={counts} />
+              <YourRxSheet dict={dict} />
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <p className="text-sm text-muted-foreground">
+                  {rx
+                    ? fill(dict.collection.rx.count, { n: total, total: totalAnyPower })
+                    : `${total} ${dict.collection.productsLabel}`}
+                </p>
+                <div className="flex items-center gap-6">
+                  <CollectionImageView dict={dict} className="hidden lg:flex" />
+                  <CollectionSort dict={dict} />
+                </div>
+              </div>
+              <CollectionImageView dict={dict} className="lg:hidden" />
+              <ActiveFilters dict={dict} />
+            </div>
+          {products.length === 0 ? (
+            <Empty className="rounded-xl border py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SearchX />
+                </EmptyMedia>
+                {/* Only blame the powers when dropping them would actually show lenses. */}
+                <EmptyTitle>
+                  {rx && totalAnyPower > 0 ? fill(dict.collection.rx.noResults, { rx })
+                    : searched && !isFiltered ? fill(dict.search.none, { q: searched })
+                    : dict.collection.noResults}
+                </EmptyTitle>
+              </EmptyHeader>
+              {/* A real control, not an instruction (#43). Named for its outcome rather
+                  than repeating the filter row's "clear" — two controls, one accessible name,
+                  is what a screen reader would otherwise announce. */}
+              {rx && totalAnyPower > 0 ? (
+                <EmptyContent>
+                  <ClearRxFilter>{dict.collection.rx.clear}</ClearRxFilter>
+                </EmptyContent>
+              ) : searched && !isFiltered ? (
+                // Nothing matches the words themselves: other ways in, not a way back to the same empty page.
+                <EmptyContent>
+                  <p className="text-sm text-muted-foreground">{dict.search.popular}</p>
+                  <ul className="flex flex-wrap justify-center gap-2">
+                    {popularSearches[l].map((keyword) => (
+                      <li key={keyword}>
+                        <Link
+                          href={`${unfilteredHref}?q=${encodeURIComponent(keyword)}`}
+                          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'rounded-none')}
+                        >
+                          {keyword}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={`/${l}/quiz`} className="text-sm underline underline-offset-4">{dict.collection.quizCard.cta}</Link>
+                </EmptyContent>
+              ) : isFiltered ? (
+                <EmptyContent>
+                  <Link href={listingHref(unfilteredHref, showAll)} className={cn(buttonVariants({ variant: 'outline' }))}>
+                    {dict.collection.showAll}
+                  </Link>
+                </EmptyContent>
+              ) : null}
+            </Empty>
+          ) : (
+            <ProductGrid
+              products={products}
+              locale={l}
+              dict={dict}
+              listId={collectionListId(collection.slug, query, colors)}
+              images={images}
+              rxLine={rx ? fill(dict.collection.card.rxInStock, { rx }) : undefined}
+              fourth={showQuizCard(sp, total) ? (
+                <QuizCard
+                  locale={l}
+                  dict={dict}
+                  questionCount={quiz.questions.length}
+                  socialProof={quizSocialProof(dict.home.quiz.socialProof, l)}
+                />
+              ) : null}
+              // Three across beside the sidebar, as the frame draws it.
+              className="lg:grid-cols-3"
+            />
+          )}
+            {total > 0 ? <CollectionLoadMore dict={dict} shown={products.length} total={total} /> : null}
+          </div>
         </div>
-      </div>
-    </PageContainer>
+      </PageContainer>
+    </PageTransition>
   );
 }

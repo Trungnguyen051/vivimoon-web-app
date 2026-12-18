@@ -5,6 +5,7 @@ import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /**
  * The two panels as the Home frames draw them, mobile first and desktop from `lg`.
@@ -44,35 +45,37 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const { homeSplash: home } = getDictionary(locale);
 
   return (
-    <div className="flex flex-col lg:flex-row">
-      <h1 className="sr-only">{home.heading}</h1>
-      {PANELS.map((panel) => {
-        const { title, body } = home[panel.id];
-        const titleId = `home-${panel.id}`;
-        return (
-          <div
-            key={panel.id}
-            className={cn('group relative flex h-90 flex-col items-center justify-end gap-3 px-4 pb-4 text-center lg:h-svh lg:flex-1 lg:p-6', panel.gap)}
-          >
-            <div aria-hidden className="absolute inset-0 overflow-hidden">
-              <div data-hover-zoom className="size-full transition-[scale] duration-slow ease-out group-hover:scale-105">
-                <div className={cn('absolute', panel.crop)}>
-                  <Image src={panel.src} alt="" fill preload sizes={panel.sizes} className="object-cover" />
+    <PageTransition>
+      <div className="flex flex-col lg:flex-row">
+        <h1 className="sr-only">{home.heading}</h1>
+        {PANELS.map((panel) => {
+          const { title, body } = home[panel.id];
+          const titleId = `home-${panel.id}`;
+          return (
+            <div
+              key={panel.id}
+              className={cn('group relative flex h-90 flex-col items-center justify-end gap-3 px-4 pb-4 text-center lg:h-svh lg:flex-1 lg:p-6', panel.gap)}
+            >
+              <div aria-hidden className="absolute inset-0 overflow-hidden">
+                <div data-hover-zoom className="size-full transition-[scale] duration-slow ease-out group-hover:scale-105">
+                  <div className={cn('absolute', panel.crop)}>
+                    <Image src={panel.src} alt="" fill preload sizes={panel.sizes} className="object-cover" />
+                  </div>
                 </div>
+                <div className={cn('absolute inset-0 bg-linear-to-t via-transparent to-transparent', panel.shade)} />
               </div>
-              <div className={cn('absolute inset-0 bg-linear-to-t via-transparent to-transparent', panel.shade)} />
+              <div className="relative flex flex-col lg:gap-1">
+                <p id={titleId} className="text-title-24 text-white lg:text-title-32">{title}</p>
+                <p className="text-body-12 text-neutral-4 lg:text-body-16">{body}</p>
+              </div>
+              {/* Both buttons read "Khám phá ngay", so each is described by its panel's label. */}
+              <Link href={`/${locale}${panel.path}`} aria-describedby={titleId} className={cn(buttonVariants({ size: 'lg' }), 'relative')}>
+                {home.explore}
+              </Link>
             </div>
-            <div className="relative flex flex-col lg:gap-1">
-              <p id={titleId} className="text-title-24 text-white lg:text-title-32">{title}</p>
-              <p className="text-body-12 text-neutral-4 lg:text-body-16">{body}</p>
-            </div>
-            {/* Both buttons read "Khám phá ngay", so each is described by its panel's label. */}
-            <Link href={`/${locale}${panel.path}`} aria-describedby={titleId} className={cn(buttonVariants({ size: 'lg' }), 'relative')}>
-              {home.explore}
-            </Link>
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </div>
+    </PageTransition>
   );
 }

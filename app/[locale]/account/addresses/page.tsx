@@ -6,6 +6,7 @@ import { fetchViaSelf } from '@/lib/api/server-fetch';
 import type { ApiResult } from '@/lib/api/client';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 import { AddressesManager } from './addresses-manager';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /**
  * Goes through the same-origin route handler rather than importing the
@@ -29,9 +30,11 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
   const addresses = await fetchAddresses(locale);
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.addresses.title}</h1>
-      <AddressesManager initialAddresses={addresses} dict={dict.addresses} />
-    </div>
+    <PageTransition>
+      <div className="flex flex-col gap-6">
+        <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.addresses.title}</h1>
+        <AddressesManager initialAddresses={addresses} dict={dict.addresses} />
+      </div>
+    </PageTransition>
   );
 }

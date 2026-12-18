@@ -6,6 +6,7 @@ import { fetchViaSelf } from '@/lib/api/server-fetch';
 import type { ApiResult } from '@/lib/api/client';
 import type { User } from '@/lib/api/schemas/auth';
 import { AccountInfo } from '../account-info';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /**
  * Goes through the same-origin route handler rather than importing the
@@ -35,8 +36,10 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   const user = await fetchAccount(locale);
 
   return (
-    <div className="w-full">
-      <AccountInfo user={user} locale={locale} dict={dict.account} welcome={dict.welcome} />
-    </div>
+    <PageTransition>
+      <div className="w-full">
+        <AccountInfo user={user} locale={locale} dict={dict.account} welcome={dict.welcome} />
+      </div>
+    </PageTransition>
   );
 }
