@@ -41,16 +41,19 @@ function SheetContent({
   closeLabel = "Close",
   side = "right",
   showCloseButton = true,
+  showOverlay = true,
   ...props
 }: SheetPrimitive.Popup.Props & {
   /** The close button has only an icon, so this is its whole accessible name. */
   closeLabel?: string
-  side?: "top" | "right" | "bottom" | "left"
+  /** `none` slides from no edge: the sheet fades in place, wherever the caller's className puts it (the mobile menu, #335). */
+  side?: "top" | "right" | "bottom" | "left" | "none"
   showCloseButton?: boolean
+  showOverlay?: boolean
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      {showOverlay && <SheetOverlay />}
       {/* #276: bottom sheet from frames 1127:2342 / 1135:9691 / 1140:12327 (see PR table). */}
       <SheetPrimitive.Popup
         data-slot="sheet-content"

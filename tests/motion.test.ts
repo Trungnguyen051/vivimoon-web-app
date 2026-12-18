@@ -22,6 +22,7 @@ const CONVERTED = [
   'components/ui/accordion.tsx',
   'components/layout/announcement-bar.tsx',
   'components/layout/header.tsx',
+  'components/layout/mobile-nav.tsx',
   'components/layout/footer.tsx',
   'app/[locale]/home/page.tsx',
 ];
