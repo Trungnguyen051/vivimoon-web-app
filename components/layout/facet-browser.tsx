@@ -56,7 +56,7 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
               <Link
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
-                href={facetHref(facet, locale)}
+                href={facetHref(locale)}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.

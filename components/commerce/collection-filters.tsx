@@ -23,11 +23,7 @@ import {
   parseRxPair,
   replacementScheduleSchema,
 } from '@/lib/api/schemas/catalog';
-import {
-  MATERIAL_VALUES,
-  diameterBucketLabel,
-  facetAnchorId,
-} from '@/lib/products/lens-facets';
+import { MATERIAL_VALUES, diameterBucketLabel } from '@/lib/products/lens-facets';
 import { LENS_ENTRIES } from '@/lib/products/lens-entries';
 import {
   Accordion,
@@ -159,12 +155,10 @@ function CheckRow({
 function Group({
   value,
   title,
-  anchor,
   children,
 }: {
   value: string;
   title: string;
-  anchor?: string;
   children: ReactNode;
 }) {
   return (
@@ -172,9 +166,7 @@ function Group({
       value={value}
       className="border-border border-t py-2 not-last:border-b-0"
     >
-      {/* The id is what a Lens Facet in the Sản Phẩm menu aims its fragment at. */}
       <AccordionTrigger
-        id={anchor}
         className="py-2 text-base font-medium hover:no-underline"
       >
         {title}
@@ -562,7 +554,6 @@ export function CollectionFilters({
         <Group
           value="lensLine"
           title={t.lensLine}
-          anchor={facetAnchorId('material')}
         >
           <div className="space-y-3">
             {MATERIAL_VALUES.map(({ id, material }) => {
@@ -610,7 +601,6 @@ export function CollectionFilters({
         <Group
           value="color"
           title={facets.color}
-          anchor={facetAnchorId('color')}
         >
           <div className="flex flex-wrap gap-2">
             {Object.keys(counts.color).map((color) => (
@@ -650,7 +640,6 @@ export function CollectionFilters({
         <Group
           value="expiry"
           title={facets.expiry}
-          anchor={facetAnchorId('expiry')}
         >
           <div className="space-y-2.5">
             {replacementScheduleSchema.options.map((r) => (
@@ -669,7 +658,6 @@ export function CollectionFilters({
         <Group
           value="diameter"
           title={facets.diameter}
-          anchor={facetAnchorId('diameter')}
         >
           <div className="flex flex-wrap gap-2">
             {Object.keys(counts.diameter)

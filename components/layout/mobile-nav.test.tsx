@@ -5,6 +5,7 @@ import { MobileNav } from './mobile-nav';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { LENS_FACETS, facetValueHref } from '@/lib/products/lens-facets';
 import { valueLabel } from './facet-value';
+import { getNavItems } from './nav-items';
 
 // The drawer also mounts LocaleSwitcher, which reaches for the router.
 vi.mock('next/navigation', () => ({ usePathname: () => '/vi', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -96,22 +97,52 @@ describe('MobileNav', () => {
 
   it('opens a section from the keyboard', async () => {
     await openDrawer();
-    const trigger = await screen.findByRole('button', { name: viDict.nav.facets.material });
+    const trigger = await screen.findByRole('button', { name: viDict.nav.facets.accessories });
 
     trigger.focus();
     await userEvent.keyboard('{Enter}');
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: viDict.nav.facets.materials.moisture })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: viDict.accessoryCategories['eye-drops'] }))
+      .toHaveAttribute('href', '/vi/collection/accessories?category=eye-drops');
   });
 
-  it('renders every top-level item as a link', async () => {
+  it('offers Chất liệu nowhere', async () => {
     await openDrawer();
 
-    expect(await screen.findByRole('link', { name: viDict.nav.about })).toHaveAttribute('href', '/vi/about');
-    expect(screen.getByRole('link', { name: viDict.nav.orderTracking })).toHaveAttribute('href', '/vi/orders/track');
-    expect(screen.getByRole('link', { name: viDict.nav.knowledge })).toHaveAttribute('href', '/vi/articles');
-    // Hỗ trợ was the last inert item until #72 gave it a route.
-    expect(screen.getByRole('link', { name: viDict.nav.support })).toHaveAttribute('href', '/vi/support');
+    expect(screen.queryByText('Chất liệu')).not.toBeInTheDocument();
+  });
+
+  it('shows the five entries of the menu definition, in order', async () => {
+    await openDrawer();
+    const labels = getNavItems(viDict, 'vi').map((item) => item.label);
+    await screen.findByRole('link', { name: viDict.nav.about });
+
+    // Sản phẩm is the four group rows here; the other four entries are rows of their own.
+    const shown = [...document.querySelectorAll('nav a, nav button')]
+      .map((el) => el.textContent?.trim())
+      .filter((text) => labels.includes(text!));
+    expect(shown).toEqual(labels.filter((label) => label !== viDict.nav.products));
+  });
+
+  it('leads each plain entry of the menu definition to its page', async () => {
+    await openDrawer();
+
+    for (const item of getNavItems(viDict, 'vi')) {
+      if (item.kind === 'link') expect(await screen.findByRole('link', { name: item.label })).toHaveAttribute('href', item.href);
+    }
+  });
+
+  it('opens the two lookups from Tra cứu, which is not itself a link', async () => {
+    await openDrawer();
+    const lookup = getNavItems(viDict, 'vi').find((item) => item.id === 'lookup');
+    if (lookup?.kind !== 'group') throw new Error('Tra cứu is not a group');
+
+    expect(screen.queryByRole('link', { name: viDict.nav.lookup })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: viDict.nav.lookup }));
+
+    for (const child of lookup.items) {
+      expect(screen.getByRole('link', { name: child.label })).toHaveAttribute('href', child.href);
+    }
   });
 });

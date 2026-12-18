@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MegaNav } from './mega-nav';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { DIAMETER_BUCKETS, diameterBucketLabel } from '@/lib/products/lens-facets';
+import { LENS_FACETS, facetDestinations, facetValueHref } from '@/lib/products/lens-facets';
+import { getNavItems } from './nav-items';
+import { valueLabel } from './facet-value';
 
 const FACETS = viDict.nav.facets;
 /** Opens Sản Phẩm and hands back the panel's own first value. */
@@ -29,10 +31,10 @@ describe('MegaNav', () => {
   it('shows Màu sắc\'s values the moment it opens', async () => {
     await openProducts();
 
-    // Every facet is offered...
-    for (const facet of [FACETS.color, FACETS.diameter, FACETS.expiry, FACETS.material]) {
-      expect(screen.getByRole('link', { name: facet })).toBeInTheDocument();
-    }
+    // Every group is offered, in the drawn order...
+    const names = LENS_FACETS.map((facet) => FACETS[facet.id]);
+    const offered = screen.getAllByRole('link').map((link) => link.textContent).filter((text) => names.includes(text!));
+    expect(offered).toEqual(names);
     // ...and one of them is already showing, because a panel that waits to be
     // aimed at is useless before you aim.
     expect(screen.getByRole('link', { name: viDict.home.shopByFilter.colors.clear })).toBeInTheDocument();
@@ -42,9 +44,9 @@ describe('MegaNav', () => {
   it('swaps the values beside a facet you hover', async () => {
     await openProducts();
 
-    await userEvent.hover(screen.getByRole('link', { name: FACETS.expiry }));
+    await userEvent.hover(screen.getByRole('link', { name: FACETS.diameter }));
 
-    expect(await screen.findByRole('link', { name: viDict.filters.replacements.daily })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '13.0 - 13.5' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: viDict.home.shopByFilter.colors.brown })).not.toBeInTheDocument();
   });
 
@@ -58,8 +60,8 @@ describe('MegaNav', () => {
     screen.getByRole('link', { name: FACETS.color }).focus();
     await userEvent.keyboard('{ArrowDown}');
 
-    expect(screen.getByRole('link', { name: FACETS.diameter })).toHaveFocus();
-    expect(await screen.findByRole('link', { name: diameterBucketLabel(DIAMETER_BUCKETS[0]) })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: FACETS.expiry })).toHaveFocus();
+    expect(await screen.findByRole('link', { name: viDict.filters.replacements.daily })).toBeInTheDocument();
 
     await userEvent.keyboard('{ArrowUp}');
     expect(screen.getByRole('link', { name: FACETS.color })).toHaveFocus();
@@ -70,15 +72,34 @@ describe('MegaNav', () => {
     await openProducts();
 
     expect(screen.getByRole('link', { name: FACETS.color })).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByRole('link', { name: FACETS.material })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: FACETS.accessories })).not.toHaveAttribute('aria-current');
   });
 
-  /** The arrow beside a facet leads somewhere: the catalog, with that filter ready. */
-  it('points each facet name at the catalog with its own filter focused', async () => {
+  it('offers Chất liệu nowhere', async () => {
     await openProducts();
 
-    expect(screen.getByRole('link', { name: FACETS.material }))
-      .toHaveAttribute('href', '/vi/collection/all-lenses#filter-material');
+    expect(screen.queryByText('Chất liệu')).not.toBeInTheDocument();
+  });
+
+  /** A group is a way in, not a selection: its name opens the whole list, with no fragment. */
+  it('points every group name at the unfiltered product list', async () => {
+    await openProducts();
+
+    for (const facet of LENS_FACETS) {
+      expect(screen.getByRole('link', { name: FACETS[facet.id] })).toHaveAttribute('href', '/vi/collection/all-lenses');
+    }
+  });
+
+  it('offers every value of every group, each opening its own page', async () => {
+    await openProducts();
+
+    for (const facet of LENS_FACETS) {
+      await userEvent.hover(screen.getByRole('link', { name: FACETS[facet.id] }));
+      for (const value of facet.values) {
+        expect(await screen.findByRole('link', { name: valueLabel(value, viDict) }), `${facet.id}/${value.id}`)
+          .toHaveAttribute('href', facetValueHref(value, 'vi'));
+      }
+    }
   });
 
   it('lets the keyboard reach the values of the facet it is on', async () => {
@@ -92,14 +113,35 @@ describe('MegaNav', () => {
     expect(screen.getByRole('link', { name: viDict.home.shopByFilter.colors.brown })).toHaveFocus();
   });
 
-  it('renders every top-level item as a link', () => {
+  it('shows the five entries of the menu definition, in order', () => {
+    render(<MegaNav locale="vi" dict={viDict} />);
+    const labels = getNavItems(viDict, 'vi').map((item) => item.label);
+
+    const shown = [...document.querySelectorAll('a, button')].map((el) => el.textContent?.trim());
+    expect(shown).toEqual(labels);
+    expect(labels).toEqual(['Về Vivimoon', 'Sản phẩm', 'Kiến thức', 'Hỗ trợ', 'Tra cứu']);
+  });
+
+  it('leads each plain entry to its page', () => {
     render(<MegaNav locale="vi" dict={viDict} />);
 
-    expect(screen.getByRole('link', { name: viDict.nav.about })).toHaveAttribute('href', '/vi/about');
-    expect(screen.getByRole('link', { name: viDict.nav.orderTracking })).toHaveAttribute('href', '/vi/orders/track');
-    expect(screen.getByRole('link', { name: viDict.nav.knowledge })).toHaveAttribute('href', '/vi/articles');
-    // Hỗ trợ was the last inert item until #72 gave it a route.
-    expect(screen.getByRole('link', { name: viDict.nav.support })).toHaveAttribute('href', '/vi/support');
+    for (const item of getNavItems(viDict, 'vi')) {
+      if (item.kind === 'link') expect(screen.getByRole('link', { name: item.label })).toHaveAttribute('href', item.href);
+    }
+  });
+
+  it('opens the two lookups from Tra cứu, which is not itself a link', async () => {
+    render(<MegaNav locale="vi" dict={viDict} />);
+    const lookup = getNavItems(viDict, 'vi').find((item) => item.id === 'lookup');
+    if (lookup?.kind !== 'group') throw new Error('Tra cứu is not a group');
+
+    expect(screen.queryByRole('link', { name: viDict.nav.lookup })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: viDict.nav.lookup }));
+
+    for (const child of lookup.items) {
+      expect(await screen.findByRole('link', { name: child.label })).toHaveAttribute('href', child.href);
+    }
+    expect(lookup.items.map((child) => child.href)).toEqual(['/vi/loyalty', '/vi/orders/track']);
   });
 
   /**
@@ -120,9 +162,8 @@ describe('MegaNav', () => {
       expect(screen.getByRole('link', { name: viDict.nav.about })).not.toHaveAttribute('aria-current');
     });
 
-    // The collections it used to list are gone; what it leads to now is the whole
-    // catalog and the coloured-lens collection, by way of its facets (#87).
-    it.each(['/vi/collection/all-lenses', '/vi/collection/colored-lenses'])(
+    // What it leads to: the whole catalog and the accessory page, by way of its groups.
+    it.each(facetDestinations('vi'))(
       'marks Sản Phẩm while you are inside %s',
       (path) => {
         pathname.current = path;
