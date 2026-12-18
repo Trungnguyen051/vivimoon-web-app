@@ -17,10 +17,10 @@ import { COMPANY, STORES, contactEmail, contactHotline } from '@/lib/support/con
 export function footerLinks(dict: Dictionary, locale: Locale) {
   return {
     policies: [
-      { label: dict.footer.returnsPolicy, href: `/${locale}/support/faq?category=doi-tra-va-bao-hanh` },
-      { label: dict.emptyPages.promotions, href: `/${locale}/support/policies/promotions` },
-      { label: dict.footer.shippingPolicy, href: `/${locale}/support/faq?category=giao-hang` },
-      { label: dict.emptyPages.complaints, href: `/${locale}/support/policies/complaints` },
+      { id: 'returns', label: dict.footer.returnsPolicy, href: `/${locale}/support/faq?category=doi-tra-va-bao-hanh` },
+      { id: 'promotions', label: dict.emptyPages.promotions, href: `/${locale}/support/policies/promotions` },
+      { id: 'shipping', label: dict.footer.shippingPolicy, href: `/${locale}/support/faq?category=giao-hang` },
+      { id: 'complaints', label: dict.emptyPages.complaints, href: `/${locale}/support/policies/complaints` },
     ],
     allPolicies: { label: dict.footer.allPolicies, href: `/${locale}/support` },
     allStores: { label: dict.footer.allStores, href: `/${locale}/stores` },
@@ -29,15 +29,18 @@ export function footerLinks(dict: Dictionary, locale: Locale) {
 
 /** Pictures, not links, until their addresses arrive (spec #326). TikTok's export carries its own frame. */
 const SOCIAL = [
-  { id: 'instagram', src: '/footer/instagram.svg', size: 16 },
-  { id: 'facebook', src: '/footer/facebook.svg', size: 16 },
-  { id: 'tiktok', src: '/footer/tiktok.svg', size: 36 },
+  { id: 'instagram', src: '/footer/instagram.svg', size: 16, framed: false },
+  { id: 'facebook', src: '/footer/facebook.svg', size: 16, framed: false },
+  { id: 'tiktok', src: '/footer/tiktok.svg', size: 36, framed: true },
 ] as const;
+
+/** The frames' off-white (#FAFAF8) for the contact lines and the icon rings; the theme has no token for it. */
+const OFF_WHITE = 'text-[#FAFAF8] border-[#FAFAF8]/20';
 
 // `font-sans`: the global h2 rule sets the display face; the frames draw these in UTM Avo.
 const HEADING = 'font-sans text-base text-white';
 const MUTED = 'flex flex-col gap-2 text-sm text-neutral-3';
-const CONTACT = 'flex items-start gap-3 text-sm text-[#FAFAF8] lg:text-base';
+const CONTACT = cn('flex items-start gap-3 text-sm lg:text-base', OFF_WHITE);
 
 function MoreLink({ href, label }: { href: string; label: string }) {
   return (
@@ -69,7 +72,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             <h2 className={HEADING}>{dict.footer.support}</h2>
             <ul className={MUTED}>
               {links.policies.map((l) => (
-                <li key={l.href}>
+                <li key={l.id}>
                   <Link href={l.href}>{l.label}</Link>
                 </li>
               ))}
@@ -111,7 +114,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
               {SOCIAL.map((s) => (
                 <li
                   key={s.id}
-                  className={cn('flex size-9 items-center justify-center', s.size === 16 && 'rounded-[16px] border border-[#FAFAF8]/20')}
+                  className={cn('flex size-9 items-center justify-center', !s.framed && cn('rounded-[16px] border', OFF_WHITE))}
                 >
                   <Image src={s.src} alt={dict.footer.social[s.id]} width={s.size} height={s.size} />
                 </li>

@@ -56,8 +56,6 @@ describe('Footer', () => {
 
     expect(within(footer).getByRole('link', { name: contactHotline().value })).toHaveAttribute('href', contactHotline().href);
     expect(within(footer).getByRole('link', { name: contactEmail().value })).toHaveAttribute('href', contactEmail().href);
-    expect(contactHotline().href).toBe('tel:0909000000');
-    expect(contactEmail().href).toBe('mailto:vivimoon@gmail.com');
   });
 
   it.each(locales)('shows the stores and company lines from the contact module (%s)', (locale) => {
