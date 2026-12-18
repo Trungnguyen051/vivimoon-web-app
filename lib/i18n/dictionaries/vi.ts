@@ -662,6 +662,13 @@ export const vi: Dictionary = {
       resultsFor: 'Kết quả cho',
     },
   },
+  /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */
+  homeSplash: {
+    heading: 'Vivimoon',
+    brandStory: { title: 'Câu chuyện thương hiệu', body: 'Hành trình Vivimoon tôn vinh vẻ đẹp riêng biệt trong từng ánh nhìn' },
+    products: { title: 'Sản phẩm', body: 'Bộ sưu tập lens đa phong cách, giúp bạn tự tin tỏa sáng trong mọi khoảnh khắc' },
+    explore: 'Khám phá ngay',
+  },
   /* The pages the header and footer link to before they are designed (spec #326). */
   emptyPages: {
     stores: 'Hệ thống cửa hàng/ showroom',

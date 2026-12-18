@@ -17,7 +17,7 @@ const TOKENS = {
 } as const;
 
 /** Files converted to the vocabulary. A later area adds each file it converts. */
-const CONVERTED = ['components/ui/sheet.tsx', 'components/ui/accordion.tsx'];
+const CONVERTED = ['components/ui/sheet.tsx', 'components/ui/accordion.tsx', 'app/[locale]/home/page.tsx'];
 
 const GLOBALS = 'app/globals.css';
 
@@ -79,6 +79,8 @@ describe('motion guard', () => {
     expect(rule, 'a closing popup fades in place before its exit translate applies').toMatch(
       /\[data-ending-style\]\s*\{[^}]*transition-delay:\s*0s,\s*var\(--transition-duration-fast\)/,
     );
+    // Only transitions are cut above, so a hover zoom would still snap; a picture marked to zoom stays still (#337).
+    expect(rule, 'a hover zoom stays still').toMatch(/\[data-hover-zoom\]\s*\{[^}]*scale:\s*none\s*!important/);
     for (const name of ['reduced-motion-fade-out', 'reduced-motion-fade-in']) {
       expect(css, `the page change falls back to the ${name} keyframes`).toContain(`@keyframes ${name}`);
     }
