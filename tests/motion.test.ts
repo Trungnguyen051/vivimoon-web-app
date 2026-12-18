@@ -118,12 +118,20 @@ describe('motion guard', () => {
    */
   it('keeps the header still under reduced motion too', () => {
     const css = readFileSync(GLOBALS, 'utf8').split('@media (prefers-reduced-motion: reduce)')[0];
+    /** Every declaration block whose selector ends exactly in `selector` (a bare name skips its `:only-child`). */
     const rule = (selector: string) =>
-      css.match(new RegExp(`(?:^|[}\\s])${selector.replace(/[().]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+      [...css.matchAll(new RegExp(`(?:^|[},\\s])${selector.replace(/[().]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'g'))]
+        .map((match) => match[1])
+        .join('');
     expect(css, 'a selector Chromium never matches').not.toMatch(/::view-transition-[a-z-]+\([^)]*\):not\(/);
     expect(rule('::view-transition-old(site-header)'), 'only the new image shows').toMatch(/display:\s*none/);
     expect(rule('::view-transition-new(site-header)'), 'the new image does not fade').toMatch(
       /animation-name:\s*none\s*!important/,
+    );
+    // To and from Home the header is on one side only and fades with the page.
+    expect(rule('::view-transition-old(site-header):only-child'), 'the lone old image shows').toMatch(/display:\s*block/);
+    expect(rule('::view-transition-new(site-header):only-child'), 'the lone new image fades').toMatch(
+      /animation-name:\s*revert\s*!important/,
     );
   });
 
