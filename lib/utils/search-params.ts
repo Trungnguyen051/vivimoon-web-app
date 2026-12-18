@@ -11,3 +11,13 @@
 export function firstParam(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw;
 }
+
+/**
+ * A search param given exactly once, or undefined.
+ *
+ * For a param that names one thing, where a repeat is malformed rather than a double
+ * click and counts as absent: `?category=a&category=b` names no category (spec #326).
+ */
+export function soleParam(raw: string | string[] | undefined): string | undefined {
+  return Array.isArray(raw) ? undefined : raw;
+}
