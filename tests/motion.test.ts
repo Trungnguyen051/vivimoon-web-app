@@ -26,6 +26,7 @@ const CONVERTED = [
   'components/layout/mega-nav.tsx',
   'components/layout/facet-browser.tsx',
   'components/layout/facet-value.tsx',
+  'components/layout/mobile-nav.tsx',
   'components/layout/footer.tsx',
   'app/[locale]/home/page.tsx',
 ];
