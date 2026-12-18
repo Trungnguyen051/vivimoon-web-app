@@ -76,19 +76,32 @@ describe('Header', () => {
   it.each(locales)('takes the logo to Home in %s (ADR-0033)', (locale) => {
     render(<Header locale={locale} dict={getDictionary(locale)} />);
 
-    const href = screen.getByRole('link', { name: 'Vivimoon' }).getAttribute('href');
-    expect(href).toBe(homePath(locale));
-    expect(resolveRoute(SEGMENT_ROOT, pathSegments(href!, { stripLocale: true }))).not.toBeNull();
+    // One logo per width.
+    const logos = screen.getAllByRole('link', { name: 'Vivimoon' });
+    expect(logos).toHaveLength(2);
+    for (const logo of logos) {
+      const href = logo.getAttribute('href');
+      expect(href).toBe(homePath(locale));
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(href!, { stripLocale: true }))).not.toBeNull();
+    }
   });
 
-  it('reads logo, menu, menu row, search, account, cart in the document (the desktop order)', () => {
+  /**
+   * One DOM serves both widths; each hides what it does not draw (the first logo and the menu
+   * row are desktop only, the menu icon and the second logo mobile only). Dropping those from
+   * this sequence gives 1440's logo, menu row, search, account, cart and 375's menu, search,
+   * logo, account, cart, so keyboard and screen reader follow the drawn order at both widths.
+   */
+  it('lists the header controls so each width reads in its drawn order', () => {
     render(<Header locale="vi" dict={viDict} />);
 
+    const [desktopLogo, mobileLogo] = screen.getAllByRole('link', { name: 'Vivimoon' });
     const items = [
-      screen.getByRole('link', { name: 'Vivimoon' }),
+      desktopLogo,
       screen.getByRole('button', { name: viDict.common.menu }),
       screen.getByRole('navigation', { name: viDict.common.mainNav }),
       screen.getByRole('button', { name: viDict.common.search }),
+      mobileLogo,
       screen.getByRole('link', { name: viDict.account.title }),
       screen.getByRole('link', { name: viDict.cart.title }),
     ];

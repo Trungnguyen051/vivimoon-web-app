@@ -29,9 +29,9 @@ const ACTION_CLASS =
 /**
  * The header as each width draws it (Figma 1094:5676 desktop, 1157:42581 mobile). Desktop:
  * logo, menu row, search, account, cart. Mobile: menu and search, the logo centred, account
- * and cart. One element of each, so the cart handle resolves to exactly one icon at any width;
- * the DOM follows the desktop order (the menu icon is mobile only) and the mobile logo is
- * centred over the row.
+ * and cart. The logo is the one control drawn in a different place per width, so it is
+ * rendered once per width (the other is `display: none`) and each width is read in its drawn
+ * order. Everything else is one element, so the cart handle resolves to exactly one icon.
  */
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const { count } = useCart();
@@ -45,11 +45,8 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background lg:border-b-0">
       <div className="relative flex items-center px-2 py-1 lg:px-8 lg:py-4">
-        <Link
-          href={homePath(locale)}
-          className="absolute left-1/2 -translate-x-1/2 lg:static lg:ml-2 lg:translate-x-0"
-        >
-          <Logo className="h-8 lg:h-12" priority />
+        <Link href={homePath(locale)} className="ml-2 hidden lg:block">
+          <Logo className="h-12" priority />
         </Link>
         <MobileNav locale={locale} dict={dict} />
 
@@ -90,6 +87,9 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         >
           <SearchMd className="size-6" />
         </button>
+        <Link href={homePath(locale)} className="absolute left-1/2 -translate-x-1/2 lg:hidden">
+          <Logo className="h-8" priority />
+        </Link>
         <Link href={`/${locale}/account`} aria-label={dict.account.title} className={cn(ACTION_CLASS, 'ml-auto lg:ml-0 lg:mr-2')}>
           <User01 className="size-6" />
         </Link>

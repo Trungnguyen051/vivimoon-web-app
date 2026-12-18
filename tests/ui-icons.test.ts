@@ -4,7 +4,7 @@ import { sourceFiles, isVendored, isTest, isStory, withoutComments } from './sou
 
 const LUCIDE = /['"]lucide-react(?:\/[^'"]*)?['"]/;
 
-const SHELL = ['components/layout/announcement-bar.tsx', 'components/layout/header.tsx'];
+const SHELL = ['components/layout/announcement-bar.tsx', 'components/layout/header.tsx', 'components/layout/mobile-nav.tsx'];
 
 /**
  * The kit draws its icons from `@untitledui/icons`, so a `lucide-react` import in the basic

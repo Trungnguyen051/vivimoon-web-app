@@ -23,7 +23,7 @@ export function MobileNav({ locale, dict }: { locale: Locale; dict: Dictionary }
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label={dict.common.menu}
-        className="flex size-10 items-center justify-center rounded-full hover:bg-muted lg:hidden"
+        className="flex size-10 items-center justify-center rounded-full transition-colors duration-fast ease-out hover:bg-muted lg:hidden"
       >
         <Menu01 className="size-6" />
       </SheetTrigger>
