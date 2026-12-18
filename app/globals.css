@@ -140,7 +140,8 @@
 
 /* The page change (#310, #338): `PageTransition` gives each page the `page` class as it enters and
    leaves. Both start together: the old page fades out over fast, the new one in over base, with the
-   browser's own fade keyframes. Taps pass through to the live page while it runs. */
+   browser's own fade keyframes. A tap falls through the overlay to the live page, but the browser
+   skips the fading page itself until the fade ends, so it lands on `main` (#338, decisions). */
 ::view-transition {
   pointer-events: none;
 }
