@@ -27,8 +27,9 @@ export default async function LocaleLayout({
   return (
     <>
       <SessionSync />
-      <WelcomeDialog dict={dict.welcome} />
+      {/* Home shows the page and the footer only (ADR-0034). */}
       <SiteChrome>
+        <WelcomeDialog dict={dict.welcome} />
         <AnnouncementBar segments={[dict.announcement.freeShipping, dict.announcement.authentic, dict.announcement.licensed]} />
         <Header locale={locale as Locale} dict={dict} />
       </SiteChrome>
@@ -37,11 +38,11 @@ export default async function LocaleLayout({
       <BoundaryStringsProvider value={{ locale: locale as Locale, notFound: dict.notFound, errorPage: dict.errorPage }}>
         <main>{children}</main>
       </BoundaryStringsProvider>
+      <Footer locale={locale as Locale} dict={dict} />
       <SiteChrome>
-        <Footer locale={locale as Locale} dict={dict} />
         <ComparisonTray locale={locale as Locale} dict={dict} />
+        <MiniCart locale={locale as Locale} dict={dict} accessories={await catalog.listAccessories()} />
       </SiteChrome>
-      <MiniCart locale={locale as Locale} dict={dict} accessories={await catalog.listAccessories()} />
     </>
   );
 }
