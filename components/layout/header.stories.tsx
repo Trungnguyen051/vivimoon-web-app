@@ -53,17 +53,22 @@ export const DesktopWithCount: Story = { beforeEach: oneInCart, render: () => <F
 export const Mobile: Story = { beforeEach: emptyCart, render: () => <Frame width={375} /> };
 export const MobileWithCount: Story = { beforeEach: oneInCart, render: () => <Frame width={375} /> };
 
-/** Hovers Sản phẩm, then the group to show, and waits for that group's values. */
-const showGroup = (id: FacetId): Story['play'] => async () => {
-  await userEvent.hover(await screen.findByRole('link', { name: dict.nav.products }));
-  await userEvent.hover(await screen.findByRole('link', { name: dict.nav.facets[id] }));
-  await screen.findByRole('list', { name: dict.nav.facets[id] });
-};
+/** Sản phẩm open on a product list, showing one Lens Facet: hovers the item, then the Lens Facet. */
+const productsOpenAt = (id: FacetId): Story => ({
+  beforeEach: oneInCart,
+  parameters: at('/vi/collection/all-lenses'),
+  render: () => <Frame width={1440} />,
+  play: async () => {
+    await userEvent.hover(await screen.findByRole('link', { name: dict.nav.products }));
+    await userEvent.hover(await screen.findByRole('link', { name: dict.nav.facets[id] }));
+    await screen.findByRole('list', { name: dict.nav.facets[id] });
+  },
+});
 
-export const ProductsColor: Story = { beforeEach: oneInCart, render: () => <Frame width={1440} />, play: showGroup('color'), parameters: at('/vi/collection/all-lenses') };
-export const ProductsExpiry: Story = { beforeEach: oneInCart, render: () => <Frame width={1440} />, play: showGroup('expiry'), parameters: at('/vi/collection/all-lenses') };
-export const ProductsDiameter: Story = { beforeEach: oneInCart, render: () => <Frame width={1440} />, play: showGroup('diameter'), parameters: at('/vi/collection/all-lenses') };
-export const ProductsAccessories: Story = { beforeEach: oneInCart, render: () => <Frame width={1440} />, play: showGroup('accessories'), parameters: at('/vi/collection/all-lenses') };
+export const ProductsColor = productsOpenAt('color');
+export const ProductsExpiry = productsOpenAt('expiry');
+export const ProductsDiameter = productsOpenAt('diameter');
+export const ProductsAccessories = productsOpenAt('accessories');
 export const Lookup: Story = {
   beforeEach: oneInCart,
   parameters: at('/vi/orders/track'),

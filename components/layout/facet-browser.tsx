@@ -29,9 +29,18 @@ import { cn } from '@/lib/utils/cn';
  */
 export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const [active, setActive] = useState(0);
+  // The Lens Facet whose values are fading out, stacked under the new ones, for the crossfade.
+  const [leaving, setLeaving] = useState<number | null>(null);
   const facetRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const activeFacet: LensFacet = LENS_FACETS[active];
   const facetDomId = (facet: LensFacet) => `facet-${facet.id}`;
+
+  /** Changing Lens Facet crossfades the values over fast: the old column fades out as the new one fades in. */
+  const show = (index: number) => {
+    if (index === active) return;
+    setLeaving(active);
+    setActive(index);
+  };
 
   /** Arrowing moves focus and the panel together, so both input modes see one thing. */
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -43,9 +52,29 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
 
     event.preventDefault();
     const index = Math.max(0, Math.min(LENS_FACETS.length - 1, next));
-    setActive(index);
+    show(index);
     facetRefs.current[index]?.focus();
   };
+
+  const valuesClass = (facet: LensFacet) =>
+    cn('col-start-3 row-span-2 row-start-1 flex flex-col', facet.id === 'color' ? 'gap-4' : 'gap-6');
+
+  const values = (facet: LensFacet) =>
+    facet.values.map((value) => (
+      <li key={value.id}>
+        <Link
+          href={facetValueHref(value, locale)}
+          className={cn(
+            'flex items-center gap-2 text-foreground',
+            // Colours are drawn at 16px beside their swatches, every other value at 18px.
+            value.kind === 'colour' ? 'text-body-16' : 'text-body-18',
+          )}
+        >
+          {valueLabel(value, dict)}
+          {value.kind === 'colour' ? <Swatches value={value} /> : null}
+        </Link>
+      </li>
+    ));
 
   return (
     // Drawn as two columns split by a rule: the groups with "Xem tất cả" under them, and the
@@ -65,8 +94,8 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.
                 tabIndex={isActive ? 0 : -1}
-                onMouseEnter={() => setActive(index)}
-                onFocus={() => setActive(index)}
+                onMouseEnter={() => show(index)}
+                onFocus={() => show(index)}
                 className={cn(
                   'flex items-center gap-2 text-body-16 transition-colors duration-fast ease-out',
                   isActive ? 'text-primary-4' : 'text-foreground',
@@ -82,31 +111,27 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
 
       <div className="col-start-2 row-span-2 row-start-1 w-px bg-border" aria-hidden="true" />
 
-      {/* Keyed on the group, so changing group mounts a fresh column that fades in over fast. */}
+      {/* Both columns share one grid cell. Keyed on the Lens Facet, so each change mounts a
+          fresh column that fades in, while the one it replaces fades out and then goes. The
+          leaving one comes second, so Tab from the Lens Facets reaches the live values first. */}
       <ul
         key={activeFacet.id}
         aria-labelledby={facetDomId(activeFacet)}
-        className={cn(
-          'col-start-3 row-span-2 row-start-1 flex flex-col transition-opacity duration-fast ease-out starting:opacity-0',
-          activeFacet.id === 'color' ? 'gap-4' : 'gap-6',
-        )}
+        className={cn(valuesClass(activeFacet), 'transition-opacity duration-fast ease-out starting:opacity-0')}
       >
-        {activeFacet.values.map((value) => (
-          <li key={value.id}>
-            <Link
-              href={facetValueHref(value, locale)}
-              className={cn(
-                'flex items-center gap-2 text-foreground',
-                // Colours are drawn at 16px beside their swatches, every other value at 18px.
-                value.kind === 'colour' ? 'text-body-16' : 'text-body-18',
-              )}
-            >
-              {valueLabel(value, dict)}
-              {value.kind === 'colour' ? <Swatches value={value} /> : null}
-            </Link>
-          </li>
-        ))}
+        {values(activeFacet)}
       </ul>
+      {leaving === null || leaving === active ? null : (
+        <ul
+          key={`leaving-${LENS_FACETS[leaving].id}`}
+          aria-hidden="true"
+          inert
+          onTransitionEnd={() => setLeaving(null)}
+          className={cn(valuesClass(LENS_FACETS[leaving]), 'opacity-0 transition-opacity duration-fast ease-in-out starting:opacity-100')}
+        >
+          {values(LENS_FACETS[leaving])}
+        </ul>
+      )}
 
       {/* The desktop Phụ kiện panel draws no "Xem tất cả" (spec #326, designer gap 6). */}
       {activeFacet.id === 'accessories' ? null : (

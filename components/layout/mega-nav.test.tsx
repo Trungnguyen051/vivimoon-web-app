@@ -171,6 +171,18 @@ describe('MegaNav', () => {
       expect(screen.getByRole('link', { name: viDict.home.shopByFilter.colors.brown })).toHaveFocus();
     });
 
+    /** A group change crossfades, so the old values stay drawn for a moment; nobody may reach them. */
+    it('keeps the fading-out values from screen readers and the keyboard', async () => {
+      await openProducts();
+
+      screen.getByRole('link', { name: FACETS.color }).focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(screen.queryByRole('link', { name: viDict.home.shopByFilter.colors.brown })).not.toBeInTheDocument();
+
+      await userEvent.tab();
+      expect(screen.getByRole('link', { name: viDict.filters.replacements.daily })).toHaveFocus();
+    });
+
     it('closes on Escape', async () => {
       await openProducts();
 

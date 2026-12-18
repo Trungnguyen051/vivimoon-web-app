@@ -54,7 +54,13 @@ export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) 
   const pathname = usePathname();
   const current = currentSection(pathname, locale);
   // Controlled so that focusing Sản phẩm can open its panel, as hovering and clicking do.
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpenValue] = useState<string | null>(null);
+  // The panel last opened keeps its placement while it fades out, so a closing panel never moves.
+  const [placed, setPlaced] = useState<string | null>(null);
+  const setOpen = (id: string | null) => {
+    setOpenValue(id);
+    if (id) setPlaced(id);
+  };
   // A press focuses before it clicks, and the click already toggles the panel.
   const pressing = useRef(false);
 
@@ -85,7 +91,7 @@ export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) 
       className="hidden lg:flex"
       value={open}
       onValueChange={setOpen}
-      {...(open === 'lookup' ? PANEL_ALIGN.lookup : PANEL_ALIGN.products)}
+      {...(placed === 'lookup' ? PANEL_ALIGN.lookup : PANEL_ALIGN.products)}
       sideOffset={SIDE_OFFSET}
     >
       <NavigationMenuList className="gap-12">
