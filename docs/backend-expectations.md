@@ -31,6 +31,8 @@ A route handler makes one resource call, so each behaviour here happens inside t
 
 - Order Lookup is public and by Order Code alone, read leniently (surrounding spaces, a leading `#`, case); an unknown code is "not found". (ADR-0022; GLOSSARY "Order Lookup")
 - An order read by its internal id belongs to one account; anyone else's id answers as a missing one. (`app/api/orders/[id]/route.ts`; `app/api/orders/[id]/reviews/route.test.ts`, "refuses a line on someone else's order like a missing one")
+- Backend decides what the typed code matches. The field is labelled "Mã đơn hàng/ Mã vận đơn" and the storefront sends what was typed; the mock matches the Order Code only. A waybill code is printed on the parcel and is not secret, so matching it would show the recipient's name, phone and address to anyone who reads a label (ADR-0022).
+- An Order may carry a time for each timeline step and an expected delivery date. The storefront shows them where the design draws them and hides what is absent; whether a step is done comes from the Order, not from a rule in the storefront.
 
 ## Verifying a phone
 
@@ -62,6 +64,18 @@ The storefront sends the typed words, the tab, the sort value and the page, and 
 - Backend decides which lenses are best-sellers, shown in the search panel and under "Có thể bạn sẽ thích" when a Search finds nothing.
 - Backend logs Searches that find nothing. The storefront writes no log.
 - Articles in results come from the same source as the Knowledge pages.
+
+## Loyalty Lookup
+
+The storefront sends a phone number, then the one-time code, and shows what comes back. It works out no tier, threshold or amount of its own. (GLOSSARY "Loyalty Lookup")
+
+- The response carries the member tier, name, phone, member-since month, total spend, the next tier with the amount still to spend, and when the figures were last updated. A field left out is hidden.
+- The same resource carries the tier table: each tier's name, minimum spend, discount on every order and birthday offer.
+- Backend decides who is a member, which orders count as spend and where the thresholds sit. The mock counts delivered orders on the phone, member and guest alike, against the four thresholds the design draws (0₫, 1.500.000₫, 5.000.000₫, 10.000.000₫); a phone with no delivered order comes back as Thường with 0₫.
+- The lookup code is always sent, so the form never reveals whether a number is known. Verifying it signs nobody in, creates no account and claims no Held Points.
+- Backend decides how long a verified lookup stays unlocked and says when it has expired; the storefront then asks for a new code. The mock keeps it 30 minutes.
+- A tier's discount is applied by the pricing endpoint and its birthday offer by the backend; the storefront only shows the lines it is given.
+- Testimonials, the "Vivimoon moments" pictures and the FAQ arrive as content.
 
 ## Provisional values
 

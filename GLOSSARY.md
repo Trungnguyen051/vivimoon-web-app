@@ -68,8 +68,12 @@ The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present 
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:
-A per-account points balance and history. An order earns one point per 10.000₫ paid. A member may spend points at checkout, worth 100₫ each, up to 10% of the order's subtotal; points spent and earned both appear in the history. Members have no tiers. Earn and spend rates are provisional pending Vivimoon's real program design.
+A per-account points balance and history, plus a member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser) and a total spend kept per phone number. An order earns one point per 10.000₫ paid. A member may spend points at checkout, worth 100₫ each, up to 10% of the order's subtotal; points spent and earned both appear in the history. The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart. Earn and spend rates are provisional pending Vivimoon's real program design.
 _Avoid_: Rewards, points program
+
+**Loyalty Lookup**:
+The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account.
+_Avoid_: Points lookup, tier check
 
 **Held Points**:
 Loyalty points earned by a guest order, kept against the order's phone number until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
