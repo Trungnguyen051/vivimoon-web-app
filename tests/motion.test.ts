@@ -20,8 +20,12 @@ const TOKENS = {
 const CONVERTED = [
   'components/ui/sheet.tsx',
   'components/ui/accordion.tsx',
+  'components/ui/navigation-menu.tsx',
   'components/layout/announcement-bar.tsx',
   'components/layout/header.tsx',
+  'components/layout/mega-nav.tsx',
+  'components/layout/facet-browser.tsx',
+  'components/layout/facet-value.tsx',
   'components/layout/footer.tsx',
   'app/[locale]/home/page.tsx',
 ];

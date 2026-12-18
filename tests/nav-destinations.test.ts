@@ -33,7 +33,8 @@ import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
  */
 function hrefsOf(item: NavItem, locale: Locale): string[] {
   if (item.kind === 'group') return item.items.map((child) => child.href);
-  if (item.kind === 'facets') return facetHrefs(locale);
+  // Sản phẩm's own link, to Products Home, and every link its panel offers.
+  if (item.kind === 'facets') return [item.href, ...facetHrefs(locale)];
   return [item.href];
 }
 
