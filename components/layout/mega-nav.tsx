@@ -51,7 +51,8 @@ const PANEL_ALIGN = {
 
 export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const items = getNavItems(dict, locale);
-  const pathname = usePathname();
+  // Null outside the app router (a story without `appDirectory`), where nothing is current.
+  const pathname = usePathname() ?? '';
   const current = currentSection(pathname, locale);
   // Controlled so that focusing Sản phẩm can open its panel, as hovering and clicking do.
   const [open, setOpenValue] = useState<string | null>(null);
