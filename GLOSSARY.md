@@ -182,8 +182,10 @@ The fifth entry in the Color Family row, and deliberately not a Color Family: it
 _Avoid_: Clear family, colorless family (it is a Product Line, not a Color Family)
 
 **Lens Facet**:
-One axis the Sản Phẩm menu offers for browsing the catalog — Màu sắc, Đường kính (DIA), Hạn sử dụng, or Chất liệu. A Lens Facet names the values beneath it and is itself a way in rather than a selection: opening one narrows nothing until a shopper picks a value under it.
-_Avoid_: Filter group, menu section, category, attribute
+One group the Sản phẩm menu offers for browsing the catalog: Màu sắc, Hạn sử dụng, Đường kính (GDIA) or Phụ kiện, in that order. A Lens Facet names the values beneath it and is itself a way in, not a selection: nothing is narrowed until a shopper picks a value under it. Which values a group offers is the backend's (ADR-0034).
+
+**Site Shell**:
+The announcement bar, header and footer drawn around a page. Every page has all three except Home, which has only the footer (ADR-0034).
 
 **Expiry**:
 How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 tháng. Expiry is the shopper-facing name for this axis wherever it appears: the Sản Phẩm menu, the collection filter, and the Comparison Matrix. The catalog field behind it stays `replacement`, which frames the same axis as a replacement cadence because that is what Vivimoon's backend contract calls it (ADR-0017).

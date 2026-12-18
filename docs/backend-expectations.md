@@ -91,6 +91,17 @@ The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they ar
 - Backend supplies the six Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`): title, optional picture, body. The mock holds the returns text the design draws; the other five have no text in the design yet.
 - Return and warranty terms are Policy content. The storefront states no window of its own.
 
+## Site shell
+
+The header and footer show what they are given. The storefront decides no list, range or category of its own. (ADR-0034; GLOSSARY "Lens Facet", "Site Shell")
+
+- The product menu carries four groups, each with its values in order: a label, the filter the value applies, and for a colour family its swatch colours. Backend decides which diameter ranges, durations and accessory categories exist. The mock returns the drawn ones: five colour families; 1 ngày, 1 tháng, 3 tháng, 6 tháng; 13.0 - 13.5, 13.5 - 14.0, 14.0 - 14.5; Nước ngâm lens, Nước nhỏ mắt, Hộp & dụng cụ. The drawn diameter ranges overlap at 13.5 and 14.0, so backend decides which range holds such a lens.
+- The menu and the product list's filters read the same values, so a menu row never opens a filter the list does not have.
+- An accessory carries a category. Three are drawn.
+- The announcement bar's claims are fixed text. Its "300.000₫" must stay equal to the free-shipping threshold the pricing endpoint applies; if the claims are to change without a release, backend supplies them.
+- Backend supplies the stores (two are drawn: Hà Nội and TP.HCM), the hotline, the email, the three social addresses, the company name and licence line, and the Bộ Công Thương registration link. Until they arrive the social icons and the badge are not links.
+- The number on the cart badge is the count of what the cart holds.
+
 ## Provisional values
 
 These are the mock's placeholders, pending Vivimoon's real rules.
