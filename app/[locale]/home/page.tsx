@@ -54,7 +54,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         return (
           <div
             key={panel.id}
-            className={cn('group relative flex h-90 flex-1 flex-col items-center justify-end gap-3 px-4 pb-4 text-center lg:h-svh lg:p-6', panel.gap)}
+            className={cn('group relative flex h-90 flex-col items-center justify-end gap-3 px-4 pb-4 text-center lg:h-svh lg:flex-1 lg:p-6', panel.gap)}
           >
             <div aria-hidden className="absolute inset-0 overflow-hidden">
               <div data-hover-zoom className="size-full transition-[scale] duration-slow ease-out group-hover:scale-105">
