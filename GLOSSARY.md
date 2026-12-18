@@ -21,7 +21,7 @@ A shopper's per-eye contact-lens prescription, captured at add-to-cart as line m
 _Avoid_: Prescription, power
 
 **Default Rx**:
-A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from Account info and from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the Rx at add-to-cart, but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
+A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from Account info and from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the power chips at add-to-cart, pair first, falling back to the first power the product offers when its own is not offered (ADR-0037), but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
 _Avoid_: Eye power, độ cận (in code), saved prescription
 
 **Product Line**:
@@ -41,8 +41,20 @@ Whether a Product is a **lens** or an **accessory** (solution, eye drops, case a
 _Avoid_: Category, product type
 
 **Bundle**:
-A PDP offer to buy a lens together with chosen accessories at a combined price below their separate prices ("Mua kèm tiết kiệm hơn").
+An offer to buy a lens together with chosen accessories at a combined price below their separate prices ("Mua kèm tiết kiệm hơn"). The storefront no longer offers one (ADR-0037); the pricing rule is the backend's to keep or drop.
 _Avoid_: Combo (in code), cross-sell
+
+**Quick Add**:
+The buy box opened from a product card without leaving the page: a dialog on desktop, a bottom sheet on mobile, titled "Thêm nhanh vào giỏ". It is the same buy box as the product page's (ADR-0037).
+_Avoid_: Quick view, quick buy
+
+**Gift Box**:
+The product page's block naming what comes free with a lens ("Mua lens 6 tháng, tặng Kits yêu mắt" and its items). Content the backend attaches to a product; it is shown, not priced, and is not a Gift.
+_Avoid_: Gift (that is the 0₫ line a Spend Tier adds), promo
+
+**Recently Viewed**:
+The products a shopper opened on this device, newest first, shown as "Sản phẩm bạn đã xem" on the product page. Kept on the device, for guests and members alike (ADR-0037).
+_Avoid_: History, viewed products
 
 **Spend Tier**:
 A cart-subtotal threshold that unlocks a reward — free shipping, a free Gift, or an amount off. The cart and mini cart show progress toward the next one. Thresholds are provisional pending Vivimoon's real promotion rules.
@@ -84,28 +96,16 @@ Loyalty points earned by a guest order, kept against the order's phone number un
 _Avoid_: Pending points, guest points
 
 **Review**:
-A shopper's rating and write-up of a product. It either comes from a marketplace listing (a Mirrored Review) or was written on Vivimoon by a member about a delivered, paid order line they bought, including guest orders that joined their account (ADR-0026). One live (pending or approved) Review per order line; a rejected or deleted one can be written again. Gifts can't be reviewed. A member may delete their own Review but not edit it.
+A shopper's rating and write-up of a product. It either comes from a marketplace listing (a Mirrored Review) or was written on Vivimoon by a member about a delivered, paid order line they bought, including guest orders that joined their account (ADR-0026). One live (pending or approved) Review per order line; a rejected or deleted one can be written again. Gifts can't be reviewed. A member may delete their own Review but not edit it. Reviews are written from the order in the account; the product page shows only buyers' photos (ADR-0037).
 _Avoid_: Rating (that's one field of a Review), comment
 
 **Mirrored Review**:
-A Review copied from a Shopee or TikTok listing, shown with its source badge. It keeps the marketplace's own helpful count separately from Vivimoon's Helpful Votes.
+A Review copied from a Shopee or TikTok listing, shown with its source badge. It keeps the marketplace's own helpful count.
 _Avoid_: Imported review, external review
 
 **Review Moderation**:
 The check every Review written on Vivimoon passes before it shows on the product page. It is pending until approved or rejected, and the writer sees which. A rejected Review can be written again.
 _Avoid_: Approval (on its own), review queue
-
-**Helpful Vote**:
-A member's "Hữu ích" on a Review. One per member per Review, can be taken back, and never on their own Review. The count shown is the Mirrored Review's marketplace count plus Helpful Votes.
-_Avoid_: Like, upvote
-
-**Comparison Tray**:
-The persistent, always-visible strip that accumulates a shopper's product selections (up to 4) for comparison as they browse across pages. Distinct from the Comparison Matrix — the tray is the accumulator; the matrix is the side-by-side view it opens.
-_Avoid_: Compare list (ambiguous with the matrix)
-
-**Comparison Matrix**:
-The side-by-side comparison view (color, diameter, eye-enlargement band, expiry, price) for up to 4 products, opened from the Comparison Tray.
-_Avoid_: Compare page (it's a modal, not a route)
 
 **Eye Enlargement**:
 A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived from a lens's graphic diameter — the colored/graphic-zone diameter, distinct from its total diameter — shown only as a Comparison Matrix column — never a stored product attribute (see ADR-0011).

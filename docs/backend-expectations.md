@@ -11,7 +11,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - A lens is priced per single lens and each line carries a Purchase Unit: a pair costs two. An accessory has no Purchase Unit and no Rx. (ADR-0023; GLOSSARY "Purchase Unit", "Product Kind")
 - At most one Voucher applies per order. With no code sent, the best currently valid one is pre-selected; a picked or typed code replaces it. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "auto-applies the best applicable voucher and does not stack")
 - The response lists every currently valid Voucher, member-only ones only for a signed-in member; an expired or used one never applies. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "lists every currently valid Voucher for the radio list")
-- A Bundle's saving applies only when the whole Bundle was added together, once per complete set. (GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
+- A Bundle's saving applies only when the whole Bundle was added together, once per complete set. The storefront no longer offers a Bundle, so backend decides whether the rule stays. (ADR-0037; GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
 - Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the tiers and the amount left to the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
 - With no shipping option chosen, the cheapest quoted option for the address is charged, and the response names it. (`pricing/mock.test.ts`, "auto-selecting the cheapest shipping option")
 - The response says what the order earns in points and what a member may spend; a guest never spends. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
@@ -62,8 +62,8 @@ The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
 - One live (pending or approved) Review per order line; a rejected or deleted one can be written again. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses a second live Review of the same line")
 - A new Review is pending until Review Moderation approves or rejects it, stays off the product page until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
 - A Review carries at most 5 photos (JPEG, PNG or WebP, 5 MB each) and 1 video (MP4, 50 MB, 30 seconds), each a file its writer uploaded. (`REVIEW_MEDIA_LIMITS` in `lib/api/schemas/catalog.ts`; `orders/mock.test.ts`, "refuses one image over the limit")
-- "Which lines can this member review" answers with the same rules, so the product page never offers a line the write would refuse. (`app/api/products/[slug]/reviews/eligibility/route.test.ts`)
-- A Helpful Vote is one per member per Review, can be taken back, and never on the member's own Review. (GLOSSARY "Helpful Vote")
+- "Which lines can this member review" answers with the same rules, so the account never offers a line the write would refuse.
+- The storefront no longer sends Helpful Votes and no longer shows review text or ratings on the product page. (ADR-0037)
 
 ## Search
 
@@ -118,6 +118,19 @@ Products Home and the product list show what they are given. The storefront hold
 - Backend decides what a Default Rx does to the list, hide or rank, and which powers the two dropdowns offer. The mock hides a lens not stocked in both powers and offers the myopia powers it offered before.
 - A lens carries the discount percentage and the one badge its card shows. The storefront works out neither.
 - The Quiz read returns three questions; each option carries the filter it applies, which may be empty. There is no submit call. The mock returns the drawn questions and maps colour tone to Màu sắc and "lens ngày / lens tháng" to Hạn sử dụng; "lens không độ / lens cận" applies no filter.
+
+## Quick-add and the product page
+
+The buy box and the product page show what the product read returns. The storefront holds no stock, power or selection rule of its own. (ADR-0037; GLOSSARY "Quick Add", "Gift Box", "Recently Viewed")
+
+- A lens carries the powers it can be bought in right now, so a power that cannot is a disabled chip. Backend decides. The mock offers every power in the lens's range, minus a few so the drawn frames render.
+- A lens may carry a Gift Box: title, picture, list of items. Backend decides which lenses. The mock gives one to the 6-month lenses.
+- A lens carries its description: four figures (water content, hours a day, GDIA, DIA), the table rows (name, power range, material, expiry, colour, product line, origin) and three texts (features, choosing a power, use and care).
+- Each makeup tone carries a title, a text and a picture.
+- "Đánh giá từ người mua" is a list of buyers' photos for the lens. Backend decides which and in what order.
+- Backend decides which lenses are "Có thể bạn cũng thích".
+- Recently Viewed is kept on the device; the storefront reads those lenses by id and shows them in its own order, newest first.
+- The storefront shows no stock count. A quantity that cannot be supplied is refused by pricing, as an unavailable line.
 
 ## Site shell
 
