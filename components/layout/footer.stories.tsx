@@ -11,9 +11,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Full bleed: `-m-6` undoes the preview decorator's padding, and the footer's own `mt-24` would leave white above the band.
+// Full bleed: `-m-6` undoes the preview decorator's padding.
 const Frame = ({ width }: { width: number }) => (
-  <div data-screenshot-width={width} className="-m-6 [&>footer]:mt-0">
+  <div data-screenshot-width={width} className="-m-6">
     <Footer locale="vi" dict={getDictionary('vi')} />
   </div>
 );

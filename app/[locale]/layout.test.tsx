@@ -1,7 +1,8 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { locales } from '@/lib/i18n/config';
 import LocaleLayout from './layout';
+import HomePage from './home/page';
 
 const nav = vi.hoisted(() => ({ pathname: '/vi' }));
 vi.mock('next/navigation', async (orig) => ({
@@ -34,6 +35,24 @@ describe('LocaleLayout', () => {
     expect(screen.getByTestId('page')).toBeInTheDocument();
     expect(screen.getByTestId('footer')).toBeInTheDocument();
     for (const id of shell) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('wraps the real Home page in %s with the footer and nothing else of the shell (#337)', async (locale) => {
+    nav.pathname = `/${locale}/home`;
+    const page = await HomePage({ params: Promise.resolve({ locale }) });
+    render(await LocaleLayout({ children: page, params: Promise.resolve({ locale }) }));
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByTestId('footer')).toBeInTheDocument();
+    for (const id of shell) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('puts the footer straight under the page on Home in %s, and keeps the gap above it elsewhere', async (locale) => {
+    await renderAt(locale, `/${locale}/home`);
+    expect(document.querySelector('[data-footer-gap]')).toBeNull();
+    cleanup();
+    await renderAt(locale, `/${locale}/stores`);
+    const gap = document.querySelector('[data-footer-gap]');
+    expect(gap?.nextElementSibling).toBe(screen.getByTestId('footer'));
   });
 
   it.each(locales.flatMap((l) => ['/cart', '/checkout', '/checkout/qr/VVM-ABC', '/checkout/success'].map((p) => `/${l}${p}`)))(
