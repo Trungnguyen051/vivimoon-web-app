@@ -30,7 +30,7 @@ export default async function LocaleLayout({
       {/* Home shows the page and the footer only (ADR-0034). */}
       <SiteChrome>
         <WelcomeDialog dict={dict.welcome} />
-        <AnnouncementBar segments={[dict.announcement.freeShipping, dict.announcement.authentic, dict.announcement.licensed]} />
+        <AnnouncementBar claims={dict.announcement} />
         <Header locale={locale as Locale} dict={dict} />
       </SiteChrome>
       {/* Width and padding belong to the page, not here — see ADR-0013. Pages opt in via PageContainer. */}
