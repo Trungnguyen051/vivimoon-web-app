@@ -69,7 +69,7 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
                 onFocus={() => setActive(index)}
                 className={cn(
                   'flex items-center gap-2 text-body-16 transition-colors duration-fast ease-out',
-                  isActive ? 'text-primary-4' : 'text-foreground hover:text-primary-4',
+                  isActive ? 'text-primary-4' : 'text-foreground',
                 )}
               >
                 {dict.nav.facets[facet.id]}
@@ -96,7 +96,7 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
             <Link
               href={facetValueHref(value, locale)}
               className={cn(
-                'flex items-center gap-2 text-foreground transition-colors duration-fast ease-out hover:text-primary-4',
+                'flex items-center gap-2 text-foreground',
                 // Colours are drawn at 16px beside their swatches, every other value at 18px.
                 value.kind === 'colour' ? 'text-body-16' : 'text-body-18',
               )}

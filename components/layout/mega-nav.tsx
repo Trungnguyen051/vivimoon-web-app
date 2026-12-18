@@ -18,7 +18,7 @@ import {
  * seen and what is announced cannot disagree.
  */
 const ITEM_CLASS =
-  'inline-flex h-auto items-center rounded-none border-b border-transparent p-0 py-1 text-body-18 text-foreground outline-none transition-colors duration-fast ease-out hover:bg-transparent hover:text-primary-4 focus:bg-transparent focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-transparent data-popup-open:hover:bg-transparent [&[aria-current]]:border-foreground [&>svg]:hidden';
+  'inline-flex h-auto items-center rounded-none border-b border-transparent p-0 py-1 text-body-18 text-foreground outline-none hover:bg-transparent focus:bg-transparent focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-transparent data-popup-open:hover:bg-transparent [&[aria-current]]:border-foreground [&>svg]:hidden';
 
 /**
  * Which item is current where (spec #326): the paths under the locale that belong to each
@@ -121,7 +121,7 @@ export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) 
                     {item.items.map((child) => (
                       <li key={child.id}>
                         <NavigationMenuLink
-                          className="rounded-none p-0 text-body-16 hover:bg-transparent hover:text-primary-4 focus:bg-transparent"
+                          className="rounded-none p-0 text-body-16 hover:bg-transparent focus:bg-transparent"
                           render={
                             <Link href={child.href} aria-current={pathname === child.href ? 'page' : undefined} />
                           }
