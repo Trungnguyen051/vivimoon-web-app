@@ -183,6 +183,7 @@ _Avoid_: Clear family, colorless family (it is a Product Line, not a Color Famil
 
 **Lens Facet**:
 One group the Sản phẩm menu offers for browsing the catalog: Màu sắc, Hạn sử dụng, Đường kính (GDIA) or Phụ kiện, in that order. A Lens Facet names the values beneath it and is itself a way in, not a selection: nothing is narrowed until a shopper picks a value under it. Which values a group offers is the backend's (ADR-0034).
+_Avoid_: Filter group, menu section, category, attribute
 
 **Site Shell**:
 The announcement bar, header and footer drawn around a page. Every page has all three except Home, which has only the footer (ADR-0034).
