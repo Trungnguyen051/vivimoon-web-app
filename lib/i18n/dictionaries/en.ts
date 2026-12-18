@@ -334,8 +334,6 @@ export const en = {
     ward: 'Ward', district: 'District', province: 'Province / City',
     phone: 'Phone', placeOrder: 'Place order', placeOrderTotal: 'Place order · {total}',
     success: 'Thank you! Your order is confirmed.', orderId: 'Order ID',
-    steps: { label: 'Checkout steps', cart: 'Cart', info: 'Details & payment', done: 'Done' },
-    secure: 'Secure checkout', support: 'Support: {phone}',
     signInPrompt: {
       title: 'Have an account? Sign in to fill in your address & use your points',
       optional: 'Optional - you can still order right away',

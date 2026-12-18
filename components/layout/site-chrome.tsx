@@ -1,15 +1,17 @@
 'use client';
 import { usePathname } from 'next/navigation';
+import { isLocale } from '@/lib/i18n/config';
 
-/** Checkout routes, except the success page, which keeps the site layout (spec "Pages and layout"). */
-export function isCheckoutFlow(pathname: string): boolean {
-  return /^\/[^/]+\/checkout(\/(?!success(\/|$)).*)?$/.test(pathname);
+/** Every page shows the site shell except Home, `/{locale}/home` (ADR-0034). */
+export function showsSiteChrome(pathname: string): boolean {
+  const [, locale, page, ...rest] = pathname.replace(/\/$/, '').split('/');
+  return !(isLocale(locale ?? '') && page === 'home' && rest.length === 0);
 }
 
 /**
- * The site header, footer and trays, left out on checkout routes: those draw
- * the slim checkout header instead (`app/[locale]/checkout/(flow)/layout.tsx`).
+ * The parts of the locale layout that Home leaves off: the announcement bar, the
+ * header and anything else that can show over the page (ADR-0034).
  */
 export function SiteChrome({ children }: { children: React.ReactNode }) {
-  return isCheckoutFlow(usePathname() ?? '') ? null : children;
+  return showsSiteChrome(usePathname() ?? '') ? children : null;
 }
