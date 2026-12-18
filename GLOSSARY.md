@@ -21,7 +21,7 @@ A shopper's per-eye contact-lens prescription, captured at add-to-cart as line m
 _Avoid_: Prescription, power
 
 **Default Rx**:
-A per-eye `sph` a shopper keeps as their standing answer — shown to shoppers as "Độ của bạn". A member's lives on the account (collected by the welcome step, editable from Account info and from the collection sidebar); a guest's lives on their device. It narrows collection listings to lenses stocked in both eyes' powers — "có sẵn" there is a stock claim: the shopper can buy that power now, not merely that the lens is manufactured in it. A lens stocked in only one of the two powers is never shown: when nothing covers both, the listing says so rather than offering a lens the shopper could not wear as a pair. It also pre-fills the Rx at add-to-cart, but it is not an Rx: it never travels with a Cart Line on its own. Myopia only, in 0.25 steps; no `cyl`/`axis`/`add`.
+A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from Account info and from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the Rx at add-to-cart, but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
 _Avoid_: Eye power, độ cận (in code), saved prescription
 
 **Product Line**:
@@ -116,19 +116,15 @@ The PDP gallery: one strip of slides across the views Vân lens (eye), Người 
 _Avoid_: Gallery alone (ambiguous with the standard gallery it falls back to), Multi-Context Viewer (same concept — Lens Viewer is the shorter canonical form used in §10 of the client-scope spec)
 
 **Quiz**:
-The step-by-step questionnaire that scores a shopper's tag-weighted answers into product recommendations. Content (3 questions — đã từng đeo lens chưa, look, đeo bao lâu — and their tag weights) is provisional pending Vivimoon's real question set.
-_Avoid_: Lens-Matching Quiz (same concept — Quiz is the canonical short form)
-
-**Quiz Match**:
-A lens the Quiz recommends for one set of answers: any lens scoring at or above the cutoff, so the number of matches varies with the answers instead of being a fixed top few. Quiz Matches are shown as a listing, best first, that a shopper can filter like any other.
-_Avoid_: Quiz result (ambiguous with the results screen), recommendation
+Three questions answered on a card (lens không độ or cận, colour tone, lens ngày or lens tháng), each answer a filter on the product list. The card sits on Products Home, in the product list's grid and on the Knowledge list. It scores nothing and recommends nothing: the questions, their options and the filter each option applies arrive from the API (ADR-0036).
+_Avoid_: Lens-Matching Quiz, Quiz Match and quiz results (removed with the Finalize UI)
 
 **Occasion**:
-One of the six moments a lens is chosen for — Kỷ yếu, Đám cưới, Tiệc, Hẹn hò, Du lịch, Chụp ảnh. An Occasion is both a filter value on any listing and a Collection of its own, whose page opens with that Occasion's advice (a headline, tips, a look video shown as a still while no footage exists) above the lenses. The advice copy is provisional pending Vivimoon's. Distinct from the Reading Theme "lens theo dịp", which files Articles.
+A moment a lens is chosen for, such as Hằng ngày, Kỷ yếu, Dự tiệc or Cô dâu. An Occasion is a filter value on the product list and a tile on Products Home that opens the list with that value on; it is not a Collection and has no page of its own (ADR-0036). Which Occasions exist is the backend's. Distinct from the Reading Theme "lens theo dịp", which files Articles.
 _Avoid_: Moment, khoảnh khắc (in code), event
 
 **Listing**:
-The set of lenses a Collection page shows, which a shopper can filter, sort and page through. A Listing starts from a Collection or a set of Quiz Matches; that starting point and the sort are what the Listing is, and survive "Xoá tất cả", while the filters only narrow it. Its whole state lives in the page's URL, so a shared link opens the same Listing.
+The set of lenses a Collection page shows, which a shopper can filter, sort and page through by number. A Listing starts from a Collection; that and the sort are what the Listing is, and survive "Xoá lọc", while the filters only narrow it. Its whole state (filters, sort, page, photo view, Default Rx) lives in the page's URL, so a shared link opens the same Listing. The product list, "Tất cả mẫu lens", is the Listing of the `all-lenses` Collection.
 _Avoid_: PLP (in prose), results page, product grid
 
 **Search**:
@@ -140,12 +136,8 @@ The storefront's front door: two picture panels, one opening the brand story and
 _Avoid_: Homepage (meant Products Home before the Finalize UI), landing page, splash (in copy)
 
 **Products Home**:
-The page behind "Sản phẩm" in the menu: the merchandised entrance to the catalog, with the hero, occasions, makeup looks, the quiz, colour and duration tiles and VIVIMOON TV. It was the storefront's home before Home existed. Distinct from the product list, which is a Listing of every lens.
+The page behind "Sản phẩm" in the menu: the merchandised entrance to the catalog, with the hero, occasions, makeup looks, a featured new lens, the quiz, colour and duration tiles, VIVIMOON TV and the returns banner. Every tile opens the product list with one filter on (ADR-0036), and all of its content arrives from the API. It was the storefront's home before Home existed. Distinct from the product list, which is a Listing of every lens.
 _Avoid_: Homepage, home (that is Home), shop page
-
-**Trust Badge**:
-One of the four promises Products Home states beneath VIVIMOON TV — authenticity, free consultation, 30-day returns, express delivery. A Trust Badge is a claim Vivimoon stands behind rather than a feature of the storefront, so its wording comes from Vivimoon and the evidence for it is theirs; the same is true of the regulatory line in the announcement bar.
-_Avoid_: USP strip, trust signals, guarantees
 
 **Article**:
 One editorial piece behind Products Home's Kiến thức section, with a title, excerpt and body in every supported locale. Unlike UI copy, an Article's translations live with the content in the fixtures rather than in the dictionary — an article is authored as a whole in each language, and a dictionary key per paragraph would not scale. Its body is a list of blocks (paragraph, subheading, picture), never markup, so rendering needs no parser (ADR-0032). Articles reference no Product, which is why `editorial` is its own resource key rather than part of `discovery`.
@@ -178,11 +170,11 @@ Products Home's video strip, where each card merchandises one Product — its ti
 _Avoid_: Video carousel, product videos (ambiguous with Makeup Look)
 
 **Color Family**:
-A named group of catalog colors used as a merchandising entry point — Nâu, Đen, Xám, and Màu sắc nổi bật ("standout colors", which gathers every vivid color rather than naming one). A Color Family is a browsing concept only: it has no field on a Product or Variant, which each still carry one `color`. Its tile shows up to three swatches and links into the colored-lens collection filtered to that family's colors. The swatches illustrate the family rather than define it: the `colors` are the filter, and while the catalog is provisional the swatches may name shades Vivimoon intends to carry but does not yet stock.
+A named group of catalog colors used as a way in: Nâu, Đen, Xám and Sặc sỡ. A Color Family is a browsing concept only: it has no field on a Product or Variant, which each still carry one `color`. Its tile on Products Home shows up to three lens pictures and a count, and opens the product list with that family chosen under Màu sắc. The families, their pictures, counts and the filter each applies arrive from the API.
 _Avoid_: Color group, swatch group, palette
 
 **Không màu**:
-The fifth entry in the Color Family row, and deliberately not a Color Family: it selects the trong suốt Product Line by the _absence_ of color rather than by a set of colors, so it has no swatches and opens the clear lenses rather than a filtered colored-lens collection. It shares the row because a shopper choosing how their eyes should look is equally choosing not to change them.
+The fifth entry in the Color Family row, and deliberately not a Color Family: it selects the trong suốt Product Line by the _absence_ of color. It shares the row, and the Màu sắc filter (as "Trong suốt"), because a shopper choosing how their eyes should look is equally choosing not to change them.
 _Avoid_: Clear family, colorless family (it is a Product Line, not a Color Family)
 
 **Lens Facet**:

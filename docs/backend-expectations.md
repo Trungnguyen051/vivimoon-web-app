@@ -107,6 +107,18 @@ The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they ar
 - Backend supplies the six Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`): title, optional picture, body. The mock holds the returns text the design draws; the other five have no text in the design yet.
 - Return and warranty terms are Policy content. The storefront states no window of its own.
 
+## Products Home and the product list
+
+Products Home and the product list show what they are given. The storefront holds no tile, count, option list, ordering or power rule of its own. (ADR-0036; GLOSSARY "Products Home", "Listing", "Quiz", "Default Rx")
+
+- One read returns Products Home: hero slides (picture, link); Occasions and makeup looks (label, picture, the filter the tile applies); featured lenses (the product, an eyebrow, a text, three specs); colour and duration tiles (label, count, lens pictures, filter); VIVIMOON TV items (video, poster, the product, its tags); the returns banner picture.
+- The Listing read takes the filters, the sort, the page and the Default Rx, and returns one page of 8 lenses with the total. It also returns the filter groups with their options and labels: Dòng lens (with a description line), Màu sắc, Hạn sử dụng, Đường kính, Phong cách makeup, Bộ sưu tập, Dịp sử dụng, Khoảng giá. Backend decides which collections, Occasions, diameter ranges and price ranges exist; the mock returns the drawn ones.
+- A Collection carries its title and banner picture.
+- Backend decides what each sort value orders by: `default`, best-selling, newest, price up, price down, biggest discount. The mock's default is best-selling.
+- Backend decides what a Default Rx does to the list, hide or rank, and which powers the two dropdowns offer. The mock hides a lens not stocked in both powers and offers the myopia powers it offered before.
+- A lens carries the discount percentage and the one badge its card shows. The storefront works out neither.
+- The Quiz read returns three questions; each option carries the filter it applies, which may be empty. There is no submit call. The mock returns the drawn questions and maps colour tone to Màu sắc and "lens ngày / lens tháng" to Hạn sử dụng; "lens không độ / lens cận" applies no filter.
+
 ## Site shell
 
 The header and footer show what they are given. The storefront decides no list, range or category of its own. (ADR-0034; GLOSSARY "Lens Facet", "Site Shell")
