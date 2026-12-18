@@ -5,23 +5,31 @@ A contact-lens and eyewear e-commerce storefront for the Vietnamese market, buil
 ## Language
 
 **Voucher**:
-A discount currently valid to apply to a cart. Every shopper sees the same currently-valid list, filtered by status, expiry and (for member-only Vouchers) sign-in — not a personally issued or claimed subset. The best one is pre-selected; the shopper may switch to another from the list or type its code. At most one Voucher applies per order.
+A discount currently valid to apply to a cart. In the cart every shopper sees the same currently-valid list, filtered by status, expiry and (for member-only Vouchers) sign-in. A member's own saved and issued vouchers are the Voucher Wallet. The best one is pre-selected; the shopper may switch to another from the list or type its code, in the cart only (ADR-0038). The picked code is kept with the cart; the account wallet's "Dùng" sets it and sign-out clears it. At most one Voucher applies per order.
 _Avoid_: Coupon, promo code, claimed voucher
+
+**Voucher Wallet**:
+A member's own vouchers, on the account page "Ví Voucher": those the backend issued and those the member saved by code, each in one of three states (có thể dùng, đã dùng, hết hạn). A used one names the order it was spent on. "Dùng" hands the cart a picked code; whether it applies is still the pricing endpoint's answer (ADR-0039).
+_Avoid_: Voucher list, my vouchers, coupon wallet
 
 **Favorites**:
 A shopper's saved list of Product references. A favorite whose Product has since left the catalog is silently omitted from the list rather than shown as unavailable.
 _Avoid_: Wishlist, saved items
 
 **Address**:
-A shopper's saved Vietnamese shipping address (province/district/ward). Exactly one saved Address is the account's default; deleting the default automatically promotes the next most-recently-added remaining Address, so an account with saved Addresses is never left without one.
+A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It carries no email. Exactly one saved Address is the account's default, and the first one saved becomes it. The default cannot be deleted; the shopper makes another Address the default first (ADR-0039), so an account with saved Addresses is never left without one. The backend sets how many an account may save.
 _Avoid_: Shipping address, delivery address (same concept — Address)
+
+**Address Book**:
+The pop-up that lists a member's saved Addresses and adds, edits, deletes and sets the default. Checkout opens it to fill the form; the account pages use the same one (ADR-0038).
+_Avoid_: Address cards, address manager
 
 **Rx**:
 A shopper's per-eye contact-lens prescription, captured at add-to-cart as line metadata rather than a purchasable product variant. A `single` Cart Line's Rx is one `sph` with no eye (ADR-0023). `sph` is always present; `cyl`/`axis` apply only to toric lenses (deferred past M2 — no selector collects them yet, see ADR-0004) and `add` (banded low/mid/high, not a numeric power) only to multifocal lenses. Rx is fully decoupled from the product taxonomy (ADR-0010): the Rx rules branch on their own `rxLensTypeSchema`, and the buy box collects `sph` alone, so no Product can reach the toric/multifocal branches until a real line for them exists.
 _Avoid_: Prescription, power
 
 **Default Rx**:
-A per-eye `sph` a shopper keeps as their standing answer — shown to shoppers as "Độ của bạn". A member's lives on the account (collected by the welcome step, editable from Account info and from the collection sidebar); a guest's lives on their device. It narrows collection listings to lenses stocked in both eyes' powers — "có sẵn" there is a stock claim: the shopper can buy that power now, not merely that the lens is manufactured in it. A lens stocked in only one of the two powers is never shown: when nothing covers both, the listing says so rather than offering a lens the shopper could not wear as a pair. It also pre-fills the Rx at add-to-cart, but it is not an Rx: it never travels with a Cart Line on its own. Myopia only, in 0.25 steps; no `cyl`/`axis`/`add`.
+A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the power chips at add-to-cart, pair first, falling back to the first power the product offers when its own is not offered (ADR-0037), but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
 _Avoid_: Eye power, độ cận (in code), saved prescription
 
 **Product Line**:
@@ -41,15 +49,27 @@ Whether a Product is a **lens** or an **accessory** (solution, eye drops, case a
 _Avoid_: Category, product type
 
 **Bundle**:
-A PDP offer to buy a lens together with chosen accessories at a combined price below their separate prices ("Mua kèm tiết kiệm hơn").
+An offer to buy a lens together with chosen accessories at a combined price below their separate prices ("Mua kèm tiết kiệm hơn"). The storefront no longer offers one (ADR-0037); the pricing rule is the backend's to keep or drop.
 _Avoid_: Combo (in code), cross-sell
 
+**Quick Add**:
+The buy box opened from a product card without leaving the page: a dialog on desktop, a bottom sheet on mobile, titled "Thêm nhanh vào giỏ". It is the same buy box as the product page's (ADR-0037).
+_Avoid_: Quick view, quick buy
+
+**Gift Box**:
+The product page's block naming what comes free with a lens ("Mua lens 6 tháng, tặng Kits yêu mắt" and its items). Content the backend attaches to a product; it is shown, not priced, and is not a Gift.
+_Avoid_: Gift (that is the 0₫ line a Spend Tier adds), promo
+
+**Recently Viewed**:
+The products a shopper opened on this device, newest first, shown as "Sản phẩm bạn đã xem" on the product page. Kept on the device, for guests and members alike (ADR-0037).
+_Avoid_: History, viewed products
+
 **Spend Tier**:
-A cart-subtotal threshold that unlocks a reward — free shipping, a free Gift, or an amount off. The cart and mini cart show progress toward the next one. Thresholds are provisional pending Vivimoon's real promotion rules.
+A cart-subtotal threshold that unlocks a reward — free shipping, a free Gift, or an amount off. The cart shows progress toward free shipping only (ADR-0038); the other rewards apply without being advertised. Thresholds are provisional pending Vivimoon's real promotion rules.
 _Avoid_: Milestone, free-shipping bar
 
 **Gift**:
-An item added to an order at 0₫ because the order qualifies for it — by a Spend Tier or by containing a particular Product. It is shown as its own line, is never chosen or removed by the shopper, and is not a Cart Line.
+An item added to an order at 0₫ because the order qualifies for it — by a Spend Tier or by containing a particular Product. It is shown under the Cart Line it comes with, or as its own line when it comes with none, is never chosen or removed by the shopper, and is not a Cart Line.
 _Avoid_: Freebie, gift with purchase (in code)
 
 **Buy Now**:
@@ -58,6 +78,10 @@ A PDP action that takes the shopper's current Rx selection straight to checkout 
 **Order Code**:
 The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up (ADR-0022), so it is never sequential.
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
+
+**Order Action**:
+Something a shopper may do to an Order now: cancel, confirm it was received, return, review, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
+_Avoid_: Order button, status rule
 
 **Order Lookup**:
 The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link.
@@ -68,43 +92,43 @@ The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present 
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:
-A per-account points balance and history, plus a member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser) and a total spend kept per phone number. An order earns one point per 10.000₫ paid. A member may spend points at checkout, worth 100₫ each, up to 10% of the order's subtotal; points spent and earned both appear in the history. The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart. Earn and spend rates are provisional pending Vivimoon's real program design.
+A per-account points balance and history, plus a member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser) and a total spend kept per phone number. An order earns one point per 10.000₫ paid. Whether an order spends points is the backend's: checkout has no control for it (ADR-0038). Points spent and earned both appear in the history. The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart. Earn and spend rates are provisional pending Vivimoon's real program design.
 _Avoid_: Rewards, points program
 
 **Loyalty Lookup**:
 The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account.
 _Avoid_: Points lookup, tier check
 
+**Account Menu**:
+The panel a signed-in shopper opens from the header's account icon: a greeting, the member tier card, the birthday banner while the account has no birthday, and one list of rows (account info, order history, voucher wallet, address book, change password, sign out). The account pages' sidebar is built from the same list. It is the only account menu on mobile.
+_Avoid_: Account hub, side menu (in code), account drawer
+
 **Held Points**:
-Loyalty points earned by a guest order, kept against the order's phone number until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
+Loyalty points earned by a guest order, kept against the order's Loyalty Phone until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
 _Avoid_: Pending points, guest points
 
+**Loyalty Phone**:
+The phone number an order's points are for, typed at checkout as "Số điện thoại tích điểm", apart from the recipient's phone. What it does is the backend's (ADR-0038).
+_Avoid_: Points phone, member phone
+
+**Shipping Option**:
+A way to deliver an order that the shopper picks at checkout, such as Hoả tốc or Thường. The backend supplies the options and the fee.
+_Avoid_: Shipping method (in copy), delivery type
+
 **Review**:
-A shopper's rating and write-up of a product. It either comes from a marketplace listing (a Mirrored Review) or was written on Vivimoon by a member about a delivered, paid order line they bought, including guest orders that joined their account (ADR-0026). One live (pending or approved) Review per order line; a rejected or deleted one can be written again. Gifts can't be reviewed. A member may delete their own Review but not edit it.
+A shopper's rating and write-up of a product. It either comes from a marketplace listing (a Mirrored Review) or was written on Vivimoon by a member about a delivered, paid order line they bought, including guest orders that joined their account (ADR-0026). One live (pending or approved) Review per order line; a rejected or deleted one can be written again. Gifts can't be reviewed. A member may delete their own Review but not edit it. Reviews are written from the order in the account; the product page shows only buyers' photos (ADR-0037).
 _Avoid_: Rating (that's one field of a Review), comment
 
 **Mirrored Review**:
-A Review copied from a Shopee or TikTok listing, shown with its source badge. It keeps the marketplace's own helpful count separately from Vivimoon's Helpful Votes.
+A Review copied from a Shopee or TikTok listing, shown with its source badge. It keeps the marketplace's own helpful count.
 _Avoid_: Imported review, external review
 
 **Review Moderation**:
 The check every Review written on Vivimoon passes before it shows on the product page. It is pending until approved or rejected, and the writer sees which. A rejected Review can be written again.
 _Avoid_: Approval (on its own), review queue
 
-**Helpful Vote**:
-A member's "Hữu ích" on a Review. One per member per Review, can be taken back, and never on their own Review. The count shown is the Mirrored Review's marketplace count plus Helpful Votes.
-_Avoid_: Like, upvote
-
-**Comparison Tray**:
-The persistent, always-visible strip that accumulates a shopper's product selections (up to 4) for comparison as they browse across pages. Distinct from the Comparison Matrix — the tray is the accumulator; the matrix is the side-by-side view it opens.
-_Avoid_: Compare list (ambiguous with the matrix)
-
-**Comparison Matrix**:
-The side-by-side comparison view (color, diameter, eye-enlargement band, expiry, price) for up to 4 products, opened from the Comparison Tray.
-_Avoid_: Compare page (it's a modal, not a route)
-
 **Eye Enlargement**:
-A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived from a lens's graphic diameter — the colored/graphic-zone diameter, distinct from its total diameter — shown only as a Comparison Matrix column — never a stored product attribute (see ADR-0011).
+A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived from a lens's graphic diameter — the colored/graphic-zone diameter, distinct from its total diameter — never a stored product attribute (see ADR-0011). It was shown only in the comparison view, retired by ADR-0037, so nothing shows it now.
 _Avoid_: Enlargement factor, magnification
 
 **Lens Viewer**:
@@ -112,19 +136,15 @@ The PDP gallery: one strip of slides across the views Vân lens (eye), Người 
 _Avoid_: Gallery alone (ambiguous with the standard gallery it falls back to), Multi-Context Viewer (same concept — Lens Viewer is the shorter canonical form used in §10 of the client-scope spec)
 
 **Quiz**:
-The step-by-step questionnaire that scores a shopper's tag-weighted answers into product recommendations. Content (3 questions — đã từng đeo lens chưa, look, đeo bao lâu — and their tag weights) is provisional pending Vivimoon's real question set.
-_Avoid_: Lens-Matching Quiz (same concept — Quiz is the canonical short form)
-
-**Quiz Match**:
-A lens the Quiz recommends for one set of answers: any lens scoring at or above the cutoff, so the number of matches varies with the answers instead of being a fixed top few. Quiz Matches are shown as a listing, best first, that a shopper can filter like any other.
-_Avoid_: Quiz result (ambiguous with the results screen), recommendation
+Three questions answered on a card (lens không độ or cận, colour tone, lens ngày or lens tháng), each answer a filter on the product list. The card sits on Products Home, in the product list's grid and on the Knowledge list. It scores nothing and recommends nothing: the questions, their options and the filter each option applies arrive from the API (ADR-0036).
+_Avoid_: Lens-Matching Quiz, Quiz Match and quiz results (removed with the Finalize UI)
 
 **Occasion**:
-One of the six moments a lens is chosen for — Kỷ yếu, Đám cưới, Tiệc, Hẹn hò, Du lịch, Chụp ảnh. An Occasion is both a filter value on any listing and a Collection of its own, whose page opens with that Occasion's advice (a headline, tips, a look video shown as a still while no footage exists) above the lenses. The advice copy is provisional pending Vivimoon's. Distinct from the Reading Theme "lens theo dịp", which files Articles.
+A moment a lens is chosen for, such as Hằng ngày, Kỷ yếu, Dự tiệc or Cô dâu. An Occasion is a filter value on the product list and a tile on Products Home that opens the list with that value on; it is not a Collection and has no page of its own (ADR-0036). Which Occasions exist is the backend's. Distinct from the Reading Theme "lens theo dịp", which files Articles.
 _Avoid_: Moment, khoảnh khắc (in code), event
 
 **Listing**:
-The set of lenses a Collection page shows, which a shopper can filter, sort and page through. A Listing starts from a Collection or a set of Quiz Matches; that starting point and the sort are what the Listing is, and survive "Xoá tất cả", while the filters only narrow it. Its whole state lives in the page's URL, so a shared link opens the same Listing.
+The set of lenses a Collection page shows, which a shopper can filter, sort and page through by number. A Listing starts from a Collection; that and the sort are what the Listing is, and survive "Xoá lọc", while the filters only narrow it. Its whole state (filters, sort, page, photo view, Default Rx) lives in the page's URL, so a shared link opens the same Listing. The product list, "Tất cả mẫu lens", is the Listing of the `all-lenses` Collection.
 _Avoid_: PLP (in prose), results page, product grid
 
 **Search**:
@@ -136,12 +156,8 @@ The storefront's front door: two picture panels, one opening the brand story and
 _Avoid_: Homepage (meant Products Home before the Finalize UI), landing page, splash (in copy)
 
 **Products Home**:
-The page behind "Sản phẩm" in the menu: the merchandised entrance to the catalog, with the hero, occasions, makeup looks, the quiz, colour and duration tiles and VIVIMOON TV. It was the storefront's home before Home existed. Distinct from the product list, which is a Listing of every lens.
+The page behind "Sản phẩm" in the menu: the merchandised entrance to the catalog, with the hero, occasions, makeup looks, a featured new lens, the quiz, colour and duration tiles, VIVIMOON TV and the returns banner. Every tile opens the product list with one filter on (ADR-0036), and all of its content arrives from the API. It was the storefront's home before Home existed. Distinct from the product list, which is a Listing of every lens.
 _Avoid_: Homepage, home (that is Home), shop page
-
-**Trust Badge**:
-One of the four promises Products Home states beneath VIVIMOON TV — authenticity, free consultation, 30-day returns, express delivery. A Trust Badge is a claim Vivimoon stands behind rather than a feature of the storefront, so its wording comes from Vivimoon and the evidence for it is theirs; the same is true of the regulatory line in the announcement bar.
-_Avoid_: USP strip, trust signals, guarantees
 
 **Article**:
 One editorial piece behind Products Home's Kiến thức section, with a title, excerpt and body in every supported locale. Unlike UI copy, an Article's translations live with the content in the fixtures rather than in the dictionary — an article is authored as a whole in each language, and a dictionary key per paragraph would not scale. Its body is a list of blocks (paragraph, subheading, picture), never markup, so rendering needs no parser (ADR-0032). Articles reference no Product, which is why `editorial` is its own resource key rather than part of `discovery`.
@@ -174,19 +190,22 @@ Products Home's video strip, where each card merchandises one Product — its ti
 _Avoid_: Video carousel, product videos (ambiguous with Makeup Look)
 
 **Color Family**:
-A named group of catalog colors used as a merchandising entry point — Nâu, Đen, Xám, and Màu sắc nổi bật ("standout colors", which gathers every vivid color rather than naming one). A Color Family is a browsing concept only: it has no field on a Product or Variant, which each still carry one `color`. Its tile shows up to three swatches and links into the colored-lens collection filtered to that family's colors. The swatches illustrate the family rather than define it: the `colors` are the filter, and while the catalog is provisional the swatches may name shades Vivimoon intends to carry but does not yet stock.
+A named group of catalog colors used as a way in: Nâu, Đen, Xám and Sặc sỡ. A Color Family is a browsing concept only: it has no field on a Product or Variant, which each still carry one `color`. Its tile on Products Home shows up to three lens pictures and a count, and opens the product list with that family chosen under Màu sắc. The families, their pictures, counts and the filter each applies arrive from the API.
 _Avoid_: Color group, swatch group, palette
 
 **Không màu**:
-The fifth entry in the Color Family row, and deliberately not a Color Family: it selects the trong suốt Product Line by the _absence_ of color rather than by a set of colors, so it has no swatches and opens the clear lenses rather than a filtered colored-lens collection. It shares the row because a shopper choosing how their eyes should look is equally choosing not to change them.
+The fifth entry in the Color Family row, and deliberately not a Color Family: it selects the trong suốt Product Line by the _absence_ of color. It shares the row, and the Màu sắc filter (as "Trong suốt"), because a shopper choosing how their eyes should look is equally choosing not to change them.
 _Avoid_: Clear family, colorless family (it is a Product Line, not a Color Family)
 
 **Lens Facet**:
-One axis the Sản Phẩm menu offers for browsing the catalog — Màu sắc, Đường kính (DIA), Hạn sử dụng, or Chất liệu. A Lens Facet names the values beneath it and is itself a way in rather than a selection: opening one narrows nothing until a shopper picks a value under it.
+One group the Sản phẩm menu offers for browsing the catalog: Màu sắc, Hạn sử dụng, Đường kính (GDIA) or Phụ kiện, in that order. A Lens Facet names the values beneath it and is itself a way in, not a selection: nothing is narrowed until a shopper picks a value under it. Which values a group offers is the backend's (ADR-0034).
 _Avoid_: Filter group, menu section, category, attribute
 
+**Site Shell**:
+The announcement bar, header and footer drawn around a page. Every page has all three except Home, which has only the footer (ADR-0034).
+
 **Expiry**:
-How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 tháng. Expiry is the shopper-facing name for this axis wherever it appears: the Sản Phẩm menu, the collection filter, and the Comparison Matrix. The catalog field behind it stays `replacement`, which frames the same axis as a replacement cadence because that is what Vivimoon's backend contract calls it (ADR-0017).
+How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 tháng. Expiry is the shopper-facing name for this axis wherever it appears: the Sản Phẩm menu and the collection filter. The catalog field behind it stays `replacement`, which frames the same axis as a replacement cadence because that is what Vivimoon's backend contract calls it (ADR-0017).
 _Avoid_: Lifespan, Duration, Replacement schedule, Wear duration (one concept — Expiry is the canonical shopper-facing term; `replacement` is the wire name only)
 
 **Topic**:

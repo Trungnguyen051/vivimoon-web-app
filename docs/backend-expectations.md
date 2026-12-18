@@ -11,7 +11,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - A lens is priced per single lens and each line carries a Purchase Unit: a pair costs two. An accessory has no Purchase Unit and no Rx. (ADR-0023; GLOSSARY "Purchase Unit", "Product Kind")
 - At most one Voucher applies per order. With no code sent, the best currently valid one is pre-selected; a picked or typed code replaces it. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "auto-applies the best applicable voucher and does not stack")
 - The response lists every currently valid Voucher, member-only ones only for a signed-in member; an expired or used one never applies. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "lists every currently valid Voucher for the radio list")
-- A Bundle's saving applies only when the whole Bundle was added together, once per complete set. (GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
+- A Bundle's saving applies only when the whole Bundle was added together, once per complete set. The storefront no longer offers a Bundle, so backend decides whether the rule stays. (ADR-0037; GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
 - Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the tiers and the amount left to the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
 - With no shipping option chosen, the cheapest quoted option for the address is charged, and the response names it. (`pricing/mock.test.ts`, "auto-selecting the cheapest shipping option")
 - The response says what the order earns in points and what a member may spend; a guest never spends. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
@@ -20,7 +20,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 
 - Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
 - Placing an order awards a member its points, debiting the points spent and crediting the points earned as two history entries. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
-- A guest order's points are held against the order's phone number and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
+- A guest order's points are held against the order's Loyalty Phone and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
 - Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method they paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
 - A failure in awarding or holding points, or in saving the payment method, leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
 - The Order Code is random and unguessable: it is the only credential Order Lookup asks for. (ADR-0022; GLOSSARY "Order Code")
@@ -41,7 +41,20 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - Verifying a phone joins every guest order placed with it to the account, once and for good, however the number was typed. (ADR-0026; `app/api/auth/auth-routes.test.ts`, "verifying a phone joins every guest order placed with it")
 - A failure in claiming points or joining orders leaves the sign-in a success; what is left is picked up at the next verification. (ADR-0028; `auth/mock.test.ts`, "still signs in when both follow-on steps fail")
 - A `reset` challenge returns a one-time reset token and signs no one in. (`auth/mock.test.ts`, "leaves a reset challenge alone")
+- Setting the new password with that token signs the shopper in and answers with the account. (ADR-0035)
 - Sessions are signed and expire. (ADR-0009; `lib/auth/cookie.test.ts`)
+
+## Signing in and signing up
+
+The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
+
+- A failed sign-in says how many tries are left and, once locked, until when. Backend decides the number of tries and the length of the lock; the design writes 5 tries and 15 minutes. The mock counts per phone.
+- A code request names its channel, Zalo or SMS. A wrong code says how many tries are left; a send lock says until when. Backend decides both; the design writes 5 tries and 15 minutes.
+- Backend checks the password rule too (at least 8 characters, letters and digits), and refuses a new password equal to the old one.
+- Sign-up answers "this phone already has an account", and forgot password may answer "no account with this phone". Backend decides whether forgot password reveals that; the mock does, so the drawn state can be reached.
+- The account may carry a short name for greetings ("Minh Anh"); without it the full name is shown.
+- Backend decides which vouchers a new account receives. The welcome step lists what the voucher wallet returns; the mock returns the two the design draws.
+- The storefront signs in by phone and password only. The Google and Apple endpoints stay, unused, until the design draws them again.
 
 ## Reviews
 
@@ -49,8 +62,8 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - One live (pending or approved) Review per order line; a rejected or deleted one can be written again. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses a second live Review of the same line")
 - A new Review is pending until Review Moderation approves or rejects it, stays off the product page until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
 - A Review carries at most 5 photos (JPEG, PNG or WebP, 5 MB each) and 1 video (MP4, 50 MB, 30 seconds), each a file its writer uploaded. (`REVIEW_MEDIA_LIMITS` in `lib/api/schemas/catalog.ts`; `orders/mock.test.ts`, "refuses one image over the limit")
-- "Which lines can this member review" answers with the same rules, so the product page never offers a line the write would refuse. (`app/api/products/[slug]/reviews/eligibility/route.test.ts`)
-- A Helpful Vote is one per member per Review, can be taken back, and never on the member's own Review. (GLOSSARY "Helpful Vote")
+- "Which lines can this member review" answers with the same rules, so the account never offers a line the write would refuse.
+- The storefront no longer sends Helpful Votes and no longer shows review text or ratings on the product page. (ADR-0037)
 
 ## Search
 
@@ -75,6 +88,9 @@ The storefront sends a phone number, then the one-time code, and shows what come
 - The lookup code is always sent, so the form never reveals whether a number is known. Verifying it signs nobody in, creates no account and claims no Held Points.
 - Backend decides how long a verified lookup stays unlocked and says when it has expired; the storefront then asks for a new code. The mock keeps it 30 minutes.
 - A tier's discount is applied by the pricing endpoint and its birthday offer by the backend; the storefront only shows the lines it is given.
+- A signed-in member needs no code for their own phone: the session unlocks the result, on the Loyalty Lookup page and in the Account Menu's tier card. Another number still needs its code.
+- For the Account Menu the response also carries the four tiers in order, the top tier's benefit line, and a tier-up notice to show once ("Chúc mừng bạn đã lên hạng ..."). Backend decides when a tier-up is announced.
+- The Account Menu's voucher count is the number of vouchers the wallet returns.
 - Testimonials, the "Vivimoon moments" pictures and the FAQ arrive as content.
 
 ## Knowledge and support
@@ -90,6 +106,75 @@ The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they ar
 - Backend supplies the FAQ Entries and their order. The mock returns the eight questions the design draws.
 - Backend supplies the six Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`): title, optional picture, body. The mock holds the returns text the design draws; the other five have no text in the design yet.
 - Return and warranty terms are Policy content. The storefront states no window of its own.
+
+## Products Home and the product list
+
+Products Home and the product list show what they are given. The storefront holds no tile, count, option list, ordering or power rule of its own. (ADR-0036; GLOSSARY "Products Home", "Listing", "Quiz", "Default Rx")
+
+- One read returns Products Home: hero slides (picture, link); Occasions and makeup looks (label, picture, the filter the tile applies); featured lenses (the product, an eyebrow, a text, three specs); colour and duration tiles (label, count, lens pictures, filter); VIVIMOON TV items (video, poster, the product, its tags); the returns banner picture.
+- The Listing read takes the filters, the sort, the page and the Default Rx, and returns one page of 8 lenses with the total. It also returns the filter groups with their options and labels: Dòng lens (with a description line), Màu sắc, Hạn sử dụng, Đường kính, Phong cách makeup, Bộ sưu tập, Dịp sử dụng, Khoảng giá. Backend decides which collections, Occasions, diameter ranges and price ranges exist; the mock returns the drawn ones.
+- A Collection carries its title and banner picture.
+- Backend decides what each sort value orders by: `default`, best-selling, newest, price up, price down, biggest discount. The mock's default is best-selling.
+- Backend decides what a Default Rx does to the list, hide or rank, and which powers the two dropdowns offer. The mock hides a lens not stocked in both powers and offers the myopia powers it offered before.
+- A lens carries the discount percentage and the one badge its card shows. The storefront works out neither.
+- The Quiz read returns three questions; each option carries the filter it applies, which may be empty. There is no submit call. The mock returns the drawn questions and maps colour tone to Màu sắc and "lens ngày / lens tháng" to Hạn sử dụng; "lens không độ / lens cận" applies no filter.
+
+## Quick-add and the product page
+
+The buy box and the product page show what the product read returns. The storefront holds no stock, power or selection rule of its own. (ADR-0037; GLOSSARY "Quick Add", "Gift Box", "Recently Viewed")
+
+- A lens carries the powers it can be bought in right now, so a power that cannot is a disabled chip. Backend decides. The mock offers every power in the lens's range, minus a few so the drawn frames render.
+- A lens may carry a Gift Box: title, picture, list of items. Backend decides which lenses. The mock gives one to the 6-month lenses.
+- A lens carries its description: four figures (water content, hours a day, GDIA, DIA), the table rows (name, power range, material, expiry, colour, product line, origin) and three texts (features, choosing a power, use and care).
+- Each makeup tone carries a title, a text and a picture.
+- "Đánh giá từ người mua" is a list of buyers' photos for the lens. Backend decides which and in what order.
+- Backend decides which lenses are "Có thể bạn cũng thích".
+- Recently Viewed is kept on the device; the storefront reads those lenses by id and shows them in its own order, newest first.
+- The storefront shows no stock count. A quantity that cannot be supplied is refused by pricing, as an unavailable line.
+
+## Site shell
+
+The header and footer show what they are given. The storefront decides no list, range or category of its own. (ADR-0034; GLOSSARY "Lens Facet", "Site Shell")
+
+- The product menu carries four groups, each with its values in order: a label, the filter the value applies, and for a colour family its swatch colours. Backend decides which diameter ranges, durations and accessory categories exist. The mock returns the drawn ones: five colour families; 1 ngày, 1 tháng, 3 tháng, 6 tháng; 13.0 - 13.5, 13.5 - 14.0, 14.0 - 14.5; Nước ngâm lens, Nước nhỏ mắt, Hộp & dụng cụ. The drawn diameter ranges overlap at 13.5 and 14.0, so backend decides which range holds such a lens.
+- The menu and the product list's filters read the same values, so a menu row never opens a filter the list does not have.
+- An accessory carries a category. Three are drawn.
+- The announcement bar's claims are fixed text. Its "300.000₫" must stay equal to the free-shipping threshold the pricing endpoint applies; if the claims are to change without a release, backend supplies them.
+- Backend supplies the stores (two are drawn: Hà Nội and TP.HCM), the hotline, the email, the three social addresses, the company name and licence line, and the Bộ Công Thương registration link. Until they arrive the social icons and the badge are not links.
+- The number on the cart badge is the count of what the cart holds.
+
+## Cart and checkout
+
+The storefront shows the lines, rows and totals it is given and adds up no money of its own. (ADR-0003, ADR-0038)
+
+- The pricing response carries, for each line, its discount percent when it has one (the "-28%" mark).
+- It carries one total for "Giảm giá", and that total split into the product discount and the Voucher discount with its code. The mobile "Chi tiết thanh toán" sheet shows the split.
+- It carries the free-shipping threshold and the amount left to reach it. The storefront hides the bar once it is reached. Backend decides the threshold.
+- It lists every Voucher with whether it can be used now and, when it cannot, the amount still missing. Backend decides whether a guest may use a picked or typed code.
+- Backend decides which Gift comes with which line. A Gift tied to a line is shown under it; one tied to none is shown as its own row.
+- Shipping Options (an id and the label shown, such as "Hoả tốc (1-2 giờ)") are available before an address is typed. The fee arrives in the total once the address and the picked option are sent. Backend decides where each option is offered. The mock offers Hoả tốc and Thường.
+- `GET /api/locations` supplies the provinces and, for a province, its wards. Addresses have two levels; there is no district.
+- An order carries a Loyalty Phone apart from the recipient's phone. Backend decides what it does, for a guest and for a member. The mock holds a guest's points against it (ADR-0024).
+- The storefront sends no notification channel and no "spend points" flag. Backend decides both.
+- Backend decides when a QR transfer counts as paid. The mock marks it paid when the shopper presses "Chuyển khoản thành công".
+- An unpaid QR order can be cancelled with its Order Code alone, from the QR page. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
+- Backend decides which products fill "Mua thêm để được freeship", "Khám phá sản phẩm" and "Có thể bạn cũng thích". The mock returns best-sellers.
+- The storefront no longer pre-picks a member's last payment method; saving it at placement is the backend's to keep or drop.
+
+## Account pages
+
+The account pages show what comes back and hold no rule about orders, vouchers or limits. (ADR-0039; GLOSSARY "Order Action", "Voucher Wallet")
+
+- The account says whether its birthday is locked. Backend refuses a second change of birthday.
+- Changing a password: backend decides how many wrong tries lock it and for how long (the design writes 5 tries and 15 minutes), returns the message shown, and signs the other devices out. An account without a password sets one without giving a current one.
+- The order list takes a status and a page of 10 and returns the orders, the total and a count for each tab (all, chờ xác nhận, đang giao, đã giao, đã huỷ). Backend decides the order; the mock returns newest first.
+- Each Order carries the Order Actions it allows. Backend decides who may cancel, when a return or a review is offered, and when an unpaid QR or MoMo order is cancelled by itself (the design writes 15 minutes). The mock allows cancel while `placed` or `confirmed`.
+- Each Order carries its subtotal, discount, shipping fee and total, and may carry the sales channel shown as "Nền tảng".
+- Cancelling takes one of five reasons and, for "Lý do khác", up to 200 characters. Backend returns the order's Voucher to the wallet if it is still valid and makes any refund.
+- "Đã nhận được hàng" marks an Order delivered. Backend also does so when the carrier reports delivery.
+- The Voucher Wallet returns the member's vouchers with their state, a count for each tab, the days left when a voucher is close to expiry, the terms as lines of text and, for a used one, the Order Code and date. Backend decides what arrives by itself (welcome, tier, birthday, promotions), the sorting, when "close to expiry" starts (the design writes 3 days) and how long used and expired ones stay (the design writes 90 days).
+- Saving a code answers with the voucher, or with "Mã không tồn tại hoặc đã hết hạn" or "Mã này đã có trong ví".
+- The address list carries the most an account may save (the design writes 10). Backend refuses one more, and refuses to delete the default.
 
 ## Provisional values
 
