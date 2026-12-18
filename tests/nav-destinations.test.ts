@@ -4,6 +4,7 @@ import { facetHrefs } from '@/lib/products/lens-facets';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
 import { getNavItems, type NavItem } from '@/components/layout/nav-items';
+import { footerLinks } from '@/components/layout/footer';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
 
 /**
@@ -36,10 +37,18 @@ function hrefsOf(item: NavItem, locale: Locale): string[] {
   return [item.href];
 }
 
+/** The footer's page links (spec #326). Its `tel:` and `mailto:` are not routes and are tested in `footer.test.tsx`. */
+function footerHrefs(locale: Locale): string[] {
+  const { policies, allPolicies, allStores } = footerLinks(getDictionary(locale), locale);
+  return [...policies, allPolicies, allStores].map((link) => link.href);
+}
+
+function hrefsFor(locale: Locale): string[] {
+  return [...getNavItems(getDictionary(locale), locale).flatMap((item) => hrefsOf(item, locale)), ...footerHrefs(locale)];
+}
+
 function navHrefs(): string[] {
-  return locales.flatMap((locale) =>
-    getNavItems(getDictionary(locale), locale).flatMap((item) => hrefsOf(item, locale))
-  );
+  return locales.flatMap(hrefsFor);
 }
 
 /** Nav hrefs are built under a locale prefix, which is not part of the route. */
@@ -56,7 +65,7 @@ describe('nav destinations', () => {
     for (const locale of locales) {
       // Group children carry their own hrefs, and a child pointing at the wrong
       // locale would walk a Vietnamese shopper into the English storefront.
-      for (const href of getNavItems(getDictionary(locale), locale).flatMap((item) => hrefsOf(item, locale))) {
+      for (const href of hrefsFor(locale)) {
         expect(href).toMatch(new RegExp(`^/${locale}/`));
       }
     }

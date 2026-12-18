@@ -589,10 +589,12 @@ export const vi: Dictionary = {
     errors: { required: 'Bắt buộc' },
   },
   footer: {
-    policies: 'Chính sách', about: 'Về Vivimoon', customerCare: 'Chăm sóc khách hàng',
-    tagline: 'Vivimoon — kính áp tròng chất lượng cao.',
-    shipping: 'Vận chuyển', returns: 'Đổi trả',
-    hotline: 'Đường dây nóng', rights: '© 2026 Vivimoon',
+    support: 'Hỗ trợ', returnsPolicy: 'Chính sách đổi trả', shippingPolicy: 'Chính sách giao hàng',
+    allPolicies: 'Xem tất cả chính sách', allStores: 'Xem tất cả cửa hàng',
+    contact: 'Liên hệ', socialTitle: 'Mạng xã hội',
+    social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
+    licence: 'Nơi cấp giấy phép: {issuer}',
+    badge: 'Đã thông báo Bộ Công Thương',
   },
   support: {
     hub: {

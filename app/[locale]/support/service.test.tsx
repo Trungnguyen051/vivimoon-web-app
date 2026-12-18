@@ -114,15 +114,17 @@ describe('contact channels', () => {
   });
 
   /**
-   * The module carries no destinations at all (#158) — not a `#`, not an invented
-   * handle, not a `tel:` built from a placeholder number. Held as a shape rather than
-   * left to review: an `href` added back here would quietly make every surface above
-   * navigable again, and the first thing anyone would notice is a shopper landing
-   * nowhere.
+   * Only the hotline and the email carry a destination, a `tel:` and a `mailto:` built
+   * from their own values (spec #326). No social handle does (#158): an invented one
+   * renders as a working link and lands a shopper nowhere while looking finished. Held
+   * as a shape rather than left to review.
    */
-  it('carries no hrefs while the values are placeholders', () => {
+  it('gives hrefs to the hotline and email only, built from their values', () => {
     for (const channel of CONTACT_CHANNELS) {
-      expect(Object.keys(channel), channel.id).toEqual(['id', 'value']);
+      const expected = channel.id === 'hotline' || channel.id === 'email' ? ['id', 'value', 'href'] : ['id', 'value'];
+      expect(Object.keys(channel), channel.id).toEqual(expected);
     }
+    expect(contactHotline().href).toBe(`tel:${contactHotline().value.replace(/\D/g, '')}`);
+    expect(contactEmail().href).toBe(`mailto:${contactEmail().value}`);
   });
 });
