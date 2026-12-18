@@ -1,7 +1,7 @@
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Locale } from '@/lib/i18n/config';
 
-/** A destination inside the nav — a top-level item or one of Sản Phẩm's collections. */
+/** A destination inside the nav: a top-level item or one of a group's links, such as Tra cứu's lookups. */
 export type NavLink = { id: string; label: string; href: string };
 
 /**
@@ -17,7 +17,7 @@ export type NavItem =
   | { kind: 'group'; id: string; label: string; items: NavLink[] }
   /**
    * Sản phẩm, which browses the catalog by Lens Facet rather than listing collections
-   * (#87). It carries no items of its own: the four groups and their values are owned by
+   * (#87). It carries no items of its own: the four Lens Facets and their values are owned by
    * `LENS_FACETS`, so the desktop panel and the mobile drawer read one source and cannot
    * offer a shopper different things.
    */

@@ -118,7 +118,7 @@ describe('MobileNav', () => {
     const labels = getNavItems(viDict, 'vi').map((item) => item.label);
     await screen.findByRole('link', { name: viDict.nav.about });
 
-    // Sản phẩm is the four group rows here; the other four entries are rows of their own.
+    // Sản phẩm is the four Lens Facet rows here (its own row is the mobile menu ticket); the other four entries are rows of their own.
     const shown = [...document.querySelectorAll('nav a, nav button')]
       .map((el) => el.textContent?.trim())
       .filter((text) => labels.includes(text!));

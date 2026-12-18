@@ -8,8 +8,8 @@ import { listingHref, toggleValue, type SetKey } from './listing-url';
 /**
  * A Lens Facet is one group the Sản phẩm menu offers for browsing the catalog (GLOSSARY.md).
  *
- * The groups are data rather than markup because two surfaces render them, the desktop
- * panel and the mobile menu, and a shopper must be offered the same groups either way.
+ * The Lens Facets are data rather than markup because two surfaces render them, the desktop
+ * panel and the mobile menu, and a shopper must be offered the same Lens Facets either way.
  * Which values exist is the backend's (ADR-0034, `docs/backend-expectations.md`, "Site
  * shell"); this list is the stand-in that returns the drawn ones.
  */
@@ -35,7 +35,7 @@ export const DIAMETER_BUCKETS: DiameterBucket[] = [
  *
  * This mapping is a claim about Vivimoon's own products rather than something derivable
  * from the catalog. If these labels are ever meant as benefit claims spanning both
- * materials rather than aliases for them, the filter needs a different filter and this
+ * materials rather than aliases for them, the collection filter needs a different query and this
  * decision should be revisited.
  */
 export const MATERIAL_VALUES = [
@@ -50,7 +50,7 @@ export const lensLineOf = (material: string | undefined) => MATERIAL_VALUES.find
 export type ListingFilter = { key: SetKey; value: string };
 
 /**
- * One value under a group. A lens value carries the one filter it applies; a colour also
+ * One value under a Lens Facet. A lens value carries the one filter it applies; a colour also
  * carries its entry for the swatches; Phụ kiện opens the accessory page instead.
  */
 export type FacetValue =
@@ -61,7 +61,7 @@ export type FacetValue =
 
 export type LensFacet = { id: FacetId; values: FacetValue[] };
 
-/** A group is a way in, not a selection, so it opens the whole catalog. */
+/** A Lens Facet is a way in, not a selection, so it opens the whole catalog. */
 export const FACET_COLLECTION = 'all-lenses';
 
 /** The drawn order: Màu sắc, Hạn sử dụng, Đường kính (GDIA), Phụ kiện. */
@@ -95,12 +95,22 @@ export const LENS_FACETS: LensFacet[] = [
 
 /** The page a value opens: the product list with its one filter on, or the accessory page with its category. */
 export function facetValueHref(value: FacetValue, locale: Locale): string {
-  if (value.kind === 'accessory') return `/${locale}/collection/accessories?category=${value.id}`;
-  // Built through the Listing's own URL rules, so the menu cannot write a filter the list reads differently.
-  return listingHref(facetHref(locale), toggleValue(new URLSearchParams(), value.filter.key, value.filter.value));
+  // A `switch` with a `never` default, so a new kind cannot fall through to a plausible but wrong page.
+  switch (value.kind) {
+    case 'colour':
+    case 'expiry':
+    case 'diameter':
+      // Built through the Listing's own URL rules, so the menu cannot write a filter the list reads differently.
+      return listingHref(facetHref(locale), toggleValue(new URLSearchParams(), value.filter.key, value.filter.value));
+    case 'accessory': return `/${locale}/collection/accessories?category=${value.id}`;
+    default: {
+      const unhandled: never = value;
+      return unhandled;
+    }
+  }
 }
 
-/** Where a group's name leads: the unfiltered product list. */
+/** Where a Lens Facet's name leads: the unfiltered product list. */
 export function facetHref(locale: Locale): string {
   return `/${locale}/collection/${FACET_COLLECTION}`;
 }
@@ -108,19 +118,18 @@ export function facetHref(locale: Locale): string {
 /**
  * How a bucket reads to a shopper. Derived from the range rather than stored beside it,
  * because a label and a filter that can disagree eventually do — and these are numbers
- * rather than copy, so there is nothing here to translate.
- *
- * A single-width bucket says one number, as the design draws `14.0mm`.
+ * rather than copy, so there is nothing here to translate. The menu and the collection
+ * filter both call it, in the drawn form `13.0 - 13.5`; a single-width range says one number.
  */
 export function diameterBucketLabel(bucket: DiameterBucket): string {
   return bucket.min === bucket.max
-    ? `${bucket.min.toFixed(1)}mm`
-    : `${bucket.min} - ${bucket.max}mm`;
+    ? bucket.min.toFixed(1)
+    : `${bucket.min.toFixed(1)} - ${bucket.max.toFixed(1)}`;
 }
 
 /**
- * Every href the Sản Phẩm menu can offer: each facet's own destination, and one per
- * value. The nav destination guard walks this so that a facet link pointing at a route
+ * Every href the Sản phẩm menu can offer: the unfiltered list every Lens Facet's name opens,
+ * and one per value. The nav destination guard walks this so that a link pointing at a route
  * nobody built fails the build rather than 404ing in production (#87).
  */
 export function facetHrefs(locale: Locale): string[] {
@@ -128,10 +137,9 @@ export function facetHrefs(locale: Locale): string[] {
 }
 
 /**
- * The same destinations as paths, with the filter stripped off. Sản Phẩm marks itself
- * current while a shopper is inside any of them, as it did for the collections it used
- * to list — and a shopper is just as inside `…/all-lenses` arriving by one facet as by
- * another, so the query is not part of the question.
+ * The same destinations as paths, with the filter stripped off. Sản phẩm marks itself
+ * current while a shopper is inside any of them, and a shopper is just as inside
+ * `…/all-lenses` arriving by one value as by another, so the query is not part of the question.
  */
 export function facetDestinations(locale: Locale): string[] {
   return [...new Set(facetHrefs(locale).map((href) => href.split(/[?#]/, 1)[0]))];

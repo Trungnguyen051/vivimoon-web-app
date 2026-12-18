@@ -1,5 +1,5 @@
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import type { FacetValue } from '@/lib/products/lens-facets';
+import { diameterBucketLabel, type FacetValue } from '@/lib/products/lens-facets';
 
 /**
  * How a Lens Facet's values read, shared by the two surfaces that offer them: the
@@ -15,8 +15,8 @@ export function valueLabel(value: FacetValue, dict: Dictionary): string {
   switch (value.kind) {
     // The same source the homepage's colour row reads, so the two cannot drift.
     case 'colour': return dict.home.shopByFilter.colors[value.id];
-    // A range is numbers rather than copy, so it is derived rather than translated: `13.0 - 13.5`, as drawn.
-    case 'diameter': return `${value.bucket.min.toFixed(1)} - ${value.bucket.max.toFixed(1)}`;
+    // A range is numbers rather than copy, so it is derived rather than translated.
+    case 'diameter': return diameterBucketLabel(value.bucket);
     case 'expiry': return dict.filters.replacements[value.id];
     // The same labels the accessory page titles itself with, declared once.
     case 'accessory': return dict.accessoryCategories[value.id];

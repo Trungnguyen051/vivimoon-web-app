@@ -31,7 +31,7 @@ describe('MegaNav', () => {
   it('shows Màu sắc\'s values the moment it opens', async () => {
     await openProducts();
 
-    // Every group is offered, in the drawn order...
+    // Every Lens Facet is offered, in the drawn order...
     const names = LENS_FACETS.map((facet) => FACETS[facet.id]);
     const offered = screen.getAllByRole('link').map((link) => link.textContent).filter((text) => names.includes(text!));
     expect(offered).toEqual(names);
@@ -81,8 +81,8 @@ describe('MegaNav', () => {
     expect(screen.queryByText('Chất liệu')).not.toBeInTheDocument();
   });
 
-  /** A group is a way in, not a selection: its name opens the whole list, with no fragment. */
-  it('points every group name at the unfiltered product list', async () => {
+  /** A Lens Facet is a way in, not a selection: its name opens the whole list, with no fragment. */
+  it('points the name of every Lens Facet at the unfiltered product list', async () => {
     await openProducts();
 
     for (const facet of LENS_FACETS) {
@@ -90,7 +90,7 @@ describe('MegaNav', () => {
     }
   });
 
-  it('offers every value of every group, each opening its own page', async () => {
+  it('offers every value of every Lens Facet, each opening its own page', async () => {
     await openProducts();
 
     for (const facet of LENS_FACETS) {
@@ -162,7 +162,7 @@ describe('MegaNav', () => {
       expect(screen.getByRole('link', { name: viDict.nav.about })).not.toHaveAttribute('aria-current');
     });
 
-    // What it leads to: the whole catalog and the accessory page, by way of its groups.
+    // What it leads to: the whole catalog and the accessory page, by way of its Lens Facets.
     it.each(facetDestinations('vi'))(
       'marks Sản Phẩm while you are inside %s',
       (path) => {

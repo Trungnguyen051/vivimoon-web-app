@@ -9,7 +9,7 @@ import { Swatches, valueLabel } from './facet-value';
 import { cn } from '@/lib/utils/cn';
 
 /**
- * Sản Phẩm, as the design draws it: four Lens Facets down the left, the active facet's
+ * Sản phẩm, as the design draws it: four Lens Facets down the left, the active facet's
  * values down the right (#87).
  *
  * The old menu listed five collection names — how Vivimoon groups its stock, not what a

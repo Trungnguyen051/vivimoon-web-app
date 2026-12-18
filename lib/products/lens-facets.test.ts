@@ -13,7 +13,7 @@ import { readListing } from './listing-url';
 
 /**
  * This is where the menu's content is pinned. The desktop panel and the mobile menu that
- * render these are tested on interaction; what a shopper is offered (four groups in the
+ * render these are tested on interaction; what a shopper is offered (four Lens Facets in the
  * drawn order, each value opening one page) lives here, so the two cannot drift (spec #326).
  */
 type LensValue = Exclude<FacetValue, { kind: 'accessory' }>;
@@ -33,7 +33,7 @@ async function follow(href: string) {
 }
 
 describe('the Lens Facets', () => {
-  it('offers four groups in the drawn order, Chất liệu not among them', () => {
+  it('offers four Lens Facets in the drawn order, Chất liệu not among them', () => {
     expect(LENS_FACETS.map((facet) => facet.id)).toEqual(['color', 'expiry', 'diameter', 'accessories']);
   });
 
@@ -61,7 +61,7 @@ describe('the Lens Facets', () => {
     expect(accessoryValues.map((value) => value.id)).toEqual(ACCESSORY_CATEGORIES);
   });
 
-  it('opens the unfiltered product list from every group name, with no fragment', () => {
+  it('opens the unfiltered product list from the name of every Lens Facet, with no fragment', () => {
     for (const locale of locales) {
       expect(facetHref(locale)).toBe(`/${locale}/collection/all-lenses`);
     }
@@ -101,7 +101,7 @@ describe('the Lens Facets', () => {
     }
   });
 
-  it('names every group and every accessory value in both languages', () => {
+  it('names every Lens Facet and every accessory value in both languages', () => {
     for (const locale of locales) {
       const dict = getDictionary(locale);
 
