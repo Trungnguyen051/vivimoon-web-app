@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import ts from 'typescript';
 import { render, screen } from '@testing-library/react';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import StoresPage from '@/app/[locale]/stores/page';
 import { SEGMENT_ROOT } from './route-tree';
+import { sourceFiles } from './source-files';
 
 /**
  * The page change (#338, spec #326): every page under the locale segment returns its content
@@ -14,14 +15,6 @@ import { SEGMENT_ROOT } from './route-tree';
  * the link guards do, and reads each page's source, since jsdom has no view transitions to see.
  */
 const WRAPPER = 'PageTransition';
-
-function pagesUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return pagesUnder(path);
-    return entry.name === 'page.tsx' ? [path] : [];
-  });
-}
 
 function parse(path: string): ts.SourceFile {
   return ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -87,7 +80,7 @@ function renderers(path: string): { name: string; wrapped: boolean }[] {
   return [...found, ...(found.length ? [] : followed.flatMap((specifier) => renderers(moduleFile(path, specifier))))];
 }
 
-const pages = pagesUnder(SEGMENT_ROOT);
+const pages = sourceFiles(SEGMENT_ROOT).filter((path) => path.endsWith('/page.tsx'));
 
 /** The catch-all only throws `notFound()` (#73): it never renders, so there is nothing to fade. */
 const rendersNothing = (path: string) => /\):\s*never\s*\{/.test(readFileSync(path, 'utf8'));
