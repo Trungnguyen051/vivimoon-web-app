@@ -155,19 +155,26 @@
   animation-duration: var(--transition-duration-base);
   animation-timing-function: var(--ease-out);
 }
-/* The header is anchored: on both pages it neither fades nor is covered by the fading page. Only its
-   new image shows (two stacked opaque images would blend brighter), and that one even under reduced
-   motion, hence the !important against the global rule's. To and from Home, where there is no header,
-   it is on one side only (:only-child) and comes or goes with the page, timed above. */
+/* The header is anchored: on both pages it neither fades nor is covered by the fading page, in every
+   motion mode. Only its new image shows (two stacked opaque images would blend brighter), and it does
+   not fade: the !important beats the global rule's, whose (*) is less specific. To and from Home, where
+   there is no header, it is on one side only (:only-child) and comes or goes with the page, timed above;
+   `revert` hands it back the browser's fade. Chromium matches only :only-child here, never :not(…). */
 ::view-transition-group(site-header) {
   animation: none;
   z-index: 1;
 }
-::view-transition-old(site-header):not(:only-child) {
+::view-transition-old(site-header) {
   display: none;
 }
-::view-transition-new(site-header):not(:only-child) {
-  animation: none !important;
+::view-transition-old(site-header):only-child {
+  display: block;
+}
+::view-transition-new(site-header) {
+  animation-name: none !important;
+}
+::view-transition-new(site-header):only-child {
+  animation-name: revert !important;
 }
 
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.

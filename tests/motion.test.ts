@@ -111,6 +111,22 @@ describe('motion guard', () => {
     expect(pageChange.join('\n').match(/cubic-bezier|\b\d*\.?\d+m?s\b/g), 'raw duration or easing in the page change').toBeNull();
   });
 
+  /**
+   * The header is anchored in every motion mode (#338): on both pages it neither fades nor is covered.
+   * Chromium matches only `:only-child` after a view-transition pseudo-element, never `:not(…)`, so the
+   * anchor sits on the bare name, and its `!important` beats the global rule's less specific `(*)`.
+   */
+  it('keeps the header still under reduced motion too', () => {
+    const css = readFileSync(GLOBALS, 'utf8').split('@media (prefers-reduced-motion: reduce)')[0];
+    const rule = (selector: string) =>
+      css.match(new RegExp(`(?:^|[}\\s])${selector.replace(/[().]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    expect(css, 'a selector Chromium never matches').not.toMatch(/::view-transition-[a-z-]+\([^)]*\):not\(/);
+    expect(rule('::view-transition-old(site-header)'), 'only the new image shows').toMatch(/display:\s*none/);
+    expect(rule('::view-transition-new(site-header)'), 'the new image does not fade').toMatch(
+      /animation-name:\s*none\s*!important/,
+    );
+  });
+
   it('leaves reduced motion to the global rule: no component carries its own', () => {
     const own = sourceFiles().filter(
       (path) =>
