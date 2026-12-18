@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MobileNav } from './mobile-nav';
@@ -23,6 +23,8 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
  * behind Sản Phẩm, and every top-level item leads somewhere (#40, #72).
  */
 describe('MobileNav', () => {
+  afterEach(() => { nav.pathname = '/vi/cart'; });
+
   async function openDrawer() {
     render(<MobileNav locale="vi" dict={viDict} />);
     await userEvent.click(screen.getByRole('button', { name: viDict.common.menu }));
@@ -261,7 +263,6 @@ describe('MobileNav', () => {
     nav.pathname = '/vi/account';
     rerender(<MobileNav locale="vi" dict={viDict} />);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    nav.pathname = '/vi/cart';
   });
 
   it('moves focus into the menu when it opens and back to the menu icon when it closes', async () => {
