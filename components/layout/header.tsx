@@ -99,7 +99,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
           <span
             data-handle={CART_BADGE_HANDLE}
             hidden={count === 0}
-            className="absolute top-0 left-[21px] flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs leading-4 text-white lg:-top-2.5 lg:left-[25px] lg:h-8 lg:min-w-8 lg:text-base lg:leading-6"
+            className="absolute top-0 left-[21px] flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs leading-4 text-white lg:-top-2.5 lg:left-[25px] lg:min-h-8 lg:min-w-8 lg:text-base lg:leading-6"
           >
             {count}
           </span>
