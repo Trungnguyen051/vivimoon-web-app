@@ -1,8 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { isLocale, type Locale } from '@/lib/i18n/config';
-import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
+import { isLocale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
@@ -13,9 +13,8 @@ import { cn } from '@/lib/utils/cn';
  */
 const PANELS = [
   {
-    id: 'brand-story',
-    text: (home: Dictionary['homeSplash']) => home.brandStory,
-    href: (locale: Locale) => `/${locale}/about`,
+    id: 'brandStory',
+    path: '/about',
     src: '/images/home/brand-story.jpg',
     crop: 'top-[-17.63%] left-[-21.19%] h-[124.99%] w-[142.39%] lg:top-[-14.02%] lg:left-[-26.07%] lg:h-[118.31%] lg:w-[162.63%]',
     sizes: '(min-width: 1024px) 82vw, 143vw',
@@ -24,8 +23,7 @@ const PANELS = [
   },
   {
     id: 'products',
-    text: (home: Dictionary['homeSplash']) => home.products,
-    href: (locale: Locale) => `/${locale}/products`,
+    path: '/products',
     src: '/images/home/products.jpg',
     crop: 'top-0 left-[-5.56%] h-full w-[237.47%] lg:left-[-18.54%] lg:w-[286.54%]',
     sizes: '(min-width: 1024px) 144vw, 238vw',
@@ -49,7 +47,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <div className="flex flex-col lg:flex-row">
       <h1 className="sr-only">{home.heading}</h1>
       {PANELS.map((panel) => {
-        const { title, body } = panel.text(home);
+        const { title, body } = home[panel.id];
         const titleId = `home-${panel.id}`;
         return (
           <div
@@ -69,7 +67,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <p className="text-body-12 text-neutral-4 lg:text-body-16">{body}</p>
             </div>
             {/* Both buttons read "Khám phá ngay", so each is described by its panel's label. */}
-            <Link href={panel.href(locale)} aria-describedby={titleId} className={cn(buttonVariants({ size: 'lg' }), 'relative')}>
+            <Link href={`/${locale}${panel.path}`} aria-describedby={titleId} className={cn(buttonVariants({ size: 'lg' }), 'relative')}>
               {home.explore}
             </Link>
           </div>
