@@ -5,7 +5,7 @@ import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
 import { PageContainer } from '@/components/layout/page-container';
 
 type SearchParams = Record<string, string | string[] | undefined>;
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
+export type EmptyTitledPageProps = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
 
 /**
  * A page that is its title inside the Site Shell and nothing else, for an address the
@@ -15,17 +15,17 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Search
  * Returns the route's two exports, so each address is one line naming its title.
  */
 export function emptyTitledPage(titleOf: (dict: Dictionary, searchParams: SearchParams) => string) {
-  async function title({ params, searchParams }: Props): Promise<string> {
+  async function title({ params, searchParams }: EmptyTitledPageProps): Promise<string> {
     const { locale } = await params;
     if (!isLocale(locale)) notFound();
     return titleOf(getDictionary(locale), await searchParams);
   }
 
-  async function generateMetadata(props: Props): Promise<Metadata> {
+  async function generateMetadata(props: EmptyTitledPageProps): Promise<Metadata> {
     return { title: await title(props) };
   }
 
-  async function EmptyTitledPage(props: Props) {
+  async function EmptyTitledPage(props: EmptyTitledPageProps) {
     return (
       <PageContainer>
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{await title(props)}</h1>

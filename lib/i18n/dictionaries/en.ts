@@ -681,7 +681,7 @@ export const en = {
     promotions: 'Promotions policy',
     complaints: 'Complaints & resolution',
     accessories: 'Accessories',
-    loyalty: 'Loyalty points lookup',
+    loyalty: 'Loyalty lookup',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

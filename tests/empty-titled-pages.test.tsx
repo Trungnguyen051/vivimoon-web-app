@@ -10,6 +10,7 @@ import PromotionsPage, { generateMetadata as promotionsMeta } from '@/app/[local
 import ComplaintsPage, { generateMetadata as complaintsMeta } from '@/app/[locale]/support/policies/complaints/page';
 import AccessoriesPage, { generateMetadata as accessoriesMeta } from '@/app/[locale]/collection/accessories/page';
 import LoyaltyPage, { generateMetadata as loyaltyMeta } from '@/app/[locale]/loyalty/page';
+import type { EmptyTitledPageProps as Props } from '@/components/layout/empty-titled-page';
 import { SEGMENT_ROOT, resolveRoute } from './route-tree';
 
 /**
@@ -18,7 +19,6 @@ import { SEGMENT_ROOT, resolveRoute } from './route-tree';
  * Shell and nothing else, at the address it keeps once it is designed.
  */
 type SearchParams = Record<string, string | string[] | undefined>;
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
 type EmptyPage = {
   path: string;
   Page: (props: Props) => Promise<React.ReactElement>;
@@ -99,10 +99,14 @@ describe('the accessory page', () => {
     ['empty', { category: '' }],
     ['unknown', { category: 'sunglasses' }],
     ['repeated', { category: ['eye-drops', 'eye-drops'] }],
-  ])('falls back to "Phụ kiện" when the category is %s', async (_, searchParams) => {
+  ])('falls back to "Phụ kiện" when the category is %s, in every locale', async (_, searchParams) => {
     expect(getDictionary('vi').emptyPages.accessories).toBe('Phụ kiện');
-    await expectOnlyTitle(AccessoriesPage, props('vi', searchParams), 'Phụ kiện');
-    expect(await accessoriesMeta(props('vi', searchParams))).toEqual({ title: 'Phụ kiện' });
+    for (const locale of locales) {
+      const fallback = getDictionary(locale).emptyPages.accessories;
+      await expectOnlyTitle(AccessoriesPage, props(locale, searchParams), fallback);
+      expect(await accessoriesMeta(props(locale, searchParams))).toEqual({ title: fallback });
+      cleanup();
+    }
   });
 });
 

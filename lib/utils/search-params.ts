@@ -15,8 +15,8 @@ export function firstParam(raw: string | string[] | undefined): string | undefin
 /**
  * A search param given exactly once, or undefined.
  *
- * For a param that names one thing, where a repeat is malformed rather than a double
- * click and counts as absent: `?category=a&category=b` names no category (spec #326).
+ * Use it over `firstParam` only where the spec says a repeat counts as absent: a param
+ * that names one thing, for which `?category=a&category=a` is malformed (spec #326).
  */
 export function soleParam(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? undefined : raw;
