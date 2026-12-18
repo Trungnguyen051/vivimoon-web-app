@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MobileNav } from './mobile-nav';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { LENS_FACETS, facetHref, facetValueHref } from '@/lib/products/lens-facets';
+import { LENS_FACETS, facetValueHref } from '@/lib/products/lens-facets';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { valueLabel } from './facet-value';
