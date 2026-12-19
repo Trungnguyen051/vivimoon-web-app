@@ -86,6 +86,10 @@ jobs:
       - name: Install Chromium
         run: npx playwright install chromium
 
+      # A native date field takes its format from the macOS region, not the browser locale; the baselines were shot in en_VN (dd/mm/yyyy).
+      - name: Match the baselines' macOS region
+        run: defaults write -g AppleLocale en_VN
+
       - name: Screenshot suite
         run: npm run test:visual
 
