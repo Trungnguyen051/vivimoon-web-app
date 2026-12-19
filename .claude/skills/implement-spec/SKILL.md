@@ -43,7 +43,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
      - `code-review.md`: the code review's report;
      - `decisions.md`: choices the spec leaves open;
      - `criteria.md`: each acceptance criterion quoted word for word, beside the test, recording or measurement that proves it. Behaviour in a browser (CSS, motion, transitions) is proven by a measurement in a browser;
-     - a PNG of each changed screen or story, and for a ticket that changes stories, `figma-check.md`: the list the `storybook-figma-check` skill reports;
+     - a PNG of each changed screen or story, and for a ticket that changes stories, `figma-check.md`: the list the `storybook-figma-check` skill reports. Storybook work goes through the official Storybook skills (`component-docs`, `write-stories`, `test-stories`, `ui-review`);
    - reports done with a pointer to that folder, not a summary of it.
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
