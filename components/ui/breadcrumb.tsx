@@ -5,6 +5,13 @@ import { useRender } from "@base-ui/react/use-render"
 import { cn } from "@/lib/utils/cn"
 import { ChevronRight, DotsHorizontal } from "@untitledui/icons"
 
+/**
+ * The trail of parent pages leading to the current one, built from `BreadcrumbList`, `BreadcrumbItem`,
+ * `BreadcrumbLink`, `BreadcrumbPage` and `BreadcrumbSeparator`. Use the site navigation instead to
+ * move between top-level sections.
+ *
+ * @summary Page trail with links to parents and the current page last.
+ */
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav

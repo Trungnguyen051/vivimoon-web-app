@@ -4,6 +4,9 @@ import { cn } from '@/lib/utils/cn';
 /**
  * A removable applied-filter chip (#275): Neutral/03 outline, 8px corners, label then a close icon.
  * Mobile is the smaller 12px variant; Desktop (lg) is 16px. The whole chip is the remove button.
+ * Use `FilterToggle` instead to show or hide the filter panel.
+ *
+ * @summary Removable chip for one applied filter.
  */
 export function FilterChip({ className, children, ...props }: React.ComponentProps<'button'>) {
   return (

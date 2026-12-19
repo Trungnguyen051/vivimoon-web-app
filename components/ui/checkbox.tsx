@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils/cn';
  * The kit's checkbox (#274): 24px, 4px corners, Neutral/04 outline, Primary/04 fill with a
  * white check when on. A native input underneath (kept over a Base UI button so labels,
  * forms and `getByRole('checkbox')` behave as before); `className` lands on the wrapper.
+ * Use `FilterToggle` instead for a button that switches a panel on or off.
+ *
+ * @summary Checkbox in the kit's style, a native input underneath.
  */
 export function Checkbox({ className, ...props }: Omit<React.ComponentProps<'input'>, 'type' | 'size'>) {
   return (

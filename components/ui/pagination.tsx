@@ -8,7 +8,10 @@ import { cn } from "@/lib/utils/cn"
 /**
  * The Figma kit's Pagination (#277): round 32px items, the current page filled Neutral/01,
  * chevrons either side. Mobile is the smaller type and chevron below `lg`. Built as drawn,
- * a kit quirk: on mobile the current page is a 24px disc among 32px items.
+ * a kit quirk: on mobile the current page is a 24px disc among 32px items. Compose it from
+ * `PaginationContent`, `PaginationItem` and the links; for switching views in place use `Tabs`.
+ *
+ * @summary Page-number navigation with previous and next arrows.
  */
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   return (
@@ -41,7 +44,10 @@ function PaginationLink({
   isActive,
   render,
   ...props
-}: useRender.ComponentProps<"a"> & { isActive?: boolean }) {
+}: useRender.ComponentProps<"a"> & {
+  /** Marks the current page: fills the item and sets `aria-current="page"`. */
+  isActive?: boolean
+}) {
   return useRender({
     defaultTagName: "a",
     props: mergeProps<"a">(
@@ -65,7 +71,10 @@ function PaginationPrevious({
   className,
   disabled,
   ...props
-}: useRender.ComponentProps<"a"> & { disabled?: boolean }) {
+}: useRender.ComponentProps<"a"> & {
+  /** Greys the arrow out and takes it out of the tab order, on the first or last page. */
+  disabled?: boolean
+}) {
   return (
     <PaginationLink
       aria-label="Previous page"
@@ -88,7 +97,10 @@ function PaginationNext({
   className,
   disabled,
   ...props
-}: useRender.ComponentProps<"a"> & { disabled?: boolean }) {
+}: useRender.ComponentProps<"a"> & {
+  /** Greys the arrow out and takes it out of the tab order, on the first or last page. */
+  disabled?: boolean
+}) {
   return (
     <PaginationLink
       aria-label="Next page"
