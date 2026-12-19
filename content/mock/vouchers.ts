@@ -105,3 +105,18 @@ export const vouchers: Voucher[] = [
     memberOnly: true,
   },
 ];
+
+/**
+ * The voucher a new account's wallet is given beside `FREESHIP` (the welcome frame, Figma
+ * 1430:29436: "Giảm 50K cho đơn đầu tiên", "Đơn từ 300K · Mã VIVI10"). The mock stamps its
+ * expiry when the wallet is issued. Not in `vouchers`, so existing accounts see what they saw.
+ */
+export const welcomeVoucher: Omit<Voucher, 'expiresAt'> = {
+  code: 'VIVI10',
+  title: 'Giảm 50K cho đơn đầu tiên',
+  description: 'Giảm 50.000₫ cho đơn đầu tiên từ 300.000₫',
+  type: 'fixed',
+  value: 50_000,
+  minSpend: 300_000,
+  status: 'active',
+};

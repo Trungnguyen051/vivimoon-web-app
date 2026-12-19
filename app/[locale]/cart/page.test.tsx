@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Suspense } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { apiRequest } from '@/lib/api/client';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
@@ -11,12 +11,14 @@ import type { PriceCartRequest, PricedCart } from '@/lib/api/schemas/cart';
 import { mockPricing } from '@/lib/api/resources/pricing/mock';
 import { formatPrice } from '@/lib/utils/format';
 import { fill } from '@/lib/i18n/fill';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
 
 vi.mock('@/lib/api/client', () => ({ apiRequest: vi.fn() }));
 const mockedApiRequest = vi.mocked(apiRequest);
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
 
 const track = vi.fn();
 vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
@@ -39,6 +41,7 @@ async function renderCartPage() {
     utils = render(
       <Suspense fallback={null}>
         <CartView locale="en" dict={getDictionary('en')} />
+        <AuthPopupMount locale="en" />
       </Suspense>,
     );
     await Promise.resolve();
@@ -50,6 +53,7 @@ beforeEach(() => {
   mockedApiRequest.mockReset();
   track.mockReset();
   push.mockReset();
+  useAuthStore.setState({ isOpen: false, step: 'sign-in' });
   useCartStore.setState({ lines: [], unticked: [], voucherCode: undefined, hydrated: false });
 });
 
@@ -316,14 +320,29 @@ describe('CartPage — vouchers (#202)', () => {
 });
 
 describe('CartPage — Loyalty (#204)', () => {
-  it('tells a guest what signing in would let them spend and earn', async () => {
+  it('tells a guest what signing in would let them spend and earn, and opens sign-in over the cart', async () => {
     realPricing();
     useSessionStore.setState({ status: 'anonymous' });
     useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')], hydrated: true });
     await renderCartPage();
     // 350.000 subtotal: 10% = 350 points; 275.000 paid after SAVE15 earns 27.
-    const prompt = await screen.findByRole('link', { name: 'Sign in to use 350 points & earn 27 more' }, { timeout: 2000 });
-    expect(prompt).toHaveAttribute('href', '/en/sign-in?next=%2Fen%2Fcart');
+    const prompt = await screen.findByRole('button', { name: 'Sign in to use 350 points & earn 27 more' }, { timeout: 2000 });
+    fireEvent.click(prompt);
+    expect(await authDialog()).toHaveAccessibleName(getDictionary('en').auth.signInTitle);
+  });
+
+  it('leaves the cart as it was when the pop-up closes', async () => {
+    realPricing();
+    useSessionStore.setState({ status: 'anonymous' });
+    const lines = [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')];
+    useCartStore.setState({ lines, unticked: ['Hazel'], hydrated: true });
+    await renderCartPage();
+    fireEvent.click(await screen.findByRole('button', { name: /^Sign in to use/ }, { timeout: 2000 }));
+    fireEvent.click(within(await authDialog()).getByRole('button', { name: getDictionary('en').common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(push).not.toHaveBeenCalled();
+    expect(useCartStore.getState()).toMatchObject({ lines, unticked: ['Hazel'] });
+    expect(screen.getByRole('checkbox', { name: /Hazel/ })).not.toBeChecked();
   });
 });
 
@@ -334,7 +353,9 @@ describe('CartPage — move to Favorites (#202)', () => {
     useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30')], unticked: ['Aqua'], hydrated: true });
     await renderCartPage();
     fireEvent.click(screen.getByRole('button', { name: 'Move unselected items to Favorites' }));
-    expect(push).toHaveBeenCalledWith('/en/sign-in?next=%2Fen%2Fcart');
+    expect(await authDialog()).toHaveAccessibleName(getDictionary('en').auth.signInTitle);
+    expect(push).not.toHaveBeenCalled();
+    expect(useCartStore.getState().lines).toHaveLength(1);
   });
 
   it('moves a member’s unticked lenses to Favorites and out of the cart', async () => {

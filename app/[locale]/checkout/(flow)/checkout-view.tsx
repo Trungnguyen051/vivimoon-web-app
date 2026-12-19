@@ -14,6 +14,7 @@ import { useBuyNow } from '@/features/cart/use-buy-now';
 import { useCartStore } from '@/features/cart/cart-store';
 import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
 import { paymentMethods } from '@/lib/payments/methods';
 import { apiRequest } from '@/lib/api/client';
@@ -21,7 +22,8 @@ import type { Order } from '@/lib/api/schemas/orders';
 import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import type { GiftLine } from '@/lib/api/schemas/cart';
 import type { User } from '@/lib/api/schemas/auth';
-import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
+import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
+import { useSignOut } from '@/features/account-menu/sign-out';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 import { formatPrice } from '@/lib/utils/format';
 import { POINT_VALUE } from '@/lib/loyalty/rules';
@@ -32,7 +34,7 @@ import { formatLineSummary, lineTitle } from '@/components/commerce/line-summary
 import { PaymentMethodPicker } from '@/components/commerce/payment-method-picker';
 import { StepHeading } from '@/components/commerce/step-heading';
 import { VoucherPicker } from '@/components/commerce/voucher-picker';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -103,11 +105,12 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
       }
       setPreferenceFetchDone(true);
     });
-    apiRequest<LoyaltyBalance>('/api/loyalty').then((result) => {
+    readLoyaltyAndAnnounce(dict).then((result) => {
+      // A failed read leaves the points line out of the member greeting; nothing else depends on it.
       if (!cancelled && result.ok && typeof result.data.balance === 'number') setPoints(result.data.balance);
     });
     return () => { cancelled = true; };
-  }, [isMember]);
+  }, [isMember, dict]);
 
   const { register, control, getValues, setValue, trigger, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<
     CheckoutFormInput,
@@ -172,15 +175,8 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
     if (current) fillAddress(current);
   }
 
-  async function signOut() {
-    await apiRequest('/api/auth/logout', { method: 'POST' });
-    useSessionStore.getState().clear();
-    setAddresses(null);
-    setSelectedAddressId(null);
-    setEditing(null);
-    setRemembered(false);
-    fillAddress({});
-  }
+  // "Không phải bạn?" is the one sign-out (spec #343): it asks first, and confirming goes Home.
+  const signOut = useSignOut(locale, dict.accountMenu.signOut, dict.common.close);
 
   // Live price preview (issue #21), gated on an address complete enough to quote.
   const watchedProvince = useWatch({ control, name: 'province' });
@@ -339,9 +335,10 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
                   .filter(Boolean).join(' · ')}
               </p>
             </div>
-            <button type="button" onClick={signOut} className="shrink-0 self-start text-sm underline underline-offset-4 md:self-center">
+            <button type="button" onClick={signOut.ask} className="shrink-0 self-start text-sm underline underline-offset-4 md:self-center">
               {t.member.notYou}
             </button>
+            {signOut.dialog}
           </div>
         ) : (
           <div className="flex flex-col gap-4 border bg-background px-4 py-4 md:flex-row md:items-center md:px-6 md:py-5">
@@ -352,20 +349,22 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
                 <p className="text-sm text-muted-foreground">{t.signInPrompt.optional}</p>
               </div>
             </div>
-            {/* Google and Zalo sign-in live on the sign-in page; each button lands there and comes back. */}
+            {/* The pop-up draws no Google or Zalo sign-in (ADR 0035): each button opens sign-in over the form, which keeps its values. */}
             <div className="grid grid-cols-3 gap-2 md:flex md:shrink-0">
               {[
                 { label: t.signInPrompt.google, variant: 'outline' as const },
                 { label: t.signInPrompt.zalo, variant: 'outline' as const },
                 { label: t.signInPrompt.signIn, variant: 'solid' as const },
               ].map((b) => (
-                <Link
+                <Button
                   key={b.label}
-                  href={`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/checkout`)}`}
-                  className={cn(buttonVariants({ variant: b.variant, size: 'lg' }), 'h-11 rounded-none border-foreground px-4')}
+                  variant={b.variant}
+                  size="lg"
+                  onClick={() => openAuth('sign-in')}
+                  className="h-11 rounded-none border-foreground px-4"
                 >
                   {b.label}
-                </Link>
+                </Button>
               ))}
             </div>
           </div>

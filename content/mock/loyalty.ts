@@ -15,3 +15,13 @@ export const loyaltyHistory: Record<string, LoyaltyEntry[]> = {
     { id: 'loy-seed-3', points: 28, description: 'Order VVM-SEED0006', orderId: 'order-seed-6', createdAt: '2026-08-18T05:20:00.000Z' },
   ],
 };
+
+/**
+ * Seeded total spend, keyed by userId, so the mock draws each Account Menu frame (Figma
+ * 1290:27277, 1290:27831): Mai is Vilenser with 2.850.000₫ to go, Linh is on the top tier.
+ * An account not listed, such as a new one, starts at 0₫ and draws the Thường frame.
+ */
+export const memberSpend: Record<string, number> = {
+  'u-001': 2_150_000,
+  'u-002': 12_000_000,
+};

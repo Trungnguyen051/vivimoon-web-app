@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Check, Gift, Play } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
-import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
-import { apiRequest } from '@/lib/api/client';
+import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useCart } from '@/features/cart/use-cart';
 import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { formatPrice } from '@/lib/utils/format';
@@ -139,7 +139,7 @@ function confirmationLine(order: PaymentOrder, email: string | undefined, dict: 
 
 /**
  * The dark points panel. A guest's points are Held Points against their phone (ADR-0024),
- * with the ways into the existing sign-up; a member sees what they earned and their new total.
+ * with the ways into sign-up; a member sees what they earned and their new total.
  */
 function PointsBlock({ order, createAccount, locale, dict }: {
   order: PaymentOrder; createAccount: boolean; locale: Locale; dict: Dictionary;
@@ -152,10 +152,11 @@ function PointsBlock({ order, createAccount, locale, dict }: {
   useEffect(() => {
     if (status !== 'authenticated') return;
     // Placement already credited this order's points (ADR-0024), so the balance is the new total.
-    apiRequest<LoyaltyBalance>('/api/loyalty').then((result) => {
+    readLoyaltyAndAnnounce(dict).then((result) => {
+      // A failed read leaves the balance unknown: the panel then states the points earned without a total.
       if (result.ok) setBalance(result.data.balance);
     });
-  }, [status]);
+  }, [status, dict]);
 
   // Nothing earned, or the session not known yet: no panel rather than the wrong one.
   if (points === 0 || status === 'unknown') return null;
@@ -178,8 +179,7 @@ function PointsBlock({ order, createAccount, locale, dict }: {
     );
   }
 
-  // Every button lands on the sign-up page, which verifies the phone that claims the points (ADR-0021).
-  const signUp = `/${locale}/sign-up`;
+  // Every button opens sign-up over the page, which verifies the phone that claims the points (ADR-0021).
   const buttons = [
     { label: t.guest.zalo, highlighted: false },
     { label: t.guest.google, highlighted: false },
@@ -192,16 +192,15 @@ function PointsBlock({ order, createAccount, locale, dict }: {
       <p className="max-w-[560px] text-background/80">{fill(t.guest.body, { phone: maskPhone(order.address.phone) })}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         {buttons.map((b) => (
-          <Link
-            key={b.label} href={signUp} data-highlighted={b.highlighted || undefined}
+          <Button
+            key={b.label} variant="outline" size="lg" onClick={() => openAuth('sign-up')} data-highlighted={b.highlighted || undefined}
             className={cn(
-              buttonVariants({ variant: 'outline', size: 'lg' }),
               'rounded-none border-background bg-background px-5 text-foreground hover:bg-background/90',
               createAccount && !b.highlighted && 'bg-transparent text-background hover:bg-background/10 hover:text-background',
             )}
           >
             {b.label}
-          </Link>
+          </Button>
         ))}
       </div>
     </section>

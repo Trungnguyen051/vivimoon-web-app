@@ -1,6 +1,9 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
-import { locales } from '@/lib/i18n/config';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { homePath, locales } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { showToast, useToastStore } from '@/features/toast/toast-store';
+import { openAuth, useAuthStore } from '@/features/auth/auth-store';
 import LocaleLayout from './layout';
 import HomePage from './home/page';
 
@@ -8,6 +11,9 @@ const nav = vi.hoisted(() => ({ pathname: '/vi' }));
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
   usePathname: () => nav.pathname,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  // jsdom has no app router to keep this in step with the address, so it reads the address.
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 // Each piece the layout mounts is stood in for by its name, so the test reads what the layout puts on screen.
@@ -16,19 +22,21 @@ vi.mock('@/components/layout/announcement-bar', () => ({ AnnouncementBar: stub('
 vi.mock('@/components/layout/header', () => ({ Header: stub('header') }));
 vi.mock('@/components/layout/footer', () => ({ Footer: stub('footer') }));
 vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-sync') }));
-vi.mock('@/features/session/welcome-dialog', () => ({ WelcomeDialog: stub('welcome-dialog') }));
 vi.mock('@/components/commerce/comparison-tray', () => ({ ComparisonTray: stub('comparison-tray') }));
 vi.mock('@/components/commerce/mini-cart', () => ({ MiniCart: stub('mini-cart') }));
 
-const shell = ['bar', 'header', 'welcome-dialog', 'comparison-tray', 'mini-cart'];
+const shell = ['bar', 'header', 'comparison-tray', 'mini-cart'];
 
 async function renderAt(locale: string, pathname: string) {
   nav.pathname = pathname;
-  render(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
+  return render(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
 }
 
 describe('LocaleLayout', () => {
-  afterEach(() => { nav.pathname = '/vi'; });
+  afterEach(() => {
+    nav.pathname = '/vi';
+    useAuthStore.setState({ isOpen: false });
+  });
 
   it.each(locales)('shows only the page and the footer on Home in %s (the session sync renders nothing)', async (locale) => {
     await renderAt(locale, `/${locale}/home`);
@@ -62,4 +70,46 @@ describe('LocaleLayout', () => {
       for (const id of ['page', 'footer', ...shell]) expect(screen.getByTestId(id)).toBeInTheDocument();
     },
   );
+
+  // The toast host is real here: it sits outside the shell's "not on Home" check (spec #343).
+  it.each(locales)('shows a toast on Home in %s, with its close button named in that locale', async (locale) => {
+    useToastStore.setState({ toast: null, open: false });
+    await renderAt(locale, `/${locale}/home`);
+    act(() => showToast('error', 'Đăng nhập thất bại'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+    expect(screen.getByRole('button', { name: getDictionary(locale).common.close })).toBeInTheDocument();
+  });
+
+  // The pop-up is real here too, mounted once beside the toast host, outside the "not on Home" check (spec #343).
+  it.each(locales)('opens the sign-in pop-up on Home in %s, and closing it there shows the red toast', async (locale) => {
+    useToastStore.setState({ toast: null, open: false });
+    useAuthStore.setState({ isOpen: false });
+    await renderAt(locale, `/${locale}/home`);
+    const dict = getDictionary(locale);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => openAuth('sign-in'));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(dict.auth.signInTitle);
+    act(() => screen.getByRole('button', { name: dict.common.close }).click());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signInFailed);
+  });
+
+  // The opener is mounted with the pop-up: an old address's query on Home opens its step (spec #343).
+  it.each(locales)('opens the step an old address sent to Home in %s, and clears the query', async (locale) => {
+    useAuthStore.setState({ isOpen: false });
+    window.history.replaceState(null, '', `${homePath(locale)}?auth=forgot-password`);
+    await renderAt(locale, homePath(locale));
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName(getDictionary(locale).auth.forgot.title);
+    expect(window.location.search).toBe('');
+  });
+
+  it.each(locales)('keeps a toast set just before a move to another page in %s', async (locale) => {
+    useToastStore.setState({ toast: null, open: false });
+    const { rerender } = await renderAt(locale, `/${locale}/account`);
+    act(() => showToast('error', 'Đăng nhập thất bại'));
+    nav.pathname = `/${locale}/home`;
+    rerender(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+  });
 });

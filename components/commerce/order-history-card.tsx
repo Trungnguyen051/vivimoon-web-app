@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { apiRequest } from '@/lib/api/client';
 import { useBuyAgain } from './use-buy-again';
 import { LineSummary } from './line-summary';
 import { PriceTag } from './price-tag';
@@ -40,17 +41,12 @@ export function OrderHistoryCard({
 
   const cancel = async () => {
     setBusy(true);
-    try {
-      const res = await fetch(`/api/orders/${order.id}/cancel`, { method: 'POST' });
-      const body = (await res.json()) as { ok: boolean };
-      if (!body.ok) throw new Error('rejected');
-      setConfirming(false);
-      router.refresh();
-    } catch {
-      setError(t.cancelFailed);
-    } finally {
-      setBusy(false);
-    }
+    // Through `apiRequest`, so a session that ended opens sign-in over the page as well (spec #343).
+    const result = await apiRequest(`/api/orders/${order.id}/cancel`, { method: 'POST' });
+    setBusy(false);
+    if (!result.ok) return setError(t.cancelFailed);
+    setConfirming(false);
+    router.refresh();
   };
 
   return (

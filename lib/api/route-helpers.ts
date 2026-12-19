@@ -30,7 +30,7 @@ export async function parseBody<T extends z.ZodTypeAny>(
 
 /** Maps a thrown AuthError to its envelope; rethrows anything unexpected. */
 export function authErrorResponse(error: unknown): Response {
-  if (error instanceof AuthError) return apiFail(error.code, error.message);
+  if (error instanceof AuthError) return apiFail(error.code, error.message, error.details);
   throw error;
 }
 

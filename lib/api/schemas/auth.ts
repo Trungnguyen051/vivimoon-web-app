@@ -2,8 +2,10 @@ import { defaultRxSchema } from './rx';
 import { z } from 'zod';
 import { paymentMethodTypeSchema } from './payments';
 
-/** Vietnamese mobile: local 0-prefixed 9 digits, or +84 international form. */
-const VN_PHONE = /^(0\d{9}|\+84\d{9})$/;
+/** A Vietnamese mobile in its local form, as the sign-in pop-up takes it: ten digits, `0…`. */
+export const PHONE_DIGITS = 10;
+/** Vietnamese mobile: local 0-prefixed, or the same nine digits in +84 international form. */
+const VN_PHONE = new RegExp(`^(0|\\+84)\\d{${PHONE_DIGITS - 1}}$`);
 
 export const identifierSchema = z
   .string()
@@ -35,6 +37,8 @@ export const userSchema = z.object({
   phone: z.string(),
   email: z.string().email().optional(),
   name: z.string(),
+  /** What a greeting calls the member ("Minh Anh"); without it the full name is used. */
+  shortName: z.string().min(1).optional(),
   dob: z.string().optional(),
   avatarUrl: z.string().optional(),
   createdAt: z.string(),
@@ -43,23 +47,27 @@ export const userSchema = z.object({
   preferredPaymentMethod: paymentMethodTypeSchema.optional(),
   gender: z.enum(['male', 'female', 'other']).optional(),
   defaultRx: defaultRxSchema.optional(),
-  /** Set once the welcome dialog is done or skipped; its absence is what opens it. */
-  onboardedAt: z.string().optional(),
   // False for a Google-only account: it sets a first password without a current one.
   hasPassword: z.boolean().optional(),
 });
 
-/**
- * No password complexity rules, per the client checklist — only a minimum
- * length, without which the field is not a password at all.
- */
-const passwordSchema = z.string().min(8, 'Use at least 8 characters');
+/** The password rule, stated once: at least 8 characters with a letter and a digit (ADR-0035). The form, the routes and the mock all read it. */
+export const PASSWORD_MIN = 8;
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
+  .regex(/\p{L}/u, 'Use at least one letter')
+  .regex(/\d/, 'Use at least one digit');
+
+/** Where a code is sent. Unasked, the backend sends by Zalo. */
+export const otpChannelSchema = z.enum(['zalo', 'sms']);
 
 /** Phone sign-up only (ADR-0021): no email, and the password is required. */
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name'),
   phone: z.string().trim().regex(VN_PHONE, 'Enter a valid phone number'),
   password: passwordSchema,
+  channel: otpChannelSchema.optional(),
 });
 
 export const loginSchema = z.object({
@@ -75,18 +83,24 @@ export const otpPurposeSchema = z.enum(['signup', 'login', 'reset']);
 export const otpRequestSchema = z.object({
   identifier: identifierSchema,
   purpose: otpPurposeSchema,
+  channel: otpChannelSchema.optional(),
 });
 
 export const otpChallengeSchema = z.object({
   otpId: z.string(),
   expiresAt: z.string(),
+  /** The channel the code went by, which may differ from the one asked for. */
+  channel: otpChannelSchema,
   /** Mock mode only — the code that would have been sent. Never set upstream. */
   devCode: z.string().optional(),
 });
 
+/** How many digits a code has: the code step draws one box per digit. */
+export const OTP_LENGTH = 6;
+
 export const otpVerifySchema = z.object({
   otpId: z.string().min(1),
-  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+  code: z.string().regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), `Enter the ${OTP_LENGTH}-digit code`),
 });
 
 export const otpVerifyResultSchema = z.union([
@@ -105,6 +119,7 @@ export type User = z.infer<typeof userSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type OtpPurpose = z.infer<typeof otpPurposeSchema>;
+export type OtpChannel = z.infer<typeof otpChannelSchema>;
 export type OtpRequestInput = z.infer<typeof otpRequestSchema>;
 export type OtpChallenge = z.infer<typeof otpChallengeSchema>;
 export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;

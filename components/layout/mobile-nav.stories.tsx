@@ -41,6 +41,8 @@ const meta = {
   args: { locale: 'vi', dict },
   // The play opens the menu, which only shows below `lg`, so the frame is 375 wide from the start.
   globals: { viewport: { value: 'mobile' } },
+  // The header's account icon reads the app router (spec #343).
+  parameters: { nextjs: { appDirectory: true } },
   beforeEach: () => { useCartStore.setState({ lines: [line] }); },
   render: () => <Frame />,
 } satisfies Meta<typeof MobileNav>;

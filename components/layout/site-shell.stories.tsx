@@ -8,7 +8,7 @@ import type { CartLine } from '@/lib/api/schemas/cart';
 /**
  * The finished Site Shell (#336), for the owner's by-eye check against Figma: the bar, header
  * and footer around an empty page, and Home with its two panels and the footer only. The pieces
- * is the locale layout's own `SiteShell`. The layout's pop-ups (its `overlays`: welcome dialog,
+ * is the locale layout's own `SiteShell`. The layout's pop-ups (its `overlays`:
  * comparison tray, mini cart) are left out: none shows on a first, empty visit to a page, and no
  * shell frame draws them.
  * The pieces' own states are in Layout/AnnouncementBar, Layout/Header, Layout/Mobile menu and Shell/Footer.
