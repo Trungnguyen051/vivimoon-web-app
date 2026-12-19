@@ -62,7 +62,7 @@ export function ShopByFilter({
               ))}
             </span>
             <span className="flex flex-col gap-4">
-              {/* 20px only clears `Màu sắc nổi bật` once a tile is ~259px wide, which is
+              {/* 20px only cleared the old longest label, `Màu sắc nổi bật`, once a tile is ~259px wide, which is
                     1280 up; at the 5-up lg tile of 176px it wraps and makes the row
                     uneven, so the step waits for xl. Measured, not guessed (#82). */}
                 <span className="text-base font-medium text-[#0a0a0a] xl:text-xl">{family.label}</span>
