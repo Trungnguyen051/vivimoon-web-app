@@ -441,6 +441,7 @@ export const en = {
       // No frame draws the send lock (designer gap 7): one sentence in the red line, with the API's time.
       locked: 'Too many codes requested. Please try again after {time}.',
       failed: "We couldn't confirm the code. Please try again or resend it.",
+      sendFailed: "We couldn't send a code. Please try again.",
     },
     errors: {
       phone: 'Enter a valid phone number',

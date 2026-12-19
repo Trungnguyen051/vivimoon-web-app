@@ -509,6 +509,8 @@ describe('the sign-up step', () => {
     await fillSignUp(dict);
     await userEvent.click(signUpButton(dict));
     await waitFor(() => expect(redLine()).toHaveTextContent(dict.auth.signUp.failed));
+    // The failure is not about the phone, so it does not describe the phone.
+    expect(screen.getByLabelText(dict.auth.phone)).not.toHaveAttribute('aria-describedby');
     expect(signUpButton(dict)).toBeEnabled();
     expect(screen.queryByRole('heading', { name: dict.auth.code.title })).not.toBeInTheDocument();
   });
@@ -713,6 +715,29 @@ describe('asking for a new code', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
     fireEvent.click(screen.getByRole('button', { name: dict.auth.code.resend }));
     await waitFor(() => expect(redLine()).toHaveTextContent(fill(dict.auth.code.locked, { time: formatTime(lockedUntil, locale) })));
+  });
+
+  it.each(locales)('says a new code could not be sent when a resend fails for any other reason, in %s', async (locale) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetchMock = vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(fail({ code: 'phone_registered', message: 'x' }, 409));
+    const dict = renderPopup(locale);
+    await toCodeStep(dict, fetchMock);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    fireEvent.click(screen.getByRole('button', { name: dict.auth.code.viaSms }));
+    await waitFor(() => expect(redLine()).toHaveTextContent(dict.auth.code.sendFailed));
+  });
+});
+
+describe('a verified code that does not end sign-up', () => {
+  it.each(locales)('shows the failure line and keeps the step, in %s', async (locale) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(ok({ kind: 'reset', resetToken: 'rst-1' }));
+    const dict = renderPopup(locale);
+    await toCodeStep(dict, fetchMock);
+    await userEvent.keyboard('123456');
+    await userEvent.click(confirmButton(dict));
+    await waitFor(() => expect(redLine()).toHaveTextContent(dict.auth.code.failed));
+    expect(screen.getByRole('heading', { name: dict.auth.code.title })).toBeInTheDocument();
+    expect(useSessionStore.getState().status).toBe('anonymous');
   });
 });
 

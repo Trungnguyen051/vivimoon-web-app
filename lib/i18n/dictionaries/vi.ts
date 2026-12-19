@@ -437,6 +437,7 @@ export const vi: Dictionary = {
       // No frame draws the send lock (designer gap 7): one sentence in the red line, with the API's time.
       locked: 'Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau {time}.',
       failed: 'Chưa xác nhận được mã. Vui lòng thử lại hoặc gửi lại mã.',
+      sendFailed: 'Chưa gửi được mã. Vui lòng thử lại.',
     },
     errors: {
       phone: 'Nhập số điện thoại hợp lệ',

@@ -78,15 +78,15 @@ const filled = (refusal?: ApiError): Story => ({
 /** Stories that feed the step mock data through props: a harness for the drawn states, not a way to use the pop-up. */
 const harness = { tags: ['!manifest'] };
 
-/** @summary How sign-up opens on desktop: name and phone side by side, name focused, "Đăng ký" off. Frame 1219:27039. */
+/** @summary Check this to see how sign-up first looks on desktop, opened the real way: name and phone side by side, name focused, "Đăng ký" off. Frame 1219:27039. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
-/** @summary All three fields valid on desktop, so "Đăng ký" turns gold (the frame draws it grey; the spec turns it on). Frame 1219:27391. */
+/** @summary Check this to see that "Đăng ký" turns on once all three fields are valid on desktop (the frame draws it grey; the spec turns it on). Frame 1219:27391. */
 export const FilledDesktop: Story = { ...at('desktop'), ...harness, ...filled() };
-/** @summary The API says the phone has an account, on desktop: the mobile frame's line under the phone, button off. Mirrors frame 1430:29251. */
+/** @summary Check this for how desktop shows a phone that already has an account; no desktop frame exists, so it mirrors the mobile one. Frame 1430:29251. */
 export const PhoneRegisteredDesktop: Story = { ...at('desktop'), ...harness, ...filled(MOCK.registered) };
-/** @summary How sign-up opens on mobile: one column, name focused, "Đăng ký" off. Frame 1430:29144. */
+/** @summary Check this to see how sign-up first looks on a phone, opened the real way: one column, name focused, "Đăng ký" off. Frame 1430:29144. */
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
-/** @summary All three fields valid on mobile, so "Đăng ký" turns gold. Frame 1430:29194. */
+/** @summary Check this to see that "Đăng ký" turns on once all three fields are valid on a phone. Frame 1430:29194. */
 export const FilledMobile: Story = { ...at('mobile'), ...harness, ...filled() };
-/** @summary The API says the phone has an account, on mobile: the red line under the phone links to sign-in, button off. Frame 1430:29251. */
+/** @summary Check this for the way out offered to a shopper whose phone already has an account: the red line links to sign-in. Frame 1430:29251. */
 export const PhoneRegisteredMobile: Story = { ...at('mobile'), ...harness, ...filled(MOCK.registered) };

@@ -7,14 +7,14 @@ import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
-import { cn } from '@/lib/utils/cn';
 import { formatTime } from '@/lib/utils/format';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
 import { useSignedIn } from './use-signed-in';
+import { LegalLine, linkClass } from './step-parts';
 import { digitsOf, PhoneInput } from './phone-input';
 
 type Dict = Dictionary['auth'];
@@ -36,7 +36,6 @@ const refusalState = (error: ApiError, locale: Locale, dict: Dict) => ({
 });
 
 const ERROR_ID = 'sign-in-error';
-const linkClass = cn(buttonVariants({ variant: 'link', size: 'sm' }));
 
 /**
  * @summary The pop-up's sign-in step, rendered by `AuthPopup`; to ask a shopper to sign in, call `openAuth('sign-in')` instead of rendering it.
@@ -155,20 +154,3 @@ export function SignInStep({
   );
 }
 
-/** The legal line under a step, linking the terms and privacy Policy pages (ADR 0032); the links close the pop-up quietly. `before` is the step's own opening words. */
-export function LegalLine({ locale, dict, before }: { locale: Locale; dict: Dict; before: string }) {
-  const close = useAuthStore((s) => s.close);
-  return (
-    <p className="text-center text-body-12 text-neutral-3 lg:text-body-14">
-      {before}
-      <Link href={`/${locale}/support/policies/terms`} onClick={close} className="text-neutral-1 underline">
-        {dict.legal.terms}
-      </Link>
-      {dict.legal.between}
-      <Link href={`/${locale}/support/policies/privacy`} onClick={close} className="text-neutral-1 underline">
-        {dict.legal.privacy}
-      </Link>
-      {dict.legal.after}
-    </p>
-  );
-}

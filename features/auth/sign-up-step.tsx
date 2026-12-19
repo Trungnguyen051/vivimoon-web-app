@@ -6,17 +6,16 @@ import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
-import { cn } from '@/lib/utils/cn';
 import { formatTime } from '@/lib/utils/format';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
+import { LegalLine, linkClass } from './step-parts';
 import { CodeStep } from './code-step';
 import { digitsOf, PhoneInput } from './phone-input';
-import { LegalLine } from './sign-in-step';
 import { useSignedIn } from './use-signed-in';
 
 type Dict = Dictionary['auth'];
@@ -36,7 +35,6 @@ function refusalOf(error: ApiError, locale: Locale, dict: Dict): Refusal {
 }
 
 const ERROR_ID = 'sign-up-error';
-const linkClass = cn(buttonVariants({ variant: 'link', size: 'sm' }));
 
 /**
  * @summary The pop-up's sign-up form, rendered by `SignUpFlow`; to send a shopper to sign up, call `openAuth('sign-up')` instead of rendering it.
@@ -119,7 +117,8 @@ export function SignUpStep({
                 value={values.phone}
                 onValueChange={(phone) => edit({ phone })}
                 aria-invalid={refusal?.kind === 'registered' || undefined}
-                aria-describedby={refusal ? ERROR_ID : undefined}
+                // A plain failure is not about the phone, so only the phone's own refusals describe it.
+                aria-describedby={refusal && refusal.kind !== 'failed' ? ERROR_ID : undefined}
               />
               {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty. */}
               <p id={ERROR_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
@@ -194,7 +193,9 @@ export function SignUpFlow({ locale, dict, phone = '' }: { locale: Locale; dict:
         challenge={challenge}
         send={(channel: OtpChannel) => apiRequest<OtpChallenge>('/api/auth/register', { method: 'POST', body: { ...values, channel } })}
         onVerified={(result) => {
-          if (result.kind === 'session') signedIn(result.user, dict.signedIn);
+          // A sign-up code answers with a session (ADR-0021); a reset token here would be the backend's mistake.
+          if (result.kind !== 'session') return false;
+          signedIn(result.user, dict.signedIn);
         }}
       />
     );

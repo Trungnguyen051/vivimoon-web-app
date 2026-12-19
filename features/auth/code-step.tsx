@@ -12,10 +12,11 @@ import { fill, fillCount } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 import { formatPhone, formatTime } from '@/lib/utils/format';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OtpBox } from '@/components/ui/otp-box';
 import { useAuthStore } from './auth-store';
+import { linkClass } from './step-parts';
 
 type Dict = Dictionary['auth'];
 
@@ -24,13 +25,12 @@ export const RESEND_AFTER_S = 60;
 
 const EMPTY = Array<string>(OTP_LENGTH).fill('');
 const ERROR_ID = 'code-error';
-const linkClass = cn(buttonVariants({ variant: 'link', size: 'sm' }));
 
-/** The red line, from the error's code: a wrong code with the tries left, a send lock with its time, or that it failed. */
-function refusalLine(error: ApiError, locale: Locale, dict: Dict['code']): string {
+/** The red line, from the error's code: a wrong code with the tries left, a send lock with its time, or `otherwise` (a failed send or a failed check). */
+function refusalLine(error: ApiError, locale: Locale, dict: Dict['code'], otherwise: string): string {
   if (error.code === 'wrong_code' && error.triesLeft !== undefined) return fillCount(dict.wrongCode, error.triesLeft, locale);
   if (error.code === 'rate_limited' && error.lockedUntil) return fill(dict.locked, { time: formatTime(error.lockedUntil, locale) });
-  return dict.failed;
+  return otherwise;
 }
 
 /** Asks for a new code the plain way: the phone, the purpose and the channel. */
@@ -68,18 +68,20 @@ export function CodeStep({
   challenge: OtpChallenge;
   /** Asks for a new code on a channel. By default a plain code request for `phone` and `purpose`; a flow whose code carries more (sign-up's carries the registration) passes its own. */
   send?: (channel: OtpChannel) => Promise<ApiResult<OtpChallenge>>;
-  /** What a verified code does: the flow's ending. */
-  onVerified: (result: OtpVerifyResult) => void;
-  /** The digits and the red line the step starts with, and where the countdown starts. The stories feed mock data here: the project has no network mock. */
+  /** What a verified code does: the flow's ending. Returning `false` says the answer was not one the flow can end with, and the step shows its failure line. */
+  onVerified: (result: OtpVerifyResult) => void | false;
+  /** The digits the boxes start with. The stories feed mock data here: the project has no network mock. */
   code?: string;
+  /** An API refusal the red line starts with, as a story's mock answer. */
   refusal?: ApiError;
+  /** Where the countdown starts, in seconds; 0 starts on the resend row. For the stories. */
   secondsLeft?: number;
 }) {
   const back = useAuthStore((s) => s.back);
   const [challenge, setChallenge] = useState(firstChallenge);
   const [digits, setDigits] = useState(() => EMPTY.map((_, i) => code[i] ?? ''));
   const [secondsLeft, setSecondsLeft] = useState(startAt);
-  const [error, setError] = useState(() => (refusal ? refusalLine(refusal, locale, dict.code) : null));
+  const [error, setError] = useState(() => (refusal ? refusalLine(refusal, locale, dict.code, dict.code.failed) : null));
   const [busy, setBusy] = useState(false);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   // A ref flips synchronously, so a double press cannot send twice before `busy` re-renders.
@@ -102,8 +104,8 @@ export function CodeStep({
     boxes.current[Math.min(at + chars.length, OTP_LENGTH - 1)]?.focus();
   }
 
-  /** One request at a time, verify or resend. */
-  async function once<T>(request: () => Promise<ApiResult<T>>, done: (data: T) => void) {
+  /** One request at a time, verify or resend; a refusal fills the red line, `failed` when its code has no line of its own. */
+  async function once<T>(request: () => Promise<ApiResult<T>>, failed: string, done: (data: T) => void) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
@@ -111,11 +113,11 @@ export function CodeStep({
     inFlight.current = false;
     setBusy(false);
     if (result.ok) done(result.data);
-    else setError(refusalLine(result.error, locale, dict.code));
+    else setError(refusalLine(result.error, locale, dict.code, failed));
   }
 
   function resend(channel: OtpChannel) {
-    return once(() => send(channel), (next) => {
+    return once(() => send(channel), dict.code.sendFailed, (next) => {
       setChallenge(next);
       setDigits(EMPTY);
       setError(null);
@@ -129,7 +131,10 @@ export function CodeStep({
     if (!ready) return;
     return once(
       () => apiRequest<OtpVerifyResult>('/api/auth/otp/verify', { method: 'POST', body: { otpId: challenge.otpId, code: value } }),
-      onVerified,
+      dict.code.failed,
+      (result) => {
+        if (onVerified(result) === false) setError(dict.code.failed);
+      },
     );
   }
 

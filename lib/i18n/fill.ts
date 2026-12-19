@@ -1,3 +1,4 @@
+import type { Locale } from '@/lib/i18n/config';
 import { toIntlLocale } from '@/lib/utils/format';
 
 /**
@@ -28,7 +29,7 @@ export function fill(template: string, values: Record<string, string | number>):
 }
 
 /** A counted string: picks the `{ one, other }` form for `count` with `Intl.PluralRules`, then fills `{count}`. */
-export function fillCount(forms: { one: string; other: string }, count: number, locale: 'en' | 'vi'): string {
+export function fillCount(forms: { one: string; other: string }, count: number, locale: Locale): string {
   const form = new Intl.PluralRules(toIntlLocale(locale)).select(count) === 'one' ? forms.one : forms.other;
   return fill(form, { count });
 }

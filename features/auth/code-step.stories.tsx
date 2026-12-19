@@ -77,7 +77,7 @@ const wrongCode: Story = {
     // As the frames draw it, no box holds focus: wait for the pop-up to focus the first, then let go.
     await waitFor(() => expect(firstBox()).toHaveFocus());
     firstBox().blur();
-    await expect(screen.getByRole('alert')).toHaveTextContent(fill(dict.auth.code.wrongCode.other, { count: 4 }));
+    await expect(screen.getByRole('alert')).toHaveTextContent(fill(dict.auth.code.wrongCode.other, { count: MOCK.wrongCode.triesLeft }));
     await expect(confirm()).toBeEnabled();
   },
 };
@@ -92,15 +92,15 @@ const resendRow: Story = {
   },
 };
 
-/** @summary What a shopper sees once sign-up sent the code, on desktop: the channel and phone named, first box focused, 60 seconds to wait. Frame 1219:29094. */
+/** @summary Check this for what a shopper meets right after a code is sent on desktop: where it went, the first box focused, a minute to wait. Frame 1219:29094. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
-/** @summary The API refused the code, on desktop: the red line with the tries left, and the countdown still running (designer gap 8). Frame 1219:29427. */
+/** @summary Check this for how a refused code reads on desktop: the tries left, with the countdown kept rather than the resend row (designer gap 8). Frame 1219:29427. */
 export const WrongCodeDesktop: Story = { ...at('desktop'), ...wrongCode };
-/** @summary The countdown has ended, on desktop: "Gửi lại mã" on the same channel or "Nhận mã qua SMS". The resend row of frame 1219:29427. */
+/** @summary Check this for the two ways to ask again once the minute is up on desktop: the same channel, or SMS. The resend row of frame 1219:29427. */
 export const ResendRowDesktop: Story = { ...at('desktop'), ...resendRow };
-/** @summary What a shopper sees once sign-up sent the code, on mobile: smaller boxes spread across the pop-up. Frame 1430:29308. */
+/** @summary Check this for what a shopper meets right after a code is sent on a phone: smaller boxes spread across the pop-up. Frame 1430:29308. */
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
-/** @summary The API refused the code, on mobile: the red line with the tries left, and the countdown still running (designer gap 8). Frame 1430:29334. */
+/** @summary Check this for how a refused code reads on a phone: the tries left, with the countdown kept rather than the resend row (designer gap 8). Frame 1430:29334. */
 export const WrongCodeMobile: Story = { ...at('mobile'), ...wrongCode };
-/** @summary The countdown has ended, on mobile: the resend row wraps "Nhận mã qua SMS" to its own line. The resend row of frame 1430:29334. */
+/** @summary Check this for the two ways to ask again once the minute is up on a phone, where "Nhận mã qua SMS" wraps to its own line. The resend row of frame 1430:29334. */
 export const ResendRowMobile: Story = { ...at('mobile'), ...resendRow };
