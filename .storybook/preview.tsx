@@ -1,16 +1,21 @@
 import type { Preview } from '@storybook/nextjs-vite';
 import { utmAvo, mightyWings } from '../app/fonts';
 import '../app/globals.css';
+import { viewportOptions } from './viewports';
 
 // Pop-ups portal out of the story's wrapper, so the font variables also go on <html>, as the root layout does (#276).
 if (typeof document !== 'undefined') document.documentElement.classList.add(utmAvo.variable, mightyWings.variable);
 
 const preview: Preview = {
-  parameters: { layout: 'fullscreen' },
+  parameters: { layout: 'fullscreen', viewport: { options: viewportOptions } },
   decorators: [
     // The root layout puts the font variables on <html>; a story has no layout, so it gets them here.
-    (Story) => (
-      <div className={`${utmAvo.variable} ${mightyWings.variable} bg-background p-6 font-sans text-foreground antialiased`}>
+    // `data-viewport` tells the screenshot test which frame the story selected (vitest.setup.ts).
+    (Story, { globals }) => (
+      <div
+        data-viewport={globals.viewport?.value}
+        className={`${utmAvo.variable} ${mightyWings.variable} bg-background p-6 font-sans text-foreground antialiased`}
+      >
         <Story />
       </div>
     ),
