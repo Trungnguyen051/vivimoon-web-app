@@ -11,7 +11,7 @@ import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-pop
 
 const push = vi.fn();
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/vi', useRouter: () => ({ push, refresh }) }));
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);

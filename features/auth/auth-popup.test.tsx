@@ -1,19 +1,20 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
 import { atWidth } from '@/tests/at-width';
-import { NEW_PHONE, PHONE, open, renderPopup, resetPopup, toast } from '@/tests/auth-popup';
+import { NEW_PHONE, PHONE, PopupAndToasts, open, renderPopup, resetPopup, toast } from '@/tests/auth-popup';
 import { AUTH_STEPS, CLOSING_FAILS, openAuth, useAuthStore } from './auth-store';
 
 /**
  * The pop-up's container and store (spec #343): opening, moving between steps, the close rules
  * and focus. Each step has its own test file beside this one, sharing `tests/auth-popup.tsx`.
  */
-const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/vi' }));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), pathname: '/vi' }));
+vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => router.pathname }));
 
 beforeEach(() => {
+  router.pathname = '/vi';
   router.push.mockReset();
   router.refresh.mockReset();
   resetPopup();
@@ -116,4 +117,62 @@ describe('focus', () => {
     await waitFor(() => expect(opener).toHaveFocus());
     opener.remove();
   });
+});
+
+describe('a page change', () => {
+  /** The pop-up on `from`; then the address moves to `to`, by Back or a link, and the layout renders again. */
+  function moveTo(view: ReturnType<typeof render>, to: string) {
+    router.pathname = to;
+    view.rerender(<PopupAndToasts locale="vi" />);
+  }
+
+  it.each(['sign-in', 'sign-up', 'forgot-password'] as const)('closes the pop-up open at %s quietly: no red toast, and no move to leaveTo (story 9, ADR 0030)', async (step) => {
+    const view = render(<PopupAndToasts locale="vi" />);
+    open(step, { leaveTo: '/vi/home' });
+    moveTo(view, '/vi/about');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(useAuthStore.getState().isOpen).toBe(false);
+    expect(toast().open).toBe(false);
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it('leaves a pop-up opened on the page it lands on open (the account frame, the opener on Home)', () => {
+    const view = render(<PopupAndToasts locale="vi" />);
+    moveTo(view, '/vi/account');
+    open('sign-in', { leaveTo: '/vi/home' });
+    moveTo(view, '/vi/account');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('closes quietly by a legal link, as the shopper reads on', async () => {
+    const dict = renderPopup();
+    open('sign-in', { leaveTo: '/vi/home' });
+    await userEvent.click(screen.getByRole('link', { name: dict.auth.legal.terms }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(toast().open).toBe(false);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('leaveTo', () => {
+  it('goes there on a failing close', async () => {
+    const dict = renderPopup();
+    open('sign-in', { leaveTo: '/vi/home' });
+    await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/vi/home'));
+  });
+
+  it.each(['//evil.example/vi', 'https://evil.example/vi', 'javascript:alert(1)', '/\\evil.example/vi'])(
+    'is taken only as an address on this site, as next is: %s',
+    async (leaveTo) => {
+      const dict = renderPopup();
+      open('sign-in', { leaveTo });
+      await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(toast().open).toBe(true);
+      expect(router.push).not.toHaveBeenCalled();
+    },
+  );
 });

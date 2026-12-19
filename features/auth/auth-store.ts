@@ -55,5 +55,5 @@ export const useAuthStore = create<AuthStore>((set) => ({
   close: () => set({ isOpen: false }),
 }));
 
-/** Opens the pop-up from anywhere: `openAuth('sign-in', { phone, next })`. */
+/** Opens the pop-up from anywhere: `openAuth('sign-in', { phone, next, leaveTo })`. */
 export const openAuth: AuthStore['open'] = (step, options) => useAuthStore.getState().open(step, options);
