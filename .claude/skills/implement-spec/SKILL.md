@@ -6,8 +6,10 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # This copy omits that flag so it can trigger on its own in this repo
 # (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/implement-spec/SKILL.md.
-# Local additions to keep on re-sync: steps 4-5 (per-ticket code review,
-# evidence folder, evidence reviewer gate before merge).
+# Local additions to keep on re-sync: step 3 (integration worktree, evidence
+# repo), steps 4-5 (per-ticket code review, evidence folder with criteria.md,
+# evidence reviewer gate before merge, merger commits the evidence) and the
+# sibling IMPLEMENTER.md.
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
@@ -30,18 +32,23 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
 
-3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+3. Create the integration branch in its own worktree, `git -C <repo> worktree add -b <branch> <repo>/.claude/worktrees/integration`; every merge happens there. Make every worktree with `git -C <repo> worktree add`. Run `git init` in the shared evidence directory, so a lost folder comes back from git. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
-4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
+4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch, briefed with [IMPLEMENTER.md](IMPLEMENTER.md) plus the per-build facts (ticket number, spec, integration branch, evidence folder). Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `implement` to build the ticket (TDD, commit, `code-review`, commit the fixes);
    - merges the integration branch tip into its own branch;
-   - then runs `npm run typecheck`, `npm test` and, if UI changed, `npm run test:visual`, and saves **evidence** to a per-ticket folder in a shared directory outside the repo: the command output, the code review's report, and a screenshot of each changed screen or story;
+   - then runs `npm run typecheck`, `npm run lint`, `npm test` and, if UI changed, `npm run test:visual`, and saves **evidence** to a per-ticket folder in a shared directory outside the repo:
+     - `typecheck.txt`, `lint.txt`, `test.txt`, `test-visual.txt`: each command's full output;
+     - `code-review.md`: the code review's report;
+     - `decisions.md`: choices the spec leaves open;
+     - `criteria.md`: each acceptance criterion quoted word for word, beside the test, recording or measurement that proves it. Behaviour in a browser (CSS, motion, transitions) is proven by a measurement in a browser;
+     - a PNG of each changed screen or story, at 1440 and 375 where both apply, and for a ticket that changes stories, `figma-check.md`: the list the `storybook-figma-check` skill reports. Storybook work goes through the official Storybook skills (`component-docs`, `write-stories`, `test-stories`, `ui-review`);
    - reports done with a pointer to that folder, not a summary of it.
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
 
-5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**.
+5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first checks that `criteria.md` has one row per criterion in the ticket. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 

@@ -1,0 +1,208 @@
+// Claude Code PreToolUse hook on Bash: denies a recursive rm built from variables or globs,
+// checkout/switch/reset/restore in the repo's main folder, and stash calls that can grab
+// another worktree's entry. A command it cannot read passes.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const RM = 'A recursive rm with a variable or glob in its path is blocked: delete the named files one by one.';
+const GIT = (sub) =>
+  `git ${sub} in the repo's main folder is blocked: work in your own worktree, and read other branches with git show <branch>:<path>.`;
+const STASH =
+  'The stash is shared by every worktree: set work aside with a WIP commit, or git stash push -u -m <tag> and git stash apply <sha>.';
+
+const PREFIXES = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
+const SHELLS = new Set(['bash', 'sh', 'zsh']);
+
+/**
+ * Reads a command line into segments of words, with '(' and ')' marking subshells. Each word
+ * keeps its unquoted value and whether the shell expands it (`$` or a backtick outside single
+ * quotes) or globs it (an unquoted `*`, `?` or `[`). Heredoc bodies and comments are skipped.
+ */
+function segments(command) {
+  const out = [];
+  let words = [];
+  let word = null;
+  let heredocs = [];
+  const add = (text, flags = {}) => {
+    word ??= { value: '', expands: false, glob: false };
+    word.value += text;
+    word.expands ||= Boolean(flags.expands);
+    word.glob ||= Boolean(flags.glob);
+  };
+  const endWord = () => {
+    if (word) words.push(word);
+    word = null;
+  };
+  const endSegment = (marker) => {
+    endWord();
+    if (words.length > 0) out.push(words);
+    words = [];
+    if (marker) out.push(marker);
+  };
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (c === "'") {
+      const close = command.indexOf("'", i + 1);
+      if (close < 0) throw new Error('unbalanced quote');
+      add(command.slice(i + 1, close));
+      i = close;
+    } else if (c === '"') {
+      let j = i + 1;
+      for (; j < command.length && command[j] !== '"'; j++) if (command[j] === '\\') j++;
+      if (j >= command.length) throw new Error('unbalanced quote');
+      const inner = command.slice(i + 1, j);
+      add(inner, { expands: /[$`]/.test(inner) });
+      i = j;
+    } else if (c === '`') {
+      const close = command.indexOf('`', i + 1);
+      if (close < 0) throw new Error('unbalanced backtick');
+      add(command.slice(i, close + 1), { expands: true });
+      i = close;
+    } else if (c === '$' && command[i + 1] === '(') {
+      let depth = 0;
+      let j = i + 1;
+      for (; j < command.length; j++) {
+        if (command[j] === '(') depth++;
+        else if (command[j] === ')' && --depth === 0) break;
+      }
+      if (j >= command.length) throw new Error('unbalanced $(');
+      add(command.slice(i, j + 1), { expands: true });
+      i = j;
+    } else if (c === '\\' && i + 1 < command.length) {
+      add(command[i + 1]);
+      i++;
+    } else if (c === '<' && command.startsWith('<<', i) && !command.startsWith('<<<', i)) {
+      endWord();
+      const match = /^<<(-?)\s*(['"]?)([\w.-]+)\2/.exec(command.slice(i));
+      if (!match) throw new Error('unreadable heredoc');
+      heredocs.push({ strip: match[1] === '-', delimiter: match[3] });
+      i += match[0].length - 1;
+    } else if (c === '#' && !word) {
+      while (i + 1 < command.length && command[i + 1] !== '\n') i++;
+    } else if (c === '\n') {
+      endSegment();
+      for (const { strip, delimiter } of heredocs) {
+        let line;
+        do {
+          const next = command.indexOf('\n', i + 1);
+          line = command.slice(i + 1, next < 0 ? command.length : next);
+          i = next < 0 ? command.length : next;
+        } while (i < command.length && (strip ? line.replace(/^\t+/, '') : line) !== delimiter);
+      }
+      heredocs = [];
+    } else if (/\s/.test(c)) {
+      endWord();
+    } else if (c === '&' && (command[i - 1] === '>' || command[i + 1] === '>')) {
+      add(c);
+    } else if (';&|'.includes(c)) {
+      endSegment();
+    } else if (c === '(' || c === ')') {
+      endSegment(c);
+    } else {
+      add(c, { expands: c === '$', glob: '*?['.includes(c) });
+    }
+  }
+  endSegment();
+  return out;
+}
+
+/** The folder a path names, or null when it depends on the shell's state. */
+function resolveDir(from, word) {
+  if (word.expands || word.value === '-') return null;
+  const target = word.value.replace(/^~(?=$|\/)/, homedir());
+  if (path.isAbsolute(target)) return path.resolve(target);
+  return from === null ? null : path.resolve(from, target);
+}
+
+export function gitIsMainFolder(dir) {
+  try {
+    const [gitDir, commonDir] = execFileSync(
+      'git',
+      ['-C', dir, 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+    ).trim().split('\n');
+    return gitDir === commonDir;
+  } catch {
+    return false;
+  }
+}
+
+function checkRm(args) {
+  const end = args.findIndex((w) => w.value === '--');
+  const options = (end < 0 ? args : args.slice(0, end)).filter((w) => w.value.startsWith('-'));
+  const recursive = options.some((w) => w.value === '--recursive' || /^-[a-zA-Z]*[rR]/.test(w.value));
+  const paths = args.filter((w, i) => (end >= 0 && i > end) || (!w.value.startsWith('-') && w.value !== '--'));
+  return recursive && paths.some((w) => w.expands || w.glob) ? RM : null;
+}
+
+function checkGit(args, cwd, isMainFolder) {
+  let dir = cwd;
+  let i = 0;
+  for (; i < args.length && args[i].value.startsWith('-'); i++) {
+    const option = args[i].value;
+    if (option === '-C' || option === '--work-tree') dir = args[i + 1] ? resolveDir(dir, args[++i]) : dir;
+    else if (option.startsWith('--work-tree=')) dir = resolveDir(dir, { ...args[i], value: option.slice(12) });
+    else if (option === '-c' || option === '--git-dir') i++;
+  }
+  const sub = args[i]?.value;
+  const rest = args.slice(i + 1).map((w) => w.value);
+  if (['checkout', 'switch', 'reset', 'restore'].includes(sub)) {
+    return dir !== null && isMainFolder(dir) ? GIT(sub) : null;
+  }
+  if (sub !== 'stash') return null;
+  const action = rest[0];
+  if (action === undefined || action === 'pop') return STASH;
+  if (action === 'save') return rest.slice(1).some((a) => !a.startsWith('-')) ? null : STASH;
+  if (action !== 'push' && !action.startsWith('-')) return null;
+  const named = rest.some((a) => a === '--message' || a.startsWith('--message=') || /^-[a-zA-Z]*m/.test(a));
+  return named ? null : STASH;
+}
+
+/** The reason to deny `command` run from `cwd`, or null to let it through. */
+export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
+  try {
+    let dir = cwd ?? null;
+    const outer = [];
+    for (const item of segments(command)) {
+      if (item === '(') outer.push(dir);
+      else if (item === ')') dir = outer.length > 0 ? outer.pop() : dir;
+      if (typeof item === 'string') continue;
+      let start = 0;
+      while (start < item.length && (PREFIXES.has(item[start].value) || /^[A-Za-z_]\w*=/.test(item[start].value))) start++;
+      const [first, ...args] = item.slice(start);
+      if (!first) continue;
+      const name = path.basename(first.value);
+      if (name === 'cd' || name === 'pushd') {
+        const target = args.find((w) => !/^-./.test(w.value));
+        dir = target ? resolveDir(dir, target) : homedir();
+        continue;
+      }
+      const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder) : null;
+      const reason =
+        inner ?? (name === 'rm' ? checkRm(args) : name === 'git' ? checkGit(args, dir, isMainFolder) : null);
+      if (reason) return reason;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const input = JSON.parse(readFileSync(0, 'utf8'));
+    const reason = denial(input.tool_input?.command ?? '', input.cwd);
+    if (reason) {
+      process.stdout.write(
+        JSON.stringify({
+          hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
+        }),
+      );
+    }
+  } catch {
+    // Unreadable input: let the command through.
+  }
+}
