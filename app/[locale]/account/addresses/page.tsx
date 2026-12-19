@@ -1,33 +1,19 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { readSessionUserId } from '@/lib/auth/cookie';
-import { fetchViaSelf } from '@/lib/api/server-fetch';
-import type { ApiResult } from '@/lib/api/client';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 import { AddressesManager } from './addresses-manager';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/**
- * Goes through the same-origin route handler rather than importing the
- * account resource directly — see app/[locale]/account/page.tsx for why.
- */
-async function fetchAddresses(locale: string): Promise<SavedAddress[]> {
-  const response = await fetchViaSelf('/api/account/addresses');
-  const result = (await response.json()) as ApiResult<SavedAddress[]>;
-  if (!result.ok) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/addresses`)}`);
-  return result.data;
-}
+import { readAccount } from '../read-account';
 
 export default async function AddressesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const userId = await readSessionUserId();
-  if (!userId) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/addresses`)}`);
-
-  const addresses = await fetchAddresses(locale);
+  const addresses = await readAccount<SavedAddress[]>('/api/account/addresses');
+  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
+  if (!addresses) return null;
 
   return (
     <PageTransition>

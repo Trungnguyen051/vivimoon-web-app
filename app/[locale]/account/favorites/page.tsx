@@ -1,25 +1,12 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { readSessionUserId } from '@/lib/auth/cookie';
-import { fetchViaSelf } from '@/lib/api/server-fetch';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { FavoritesGrid } from './favorites-grid';
-import type { ApiResult } from '@/lib/api/client';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/**
- * Goes through the same-origin route handler rather than importing the
- * account resource directly — see app/[locale]/account/page.tsx for why.
- */
-async function fetchFavorites(locale: string): Promise<Product[]> {
-  const response = await fetchViaSelf('/api/account/favorites');
-  const result = (await response.json()) as ApiResult<Product[]>;
-  if (!result.ok) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/favorites`)}`);
-  return result.data;
-}
+import { readAccount } from '../read-account';
 
 export default async function FavoritesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;
@@ -27,10 +14,9 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
   const locale: Locale = raw;
   const dict = getDictionary(locale);
 
-  const userId = await readSessionUserId();
-  if (!userId) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/favorites`)}`);
-
-  const products = await fetchFavorites(locale);
+  const products = await readAccount<Product[]>('/api/account/favorites');
+  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
+  if (!products) return null;
 
   return (
     <PageTransition>

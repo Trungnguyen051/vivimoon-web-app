@@ -1,9 +1,11 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { isLocale, locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { SessionSync } from '@/features/session/session-sync';
 import { ToastHost } from '@/features/toast/toast-host';
 import { AuthPopup } from '@/features/auth/auth-popup';
+import { AuthOpener } from '@/features/auth/auth-opener';
 import { ComparisonTray } from '@/components/commerce/comparison-tray';
 import { MiniCart } from '@/components/commerce/mini-cart';
 import { SiteShell } from '@/components/layout/site-shell';
@@ -39,6 +41,10 @@ export default async function LocaleLayout({
       </SiteShell>
       {/* Outside the shell, so the pop-up and a toast show on Home too (spec #343). */}
       <AuthPopup locale={locale} dict={dict.auth} shared={{ accountMenu: dict.accountMenu, tiers: dict.tiers, voucherTicket: dict.voucherTicket }} closeLabel={dict.common.close} />
+      {/* Reads the query, so it needs its own boundary to keep pages static. */}
+      <Suspense>
+        <AuthOpener />
+      </Suspense>
       <ToastHost closeLabel={dict.common.close} />
     </>
   );

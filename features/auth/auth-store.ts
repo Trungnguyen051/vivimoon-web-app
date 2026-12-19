@@ -24,6 +24,8 @@ export interface AuthOptions {
   phone?: string;
   /** Where to go after a successful sign-in, instead of staying; taken only as an address on this site. */
   next?: string;
+  /** Where closing by X or Esc before the account exists takes the shopper: Home, from a signed-out account address, so they are not left on an empty frame. */
+  leaveTo?: string;
 }
 
 interface AuthStore extends AuthOptions {
@@ -47,7 +49,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   isOpen: false,
   step: 'sign-in',
   openingId: 0,
-  open: (step, { phone, next } = {}) => set((s) => ({ isOpen: true, step, phone, next, from: undefined, openingId: s.openingId + 1 })),
+  open: (step, { phone, next, leaveTo } = {}) => set((s) => ({ isOpen: true, step, phone, next, leaveTo, from: undefined, openingId: s.openingId + 1 })),
   go: (step, { phone } = {}) => set((s) => ({ step, phone, from: s.step })),
   back: () => set((s) => (s.from ? { step: s.from, from: s.step } : s)),
   close: () => set({ isOpen: false }),

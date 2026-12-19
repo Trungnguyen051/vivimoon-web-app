@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -26,11 +27,13 @@ type Props = {
  * gives it 343px with 24px padding on mobile and 560px with 40px on desktop; it grows with its
  * step up to 90% of the screen, then the step scrolls under the fixed X. It closes by X, or Esc
  * on desktop only, never by the backdrop; closing before the account exists shows the red toast,
- * and after it, the page refreshes (or goes to `next`) with no toast.
+ * and after it, the page refreshes (or goes to `next`) with no toast. An opening with `leaveTo`
+ * goes there on a failing close.
  */
 export function AuthPopupFrame({ dict, closeLabel, children }: Props & { children: React.ReactNode }) {
-  const { isOpen, step, close } = useAuthStore();
+  const { isOpen, step, leaveTo, close } = useAuthStore();
   const leave = useLeave();
+  const router = useRouter();
   const popupRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +50,8 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
     if (CLOSING_FAILS[step]) {
       showToast('error', dict.signInFailed);
       close();
+      // A router move, so the toast survives it (#344).
+      if (leaveTo) router.push(leaveTo);
       // The account exists: closing quietly at complete profile, and as "Mua sắm ngay" at welcome.
     } else leave();
   }
