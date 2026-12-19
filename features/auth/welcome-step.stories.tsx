@@ -32,6 +32,7 @@ const MOCK = {
 };
 
 const meta = {
+  title: 'Auth/WelcomeStep',
   component: WelcomeStep,
   tags: ['!manifest'],
   args: { locale: 'vi', dict: dict.auth, shared: dict, reads: MOCK.reads },

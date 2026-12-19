@@ -12,6 +12,7 @@ import { PasswordInput } from './password-input';
 const dict = getDictionary('vi').auth;
 
 const meta = {
+  title: 'UI/PasswordInput',
   component: PasswordInput,
   args: { showLabel: dict.showPassword, hideLabel: dict.hidePassword },
 } satisfies Meta<typeof PasswordInput>;
