@@ -6,6 +6,13 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils/cn"
 import { XClose } from "@untitledui/icons"
 
+/**
+ * A panel that slides in from an edge over the page (the mobile menu, bottom sheets #276),
+ * built on Base UI's dialog. Compose it with `SheetContent`, `SheetHeader` and `SheetTitle`. For a
+ * centred modal use a dialog; for content that stays in the page use a plain section.
+ *
+ * @summary Edge-anchored overlay panel (bottom sheet, side menu).
+ */
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
@@ -48,7 +55,9 @@ function SheetContent({
   closeLabel?: string
   /** `none` slides from no edge: the sheet fades in place, wherever the caller's className puts it (the mobile menu, #335). */
   side?: "top" | "right" | "bottom" | "left" | "none"
+  /** Show the X button in the corner; hide it only when the content offers its own way to close. */
   showCloseButton?: boolean
+  /** Dim the page behind the sheet; turn off when the sheet sits inside an already dimmed area. */
   showOverlay?: boolean
 }) {
   return (

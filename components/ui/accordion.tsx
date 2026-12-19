@@ -5,6 +5,12 @@ import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
 import { cn } from "@/lib/utils/cn"
 import { ChevronDown, ChevronUp } from "@untitledui/icons"
 
+/**
+ * A stack of collapsible question-and-answer sections; compose with `AccordionItem`, `AccordionTrigger`
+ * and `AccordionContent`. Use `Dialog` instead for content that needs the user's full attention.
+ *
+ * @summary Collapsible sections; one item is open at a time unless `multiple` is set.
+ */
 function Accordion({
   className,
   ...props

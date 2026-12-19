@@ -85,6 +85,12 @@ const buttonVariants = cva(
   }
 )
 
+/**
+ * Use `Button` for an action; use a link styled with `variant="link"` through `render` for navigation,
+ * and `FilterToggle` or `FilterChip` for the filter controls. The kit's Button set is described above.
+ *
+ * @summary The kit's button in solid, outline and link variants across four tones.
+ */
 // `className` is narrowed to a string: Base UI types it as
 // `string | ((state) => string)`, and a function would stringify into the class
 // list on its way through cva.

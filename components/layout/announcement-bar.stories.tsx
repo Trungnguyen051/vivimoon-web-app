@@ -19,5 +19,15 @@ const meta = { title: 'Layout/AnnouncementBar', component: AnnouncementBar, args
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use to check the three claims divided by `·` that the bar draws from `lg` up.
+ *
+ * @summary The bar with three claims at the desktop width.
+ */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Frame /> };
+/**
+ * Use to check that only the free shipping claim shows, at 9px on one line, below `lg`.
+ *
+ * @summary The bar with free shipping alone at the mobile width.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Frame /> };

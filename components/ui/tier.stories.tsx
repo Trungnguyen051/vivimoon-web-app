@@ -14,6 +14,11 @@ const meta = { title: 'UI/Tier', component: TierBadge, args: { tier: 'thuong', l
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The four tier medals in a row, as shown on the account page.
+ *
+ * @summary Tier badges for all four tiers.
+ */
 export const Badges: Story = {
   render: () => (
     <div className="flex items-start gap-12 bg-neutral-6 p-6 pb-16">
@@ -24,6 +29,11 @@ export const Badges: Story = {
   ),
 };
 
+/**
+ * The four tier pills in a row, for inline mentions of a tier.
+ *
+ * @summary Tier tags for all four tiers.
+ */
 export const Tags: Story = {
   render: () => (
     <div className="flex items-center gap-12 bg-neutral-6 p-6">

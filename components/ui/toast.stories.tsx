@@ -21,5 +21,15 @@ const meta = { title: 'UI/Toast', component: Toast, args: { children: text } } s
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The three tones the kit draws (error, success, neutral) at desktop width, 360 wide.
+ *
+ * @summary Toast tones at desktop width.
+ */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet /> };
+/**
+ * The same tones at mobile width, 343 wide with smaller type.
+ *
+ * @summary Toast tones at mobile width.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet /> };

@@ -4,6 +4,9 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
  * The gold bar above the header (Figma 1095:7806, 1157:42580). Desktop draws the three claims
  * divided by `·`; mobile draws only the free shipping one, at 9px, so it fits one line at 375.
  * Not a link, no close button, and not sticky: it scrolls away and the header stays.
+ * For a message the shopper must act on or dismiss, use a dialog or toast instead.
+ *
+ * @summary The gold claims bar above the header, three claims on desktop and one on mobile.
  */
 export function AnnouncementBar({ claims }: { claims: Dictionary['announcement'] }) {
   return (

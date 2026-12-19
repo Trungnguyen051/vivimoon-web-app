@@ -15,6 +15,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use for a confirm pop-up that asks for a decision: title, description and two buttons, rendered open.
+ *
+ * @summary Open confirm dialog with outline and red buttons.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

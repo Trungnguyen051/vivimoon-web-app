@@ -7,6 +7,11 @@ const meta = { title: 'UI/Radio', component: Radio } satisfies Meta<typeof Radio
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * An unselected and a selected radio in one group, the two states the kit draws.
+ *
+ * @summary Radio off and on.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

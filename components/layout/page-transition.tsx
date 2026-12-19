@@ -10,6 +10,9 @@ import { ViewTransition } from 'react';
  * update of the same page (a filter, a sort, a new search parameter, a refresh) stays still.
  *
  * The one wrapper: the mobile purchase-path shift and the card image morph extend it here.
+ * For an animation inside a page, use its own component, not this wrapper.
+ *
+ * @summary Wraps a page so entering and leaving it fade with a view transition.
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   return (

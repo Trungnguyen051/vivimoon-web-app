@@ -7,6 +7,11 @@ const meta = { title: 'Commerce/PowerChip', component: PowerChip } satisfies Met
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use as the reference for the chip's three states side by side: default, selected and disabled.
+ *
+ * @summary The chip's default, selected and disabled states on the kit's Neutral/06.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

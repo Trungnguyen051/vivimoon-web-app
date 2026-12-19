@@ -38,6 +38,11 @@ const meta = { title: 'UI/Breadcrumb', component: Breadcrumb } satisfies Meta<ty
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use for a deep page: a long trail of links ending in the current page, drawn at the desktop width.
+ *
+ * @summary Eight-step breadcrumb trail on desktop.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (
@@ -47,6 +52,11 @@ export const Desktop: Story = {
   ),
 };
 
+/**
+ * Use for the mobile trail: two steps on the Neutral/06 background.
+ *
+ * @summary Two-step breadcrumb trail on mobile.
+ */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => (

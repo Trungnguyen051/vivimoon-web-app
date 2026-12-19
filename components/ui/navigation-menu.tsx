@@ -7,6 +7,13 @@ import { cn } from "@/lib/utils/cn"
 
 import { ChevronDown } from "@untitledui/icons"
 
+/**
+ * Root of a Base UI navigation menu: a row of triggers that open a shared popup, and plain links.
+ * For a mobile menu use `Sheet`; for a single action use `Button` or `PillLink`.
+ * The popup surface is rendered by the root; `align`, `alignOffset` and `sideOffset` position it.
+ *
+ * @summary Desktop navigation bar with triggers, links and a shared popup.
+ */
 function NavigationMenu({
   align = "start",
   alignOffset,

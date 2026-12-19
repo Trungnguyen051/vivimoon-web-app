@@ -3,7 +3,9 @@ import { cn } from '@/lib/utils/cn';
 /**
  * The kit's radio, "Ratio" in Figma (#274): 24px, Neutral/04 ring; on, a Primary/04 ring
  * with a 16px Primary/04 dot. A native input underneath so groups, labels and forms work
- * as before; `className` lands on the wrapper.
+ * as before; `className` lands on the wrapper. For several independent options use a checkbox.
+ *
+ * @summary Round single-choice control, off or on.
  */
 export function Radio({ className, ...props }: Omit<React.ComponentProps<'input'>, 'type' | 'size'>) {
   return (
