@@ -9,6 +9,7 @@ import { catalog } from '@/lib/api/resources/catalog';
 import { lensLineOf } from '@/lib/products/lens-facets';
 import { formatLineSummary, lineTitle } from '@/components/commerce/line-summary';
 import { QrTransferView, type QrLine } from './qr-transfer-view';
+import { PageTransition } from '@/components/layout/page-transition';
 
 // The Order Code is the credential (ADR-0022) and sits in this URL: keep it out of Referer headers.
 export const metadata: Metadata = { referrer: 'no-referrer' };
@@ -45,6 +46,10 @@ export default async function QrTransferPage({ params }: { params: Promise<{ loc
   );
 
   // A server component renders once per request; this clock seeds the first paint so it hydrates unchanged.
-  // eslint-disable-next-line react-hooks/purity
-  return <QrTransferView order={order} lines={lines} now={Date.now()} locale={locale} dict={dict} />;
+  return (
+    <PageTransition>
+      {/* eslint-disable-next-line react-hooks/purity */}
+      <QrTransferView order={order} lines={lines} now={Date.now()} locale={locale} dict={dict} />
+    </PageTransition>
+  );
 }

@@ -9,6 +9,7 @@ import { readSessionUserId } from '@/lib/auth/cookie';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
 import type { ApiResult } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /**
  * Goes through the same-origin route handler rather than importing the
@@ -40,29 +41,31 @@ export default async function OrderHistoryPage({ params }: { params: Promise<{ l
   const cards = await Promise.all(orders.map(async (order) => ({ order, lines: await withProducts(order.lines) })));
 
   return (
-    <>
-      <div className="flex flex-col gap-8">
-        <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.orders.title}</h1>
+    <PageTransition>
+      <>
+        <div className="flex flex-col gap-8">
+          <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.orders.title}</h1>
 
-        {orders.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <PackageOpen />
-              </EmptyMedia>
-              <EmptyTitle>{dict.orders.empty}</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {cards.map(({ order, lines }) => (
-              <li key={order.id}>
-                <OrderHistoryCard order={order} lines={lines} locale={locale} dict={dict} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </>
+          {orders.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <PackageOpen />
+                </EmptyMedia>
+                <EmptyTitle>{dict.orders.empty}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {cards.map(({ order, lines }) => (
+                <li key={order.id}>
+                  <OrderHistoryCard order={order} lines={lines} locale={locale} dict={dict} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </>
+    </PageTransition>
   );
 }

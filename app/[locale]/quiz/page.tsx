@@ -5,6 +5,7 @@ import { discovery } from '@/lib/api/resources/discovery';
 import { QuizFlow } from './quiz-flow';
 import { PageContainer } from '@/components/layout/page-container';
 import { firstParam } from '@/lib/utils/search-params';
+import { PageTransition } from '@/components/layout/page-transition';
 
 export default async function QuizPage({
   params, searchParams,
@@ -20,9 +21,11 @@ export default async function QuizPage({
 
   const definition = await discovery.getQuizDefinition();
   return (
-    <PageContainer>
-      {/* "Sửa câu trả lời" (#248) reopens the Quiz with the results page's answers. */}
-      <QuizFlow definition={definition} locale={l} dict={dict} initialAnswers={firstParam(answers)?.split(',')} />
-    </PageContainer>
+    <PageTransition>
+      <PageContainer>
+        {/* "Sửa câu trả lời" (#248) reopens the Quiz with the results page's answers. */}
+        <QuizFlow definition={definition} locale={l} dict={dict} initialAnswers={firstParam(answers)?.split(',')} />
+      </PageContainer>
+    </PageTransition>
   );
 }

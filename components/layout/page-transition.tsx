@@ -1,0 +1,20 @@
+import { ViewTransition } from 'react';
+
+/**
+ * The page change (#310, spec #326): every page under the locale segment returns its content
+ * inside this, so a change of page crossfades. The timing lives in `app/globals.css` under the
+ * `page` class; the header is anchored out of the fade there too.
+ *
+ * At the page level, never in a layout: a layout persists across navigations, so a wrapper there
+ * never enters or exits, and it would silence this one. Only entering and leaving animate; an
+ * update of the same page (a filter, a sort, a new search parameter, a refresh) stays still.
+ *
+ * The one wrapper: the mobile purchase-path shift and the card image morph extend it here.
+ */
+export function PageTransition({ children }: { children: React.ReactNode }) {
+  return (
+    <ViewTransition enter="page" exit="page" default="none">
+      {children}
+    </ViewTransition>
+  );
+}

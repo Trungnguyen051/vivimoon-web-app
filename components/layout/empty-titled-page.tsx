@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
 import { PageContainer } from '@/components/layout/page-container';
+import { PageTransition } from '@/components/layout/page-transition';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 export type EmptyTitledPageProps = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
@@ -27,9 +28,11 @@ export function emptyTitledPage(titleOf: (dict: Dictionary, searchParams: Search
 
   async function EmptyTitledPage(props: EmptyTitledPageProps) {
     return (
-      <PageContainer>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{await title(props)}</h1>
-      </PageContainer>
+      <PageTransition>
+        <PageContainer>
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{await title(props)}</h1>
+        </PageContainer>
+      </PageTransition>
     );
   }
 

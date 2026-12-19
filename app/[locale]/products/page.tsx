@@ -16,6 +16,7 @@ import { LENS_ENTRIES, lensEntryCollection, lensEntryHref, countLensEntry } from
 import { DURATION_TILES, durationTileHref } from '@/lib/products/duration-tiles';
 import { catalog } from '@/lib/api/resources/catalog';
 import type { Product } from '@/lib/api/schemas/catalog';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /* Provisional creative: the only catalog photography not already on this page. Real brand imagery is pending. */
 const BRAND_STORY_IMAGES = [
@@ -58,126 +59,128 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
   const knowledgeArticles = (await editorial.listArticles()).slice(0, 3);
 
   return (
-    <>
-      {/* Full-bleed and flush under the header: the hero sits outside PageContainer (ADR-0013). */}
-      <HeroCarousel
-        ctaLabel={dict.common.shopNow}
-        labels={{ previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide }}
-        slides={[
-          { id: 'new-arrivals', image: '/images/hero-1.jpg', href: `/${l}/collection/new-arrivals`, alt: dict.collection.newArrivals },
-          { id: 'sale', image: '/images/hero-2.jpg', href: `/${l}/collection/sale`, alt: dict.collection.sale },
-        ]}
-      />
-
-      <HomeSection>
-        <CategoryGrid
-          title={dict.home.moments.title}
-          seeMoreHref={`/${l}/collection/bestsellers`}
-          seeMoreLabel={dict.home.moments.viewAll}
-          items={[
-            { id: 'grad', label: dict.home.moments.gradPhotos, href: `/${l}/collection/graduation`, image: '/images/moment-grad.jpg' },
-            { id: 'wedding', label: dict.home.moments.wedding, href: `/${l}/collection/wedding`, image: '/images/moment-wedding.jpg' },
-            { id: 'party', label: dict.home.moments.party, href: `/${l}/collection/party`, image: '/images/moment-party.jpg' },
+    <PageTransition>
+      <>
+        {/* Full-bleed and flush under the header: the hero sits outside PageContainer (ADR-0013). */}
+        <HeroCarousel
+          ctaLabel={dict.common.shopNow}
+          labels={{ previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide }}
+          slides={[
+            { id: 'new-arrivals', image: '/images/hero-1.jpg', href: `/${l}/collection/new-arrivals`, alt: dict.collection.newArrivals },
+            { id: 'sale', image: '/images/hero-2.jpg', href: `/${l}/collection/sale`, alt: dict.collection.sale },
           ]}
         />
 
-        <QuizCta
-          eyebrow={dict.home.quiz.eyebrow}
-          title={dict.home.quiz.title}
-          subtitle={dict.home.quiz.subtitle}
-          socialProof={quizSocialProof(dict.home.quiz.socialProof, l)}
-          ctaLabel={dict.home.quiz.cta}
-          revisitLabel={dict.collection.quizCard.revisit}
-          locale={l}
-          steps={dict.home.quiz.steps}
-        />
-      </HomeSection>
+        <HomeSection>
+          <CategoryGrid
+            title={dict.home.moments.title}
+            seeMoreHref={`/${l}/collection/bestsellers`}
+            seeMoreLabel={dict.home.moments.viewAll}
+            items={[
+              { id: 'grad', label: dict.home.moments.gradPhotos, href: `/${l}/collection/graduation`, image: '/images/moment-grad.jpg' },
+              { id: 'wedding', label: dict.home.moments.wedding, href: `/${l}/collection/wedding`, image: '/images/moment-wedding.jpg' },
+              { id: 'party', label: dict.home.moments.party, href: `/${l}/collection/party`, image: '/images/moment-party.jpg' },
+            ]}
+          />
 
-      <HomeSection tinted>
-        <CategoryGrid
-          title={dict.home.makeup.title}
-          seeMoreHref={`/${l}/collection/colored-lenses`}
-          seeMoreLabel={dict.home.makeup.viewAll}
-          columns={4}
-          items={[
-            { id: 'natural', label: dict.home.makeup.natural, href: `/${l}/collection/all-lenses?makeupStyle=natural`, image: '/images/makeup-natural.jpg' },
-            { id: 'pink', label: dict.home.makeup.pink, href: `/${l}/collection/all-lenses?makeupStyle=pink`, image: '/images/makeup-pink.jpg' },
-            { id: 'orange', label: dict.home.makeup.orange, href: `/${l}/collection/all-lenses?makeupStyle=orange`, image: '/images/makeup-orange.jpg' },
-            { id: 'smoky', label: dict.home.makeup.smoky, href: `/${l}/collection/all-lenses?makeupStyle=smoky`, image: '/images/makeup-smoky.jpg' },
-          ]}
-        />
-      </HomeSection>
+          <QuizCta
+            eyebrow={dict.home.quiz.eyebrow}
+            title={dict.home.quiz.title}
+            subtitle={dict.home.quiz.subtitle}
+            socialProof={quizSocialProof(dict.home.quiz.socialProof, l)}
+            ctaLabel={dict.home.quiz.cta}
+            revisitLabel={dict.collection.quizCard.revisit}
+            locale={l}
+            steps={dict.home.quiz.steps}
+          />
+        </HomeSection>
 
-      <HomeSection>
-        <ShopByFilter
-          title={dict.home.shopByFilter.title}
-          seeMoreHref={`/${l}/collection/colored-lenses`}
-          seeMoreLabel={dict.home.shopByFilter.viewAll}
-          colorFamilies={LENS_ENTRIES.map((entry) => ({
-            id: entry.id,
-            label: dict.home.shopByFilter.colors[entry.id],
-            count: `${countLensEntry(entry, entryCollections.get(lensEntryCollection(entry)) ?? [])} ${dict.collection.productsLabel}`,
-            swatches: entry.swatches,
-            href: lensEntryHref(entry, l),
-          }))}
-          durations={DURATION_TILES.map((tile) => ({
-            id: tile.id,
-            label: dict.home.shopByFilter.durations[tile.id],
-            image: tile.image,
-            href: durationTileHref(tile, l),
-          }))}
-        />
-      </HomeSection>
+        <HomeSection tinted>
+          <CategoryGrid
+            title={dict.home.makeup.title}
+            seeMoreHref={`/${l}/collection/colored-lenses`}
+            seeMoreLabel={dict.home.makeup.viewAll}
+            columns={4}
+            items={[
+              { id: 'natural', label: dict.home.makeup.natural, href: `/${l}/collection/all-lenses?makeupStyle=natural`, image: '/images/makeup-natural.jpg' },
+              { id: 'pink', label: dict.home.makeup.pink, href: `/${l}/collection/all-lenses?makeupStyle=pink`, image: '/images/makeup-pink.jpg' },
+              { id: 'orange', label: dict.home.makeup.orange, href: `/${l}/collection/all-lenses?makeupStyle=orange`, image: '/images/makeup-orange.jpg' },
+              { id: 'smoky', label: dict.home.makeup.smoky, href: `/${l}/collection/all-lenses?makeupStyle=smoky`, image: '/images/makeup-smoky.jpg' },
+            ]}
+          />
+        </HomeSection>
 
-      <HomeSection tinted id="vivimoon-tv">
-        <ContentCarousel
-          title={dict.home.tv.title}
-          avatar="/images/tv-avatar.png"
-          items={dict.home.tv.items.map((it) => ({ ...it, image: TV_THUMBS[it.id] ?? '/images/placeholder.jpg', href: `/${l}${it.href}` }))}
-          moreLabel={dict.home.tv.more}
-          slideLabel={dict.common.goToSlide}
-          /* No video index route exists; the colour collection is the nearest browsing
-             destination, though two of the four cards are clear lenses. Revisit with #42. */
-          moreHref={`/${l}/collection/colored-lenses`}
-        />
-      </HomeSection>
+        <HomeSection>
+          <ShopByFilter
+            title={dict.home.shopByFilter.title}
+            seeMoreHref={`/${l}/collection/colored-lenses`}
+            seeMoreLabel={dict.home.shopByFilter.viewAll}
+            colorFamilies={LENS_ENTRIES.map((entry) => ({
+              id: entry.id,
+              label: dict.home.shopByFilter.colors[entry.id],
+              count: `${countLensEntry(entry, entryCollections.get(lensEntryCollection(entry)) ?? [])} ${dict.collection.productsLabel}`,
+              swatches: entry.swatches,
+              href: lensEntryHref(entry, l),
+            }))}
+            durations={DURATION_TILES.map((tile) => ({
+              id: tile.id,
+              label: dict.home.shopByFilter.durations[tile.id],
+              image: tile.image,
+              href: durationTileHref(tile, l),
+            }))}
+          />
+        </HomeSection>
 
-      <HomeSection>
-        <ArticleCards
-          title={dict.home.knowledge.title}
-          viewAllHref={`/${l}/articles`}
-          viewAllLabel={dict.home.knowledge.viewAll}
-          articles={knowledgeArticles.map((article) => ({
-            slug: article.slug,
-            title: article.title[l],
-            excerpt: article.excerpt[l],
-            image: article.image,
-            href: `/${l}/articles/${article.slug}`,
-          }))}
-        />
-      </HomeSection>
+        <HomeSection tinted id="vivimoon-tv">
+          <ContentCarousel
+            title={dict.home.tv.title}
+            avatar="/images/tv-avatar.png"
+            items={dict.home.tv.items.map((it) => ({ ...it, image: TV_THUMBS[it.id] ?? '/images/placeholder.jpg', href: `/${l}${it.href}` }))}
+            moreLabel={dict.home.tv.more}
+            slideLabel={dict.common.goToSlide}
+            /* No video index route exists; the colour collection is the nearest browsing
+               destination, though two of the four cards are clear lenses. Revisit with #42. */
+            moreHref={`/${l}/collection/colored-lenses`}
+          />
+        </HomeSection>
 
-      <HomeSection tinted>
-        <TrustBadges
-          badges={[
-            { id: 'authentic', ...dict.home.trust.authentic },
-            { id: 'consult', ...dict.home.trust.consult },
-            { id: 'returns', ...dict.home.trust.returns },
-            { id: 'express', ...dict.home.trust.express },
-          ]}
-        />
-      </HomeSection>
+        <HomeSection>
+          <ArticleCards
+            title={dict.home.knowledge.title}
+            viewAllHref={`/${l}/articles`}
+            viewAllLabel={dict.home.knowledge.viewAll}
+            articles={knowledgeArticles.map((article) => ({
+              slug: article.slug,
+              title: article.title[l],
+              excerpt: article.excerpt[l],
+              image: article.image,
+              href: `/${l}/articles/${article.slug}`,
+            }))}
+          />
+        </HomeSection>
 
-      <HomeSection>
-        <BrandStory
-          headingLine1={dict.brandStory.headingLine1}
-          headingLine2={dict.brandStory.headingLine2}
-          body={dict.brandStory.body}
-          ctaLabel={dict.brandStory.cta}
-          href={`/${l}/about`}
-          images={BRAND_STORY_IMAGES}
-        />
-      </HomeSection>
-    </>
+        <HomeSection tinted>
+          <TrustBadges
+            badges={[
+              { id: 'authentic', ...dict.home.trust.authentic },
+              { id: 'consult', ...dict.home.trust.consult },
+              { id: 'returns', ...dict.home.trust.returns },
+              { id: 'express', ...dict.home.trust.express },
+            ]}
+          />
+        </HomeSection>
+
+        <HomeSection>
+          <BrandStory
+            headingLine1={dict.brandStory.headingLine1}
+            headingLine2={dict.brandStory.headingLine2}
+            body={dict.brandStory.body}
+            ctaLabel={dict.brandStory.cta}
+            href={`/${l}/about`}
+            images={BRAND_STORY_IMAGES}
+          />
+        </HomeSection>
+      </>
+    </PageTransition>
   );
 }
