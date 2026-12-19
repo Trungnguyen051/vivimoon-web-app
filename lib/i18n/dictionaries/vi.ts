@@ -469,11 +469,6 @@ export const vi: Dictionary = {
     },
   },
   // The account info page's gender and Default Rx words, left from the deleted welcome dialog.
-  welcome: {
-    male: 'Nam', female: 'Nữ', other: 'Khác',
-    defaultRx: 'Độ cận mặc định', leftEye: 'Mắt trái', rightEye: 'Mắt phải',
-    increase: 'Tăng', decrease: 'Giảm',
-  },
   // The shared voucher ticket (frames 1196:24876 desktop, 1430:29436 mobile).
   voucherTicket: {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
@@ -489,6 +484,8 @@ export const vi: Dictionary = {
     changePassword: 'Đổi mật khẩu', signOut: 'Đăng xuất', deleteAccount: 'Xóa tài khoản',
     deleteTitle: 'Xóa tài khoản của bạn?', deleteBody: 'Tài khoản, địa chỉ và danh sách yêu thích sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
     save: 'Lưu thay đổi',
+    // The Default Rx steppers; the gender words are complete profile's (auth.completeProfile.genders).
+    defaultRx: { title: 'Độ cận mặc định', leftEye: 'Mắt trái', rightEye: 'Mắt phải', increase: 'Tăng', decrease: 'Giảm' },
     errors: {
       email: 'Nhập địa chỉ email hợp lệ',
       name: 'Nhập họ và tên',

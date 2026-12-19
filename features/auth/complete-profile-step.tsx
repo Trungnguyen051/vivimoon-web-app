@@ -2,7 +2,7 @@
 import { useId, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import type { AccountPatch } from '@/lib/api/schemas/account';
-import type { User } from '@/lib/api/schemas/auth';
+import { genderSchema, type User } from '@/lib/api/schemas/auth';
 import { defaultRxPowers } from '@/lib/api/schemas/rx';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -20,9 +20,7 @@ import { useOnce } from './use-once';
 
 type Dict = Dictionary['auth'];
 
-/** In the frames' order, Nữ first and picked. */
-const GENDERS = ['female', 'male', 'other'] as const;
-type Gender = (typeof GENDERS)[number];
+type Gender = (typeof genderSchema.options)[number];
 
 /** The dropdowns' options, "0.00" to "10.00", in order. A list, not a record: a record would put "1" before "0.25". */
 const POWERS = defaultRxPowers().map((p) => ({ value: String(p), label: p.toFixed(2) }));
@@ -115,7 +113,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
         <fieldset>
           <legend className="mb-3 text-body-14 text-neutral-1 lg:text-body-16">{t.gender}</legend>
           <div className="flex gap-8">
-            {GENDERS.map((gender) => (
+            {genderSchema.options.map((gender) => (
               <label key={gender} className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
                 <Radio name="gender" value={gender} checked={values.gender === gender} onChange={() => edit({ gender })} />
                 {t.genders[gender]}

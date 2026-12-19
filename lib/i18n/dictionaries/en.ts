@@ -474,11 +474,6 @@ export const en = {
     },
   },
   // The account info page's gender and Default Rx words, left from the deleted welcome dialog.
-  welcome: {
-    male: 'Male', female: 'Female', other: 'Other',
-    defaultRx: 'Default Rx', leftEye: 'Left eye', rightEye: 'Right eye',
-    increase: 'Increase', decrease: 'Decrease',
-  },
   // The shared voucher ticket (frames 1196:24876 desktop, 1430:29436 mobile).
   voucherTicket: {
     minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
@@ -494,6 +489,8 @@ export const en = {
     changePassword: 'Change password', signOut: 'Sign out', deleteAccount: 'Delete account',
     deleteTitle: 'Delete your account?', deleteBody: 'This permanently removes your account, addresses and favorites. This cannot be undone.',
     save: 'Save changes',
+    // The Default Rx steppers; the gender words are complete profile's (auth.completeProfile.genders).
+    defaultRx: { title: 'Default Rx', leftEye: 'Left eye', rightEye: 'Right eye', increase: 'Increase', decrease: 'Decrease' },
     errors: {
       email: 'Enter a valid email address',
       name: 'Enter your name',

@@ -1,5 +1,5 @@
 import { loyaltyHistory as seedHistory, memberSpend as seedSpend } from '@/content/mock';
-import type { LoyaltyBalance, LoyaltyEntry, LoyaltyMember } from '@/lib/api/schemas/loyalty';
+import { TIERS as TIER_IDS, type LoyaltyBalance, type LoyaltyEntry, type LoyaltyMember, type Tier } from '@/lib/api/schemas/loyalty';
 import type { Order } from '@/lib/api/schemas/orders';
 import { phoneKey } from '@/lib/api/schemas/auth';
 import { pointsEarnedFor } from '@/lib/loyalty/rules';
@@ -14,12 +14,8 @@ let held = new Map<string, LoyaltyEntry[]>();
  * "Loyalty Lookup"). PROVISIONAL, as the backend decides tiers, what counts as spend and when a
  * rise is announced: this mock counts every placed order's total.
  */
-const TIERS = [
-  { tier: 'thuong', minSpend: 0 },
-  { tier: 'vilenser', minSpend: 1_500_000 },
-  { tier: 'vip-vilenser', minSpend: 5_000_000 },
-  { tier: 'svip-vilenser', minSpend: 10_000_000 },
-] as const;
+const MIN_SPEND: Record<Tier, number> = { thuong: 0, vilenser: 1_500_000, 'vip-vilenser': 5_000_000, 'svip-vilenser': 10_000_000 };
+const TIERS = TIER_IDS.map((tier) => ({ tier, minSpend: MIN_SPEND[tier] }));
 const TOP_TIER_BENEFIT = 'Giảm 15% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật';
 const rankFor = (total: number) => TIERS.findLastIndex((t) => total >= t.minSpend);
 

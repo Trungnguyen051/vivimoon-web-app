@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { Tier } from '@/components/ui/tier';
 
 /** One balance movement (M3.6, issue #10): points earned (positive) or spent (negative) by an order. */
 export const loyaltyEntrySchema = z.object({
@@ -10,8 +9,12 @@ export const loyaltyEntrySchema = z.object({
   createdAt: z.string(),
 });
 
-/** A member tier's id: the kit's four (components/ui/tier.ts); its name comes from the dictionary. */
-export const tierSchema = z.enum(['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'] as const satisfies readonly Tier[]);
+/** The four member tiers, lowest first: the one list the schema, the kit's tier art (components/ui/tier.tsx) and the mock read. */
+export const TIERS = ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'] as const;
+export type Tier = (typeof TIERS)[number];
+
+/** A member tier's id; its name comes from the dictionary. */
+export const tierSchema = z.enum(TIERS);
 
 /** What the Account Menu's tier card shows (ADR-0028: the backend decides every value). */
 export const loyaltyMemberSchema = z
