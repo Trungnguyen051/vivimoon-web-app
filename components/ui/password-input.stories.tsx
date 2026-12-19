@@ -1,0 +1,76 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { Field, FieldError, FieldLabel } from './field';
+import { PasswordInput } from './password-input';
+
+/**
+ * "Input/ Mật khẩu" in the sign-in pop-up (#345): desktop `1219:26335` (field `1195:24258`),
+ * mobile `1429:29206` (field `1429:29226`). Each story sits at the field's width in its frame:
+ * 480 on desktop, 295 on mobile.
+ */
+const meta = { component: PasswordInput } satisfies Meta<typeof PasswordInput>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const dict = getDictionary('vi').auth;
+const MOCK_PASSWORD = 'vivimoon2026';
+
+function Subject({ value, error }: { value: string; error?: string }) {
+  return (
+    <div className="w-[295px] lg:w-[480px]">
+      <Field data-invalid={error ? true : undefined}>
+        <FieldLabel htmlFor="password">{dict.password}</FieldLabel>
+        <PasswordInput
+          id="password"
+          defaultValue={value}
+          placeholder={dict.passwordPlaceholder}
+          showLabel={dict.showPassword}
+          hideLabel={dict.hidePassword}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'password-error' : undefined}
+        />
+        {error ? <FieldError id="password-error">{error}</FieldError> : null}
+      </Field>
+    </div>
+  );
+}
+
+const hidden: Story = {
+  args: { showLabel: dict.showPassword, hideLabel: dict.hidePassword },
+  render: () => <Subject value={MOCK_PASSWORD} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText(dict.password)).toHaveAttribute('type', 'password');
+    await expect(canvas.getByRole('button', { name: dict.showPassword })).toBeVisible();
+  },
+};
+
+const shown: Story = {
+  ...hidden,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: dict.showPassword }));
+    await expect(canvas.getByLabelText(dict.password)).toHaveAttribute('type', 'text');
+    await expect(canvas.getByLabelText(dict.password)).toHaveValue(MOCK_PASSWORD);
+    await expect(canvas.getByRole('button', { name: dict.hidePassword })).toBeVisible();
+  },
+};
+
+const withError: Story = {
+  ...hidden,
+  render: () => <Subject value="vivi" error={dict.errors.password} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText(dict.password)).toHaveAttribute('aria-invalid', 'true');
+    await expect(canvas.getByLabelText(dict.password)).toHaveAccessibleDescription(dict.errors.password);
+  },
+};
+
+const desktop = { globals: { viewport: { value: 'desktop' } } } as const;
+const mobile = { globals: { viewport: { value: 'mobile' } } } as const;
+
+export const HiddenDesktop: Story = { ...hidden, ...desktop };
+export const ShownDesktop: Story = { ...shown, ...desktop };
+export const ErrorDesktop: Story = { ...withError, ...desktop };
+export const HiddenMobile: Story = { ...hidden, ...mobile };
+export const ShownMobile: Story = { ...shown, ...mobile };
+export const ErrorMobile: Story = { ...withError, ...mobile };

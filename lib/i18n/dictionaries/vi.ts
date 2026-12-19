@@ -401,6 +401,8 @@ export const vi: Dictionary = {
     otpExpires: 'Hết hạn sau {n}s',
     resendCode: 'Gửi lại mã',
     continue: 'Tiếp tục',
+    // The password field's eye (#345), named for what a press will do.
+    showPassword: 'Hiện mật khẩu', hidePassword: 'Ẩn mật khẩu',
     errors: {
       phone: 'Nhập số điện thoại hợp lệ',
       identifier: 'Nhập số điện thoại hoặc email hợp lệ',

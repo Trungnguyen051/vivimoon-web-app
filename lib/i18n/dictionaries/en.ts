@@ -405,6 +405,8 @@ export const en = {
     otpExpires: 'Expires in {n}s',
     resendCode: 'Resend code',
     continue: 'Continue',
+    // The password field's eye (#345), named for what a press will do.
+    showPassword: 'Show password', hidePassword: 'Hide password',
     errors: {
       phone: 'Enter a valid phone number',
       identifier: 'Enter a valid phone number or email address',
