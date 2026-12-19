@@ -27,8 +27,8 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - Every `fill` image carries `sizes`. (ADR-0014)
 - `components/ui` primitives are Base UI. (ADR-0016)
 - A Figma difference in look is applied; a Figma difference in behaviour that contradicts an ADR is raised, and the code's rule stands until an ADR changes it. (ADR-0027)
+- Design fidelity: every kept difference from Figma quotes its spec, ticket, ADR or designer-gap line. (#349, #350)
 
-- Design fidelity: every kept difference from Figma quotes its spec, ticket, ADR or designer-gap line.
 - Repeated items carry an explicit `id` and key on it; content fields repeat. (#33, #34, #52, #59)
 - Every client request renders a visible failure state: each `if (result.ok)` has its else. (#18, #147, #149, #188)
 - An empty section is omitted whole, heading and controls included. (#60, #141, #142, #146, #150)
