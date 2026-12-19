@@ -21,21 +21,22 @@ const ITEM_CLASS =
   'inline-flex h-auto items-center rounded-none border-b border-transparent p-0 py-1 text-body-18 text-foreground outline-none hover:bg-transparent focus:bg-transparent focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-transparent data-popup-open:hover:bg-transparent [&[aria-current]]:border-foreground [&>svg]:hidden';
 
 /**
- * Which item is current where (spec #326): the paths under the locale that belong to each
- * section. About is marked nowhere, its own page included, because no such state is drawn.
+ * Which item is current where (spec #326): an item owns the paths under its own links, read
+ * from the menu definition, plus the ones below. About is marked nowhere, its own page
+ * included, because no such state is drawn.
  */
-const SECTIONS: Record<'products' | 'knowledge' | 'support' | 'lookup', string[]> = {
-  products: ['products', 'collection', 'product'],
-  knowledge: ['articles'],
-  support: ['support'],
-  lookup: ['loyalty', 'orders/track'],
-};
+const MORE_ROOTS: Record<string, string[]> = { products: ['collection', 'product'] };
+const UNMARKED = 'about';
 
-function currentSection(pathname: string, locale: Locale): string | undefined {
-  const path = pathname.slice(`/${locale}/`.length);
-  return Object.entries(SECTIONS).find(([, roots]) =>
-    roots.some((root) => path === root || path.startsWith(`${root}/`)),
-  )?.[0];
+function currentSection(items: NavItem[], pathname: string, locale: Locale): string | undefined {
+  const prefix = `/${locale}/`;
+  const path = pathname.slice(prefix.length);
+  return items.find((item) => {
+    if (item.id === UNMARKED) return false;
+    const hrefs = item.kind === 'group' ? item.items.map((link) => link.href) : [item.href];
+    const roots = [...hrefs.map((href) => href.slice(prefix.length)), ...(MORE_ROOTS[item.id] ?? [])];
+    return roots.some((root) => path === root || path.startsWith(`${root}/`));
+  })?.id;
 }
 
 /**
@@ -53,7 +54,7 @@ export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) 
   const items = getNavItems(dict, locale);
   // Null outside the app router (a story without `appDirectory`), where nothing is current.
   const pathname = usePathname() ?? '';
-  const current = currentSection(pathname, locale);
+  const current = currentSection(items, pathname, locale);
   // Controlled so that focusing Sản phẩm can open its panel, as hovering and clicking do.
   const [open, setOpenValue] = useState<string | null>(null);
   // The panel last opened keeps its placement while it fades out, so a closing panel never moves.

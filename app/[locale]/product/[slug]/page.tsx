@@ -14,7 +14,7 @@ import { AddToCart } from '@/components/commerce/add-to-cart';
 import { FavoriteButton } from '@/components/commerce/favorite-button';
 import { CompareToggle } from '@/components/commerce/compare-toggle';
 import { ComfortHighlight } from '@/components/commerce/comfort-highlight';
-import { ProductReassurance, RETURNS_FAQ } from '@/components/commerce/product-reassurance';
+import { ProductReassurance } from '@/components/commerce/product-reassurance';
 import { BeginnerFaq } from '@/components/commerce/beginner-faq';
 import { SpecTable } from '@/components/commerce/spec-table';
 import { ProductVideos } from '@/components/commerce/product-videos';
@@ -27,6 +27,7 @@ import {
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
+import { returnsFaqHref } from '@/lib/support/faq-links';
 
 /** Where the PDP's links lead: articles, guides and FAQ entries in content/mock. */
 const WHY_COMFORTABLE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
@@ -171,8 +172,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
                 <ProductReassurance
                   dict={{ trust: t.trust, returnPolicy: dict.returnPolicy }}
-                  detailsHref={`/${l}/support/${RETURNS_FAQ}#faq-dieu-kien-doi-tra`}
-                  howToHref={`/${l}/support/${RETURNS_FAQ}#faq-cach-gui-tra-hang`}
+                  detailsHref={returnsFaqHref(l, 'dieu-kien-doi-tra')}
+                  howToHref={returnsFaqHref(l, 'cach-gui-tra-hang')}
                 />
               </div>
             </div>

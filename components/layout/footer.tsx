@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils/cn';
 import { Separator } from '@/components/ui/separator';
 import { Logo } from './logo';
 import { COMPANY, STORES, contactEmail, contactHotline } from '@/lib/support/contact-channels';
+import { returnsFaqHref } from '@/lib/support/faq-links';
 
 /**
  * Every page link the footer draws, for the footer and for the link guard
@@ -17,7 +18,7 @@ import { COMPANY, STORES, contactEmail, contactHotline } from '@/lib/support/con
 export function footerLinks(dict: Dictionary, locale: Locale) {
   return {
     policies: [
-      { id: 'returns', label: dict.footer.returnsPolicy, href: `/${locale}/support/faq?category=doi-tra-va-bao-hanh` },
+      { id: 'returns', label: dict.footer.returnsPolicy, href: returnsFaqHref(locale) },
       { id: 'promotions', label: dict.emptyPages.promotions, href: `/${locale}/support/policies/promotions` },
       { id: 'shipping', label: dict.footer.shippingPolicy, href: `/${locale}/support/faq?category=giao-hang` },
       { id: 'complaints', label: dict.emptyPages.complaints, href: `/${locale}/support/policies/complaints` },

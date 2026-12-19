@@ -4,10 +4,17 @@ import Link from 'next/link';
 import { ArrowRight } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { LENS_FACETS, facetHref, facetValueHref, type LensFacet } from '@/lib/products/lens-facets';
+import { LENS_FACETS, facetHref, facetValueHref, type FacetId, type FacetValue, type LensFacet } from '@/lib/products/lens-facets';
 import { Swatches, valueLabel } from './facet-value';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
+
+/** The space between values: colours sit closer, as the panel frames draw them. */
+const VALUE_GAP: Record<FacetId, string> = { color: 'gap-4', expiry: 'gap-6', diameter: 'gap-6', accessories: 'gap-6' };
+// Colours are drawn at 16px beside their swatches, every other value at 18px.
+const VALUE_TEXT: Record<FacetValue['kind'], string> = {
+  colour: 'text-body-16', expiry: 'text-body-18', diameter: 'text-body-18', accessory: 'text-body-18',
+};
 
 /**
  * Sản phẩm, as the design draws it: four Lens Facets down the left, the active facet's
@@ -57,18 +64,14 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
   };
 
   const valuesClass = (facet: LensFacet) =>
-    cn('col-start-3 row-span-2 row-start-1 flex flex-col', facet.id === 'color' ? 'gap-4' : 'gap-6');
+    cn('col-start-3 row-span-2 row-start-1 flex flex-col', VALUE_GAP[facet.id]);
 
   const values = (facet: LensFacet) =>
     facet.values.map((value) => (
       <li key={value.id}>
         <Link
           href={facetValueHref(value, locale)}
-          className={cn(
-            'flex items-center gap-2 text-foreground',
-            // Colours are drawn at 16px beside their swatches, every other value at 18px.
-            value.kind === 'colour' ? 'text-body-16' : 'text-body-18',
-          )}
+          className={cn('flex items-center gap-2 text-foreground', VALUE_TEXT[value.kind])}
         >
           {valueLabel(value, dict)}
           {value.kind === 'colour' ? <Swatches value={value} /> : null}

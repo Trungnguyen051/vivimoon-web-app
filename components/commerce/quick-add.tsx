@@ -12,11 +12,11 @@ import { buttonVariants } from '@/components/ui/button';
 import { AddToCart } from './add-to-cart';
 import { useDesktop } from './use-desktop';
 import { RatingStars } from './rating-stars';
-import { RETURNS_FAQ } from './product-reassurance';
 import { cn } from '@/lib/utils/cn';
 import { formatCount } from '@/lib/utils/format';
 import { lineLabel } from '@/lib/products/plp-card';
 import { fill } from '@/lib/i18n/fill';
+import { returnsFaqHref } from '@/lib/support/faq-links';
 
 const THUMBS = 5;
 
@@ -161,7 +161,7 @@ function QuickAddBody({
           <ShieldCheck className="size-4 shrink-0" aria-hidden />
           <span>
             {dict.returnPolicy.terms} ·{' '}
-            <Link href={`/${locale}/support/${RETURNS_FAQ}#faq-dieu-kien-doi-tra`} className="text-foreground underline underline-offset-2">
+            <Link href={returnsFaqHref(locale, 'dieu-kien-doi-tra')} className="text-foreground underline underline-offset-2">
               {dict.returnPolicy.link}
             </Link>
           </span>

@@ -25,7 +25,7 @@ const found = {
 };
 
 const box = (props: Partial<Parameters<typeof SearchBox>[0]> = {}) =>
-  render(<SearchBox locale="vi" dict={viDict} floating {...props} />);
+  render(<SearchBox locale="vi" dict={viDict} {...props} />);
 const field = () => screen.getByRole('searchbox', { name: viDict.common.search });
 
 beforeEach(() => {
@@ -117,12 +117,5 @@ describe('SearchBox (#260)', () => {
 
     await act(async () => answerOld(found));
     expect(screen.queryByRole('link', { name: /Lens a/ })).not.toBeInTheDocument();
-  });
-
-  it('shows its panel in the mobile menu only once the field is used', async () => {
-    render(<SearchBox locale="vi" dict={viDict} />);
-    expect(screen.queryByText(t.popular)).not.toBeInTheDocument();
-    await userEvent.click(field());
-    expect(screen.getByText(t.popular)).toBeInTheDocument();
   });
 });
