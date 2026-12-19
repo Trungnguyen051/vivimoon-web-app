@@ -16,7 +16,8 @@ import { FRAME_HEIGHT, FRAME_WIDTHS, isFrame } from './viewports';
  * Storybook resizes the frame to its own default while running the story, and a shot taken
  * straight after that came out blank, at the wrong width, or a pixel short.
  */
-const MAX_FRAMES = 120; // about two seconds
+// Wall clock, not a frame count: a machine busy with other suites drops frames, and 120 of them ran out exactly then (#340).
+const BUDGET_MS = 5000;
 
 /** The story's full height: the document's, since the body alone stops at the frame when the page scrolls. */
 const pageHeight = () => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
@@ -25,11 +26,11 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => res
 
 /** Resolves once `ready()` holds, checking every frame; fails loudly rather than shoot a blank. */
 async function until(ready: () => boolean, what: string) {
-  for (let i = 0; i < MAX_FRAMES; i++) {
-    if (ready()) return;
+  const deadline = performance.now() + BUDGET_MS;
+  while (!ready()) {
+    if (performance.now() > deadline) throw new Error(`Screenshot setup: ${what} never happened`);
     await nextFrame();
   }
-  throw new Error(`Screenshot setup: ${what} never happened`);
 }
 
 /**
