@@ -29,6 +29,7 @@ export default async function LocaleLayout({
       <SiteShell
         locale={locale}
         dict={dict}
+        menu={await catalog.getProductMenu()}
         overlays={<MiniCart locale={locale} dict={dict} accessories={await catalog.listAccessories()} />}
       >
         {children}

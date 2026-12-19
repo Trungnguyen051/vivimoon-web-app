@@ -18,7 +18,7 @@ const lens = (id: string, price: number) => ({
 const found = {
   ok: true as const,
   data: {
-    categories: [{ id: 'color:brown', query: 'color=brown', count: 9 }],
+    categories: [{ id: 'color:brown', label: { vi: 'Màu sắc: Nâu', en: 'Colour: Brown' }, query: 'color=brown', count: 9 }],
     products: [lens('a', 95_000), lens('b', 100_000)],
     total: 24,
   },

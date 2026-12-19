@@ -6,7 +6,7 @@ import { fetchViaSelf } from '@/lib/api/server-fetch';
 import type { ApiResult } from '@/lib/api/client';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import { catalog } from '@/lib/api/resources/catalog';
-import { lensLineOf } from '@/lib/products/lens-facets';
+import { lensLineOf } from '@/lib/products/lens-line';
 import { formatLineSummary, lineTitle } from '@/components/commerce/line-summary';
 import { QrTransferView, type QrLine } from './qr-transfer-view';
 import { PageTransition } from '@/components/layout/page-transition';

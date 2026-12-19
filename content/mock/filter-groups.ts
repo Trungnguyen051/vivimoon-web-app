@@ -93,7 +93,7 @@ export const filterGroups: MockFilterGroup[] = [
   {
     id: 'makeupStyle',
     options: ([
-      // Worded as the dictionary's makeup styles, which Search still names them by until #375 moves it behind the mock.
+      // Worded as the dictionary's makeup styles, which Search's lens words still read until the Search spec.
       ['natural', 'Tự nhiên trong trẻo', 'Fresh natural'], ['pink', 'Make up tông hồng', 'Pink tones'],
       ['orange', 'Make up tông cam', 'Orange tones'], ['smoky', 'Tông Tây mắt khói', 'Western / Smoky eye'],
     ] as const).map(([id, vi, en]) => tagged(id, { vi, en }, (lens) => lens.makeupStyles)),
@@ -125,3 +125,12 @@ export const filterGroups: MockFilterGroup[] = [
     ],
   },
 ];
+
+const optionsOf = (id: FilterGroupId) => filterGroups.find((group) => group.id === id)?.options ?? [];
+
+/** The coloured Color Families, Trong suốt aside: what the deleted coloured-lens Collection held, as one `color=` set (spec #365). */
+export const COLOURED_FAMILIES = optionsOf('color').filter((option) => option.id !== 'clear').map((option) => option.id);
+
+/** A group's options as the Listing read returns them, without the mock's matching rule. */
+export const listedOptions = (id: FilterGroupId): FilterOption[] =>
+  optionsOf(id).map(({ matches: _matches, ...option }) => option);

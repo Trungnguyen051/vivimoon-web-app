@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { SearchMd, ShoppingCart01, User01 } from '@untitledui/icons';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { ProductMenu } from '@/lib/api/schemas/catalog';
 import { Logo } from './logo';
 import { MegaNav } from './mega-nav';
 import { MobileNav } from './mobile-nav';
@@ -43,7 +44,12 @@ const ACTION_CLASS =
  *
  * @summary The site header with logo, menu row, search, account and cart, laid out per width.
  */
-export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+export function Header({ locale, dict, menu }: {
+  locale: Locale;
+  dict: Dictionary;
+  /** Sản phẩm's groups and values, the catalog's product-menu read; both menus draw them. */
+  menu: ProductMenu;
+}) {
   const { count } = useCart();
   const status = useSessionStore((s) => s.status);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -69,7 +75,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         <Link href={homePath(locale)} className="ml-2 hidden lg:block">
           <Logo className="h-12" priority />
         </Link>
-        <MobileNav locale={locale} dict={dict} />
+        <MobileNav locale={locale} dict={dict} menu={menu} />
 
         {/* Under the top bar on mobile; over the menu row on desktop, which leaves the
             accessibility tree while the box is open (#74). */}
@@ -84,7 +90,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             aria-hidden={searchOpen || undefined}
             inert={searchOpen}
           >
-            <MegaNav locale={locale} dict={dict} />
+            <MegaNav locale={locale} dict={dict} menu={menu} />
           </div>
           {searchOpen ? (
             <SearchBox

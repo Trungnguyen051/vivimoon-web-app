@@ -30,6 +30,13 @@ const PRODUCTS = [
   'components/commerce/featured-lens-carousel.tsx',
   'components/commerce/content-carousel.tsx',
   'components/commerce/returns-banner.tsx',
+  // Header product menu read (#375): every file it touches.
+  'components/commerce/add-to-cart.tsx',
+  'components/commerce/cart-upsell.tsx',
+  'components/layout/search-box.tsx',
+  'app/[locale]/checkout/(flow)/qr/[code]/page.tsx',
+  'lib/products/lens-line.ts',
+  'content/mock/product-menu.ts',
 ];
 
 /**

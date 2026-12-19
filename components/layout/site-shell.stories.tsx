@@ -4,6 +4,10 @@ import { SiteShell } from './site-shell';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 /**
  * The finished Site Shell (#336), for the owner's by-eye check against Figma: the bar, header
@@ -29,7 +33,7 @@ const line: CartLine = {
 function Shell({ children }: { children?: React.ReactNode }) {
   return (
     <div className="-m-6 lg:[&_[data-home-panel]]:h-[834px]">
-      <SiteShell locale="vi" dict={dict}>{children}</SiteShell>
+      <SiteShell locale="vi" dict={dict} menu={MENU}>{children}</SiteShell>
     </div>
   );
 }

@@ -9,7 +9,6 @@ export const vi: Dictionary = {
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
       color: 'Màu sắc', expiry: 'Hạn sử dụng', diameter: 'Đường kính (GDIA)', accessories: 'Phụ kiện',
-      materials: { moisture: 'Lens khoá ẩm', breathable: 'Lens cho mắt thở' },
     },
   },
   common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide',
@@ -21,7 +20,6 @@ export const vi: Dictionary = {
     licensed: 'BỘ Y TẾ CẤP PHÉP',
   },
   collection: {
-    newArrivals: 'Hàng mới về', sale: 'Giảm giá',
     pagination: { label: 'Phân trang', previous: 'Trang trước', next: 'Trang sau' },
     productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.',
     card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
@@ -49,7 +47,6 @@ export const vi: Dictionary = {
       byDuration: 'hay theo thời hạn',
       /** How many lenses a colour or duration tile opens. */
       count: { one: '{count} sản phẩm', other: '{count} sản phẩm' },
-      colors: { brown: 'Nâu', black: 'Đen', gray: 'Xám', vivid: 'Sặc sỡ', clear: 'Không màu' },
     },
     tv: {
       title: 'VIVIMOON TV',

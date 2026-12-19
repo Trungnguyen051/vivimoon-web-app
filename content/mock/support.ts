@@ -1,4 +1,4 @@
-import { COLOURED_FAMILIES } from '@/lib/products/lens-entries';
+import { COLOURED_FAMILIES } from './filter-groups';
 import type { FaqEntry } from '@/lib/api/schemas/support';
 
 /**

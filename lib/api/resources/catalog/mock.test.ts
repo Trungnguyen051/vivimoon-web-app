@@ -1,15 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { mockCatalog, minPrice, inStockForBothEyes } from './mock';
 import {
-  FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema, occasionSchema, type ListingSort, type Product,
+  FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema, occasionSchema, productMenuSchema, type ListingSort, type Product,
 } from '@/lib/api/schemas/catalog';
 import { accessories, collections, reviews } from '@/content/mock';
 import { filterGroups } from '@/content/mock/filter-groups';
-import { matchesSearch } from '@/lib/products/search';
+import { matchesSearch } from './search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { sphSteps } from '@/lib/products/rx-ranges';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
+import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 describe('mockCatalog', () => {
   it('finds a product by slug', async () => {
@@ -241,7 +244,7 @@ describe('mockCatalog', () => {
         expect(vi('makeupStyle')).toHaveLength(4);
       });
 
-      // A fact stated once: Search still names makeup styles and Occasions from the dictionary until #375.
+      // A fact stated once: Search's lens words still read the dictionary's makeup styles and Occasions, until the Search spec.
       it.each(['vi', 'en'] as const)('words makeup styles and Occasions as the %s dictionary does', async (locale) => {
         const { groups } = await listing();
         const t = getDictionary(locale).filters.sidebar;
@@ -336,6 +339,48 @@ describe('mockCatalog', () => {
 
     it('lists nothing for a pair of powers no lens is stocked in', async () => {
       expect((await mockCatalog.getListing({ rx: '-2.5,-30' }))!.total).toBe(0);
+    });
+  });
+
+  describe('the product-menu read (spec #365)', () => {
+    it('answers in the read\'s own shape: four groups in the drawn order', async () => {
+      const menu = productMenuSchema.parse(await mockCatalog.getProductMenu());
+      expect(menu.groups.map((group) => group.id)).toEqual(['color', 'expiry', 'diameter', 'accessories']);
+    });
+
+    /** Walked from both reads: each lens group is the Listing's filter group, every option in its order, nothing added. */
+    it.each([['color', 'color'], ['expiry', 'replacement'], ['diameter', 'diameter']] as const)(
+      'builds %s from the Listing read\'s %s group',
+      async (menuGroup, filterGroup) => {
+        const { groups } = (await mockCatalog.getListing())!;
+        const listed = groups.find((group) => group.id === filterGroup)!.options.map((option) => option.id);
+        const group = (await mockCatalog.getProductMenu()).groups.find((g) => g.id === menuGroup)!;
+
+        expect(group.values.map((value) => 'filter' in value && value.filter)).toEqual(
+          listed.map((option) => ({ group: filterGroup, option })),
+        );
+      },
+    );
+
+    it('labels every value in both languages, the colours as the menu draws them', async () => {
+      const { groups } = await mockCatalog.getProductMenu();
+      for (const value of groups.flatMap((group): { label: { vi: string; en: string } }[] => group.values)) {
+        expect(value.label.vi && value.label.en).toBeTruthy();
+      }
+      expect(groups[0].values.map((value) => value.label.vi)).toEqual(['Nâu', 'Đen', 'Xám', 'Sặc sỡ', 'Không màu']);
+      expect(groups[2].values.map((value) => value.label.vi)).toEqual(['13.0 - 13.5', '13.5 - 14.0', '14.0 - 14.5']);
+    });
+
+    it('gives every colour a swatch picture that exists', async () => {
+      const [color] = (await mockCatalog.getProductMenu()).groups;
+      for (const { swatch } of color.values) {
+        expect(existsSync(join(process.cwd(), 'public', swatch)), swatch).toBe(true);
+      }
+    });
+
+    it('keeps Phụ kiện\'s three categories', async () => {
+      const accessoriesGroup = (await mockCatalog.getProductMenu()).groups[3];
+      expect(accessoriesGroup.values.map((value) => value.category)).toEqual(ACCESSORY_CATEGORIES);
     });
   });
 

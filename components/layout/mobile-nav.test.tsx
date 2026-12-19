@@ -3,15 +3,20 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MobileNav } from './mobile-nav';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { LENS_FACETS, facetValueHref } from '@/lib/products/lens-facets';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { valueLabel } from './facet-value';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { menuValueHref, swatchOf } from './facet-value';
 import { getNavItems } from './nav-items';
 
 // The menu closes when the page changes under it, so it reads the path.
 const nav = vi.hoisted(() => ({ pathname: '/vi/cart' }));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
+
+/** The menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
+const [COLOURS] = MENU.groups;
+const label = (id: string) => COLOURS.values.find((value) => value.filter.option === id)!.label.vi;
 
 /** A label may carry regex metacharacters — `14.0mm`, `Giá: thấp` — so it is matched literally. */
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -26,7 +31,7 @@ describe('MobileNav', () => {
   afterEach(() => { nav.pathname = '/vi/cart'; });
 
   async function openDrawer() {
-    render(<MobileNav locale="vi" dict={viDict} />);
+    render(<MobileNav locale="vi" dict={viDict} menu={MENU} />);
     await userEvent.click(screen.getByRole('button', { name: viDict.common.menu }));
   }
 
@@ -44,16 +49,14 @@ describe('MobileNav', () => {
   it('shows one collapsed section per Lens Facet, and no values until asked', async () => {
     await openProducts();
 
-    for (const facet of LENS_FACETS) {
-      const trigger = await screen.findByRole('button', { name: viDict.nav.facets[facet.id] });
+    for (const group of MENU.groups) {
+      const trigger = await screen.findByRole('button', { name: viDict.nav.facets[group.id] });
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
     }
 
     // Collapsed is four rows — the drawer does not grow longer for the privilege.
-    expect(LENS_FACETS).toHaveLength(4);
-    expect(screen.queryByRole('link', { name: viDict.home.shopByFilter.colors.brown })).not.toBeInTheDocument();
-    // The collections it used to list keep their routes but lose this entry (#114).
-    expect(screen.queryByRole('link', { name: viDict.collection.newArrivals })).not.toBeInTheDocument();
+    expect(MENU.groups).toHaveLength(4);
+    expect(screen.queryByRole('link', { name: label('brown') })).not.toBeInTheDocument();
   });
 
   it('reveals a facet\'s values when expanded and hides them again when collapsed', async () => {
@@ -62,7 +65,7 @@ describe('MobileNav', () => {
 
     await userEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: viDict.filters.replacements.monthly }))
+    expect(screen.getByRole('link', { name: '1 tháng' }))
       .toHaveAttribute('href', '/vi/collection/all-lenses?replacement=monthly');
 
     await userEvent.click(trigger);
@@ -71,20 +74,24 @@ describe('MobileNav', () => {
 
   /**
    * Every value the desktop panel offers is reachable here and opens the same place.
-   * Walked from `LENS_FACETS` rather than spelled out, so a value added to the data
-   * and forgotten in this drawer fails rather than passing unnoticed.
+   * Walked from the read rather than spelled out, so a value the read adds and this drawer
+   * forgets fails rather than passing unnoticed.
    */
-  it('opens the catalog narrowed to every value, for every facet', async () => {
-    await openProducts();
+  it.each(locales)('opens the catalog narrowed to every value of the read, colours with their swatch picture (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    render(<MobileNav locale={locale} dict={dict} menu={MENU} />);
+    await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
+    await userEvent.click(await screen.findByRole('button', { name: dict.nav.products }));
 
-    for (const facet of LENS_FACETS) {
-      await userEvent.click(await screen.findByRole('button', { name: viDict.nav.facets[facet.id] }));
+    for (const group of MENU.groups) {
+      await userEvent.click(await screen.findByRole('button', { name: dict.nav.facets[group.id] }));
 
-      for (const value of facet.values) {
-        expect(
-          screen.getByRole('link', { name: new RegExp(escapeRegExp(valueLabel(value, viDict))) }),
-          `no link for ${facet.id} value "${value.id}"`,
-        ).toHaveAttribute('href', facetValueHref(value, 'vi'));
+      for (const value of group.values) {
+        const link = screen.getByRole('link', { name: new RegExp(escapeRegExp(value.label[locale])) });
+        expect(link, `no link for ${group.id} value "${value.label.vi}"`).toHaveAttribute('href', menuValueHref(value, locale));
+        const swatch = swatchOf(value);
+        const pictures = [...link.querySelectorAll('img')].map((img) => decodeURIComponent(img.getAttribute('src')!));
+        expect(pictures, `${group.id}/${value.label.vi} swatch`).toEqual(swatch ? [expect.stringContaining(swatch)] : []);
       }
     }
   });
@@ -97,12 +104,12 @@ describe('MobileNav', () => {
     await openProducts();
     await userEvent.click(await screen.findByRole('button', { name: viDict.nav.facets.color }));
 
-    const clear = screen.getByRole('link', { name: viDict.home.shopByFilter.colors.clear });
+    const clear = screen.getByRole('link', { name: 'Không màu' });
     // Không màu is the Màu sắc option "Trong suốt", one id like every colour family (spec #365).
     expect(clear).toHaveAttribute('href', '/vi/collection/all-lenses?color=clear');
-    expect(screen.getByRole('link', { name: viDict.home.shopByFilter.colors.brown })).toBeInTheDocument();
-    // The swatches sit inside the link and must not be read as part of its name.
-    expect(clear.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByRole('link', { name: label('brown') })).toBeInTheDocument();
+    // The swatch sits inside the link and must not be read as part of its name.
+    expect(clear.querySelector('img')).toHaveAttribute('alt', '');
   });
 
   it('opens a section from the keyboard', async () => {
@@ -113,7 +120,7 @@ describe('MobileNav', () => {
     await userEvent.keyboard('{Enter}');
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: viDict.accessoryCategories['eye-drops'] }))
+    expect(screen.getByRole('link', { name: 'Nước nhỏ mắt' }))
       .toHaveAttribute('href', '/vi/collection/accessories?category=eye-drops');
   });
 
@@ -125,7 +132,7 @@ describe('MobileNav', () => {
 
   it.each(locales)('shows the five entries of the menu definition, in order (%s)', async (locale) => {
     const dict = getDictionary(locale);
-    render(<MobileNav locale={locale} dict={dict} />);
+    render(<MobileNav locale={locale} dict={dict} menu={MENU} />);
     await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
     const labels = getNavItems(dict, locale).map((item) => item.label);
     await screen.findByRole('link', { name: dict.nav.about });
@@ -138,7 +145,7 @@ describe('MobileNav', () => {
 
   it.each(locales)('opens the four Lens Facets from Sản phẩm, then Xem tất cả to the whole product list (%s)', async (locale) => {
     const dict = getDictionary(locale);
-    render(<MobileNav locale={locale} dict={dict} />);
+    render(<MobileNav locale={locale} dict={dict} menu={MENU} />);
     await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
     const products = await screen.findByRole('button', { name: dict.nav.products });
     expect(screen.queryByRole('button', { name: dict.nav.facets.color })).not.toBeInTheDocument();
@@ -146,10 +153,10 @@ describe('MobileNav', () => {
     await userEvent.click(products);
 
     const rows = [...document.querySelectorAll('nav a, nav button')].map((el) => el.textContent?.trim());
-    const facets = LENS_FACETS.map((facet) => dict.nav.facets[facet.id]);
+    const facets = MENU.groups.map((group) => dict.nav.facets[group.id]);
     const start = rows.indexOf(facets[0]);
     expect(rows.slice(start, start + facets.length + 1)).toEqual([...facets, dict.nav.seeAll]);
-    // The unfiltered product list; tests/nav-destinations.test.ts follows facetHrefs to a real route.
+    // The unfiltered product list; tests/nav-destinations.test.ts follows the menu's hrefs to a real route.
     expect(screen.getByRole('link', { name: dict.nav.seeAll })).toHaveAttribute('href', `/${locale}/collection/all-lenses`);
   });
 
@@ -176,7 +183,7 @@ describe('MobileNav', () => {
 
   it.each(locales)('opens under the top bar and closes from the menu icon, which shows the X while open (%s)', async (locale) => {
     const dict = getDictionary(locale);
-    render(<MobileNav locale={locale} dict={dict} />);
+    render(<MobileNav locale={locale} dict={dict} menu={MENU} />);
     const icon = screen.getByRole('button', { name: dict.common.menu });
     expect(icon).toHaveAttribute('aria-expanded', 'false');
 
@@ -192,7 +199,7 @@ describe('MobileNav', () => {
 
   it.each(locales)('holds no search field and no language switch (%s)', async (locale) => {
     const dict = getDictionary(locale);
-    render(<MobileNav locale={locale} dict={dict} />);
+    render(<MobileNav locale={locale} dict={dict} menu={MENU} />);
     await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
     const menu = await screen.findByRole('dialog', { name: dict.common.menu });
 
@@ -220,7 +227,7 @@ describe('MobileNav', () => {
 
   it('keeps one Lens Facet open at a time', async () => {
     await openProducts();
-    const facets = LENS_FACETS.map((facet) => screen.getByRole('button', { name: viDict.nav.facets[facet.id] }));
+    const facets = MENU.groups.map((group) => screen.getByRole('button', { name: viDict.nav.facets[group.id] }));
 
     for (const [i, trigger] of facets.entries()) {
       await userEvent.click(trigger);
@@ -254,12 +261,12 @@ describe('MobileNav', () => {
   });
 
   it('closes when the page changes under it, as when the top bar\'s cart is followed', async () => {
-    const { rerender } = render(<MobileNav locale="vi" dict={viDict} />);
+    const { rerender } = render(<MobileNav locale="vi" dict={viDict} menu={MENU} />);
     await userEvent.click(screen.getByRole('button', { name: viDict.common.menu }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
     nav.pathname = '/vi/account';
-    rerender(<MobileNav locale="vi" dict={viDict} />);
+    rerender(<MobileNav locale="vi" dict={viDict} menu={MENU} />);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
