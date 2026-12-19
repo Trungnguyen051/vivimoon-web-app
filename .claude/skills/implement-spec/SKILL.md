@@ -57,3 +57,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
 9. Clean up all **implementer subagent** worktrees.
+
+10. Once the PR is merged and its tickets are closed, remove what the build left behind: the integration worktree, the integration branch and every ticket or fix branch, locally and on the remote. Before deleting a branch, check that its PR is merged, or that it is an ancestor of a merged branch. A branch with unmerged work, or one a spec links to (a prototype or research branch), stays.
+
+The owner does not run visual checks by hand. For a ticket with stories, the agents compare each story with its Figma frame (`storybook-figma-check`) and fix what is off; the owner gets a short summary of what matched and what did not, and answers approve or not.
