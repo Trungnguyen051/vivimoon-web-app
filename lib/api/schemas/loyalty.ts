@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Tier } from '@/components/ui/tier';
 
 /** One balance movement (M3.6, issue #10): points earned (positive) or spent (negative) by an order. */
 export const loyaltyEntrySchema = z.object({
@@ -9,11 +10,33 @@ export const loyaltyEntrySchema = z.object({
   createdAt: z.string(),
 });
 
+/** A member tier's id: the kit's four (components/ui/tier.ts); its name comes from the dictionary. */
+export const tierSchema = z.enum(['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'] as const satisfies readonly Tier[]);
+
+/** What the Account Menu's tier card shows (ADR-0028: the backend decides every value). */
+export const loyaltyMemberSchema = z
+  .object({
+    tier: tierSchema,
+    // All four, lowest first: the medal track.
+    tiers: z.array(tierSchema).length(tierSchema.options.length),
+    // Absent on the top tier: "Cần thêm {remaining} để lên hạng {tier}".
+    next: z.object({ tier: tierSchema, remaining: z.number().int().positive() }).optional(),
+    // "Bạn đang là …" and this line, on the top tier.
+    topTierBenefit: z.string().min(1),
+    // A tier the member has just risen to, sent once: "Chúc mừng bạn đã lên hạng …".
+    tierUp: tierSchema.optional(),
+  })
+  .refine((m) => m.tiers.includes(m.tier) && (m.next === undefined) === (m.tier === m.tiers.at(-1)), {
+    message: 'tier is one of tiers, and next is absent exactly on the top tier',
+  });
+
 export const loyaltyBalanceSchema = z.object({
   balance: z.number().int(),
   // Most recent first.
   history: z.array(loyaltyEntrySchema),
+  member: loyaltyMemberSchema,
 });
 
 export type LoyaltyEntry = z.infer<typeof loyaltyEntrySchema>;
+export type LoyaltyMember = z.infer<typeof loyaltyMemberSchema>;
 export type LoyaltyBalance = z.infer<typeof loyaltyBalanceSchema>;

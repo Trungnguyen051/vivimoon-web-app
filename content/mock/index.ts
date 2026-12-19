@@ -9,7 +9,7 @@ export { shippingRates, defaultShippingOptions } from './shipping-rates';
 export { orders } from './orders';
 export { addresses } from './addresses';
 export { favorites } from './favorites';
-export { loyaltyHistory } from './loyalty';
+export { loyaltyHistory, memberSpend } from './loyalty';
 export { articles } from './articles';
 export { makeupLooks } from './makeup-looks';
 export { faqEntries } from './support';
