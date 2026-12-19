@@ -34,6 +34,17 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - A live region is mounted before its text arrives; a confirmation uses `role="status"`. (#143, #147, #149)
 - A decorative image inside an already-named link or heading has `alt=""`. (#33, #52, #141)
 - A submit handler guards against a double submit with a synchronous `useRef(false)`, as sign-up and add-to-cart do. (#18, #143)
+
+## Stories
+
+Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices, v11): agents read stories and component docs as the examples to reuse.
+
+- A story shows one concept or use case. Several renders in one story are fine when they show the same concept; a story that mixes sizes, variants and states is split.
+- A component has a JSDoc comment above its export saying what it is for and what to use instead when it is the wrong choice, with a one-line `@summary`.
+- A story has a JSDoc comment saying when and why to use what it shows, not a repeat of its name, with a one-line `@summary`.
+- A prop whose purpose its name and type do not make obvious has a JSDoc description.
+- A story agents should not copy (an anti-pattern, a deprecated use, a test-only fixture) carries `tags: ['!manifest']`.
+- An MDX docs page states its values in the file itself; values rendered from an import are invisible to agents.
 - A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
 
 ## Testing
