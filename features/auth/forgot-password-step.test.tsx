@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { formatPhone, formatTime } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import { CHALLENGE, PHONE, USER, body, confirmButton, fail, ok, open, pluralOf, redLine, renderPopup, resetPopup, toast, type Dict } from '@/tests/auth-popup';
@@ -200,7 +200,7 @@ describe('the new-password step', () => {
     const dialog = screen.getByRole('dialog');
     for (const field of [newPassword(dict), confirmPassword(dict)]) expect(field).toHaveAttribute('type', 'password');
     expect(within(dialog).getAllByRole('button', { name: dict.auth.showPassword })).toHaveLength(2);
-    expect(newPassword(dict)).toHaveAccessibleDescription(fill(dict.auth.signUp.passwordRule, { count: 8 }));
+    expect(newPassword(dict)).toHaveAccessibleDescription(fillCount(dict.auth.signUp.passwordRule, 8, locale));
     await waitFor(() => expect(newPassword(dict)).toHaveFocus());
     expect(within(dialog).getByRole('button', { name: dict.auth.forgot.backToSignIn })).toBeInTheDocument();
 
@@ -269,7 +269,7 @@ describe('the new-password step', () => {
 
     await waitFor(() => expect(passwordLine()).toHaveTextContent(dict.auth.reset.samePassword));
     expect(newPassword(dict)).toHaveAttribute('aria-invalid', 'true');
-    expect(newPassword(dict)).toHaveAccessibleDescription(`${fill(dict.auth.signUp.passwordRule, { count: 8 })} ${dict.auth.reset.samePassword}`);
+    expect(newPassword(dict)).toHaveAccessibleDescription(`${fillCount(dict.auth.signUp.passwordRule, 8, locale)} ${dict.auth.reset.samePassword}`);
     expect(updateButton(dict)).toBeDisabled();
     expect(useSessionStore.getState().status).toBe('anonymous');
 

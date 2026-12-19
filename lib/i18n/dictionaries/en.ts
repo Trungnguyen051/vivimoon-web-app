@@ -407,7 +407,7 @@ export const en = {
       title: 'Sign up',
       subtitle: 'Create a free account for a 50K voucher on your first order, points for life and a birthday gift every year.',
       namePlaceholder: 'Enter your full name', passwordPlaceholder: 'Create a password',
-      passwordRule: 'At least {count} characters, with letters and digits',
+      passwordRule: { one: 'At least {count} character, with letters and digits', other: 'At least {count} characters, with letters and digits' },
       submit: 'Sign up',
       footer: { desktop: 'No account yet?', mobile: 'Already have an account?' }, signIn: 'Sign in',
       legalBefore: 'By signing up, you agree to the Vivimoon ',

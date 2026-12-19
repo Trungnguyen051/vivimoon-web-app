@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { formatPhone, formatTime } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import { CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, NEW_USER, body, box, confirmButton, fail, fillSignUp, ok, open, pluralOf, redLine, renderPopup, resetPopup, signUpButton, toCodeStep, toast } from '@/tests/auth-popup';
@@ -37,7 +37,7 @@ describe('the sign-up step', () => {
     expect(screen.getByLabelText(dict.auth.password)).toHaveAttribute('type', 'password');
     expect(within(dialog).getByRole('button', { name: dict.auth.showPassword })).toBeInTheDocument();
     // The rule the schema holds, 8 characters with letters and digits, stated under the password.
-    expect(screen.getByLabelText(dict.auth.password)).toHaveAccessibleDescription(fill(dict.auth.signUp.passwordRule, { count: 8 }));
+    expect(screen.getByLabelText(dict.auth.password)).toHaveAccessibleDescription(fillCount(dict.auth.signUp.passwordRule, 8, locale));
     // Both widths' footers are in the page; CSS shows the one its width writes (checked in the stories).
     for (const text of [dict.auth.signUp.footer.desktop, dict.auth.signUp.footer.mobile]) expect(within(dialog).getByText(text)).toBeInTheDocument();
     for (const name of [/google/i, /apple/i]) expect(within(dialog).queryByRole('button', { name })).not.toBeInTheDocument();

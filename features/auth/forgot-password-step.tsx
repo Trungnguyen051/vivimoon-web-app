@@ -6,7 +6,7 @@ import type { ApiError } from '@/lib/api/schemas/common';
 import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { fillCount } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -146,12 +146,14 @@ const MISMATCH_ID = 'new-password-mismatch';
  * only and used on both widths); the API's "same as the old password" shows under the first.
  */
 export function NewPasswordStep({
+  locale,
   dict,
   phone,
   resetToken,
   password: initialPassword = '',
   confirm: initialConfirm = '',
 }: {
+  locale: Locale;
   dict: Dict;
   /** The phone the code went to, carried back by "Quay lại đăng nhập". */
   phone: string;
@@ -213,7 +215,7 @@ export function NewPasswordStep({
             aria-invalid={samePassword || undefined}
             aria-describedby={samePassword ? `new-password-rule ${PASSWORD_ERROR_ID}` : 'new-password-rule'}
           />
-          <FieldDescription id="new-password-rule">{fill(dict.signUp.passwordRule, { count: PASSWORD_MIN })}</FieldDescription>
+          <FieldDescription id="new-password-rule">{fillCount(dict.signUp.passwordRule, PASSWORD_MIN, locale)}</FieldDescription>
           <FieldError live id={PASSWORD_ERROR_ID}>{refusal?.message}</FieldError>
         </Field>
         <Field>
@@ -257,7 +259,7 @@ export function ForgotPasswordFlow({ locale, dict, phone: initialPhone = '' }: {
   const [resetToken, setResetToken] = useState<string | null>(null);
 
   if (step === 'new-password' && resetToken) {
-    return <NewPasswordStep dict={dict} phone={phone} resetToken={resetToken} />;
+    return <NewPasswordStep locale={locale} dict={dict} phone={phone} resetToken={resetToken} />;
   }
   if (step === 'otp' && challenge) {
     return (

@@ -5,7 +5,7 @@ import type { ApiError } from '@/lib/api/schemas/common';
 import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { fillCount } from '@/lib/i18n/fill';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -129,7 +129,7 @@ export function SignUpStep({
               onChange={(event) => edit({ password: event.target.value })}
               aria-describedby="sign-up-password-rule"
             />
-            <FieldDescription id="sign-up-password-rule">{fill(dict.signUp.passwordRule, { count: PASSWORD_MIN })}</FieldDescription>
+            <FieldDescription id="sign-up-password-rule">{fillCount(dict.signUp.passwordRule, PASSWORD_MIN, locale)}</FieldDescription>
           </Field>
           <Button type="submit" size="lg" disabled={!ready} className="w-full">
             {dict.signUp.submit}

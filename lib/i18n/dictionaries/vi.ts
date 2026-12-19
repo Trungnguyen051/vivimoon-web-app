@@ -402,7 +402,7 @@ export const vi: Dictionary = {
       title: 'Đăng ký',
       subtitle: 'Tạo tài khoản miễn phí để nhận voucher 50K cho đơn đầu tiên, tích điểm trọn đời và quà sinh nhật mỗi năm.',
       namePlaceholder: 'Nhập họ và tên', passwordPlaceholder: 'Tạo mật khẩu',
-      passwordRule: 'Tối thiểu {count} ký tự, gồm chữ và số',
+      passwordRule: { one: 'Tối thiểu {count} ký tự, gồm chữ và số', other: 'Tối thiểu {count} ký tự, gồm chữ và số' },
       submit: 'Đăng ký',
       footer: { desktop: 'Chưa có tài khoản?', mobile: 'Đã có tài khoản?' }, signIn: 'Đăng nhập',
       legalBefore: 'Bằng việc đăng ký, bạn đồng ý với ',

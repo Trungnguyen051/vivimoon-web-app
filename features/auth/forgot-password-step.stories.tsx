@@ -87,7 +87,7 @@ const newPasswordStep = (confirm: string): Story => ({
   },
   render: () => (
     <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
-      <NewPasswordStep dict={dict.auth} phone={MOCK.phone} resetToken={MOCK.resetToken} password={MOCK.password} confirm={confirm} />
+      <NewPasswordStep locale="vi" dict={dict.auth} phone={MOCK.phone} resetToken={MOCK.resetToken} password={MOCK.password} confirm={confirm} />
     </AuthPopupFrame>
   ),
 });
