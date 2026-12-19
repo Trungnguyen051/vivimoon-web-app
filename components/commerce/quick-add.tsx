@@ -161,7 +161,7 @@ function QuickAddBody({
           <ShieldCheck className="size-4 shrink-0" aria-hidden />
           <span>
             {dict.returnPolicy.terms} ·{' '}
-            <Link href={`${returnsFaqHref(locale)}#faq-dieu-kien-doi-tra`} className="text-foreground underline underline-offset-2">
+            <Link href={returnsFaqHref(locale, 'dieu-kien-doi-tra')} className="text-foreground underline underline-offset-2">
               {dict.returnPolicy.link}
             </Link>
           </span>

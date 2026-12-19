@@ -29,7 +29,6 @@ import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
 import { returnsFaqHref } from '@/lib/support/faq-links';
 
-
 export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   locale: Locale; dict: Dictionary; accessories?: Accessory[];
   /** Lenses the "Mua thêm" row may offer. */
@@ -282,7 +281,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                     {dict.returnPolicy.title}
                   </p>
                   <p className="text-xs text-muted-foreground">{dict.returnPolicy.terms}</p>
-                  <Link href={`${returnsFaqHref(locale)}#faq-dieu-kien-doi-tra`} className="w-fit text-xs underline underline-offset-4">
+                  <Link href={returnsFaqHref(locale, 'dieu-kien-doi-tra')} className="w-fit text-xs underline underline-offset-4">
                     {dict.returnPolicy.details}
                   </Link>
                 </div>

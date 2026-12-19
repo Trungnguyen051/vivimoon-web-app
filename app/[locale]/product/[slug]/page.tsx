@@ -172,8 +172,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
                 <ProductReassurance
                   dict={{ trust: t.trust, returnPolicy: dict.returnPolicy }}
-                  detailsHref={`${returnsFaqHref(l)}#faq-dieu-kien-doi-tra`}
-                  howToHref={`${returnsFaqHref(l)}#faq-cach-gui-tra-hang`}
+                  detailsHref={returnsFaqHref(l, 'dieu-kien-doi-tra')}
+                  howToHref={returnsFaqHref(l, 'cach-gui-tra-hang')}
                 />
               </div>
             </div>
