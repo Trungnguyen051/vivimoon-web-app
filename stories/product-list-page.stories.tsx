@@ -13,13 +13,15 @@ const PATH = '/vi/collection/all-lenses';
 
 /**
  * The product list page as the server renders it, fed by the mock catalog: crumb, banner, the
- * filter column (desktop) or "Bộ lọc" (mobile), the toolbar, the grid of cards and the pages.
- * Desktop `1098:70787`, mobile `1253:43357`. The power box and the quiz card keep their earlier
- * look here; their own tickets restyle them.
+ * filter column with the power box pinned at its top (desktop) or the power box and "Bộ lọc"
+ * (mobile), the toolbar, the grid of cards and the pages. Desktop `1098:70787`, mobile `1253:43357`.
+ * The quiz card keeps its earlier look here; its own ticket restyles it.
  */
 const meta = {
   title: 'Products/ProductListPage',
   parameters: { layout: 'fullscreen' },
+  // The mobile power box's X hides it for the visit; each story starts a new one.
+  beforeEach: () => sessionStorage.clear(),
 } satisfies Meta;
 export default meta;
 
@@ -119,3 +121,24 @@ export const FilteredMobile: Story = { ...at(ONE_LINE, 'mobile'), play: sheetChi
 export const ChipsTwoLinesDesktop: Story = { ...at(TWO_LINES, 'desktop'), play: chipsPlay(TWO_LINES) };
 /** @summary Enough picks that the chips wrap onto a second line inside the sheet, on a phone. */
 export const ChipsTwoLinesMobile: Story = { ...at(TWO_LINES, 'mobile'), play: sheetChipsPlay(TWO_LINES) };
+
+const power = { rx: '-0.5,0' };
+const powerPlay: Story['play'] = async ({ canvas }) => {
+  for (const box of canvas.getAllByRole('region', { name: dict.filters.sidebar.yourRx.title })) {
+    await expect(box).toHaveTextContent(dict.rx.leftEye);
+  }
+  await expect(canvas.getAllByRole('combobox', { name: dict.rx.leftEye }).filter((c) => c.checkVisibility())[0]).toHaveTextContent('0.5');
+};
+/** @summary A list read with a power: the box pinned in the column shows it (1095:12125). */
+export const PowerChosenDesktop: Story = { ...at(power, 'desktop'), play: powerPlay };
+/** @summary A list read with a power: the box above the toolbar shows it (1253:57886). */
+export const PowerChosenMobile: Story = { ...at(power, 'mobile'), play: powerPlay };
+
+/** @summary The mobile power box closed with its X: gone from the page for the visit, the toolbar moves up (1253:54956). */
+export const PowerBoxClosedMobile: Story = {
+  ...at({}, 'mobile'),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: dict.filters.sidebar.yourRx.close }));
+    await expect(canvas.queryByRole('button', { name: dict.filters.sidebar.yourRx.close })).not.toBeInTheDocument();
+  },
+};
