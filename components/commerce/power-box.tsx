@@ -81,7 +81,9 @@ export function PowerBox({ dict, powers, rx, onPick, onClose }: {
               >
                 <SelectTrigger
                   aria-labelledby={labelId}
-                  className={cn('w-full tabular-nums', !onPage && 'h-12 px-4 text-body-16 [&_svg]:size-6')}
+                  // A field, not a call-to-action: the pinned box draws the kit field's desktop size at every width,
+                  // the 375px sheet included (1253:44794), so the height and the type are set apart from the kit's `lg:` steps.
+                  className={cn('w-full tabular-nums', !onPage && ['h-12 px-4', 'text-body-16 [&_svg]:size-6'])}
                 >
                   <SelectValue />
                 </SelectTrigger>
