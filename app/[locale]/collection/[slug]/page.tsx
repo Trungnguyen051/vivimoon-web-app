@@ -153,8 +153,7 @@ export default async function CollectionPage({
               listId={collectionListId(collection.slug, query, groups)}
               images={images}
               fourth={<ListingQuizCard questions={quiz.questions} locale={l} labels={dict.quiz} total={total} />}
-              // Below `lg` the quiz card takes a whole row after the fourth lens: the grid back-fills the cell it skipped.
-              className={cn(LISTING_GRID_CLASS, 'max-lg:grid-flow-row-dense')}
+              className={LISTING_GRID_CLASS}
             />
           )}
           {pageCount > 1 ? (
