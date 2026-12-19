@@ -56,6 +56,11 @@ function network({ loyalty = () => ok({ balance: 0, history: [], member: memberA
   return fetchMock;
 }
 
+/** jsdom's matchMedia matches nothing; this sets which side of the kit's `lg` the window is on. */
+function atWidth(desktop: boolean) {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: desktop, media: query }) as MediaQueryList);
+}
+
 async function openMenu(locale: Locale = 'vi', user: SessionUser = USER) {
   useSessionStore.setState({ user, status: 'authenticated' });
   const dict = getDictionary(locale);
@@ -97,11 +102,21 @@ describe('opening and closing', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('closes by Esc', async () => {
+  it('closes by Esc on desktop', async () => {
+    atWidth(true);
     network();
     await openMenu();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('stays open on Esc on mobile, which closes by X or the backdrop only', async () => {
+    atWidth(false);
+    network();
+    await openMenu();
+    await userEvent.keyboard('{Escape}');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('closes by the backdrop', async () => {

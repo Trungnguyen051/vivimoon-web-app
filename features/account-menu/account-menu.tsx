@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Gift01, XClose } from '@untitledui/icons';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -17,6 +17,9 @@ import { useSessionStore } from '@/features/session/session-store';
 import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from './rows';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useSignOut } from './use-sign-out';
+
+/** The kit's breakpoint: desktop from `lg`. */
+const DESKTOP = '(min-width: 1024px)';
 
 /** What the menu's two reads gave: the member's tier part and the wallet's size, or a failure of either. */
 export type AccountMenuReads = { member: LoyaltyMember; vouchers: number } | 'loading' | 'failed';
@@ -39,8 +42,8 @@ type PanelProps = {
  * @summary The Account Menu as its frames draw it, fed its data as props; in the app use `AccountMenu`, which the header already opens.
  *
  * The kit's Sheet from the right (spec #343): 440px wide and full height on desktop, the mobile
- * frame's panel (32px of page left showing) on mobile. Closes by X, Esc or the backdrop; no
- * swipe. Greeting, tier card, birthday banner, then the one list of rows.
+ * frame's panel (32px of page left showing) on mobile. Closes by X or the backdrop, and by Esc on
+ * desktop only; no swipe. Greeting, tier card, birthday banner, then the one list of rows.
  */
 export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads, onRetry, locale, dict }: PanelProps) {
   const t = dict.accountMenu;
@@ -48,7 +51,14 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
   const signOut = useSignOut(locale, t.signOutFailed);
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={(next, { reason }) => {
+        // Spec #343: mobile closes by X or the backdrop only; the width is checked at the moment of the key.
+        if (!next && reason === 'escape-key' && !window.matchMedia(DESKTOP).matches) return;
+        onOpenChange(next);
+      }}
+    >
       <SheetContent
         side="right"
         showCloseButton={false}
@@ -123,7 +133,8 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
               {row.group === 'pages' ? <ChevronRight className="size-5 text-neutral-3" /> : null}
             </>
           );
-          const rowClass = 'flex w-full items-center gap-3 rounded-[16px] px-3 py-2 text-left';
+          // The frames draw "Đổi mật khẩu" with 8px all round, its icon 4px left of the other rows'.
+          const rowClass = cn('flex w-full items-center gap-3 rounded-[16px] px-3 py-2 text-left', row.id === 'change-password' && 'px-2');
           return (
             <li key={row.id}>
               {out ? (
@@ -138,6 +149,17 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
     );
   }
 }
+
+/**
+ * Where the mobile frames (`1424:100218`, `1424:100758`) put the medals and their dots, in px of
+ * the 287px track: unevenly, and the last dot sits at the track's end, not over its medal. Desktop
+ * spaces both evenly, each dot over its medal.
+ */
+const MOBILE_TRACK = { width: 287, end: 250.22, medals: [0, 80, 160, 259], dots: [8, 88.55, 166.67, 242.68] };
+
+/** A track element's left or width: `--m` the mobile frame's px as a share of the track, `--d` the desktop length. */
+const place = (mobile: number, desktop: string) =>
+  ({ '--m': `${(mobile / MOBILE_TRACK.width) * 100}%`, '--d': `calc(${desktop})` }) as CSSProperties;
 
 /**
  * The tier card: the next tier and what it still takes, or on the top tier that tier and its
@@ -165,16 +187,24 @@ function TierCard({ member, locale, dict, onNavigate }: { member: LoyaltyMember;
         <ChevronRight className="size-6 text-neutral-1" />
       </span>
       {member.next ? null : <span className="text-body-14 text-neutral-2 lg:text-body-16">{member.topTierBenefit}</span>}
-      <span className="relative flex h-12 justify-between">
-        <span className="absolute inset-x-3.5 top-1 h-1 rounded-[2px] bg-neutral-4" />
-        {/* Filled up to the member's own medal; the backend gives no spend, so nothing between medals. */}
-        <span className="absolute left-3.5 top-1 h-1 rounded-[2px] bg-primary-4" style={{ width: `calc((100% - 28px) * ${reached / steps})` }} />
+      <span className="relative block h-12">
+        <span className="absolute top-1 left-3.5 h-1 w-(--m) rounded-[2px] bg-neutral-4 lg:w-(--d)" style={place(MOBILE_TRACK.end - 14, '100% - 28px')} />
+        {/* Filled up to the member's own dot, the whole track on the top tier; the backend gives no spend, so nothing between dots. */}
+        <span
+          className="absolute top-1 left-3.5 h-1 w-(--m) rounded-[2px] bg-primary-4 lg:w-(--d)"
+          style={place((reached === steps ? MOBILE_TRACK.end : MOBILE_TRACK.dots[reached] + 6) - 14, `(100% - 28px) * ${reached / steps}`)}
+        />
         {member.tiers.map((tier, i) => (
-          <span key={tier} className="relative flex w-7 flex-col items-center gap-2">
-            <span className={cn('size-3 rounded-full', i <= reached ? 'bg-primary-4' : 'bg-neutral-4')} />
+          <Fragment key={tier}>
+            <span
+              className={cn('absolute top-0 left-(--m) size-3 rounded-full lg:left-(--d)', i <= reached ? 'bg-primary-4' : 'bg-neutral-4')}
+              style={place(MOBILE_TRACK.dots[i], `(100% - 28px) * ${i / steps} + 8px`)}
+            />
             {/* The member's own medal is the tier badge; the others only mark the track. */}
-            <TierBadge tier={tier} label={i === reached ? dict.tiers[tier] : ''} className="size-7" />
-          </span>
+            <span className="absolute top-5 left-(--m) lg:left-(--d)" style={place(MOBILE_TRACK.medals[i], `(100% - 28px) * ${i / steps}`)}>
+              <TierBadge tier={tier} label={i === reached ? dict.tiers[tier] : ''} className="size-7" />
+            </span>
+          </Fragment>
         ))}
       </span>
     </Link>
