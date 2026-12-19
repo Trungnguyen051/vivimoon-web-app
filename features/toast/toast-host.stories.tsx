@@ -3,7 +3,7 @@ import { expect } from 'storybook/test';
 import { SiteShell } from '@/components/layout/site-shell';
 import { useCartStore } from '@/features/cart/cart-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import type { ToastTone } from '@/components/ui/toast';
+import { toastRole, type ToastTone } from '@/components/ui/toast';
 import { useToastStore } from './toast-store';
 import { ToastHost } from './toast-host';
 
@@ -33,9 +33,9 @@ type Story = StoryObj<typeof meta>;
 
 /** Mock toasts, with the text the frames write. */
 const toasts = {
-  success: { tone: 'success', message: 'Đăng nhập thành công', role: 'status' },
-  error: { tone: 'error', message: 'Đăng nhập thất bại', role: 'alert' },
-} as const satisfies Record<string, { tone: ToastTone; message: string; role: 'status' | 'alert' }>;
+  success: { tone: 'success', message: 'Đăng nhập thành công' },
+  error: { tone: 'error', message: 'Đăng nhập thất bại' },
+} as const satisfies Record<string, { tone: ToastTone; message: string }>;
 
 const showing = (toast: (typeof toasts)[keyof typeof toasts], viewport: 'desktop' | 'mobile'): Story => ({
   globals: { viewport: { value: viewport } },
@@ -44,7 +44,7 @@ const showing = (toast: (typeof toasts)[keyof typeof toasts], viewport: 'desktop
     useToastStore.setState({ toast: { id: 1, tone: toast.tone, message: toast.message }, open: true });
   },
   play: async ({ canvas }) => {
-    const region = canvas.getAllByRole(toast.role).find((el) => el.textContent === toast.message);
+    const region = canvas.getAllByRole(toastRole[toast.tone]).find((el) => el.textContent === toast.message);
     await expect(region).toBeVisible();
     await expect(canvas.getByRole('button', { name: dict.common.close })).toBeVisible();
   },

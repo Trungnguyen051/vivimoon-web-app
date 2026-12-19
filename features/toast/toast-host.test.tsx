@@ -1,15 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { toastTones, type ToastTone } from '@/components/ui/toast';
+import { toastRole, toastTones, type ToastTone } from '@/components/ui/toast';
 import { showToast, useToastStore } from './toast-store';
 import { ToastHost } from './toast-host';
 
-const role = (tone: ToastTone) => (tone === 'error' ? 'alert' : 'status');
 /** The live region a tone's toast speaks through, found by its role and its tone's place in the list. */
 const region = (tone: ToastTone) => {
-  const sameRole = toastTones.filter((t) => role(t) === role(tone));
-  return screen.getAllByRole(role(tone))[sameRole.indexOf(tone)];
+  const sameRole = toastTones.filter((t) => toastRole[t] === toastRole[tone]);
+  return screen.getAllByRole(toastRole[tone])[sameRole.indexOf(tone)];
 };
 
 beforeEach(() => useToastStore.setState({ toast: null, open: false }));
@@ -18,7 +17,7 @@ describe('ToastHost', () => {
   it('has a live region for every tone in the page before any text arrives', () => {
     render(<ToastHost closeLabel="Đóng" />);
     for (const tone of toastTones) expect(region(tone).textContent).toBe('');
-    expect(screen.getAllByRole('status')).toHaveLength(toastTones.filter((t) => role(t) === 'status').length);
+    expect(screen.getAllByRole('status')).toHaveLength(toastTones.filter((t) => toastRole[t] === 'status').length);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -42,8 +41,12 @@ describe('ToastHost', () => {
     render(<ToastHost closeLabel="Đóng" />);
     act(() => showToast('error', 'Đăng nhập thất bại'));
     await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
-    expect(screen.queryByRole('button', { name: 'Đóng' })).not.toBeInTheDocument();
-    fireEvent.transitionEnd(screen.getByRole('alert').parentElement!);
+    expect(useToastStore.getState().open).toBe(false);
+    // The text and its close button fade out together, and leave the page once the fade-out ends.
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+    expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument();
+    fireEvent.transitionEnd(screen.getByRole('alert'));
     expect(screen.getByRole('alert').textContent).toBe('');
+    expect(screen.queryByRole('button', { name: 'Đóng' })).not.toBeInTheDocument();
   });
 });

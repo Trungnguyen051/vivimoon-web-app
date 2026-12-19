@@ -15,6 +15,7 @@ import { useToastStore } from './toast-store';
  */
 export function ToastHost({ closeLabel }: { closeLabel: string }) {
   const { toast, open, dismiss, clear } = useToastStore();
+  // z-[60]: above the pop-ups and sheets (z-50), so a toast shows over an open one.
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[157px] z-[60] grid justify-items-center px-4 lg:top-[120px] lg:right-10 lg:left-auto lg:justify-items-end lg:px-0">
       {toastTones.map((tone) => {
@@ -33,8 +34,8 @@ export function ToastHost({ closeLabel }: { closeLabel: string }) {
                 : "-translate-y-3 opacity-0 transition duration-fast ease-in-out",
             )}
           >
-            {/* The same element either way, so the region stays mounted; only an open toast can be closed. */}
-            {shown ? (
+            {/* The same element either way, so the region stays mounted; the close button fades out with the text. */}
+            {current ? (
               <Toast tone={tone} className="lg:w-[349px]" onClose={dismiss} closeLabel={closeLabel}>{text}</Toast>
             ) : (
               <Toast tone={tone} className="lg:w-[349px]">{text}</Toast>

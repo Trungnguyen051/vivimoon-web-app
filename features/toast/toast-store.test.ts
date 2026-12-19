@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { showToast, useToastStore } from './toast-store';
+import { TOAST_VISIBLE_MS, showToast, useToastStore } from './toast-store';
 
 const state = () => useToastStore.getState();
 const shown = () => (state().open ? state().toast : null);
@@ -18,7 +18,7 @@ describe('toast store', () => {
 
   it('leaves after 3 seconds', () => {
     showToast('success', 'Đăng nhập thành công');
-    vi.advanceTimersByTime(2999);
+    vi.advanceTimersByTime(TOAST_VISIBLE_MS - 1);
     expect(shown()).not.toBeNull();
     vi.advanceTimersByTime(1);
     expect(shown()).toBeNull();
@@ -26,10 +26,10 @@ describe('toast store', () => {
 
   it('shows one toast at a time: a newer one replaces the old and gets its own 3 seconds', () => {
     showToast('success', 'Đăng nhập thành công');
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(TOAST_VISIBLE_MS / 2);
     showToast('error', 'Đăng nhập thất bại');
     expect(shown()).toMatchObject({ tone: 'error', message: 'Đăng nhập thất bại' });
-    vi.advanceTimersByTime(2999);
+    vi.advanceTimersByTime(TOAST_VISIBLE_MS - 1);
     expect(shown()).toMatchObject({ message: 'Đăng nhập thất bại' });
     vi.advanceTimersByTime(1);
     expect(shown()).toBeNull();
@@ -44,11 +44,11 @@ describe('toast store', () => {
 
   it('leaves at once when closed, and its old timer does not close the next one early', () => {
     showToast('success', 'Đăng nhập thành công');
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(TOAST_VISIBLE_MS / 2);
     state().dismiss();
     expect(shown()).toBeNull();
     showToast('error', 'Đăng nhập thất bại');
-    vi.advanceTimersByTime(2500);
+    vi.advanceTimersByTime(TOAST_VISIBLE_MS - 1);
     expect(shown()).toMatchObject({ message: 'Đăng nhập thất bại' });
   });
 
