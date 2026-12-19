@@ -26,6 +26,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** The code step on its own, its countdown over, the resend answered with `answer`; the flow around it does not change what a refusal says. */
+function renderOnResendRow(locale: (typeof locales)[number], answer: Response) {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer));
+  const dict = getDictionary(locale);
+  useAuthStore.setState({ isOpen: true, step: 'otp', from: 'sign-up' });
+  render(
+    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+      <CodeStep locale={locale} dict={dict.auth} phone={NEW_PHONE} purpose="signup" challenge={CHALLENGE} secondsLeft={0} onVerified={vi.fn()} />
+    </AuthPopupFrame>,
+  );
+  return dict;
+}
+
 describe('asking for a new code', () => {
   afterEach(() => vi.useRealTimers());
 
@@ -71,22 +84,14 @@ describe('asking for a new code', () => {
   });
 
   it.each(locales)('shows a send lock with the time the API gave, in %s', async (locale) => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
     const lockedUntil = '2026-12-19T08:30:00.000Z';
-    const fetchMock = vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(fail({ code: 'rate_limited', message: 'x', lockedUntil }, 429));
-    const dict = renderPopup(locale);
-    await toCodeStep(dict, fetchMock);
-    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    const dict = renderOnResendRow(locale, fail({ code: 'rate_limited', message: 'x', lockedUntil }, 429));
     fireEvent.click(screen.getByRole('button', { name: dict.auth.code.resend }));
     await waitFor(() => expect(redLine()).toHaveTextContent(fill(dict.auth.code.locked, { time: formatTime(lockedUntil, locale) })));
   });
 
   it.each(locales)('says a new code could not be sent when a resend fails for any other reason, in %s', async (locale) => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const fetchMock = vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(fail({ code: 'phone_registered', message: 'x' }, 409));
-    const dict = renderPopup(locale);
-    await toCodeStep(dict, fetchMock);
-    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    const dict = renderOnResendRow(locale, fail({ code: 'phone_registered', message: 'x' }, 409));
     fireEvent.click(screen.getByRole('button', { name: dict.auth.code.viaSms }));
     await waitFor(() => expect(redLine()).toHaveTextContent(dict.auth.code.sendFailed));
   });

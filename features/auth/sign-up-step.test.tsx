@@ -5,7 +5,9 @@ import { locales } from '@/lib/i18n/config';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { formatPhone, formatTime } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
-import { CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, NEW_USER, body, box, confirmButton, fail, fillSignUp, ok, open, pluralOf, redLine, renderPopup, resetPopup, signUpButton, toCodeStep, toast } from '@/tests/auth-popup';
+import {
+  CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, NEW_USER, body, box, confirmButton, enter, fail, fillSignUp, ok, open, pluralOf, redLine, renderPopup, resetPopup, signUpButton, toCodeStep, toast,
+} from '@/tests/auth-popup';
 import { useAuthStore } from './auth-store';
 
 /**
@@ -54,18 +56,18 @@ describe('the sign-up step', () => {
     // Each field in turn is the only one wrong.
     for (const bad of ['matkhau', 'matkhaux', '12345678']) {
       await userEvent.clear(password);
-      await userEvent.type(password, bad);
+      await enter(password, bad);
       expect(signUpButton(dict)).toBeDisabled();
     }
     await userEvent.clear(password);
-    await userEvent.type(password, NEW_PASSWORD);
+    await enter(password, NEW_PASSWORD);
     await userEvent.type(phone, '{Backspace}');
     expect(signUpButton(dict)).toBeDisabled();
     await userEvent.type(phone, NEW_PHONE.at(-1)!);
     await userEvent.clear(name);
     await userEvent.type(name, '   ');
     expect(signUpButton(dict)).toBeDisabled();
-    await userEvent.type(name, NAME);
+    await enter(name, NAME);
     expect(signUpButton(dict)).toBeEnabled();
   });
 

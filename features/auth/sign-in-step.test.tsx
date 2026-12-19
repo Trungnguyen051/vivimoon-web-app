@@ -6,7 +6,7 @@ import { fill } from '@/lib/i18n/fill';
 import { formatPhone, formatTime } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
-import { PHONE, USER, fail, ok, open, redLine, renderPopup, resetPopup, type Dict } from '@/tests/auth-popup';
+import { PHONE, USER, enter, fail, ok, open, redLine, renderPopup, resetPopup, type Dict } from '@/tests/auth-popup';
 import { useAuthStore } from './auth-store';
 
 /**
@@ -27,8 +27,8 @@ afterEach(() => {
 
 
 async function fillIn(dict: Dict, phone = PHONE, password = 'vivimoon123') {
-  await userEvent.type(screen.getByLabelText(dict.auth.phone), phone);
-  await userEvent.type(screen.getByLabelText(dict.auth.password), password);
+  await enter(screen.getByLabelText(dict.auth.phone), phone);
+  await enter(screen.getByLabelText(dict.auth.password), password);
 }
 
 const submit = (dict: Dict) => screen.getByRole('button', { name: dict.auth.submitSignIn });

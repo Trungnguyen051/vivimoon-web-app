@@ -25,12 +25,18 @@ export function AuthPopupMount({ locale }: { locale: Locale }) {
 /** The pop-up the control opened; its name is the step's title. */
 export const authDialog = () => screen.findByRole('dialog');
 
+/** Fills a field at once, as a paste or a password manager would; typing key by key is for the tests about keys. */
+export async function enter(field: HTMLElement, text: string) {
+  await userEvent.click(field);
+  await userEvent.paste(text);
+}
+
 /** Signs in through the open pop-up's sign-in step, as a shopper would; the test's fetch answers the request. */
 export async function signInThroughPopup(locale: Locale, phone: string, password = 'vivimoon123') {
   const dict = getDictionary(locale).auth;
   const dialog = within(await authDialog());
-  await userEvent.type(dialog.getByLabelText(dict.phone), phone);
-  await userEvent.type(dialog.getByLabelText(dict.password), password);
+  await enter(dialog.getByLabelText(dict.phone), phone);
+  await enter(dialog.getByLabelText(dict.password), password);
   await userEvent.click(dialog.getByRole('button', { name: dict.submitSignIn }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 }
@@ -98,9 +104,9 @@ export const box = (dict: Dict, n: number) => screen.getByLabelText(fill(dict.au
 export const signUpButton = (dict: Dict) => screen.getByRole('button', { name: dict.auth.signUp.submit });
 
 export async function fillSignUp(dict: Dict, { name = NAME, phone = NEW_PHONE, password = NEW_PASSWORD } = {}) {
-  if (name) await userEvent.type(screen.getByLabelText(dict.auth.name), name);
-  if (phone) await userEvent.type(screen.getByLabelText(dict.auth.phone), phone);
-  if (password) await userEvent.type(screen.getByLabelText(dict.auth.password), password);
+  if (name) await enter(screen.getByLabelText(dict.auth.name), name);
+  if (phone) await enter(screen.getByLabelText(dict.auth.phone), phone);
+  if (password) await enter(screen.getByLabelText(dict.auth.password), password);
 }
 
 /** Opens sign-up, fills it, sends it, and waits for the code step. */

@@ -206,13 +206,11 @@ describe('the new-password step', () => {
 
     expect(updateButton(dict)).toBeDisabled();
     // Letters only breaks the schema's rule, however well the two agree.
-    await userEvent.type(newPassword(dict), 'matkhauu');
-    await userEvent.type(confirmPassword(dict), 'matkhauu');
+    await pastePasswords(dict, 'matkhauu');
     expect(updateButton(dict)).toBeDisabled();
     await userEvent.clear(newPassword(dict));
     await userEvent.clear(confirmPassword(dict));
-    await userEvent.type(newPassword(dict), NEW_SECRET);
-    await userEvent.type(confirmPassword(dict), NEW_SECRET.slice(0, -1));
+    await pastePasswords(dict, NEW_SECRET, NEW_SECRET.slice(0, -1));
     expect(updateButton(dict)).toBeDisabled();
     await userEvent.type(confirmPassword(dict), NEW_SECRET.at(-1)!);
     expect(updateButton(dict)).toBeEnabled();
