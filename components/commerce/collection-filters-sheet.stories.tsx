@@ -44,9 +44,15 @@ export const ScrolledMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.filters.sidebar.title }));
-    const last = await screen.findByRole('checkbox', { name: optionOf('price', 3).label.vi });
+    const dialog = await screen.findByRole('dialog', { name: dict.filters.sidebar.title });
+    // Base UI focuses the sheet's first control a frame after opening, and that focus scrolls the
+    // list back to the top: scroll only once focus has landed, or a slow machine shoots the top (#379).
+    await waitFor(async () => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+    const last = screen.getByRole('checkbox', { name: optionOf('price', 3).label.vi });
+    const apply = screen.getByRole('button', { name: dict.filters.apply });
     last.scrollIntoView({ block: 'end' });
-    await waitFor(async () => expect(last).toBeVisible());
-    await waitFor(async () => expect(screen.getByRole('button', { name: dict.filters.apply })).toBeVisible());
+    // toBeVisible ignores scroll clipping; the last option must sit above the fixed "Áp dụng" bar.
+    await waitFor(async () => expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(apply.getBoundingClientRect().top));
+    await waitFor(async () => expect(apply).toBeVisible());
   },
 };
