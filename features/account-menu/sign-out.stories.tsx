@@ -31,6 +31,7 @@ function SignOutControl() {
  * confirms, so no request is sent.
  */
 const meta = {
+  title: 'Account/SignOutConfirm',
   component: SignOutControl,
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/profile' } } },
   decorators: [(Story) => <div className="h-[760px]"><Story /></div>],
