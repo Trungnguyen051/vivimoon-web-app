@@ -27,8 +27,8 @@ import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { formatPrice } from '@/lib/utils/format';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
+import { returnsFaqHref } from '@/lib/support/faq-links';
 
-const RETURNS_FAQ = 'faq?category=doi-tra-va-bao-hanh';
 
 export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   locale: Locale; dict: Dictionary; accessories?: Accessory[];
@@ -282,7 +282,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                     {dict.returnPolicy.title}
                   </p>
                   <p className="text-xs text-muted-foreground">{dict.returnPolicy.terms}</p>
-                  <Link href={`/${locale}/support/${RETURNS_FAQ}#faq-dieu-kien-doi-tra`} className="w-fit text-xs underline underline-offset-4">
+                  <Link href={`${returnsFaqHref(locale)}#faq-dieu-kien-doi-tra`} className="w-fit text-xs underline underline-offset-4">
                     {dict.returnPolicy.details}
                   </Link>
                 </div>

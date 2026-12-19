@@ -38,8 +38,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AddressCards } from './address-cards';
 import { fill } from '@/lib/i18n/fill';
+import { returnsFaqHref } from '@/lib/support/faq-links';
 
-const RETURNS_FAQ = 'support/faq?category=doi-tra-va-bao-hanh#faq-dieu-kien-doi-tra';
 const ADDRESS_FIELDS = ['recipient', 'phone', 'line1', 'ward', 'district', 'province', 'label'] as const;
 type FieldName = 'recipient' | 'phone' | 'email' | 'province' | 'district' | 'ward' | 'line1' | 'note';
 
@@ -554,7 +554,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
         <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground lg:justify-start lg:px-8 lg:pt-4">
           <ShieldCheck aria-hidden className="size-4" strokeWidth={1.5} />
           {dict.returnPolicy.refundWindow} ·
-          <Link href={`/${locale}/${RETURNS_FAQ}`} className="text-foreground underline underline-offset-4">{dict.returnPolicy.link}</Link>
+          <Link href={`${returnsFaqHref(locale)}#faq-dieu-kien-doi-tra`} className="text-foreground underline underline-offset-4">{dict.returnPolicy.link}</Link>
         </p>
       </div>
     </div>
