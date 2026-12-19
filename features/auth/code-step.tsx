@@ -23,7 +23,7 @@ import { useOnce } from './use-once';
 type Dict = Dictionary['auth'];
 
 /** The countdown before a new code can be asked for (spec #343, "Code step"). */
-export const RESEND_AFTER_S = 60;
+const RESEND_AFTER_S = 60;
 
 const EMPTY = Array<string>(OTP_LENGTH).fill('');
 const ERROR_ID = 'code-error';

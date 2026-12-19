@@ -5,7 +5,7 @@ import type { ToastTone } from '@/components/ui/toast';
 /** How long a toast stays before it leaves on its own (spec #343, "Toast host"). */
 export const TOAST_VISIBLE_MS = 3000;
 
-export interface ShownToast {
+interface ShownToast {
   /** New on every `show`, so the same text shown twice is announced twice. */
   id: number;
   tone: ToastTone;
