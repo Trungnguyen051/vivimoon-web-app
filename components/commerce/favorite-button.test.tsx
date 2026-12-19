@@ -5,6 +5,8 @@ import { FavoriteButton } from './favorite-button';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { en } from '@/lib/i18n/dictionaries/en';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { locales, type Locale } from '@/lib/i18n/config';
 import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
 
 const push = vi.fn();
@@ -17,9 +19,10 @@ const ok = (data: unknown) => Promise.resolve(new Response(JSON.stringify({ ok: 
 const unauthorized = () => Promise.resolve(new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'x' } }), { status: 401 }));
 
 const MEMBER = { id: 'u-001', name: 'Mai', phone: '0912345678' };
-const renderHeart = () => render(<><FavoriteButton productId="p-hazel" dict={en.favorites} iconOnly /><AuthPopupMount locale="en" /></>);
+const renderHeart = (locale: Locale = 'en') =>
+  render(<><FavoriteButton productId="p-hazel" dict={getDictionary(locale).favorites} iconOnly /><AuthPopupMount locale={locale} /></>);
 // `hidden`: while the pop-up is open, the page under it is hidden from assistive tech.
-const heart = () => screen.getByRole('button', { name: en.favorites.add, hidden: true });
+const heart = (locale: Locale = 'en') => screen.getByRole('button', { name: getDictionary(locale).favorites.add, hidden: true });
 
 beforeEach(() => {
   push.mockReset();
@@ -30,10 +33,10 @@ beforeEach(() => {
 });
 
 describe('FavoriteButton', () => {
-  it('opens sign-in over the page for a guest, and favourites nothing', async () => {
-    renderHeart();
-    await userEvent.click(heart());
-    expect(await authDialog()).toHaveAccessibleName(en.auth.signInTitle);
+  it.each(locales)('opens sign-in over the page for a guest, and favourites nothing, in %s', async (locale) => {
+    renderHeart(locale);
+    await userEvent.click(heart(locale));
+    expect(await authDialog()).toHaveAccessibleName(getDictionary(locale).auth.signInTitle);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

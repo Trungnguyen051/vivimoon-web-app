@@ -8,12 +8,13 @@ import { sourceFiles } from './source-files';
  * the pop-up over the page (spec #343, "Entry points"; ADR 0030). The three old addresses stay
  * only as opener routes, for bookmarks and authored content.
  *
- * An address is the step as a path segment ending the path: followed by a query, a hash or the
- * end of the string. So `/${locale}/sign-in?next=`, `'/vi/sign-up'` and `href: '/forgot-password'`
- * match, while an import such as `./sign-in-step` or `(auth)/sign-in/page` does not.
+ * An address is the step as a path segment ending the path: followed by a query, a hash, the
+ * end of the string or an interpolation. So `/${locale}/sign-in?next=`, `'/vi/sign-up'`,
+ * `/sign-in${query}` and `href: '/forgot-password'` match, while an import such as
+ * `./sign-in-step` or `(auth)/sign-in/page` does not.
  * Tests are scanned too: a test asserting a push to an old address is asserting the old behaviour.
  */
-const ADDRESS = new RegExp(`/(${OPENER_STEPS.join('|')})(?=[?#'"\`])`);
+const ADDRESS = new RegExp(`/(${OPENER_STEPS.join('|')})(?=[?#'"\`$])`);
 
 const ALLOWED = new Set([
   // The opener routes themselves.
@@ -26,7 +27,7 @@ const ALLOWED = new Set([
 
 describe('sign-in addresses', () => {
   it('the pattern catches every way the app wrote one, and no import', () => {
-    for (const written of ['`/${locale}/sign-in?next=${x}`', '`/${locale}/sign-up`', "href: '/forgot-password'", '"/en/sign-in#top"']) {
+    for (const written of ['`/${locale}/sign-in?next=${x}`', '`/${locale}/sign-up`', "href: '/forgot-password'", '"/en/sign-in#top"', '`/${locale}/sign-in${query}`']) {
       expect(ADDRESS.test(written), written).toBe(true);
     }
     for (const fine of ["'./sign-in-step'", "'@/app/[locale]/(auth)/sign-in/page'", '?auth=sign-in', 'the old /sign-in address']) {
