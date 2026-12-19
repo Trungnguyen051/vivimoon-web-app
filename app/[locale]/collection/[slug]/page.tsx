@@ -92,16 +92,20 @@ export default async function CollectionPage({
             </div>
           </>
         )}
-        <ListingFrame dict={dict} filters={<CollectionFilters dict={dict} locale={l} groups={groups} powers={powers} />}>
+        <ListingFrame
+          dict={dict}
+          filters={<CollectionFilters dict={dict} locale={l} groups={groups} powers={powers} />}
+          chips={<ActiveFilters dict={dict} locale={l} groups={groups} />}
+        >
           <DefaultRxAutoApply />
           <div className="mb-3 lg:hidden"><YourRxSheet dict={dict} powers={powers} /></div>
-          {/* One toolbar for both widths, ordered per frame: mobile reads "Bộ lọc" and the sort, the chips,
-              then the views (1253:43386); desktop the views and the sort, then the chips (1098:70952). */}
+          {/* One toolbar for both widths, ordered per frame: mobile reads "Bộ lọc" and the sort, then the views
+              (1253:43386); desktop the views and the sort (1098:70952). The chips sit on the toggle's row on
+              desktop and inside the sheet on a phone (1253:51651). */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-y-6 lg:mb-10 lg:gap-y-4">
             <div className="order-1 lg:hidden"><CollectionFiltersSheet dict={dict} locale={l} groups={groups} /></div>
             <ListingSort dict={dict} className="order-2" />
-            <div className="order-3 w-full empty:hidden"><ActiveFilters dict={dict} locale={l} groups={groups} /></div>
-            <ListingViews dict={dict} className="order-4 w-full lg:order-1 lg:w-auto" />
+            <ListingViews dict={dict} className="order-3 w-full lg:order-1 lg:w-auto" />
           </div>
           {products.length === 0 ? (
             <Empty className="rounded-xl border py-16">

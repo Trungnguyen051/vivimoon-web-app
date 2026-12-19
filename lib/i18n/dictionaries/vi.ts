@@ -25,10 +25,7 @@ export const vi: Dictionary = {
     pagination: { label: 'Phân trang', previous: 'Trang trước', next: 'Trang sau' },
     productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.',
     card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
-    rx: {
-      pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Độ: {rx}',
-    },
-    filtering: 'Đang lọc:', removeFilter: 'Bỏ lọc {name}',
+    removeFilter: 'Bỏ lọc {name}',
     imageView: 'Kiểu ảnh', views: { closeUp: 'Cận mắt', eye: 'Lens', face: 'Ảnh mẫu' },
     quizCard: {
       title: 'Chưa biết chọn mẫu nào?',
@@ -150,11 +147,10 @@ export const vi: Dictionary = {
     productLines: { trongSuot: 'Trong suốt', coMau: 'Có màu', vanNhu: 'Vân nhũ' },
     replacements: { daily: '1 ngày', monthly: '1 tháng', threeMonth: '3 tháng', sixMonth: '6 tháng' },
     sorts: { default: 'Mặc định', bestselling: 'Bán chạy', newest: 'Mới nhất', 'price-asc': 'Giá thấp đến cao', 'price-desc': 'Giá cao đến thấp', discount: '% Giảm giá nhiều' },
-    hide: 'Ẩn bộ lọc', show: 'Hiện bộ lọc', clearFilters: 'Xoá lọc',
+    hide: 'Ẩn bộ lọc', show: 'Hiện bộ lọc', clearFilters: 'Xoá lọc', apply: 'Áp dụng',
     sidebar: {
-      title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
+      title: 'Bộ lọc', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
       series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá',
-      compareLines: 'So sánh 2 dòng lens',
       makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Make up tông hồng', orange: 'Make up tông cam', smoky: 'Tông Tây mắt khói' },
       occasions: { daily: 'Hằng ngày', graduation: 'Kỷ yếu', party: 'Dự tiệc', wedding: 'Cô dâu' },
       yourRx: {

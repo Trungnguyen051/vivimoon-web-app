@@ -1,164 +1,265 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {
-  ActiveFilters, CollectionFilters, CollectionFiltersSheet, DefaultRxAutoApply, YourRxSheet,
-} from './collection-filters';
+import CollectionPage from '@/app/[locale]/collection/[slug]/page';
+import { DefaultRxAutoApply, FILTER_GROUPS, YourRxSheet } from './collection-filters';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
-import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { locales } from '@/lib/i18n/config';
+import { locales, type Locale } from '@/lib/i18n/config';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { FILTER_GROUP_IDS } from '@/lib/api/schemas/catalog';
 import { readListing } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
 
 const push = vi.fn();
 const replace = vi.fn();
 let search = '';
+let pathname = '/vi/collection/all-lenses';
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace }),
-  usePathname: () => '/vi/collection/all-lenses',
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push, replace, prefetch: vi.fn() }),
+  usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(search),
 }));
 
-const t = viDict.filters.sidebar;
+/** The product list as the server renders it at an address, with the real dictionary and the mock catalog. */
+async function open(address: string, locale: Locale = 'vi') {
+  cleanup();
+  const url = new URL(address, 'https://vivimoon.test');
+  search = url.search;
+  pathname = url.pathname;
+  return render(await CollectionPage({
+    params: Promise.resolve({ locale, slug: url.pathname.split('/collection/')[1] }),
+    searchParams: Promise.resolve(Object.fromEntries(url.searchParams)),
+  }));
+}
 
 // The Listing read's own answer: every option the column draws comes from it.
 const { groups, powers, total: everyLens } = (await mockCatalog.getListing())!;
-const option = (group: string, i = 0) => groups.find((g) => g.id === group)!.options[i];
+type Option = (typeof groups)[number]['options'][number];
+const optionsOf = (id: string) => groups.find((g) => g.id === id)!.options;
+const option = (id: string, i = 0) => optionsOf(id)[i];
 
-/** How an option's control is found: a Dòng lens by its label, which its description line follows. */
-const nameOf = (o: (typeof groups)[number]['options'][number], locale: 'vi' | 'en') =>
-  o.description ? new RegExp(`^${o.label[locale]}`) : o.label[locale];
-const roleOf = (group: string) => (['replacement', 'series', 'material'].includes(group) ? 'checkbox' : 'button');
+/** The control an option is picked with, as its group's description says. */
+const ROLE = { one: 'radio', chips: 'button', checks: 'checkbox' } as const;
+const control = (scope: HTMLElement, groupId: string, o: Option, locale: Locale = 'vi') =>
+  within(scope).getByRole(ROLE[FILTER_GROUPS.find((g) => g.id === groupId)!.control], { name: o.label[locale] });
 
-const renderFilters = (locale: 'vi' | 'en' = 'vi') =>
-  render(<CollectionFilters dict={getDictionary(locale)} locale={locale} groups={groups} powers={powers} />);
+const column = () => screen.getByRole('complementary');
 const lastUrl = () => decodeURIComponent(push.mock.lastCall![0] as string);
+const chipNames = (scope: HTMLElement, locale: Locale = 'vi') =>
+  within(scope).queryAllByRole('button', { name: new RegExp(`^${fill(getDictionary(locale).collection.removeFilter, { name: '' })}`) })
+    .map((b) => b.textContent?.trim());
+/** The desktop chips row: the one beside "Ẩn bộ lọc". */
+const chipRow = (locale: Locale = 'vi') => screen.getByRole('button', { name: getDictionary(locale).filters.hide }).parentElement!.parentElement!;
 
-describe('CollectionFilters (#194, spec #365)', () => {
-  beforeEach(() => {
-    push.mockClear();
-    search = '';
+beforeEach(() => {
+  push.mockClear();
+  replace.mockClear();
+  search = '';
+  localStorage.clear();
+  sessionStorage.clear();
+  useSessionStore.setState({ user: null, status: 'anonymous' });
+  useGuestRxStore.setState({ rx: null, loaded: false });
+});
+
+describe('the description of the eight groups (spec #365)', () => {
+  it('names every group of the read, in its order, with its param and control', () => {
+    expect(FILTER_GROUPS.map((g) => g.id)).toEqual([...FILTER_GROUP_IDS]);
+    for (const g of FILTER_GROUPS) expect(g.param, g.id).toBe(g.id);
+    expect(Object.fromEntries(FILTER_GROUPS.map((g) => [g.id, g.control]))).toEqual({
+      material: 'one', color: 'chips', replacement: 'checks', diameter: 'checks',
+      makeupStyle: 'checks', series: 'checks', occasion: 'checks', price: 'checks',
+    });
+  });
+});
+
+describe('the desktop filter column (#371)', () => {
+  it.each(locales)('shows the eight groups in the drawn order, named from the dictionary, each open (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    await open(`/${locale}/collection/all-lenses`, locale);
+    const titles = within(column()).getAllByRole('button', { expanded: true }).map((b) => b.textContent);
+    expect(titles).toEqual(FILTER_GROUPS.map((g) => g.name(dict)));
+    if (locale === 'vi') {
+      expect(titles).toEqual([
+        'Dòng lens', 'Màu sắc', 'Hạn sử dụng', 'Đường kính (DIA)', 'Phong cách makeup', 'Bộ sưu tập', 'Dịp sử dụng', 'Khoảng giá',
+      ]);
+    }
   });
 
-  it('renders the read’s groups in the frame’s order, named from the dictionary', () => {
-    renderFilters();
-    const titles = screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent);
-    expect(titles).toEqual([
-      t.lensLine, viDict.nav.facets.color, viDict.nav.facets.expiry, t.diameter,
-      t.makeupStyle, t.series, t.occasion, t.price,
-    ]);
-  });
-
-  it.each(locales)('shows every option the read lists, labelled in %s, with no count', (locale) => {
-    const { container } = renderFilters(locale);
-    for (const group of groups) {
-      for (const o of group.options) {
-        expect(screen.getByRole(roleOf(group.id), { name: nameOf(o, locale) }), `${group.id}:${o.id}`).toBeInTheDocument();
-        if (o.description) expect(screen.getByText(o.description[locale])).toBeInTheDocument();
+  it.each(locales)('shows every option of the read with its group’s control, Dòng lens with its line, no count (%s)', async (locale) => {
+    await open(`/${locale}/collection/all-lenses`, locale);
+    for (const g of FILTER_GROUPS) {
+      for (const o of optionsOf(g.id)) {
+        const input = control(column(), g.id, o, locale);
+        if (o.description) expect(input).toHaveAccessibleDescription(o.description[locale]);
       }
     }
-    expect(container.textContent).not.toMatch(/\(\d+\)/);
+    expect(column().textContent).not.toMatch(/\(\d+\)/);
   });
 
-  // Walks the read's groups: a pick writes that option's id, and the read narrows to it.
-  it.each(groups.map((g) => [g.id, g] as const))('picks the first %s option through the URL, and the read narrows', async (_id, group) => {
-    renderFilters();
-    const o = group.options[0];
-    await userEvent.click(screen.getByRole(roleOf(group.id), { name: nameOf(o, 'vi') }));
-    expect(lastUrl()).toBe(`/vi/collection/all-lenses?${group.id}=${o.id}`);
+  it('draws a colour chip with the lens picture the read gives it', async () => {
+    await open('/vi/collection/all-lenses');
+    for (const o of optionsOf('color')) {
+      expect(control(column(), 'color', o).querySelector('img')?.getAttribute('src'), o.id).toContain(encodeURIComponent(o.image!));
+    }
+  });
+
+  it('writes the price ranges with "₫"', async () => {
+    await open('/vi/collection/all-lenses');
+    for (const o of optionsOf('price')) expect(o.label.vi).toContain('₫');
+    expect(control(column(), 'price', option('price', 1))).toBeInTheDocument();
+  });
+
+  it('opens and closes each group', async () => {
+    await open('/vi/collection/all-lenses');
+    for (const g of FILTER_GROUPS) {
+      const trigger = within(column()).getByRole('button', { name: g.name(getDictionary('vi')) });
+      await userEvent.click(trigger);
+      expect(trigger, g.id).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(trigger);
+      expect(trigger, g.id).toHaveAttribute('aria-expanded', 'true');
+    }
+  });
+
+  // Walks the description: a pick writes that option's id at once, back on page 1, and the read narrows.
+  it.each(FILTER_GROUPS.map((g) => [g.id, g] as const))('applies a %s pick at once, on page 1, and the list follows', async (_id, g) => {
+    const o = option(g.id);
+    await open('/vi/collection/all-lenses?sort=newest&page=2');
+    await userEvent.click(control(column(), g.id, o));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?sort=newest&${g.param}=${o.id}`);
     expect(push.mock.lastCall![1]).toEqual({ scroll: false });
-    const url = new URL(lastUrl(), 'https://vivimoon.test');
-    const narrowed = (await mockCatalog.getListing(readListing(url.searchParams).query))!;
+
+    await open(lastUrl());
+    expect(control(column(), g.id, o)).toHaveAttribute(g.control === 'chips' ? 'aria-pressed' : 'checked', g.control === 'chips' ? 'true' : '');
+    const narrowed = (await mockCatalog.getListing(readListing(new URLSearchParams(search)).query))!;
     expect(narrowed.total).toBeGreaterThan(0);
     expect(narrowed.total).toBeLessThan(everyLens);
   });
 
-  it('adds a second option of a group to its set', async () => {
-    search = `replacement=${option('replacement', 0).id}`;
-    renderFilters();
-    await userEvent.click(screen.getByRole('checkbox', { name: option('replacement', 1).label.vi }));
-    expect(lastUrl()).toBe(`/vi/collection/all-lenses?replacement=${option('replacement', 0).id},${option('replacement', 1).id}`);
+  it.each(FILTER_GROUPS.filter((g) => g.control !== 'one').map((g) => g.id))('lets several %s options be on at once', async (id) => {
+    await open(`/vi/collection/all-lenses?${id}=${option(id, 0).id}`);
+    await userEvent.click(control(column(), id, option(id, 1)));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?${id}=${option(id, 0).id},${option(id, 1).id}`);
   });
 
   it('holds one Dòng lens', async () => {
-    const [a, b] = groups.find((g) => g.id === 'material')!.options;
-    search = `material=${a.id}`;
-    renderFilters();
-    await userEvent.click(screen.getByRole('checkbox', { name: nameOf(b, 'vi') }));
-    expect(lastUrl()).toBe(`/vi/collection/all-lenses?material=${b.id}`);
+    await open(`/vi/collection/all-lenses?material=${option('material', 0).id}`);
+    expect(control(column(), 'material', option('material', 0))).toBeChecked();
+    await userEvent.click(control(column(), 'material', option('material', 1)));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?material=${option('material', 1).id}`);
   });
 
-  it('offers Trong suốt among the colours', () => {
-    renderFilters();
-    expect(screen.getByRole('button', { name: 'Trong suốt' })).toBeInTheDocument();
+  it('offers Trong suốt among the colours', async () => {
+    await open('/vi/collection/all-lenses');
+    expect(within(column()).getByRole('button', { name: 'Trong suốt' })).toBeInTheDocument();
   });
 
-  it('collapses a group as drawn', async () => {
-    renderFilters();
-    const trigger = screen.getByRole('button', { name: t.occasion });
-    await userEvent.click(trigger);
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('shows an id the read does not list as no filter at all', () => {
-    search = 'color=chartreuse&page=abc';
-    renderFilters();
-    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
-    const { container } = render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('"Xoá tất cả" removes the filters and keeps the power, the sort and the view', async () => {
-    search = `color=brown&price=${option('price').id}&rx=-1,-1&sort=newest&view=eye&page=2`;
-    renderFilters();
-    await userEvent.click(screen.getByRole('button', { name: t.clearAll }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?rx=-1,-1&sort=newest&view=eye');
-  });
-
-  it('links the lens-line comparison', () => {
-    renderFilters();
-    expect(screen.getByRole('link', { name: t.compareLines })).toHaveAttribute(
-      'href', '/vi/articles/silicone-hydrogel-vs-lens-thuong',
-    );
+  it('has no brand group', async () => {
+    await open('/vi/collection/all-lenses');
+    expect(within(column()).getAllByRole('button', { expanded: true })).toHaveLength(8);
+    expect(within(column()).queryByText(/Thương hiệu|Brand/)).not.toBeInTheDocument();
   });
 });
 
-describe('CollectionFiltersSheet (#194)', () => {
-  it('opens the same groups from the mobile "Bộ lọc" button', async () => {
-    render(<CollectionFiltersSheet dict={viDict} locale="vi" groups={groups} />);
-    await userEvent.click(screen.getByRole('button', { name: t.title }));
-    const sheet = await screen.findByRole('dialog');
-    expect(within(sheet).getByRole('button', { name: t.price })).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: t.lensLine })).toBeInTheDocument();
+describe('the chips and "Xoá lọc" (#371)', () => {
+  it('shows no chip and no "Xoá lọc" with no filter on', async () => {
+    await open('/vi/collection/all-lenses?rx=-2.5,-3&sort=newest');
+    expect(chipNames(chipRow())).toEqual([]);
+    expect(screen.queryByRole('button', { name: getDictionary('vi').filters.clearFilters })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('labels one chip per picked value from the read in %s, in group order; never the power', async (locale) => {
+    await open(`/${locale}/collection/all-lenses?occasion=${option('occasion', 2).id},${option('occasion', 0).id}&rx=-2.5,-3&price=${option('price').id}&color=nope&material=${option('material').id}`, locale);
+    expect(chipNames(chipRow(locale), locale)).toEqual([
+      option('material').label[locale], option('occasion', 2).label[locale], option('occasion', 0).label[locale], option('price').label[locale],
+    ]);
+  });
+
+  it('X removes only that value, back on page 1', async () => {
+    await open(`/vi/collection/all-lenses?occasion=${option('occasion', 2).id},${option('occasion', 0).id}&rx=-2.5,-3&page=2`);
+    await userEvent.click(within(chipRow()).getByRole('button', { name: fill(getDictionary('vi').collection.removeFilter, { name: option('occasion', 2).label.vi }) }));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?occasion=${option('occasion', 0).id}&rx=-2.5,-3`);
+  });
+
+  it.each(locales)('"Xoá lọc" clears every chip and keeps the power, the sort and the view (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    await open(`/${locale}/collection/all-lenses?color=brown&price=${option('price').id}&rx=-1,-1&sort=newest&view=eye&page=2`, locale);
+    await userEvent.click(within(chipRow(locale)).getByRole('button', { name: dict.filters.clearFilters }));
+    expect(lastUrl()).toBe(`/${locale}/collection/all-lenses?rx=-1,-1&sort=newest&view=eye`);
+    await open(lastUrl(), locale);
+    expect(chipNames(chipRow(locale), locale)).toEqual([]);
+  });
+});
+
+describe('the mobile filter sheet (#371)', () => {
+  const dict = getDictionary('vi');
+  const openSheet = async () => {
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.sidebar.title }));
+    return screen.findByRole('dialog', { name: dict.filters.sidebar.title });
+  };
+
+  it('opens from "Bộ lọc" as the kit’s Sheet titled "Bộ lọc", with the groups and "Áp dụng"', async () => {
+    await open('/vi/collection/all-lenses');
+    const sheet = await openSheet();
+    for (const g of FILTER_GROUPS) expect(within(sheet).getByRole('button', { name: g.name(dict) })).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: dict.filters.apply })).toBeInTheDocument();
+  });
+
+  it('holds the picks until "Áp dụng", then writes them all, back on page 1', async () => {
+    await open('/vi/collection/all-lenses?sort=newest&page=2');
+    const sheet = await openSheet();
+    await userEvent.click(control(sheet, 'color', option('color')));
+    await userEvent.click(control(sheet, 'replacement', option('replacement', 1)));
+    await userEvent.click(control(sheet, 'material', option('material', 1)));
+    expect(push).not.toHaveBeenCalled();
+    // The held picks show as chips in the sheet.
+    expect(chipNames(sheet)).toEqual([option('material', 1).label.vi, option('color').label.vi, option('replacement', 1).label.vi]);
+
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.filters.apply }));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?sort=newest&color=${option('color').id}&replacement=${option('replacement', 1).id}&material=${option('material', 1).id}`);
+  });
+
+  it('X closes and drops the held picks; reopening shows the applied ones', async () => {
+    await open(`/vi/collection/all-lenses?occasion=${option('occasion').id}`);
+    let sheet = await openSheet();
+    await userEvent.click(control(sheet, 'occasion', option('occasion')));
+    await userEvent.click(control(sheet, 'price', option('price')));
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.common.close }));
+    expect(push).not.toHaveBeenCalled();
+
+    sheet = await openSheet();
+    expect(control(sheet, 'occasion', option('occasion'))).toBeChecked();
+    expect(control(sheet, 'price', option('price'))).not.toBeChecked();
+  });
+
+  it('"Xoá lọc" and a chip’s X in the sheet change the held picks only', async () => {
+    await open(`/vi/collection/all-lenses?occasion=${option('occasion').id}&color=brown&rx=-1,-1`);
+    const sheet = await openSheet();
+    await userEvent.click(within(sheet).getByRole('button', { name: fill(dict.collection.removeFilter, { name: option('occasion').label.vi }) }));
+    expect(chipNames(sheet)).toEqual(['Nâu']);
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.filters.clearFilters }));
+    expect(chipNames(sheet)).toEqual([]);
+    expect(push).not.toHaveBeenCalled();
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.filters.apply }));
+    expect(lastUrl()).toBe('/vi/collection/all-lenses?rx=-1,-1');
   });
 });
 
 // Heavy: each case drives the real panel's two kit Selects (60-odd powers each) through the URL and storage; a busy full run needs more than 5 s.
 describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
-  const y = t.yourRx;
-  const pickPower = async (eye: string, option: string) => {
-    await userEvent.click(screen.getByRole('combobox', { name: eye }));
-    await userEvent.click(await screen.findByRole('option', { name: option }));
+  const viDict = getDictionary('vi');
+  const y = viDict.filters.sidebar.yourRx;
+  const pickPower = async (eye: string, name: string) => {
+    await userEvent.click(within(column()).getByRole('combobox', { name: eye }));
+    await userEvent.click(await screen.findByRole('option', { name }));
   };
 
-  beforeEach(() => {
-    push.mockClear();
-    replace.mockClear();
-    search = '';
-    localStorage.clear();
-    sessionStorage.clear();
-    useSessionStore.setState({ user: null, status: 'anonymous' });
-    useGuestRxStore.setState({ rx: null, loaded: false });
-  });
-
   it('narrows the grid once both eyes are set, and saves a guest’s Default Rx on the device', async () => {
-    search = 'color=brown';
-    renderFilters();
-    expect(screen.getByRole('heading', { name: y.title })).toBeInTheDocument();
+    await open('/vi/collection/all-lenses?color=brown');
+    expect(within(column()).getByRole('heading', { name: y.title })).toBeInTheDocument();
     await pickPower(viDict.rx.leftEye, '-2.50');
     expect(push).not.toHaveBeenCalled();
 
@@ -168,9 +269,9 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
   });
 
   it('offers "Giống mắt trái" for the right eye, and heads the list with the steps it really uses', async () => {
-    renderFilters();
+    await open('/vi/collection/all-lenses');
     await pickPower(viDict.rx.leftEye, '-7.00');
-    await userEvent.click(screen.getByRole('combobox', { name: viDict.rx.rightEye }));
+    await userEvent.click(within(column()).getByRole('combobox', { name: viDict.rx.rightEye }));
     // The left list may still be leaving the DOM, so both headers can be present.
     expect((await screen.findAllByText('Bước 0.25 · 0.50 dưới -6.00')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('option', { name: '-7.25' })).not.toBeInTheDocument();
@@ -178,24 +279,22 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
     expect(lastUrl()).toBe('/vi/collection/all-lenses?rx=-7,-7');
   });
 
-  it('shows the applied powers from the URL', () => {
-    search = 'rx=-1.5,-2';
-    renderFilters();
-    expect(screen.getByRole('combobox', { name: viDict.rx.leftEye })).toHaveTextContent('-1.50');
-    expect(screen.getByRole('combobox', { name: viDict.rx.rightEye })).toHaveTextContent('-2.00');
+  it('shows the applied powers from the URL', async () => {
+    await open('/vi/collection/all-lenses?rx=-1.5,-2');
+    expect(within(column()).getByRole('combobox', { name: viDict.rx.leftEye })).toHaveTextContent('-1.50');
+    expect(within(column()).getByRole('combobox', { name: viDict.rx.rightEye })).toHaveTextContent('-2.00');
   });
 
   it('offers 0 and then the powers the read lists', async () => {
-    renderFilters();
-    await userEvent.click(screen.getByRole('combobox', { name: viDict.rx.leftEye }));
+    await open('/vi/collection/all-lenses');
+    await userEvent.click(within(column()).getByRole('combobox', { name: viDict.rx.leftEye }));
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
     expect(options).toHaveLength(powers.length + 1);
     expect(options[0]).toContain(viDict.rx.noPower);
   });
 
   it('writes no rx when both eyes are set to 0', async () => {
-    search = 'color=brown';
-    renderFilters();
+    await open('/vi/collection/all-lenses?color=brown');
     await pickPower(viDict.rx.leftEye, `${viDict.rx.noPower} (0.00)`);
     await pickPower(viDict.rx.rightEye, `${viDict.rx.noPower} (0.00)`);
     expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown');
@@ -217,63 +316,24 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
       expect(replace).not.toHaveBeenCalled();
     });
 
-    it('does not bring it back once the power chip is removed in the same session', async () => {
+    it('does not bring it back once the power leaves the address in the same session', async () => {
       localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1, right: -2 }));
       search = 'rx=-1,-2';
-      const { unmount } = render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
-      await userEvent.click(screen.getByRole('button', { name: /Độ: L -1.00/ }));
-      unmount();
+      const { rerender } = render(<DefaultRxAutoApply />);
+      await act(async () => {});
       search = '';
-      render(<DefaultRxAutoApply />);
+      rerender(<DefaultRxAutoApply />);
       await act(async () => {});
       expect(replace).not.toHaveBeenCalled();
     });
   });
 
   it('opens on mobile from "Nhập độ" as a sheet with the guide link', async () => {
+    pathname = '/vi/collection/all-lenses';
     render(<YourRxSheet dict={viDict} powers={powers} />);
     await userEvent.click(screen.getByRole('button', { name: y.enter }));
     const sheet = await screen.findByRole('dialog', { name: y.title });
     expect(within(sheet).getByRole('combobox', { name: viDict.rx.leftEye })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: y.guide })).toHaveAttribute('href', '/vi/support/guides/chon-do-can-the-nao');
-  });
-});
-
-describe('"Đang lọc:" chips (#246, spec #365)', () => {
-  beforeEach(() => {
-    push.mockClear();
-    sessionStorage.clear();
-    search = '';
-  });
-
-  it('renders nothing when no filter is applied', () => {
-    const { container } = render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it.each(locales)('labels each picked option from the read in %s, in group order, the Default Rx first', (locale) => {
-    search = `occasion=${option('occasion', 2).id},${option('occasion', 0).id}&rx=-2.5,-3&price=${option('price').id}&color=nope&sort=newest`;
-    render(<ActiveFilters dict={getDictionary(locale)} locale={locale} groups={groups} />);
-    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
-      fill(getDictionary(locale).collection.rx.chip, { rx: 'L -2.50 / R -3.00' }),
-      option('occasion', 2).label[locale], option('occasion', 0).label[locale], option('price').label[locale],
-    ]);
-  });
-
-  it('removing a chip drops only that value', async () => {
-    search = `occasion=${option('occasion', 2).id},${option('occasion', 0).id}&rx=-2.5,-3`;
-    render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
-    await userEvent.click(screen.getByRole('button', { name: fill(viDict.collection.removeFilter, { name: option('occasion', 2).label.vi }) }));
-    expect(lastUrl()).toBe(`/vi/collection/all-lenses?occasion=${option('occasion', 0).id}&rx=-2.5,-3`);
-  });
-
-  it('removing the power chip keeps the saved Default Rx and stops it coming straight back', async () => {
-    localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -2.5, right: -3 }));
-    search = 'rx=-2.5,-3&occasion=party';
-    render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
-    await userEvent.click(screen.getByRole('button', { name: /Độ: L -2.50/ }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?occasion=party');
-    expect(localStorage.getItem(GUEST_RX_KEY)).not.toBeNull();
-    expect(sessionStorage.getItem('vivimoon-default-rx-cleared')).toBe('1');
   });
 });

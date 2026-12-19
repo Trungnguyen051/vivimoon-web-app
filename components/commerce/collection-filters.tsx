@@ -1,9 +1,10 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Radio } from '@/components/ui/radio';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Droplets01, Eye, FilterLines, InfoCircle, Wind01 } from '@untitledui/icons';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Eye, InfoCircle } from '@untitledui/icons';
 import {
   rxFilterCleared,
   setRxFilterCleared,
@@ -35,86 +36,16 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils/cn';
-import { rxPairLabel } from '@/lib/products/plp-card';
 import {
   clearFilters,
-  clearRx,
+  readListing,
   setRx,
   toggleValue,
+  type FilterKey,
 } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
 import { useSetParams } from './use-set-params';
 import { usePathname } from 'next/navigation';
-
-const COMPARE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
-
-/** A pickable chip. */
-function Chip({
-  pressed,
-  onClick,
-  children,
-}: {
-  pressed: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        'inline-flex items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors',
-        pressed
-          ? 'border-primary bg-primary/10 text-primary'
-          : 'border-border hover:border-foreground/40',
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function CheckRow({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-      <Checkbox checked={checked} onChange={onChange} />
-      <span>{children}</span>
-    </label>
-  );
-}
-
-function Group({
-  value,
-  title,
-  children,
-}: {
-  value: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <AccordionItem
-      value={value}
-      className="border-border border-t py-2 not-last:border-b-0"
-    >
-      <AccordionTrigger
-        className="py-2 text-base font-medium hover:no-underline"
-      >
-        {title}
-      </AccordionTrigger>
-      <AccordionContent className="pt-2 pb-4">{children}</AccordionContent>
-    </AccordionItem>
-  );
-}
 
 const SAME = 'same';
 
@@ -323,260 +254,257 @@ export function YourRxSheet({ dict, powers }: { dict: Dictionary; powers: number
   );
 }
 
-/** Removes the power filter from this listing; the saved Default Rx stays, and isn't re-applied this session. */
-function useClearRx() {
-  const { params, navigate } = useSetParams();
-  return () => {
-    setRxFilterCleared(true);
-    navigate(clearRx(params));
-  };
+/** How a group's options are picked: one Dòng lens, colour chips, or checkboxes. */
+type FilterControl = 'one' | 'chips' | 'checks';
+
+/**
+ * The eight filter groups as the column, the sheet and the chips draw them (spec #365): each
+ * group's id, the address param that holds its picks, its control, and its name in the
+ * dictionary. Options come from the Listing read; this list holds none.
+ */
+export const FILTER_GROUPS: readonly {
+  id: FilterGroupId;
+  param: FilterKey;
+  control: FilterControl;
+  name: (dict: Dictionary) => string;
+}[] = [
+  { id: 'material', param: 'material', control: 'one', name: (d) => d.filters.sidebar.lensLine },
+  { id: 'color', param: 'color', control: 'chips', name: (d) => d.nav.facets.color },
+  { id: 'replacement', param: 'replacement', control: 'checks', name: (d) => d.nav.facets.expiry },
+  { id: 'diameter', param: 'diameter', control: 'checks', name: (d) => d.filters.sidebar.diameter },
+  { id: 'makeupStyle', param: 'makeupStyle', control: 'checks', name: (d) => d.filters.sidebar.makeupStyle },
+  { id: 'series', param: 'series', control: 'checks', name: (d) => d.filters.sidebar.series },
+  { id: 'occasion', param: 'occasion', control: 'checks', name: (d) => d.filters.sidebar.occasion },
+  { id: 'price', param: 'price', control: 'checks', name: (d) => d.filters.sidebar.price },
+];
+
+/** Each described group with the read's options for it; a group the read lists no option for is left out. */
+const withOptions = (groups: FilterGroup[]) =>
+  FILTER_GROUPS.flatMap((g) => {
+    const options = groups.find((r) => r.id === g.id)?.options ?? [];
+    return options.length > 0 ? [{ ...g, options }] : [];
+  });
+
+/**
+ * The eight groups as collapsible sections, all open (desktop column 1095:11511, sheet 1253:44173).
+ * Pure: the picks come in through `params` and every pick goes out through `onEdit`, so the column
+ * writes it to the address at once and the sheet holds it until "Áp dụng".
+ */
+function FilterGroupList({ dict, locale, groups, params, onEdit }: {
+  dict: Dictionary;
+  locale: Locale;
+  groups: FilterGroup[];
+  params: URLSearchParams;
+  onEdit: (next: URLSearchParams) => void;
+}) {
+  const picked = readListing(params).picked;
+  const shown = withOptions(groups);
+  const descriptionId = useId();
+  return (
+    <Accordion multiple defaultValue={shown.map((g) => g.id)}>
+      {shown.map((group) => {
+        const name = group.name(dict);
+        const on = (id: string) => picked[group.param].includes(id);
+        const toggle = (id: string) => onEdit(toggleValue(params, group.param, id));
+        return (
+          <AccordionItem key={group.id} value={group.id} className="border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4">
+            <AccordionTrigger className="py-0 text-body-16 hover:no-underline lg:text-body-18 **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:text-neutral-1">
+              {name}
+            </AccordionTrigger>
+            <AccordionContent className="pt-3 pb-0">
+              {group.control === 'one' ? (
+                <div role="radiogroup" aria-label={name} className="flex flex-col gap-3">
+                  {group.options.map((option) => (
+                    <div key={option.id} className="flex items-start gap-3">
+                      <Radio
+                        name={`${descriptionId}-${group.id}`}
+                        id={`${descriptionId}-${option.id}`}
+                        checked={on(option.id)}
+                        onChange={() => toggle(option.id)}
+                        aria-describedby={option.description ? `${descriptionId}-${option.id}-d` : undefined}
+                      />
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <label htmlFor={`${descriptionId}-${option.id}`} className="cursor-pointer text-body-16 text-neutral-1">
+                          {option.label[locale]}
+                        </label>
+                        {option.description ? (
+                          <p id={`${descriptionId}-${option.id}-d`} className="text-body-14 text-neutral-2">
+                            {option.description[locale]}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : group.control === 'chips' ? (
+                <div className="flex flex-wrap gap-2">
+                  {group.options.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={on(option.id)}
+                      onClick={() => toggle(option.id)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-16 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                        on(option.id) ? 'border-neutral-1 bg-neutral-1 text-white' : 'border-neutral-4 bg-white text-neutral-1',
+                      )}
+                    >
+                      {option.image ? (
+                        <Image src={option.image} alt="" width={16} height={16} className="size-4 rounded-full object-cover" />
+                      ) : null}
+                      {option.label[locale]}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {group.options.map((option) => (
+                    <label key={option.id} className="flex cursor-pointer items-center gap-2.5 text-body-16 text-neutral-1">
+                      <Checkbox checked={on(option.id)} onChange={() => toggle(option.id)} />
+                      {option.label[locale]}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </AccordionContent>
+          </AccordionItem>
+        );
+      })}
+    </Accordion>
+  );
 }
 
-/** "Đang lọc:" — every applied filter as a removable chip, the Default Rx first (Figma 70:622). */
-export function ActiveFilters({
-  dict,
-  locale,
-  groups,
-}: {
+/**
+ * One chip per picked value, in group order, labelled from the read, each removing its value;
+ * then "Xoá lọc", which removes every filter and nothing else. Nothing when nothing is picked.
+ * An id the read does not list gets no chip. The power is never a chip.
+ */
+function FilterChipList({ dict, locale, groups, params, onEdit }: {
+  dict: Dictionary;
+  locale: Locale;
+  groups: FilterGroup[];
+  params: URLSearchParams;
+  onEdit: (next: URLSearchParams) => void;
+}) {
+  const picked = readListing(params).picked;
+  const chips = withOptions(groups).flatMap((group) =>
+    picked[group.param].flatMap((id) => {
+      const option = group.options.find((o) => o.id === id);
+      return option ? [{ key: `${group.id}:${id}`, label: option.label[locale], next: () => toggleValue(params, group.param, id) }] : [];
+    }),
+  );
+  if (chips.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:items-start lg:gap-4">
+      <ul className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-wrap lg:gap-2">
+        {chips.map((chip) => (
+          <li key={chip.key} className="flex">
+            <FilterChip onClick={() => onEdit(chip.next())} aria-label={fill(dict.collection.removeFilter, { name: chip.label })}>
+              {chip.label}
+            </FilterChip>
+          </li>
+        ))}
+      </ul>
+      <Button variant="link" size="sm" className="lg:text-body-18" onClick={() => onEdit(clearFilters(params))}>
+        {dict.filters.clearFilters}
+      </Button>
+    </div>
+  );
+}
+
+/** Desktop: the chips of the filters in the address, beside "Ẩn bộ lọc" (1095:9685, 1095:10845). */
+export function ActiveFilters({ dict, locale, groups }: {
   dict: Dictionary;
   locale: Locale;
   /** The Listing read's filter groups: each chip is labelled from them, and an id they do not list gets none. */
   groups: FilterGroup[];
 }) {
-  const { params, listing, navigate } = useSetParams();
-  const removeRx = useClearRx();
-  const c = dict.collection;
-
-  const chips: { id: string; label: string; remove: () => void }[] = [];
-  const rx = rxPairLabel(listing.query.rx, dict);
-  if (rx) chips.push({ id: 'rx', label: fill(c.rx.chip, { rx }), remove: removeRx });
-  for (const group of groups) {
-    for (const value of listing.picked[group.id]) {
-      const option = group.options.find((o) => o.id === value);
-      if (!option) continue;
-      chips.push({
-        id: `${group.id}:${value}`,
-        label: option.label[locale],
-        remove: () => navigate(toggleValue(params, group.id, value)),
-      });
-    }
-  }
-  if (chips.length === 0) return null;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-muted-foreground">{c.filtering}</span>
-      {chips.map((chip) => (
-        <FilterChip
-          key={chip.id}
-          onClick={chip.remove}
-          aria-label={fill(c.removeFilter, { name: chip.label })}
-        >
-          {chip.label}
-        </FilterChip>
-      ))}
-    </div>
-  );
+  const { params, navigate } = useSetParams();
+  return <FilterChipList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} />;
 }
 
-/** How each group's options are drawn: the current look, fed from the read. The restyle is the filters ticket's. */
-const CONTROL: Record<FilterGroupId, 'line' | 'chips' | 'checks'> = {
-  material: 'line',
-  color: 'chips',
-  replacement: 'checks',
-  diameter: 'chips',
-  makeupStyle: 'chips',
-  series: 'checks',
-  occasion: 'chips',
-  price: 'chips',
-};
-
 /**
- * The collection's filter sidebar (Figma PLP 55:2): one collapsible group per filter group the
- * Listing read returns, its options in the read's order, all state in the URL so a filtered page
- * is shareable. Within a group, picks add to a set (Dòng lens holds one); across groups they narrow.
+ * The desktop filter column (1095:10530, 1095:11511): the power box pinned at its top, then the
+ * eight groups, which scroll by themselves inside the sticky column (1095:18643, 1095:18640).
+ * A pick goes to the address at once, back on page 1.
+ *
+ * @summary The product list's desktop filter column; on a phone use `CollectionFiltersSheet`.
  */
-export function CollectionFilters({
-  dict,
-  locale,
-  groups,
-  powers,
-  showRx = true,
-}: {
+export function CollectionFilters({ dict, locale, groups, powers }: {
   dict: Dictionary;
   locale: Locale;
   /** The Listing read's filter groups. */
   groups: FilterGroup[];
   /** The powers the Listing read offers the "Độ của bạn" dropdowns. */
   powers: number[];
-  showRx?: boolean;
 }) {
-  const t = dict.filters.sidebar;
-  const facets = dict.nav.facets;
-  const { params, listing, navigate } = useSetParams();
+  const { params, navigate } = useSetParams();
   const rxTitleId = useId();
-  const titles: Record<FilterGroupId, string> = {
-    material: t.lensLine,
-    color: facets.color,
-    replacement: facets.expiry,
-    diameter: t.diameter,
-    makeupStyle: t.makeupStyle,
-    series: t.series,
-    occasion: t.occasion,
-    price: t.price,
-  };
-
-  const toggle = (key: FilterGroupId, value: string) =>
-    navigate(toggleValue(params, key, value));
-
   return (
-    <div>
-      <div className="flex items-center justify-between pb-4">
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <FilterLines className="size-5" aria-hidden />
-          {t.title}
-        </h2>
-        {listing.isFiltered ? (
-          <button
-            type="button"
-            className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
-            onClick={() => navigate(clearFilters(params))}
-          >
-            {t.clearAll}
-          </button>
-        ) : null}
+    <div className="flex max-h-full min-h-0 flex-col">
+      {/* The power box keeps its earlier look until its own ticket restyles it. */}
+      <section aria-labelledby={rxTitleId} className="mb-4 shrink-0 space-y-3 rounded-lg border border-neutral-5 bg-primary-2 p-4">
+        <h3 id={rxTitleId} className="flex items-center gap-2 text-body-16">
+          <Eye className="size-5" aria-hidden />
+          {dict.filters.sidebar.yourRx.title}
+        </h3>
+        <YourRxFields dict={dict} powers={powers} />
+      </section>
+      {/* The scrollbar shows on hover and while scrolling, as drawn. */}
+      <div className="min-h-0 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--color-neutral-4)_transparent] focus-within:[scrollbar-color:var(--color-neutral-4)_transparent]">
+        <FilterGroupList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} />
       </div>
-
-      {/* On mobile the block lives in its own "Nhập độ" sheet (194:431), not inside "Bộ lọc". */}
-      {showRx ? (
-        <section
-          aria-labelledby={rxTitleId}
-          className="bg-primary/5 mb-4 space-y-3 p-4"
-        >
-          <h3
-            id={rxTitleId}
-            className="flex items-center gap-2 text-base font-semibold"
-          >
-            <Eye className="size-5" aria-hidden />
-            {t.yourRx.title}
-          </h3>
-          <YourRxFields dict={dict} powers={powers} />
-        </section>
-      ) : null}
-
-      <Accordion multiple defaultValue={groups.map((g) => g.id)}>
-        {/* A group the read lists no option for is left out whole, title included. */}
-        {groups.filter((g) => g.options.length > 0).map((group) => {
-          const picked = listing.picked[group.id];
-          const control = CONTROL[group.id];
-          return (
-            <Group key={group.id} value={group.id} title={titles[group.id]}>
-              {control === 'line' ? (
-                <div className="space-y-3">
-                  {group.options.map((option) => {
-                    const checked = picked.includes(option.id);
-                    const Icon = option.id === 'moisture' ? Droplets01 : Wind01;
-                    return (
-                      <label
-                        key={option.id}
-                        className={cn(
-                          'flex cursor-pointer items-start gap-2.5 border p-3 transition-colors',
-                          checked
-                            ? 'border-primary bg-primary/5'
-                            : 'border-border hover:border-foreground/40',
-                        )}
-                      >
-                        <Checkbox
-                          checked={checked}
-                          onChange={() => toggle(group.id, option.id)}
-                          className="mt-0.5"
-                        />
-                        <span className="space-y-1">
-                          <span className="flex items-center gap-1.5 text-sm font-semibold">
-                            <Icon className="text-primary size-4" aria-hidden />
-                            {option.label[locale]}
-                          </span>
-                          {option.description ? (
-                            <span className="text-muted-foreground block text-xs">
-                              {option.description[locale]}
-                            </span>
-                          ) : null}
-                        </span>
-                      </label>
-                    );
-                  })}
-                  <Link
-                    href={`/${locale}/articles/${COMPARE_ARTICLE}`}
-                    className="inline-block text-xs underline underline-offset-4"
-                  >
-                    {t.compareLines}
-                  </Link>
-                </div>
-              ) : control === 'checks' ? (
-                <div className="space-y-2.5">
-                  {group.options.map((option) => (
-                    <CheckRow
-                      key={option.id}
-                      checked={picked.includes(option.id)}
-                      onChange={() => toggle(group.id, option.id)}
-                    >
-                      {option.label[locale]}
-                    </CheckRow>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {group.options.map((option) => (
-                    <Chip
-                      key={option.id}
-                      pressed={picked.includes(option.id)}
-                      onClick={() => toggle(group.id, option.id)}
-                    >
-                      {option.image ? (
-                        <Image src={option.image} alt="" width={14} height={14} className="ring-border size-3.5 rounded-full object-cover ring-1" />
-                      ) : null}
-                      {option.label[locale]}
-                    </Chip>
-                  ))}
-                </div>
-              )}
-            </Group>
-          );
-        })}
-      </Accordion>
     </div>
   );
 }
 
-/** Mobile: "Bộ lọc" opens the same groups in a sheet (Figma PLP 194:431). */
-export function CollectionFiltersSheet({
-  dict,
-  locale,
-  groups,
-}: {
+/**
+ * Mobile: "Bộ lọc" opens the kit's Sheet from the bottom (1253:44173, 1253:50001), titled
+ * "Bộ lọc": the chips, the groups, and "Áp dụng" fixed at the bottom. Picks are held in the
+ * sheet and reach the address only on "Áp dụng"; X drops them, and reopening shows the applied ones.
+ *
+ * @summary The product list's filters on a phone; on desktop use `CollectionFilters`.
+ */
+export function CollectionFiltersSheet({ dict, locale, groups }: {
   dict: Dictionary;
   locale: Locale;
   /** The Listing read's filter groups. */
   groups: FilterGroup[];
 }) {
+  const { params, navigate } = useSetParams();
+  const [open, setOpen] = useState(false);
+  // The held picks: the address as it would be. Kept through the closing slide, set afresh on each opening.
+  const [held, setHeld] = useState(() => new URLSearchParams(params));
+  const t = dict.filters.sidebar;
   return (
-    <Sheet>
-      <SheetTrigger
-        render={
-          <FilterToggle className="w-full justify-center" />
-        }
-      >
-        {dict.filters.sidebar.title}
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setHeld(new URLSearchParams(params));
+        setOpen(next);
+      }}
+    >
+      <SheetTrigger render={<FilterToggle className="h-10 gap-1.5 rounded-xl border-neutral-4 px-3" />}>
+        {t.title}
       </SheetTrigger>
-      <SheetContent
-        side="left"
-        closeLabel={dict.common.close}
-        className="w-full max-w-sm overflow-y-auto p-4 pt-12"
-      >
-        <SheetTitle className="sr-only">
-          {dict.filters.sidebar.title}
-        </SheetTitle>
-        <CollectionFilters dict={dict} locale={locale} groups={groups} powers={[]} showRx={false} />
+      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[calc(100dvh-5rem)] gap-0 rounded-t-3xl">
+        <SheetTitle className="shrink-0 p-4 pr-12 text-body-20">{t.title}</SheetTitle>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+          <FilterChipList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
+          <FilterGroupList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
+        </div>
+        <div className="shrink-0 bg-white px-4 py-3 shadow-[0_-3px_8px_0_rgb(0_0_0/0.12)]">
+          <Button
+            size="lg"
+            className="h-12 w-full lg:h-12"
+            onClick={() => {
+              navigate(held);
+              setOpen(false);
+            }}
+          >
+            {dict.filters.apply}
+          </Button>
+        </div>
       </SheetContent>
     </Sheet>
   );

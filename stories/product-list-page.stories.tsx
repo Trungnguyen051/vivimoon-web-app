@@ -1,17 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
+import { fill } from '@/lib/i18n/fill';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { CardView } from '@/lib/products/plp-card';
 
 const dict = getDictionary('vi');
+const { groups } = (await mockCatalog.getListing())!;
+const optionOf = (id: string, i = 0) => groups.find((g) => g.id === id)!.options[i];
 const PATH = '/vi/collection/all-lenses';
 
 /**
  * The product list page as the server renders it, fed by the mock catalog: crumb, banner, the
  * filter column (desktop) or "Bộ lọc" (mobile), the toolbar, the grid of cards and the pages.
- * Desktop `1098:70787`, mobile `1253:43357`. The filter column, chips, sheet and power box keep
- * their earlier look here; later tickets restyle them.
+ * Desktop `1098:70787`, mobile `1253:43357`. The power box and the quiz card keep their earlier
+ * look here; their own tickets restyle them.
  */
 const meta = {
   title: 'Products/ProductListPage',
@@ -79,3 +83,39 @@ const emptyPlay: Story['play'] = async ({ canvas }) => {
 export const EmptyDesktop: Story = { ...at(empty, 'desktop'), play: emptyPlay };
 /** @summary Filters that match no lens, on a phone. */
 export const EmptyMobile: Story = { ...at(empty, 'mobile'), play: emptyPlay };
+
+/** One line of chips on desktop (1095:9685): two durations, a look and a price. */
+const ONE_LINE = {
+  replacement: [optionOf('replacement', 0).id, optionOf('replacement', 1).id].join(','),
+  makeupStyle: optionOf('makeupStyle').id,
+  price: optionOf('price').id,
+};
+/** Two lines of chips (1095:10845): the line above, plus a Dòng lens, two more looks and two Occasions. */
+const TWO_LINES = {
+  ...ONE_LINE,
+  material: optionOf('material').id,
+  makeupStyle: [optionOf('makeupStyle', 0).id, optionOf('makeupStyle', 1).id, optionOf('makeupStyle', 2).id].join(','),
+  occasion: [optionOf('occasion', 0).id, optionOf('occasion', 1).id].join(','),
+};
+const chipsOf = (query: Record<string, string>) => Object.values(query).join(',').split(',').length;
+
+const chipsPlay = (query: Record<string, string>): Story['play'] => async ({ canvas }) => {
+  await expect(canvas.getAllByRole('button', { name: new RegExp(`^${fill(dict.collection.removeFilter, { name: '' })}`) })).toHaveLength(chipsOf(query));
+  await expect(canvas.getByRole('button', { name: dict.filters.clearFilters })).toBeVisible();
+};
+/** On a phone the chips are drawn inside the open sheet (1253:50789, 1253:51651). */
+const sheetChipsPlay = (query: Record<string, string>): Story['play'] => async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button', { name: dict.filters.sidebar.title }));
+  await screen.findByRole('dialog', { name: dict.filters.sidebar.title });
+  await expect(screen.getAllByRole('button', { name: new RegExp(`^${fill(dict.collection.removeFilter, { name: '' })}`) })).toHaveLength(chipsOf(query));
+  await waitFor(async () => expect(screen.getByRole('button', { name: dict.filters.clearFilters })).toBeVisible());
+};
+
+/** @summary A filtered list on desktop: one line of chips with "Xoá lọc" beside "Ẩn bộ lọc", the picks ticked. */
+export const FilteredDesktop: Story = { ...at(ONE_LINE, 'desktop'), play: chipsPlay(ONE_LINE) };
+/** @summary A filtered list on a phone: "Bộ lọc" opens the sheet with one line of chips and "Xoá lọc". */
+export const FilteredMobile: Story = { ...at(ONE_LINE, 'mobile'), play: sheetChipsPlay(ONE_LINE) };
+/** @summary Enough picks that the chips wrap onto a second line, on desktop. */
+export const ChipsTwoLinesDesktop: Story = { ...at(TWO_LINES, 'desktop'), play: chipsPlay(TWO_LINES) };
+/** @summary Enough picks that the chips wrap onto a second line inside the sheet, on a phone. */
+export const ChipsTwoLinesMobile: Story = { ...at(TWO_LINES, 'mobile'), play: sheetChipsPlay(TWO_LINES) };

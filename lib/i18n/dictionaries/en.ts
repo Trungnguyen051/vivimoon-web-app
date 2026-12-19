@@ -26,10 +26,7 @@ export const en = {
     pagination: { label: 'Pages', previous: 'Previous page', next: 'Next page' },
     productsLabel: 'products', noResults: 'No products match your filters.',
     card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
-    rx: {
-      pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Power: {rx}',
-    },
-    filtering: 'Filtering:', removeFilter: 'Remove filter {name}',
+    removeFilter: 'Remove filter {name}',
     imageView: 'Picture', views: { closeUp: 'Close-up', eye: 'Lens', face: 'Model' },
     quizCard: {
       title: 'Not sure which one to pick?',
@@ -146,11 +143,10 @@ export const en = {
     productLines: { trongSuot: 'Clear', coMau: 'Colored', vanNhu: 'Glitter' },
     replacements: { daily: '1 day', monthly: '1 month', threeMonth: '3 months', sixMonth: '6 months' },
     sorts: { default: 'Default', bestselling: 'Best selling', newest: 'Newest', 'price-asc': 'Price low to high', 'price-desc': 'Price high to low', discount: '% Biggest discount' },
-    hide: 'Hide filters', show: 'Show filters', clearFilters: 'Clear filters',
+    hide: 'Hide filters', show: 'Show filters', clearFilters: 'Clear filters', apply: 'Apply',
     sidebar: {
-      title: 'Filters', clearAll: 'Clear all', lensLine: 'Lens line', diameter: 'Diameter (DIA)', makeupStyle: 'Makeup style',
+      title: 'Filters', lensLine: 'Lens line', diameter: 'Diameter (DIA)', makeupStyle: 'Makeup style',
       series: 'Collection', occasion: 'Occasion', price: 'Price range',
-      compareLines: 'Compare the 2 lens lines',
       makeupStyles: { natural: 'Fresh natural', pink: 'Pink tones', orange: 'Orange tones', smoky: 'Western / Smoky eye' },
       occasions: { daily: 'Every day', graduation: 'Yearbook', party: 'Party', wedding: 'Bride' },
       // The pinned Default Rx block (#196).

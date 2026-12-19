@@ -1,8 +1,6 @@
 import { FILTER_GROUP_IDS, parseRxPair, type Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { MATERIAL_VALUES } from './lens-facets';
-import { formatSph } from './rx-ranges';
-import { fill } from '@/lib/i18n/fill';
 import { firstParam } from '@/lib/utils/search-params';
 
 /**
@@ -36,16 +34,6 @@ export function specLine(product: Product, dict: Dictionary): string {
       ? dict.filters.productLines.trongSuot
       : product.specs.graphicDiameter && `GDIA ${mm(product.specs.graphicDiameter)}`,
   ].filter(Boolean).join(' • ');
-}
-
-/** "L -2.50 / R -3.00" for a listing's applied Default Rx (`rx=L,R`), or null when there is none. */
-export function rxPairLabel(rx: string | null | undefined, dict: Dictionary): string | null {
-  const pair = parseRxPair(rx ?? '');
-  if (!pair) return null;
-  const t = dict.collection.rx;
-  return pair.left === pair.right
-    ? fill(t.same, { power: formatSph(pair.left) })
-    : fill(t.pair, { left: formatSph(pair.left), right: formatSph(pair.right) });
 }
 
 /** A page's search params as Next hands them over: a repeated param is an array. */
