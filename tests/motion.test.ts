@@ -45,6 +45,7 @@ const CONVERTED = [
   'features/auth/complete-profile-step.tsx',
   'features/auth/welcome-step.tsx',
   'components/commerce/voucher-ticket.tsx',
+  'features/auth/forgot-password-step.tsx',
   'features/account-menu/account-menu.tsx',
   'features/account-menu/rows.ts',
   'features/loyalty/read-loyalty.ts',

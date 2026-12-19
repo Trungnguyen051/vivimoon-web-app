@@ -11,6 +11,7 @@ import { SignUpFlow } from './sign-up-step';
 import { CompleteProfileStep } from './complete-profile-step';
 import { WelcomeStep, type WelcomeDict } from './welcome-step';
 import { useLeave } from './use-signed-in';
+import { ForgotPasswordFlow } from './forgot-password-step';
 
 type Props = {
   dict: Dictionary['auth'];
@@ -82,9 +83,12 @@ export function AuthPopup({ locale, shared, ...props }: Props & {
   const flow = step === 'otp' ? from : step;
   return (
     <AuthPopupFrame {...props}>
-      {/* The other steps join with their tickets (#351). */}
       {flow === 'sign-in' ? <SignInStep key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
       {flow === 'sign-up' ? <SignUpFlow key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
+      {/* New password is the end of forgot password, so the same flow stays mounted through it. */}
+      {flow === 'forgot-password' || flow === 'new-password' ? (
+        <ForgotPasswordFlow key={openingId} locale={locale} dict={props.dict} phone={phone} />
+      ) : null}
       {step === 'complete-profile' ? <CompleteProfileStep key={openingId} dict={props.dict} /> : null}
       {step === 'welcome' ? <WelcomeStep key={openingId} locale={locale} dict={props.dict} shared={shared} /> : null}
     </AuthPopupFrame>
