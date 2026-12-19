@@ -1,108 +1,153 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import useEmblaCarousel from 'embla-carousel-react';
-import { ArrowRight, Play } from 'lucide-react';
-import { PillLink } from '@/components/ui/pill-link';
+import { ArrowRight, ChevronLeft, ChevronRight, Play } from '@untitledui/icons';
+import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
+import type { CarouselLabels } from './hero-carousel';
 
-/** `id` is the card's identity: title, image and tags are all content and any can repeat. */
-export type ContentCard = { id: string; image: string; title: string; tags: string[]; href: string };
+/**
+ * One VIVIMOON TV clip already resolved to one locale. `id` is its identity: poster, name and tags
+ * are content and any can repeat. Without `video` the card shows its poster and no play control.
+ */
+export type TvCard = {
+  id: string;
+  video?: string;
+  poster: string;
+  /** The product's lens picture, in the strip under the clip. */
+  lensImage: string;
+  /** The product's name. */
+  name: string;
+  tags: string[];
+  /** The product's page. */
+  href: string;
+};
 
+const NAV = 'flex size-6 items-center justify-center text-neutral-1';
+
+function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <div className="relative flex aspect-[208/370] w-full items-center justify-center overflow-hidden rounded-[20px] lg:rounded-[40px]">
+      {playing && item.video ? (
+        <video src={item.video} poster={item.poster} autoPlay controls playsInline className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <>
+          <Image src={item.poster} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 240px" />
+          {item.video ? (
+            <button
+              type="button"
+              aria-label={fill(playLabel, { name: item.name })}
+              onClick={() => setPlaying(true)}
+              className="relative flex size-11 items-center justify-center rounded-full bg-neutral-1/50 text-white"
+            >
+              <Play className="size-6" />
+            </button>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Products Home's VIVIMOON TV (Figma `1094:5897`, mobile `1122:449`): clips that play inside their
+ * card, each over a dark strip naming the product, its lens picture and tags, which opens the
+ * product page. Four across with arrows and dots on desktop; a row that swipes on a phone. For
+ * campaign pictures use `HeroCarousel`; for lens cards, `ProductCard`.
+ *
+ * @summary VIVIMOON TV clips that play in their card, each over a link to its product.
+ */
 export function ContentCarousel({
-  title, items, avatar, moreLabel, moreHref, slideLabel,
+  title, subtitle, items, labels, playLabel,
 }: {
   title: string;
-  items: ContentCard[];
-  avatar: string;
-  moreLabel: string;
-  moreHref: string;
-  /** Prefix for each dot's label, e.g. "Go to slide" — the number alone says nothing about what the control does. */
-  slideLabel: string;
+  subtitle: string;
+  items: TvCard[];
+  labels: CarouselLabels;
+  /** The play control's name, with `{name}` for the product's ("Phát video: {name}"). */
+  playLabel: string;
 }) {
-  const [ref, embla] = useEmblaCarousel({ align: 'start', dragFree: true });
-  const [snaps, setSnaps] = useState<number[]>([]);
+  // A carousel from the kit's desktop breakpoint; below it the row scrolls natively under a finger.
+  const [ref, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', active: false, breakpoints: { '(min-width: 1024px)': { active: true } } });
   const [selected, setSelected] = useState(0);
+  const [, remeasured] = useReducer((n: number) => n + 1, 0);
+  // Read at render: `embla` arrives as state once it has measured, and each event below re-renders.
+  const snaps = embla?.scrollSnapList() ?? [];
+
+  const onSelect = useCallback(() => {
+    if (embla) setSelected(embla.selectedScrollSnap());
+  }, [embla]);
 
   useEffect(() => {
     if (!embla) return;
-    const sync = () => {
-      setSnaps(embla.scrollSnapList());
-      setSelected(embla.selectedScrollSnap());
+    // A re-measure (the window crossing the breakpoint) can change the snaps but not the selection.
+    const onReInit = () => {
+      onSelect();
+      remeasured();
     };
-    sync();
-    embla.on('select', sync).on('reInit', sync);
+    embla.on('select', onSelect).on('reInit', onReInit);
     return () => {
-      embla.off('select', sync).off('reInit', sync);
+      embla.off('select', onSelect).off('reInit', onReInit);
     };
-  }, [embla]);
-
-  const scrollTo = useCallback((i: number) => embla?.scrollTo(i), [embla]);
+  }, [embla, onSelect]);
 
   return (
-    <section className="space-y-10">
-      <h2 className="text-center text-3xl font-semibold tracking-tight md:text-4xl">{title}</h2>
+    <section id="vivimoon-tv" className="flex flex-col items-center gap-4 bg-white py-10 lg:gap-10 lg:px-10 lg:py-20">
+      <div className="flex flex-col gap-2 px-4 text-center lg:w-166.5 lg:px-0">
+        <h2 className="text-title-32 text-neutral-1 lg:text-title-48">{title}</h2>
+        <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p>
+      </div>
 
-      <div className="overflow-hidden" ref={ref}>
-        <div className="flex gap-4">
-          {items.map((it) => (
-            <Link
-              key={it.id}
-              href={it.href}
-              className="group min-w-0 flex-[0_0_70%] sm:flex-[0_0_45%] lg:flex-[0_0_23%]"
-            >
-              <div className="relative aspect-[208/370] overflow-hidden rounded">
-                {/* Decorative: the card states the title in text, so alt here would double the link's accessible name. */}
-                <Image src={it.image} alt="" fill className="object-cover" sizes="(max-width:640px) 70vw, 23vw" />
-                <span className="absolute left-4 top-4 flex size-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm">
-                  <Play className="size-4 fill-current" />
+      <div ref={ref} className="w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0">
+        <div className="flex gap-4 lg:gap-3">
+          {items.map((item) => (
+            <div key={item.id} role="group" aria-label={item.name} className="flex w-60 shrink-0 snap-start flex-col gap-3 lg:w-[calc((100%-36px)/4)]">
+              <Clip item={item} playLabel={playLabel} />
+              <Link
+                href={item.href}
+                className="grid grid-cols-[32px_1fr_24px] items-start gap-x-3 gap-y-2 rounded-xl bg-neutral-1 p-5 drop-shadow-[0_0_2px_#0000001f] lg:gap-y-4 lg:rounded-3xl"
+              >
+                <span className="relative size-8 overflow-hidden rounded-full">
+                  <Image src={item.lensImage} alt="" fill className="object-cover" sizes="32px" />
                 </span>
-              </div>
-              <div className="mt-3 flex items-start gap-3 rounded bg-[#1a1a1a] p-5">
-                <span className="relative size-8 shrink-0 overflow-hidden rounded-full">
-                  <Image src={avatar} alt="" fill className="object-cover" sizes="32px" />
+                <ArrowRight aria-hidden className="col-start-3 row-start-1 size-6 text-neutral-3" />
+                <span className="col-span-3 line-clamp-2 text-body-14 text-white lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:h-14 lg:text-body-18">{item.name}</span>
+                <span className="col-span-3 flex flex-wrap gap-1 lg:col-span-1 lg:col-start-2">
+                  {item.tags.map((tag, i) => (
+                    <span key={`${item.id}-${i}`} className="rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14">{tag}</span>
+                  ))}
                 </span>
-                <div className="flex-1 space-y-4">
-                  <p className="line-clamp-2 text-sm text-white">{it.title}</p>
-                  <div className="flex flex-wrap gap-1">
-                    {it.tags.map((tag, i) => (
-                      <span key={`${it.id}-${i}`} className="rounded-full bg-[#e5e5e5] px-3 py-1 text-xs text-[#1a1a1a]">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <ArrowRight className="size-5 shrink-0 text-white/70" />
-              </div>
-            </Link>
+              </Link>
+            </div>
           ))}
         </div>
       </div>
 
-      {/* Dots replace the arrows the design doesn't have: they show how far along the
-          strip you are, and still advance it when clicked. */}
       {snaps.length > 1 ? (
-        <div className="flex items-center justify-center gap-2">
-          {snaps.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`${slideLabel} ${i + 1}/${snaps.length}`}
-              aria-current={i === selected ? 'true' : undefined}
-              onClick={() => scrollTo(i)}
-              className={cn(
-                'size-2 rounded-full transition-colors',
-                i === selected ? 'bg-foreground' : 'bg-foreground/25 hover:bg-foreground/50',
-              )}
-            />
-          ))}
+        <div className="flex items-center justify-center gap-3 max-lg:hidden">
+          <button type="button" aria-label={labels.previous} onClick={() => embla?.scrollPrev()} className={NAV}>
+            <ChevronLeft className="size-6" />
+          </button>
+          <div className="flex gap-2">
+            {snaps.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`${labels.goToSlide} ${i + 1}`}
+                aria-current={i === selected}
+                onClick={() => embla?.scrollTo(i)}
+                className={cn('h-2 rounded-full transition-all duration-base ease-out', i === selected ? 'w-10 bg-neutral-1' : 'w-2 bg-neutral-4')}
+              />
+            ))}
+          </div>
+          <button type="button" aria-label={labels.next} onClick={() => embla?.scrollNext()} className={NAV}>
+            <ChevronRight className="size-6" />
+          </button>
         </div>
       ) : null}
-
-      <div className="flex justify-center">
-        <PillLink href={moreHref}>{moreLabel}</PillLink>
-      </div>
     </section>
   );
 }

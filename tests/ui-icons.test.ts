@@ -26,6 +26,10 @@ const PRODUCTS = [
   'components/commerce/category-grid.tsx',
   'components/commerce/shop-by-filter.tsx',
   'components/commerce/swipe-row.tsx',
+  // Products Home: featured lenses, VIVIMOON TV, returns banner (#372).
+  'components/commerce/featured-lens-carousel.tsx',
+  'components/commerce/content-carousel.tsx',
+  'components/commerce/returns-banner.tsx',
 ];
 
 /**

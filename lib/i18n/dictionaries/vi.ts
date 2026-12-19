@@ -69,28 +69,17 @@ export const vi: Dictionary = {
       count: { one: '{count} sản phẩm', other: '{count} sản phẩm' },
       colors: { brown: 'Nâu', black: 'Đen', gray: 'Xám', vivid: 'Sặc sỡ', clear: 'Không màu' },
     },
-    knowledge: {
-      title: 'Kiến thức',
-      viewAll: 'Xem Tất cả',
-    },
-    /* Mock copy, like the catalog fixtures: the design's bodies were truncated in the
-       wireframe metadata, so these say what each badge promises without inventing a
-       policy specific. Vivimoon's final strings replace them here (#53). */
-    trust: {
-      authentic: { title: 'Hàng Chính Hãng 100%', body: 'Lens nhập khẩu chính ngạch, có giấy tờ chứng minh nguồn gốc.' },
-      consult: { title: 'Tư vấn miễn phí', body: 'Đội ngũ Vivimoon giúp bạn chọn độ cận và màu lens phù hợp.' },
-      returns: { title: 'Đổi trả trong 30 ngày', body: 'Chưa ưng ý? Đổi trả nhanh chóng, không rườm rà.' },
-      express: { title: 'Giao hàng hoả tốc', body: 'Đơn hàng được đóng gói và gửi đi ngay trong ngày.' },
-    },
     tv: {
       title: 'VIVIMOON TV',
-      more: 'KHÁM PHÁ THÊM',
-      items: [
-        { id: 'hazel', title: 'Lens cận khóa ẩm màu nâu mật ong 1 tháng', tags: ['1 tháng', 'Lens cận'], href: '/product/hazel-monthly-colored' },
-        { id: 'mystic', title: 'Lens 1 ngày màu tím khói Mystic Violet', tags: ['1 ngày', 'Lens cận'], href: '/product/mystic-daily-colored' },
-        { id: 'aqua', title: 'Lens trong suốt Aqua Daily cấp ẩm cả ngày', tags: ['1 ngày', 'Lens cận'], href: '/product/aqua-daily-clear' },
-        { id: 'torica', title: 'Lens cận Torica 6 tháng cho mắt khô', tags: ['6 tháng', 'Lens cận'], href: '/product/torica-6month-clear' },
-      ],
+      subtitle: 'Xem chi tiết lens qua các video make up và đánh giá từ người dùng',
+      /** The play control over a clip's poster; the product's name follows. */
+      play: 'Phát video: {name}',
+    },
+    /** "Sản phẩm mới", the featured lens carousel; `cta` opens the lens's product page. */
+    featured: {
+      /** The section's name for assistive technology: the frame draws no heading over it. */
+      title: 'Sản phẩm mới',
+      cta: 'XEM CHI TIẾT LENS',
     },
   },
   newsletter: {
@@ -142,7 +131,6 @@ export const vi: Dictionary = {
     headingLine1: 'Sinh ra tại Hàn Quốc',
     headingLine2: 'Được yêu tại Việt Nam',
     body: 'Vivimoon tin rằng lens không chỉ là thiết bị y tế — đó là phụ kiện thời trang, là biểu đạt cá tính. Chúng tôi mang công nghệ Silicone Hydrogel Hàn Quốc đến với phụ nữ Việt, kết hợp giữa vẻ đẹp và sức khỏe đôi mắt',
-    cta: 'Tìm hiểu về Vivimoon',
   },
   filters: {
     productLine: 'Loại lens', replacement: 'Hạn sử dụng', color: 'Màu', sort: 'Sắp xếp', clear: 'Xóa bộ lọc',

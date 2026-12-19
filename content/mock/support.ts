@@ -7,7 +7,7 @@ import type { FaqEntry } from '@/lib/api/schemas/support';
  * design; the answers are ours, and the ones that state a policy ("trong 15 ngày",
  * "2–4 ngày làm việc") state a number nobody has confirmed. Vivimoon's real
  * wording and real windows replace all of it, and doing so is a data edit in this
- * one file — the same arrangement `home.trust` already has.
+ * one file.
  *
  * Deliberately NOT marked up: an answer is paragraphs, and anything a reader
  * should be able to click is a `links` entry beside the prose (`GLOSSARY.md` → FAQ

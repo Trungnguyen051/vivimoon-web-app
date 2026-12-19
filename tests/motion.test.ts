@@ -64,6 +64,13 @@ const CONVERTED = [
   'components/commerce/swipe-row.tsx',
   'components/commerce/listing-toolbar.tsx',
   'stories/product-list-page.stories.tsx',
+  'components/commerce/featured-lens-carousel.tsx',
+  'components/commerce/featured-lens-carousel.stories.tsx',
+  'components/commerce/content-carousel.tsx',
+  'components/commerce/content-carousel.stories.tsx',
+  'components/commerce/returns-banner.tsx',
+  'components/commerce/returns-banner.stories.tsx',
+  'stories/products-home-page.stories.tsx',
   'components/ui/tabs.tsx',
 ];
 
