@@ -331,12 +331,19 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
     await vi.waitFor(() => expect(useSessionStore.getState().user?.defaultRx).toEqual({ left: -1.5, right: powers[3] }));
   });
 
-  it('says so when a member’s Default Rx could not be saved', async () => {
+  it.each(locales)('says so when a member’s Default Rx could not be saved (%s)', async (locale) => {
+    const d = getDictionary(locale);
     stubAccount({ ok: false, error: { code: 'internal', message: 'x' } });
     useSessionStore.setState({ user: member, status: 'authenticated' });
-    await open('/vi/collection/all-lenses?rx=-1.5,-2');
-    await pick(column(), dict.rx.rightEye, powers[3]);
-    await vi.waitFor(() => expect(useToastStore.getState()).toMatchObject({ open: true, toast: { tone: 'error', message: y.saveFailed } }));
+    await open(`/${locale}/collection/all-lenses?rx=-1.5,-2`, locale);
+    await pick(column(), d.rx.rightEye, powers[3]);
+    await vi.waitFor(() => expect(useToastStore.getState()).toMatchObject({ open: true, toast: { tone: 'error', message: d.filters.sidebar.yourRx.saveFailed } }));
+  });
+
+  it('shows a power the read does not offer as its magnitude', async () => {
+    expect(powers).not.toContain(-6.25);
+    await open('/vi/collection/all-lenses?rx=-6.25,0');
+    expect(within(column()).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(/^6\.25$/);
   });
 
   it('writes no rx= once both eyes are back at 0', async () => {
@@ -361,6 +368,13 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
     await open('/vi/collection/all-lenses?sort=newest&page=3');
     await pick(pageBox(), dict.rx.rightEye, powers[2]);
     expect(lastUrl()).toBe(`/vi/collection/all-lenses?sort=newest&rx=0,${powers[2]}`);
+  });
+
+  it.each(locales)('names the mobile X from the dictionary (%s)', async (locale) => {
+    const d = getDictionary(locale);
+    await open(`/${locale}/collection/all-lenses`, locale);
+    expect(screen.getByRole('button', { name: d.filters.sidebar.yourRx.close }).closest('section'))
+      .toHaveAccessibleName(d.filters.sidebar.yourRx.title);
   });
 
   it('mobile X hides the page’s box for the visit; the sheet’s box still shows', async () => {

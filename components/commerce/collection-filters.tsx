@@ -47,6 +47,7 @@ import { PowerBox } from './power-box';
 
 /** Both eyes at 0: no power, which the address holds as no `rx=`. */
 const NO_POWER: DefaultRx = { left: 0, right: 0 };
+const isNoPower = (rx: DefaultRx) => rx.left === 0 && rx.right === 0;
 
 /** The power a set of params holds; none (0 / 0) when `rx=` is absent or malformed. */
 const powerIn = (params: URLSearchParams) => parseRxPair(params.get('rx') ?? '') ?? NO_POWER;
@@ -140,7 +141,7 @@ export function DefaultRxAutoApply() {
     if (hadRx.current && !hasRx) setRxFilterCleared(true);
     hadRx.current = hasRx;
     // A saved 0 / 0 is no power: the address would not change.
-    if (!ready || !defaultRx || hasRx || rxFilterCleared() || (defaultRx.left === 0 && defaultRx.right === 0)) return;
+    if (!ready || !defaultRx || hasRx || rxFilterCleared() || isNoPower(defaultRx)) return;
     navigate(setRx(params, defaultRx, { keepPage: true }), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, defaultRx?.left, defaultRx?.right, hasRx]);

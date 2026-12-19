@@ -33,7 +33,8 @@ export function PowerBox({ dict, powers, rx, onPick, onClose }: {
   const titleId = useId();
   const onPage = onClose !== undefined;
   const steps = [0, ...powers];
-  const items = Object.fromEntries(steps.map((s) => [String(s), shown(s)]));
+  // The chosen powers are named too, so one the read does not offer (a saved -6.25) still shows as drawn.
+  const items = Object.fromEntries([...steps, rx.left, rx.right].map((s) => [String(s), shown(s)]));
 
   return (
     <section

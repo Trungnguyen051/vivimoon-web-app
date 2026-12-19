@@ -137,7 +137,7 @@ export const en = {
       series: 'Collection', occasion: 'Occasion', price: 'Price range',
       makeupStyles: { natural: 'Fresh natural', pink: 'Pink tones', orange: 'Orange tones', smoky: 'Western / Smoky eye' },
       occasions: { daily: 'Every day', graduation: 'Yearbook', party: 'Party', wedding: 'Bride' },
-      // The pinned Default Rx block (#196).
+      // The power box "Độ cận của bạn" (#373).
       yourRx: {
         title: 'Your power', subtitle: 'Lenses in your power are shown first', close: 'Hide your power',
         saveFailed: 'We couldn’t save your power. Please try again.',
