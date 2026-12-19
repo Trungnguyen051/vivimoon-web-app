@@ -14,6 +14,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use to check that the wrapper renders a real page unchanged; the fade needs a real navigation.
+ *
+ * @summary A real page rendered inside `PageTransition`.
+ */
 export const PageInsideTheWrapper: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: (_, { loaded }) => <div>{loaded.page}</div>,

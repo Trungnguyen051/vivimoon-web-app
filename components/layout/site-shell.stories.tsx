@@ -53,9 +53,29 @@ const inSection: Partial<Story> = {
   beforeEach: () => { useCartStore.setState({ lines: [line] }); },
 };
 
+/**
+ * Use to check the bar, header and footer around an empty page at 1440, on a page with no current section.
+ *
+ * @summary The shell around an empty page at the desktop width.
+ */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Shell /> };
+/**
+ * Use to check the bar, header and footer around an empty page at 375.
+ *
+ * @summary The shell around an empty page at the mobile width.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Shell /> };
+/**
+ * Use to check the shell on a product list, where Sản phẩm is the current section and the cart holds one item.
+ *
+ * @summary The shell on a product list at the desktop width.
+ */
 export const DesktopInSection: Story = { globals: { viewport: { value: 'desktop' } }, ...inSection, render: () => <Shell /> };
+/**
+ * Use to check the shell on a product list at 375, where the mobile menu draws no current mark.
+ *
+ * @summary The shell on a product list at the mobile width.
+ */
 export const MobileInSection: Story = { globals: { viewport: { value: 'mobile' } }, ...inSection, render: () => <Shell /> };
 
 /** Home is an async server page, so it is rendered before the story draws. */
@@ -64,5 +84,15 @@ const home: Partial<Story> = {
   loaders: [async () => ({ page: await HomePage({ params: Promise.resolve({ locale: 'vi' }) }) })],
 };
 
+/**
+ * Use to check Home with its two panels and the footer only (no bar or header), as the shell draws it at 1440.
+ *
+ * @summary The shell around Home at the desktop width.
+ */
 export const HomeDesktop: Story = { globals: { viewport: { value: 'desktop' } }, ...home, render: (_, { loaded }) => <Shell>{loaded.page}</Shell> };
+/**
+ * Use to check Home with its two panels and the footer only (no bar or header) at 375.
+ *
+ * @summary The shell around Home at the mobile width.
+ */
 export const HomeMobile: Story = { globals: { viewport: { value: 'mobile' } }, ...home, render: (_, { loaded }) => <Shell>{loaded.page}</Shell> };

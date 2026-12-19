@@ -6,6 +6,11 @@ const meta = { title: 'UI/Accordion', component: Accordion } satisfies Meta<type
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use to show a short list of questions where the answer is hidden until asked; the first item starts open.
+ *
+ * @summary Accordion with one open and one closed item.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

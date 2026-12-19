@@ -35,6 +35,9 @@ const VALUE_GAP: Record<FacetId, string> = { color: 'gap-3', expiry: 'gap-6', di
  * The mobile menu (Figma "Menu/ Sản phẩm", 1157:44113): a full-screen panel under the top bar,
  * opened and closed by the menu icon, which shows an X while it is open. The same five items as
  * the desktop menu, from the same source; only the disclosure differs: an accordion here.
+ * It lives inside `Header`; for the desktop menu use the mega nav, not this panel.
+ *
+ * @summary The full-screen mobile menu with an accordion for Sản phẩm's facet groups.
  */
 export function MobileNav({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const items = getNavItems(dict, locale);

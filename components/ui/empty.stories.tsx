@@ -7,6 +7,11 @@ const meta = { title: 'UI/Empty', component: Empty } satisfies Meta<typeof Empty
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use when a list or page has no content yet: an icon, a title, a description and a next step.
+ *
+ * @summary Empty state with icon, title, description and content.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

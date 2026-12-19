@@ -5,6 +5,13 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils/cn"
 import { ChevronDown, ChevronUp } from "@untitledui/icons"
 
+/**
+ * A dropdown to pick one value from a list (#275), built on Base UI. Compose it with
+ * `SelectTrigger`, `SelectValue` and the list parts; the trigger has the boxed form look
+ * and the underline sort look. For free text use `Input`; for two or three options a radio group.
+ *
+ * @summary Dropdown for picking one value from a list.
+ */
 const Select = SelectPrimitive.Root
 
 // Exported so the story can draw the open list statically (#275): white, 8px corners, Card/1 shadow.
@@ -46,7 +53,9 @@ function SelectTrigger({
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
+  /** `sm` is the compact trigger used in cart lines; `default` fits forms. */
   size?: "sm" | "default"
+  /** `field` is the boxed look for forms; `underline` is the borderless sort control. */
   variant?: keyof typeof triggerLooks
 }) {
   return (

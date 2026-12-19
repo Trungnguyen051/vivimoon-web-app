@@ -14,8 +14,23 @@ export type Tier = "thuong" | "vilenser" | "vip-vilenser" | "svip-vilenser"
 
 export const tiers: readonly Tier[] = ["thuong", "vilenser", "vip-vilenser", "svip-vilenser"]
 
+/**
+ * The round loyalty badge ("Bagde hạng thẻ") for a card tier: the designer's medal artwork in a
+ * 64px box. For the compact pill form use `TierTag`.
+ *
+ * @summary Round medal badge for a loyalty tier.
+ */
 // The medal artwork is 75.2×77.6 and overflows its 64px box by 8.75% each side and 21.25% below.
-export function TierBadge({ tier, label, className }: { tier: Tier; label: string; className?: string }) {
+export function TierBadge({
+  tier,
+  label,
+  className,
+}: {
+  tier: Tier
+  /** Accessible name of the medal image, the tier's display name. */
+  label: string
+  className?: string
+}) {
   return (
     <div className={cn("relative size-16", className)}>
       <Image
@@ -65,6 +80,12 @@ const tagIcon = {
   "svip-vilenser": <Diamond01 className="size-5" />,
 } satisfies Record<Tier, React.ReactNode>
 
+/**
+ * The loyalty tier pill ("Tag hạng thẻ"): gradient fill, tier icon and the caller's name text.
+ * For the round medal use `TierBadge`; for a product label use `ProductTag`.
+ *
+ * @summary Gradient pill naming a loyalty tier.
+ */
 export function TierTag({ tier, children, className }: { tier: Tier; children: React.ReactNode; className?: string }) {
   const look = tagLook[tier]
   const [w, h] = look.shine

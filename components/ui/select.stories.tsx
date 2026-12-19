@@ -52,5 +52,16 @@ const meta = { title: 'UI/Select', component: Select } satisfies Meta<typeof Sel
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The closed triggers (underline sort, boxed field in two sizes) and the open list drawn
+ * statically, at desktop width. Use it to check the look of the trigger and the items.
+ *
+ * @summary Select triggers and open list at desktop width.
+ */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Frame /> };
+/**
+ * The same frame at mobile width, where the type is 14px rather than 16px.
+ *
+ * @summary Select triggers and open list at mobile width.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Frame /> };

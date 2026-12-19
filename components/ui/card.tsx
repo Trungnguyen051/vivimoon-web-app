@@ -2,11 +2,20 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils/cn"
 
+/**
+ * A bordered surface that groups related content, with optional header, content and footer parts.
+ * Use `Alert` instead for a message about the page, or `Dialog` for content over the page.
+ *
+ * @summary Bordered container with header, content and footer parts.
+ */
 function Card({
   className,
   size = "default",
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & {
+  /** `sm` tightens the spacing between the card's parts, for dense lists. */
+  size?: "default" | "sm"
+}) {
   return (
     <div
       data-slot="card"

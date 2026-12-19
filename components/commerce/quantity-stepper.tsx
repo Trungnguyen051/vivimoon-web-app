@@ -6,13 +6,19 @@ import { cn } from '@/lib/utils/cn';
  * (PDP clamps at 1) or removal (cart removes at 0).
  * Kit Stepper (#274): Small (28 tall, 24 wide cells) below `lg`, Big (48 tall, 36 wide) from `lg`.
  * Built as drawn, so the mobile buttons are smaller than a 44px touch target.
+ * For picking a quantity that needs a typed number or a list of options, use a form field instead.
+ *
+ * @summary A minus / count / plus control for a line's quantity, Small below `lg` and Big from it.
  */
 export function QuantityStepper({
   value, onChange, decreaseLabel, increaseLabel, className,
 }: {
   value: number;
+  /** Called with the raw next value (`value - 1` or `value + 1`); the parent clamps or removes. */
   onChange: (next: number) => void;
+  /** Accessible name of the minus button (localised copy). */
   decreaseLabel: string;
+  /** Accessible name of the plus button (localised copy). */
   increaseLabel: string;
   className?: string;
 }) {

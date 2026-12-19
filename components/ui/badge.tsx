@@ -27,6 +27,12 @@ const badgeVariants = cva(
   }
 )
 
+/**
+ * A small pill label for a status, count or tag next to other content. Renders a span, or any element
+ * passed as `render` (a link, for example). Use `Button` instead for something the user can act on.
+ *
+ * @summary Small status or count label in six variants.
+ */
 function Badge({
   className,
   variant = "default",

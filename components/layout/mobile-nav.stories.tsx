@@ -62,8 +62,33 @@ const openTo = (facet?: FacetId): Story['play'] => async ({ canvas, userEvent })
   (document.activeElement as HTMLElement | null)?.blur();
 };
 
+/**
+ * Use to check the menu open with the five items, before any group is expanded.
+ *
+ * @summary The mobile menu open.
+ */
 export const Open: Story = { play: openTo() };
+/**
+ * Use to check Sản phẩm expanded with the Màu sắc group open.
+ *
+ * @summary The mobile menu with the Màu sắc group open.
+ */
 export const ColourOpen: Story = { play: openTo('color') };
+/**
+ * Use to check Sản phẩm expanded with the Hạn sử dụng group open.
+ *
+ * @summary The mobile menu with the Hạn sử dụng group open.
+ */
 export const ExpiryOpen: Story = { play: openTo('expiry') };
+/**
+ * Use to check Sản phẩm expanded with the Đường kính group open.
+ *
+ * @summary The mobile menu with the Đường kính group open.
+ */
 export const DiameterOpen: Story = { play: openTo('diameter') };
+/**
+ * Use to check Sản phẩm expanded with the Phụ kiện group open.
+ *
+ * @summary The mobile menu with the Phụ kiện group open.
+ */
 export const AccessoriesOpen: Story = { play: openTo('accessories') };

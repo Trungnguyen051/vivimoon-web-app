@@ -7,6 +7,11 @@ const meta = { title: 'UI/Alert', component: Alert } satisfies Meta<typeof Alert
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use to compare the default and destructive tones when choosing how to report a state inline.
+ *
+ * @summary Default and destructive alerts with icon, title and description.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (
