@@ -1,6 +1,5 @@
 'use client';
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 import { isPhone, type User } from '@/lib/api/schemas/auth';
 import type { ApiError } from '@/lib/api/schemas/common';
 import { apiRequest } from '@/lib/api/client';
@@ -61,7 +60,7 @@ export function SignInStep({
   refusal?: ApiError;
 }) {
   const signedIn = useSignedIn();
-  const { close, go } = useAuthStore();
+  const go = useAuthStore((s) => s.go);
   const [phone, setPhone] = useState(() => digitsOf(initialPhone));
   const [password, setPassword] = useState(initialPassword);
   const [error, setError] = useState(() => (refusal ? refusalState(refusal, locale, dict) : null));
@@ -131,10 +130,9 @@ export function SignInStep({
             </p>
           </Field>
           <div className="flex flex-col items-end gap-5">
-            {/* Opens the forgot-password step once it is built (#351); until then, its page. */}
-            <Link href={`/${locale}/forgot-password`} onClick={close} className={linkClass}>
+            <button type="button" onClick={() => go('forgot-password', { phone: phone || undefined })} className={linkClass}>
               {dict.forgotPassword}
-            </Link>
+            </button>
             <Button type="submit" size="lg" disabled={!ready} className="w-full">
               {dict.submitSignIn}
             </Button>
