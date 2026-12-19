@@ -415,6 +415,34 @@ export const en = {
       locked: 'Too many wrong tries. Please try again after {time}.',
       failed: "We couldn't sign you in. Please try again.",
     },
+    // The pop-up's sign-up step (frames 1219:27039, 1430:29144). The footer is as each width writes it (designer gap 3).
+    signUp: {
+      title: 'Sign up',
+      subtitle: 'Create a free account for a 50K voucher on your first order, points for life and a birthday gift every year.',
+      namePlaceholder: 'Enter your full name', passwordPlaceholder: 'Create a password',
+      passwordRule: 'At least {count} characters, with letters and digits',
+      submit: 'Sign up',
+      footer: { desktop: 'No account yet?', mobile: 'Already have an account?' }, signIn: 'Sign in',
+      legalBefore: 'By signing up, you agree to the Vivimoon ',
+      phoneRegistered: 'This phone number already has an account. Please sign in.',
+      failed: "We couldn't sign you up. Please try again.",
+    },
+    // The shared code step (frames 1219:29094, 1430:29308). `channels` names what the API reports.
+    code: {
+      title: 'Verify your phone number',
+      sent: 'Enter the {length}-digit OTP sent by {channel} to {phone}',
+      channels: { zalo: 'Zalo', sms: 'SMS' },
+      changePhone: 'Change phone number',
+      resendAfter: 'Resend code in', seconds: { one: '{count} second', other: '{count} seconds' },
+      notReceived: "Didn't get a code?", resend: 'Resend code', or: 'or', viaSms: 'Get it by SMS',
+      submit: 'Confirm',
+      devCode: 'Test mode: your code is {code}',
+      wrongCode: { one: 'Wrong OTP. {count} try left.', other: 'Wrong OTP. {count} tries left.' },
+      // No frame draws the send lock (designer gap 7): one sentence in the red line, with the API's time.
+      locked: 'Too many codes requested. Please try again after {time}.',
+      failed: "We couldn't confirm the code. Please try again or resend it.",
+      sendFailed: "We couldn't send a code. Please try again.",
+    },
     errors: {
       phone: 'Enter a valid phone number',
       identifier: 'Enter a valid phone number or email address',

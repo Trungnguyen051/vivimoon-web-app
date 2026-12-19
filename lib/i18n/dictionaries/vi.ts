@@ -411,6 +411,34 @@ export const vi: Dictionary = {
       locked: 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau {time}.',
       failed: 'Chưa đăng nhập được. Vui lòng thử lại.',
     },
+    // The pop-up's sign-up step (frames 1219:27039, 1430:29144). The footer is as each width writes it (designer gap 3).
+    signUp: {
+      title: 'Đăng ký',
+      subtitle: 'Tạo tài khoản miễn phí để nhận voucher 50K cho đơn đầu tiên, tích điểm trọn đời và quà sinh nhật mỗi năm.',
+      namePlaceholder: 'Nhập họ và tên', passwordPlaceholder: 'Tạo mật khẩu',
+      passwordRule: 'Tối thiểu {count} ký tự, gồm chữ và số',
+      submit: 'Đăng ký',
+      footer: { desktop: 'Chưa có tài khoản?', mobile: 'Đã có tài khoản?' }, signIn: 'Đăng nhập',
+      legalBefore: 'Bằng việc đăng ký, bạn đồng ý với ',
+      phoneRegistered: 'Số điện thoại đã được đăng ký. Vui lòng đăng nhập.',
+      failed: 'Chưa đăng ký được. Vui lòng thử lại.',
+    },
+    // The shared code step (frames 1219:29094, 1430:29308). `channels` names what the API reports.
+    code: {
+      title: 'Xác thực số điện thoại',
+      sent: 'Nhập mã OTP gồm {length} số đã được gửi qua {channel} tới số {phone}',
+      channels: { zalo: 'Zalo', sms: 'SMS' },
+      changePhone: 'Đổi số điện thoại',
+      resendAfter: 'Gửi lại mã sau', seconds: { one: '{count} giây', other: '{count} giây' },
+      notReceived: 'Chưa nhận được mã?', resend: 'Gửi lại mã', or: 'hoặc', viaSms: 'Nhận mã qua SMS',
+      submit: 'Xác nhận',
+      devCode: 'Chế độ thử: mã của bạn là {code}',
+      wrongCode: { one: 'Mã OTP chưa đúng. Bạn còn {count} lần thử.', other: 'Mã OTP chưa đúng. Bạn còn {count} lần thử.' },
+      // No frame draws the send lock (designer gap 7): one sentence in the red line, with the API's time.
+      locked: 'Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau {time}.',
+      failed: 'Chưa xác nhận được mã. Vui lòng thử lại hoặc gửi lại mã.',
+      sendFailed: 'Chưa gửi được mã. Vui lòng thử lại.',
+    },
     errors: {
       phone: 'Nhập số điện thoại hợp lệ',
       identifier: 'Nhập số điện thoại hoặc email hợp lệ',

@@ -32,7 +32,13 @@ interface AuthStore extends AuthOptions {
   step: AuthStep;
   /** New on every `open`, so a step opened again starts with empty fields. */
   openingId: number;
+  /** The step `go` left, so the code step knows which step opened it and can return there. */
+  from?: AuthStep;
   open: (step: AuthStep, options?: AuthOptions) => void;
+  /** Moves to another step of the same opening: `next` is kept, and so are the fields of a step that stays mounted (sign-up under its code step). */
+  go: (step: AuthStep, options?: Pick<AuthOptions, 'phone'>) => void;
+  /** Returns to the step `go` left (the code step's "Đổi số điện thoại"). */
+  back: () => void;
   close: () => void;
 }
 
@@ -41,7 +47,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
   isOpen: false,
   step: 'sign-in',
   openingId: 0,
-  open: (step, { phone, next } = {}) => set((s) => ({ isOpen: true, step, phone, next, openingId: s.openingId + 1 })),
+  open: (step, { phone, next } = {}) => set((s) => ({ isOpen: true, step, phone, next, from: undefined, openingId: s.openingId + 1 })),
+  go: (step, { phone } = {}) => set((s) => ({ step, phone, from: s.step })),
+  back: () => set((s) => (s.from ? { step: s.from, from: s.step } : s)),
   close: () => set({ isOpen: false }),
 }));
 

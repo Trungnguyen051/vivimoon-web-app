@@ -1,3 +1,6 @@
+import type { Locale } from '@/lib/i18n/config';
+import { toIntlLocale } from '@/lib/utils/format';
+
 /**
  * Fills `{name}` placeholders in a dictionary string. No React or Next imports, so client
  * and server code share it.
@@ -23,4 +26,10 @@ export function fill(template: string, values: Record<string, string | number>):
     throw new Error(`fill: "${template}" has no {${unknown[0]}} placeholder`);
   }
   return out;
+}
+
+/** A counted string: picks the `{ one, other }` form for `count` with `Intl.PluralRules`, then fills `{count}`. */
+export function fillCount(forms: { one: string; other: string }, count: number, locale: Locale): string {
+  const form = new Intl.PluralRules(toIntlLocale(locale)).select(count) === 'one' ? forms.one : forms.other;
+  return fill(form, { count });
 }
