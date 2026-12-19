@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils/cn';
 import { useToastStore } from './toast-store';
 
 /**
+ * @summary The site's one toast slot, mounted once in the locale layout; to show a toast call `showToast`, never render this again.
+ *
  * Shows the toast store's one toast, mounted once in the locale layout outside the shell's
  * "not on Home" check, so it shows on Home too. Placed as the frames draw it: on mobile 16px in
  * from each side and 157px down, under the header ("Đăng nhập/ Thành công (toast)"); on desktop
