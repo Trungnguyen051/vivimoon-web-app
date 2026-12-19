@@ -1,5 +1,8 @@
 'use client';
 import type { ApiError } from './schemas/common';
+import { homePath, isLocale } from '@/lib/i18n/config';
+import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
@@ -32,11 +35,27 @@ export async function apiRequest<T>(
       typeof json === 'object' && json !== null && 'ok' in json &&
       typeof (json as { ok: unknown }).ok === 'boolean'
     ) {
-      return json as ApiResult<T>;
+      const result = json as ApiResult<T>;
+      if (!result.ok && result.error.code === 'unauthorized') sessionEnded(path);
+      return result;
     }
     return { ok: false, error: INTERNAL };
   } catch {
     // Network failure, or a non-JSON body such as an HTML error page.
     return { ok: false, error: INTERNAL };
   }
+}
+
+/**
+ * A session that ends mid-task (spec #343, "Entry points"): the store still says signed in, so
+ * clear it and open sign-in over the page; the caller shows its own failure as well. A guest's
+ * request, or the auth routes' own refusals, open nothing. Closing on an account address goes
+ * Home, as the signed-out account frame does (#354).
+ */
+function sessionEnded(path: string) {
+  const session = useSessionStore.getState();
+  if (path.startsWith('/api/auth/') || session.status !== 'authenticated') return;
+  session.clear();
+  const [, locale, area] = window.location.pathname.split('/');
+  openAuth('sign-in', { leaveTo: area === 'account' && isLocale(locale) ? homePath(locale) : undefined });
 }

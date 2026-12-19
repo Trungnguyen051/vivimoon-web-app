@@ -73,7 +73,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
     id: v.id, title: v.title[l], poster: v.poster, url: v.url, views: formatCount(v.views, l),
   }));
   const favorite = (size: 'small' | 'big') => (
-    <FavoriteButton productId={product.id} locale={l} dict={dict.favorites} iconOnly size={size} />
+    <FavoriteButton productId={product.id} dict={dict.favorites} iconOnly size={size} />
   );
   const promos = [
     { Icon: Tag, label: t.promos.firstOrder },

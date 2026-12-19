@@ -1,4 +1,7 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { homePath, locales } from '@/lib/i18n/config';
+import { useSessionStore } from '@/features/session/session-store';
+import { useAuthStore } from '@/features/auth/auth-store';
 import { apiRequest } from './client';
 
 function mockFetch(body: unknown, status = 200) {
@@ -46,5 +49,54 @@ describe('apiRequest', () => {
     expect(init.body).toBe('{"a":1}');
     expect(init.credentials).toBe('same-origin');
     expect(init.headers['content-type']).toBe('application/json');
+  });
+});
+
+/** A session that ends mid-task (spec #343, "Entry points"): one rule here, not one per caller. */
+describe('apiRequest, when the API says "not signed in"', () => {
+  const USER = { id: 'u1', name: 'Mai', phone: '0900000000' };
+  const notSignedIn = () => mockFetch({ ok: false, error: { code: 'unauthorized', message: 'Sign in first' } }, 401);
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/vi/product/hazel');
+    useAuthStore.setState({ isOpen: false, step: 'sign-in', leaveTo: undefined });
+    useSessionStore.setState({ user: USER, status: 'authenticated' });
+  });
+
+  it('clears a signed-in session and opens the pop-up on sign-in, still returning the failure to the caller', async () => {
+    vi.stubGlobal('fetch', notSignedIn());
+    const result = await apiRequest('/api/account/favorites', { method: 'POST', body: { productId: 'p1' } });
+    expect(result).toMatchObject({ ok: false, error: { code: 'unauthorized' } });
+    expect(useSessionStore.getState()).toMatchObject({ user: null, status: 'anonymous' });
+    expect(useAuthStore.getState()).toMatchObject({ isOpen: true, step: 'sign-in', leaveTo: undefined });
+  });
+
+  it.each(locales)('on an account address in %s, closing without signing in goes Home, as the signed-out frame does', async (locale) => {
+    window.history.replaceState(null, '', `/${locale}/account/profile`);
+    vi.stubGlobal('fetch', notSignedIn());
+    await apiRequest('/api/account', { method: 'PATCH', body: {} });
+    expect(useAuthStore.getState()).toMatchObject({ isOpen: true, step: 'sign-in', leaveTo: homePath(locale) });
+  });
+
+  it.each(['anonymous', 'unknown'] as const)('leaves a %s session alone: a guest\'s background request opens nothing', async (status) => {
+    useSessionStore.setState({ user: null, status });
+    vi.stubGlobal('fetch', notSignedIn());
+    await apiRequest('/api/account/favorites');
+    expect(useAuthStore.getState().isOpen).toBe(false);
+    expect(useSessionStore.getState().status).toBe(status);
+  });
+
+  it('leaves the auth routes to the pop-up: a refused sign-in is not a session that ended', async () => {
+    vi.stubGlobal('fetch', notSignedIn());
+    await apiRequest('/api/auth/password', { method: 'POST', body: {} });
+    expect(useAuthStore.getState().isOpen).toBe(false);
+    expect(useSessionStore.getState().status).toBe('authenticated');
+  });
+
+  it('opens nothing on any other failure', async () => {
+    vi.stubGlobal('fetch', mockFetch({ ok: false, error: { code: 'forbidden', message: 'no' } }, 403));
+    await apiRequest('/api/account/favorites');
+    expect(useAuthStore.getState().isOpen).toBe(false);
+    expect(useSessionStore.getState().status).toBe('authenticated');
   });
 });

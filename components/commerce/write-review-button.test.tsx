@@ -4,10 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { WriteReviewButton } from './write-review-button';
 import { useSessionStore } from '@/features/session/session-store';
 import { en } from '@/lib/i18n/dictionaries/en';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
 
 const push = vi.fn();
+const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
   usePathname: () => '/en/product/hazel-monthly-colored',
 }));
 
@@ -22,30 +25,54 @@ const LINE = { orderId: 'order-seed-11', orderCode: 'VVM-SEED0011', placedAt: '2
 const OTHER = { orderId: 'order-seed-12', orderCode: 'VVM-SEED0012', placedAt: '2026-09-21T11:05:00.000Z', lineKey: 'l1', variantLabel: 'Storm Gray' };
 const t = en.reviewPicker;
 
-const signIn = () => useSessionStore.getState().setUser({ id: 'u-001', name: 'Mai', phone: '0912345678' });
-const renderButton = () => render(<WriteReviewButton productSlug="hazel-monthly-colored" locale="en" dict={en} />);
+const MEMBER = { id: 'u-001', name: 'Mai', phone: '0912345678' };
+const signIn = () => useSessionStore.getState().setUser(MEMBER);
+const renderButton = () => render(<><WriteReviewButton productSlug="hazel-monthly-colored" locale="en" dict={en} /><AuthPopupMount locale="en" /></>);
 const click = () => userEvent.click(screen.getByRole('button', { name: en.reviews.write }));
 
 beforeEach(() => {
   push.mockReset();
+  refresh.mockReset();
   fetchMock.mockReset();
   useSessionStore.setState({ user: null, status: 'anonymous' });
+  useAuthStore.setState({ isOpen: false, step: 'sign-in' });
 });
 
 describe('WriteReviewButton', () => {
-  it('sends a guest to sign-in and back, without asking for eligibility', async () => {
+  it('opens sign-in over the page for a guest, without asking for eligibility', async () => {
     renderButton();
     await click();
-    expect(push).toHaveBeenCalledWith('/en/sign-in?next=%2Fen%2Fproduct%2Fhazel-monthly-colored');
+    expect(await authDialog()).toHaveAccessibleName(en.auth.signInTitle);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('sends a member whose session has lapsed to sign-in too', async () => {
+  it('after signing in there, the guest is on the same page, signed in, and no review was started for them', async () => {
+    fetchMock.mockReturnValue(ok({ user: MEMBER }));
+    renderButton();
+    await click();
+    await signInThroughPopup('en', MEMBER.phone);
+    expect(useSessionStore.getState().status).toBe('authenticated');
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/auth/login']);
+  });
+
+  it('opens sign-in for a member whose session has lapsed too, and shows no other message', async () => {
     signIn();
     fetchMock.mockReturnValue(unauthorized());
     renderButton();
     await click();
-    expect(push).toHaveBeenCalledWith('/en/sign-in?next=%2Fen%2Fproduct%2Fhazel-monthly-colored');
+    expect(await authDialog()).toHaveAccessibleName(en.auth.signInTitle);
+    expect(screen.queryByText(t.failed)).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('opens sign-in when the session was still loading and the server says not signed in', async () => {
+    useSessionStore.setState({ user: null, status: 'unknown' });
+    fetchMock.mockReturnValue(unauthorized());
+    renderButton();
+    await click();
+    expect(await authDialog()).toHaveAccessibleName(en.auth.signInTitle);
   });
 
   it('takes a member with one reviewable line straight to its form', async () => {

@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { ThumbsUp } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
@@ -22,8 +22,6 @@ export function HelpfulButton({
   reviewId: string; marketplaceCount: number; voteCount: number; hasVoted: boolean; isOwn?: boolean;
   locale: Locale; dict: Dictionary['reviews'];
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
   const status = useSessionStore((s) => s.status);
   const userId = useSessionStore((s) => s.user?.id);
   // The member's own vote once they've tapped; until then, what the server said.
@@ -44,9 +42,8 @@ export function HelpfulButton({
   }
 
   async function toggle() {
-    const signIn = () => router.push(`/${locale}/sign-in?next=${encodeURIComponent(pathname)}`);
-    // A still-loading session tries the vote; the server's 401 sends a guest to sign-in all the same.
-    if (status === 'anonymous') return signIn();
+    // A still-loading session tries the vote; the server's 401 opens sign-in for a guest all the same.
+    if (status === 'anonymous') return openAuth('sign-in');
     if (busy) return;
     const on = !vote.hasVoted;
     setMine({ hasVoted: on, voteCount: vote.voteCount + (on ? 1 : -1), userId });
@@ -60,7 +57,9 @@ export function HelpfulButton({
       setMine({ hasVoted: result.data.hasVoted, voteCount: result.data.helpfulVoteCount, userId });
     } else {
       setMine(mine);
-      if (result.error.code === 'unauthorized') signIn(); else setFailed(true);
+      // A member whose session ended: `apiRequest` has opened sign-in already.
+      if (result.error.code !== 'unauthorized') setFailed(true);
+      else if (status !== 'authenticated') openAuth('sign-in');
     }
   }
 

@@ -3,7 +3,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Heart, Lock, RefreshCw, ShoppingBag, Sparkles } from 'lucide-react';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -13,6 +12,7 @@ import { apiRequest } from '@/lib/api/client';
 import { useCart } from '@/features/cart/use-cart';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -34,7 +34,6 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   /** Lenses the "Mua thêm" row may offer. */
   lenses?: Product[];
 }) {
-  const router = useRouter();
   const {
     lines, tickedLines, hydrated, count, currency, add, updateQty, remove, edit, tick, tickAll, removeLines,
     voucherCode, setVoucherCode,
@@ -85,12 +84,12 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     remove(key);
   };
 
-  // Members move unticked lenses to Favorites; a guest signs in first. Accessories stay in the
+  // Members move unticked lenses to Favorites; a guest signs in first, over the cart. Accessories stay in the
   // cart: Favorites lists catalog lenses only, so one moved there would silently disappear.
   const movable = lines.filter((l) => !tickedKeys.has(l.lineKey) && l.rx);
   async function moveToFavorites() {
     if (sessionStatus !== 'authenticated') {
-      router.push(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/cart`)}`);
+      openAuth('sign-in');
       return;
     }
     const ids = [...new Set(movable.map((l) => l.productId))];
@@ -297,16 +296,17 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               currency={result?.currency ?? currency} locale={locale} dict={dict}
             />
             {sessionStatus === 'anonymous' && result?.pointsUsable ? (
-              <Link
-                href={`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/cart`)}`}
-                className="flex items-center gap-3 rounded-lg bg-background px-4 py-3 text-sm"
+              <button
+                type="button"
+                onClick={() => openAuth('sign-in')}
+                className="flex w-full items-center gap-3 rounded-lg bg-background px-4 py-3 text-left text-sm"
               >
                 <Sparkles aria-hidden className="size-4.5 shrink-0" strokeWidth={1.5} />
                 <span className="min-w-0 flex-1">
                   {fill(dict.cart.pointsPrompt, { points: result.pointsUsable, earn: result.pointsToEarn ?? 0 })}
                 </span>
                 <ChevronRight aria-hidden className="size-4 shrink-0" />
-              </Link>
+              </button>
             ) : null}
           </OrderSummary>
         </div>

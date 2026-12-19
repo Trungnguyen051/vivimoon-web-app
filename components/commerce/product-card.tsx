@@ -72,7 +72,6 @@ export function ProductCard({
         <div className="absolute right-2 top-2 flex flex-col gap-2 md:right-3 md:top-3">
           <FavoriteButton
             productId={product.id}
-            locale={locale}
             dict={dict.favorites}
             iconOnly
             label={fill(dict.favorites.addNamed, { name: product.name })}
