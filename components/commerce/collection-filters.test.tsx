@@ -109,8 +109,9 @@ describe('the desktop filter column (#371)', () => {
 
   it('writes the price ranges with "₫"', async () => {
     await open('/vi/collection/all-lenses');
-    for (const o of optionsOf('price')) expect(o.label.vi).toContain('₫');
-    expect(control(column(), 'price', option('price', 1))).toBeInTheDocument();
+    const shown = optionsOf('price').map((o) => control(column(), 'price', o).closest('label')!.textContent);
+    expect(shown.length).toBeGreaterThan(0);
+    for (const text of shown) expect(text).toMatch(/\d₫/);
   });
 
   it('opens and closes each group', async () => {
