@@ -124,17 +124,15 @@ describe('MegaNav', () => {
       expect(facetHref('vi')).toBe('/vi/collection/all-lenses');
     });
 
-    /** Designer gap 6: the desktop Phụ kiện panel draws none. */
-    it.each(LENS_FACETS.map((facet) => [facet.id, facet.id !== 'accessories'] as const))(
-      'offers "Xem tất cả" to the unfiltered list under %s: %s',
-      async (id, offered) => {
+    /** Phụ kiện's opens the accessories list (kit variant 1095:10773); every other group's the unfiltered lens list. */
+    it.each(LENS_FACETS.map((facet) => [facet.id, facet.id === 'accessories' ? '/vi/collection/accessories' : facetHref('vi')] as const))(
+      'offers "Xem tất cả" under %s, to %s',
+      async (id, href) => {
         await openProducts();
         await userEvent.hover(screen.getByRole('link', { name: FACETS[id] }));
         await screen.findByRole('list', { name: FACETS[id] });
 
-        const seeAll = screen.queryByRole('link', { name: viDict.nav.seeAll });
-        if (offered) expect(seeAll).toHaveAttribute('href', facetHref('vi'));
-        else expect(seeAll).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: viDict.nav.seeAll })).toHaveAttribute('href', href);
       },
     );
 

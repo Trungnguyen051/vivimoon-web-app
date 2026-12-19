@@ -136,12 +136,13 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
         </ul>
       )}
 
-      {/* The desktop Phụ kiện panel draws no "Xem tất cả" (spec #326, designer gap 6). */}
-      {activeFacet.id === 'accessories' ? null : (
-        <Link href={facetHref(locale)} className={cn(buttonVariants(), 'col-start-1 row-start-2 self-start justify-self-start')}>
-          {dict.nav.seeAll}
-        </Link>
-      )}
+      {/* Phụ kiện's opens the accessories list (kit variant 1095:10773), every other group's the lens list. */}
+      <Link
+        href={activeFacet.id === 'accessories' ? `/${locale}/collection/accessories` : facetHref(locale)}
+        className={cn(buttonVariants(), 'col-start-1 row-start-2 self-start justify-self-start')}
+      >
+        {dict.nav.seeAll}
+      </Link>
     </div>
   );
 }

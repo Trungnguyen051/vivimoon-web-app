@@ -21,7 +21,7 @@ export type LensEntryId = LensEntry['id'];
  * PROVISIONAL — Vivimoon owns the real palette.
  *
  * The swatches follow the design (Figma frame `38:1531`), which shows blue, gold
- * and green under Màu sắc nổi bật. The catalog carries one vivid lens, a violet,
+ * and green under Sặc sỡ. The catalog carries one vivid lens, a violet,
  * so these chips currently name shades we do not stock: the tile filters on
  * `colors` and will return violet while the chips show three other colours. That
  * divergence is deliberate — the mock catalog is the thin thing, not the design —

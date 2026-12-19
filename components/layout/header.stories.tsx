@@ -105,7 +105,8 @@ export const ProductsExpiry = productsOpenAt('expiry');
  */
 export const ProductsDiameter = productsOpenAt('diameter');
 /**
- * Use to check the Sản phẩm menu opened on the Phụ kiện Lens Facet.
+ * Use to check the Sản phẩm menu opened on the Phụ kiện Lens Facet, with its "Xem tất cả" to the
+ * accessories list (kit variant 1095:10773).
  *
  * @summary The desktop Sản phẩm menu open on the Phụ kiện facet.
  */
