@@ -6,10 +6,15 @@ import { PasswordInput } from './password-input';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales } from '@/lib/i18n/config';
 
-function Subject({ locale, invalid }: { locale: (typeof locales)[number]; invalid?: boolean }) {
+function Subject({ locale, invalid, onSubmit }: { locale: (typeof locales)[number]; invalid?: boolean; onSubmit?: () => void }) {
   const dict = getDictionary(locale).auth;
   return (
-    <form>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit?.();
+      }}
+    >
       <Field data-invalid={invalid || undefined}>
         <FieldLabel htmlFor="password">{dict.password}</FieldLabel>
         <PasswordInput
@@ -49,11 +54,7 @@ describe.each(locales)('the password field (%s)', (locale) => {
   it('names the eye by what it will do, and the eye never submits the form', async () => {
     const user = userEvent.setup();
     let submitted = false;
-    render(<Subject locale={locale} />);
-    screen.getByRole('group').closest('form')!.addEventListener('submit', (e) => {
-      e.preventDefault();
-      submitted = true;
-    });
+    render(<Subject locale={locale} onSubmit={() => (submitted = true)} />);
     const eye = screen.getByRole('button', { name: dict.showPassword });
     expect(eye).toHaveAttribute('type', 'button');
     await user.click(eye);
