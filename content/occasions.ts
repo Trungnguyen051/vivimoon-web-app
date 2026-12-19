@@ -17,10 +17,24 @@ export type OccasionContent = {
 
 /**
  * PROVISIONAL — owner: Vivimoon. The advice each Occasion's page opens with (Figma 72:3).
- * Kỷ yếu is the wireframe's; the other five are written to match it, pending Vivimoon's
+ * Kỷ yếu is the wireframe's; the other three are written to match it, pending Vivimoon's
  * own copy. Replacing any of it is a data edit in this one file.
  */
 export const occasionContent: Record<Occasion, OccasionContent> = {
+  daily: {
+    headline: { vi: 'Lens cho Hằng ngày', en: 'Lenses for Every day' },
+    subline: {
+      vi: '{n} mẫu gọn nhẹ, đeo êm cả ngày',
+      en: '{n} easy lenses that stay comfortable all day',
+    },
+    tipsTitle: { vi: 'Gợi ý chọn lens đeo hằng ngày', en: 'Choosing lenses for every day' },
+    tips: [
+      { vi: 'Lens 1 ngày gọn nhất: không cần mang nước ngâm', en: 'Daily lenses pack lightest: no solution to carry' },
+      { vi: 'Dòng mắt thở hợp cho ngày đeo dài', en: 'The breathable line suits long wearing days' },
+      { vi: 'Mang dư một cặp phòng khi rơi hoặc rách', en: 'Pack a spare pair in case one is lost or torn' },
+    ],
+    videoTitle: { vi: 'Video makeup + lens hằng ngày', en: 'Everyday makeup + lens video' },
+  },
   graduation: {
     headline: { vi: 'Lens cho Kỷ yếu', en: 'Lenses for Yearbook photos' },
     subline: {
@@ -63,47 +77,5 @@ export const occasionContent: Record<Occasion, OccasionContent> = {
       { vi: 'Lens 1 ngày tiện cho một buổi tối, không cần bảo quản', en: 'A daily lens suits one evening, with nothing to store after' },
     ],
     videoTitle: { vi: 'Video makeup + lens cho buổi tiệc', en: 'Makeup + lens video for a party' },
-  },
-  date: {
-    headline: { vi: 'Lens cho Hẹn hò', en: 'Lenses for Dates' },
-    subline: {
-      vi: '{n} mẫu dịu dàng, tự nhiên khi nhìn gần',
-      en: '{n} gentle lenses that look natural up close',
-    },
-    tipsTitle: { vi: 'Gợi ý chọn lens cho buổi hẹn', en: 'Choosing lenses for a date' },
-    tips: [
-      { vi: 'Chọn màu gần với màu mắt thật để tự nhiên ở khoảng cách gần', en: 'Stay near your natural eye color for close range' },
-      { vi: 'Viền mềm, giãn nhẹ cho ánh mắt long lanh', en: 'A soft edge and slight enlargement give a bright gaze' },
-      { vi: 'Dòng khoá ẩm giúp mắt không khô khi ngồi phòng lạnh', en: 'The moisture-lock line helps in air-conditioned rooms' },
-    ],
-    videoTitle: { vi: 'Video makeup + lens cho buổi hẹn', en: 'Makeup + lens video for a date' },
-  },
-  travel: {
-    headline: { vi: 'Lens cho Du lịch', en: 'Lenses for Travel' },
-    subline: {
-      vi: '{n} mẫu gọn nhẹ, đeo êm cả ngày dài di chuyển',
-      en: '{n} easy lenses that stay comfortable through a long day out',
-    },
-    tipsTitle: { vi: 'Gợi ý chọn lens cho chuyến đi', en: 'Choosing lenses for a trip' },
-    tips: [
-      { vi: 'Lens 1 ngày gọn nhất: không cần mang nước ngâm', en: 'Daily lenses pack lightest: no solution to carry' },
-      { vi: 'Dòng mắt thở hợp cho ngày đeo dài', en: 'The breathable line suits long wearing days' },
-      { vi: 'Mang dư một cặp phòng khi rơi hoặc rách', en: 'Pack a spare pair in case one is lost or torn' },
-    ],
-    videoTitle: { vi: 'Video makeup + lens cho chuyến du lịch', en: 'Makeup + lens video for travel' },
-  },
-  photoshoot: {
-    headline: { vi: 'Lens cho Chụp ảnh', en: 'Lenses for Photoshoots' },
-    subline: {
-      vi: '{n} mẫu rõ nét trước ống kính, hợp nhiều concept',
-      en: '{n} lenses that read clearly on camera across many concepts',
-    },
-    tipsTitle: { vi: 'Gợi ý chọn lens cho buổi chụp', en: 'Choosing lenses for a photoshoot' },
-    tips: [
-      { vi: 'Chọn màu theo concept: nâu cho tự nhiên, xám cho cá tính', en: 'Match the concept: brown for natural, gray for bold' },
-      { vi: 'Viền rõ giúp mắt nổi trong ảnh cận', en: 'A defined edge makes eyes stand out in close-ups' },
-      { vi: 'Hỏi thợ ảnh về ánh sáng trước khi chọn vân nhũ', en: 'Ask your photographer about lighting before choosing glitter' },
-    ],
-    videoTitle: { vi: 'Video makeup + lens cho buổi chụp ảnh', en: 'Makeup + lens video for a photoshoot' },
   },
 };

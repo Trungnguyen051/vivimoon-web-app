@@ -36,10 +36,19 @@ function copyOf(value: unknown): string[] {
   return [];
 }
 
+/**
+ * A dictionary's copy without the Occasion labels: "Hằng ngày" is also the drawn Occasion
+ * (filter frame `1095:10530`, spec #365), an everyday wearing moment rather than an Expiry.
+ */
+const copyBesidesOccasions = (locale: (typeof locales)[number]) => {
+  const dict = getDictionary(locale);
+  return copyOf({ ...dict, filters: { ...dict.filters, sidebar: { ...dict.filters.sidebar, occasions: {} } } });
+};
+
 describe('the Expiry vocabulary', () => {
   it('has retired every earlier name for the axis', () => {
     const survivors = locales.flatMap((locale) =>
-      copyOf(getDictionary(locale))
+      copyBesidesOccasions(locale)
         .filter((copy) => RETIRED.some((retired) => copy.includes(retired)))
         .map((copy) => `${locale}: ${JSON.stringify(copy)}`)
     );

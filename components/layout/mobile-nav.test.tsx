@@ -98,9 +98,8 @@ describe('MobileNav', () => {
     await userEvent.click(await screen.findByRole('button', { name: viDict.nav.facets.color }));
 
     const clear = screen.getByRole('link', { name: viDict.home.shopByFilter.colors.clear });
-    // Không màu keeps the homepage's own link, which selects the trong suốt Product
-    // Line by absence of colour rather than by a colour set.
-    expect(clear).toHaveAttribute('href', '/vi/collection/all-lenses?productLine=trongSuot');
+    // Không màu is the Màu sắc option "Trong suốt", one id like every colour family (spec #365).
+    expect(clear).toHaveAttribute('href', '/vi/collection/all-lenses?color=clear');
     expect(screen.getByRole('link', { name: viDict.home.shopByFilter.colors.brown })).toBeInTheDocument();
     // The swatches sit inside the link and must not be read as part of its name.
     expect(clear.querySelector('[aria-hidden="true"]')).not.toBeNull();

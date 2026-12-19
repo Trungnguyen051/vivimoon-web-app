@@ -24,12 +24,11 @@ export const vi: Dictionary = {
     newArrivals: 'Hàng mới về', bestsellers: 'Bán chạy', sale: 'Giảm giá',
     colored: 'Lens màu', daily: 'Lens hằng ngày', allLenses: 'Tất cả lens',
     beginnerFriendly: 'Lens cho người mới',
+    pagination: { label: 'Phân trang', previous: 'Trang trước', next: 'Trang sau' },
     productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.', showAll: 'Xem tất cả sản phẩm',
     card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
     rx: {
       pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Độ: {rx}',
-      count: '{n} / {total} mẫu có sẵn cả 2 độ của bạn',
-      noResults: 'Chưa có mẫu nào có sẵn đúng cặp độ {rx} của bạn.', clear: 'Bỏ lọc theo độ',
     },
     filtering: 'Đang lọc:', removeFilter: 'Bỏ lọc {name}',
     imageView: 'Xem ảnh:',
@@ -148,20 +147,14 @@ export const vi: Dictionary = {
     colors: { brown: 'Nâu', black: 'Đen', gray: 'Xám', violet: 'Tím' },
     productLines: { trongSuot: 'Trong suốt', coMau: 'Có màu', vanNhu: 'Vân nhũ' },
     replacements: { daily: '1 ngày', monthly: '1 tháng', threeMonth: '3 tháng', sixMonth: '6 tháng' },
-    sorts: { newest: 'Mới nhất', 'price-asc': 'Giá: thấp đến cao', 'price-desc': 'Giá: cao đến thấp', bestselling: 'Bán chạy', match: 'Phù hợp nhất' },
+    sorts: { default: 'Mặc định', bestselling: 'Bán chạy', newest: 'Mới nhất', 'price-asc': 'Giá: thấp đến cao', 'price-desc': 'Giá: cao đến thấp', discount: 'Giảm giá nhiều nhất' },
     sidebar: {
       title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
-      series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá', priceFrom: 'Từ ₫', priceTo: 'Đến ₫',
+      series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá',
       compareLines: 'So sánh 2 dòng lens',
-      materialNotes: {
-        moisture: 'Water Grip giữ ẩm · hợp mắt nhạy cảm, dễ khô · 1 ngày / 1 tháng / 6 tháng',
-        breathable: '100% Silicone Hydrogel · oxy gấp 5 lần · hợp đeo nhiều giờ · 3 / 6 tháng',
-      },
-      makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Tone hồng', orange: 'Tone cam', smoky: 'Tây / Mắt khói' },
-      seriesNames: { lenspresso: 'Lenspresso - mắt thở phun màu', eyeconic: 'Eyeconic - giãn to baby', clear: 'Lens trong suốt' },
-      occasions: { graduation: 'Kỷ yếu', wedding: 'Đám cưới', party: 'Tiệc', date: 'Hẹn hò', travel: 'Du lịch', photoshoot: 'Chụp ảnh' },
-      pricePresets: { 'under-200k': 'Dưới 200K', '200k-300k': '200K – 300K', 'over-300k': 'Trên 300K' },
-      sortBy: 'Sắp xếp: {sort}', showing: 'Đang xem {shown} / {total} sản phẩm', loadMore: 'Xem thêm sản phẩm',
+      makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Make up tông hồng', orange: 'Make up tông cam', smoky: 'Tông Tây mắt khói' },
+      occasions: { daily: 'Hằng ngày', graduation: 'Kỷ yếu', party: 'Dự tiệc', wedding: 'Cô dâu' },
+      sortBy: 'Sắp xếp: {sort}',
       yourRx: {
         title: 'Độ của bạn', subtitle: 'Chỉ hiện mẫu có sẵn đúng độ từng mắt', enter: 'Nhập độ', choose: 'Chọn độ',
         listTitles: { left: 'Độ mắt trái (L)', right: 'Độ mắt phải (R)' },
@@ -581,13 +574,6 @@ export const vi: Dictionary = {
     submitCount: 'Xem {n} mẫu lens hợp với bạn', step: 'Bước {n}/{total}', exit: 'Thoát quiz',
     skip: 'Bỏ qua, xem tất cả lens', recap: 'Câu trả lời của bạn:',
     unanswered: 'Chọn một câu trả lời để tiếp tục.',
-    results: {
-      breadcrumb: 'Gợi ý cho bạn', title: 'Lens hợp với bạn', summary: '{n} mẫu chọn theo câu trả lời: {answers}',
-      redo: 'Làm lại quiz', edit: 'Sửa câu trả lời',
-    },
-    topPick: {
-      badge: 'Phù hợp nhất · {percent}%', eyebrow: 'Gợi ý số 1 cho bạn', quickAdd: 'Chọn nhanh', details: 'Xem chi tiết',
-    },
     // One sentence per Quiz option; {line} {material} {dia} {water} {replacement} come from the lens's specs.
     reasons: {
       'experience-never': 'Dòng {line} – êm, dễ đeo cho người mới',
@@ -600,10 +586,6 @@ export const vi: Dictionary = {
       'duration-allDay': 'Nước {water} – đeo êm cả ngày',
       'duration-hours': 'Thay {replacement} – hợp đeo 4–6 tiếng mỗi lần',
       'duration-special': 'Thay {replacement} – tiện cho dịp đặc biệt',
-    },
-    beginner: {
-      title: 'Lần đầu đeo lens?', guide: 'Xem cách đeo – tháo trong 1 phút trước khi mua',
-      all: 'Xem tất cả hướng dẫn cho người mới',
     },
   },
   vouchers: {

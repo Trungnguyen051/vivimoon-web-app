@@ -1,4 +1,4 @@
-import { parseRxPair, type LensGalleryContexts, type Product } from '@/lib/api/schemas/catalog';
+import { FILTER_GROUP_IDS, parseRxPair, type LensGalleryContexts, type Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { MATERIAL_VALUES } from './lens-facets';
 import { formatSph } from './rx-ranges';
@@ -52,20 +52,14 @@ export function rxPairLabel(rx: string | null | undefined, dict: Dictionary): st
 type RawParams = Record<string, string | string[] | undefined>;
 
 /**
- * Filter groups as the shopper sees them in the sidebar: Màu sắc covers colour and the
- * clear line, Khoảng giá covers min and max, and Độ của bạn (`rx=L,R`, #196) is one.
+ * How many groups narrow the list: the eight filter groups, and Độ của bạn (`rx=L,R`, #196).
+ * A malformed `rx` filters nothing, so it isn't a group either.
  */
-const FILTER_GROUPS: string[][] = [
-  ['material'], ['color', 'productLine'], ['replacement'], ['diameter'], ['makeupStyle'],
-  ['series'], ['occasion'], ['minPrice', 'maxPrice'], ['brandId'],
-];
-
-/** A malformed `rx` filters nothing (#196), so it isn't a group either. */
 export const activeFilterGroups = (params: RawParams) =>
-  FILTER_GROUPS.filter((keys) => keys.some((key) => firstParam(params[key]))).length
+  FILTER_GROUP_IDS.filter((key) => firstParam(params[key])).length
   + (parseRxPair(firstParam(params.rx) ?? '') ? 1 : 0);
 
 /** The designer's "Rule hiện / ẩn card Quiz" (Figma PLP 55:2). */
 export const showQuizCard = (params: RawParams, total: number) =>
-  firstParam(params.from) !== 'quiz' && !firstParam(params.quiz) && !firstParam(params.q)?.trim()
+  firstParam(params.from) !== 'quiz' && !firstParam(params.q)?.trim()
   && activeFilterGroups(params) < 2 && total >= 6;

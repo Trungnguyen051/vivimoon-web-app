@@ -9,7 +9,10 @@ import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
 import { products, accessories, collections, reviews, users, vouchers, orders, galleries, articles } from '@/content/mock';
 import { quiz } from '@/content/quiz';
-import { productSchema, accessorySchema, collectionSchema, reviewSchema, lensGallerySchema, productLineSchema } from '@/lib/api/schemas/catalog';
+import {
+  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema, lensGallerySchema, productLineSchema,
+} from '@/lib/api/schemas/catalog';
+import { filterGroups } from '@/content/mock/filter-groups';
 import { quizDefinitionSchema } from '@/lib/api/schemas/discovery';
 import { articleSchema } from '@/lib/api/schemas/editorial';
 import { userSchema } from '@/lib/api/schemas/auth';
@@ -51,6 +54,12 @@ describe('fixture conformance', () => {
 
   it('every collection satisfies collectionSchema', () => {
     expectAllValid(collectionSchema, collections, 'collection');
+  });
+
+  it('the mock filter groups satisfy filterGroupSchema, one per group id, in order, with unique option ids', () => {
+    expectAllValid(filterGroupSchema, filterGroups.map((g) => ({ ...g, options: g.options.map(({ matches: _m, ...o }) => o) })), 'filterGroup');
+    expect(filterGroups.map((g) => g.id)).toEqual([...FILTER_GROUP_IDS]);
+    for (const g of filterGroups) expect(new Set(g.options.map((o) => o.id)).size, g.id).toBe(g.options.length);
   });
 
   it('every review satisfies reviewSchema', () => {

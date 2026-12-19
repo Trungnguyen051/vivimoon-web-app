@@ -25,12 +25,11 @@ export const en = {
     newArrivals: 'New Arrivals', bestsellers: 'Bestsellers', sale: 'Sale',
     colored: 'Colored Lenses', daily: 'Daily Lenses', allLenses: 'All Lenses',
     beginnerFriendly: 'Beginner-Friendly Lenses',
+    pagination: { label: 'Pages', previous: 'Previous page', next: 'Next page' },
     productsLabel: 'products', noResults: 'No products match your filters.', showAll: 'Show all products',
     card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
     rx: {
       pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Power: {rx}',
-      count: '{n} / {total} lenses in stock in both your powers',
-      noResults: 'No lens is in stock in your pair of powers ({rx}).', clear: 'Remove the power filter',
     },
     filtering: 'Filtering:', removeFilter: 'Remove filter {name}',
     imageView: 'View:',
@@ -147,20 +146,14 @@ export const en = {
     colors: { brown: 'Brown', black: 'Black', gray: 'Gray', violet: 'Violet' },
     productLines: { trongSuot: 'Clear', coMau: 'Colored', vanNhu: 'Glitter' },
     replacements: { daily: '1 day', monthly: '1 month', threeMonth: '3 months', sixMonth: '6 months' },
-    sorts: { newest: 'Newest', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low', bestselling: 'Best selling', match: 'Best match' },
+    sorts: { default: 'Default', bestselling: 'Best selling', newest: 'Newest', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low', discount: 'Biggest discount' },
     sidebar: {
       title: 'Filters', clearAll: 'Clear all', lensLine: 'Lens line', diameter: 'Diameter (DIA)', makeupStyle: 'Makeup style',
-      series: 'Collection', occasion: 'Occasion', price: 'Price range', priceFrom: 'From ₫', priceTo: 'To ₫',
+      series: 'Collection', occasion: 'Occasion', price: 'Price range',
       compareLines: 'Compare the 2 lens lines',
-      materialNotes: {
-        moisture: 'Water Grip moisture lock · suits sensitive, dry eyes · 1 day / 1 month / 6 months',
-        breathable: '100% Silicone Hydrogel · 5× the oxygen · suits long wear · 3 / 6 months',
-      },
       makeupStyles: { natural: 'Fresh natural', pink: 'Pink tones', orange: 'Orange tones', smoky: 'Western / Smoky eye' },
-      seriesNames: { lenspresso: 'Lenspresso - breathable tinted', eyeconic: 'Eyeconic - big baby eyes', clear: 'Clear lenses' },
-      occasions: { graduation: 'Yearbook', wedding: 'Wedding', party: 'Party', date: 'Date', travel: 'Travel', photoshoot: 'Photoshoot' },
-      pricePresets: { 'under-200k': 'Under 200K', '200k-300k': '200K – 300K', 'over-300k': 'Over 300K' },
-      sortBy: 'Sort: {sort}', showing: 'Showing {shown} / {total} products', loadMore: 'See more products',
+      occasions: { daily: 'Every day', graduation: 'Yearbook', party: 'Party', wedding: 'Bride' },
+      sortBy: 'Sort: {sort}',
       // The pinned Default Rx block (#196).
       yourRx: {
         title: 'Your power', subtitle: 'Show only lenses stocked in each eye’s power', enter: 'Enter power', choose: 'Choose power',
@@ -588,13 +581,6 @@ export const en = {
     submitCount: 'See {n} lenses that suit you', step: 'Step {n}/{total}', exit: 'Exit quiz',
     skip: 'Skip, see all lenses', recap: 'Your answers:',
     unanswered: 'Select an answer to continue.',
-    results: {
-      breadcrumb: 'Recommended for you', title: 'Lenses that suit you', summary: '{n} lenses picked from your answers: {answers}',
-      redo: 'Retake the quiz', edit: 'Change my answers',
-    },
-    topPick: {
-      badge: 'Best match · {percent}%', eyebrow: 'Your no. 1 pick', quickAdd: 'Quick add', details: 'See details',
-    },
     // One sentence per Quiz option; {line} {material} {dia} {water} {replacement} come from the lens's specs.
     reasons: {
       'experience-never': '{line} line – soft and easy for a first-time wearer',
@@ -607,10 +593,6 @@ export const en = {
       'duration-allDay': '{water} water – comfortable all day',
       'duration-hours': 'A {replacement} lens – good for 4–6 hours at a time',
       'duration-special': 'A {replacement} lens – handy for special occasions',
-    },
-    beginner: {
-      title: 'First time wearing lenses?', guide: 'See how to put them in and take them out in 1 minute before you buy',
-      all: 'See all guides for beginners',
     },
   },
   vouchers: {

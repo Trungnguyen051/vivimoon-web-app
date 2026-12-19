@@ -1,5 +1,6 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -9,22 +10,18 @@ import {
   setRxFilterCleared,
   useDefaultRx,
 } from '@/features/session/default-rx';
-import { formatSph, sphSteps, stepNote } from '@/lib/products/rx-ranges';
+import { formatSph, stepNote } from '@/lib/products/rx-ranges';
 import { POWER_GUIDE_SLUG } from './rx-selector';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import type { FacetCounts } from '@/lib/api/resources/catalog';
 import {
-  DEFAULT_SORT,
-  PRICE_PRESETS,
-  lensSeriesSchema,
-  makeupStyleSchema,
-  occasionSchema,
-  parseDiameterRange,
+  LISTING_SORTS,
+  listingSortSchema,
   parseRxPair,
-  replacementScheduleSchema,
+  type FilterGroup,
+  type FilterGroupId,
+  type ListingSort,
 } from '@/lib/api/schemas/catalog';
-import { MATERIAL_VALUES, diameterBucketLabel } from '@/lib/products/lens-facets';
-import { LENS_ENTRIES } from '@/lib/products/lens-entries';
+import type { Locale } from '@/lib/i18n/config';
 import {
   Accordion,
   AccordionContent,
@@ -42,7 +39,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { FilterToggle } from '@/components/ui/filter-toggle';
-import { Input } from '@/components/ui/input';
 import {
   Sheet,
   SheetContent,
@@ -52,23 +48,17 @@ import {
 import { cn } from '@/lib/utils/cn';
 import { CARD_VIEWS, rxPairLabel } from '@/lib/products/plp-card';
 import {
-  SET_KEYS,
   clearFilters,
   clearRx,
   listingHref,
-  loadMore,
   readListing,
-  setPriceRange,
   setRx,
   setSort,
   setView,
   toggleValue,
-  type SetKey,
 } from '@/lib/products/listing-url';
-import { formatPrice } from '@/lib/utils/format';
 import { fill } from '@/lib/i18n/fill';
 
-const SORTS = ['bestselling', 'newest', 'price-asc', 'price-desc'] as const;
 const COMPARE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
 
 /** The Listing the URL holds (`lib/products/listing-url.ts`), and a way to go to an edited one, keeping the scroll. */
@@ -88,23 +78,13 @@ function useSetParams() {
   };
 }
 
-/** The Color Family's own swatch where the colour is a family (Nâu, Đen, Xám); else the CSS colour name. */
-const swatchOf = (color: string) =>
-  LENS_ENTRIES.find((entry) => entry.id === color)?.swatches[0] ?? color;
-
-function Count({ n }: { n: number }) {
-  return <span className="text-muted-foreground">({n})</span>;
-}
-
-/** A pickable chip. A zero-count option stays visible, but can't be picked into a dead end. */
+/** A pickable chip. */
 function Chip({
   pressed,
-  count,
   onClick,
   children,
 }: {
   pressed: boolean;
-  count: number;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -112,42 +92,32 @@ function Chip({
     <button
       type="button"
       aria-pressed={pressed}
-      disabled={!pressed && count === 0}
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+        'inline-flex items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors',
         pressed
           ? 'border-primary bg-primary/10 text-primary'
           : 'border-border hover:border-foreground/40',
       )}
     >
-      {children} <Count n={count} />
+      {children}
     </button>
   );
 }
 
 function CheckRow({
   checked,
-  count,
   onChange,
   children,
 }: {
   checked: boolean;
-  count: number;
   onChange: () => void;
   children: ReactNode;
 }) {
   return (
-    <label
-      className={cn(
-        'flex cursor-pointer items-center gap-2.5 text-sm',
-        !checked && count === 0 && 'cursor-not-allowed opacity-40',
-      )}
-    >
-      <Checkbox checked={checked} disabled={!checked && count === 0} onChange={onChange} />
-      <span>
-        {children} <Count n={count} />
-      </span>
+    <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+      <Checkbox checked={checked} onChange={onChange} />
+      <span>{children}</span>
     </label>
   );
 }
@@ -176,22 +146,20 @@ function Group({
   );
 }
 
-/** Default Rx is myopia only, plano first — the same stocked steps the buy box offers. */
-const RX_STEPS = sphSteps()
-  .filter((v) => v <= 0)
-  .reverse();
-const RX_STEP_NOTE = stepNote(RX_STEPS);
 const SAME = 'same';
 
 function PowerSelect({
   dict,
   eye,
+  steps,
   value,
   left,
   onPick,
 }: {
   dict: Dictionary;
   eye: 'left' | 'right';
+  /** 0, then the powers the Listing read offers. */
+  steps: number[];
   value: number | undefined;
   /** The left eye's power, so the right list can offer "Giống mắt trái". */
   left?: number;
@@ -201,16 +169,17 @@ function PowerSelect({
   const label = eye === 'left' ? dict.rx.leftEye : dict.rx.rightEye;
   const offerSame = eye === 'right' && left !== undefined;
   const items: Record<string, string> = Object.fromEntries(
-    RX_STEPS.map((s) => [
+    steps.map((s) => [
       String(s),
       s === 0 ? `${dict.rx.noPower} (${formatSph(0)})` : formatSph(s),
     ]),
   );
   if (offerSame) items[SAME] = `${dict.rx.sameAsLeft} (${formatSph(left)})`;
   // The header states the grid the list is really on, so it can't claim 0.25 where it widens.
-  const step = RX_STEP_NOTE.coarse
-    ? fill(t.stepCoarse, { fine: RX_STEP_NOTE.fine, coarse: RX_STEP_NOTE.coarse, below: RX_STEP_NOTE.below! })
-    : fill(t.step, { fine: RX_STEP_NOTE.fine });
+  const note = stepNote(steps);
+  const step = note.coarse
+    ? fill(t.stepCoarse, { fine: note.fine, coarse: note.coarse, below: note.below! })
+    : fill(t.step, { fine: note.fine });
 
   return (
     <div className="min-w-0 space-y-1.5">
@@ -251,7 +220,7 @@ function PowerSelect({
               {items[SAME]}
             </SelectItem>
           ) : null}
-          {RX_STEPS.map((s) => (
+          {steps.map((s) => (
             <SelectItem
               key={s}
               value={String(s)}
@@ -277,7 +246,9 @@ function PowerSelect({
  * "Độ của bạn": a power per eye. Once both are set the grid narrows through `?rx=L,R` and
  * the pair is saved as the shopper's Default Rx (account for a member, device for a guest).
  */
-function YourRxFields({ dict }: { dict: Dictionary }) {
+function YourRxFields({ dict, powers }: { dict: Dictionary; powers: number[] }) {
+  // 0 is no power for that eye, always offered first (spec #365).
+  const steps = [0, ...powers];
   const t = dict.filters.sidebar.yourRx;
   const { params, listing, navigate } = useSetParams();
   const { save } = useDefaultRx();
@@ -309,12 +280,14 @@ function YourRxFields({ dict }: { dict: Dictionary }) {
         <PowerSelect
           dict={dict}
           eye="left"
+          steps={steps}
           value={draft.left}
           onPick={(sph) => pick('left', sph)}
         />
         <PowerSelect
           dict={dict}
           eye="right"
+          steps={steps}
           value={draft.right}
           left={draft.left}
           onPick={(sph) => pick('right', sph)}
@@ -339,7 +312,7 @@ export function DefaultRxAutoApply() {
     if (hadRx.current && !hasRx) setRxFilterCleared(true);
     hadRx.current = hasRx;
     if (!ready || !defaultRx || hasRx || rxFilterCleared()) return;
-    navigate(setRx(params, defaultRx, { keepPaging: true }), { replace: true });
+    navigate(setRx(params, defaultRx, { keepPage: true }), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, defaultRx?.left, defaultRx?.right, hasRx]);
 
@@ -347,7 +320,7 @@ export function DefaultRxAutoApply() {
 }
 
 /** Mobile: "Nhập độ" beside "Bộ lọc" opens the block as a bottom sheet (Figma M1.1 196:848). */
-export function YourRxSheet({ dict }: { dict: Dictionary }) {
+export function YourRxSheet({ dict, powers }: { dict: Dictionary; powers: number[] }) {
   const t = dict.filters.sidebar.yourRx;
   const locale = usePathname().split('/')[1];
   return (
@@ -368,7 +341,7 @@ export function YourRxSheet({ dict }: { dict: Dictionary }) {
         <SheetTitle className="mb-3 text-2xl font-semibold tracking-tight">
           {t.title}
         </SheetTitle>
-        <YourRxFields dict={dict} />
+        <YourRxFields dict={dict} powers={powers} />
         <Link
           href={`/${locale}/support/guides/${POWER_GUIDE_SLUG}`}
           className="mt-5 text-sm underline underline-offset-4"
@@ -389,58 +362,34 @@ function useClearRx() {
   };
 }
 
-/** The Rx-specific empty state's way out (#246): drops the power filter, keeps the others. */
-export function ClearRxFilter({ children }: { children: ReactNode }) {
-  return <Button variant="outline" onClick={useClearRx()}>{children}</Button>;
-}
-
 /** "Đang lọc:" — every applied filter as a removable chip, the Default Rx first (Figma 70:622). */
-export function ActiveFilters({ dict }: { dict: Dictionary }) {
+export function ActiveFilters({
+  dict,
+  locale,
+  groups,
+}: {
+  dict: Dictionary;
+  locale: Locale;
+  /** The Listing read's filter groups: each chip is labelled from them, and an id they do not list gets none. */
+  groups: FilterGroup[];
+}) {
   const { params, listing, navigate } = useSetParams();
   const removeRx = useClearRx();
-  const t = dict.filters.sidebar;
   const c = dict.collection;
-  const named = (table: object, value: string) => (table as Record<string, string | undefined>)[value];
-  const labelOf: Record<SetKey, (value: string) => string | undefined> = {
-    material: (v) => named(dict.nav.facets.materials, MATERIAL_VALUES.find((m) => m.material === v)?.id ?? ''),
-    color: (v) => named(dict.filters.colors, v),
-    productLine: (v) => named(dict.filters.productLines, v),
-    replacement: (v) => named(dict.filters.replacements, v),
-    diameter: (v) => {
-      const range = parseDiameterRange(v);
-      return range ? diameterBucketLabel({ id: v, ...range }) : undefined;
-    },
-    makeupStyle: (v) => named(t.makeupStyles, v),
-    series: (v) => named(t.seriesNames, v),
-    occasion: (v) => named(t.occasions, v),
-    // No sidebar group and no label table: the chip shows the id, so the filter is still removable.
-    brandId: () => undefined,
-  };
 
   const chips: { id: string; label: string; remove: () => void }[] = [];
   const rx = rxPairLabel(listing.query.rx, dict);
   if (rx) chips.push({ id: 'rx', label: fill(c.rx.chip, { rx }), remove: removeRx });
-  for (const key of SET_KEYS) {
-    for (const value of listing.picked[key]) {
+  for (const group of groups) {
+    for (const value of listing.picked[group.id]) {
+      const option = group.options.find((o) => o.id === value);
+      if (!option) continue;
       chips.push({
-        id: `${key}:${value}`,
-        label: labelOf[key](value) ?? value,
-        remove: () => navigate(toggleValue(params, key, value)),
+        id: `${group.id}:${value}`,
+        label: option.label[locale],
+        remove: () => navigate(toggleValue(params, group.id, value)),
       });
     }
-  }
-  const { minPrice: min, maxPrice: max } = listing.query;
-  if (min !== undefined || max !== undefined) {
-    const preset = PRICE_PRESETS.find((p) => p.min === min && p.max === max);
-    const money = (n: number) => formatPrice(n, 'VND', 'vi');
-    chips.push({
-      id: 'price',
-      label: preset
-        ? t.pricePresets[preset.id]
-        : min !== undefined && max !== undefined ? `${money(min)} – ${money(max)}`
-        : min !== undefined ? `≥ ${money(min)}` : `≤ ${money(max!)}`,
-      remove: () => navigate(setPriceRange(params, undefined, undefined)),
-    });
   }
   if (chips.length === 0) return null;
 
@@ -460,56 +409,55 @@ export function ActiveFilters({ dict }: { dict: Dictionary }) {
   );
 }
 
-const GROUPS = [
-  'lensLine',
-  'color',
-  'expiry',
-  'diameter',
-  'makeupStyle',
-  'series',
-  'occasion',
-  'price',
-];
+/** How each group's options are drawn: the current look, fed from the read. The restyle is the filters ticket's. */
+const CONTROL: Record<FilterGroupId, 'line' | 'chips' | 'checks'> = {
+  material: 'line',
+  color: 'chips',
+  replacement: 'checks',
+  diameter: 'chips',
+  makeupStyle: 'chips',
+  series: 'checks',
+  occasion: 'chips',
+  price: 'chips',
+};
 
 /**
- * The collection's filter sidebar (Figma PLP 55:2): one collapsible group per facet, each
- * option with the count the catalog gives it, all state in the URL so a filtered page is
- * shareable. Within a group, picks add to a set; across groups they narrow.
+ * The collection's filter sidebar (Figma PLP 55:2): one collapsible group per filter group the
+ * Listing read returns, its options in the read's order, all state in the URL so a filtered page
+ * is shareable. Within a group, picks add to a set (Dòng lens holds one); across groups they narrow.
  */
 export function CollectionFilters({
   dict,
-  counts,
+  locale,
+  groups,
+  powers,
   showRx = true,
 }: {
   dict: Dictionary;
-  counts: FacetCounts;
+  locale: Locale;
+  /** The Listing read's filter groups. */
+  groups: FilterGroup[];
+  /** The powers the Listing read offers the "Độ của bạn" dropdowns. */
+  powers: number[];
   showRx?: boolean;
 }) {
   const t = dict.filters.sidebar;
   const facets = dict.nav.facets;
-  const { params, pathname, listing, navigate } = useSetParams();
+  const { params, listing, navigate } = useSetParams();
   const rxTitleId = useId();
-
-  const picked = (key: SetKey) => listing.picked[key];
-  const toggle = (key: SetKey, value: string) =>
-    navigate(toggleValue(params, key, value));
-  const count = (key: keyof FacetCounts, value: string) =>
-    counts[key][value] ?? 0;
-
-  const setPrice = (min: string | undefined, max: string | undefined) =>
-    navigate(setPriceRange(params, min, max));
-  const minPrice = listing.query.minPrice?.toString() ?? '';
-  const maxPrice = listing.query.maxPrice?.toString() ?? '';
-  const applyTypedPrice = (form: HTMLElement) => {
-    const read = (name: string) =>
-      (form.querySelector(`[name=${name}]`) as HTMLInputElement).value.replace(
-        /\D/g,
-        '',
-      );
-    const [min, max] = [read('minPrice'), read('maxPrice')];
-    if (min === minPrice && max === maxPrice) return;
-    setPrice(min || undefined, max || undefined);
+  const titles: Record<FilterGroupId, string> = {
+    material: t.lensLine,
+    color: facets.color,
+    replacement: facets.expiry,
+    diameter: t.diameter,
+    makeupStyle: t.makeupStyle,
+    series: t.series,
+    occasion: t.occasion,
+    price: t.price,
   };
+
+  const toggle = (key: FilterGroupId, value: string) =>
+    navigate(toggleValue(params, key, value));
 
   return (
     <div>
@@ -522,11 +470,7 @@ export function CollectionFilters({
           <button
             type="button"
             className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
-            onClick={() => {
-              // Clears the filter, not the saved Default Rx — so it mustn't come straight back.
-              if (listing.query.rx) setRxFilterCleared(true);
-              navigate(clearFilters(params));
-            }}
+            onClick={() => navigate(clearFilters(params))}
           >
             {t.clearAll}
           </button>
@@ -546,264 +490,109 @@ export function CollectionFilters({
             <Eye className="size-5" aria-hidden />
             {t.yourRx.title}
           </h3>
-          <YourRxFields dict={dict} />
+          <YourRxFields dict={dict} powers={powers} />
         </section>
       ) : null}
 
-      <Accordion multiple defaultValue={GROUPS}>
-        <Group
-          value="lensLine"
-          title={t.lensLine}
-        >
-          <div className="space-y-3">
-            {MATERIAL_VALUES.map(({ id, material }) => {
-              const checked = picked('material').includes(material);
-              const n = count('material', material);
-              const Icon = id === 'moisture' ? Droplet : Wind;
-              return (
-                <label
-                  key={id}
-                  className={cn(
-                    'flex cursor-pointer items-start gap-2.5 border p-3 transition-colors',
-                    checked
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-foreground/40',
-                    !checked && n === 0 && 'cursor-not-allowed opacity-40',
-                  )}
-                >
-                  <Checkbox
-                    checked={checked}
-                    disabled={!checked && n === 0}
-                    onChange={() => toggle('material', material)}
-                    className="mt-0.5"
-                  />
-                  <span className="space-y-1">
-                    <span className="flex items-center gap-1.5 text-sm font-semibold">
-                      <Icon className="text-primary size-4" aria-hidden />
-                      {facets.materials[id]} <Count n={n} />
-                    </span>
-                    <span className="text-muted-foreground block text-xs">
-                      {t.materialNotes[id]}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-            <Link
-              href={`/${pathname.split('/')[1]}/articles/${COMPARE_ARTICLE}`}
-              className="inline-block text-xs underline underline-offset-4"
-            >
-              {t.compareLines}
-            </Link>
-          </div>
-        </Group>
-
-        <Group
-          value="color"
-          title={facets.color}
-        >
-          <div className="flex flex-wrap gap-2">
-            {Object.keys(counts.color).map((color) => (
-              <Chip
-                key={color}
-                pressed={picked('color').includes(color)}
-                count={count('color', color)}
-                onClick={() => toggle('color', color)}
-              >
-                <span
-                  className="ring-border size-3.5 rounded-full ring-1"
-                  style={{ backgroundColor: swatchOf(color) }}
-                  aria-hidden
-                />
-                {dict.filters.colors[
-                  color as keyof typeof dict.filters.colors
-                ] ?? color}
-              </Chip>
-            ))}
-            {/* Trong suốt is the clear Product Line, chosen by the absence of a colour (GLOSSARY.md: Không màu). */}
-            {counts.productLine.trongSuot !== undefined ? (
-              <Chip
-                pressed={picked('productLine').includes('trongSuot')}
-                count={count('productLine', 'trongSuot')}
-                onClick={() => toggle('productLine', 'trongSuot')}
-              >
-                <span
-                  className="bg-background ring-border size-3.5 rounded-full ring-1"
-                  aria-hidden
-                />
-                {dict.filters.productLines.trongSuot}
-              </Chip>
-            ) : null}
-          </div>
-        </Group>
-
-        <Group
-          value="expiry"
-          title={facets.expiry}
-        >
-          <div className="space-y-2.5">
-            {replacementScheduleSchema.options.map((r) => (
-              <CheckRow
-                key={r}
-                checked={picked('replacement').includes(r)}
-                count={count('replacement', r)}
-                onChange={() => toggle('replacement', r)}
-              >
-                {dict.filters.replacements[r]}
-              </CheckRow>
-            ))}
-          </div>
-        </Group>
-
-        <Group
-          value="diameter"
-          title={t.diameter}
-        >
-          <div className="flex flex-wrap gap-2">
-            {Object.keys(counts.diameter)
-              .flatMap((id) => {
-                const range = parseDiameterRange(id);
-                return range ? [{ id, ...range }] : [];
-              })
-              .sort((a, b) => a.min - b.min || a.max - b.max)
-              .map((range) => (
-                <Chip
-                  key={range.id}
-                  pressed={picked('diameter').includes(range.id)}
-                  count={count('diameter', range.id)}
-                  onClick={() => toggle('diameter', range.id)}
-                >
-                  {diameterBucketLabel(range)}
-                </Chip>
-              ))}
-          </div>
-        </Group>
-
-        <Group value="makeupStyle" title={t.makeupStyle}>
-          <div className="flex flex-wrap gap-2">
-            {makeupStyleSchema.options.map((s) => (
-              <Chip
-                key={s}
-                pressed={picked('makeupStyle').includes(s)}
-                count={count('makeupStyle', s)}
-                onClick={() => toggle('makeupStyle', s)}
-              >
-                {t.makeupStyles[s]}
-              </Chip>
-            ))}
-          </div>
-        </Group>
-
-        <Group value="series" title={t.series}>
-          <div className="space-y-2.5">
-            {lensSeriesSchema.options.map((s) => (
-              <CheckRow
-                key={s}
-                checked={picked('series').includes(s)}
-                count={count('series', s)}
-                onChange={() => toggle('series', s)}
-              >
-                {t.seriesNames[s]}
-              </CheckRow>
-            ))}
-          </div>
-        </Group>
-
-        <Group value="occasion" title={t.occasion}>
-          <div className="flex flex-wrap gap-2">
-            {occasionSchema.options.map((o) => (
-              <Chip
-                key={o}
-                pressed={picked('occasion').includes(o)}
-                count={count('occasion', o)}
-                onClick={() => toggle('occasion', o)}
-              >
-                {t.occasions[o]}
-              </Chip>
-            ))}
-          </div>
-        </Group>
-
-        <Group value="price" title={t.price}>
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              {PRICE_PRESETS.map((preset) => {
-                const min = preset.min?.toString() ?? '';
-                const max = preset.max?.toString() ?? '';
-                const pressed = minPrice === min && maxPrice === max;
-                return (
-                  <Chip
-                    key={preset.id}
-                    pressed={pressed}
-                    count={count('price', preset.id)}
-                    onClick={() =>
-                      pressed
-                        ? setPrice(undefined, undefined)
-                        : setPrice(min || undefined, max || undefined)
-                    }
+      <Accordion multiple defaultValue={groups.map((g) => g.id)}>
+        {/* A group the read lists no option for is left out whole, title included. */}
+        {groups.filter((g) => g.options.length > 0).map((group) => {
+          const picked = listing.picked[group.id];
+          const control = CONTROL[group.id];
+          return (
+            <Group key={group.id} value={group.id} title={titles[group.id]}>
+              {control === 'line' ? (
+                <div className="space-y-3">
+                  {group.options.map((option) => {
+                    const checked = picked.includes(option.id);
+                    const Icon = option.id === 'moisture' ? Droplet : Wind;
+                    return (
+                      <label
+                        key={option.id}
+                        className={cn(
+                          'flex cursor-pointer items-start gap-2.5 border p-3 transition-colors',
+                          checked
+                            ? 'border-primary bg-primary/5'
+                            : 'border-border hover:border-foreground/40',
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onChange={() => toggle(group.id, option.id)}
+                          className="mt-0.5"
+                        />
+                        <span className="space-y-1">
+                          <span className="flex items-center gap-1.5 text-sm font-semibold">
+                            <Icon className="text-primary size-4" aria-hidden />
+                            {option.label[locale]}
+                          </span>
+                          {option.description ? (
+                            <span className="text-muted-foreground block text-xs">
+                              {option.description[locale]}
+                            </span>
+                          ) : null}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  <Link
+                    href={`/${locale}/articles/${COMPARE_ARTICLE}`}
+                    className="inline-block text-xs underline underline-offset-4"
                   >
-                    {t.pricePresets[preset.id]}
-                  </Chip>
-                );
-              })}
-            </div>
-            {/* Keyed on the URL so the fields follow a preset or a clear rather than keeping stale input. */}
-            {/* Applies on Enter or when focus leaves the pair — phone number pads have no return key. */}
-            <div
-              key={`${minPrice}-${maxPrice}`}
-              className="flex items-center gap-2"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') applyTypedPrice(e.currentTarget);
-              }}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-                  applyTypedPrice(e.currentTarget);
-              }}
-            >
-              <Input
-                name="minPrice"
-                inputMode="numeric"
-                aria-label={t.priceFrom}
-                placeholder={t.priceFrom}
-                defaultValue={minPrice}
-                className="h-10 rounded-none"
-              />
-              <span className="text-muted-foreground" aria-hidden>
-                –
-              </span>
-              <Input
-                name="maxPrice"
-                inputMode="numeric"
-                aria-label={t.priceTo}
-                placeholder={t.priceTo}
-                defaultValue={maxPrice}
-                className="h-10 rounded-none"
-              />
-            </div>
-          </div>
-        </Group>
+                    {t.compareLines}
+                  </Link>
+                </div>
+              ) : control === 'checks' ? (
+                <div className="space-y-2.5">
+                  {group.options.map((option) => (
+                    <CheckRow
+                      key={option.id}
+                      checked={picked.includes(option.id)}
+                      onChange={() => toggle(group.id, option.id)}
+                    >
+                      {option.label[locale]}
+                    </CheckRow>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {group.options.map((option) => (
+                    <Chip
+                      key={option.id}
+                      pressed={picked.includes(option.id)}
+                      onClick={() => toggle(group.id, option.id)}
+                    >
+                      {option.image ? (
+                        <Image src={option.image} alt="" width={14} height={14} className="ring-border size-3.5 rounded-full object-cover ring-1" />
+                      ) : null}
+                      {option.label[locale]}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+            </Group>
+          );
+        })}
       </Accordion>
     </div>
   );
 }
 
-/** "Sắp xếp: …" above the grid. Best-selling is the default and never written to the URL. */
+/** "Sắp xếp: …" above the grid. `default` is the Listing's own order and never written to the URL. */
 export function CollectionSort({ dict }: { dict: Dictionary }) {
-  const { params, navigate } = useSetParams();
-  // Quiz results (#248) come best match first until the shopper picks another order.
-  const sorts = params.get('quiz') ? (['match', ...SORTS] as const) : SORTS;
-  const fallback = sorts[0] === 'match' ? 'match' : DEFAULT_SORT;
-  const label = (sort: (typeof sorts)[number]) =>
+  const { params, listing, navigate } = useSetParams();
+  const label = (sort: ListingSort) =>
     fill(dict.filters.sidebar.sortBy, { sort: dict.filters.sorts[sort] });
 
   return (
     <Select
-      value={params.get('sort') ?? fallback}
-      onValueChange={(value) =>
-        navigate(setSort(params, value && value !== fallback ? value : undefined))
-      }
+      value={listing.query.sort ?? 'default'}
+      onValueChange={(value) => {
+        const sort = listingSortSchema.safeParse(value);
+        if (sort.success) navigate(setSort(params, sort.data));
+      }}
       // Base UI reads the trigger's text from `items`, so the chosen sort reads "Sắp xếp: …".
-      items={Object.fromEntries(sorts.map((s) => [s, label(s)]))}
+      items={Object.fromEntries(LISTING_SORTS.map((s) => [s, label(s)]))}
     >
       <SelectTrigger
         variant="underline"
@@ -814,7 +603,7 @@ export function CollectionSort({ dict }: { dict: Dictionary }) {
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
-          {sorts.map((s) => (
+          {LISTING_SORTS.map((s) => (
             <SelectItem key={s} value={s}>
               {dict.filters.sorts[s]}
             </SelectItem>
@@ -825,47 +614,16 @@ export function CollectionSort({ dict }: { dict: Dictionary }) {
   );
 }
 
-/**
- * "Đang xem 8 / N sản phẩm" and "Xem thêm sản phẩm". More is asked for through `?show=`,
- * so the server renders the longer list, the cards already on screen stay put, and the
- * page doesn't scroll.
- */
-export function CollectionLoadMore({
-  dict,
-  shown,
-  total,
-}: {
-  dict: Dictionary;
-  shown: number;
-  total: number;
-}) {
-  const t = dict.filters.sidebar;
-  const { params, navigate } = useSetParams();
-  return (
-    <div className="flex flex-col items-center gap-3 pt-6">
-      <p className="text-muted-foreground text-sm">
-        {fill(t.showing, { shown, total })}
-      </p>
-      {shown < total ? (
-        <Button
-          variant="outline"
-          className="h-12 w-full rounded-none px-6 md:w-auto"
-          onClick={() => navigate(loadMore(params, shown))}
-        >
-          {t.loadMore}
-        </Button>
-      ) : null}
-    </div>
-  );
-}
-
 /** Mobile: "Bộ lọc" opens the same groups in a sheet (Figma PLP 194:431). */
 export function CollectionFiltersSheet({
   dict,
-  counts,
+  locale,
+  groups,
 }: {
   dict: Dictionary;
-  counts: FacetCounts;
+  locale: Locale;
+  /** The Listing read's filter groups. */
+  groups: FilterGroup[];
 }) {
   return (
     <Sheet>
@@ -884,7 +642,7 @@ export function CollectionFiltersSheet({
         <SheetTitle className="sr-only">
           {dict.filters.sidebar.title}
         </SheetTitle>
-        <CollectionFilters dict={dict} counts={counts} showRx={false} />
+        <CollectionFilters dict={dict} locale={locale} groups={groups} powers={[]} showRx={false} />
       </SheetContent>
     </Sheet>
   );

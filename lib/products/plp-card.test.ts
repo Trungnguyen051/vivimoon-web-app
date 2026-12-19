@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Product } from '@/lib/api/schemas/catalog';
+import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import { vi } from '@/lib/i18n/dictionaries/vi';
 import { activeFilterGroups, cardImage, rxPairLabel, showQuizCard, specLine } from './plp-card';
 
@@ -36,29 +36,32 @@ describe('cardImage', () => {
 describe('quiz card rules', () => {
   it('shows on a plain listing of 6 or more', () => {
     expect(showQuizCard({}, 6)).toBe(true);
-    expect(showQuizCard({ sort: 'newest', show: '16', view: 'eye', replacement: 'daily' }, 20)).toBe(true);
+    expect(showQuizCard({ sort: 'newest', page: '2', view: 'eye', replacement: 'daily' }, 20)).toBe(true);
   });
 
   it('hides for a shopper arriving from quiz results', () => {
     expect(showQuizCard({ from: 'quiz' }, 20)).toBe(false);
-    expect(showQuizCard({ quiz: 'experience-never' }, 20)).toBe(false);
   });
 
   it('hides at two filter groups', () => {
     expect(showQuizCard({ replacement: 'daily', color: 'brown' }, 20)).toBe(false);
   });
 
-  it('counts min and max price, colour and clear line, and Độ each as one group', () => {
-    expect(activeFilterGroups({ minPrice: '1', maxPrice: '2' })).toBe(1);
-    expect(activeFilterGroups({ color: 'brown', productLine: 'trongSuot' })).toBe(1);
+  it('counts each of the eight filter groups, and Độ, as one group', () => {
+    for (const key of FILTER_GROUP_IDS) expect(activeFilterGroups({ [key]: 'a,b' }), key).toBe(1);
+    expect(activeFilterGroups(Object.fromEntries(FILTER_GROUP_IDS.map((key) => [key, 'a'])))).toBe(FILTER_GROUP_IDS.length);
     expect(activeFilterGroups({ rx: '-2.50,-3.00' })).toBe(1);
-    expect(showQuizCard({ rx: '-2.50,-3.00', minPrice: '1', maxPrice: '2' }, 20)).toBe(false);
+    expect(showQuizCard({ rx: '-2.50,-3.00', price: '0-100k' }, 20)).toBe(false);
+  });
+
+  it('counts none of the old params, which mean nothing', () => {
+    expect(activeFilterGroups({ minPrice: '1', maxPrice: '2', productLine: 'trongSuot', brandId: 'x', quiz: 'a' })).toBe(0);
   });
 
   it('does not count a malformed Độ, which filters nothing', () => {
     expect(activeFilterGroups({ rx: 'abc' })).toBe(0);
     expect(activeFilterGroups({ rx: '-2.50' })).toBe(0);
-    expect(showQuizCard({ rx: 'abc', minPrice: '1' }, 20)).toBe(true);
+    expect(showQuizCard({ rx: 'abc', price: '0-100k' }, 20)).toBe(true);
   });
 
   it('reads a repeated param as its first value rather than throwing', () => {
