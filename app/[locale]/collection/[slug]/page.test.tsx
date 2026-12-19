@@ -8,6 +8,8 @@ import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { LISTING_PAGE_SIZE, LISTING_SORTS, type Product } from '@/lib/api/schemas/catalog';
 import { CARD_VIEWS, cardImage } from '@/lib/products/plp-card';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
+import { quiz } from '@/content/mock/quiz';
+import { fill } from '@/lib/i18n/fill';
 
 let search = '';
 let pathname = '/vi/collection/all-lenses';
@@ -289,9 +291,97 @@ describe('the product list page (spec #365, #368)', () => {
     for (const p of products) expect(screen.getAllByText(p.name).length).toBeGreaterThan(0);
     await open('/vi/collection/all-lenses?q=zzzz');
     expect(screen.getByText(new RegExp(dict.search.breadcrumb))).toBeInTheDocument();
+    // The empty search's way on is the product list, no longer the scored quiz (spec #365).
+    expect(screen.getByRole('link', { name: dict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
   });
 
   it('404s an unknown Collection', async () => {
     await expect(open('/vi/collection/ghost')).rejects.toThrow();
+  });
+});
+
+describe('the quiz card on the product list (spec #365, #374)', () => {
+  const labels = getDictionary('vi').quiz;
+  const card = () => screen.queryByRole('heading', { level: 2, name: labels.title })?.closest('section') ?? null;
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    push.mockClear();
+  });
+
+  it('takes the fourth tile of the grid, after three lenses', async () => {
+    await open('/vi/collection/all-lenses');
+    const grid = card()!.parentElement!.parentElement!;
+    const tiles = [...grid.children];
+    expect(tiles.indexOf(card()!.parentElement!)).toBe(3);
+    expect(tiles).toHaveLength(LISTING_PAGE_SIZE + 1);
+  });
+
+  it('writes the three answers to the address in place of the filters on; their chips show and the card is gone', async () => {
+    const user = userEvent.setup();
+    await open('/vi/collection/all-lenses?occasion=party&sort=newest');
+    const picks = [quiz.questions[0].options[0], quiz.questions[1].options[0], quiz.questions[2].options[1]];
+    for (const option of picks) await user.click(within(card()!).getByRole('button', { name: option.label.vi }));
+    const address = lastNavigation(push);
+    expect(address).toBe('/vi/collection/all-lenses?sort=newest&color=brown%2Cblack&replacement=monthly');
+
+    await open(address);
+    const dict = getDictionary('vi');
+    for (const name of ['Nâu', 'Đen', '1 tháng']) {
+      expect(screen.getByRole('button', { name: fill(dict.collection.removeFilter, { name }) })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: fill(dict.collection.removeFilter, { name: 'Dự tiệc' }) })).not.toBeInTheDocument();
+    expect(card()).toBeNull();
+  });
+
+  it('closes with its X, and stays closed for the visit', async () => {
+    const user = userEvent.setup();
+    await open('/vi/collection/all-lenses');
+    await user.click(screen.getByRole('button', { name: labels.close }));
+    expect(card()).toBeNull();
+    await open('/vi/collection/all-lenses?sort=price-asc');
+    expect(card()).toBeNull();
+    sessionStorage.clear();
+    await open('/vi/collection/all-lenses?sort=price-asc');
+    expect(card()).not.toBeNull();
+  });
+
+  it('stays answered for the visit', async () => {
+    const user = userEvent.setup();
+    await open('/vi/collection/all-lenses');
+    for (const question of quiz.questions) await user.click(within(card()!).getByRole('button', { name: question.options[0].label.vi }));
+    // Back on the unfiltered list, where only the answer keeps it out.
+    await open('/vi/collection/all-lenses');
+    expect(card()).toBeNull();
+  });
+
+  it.each([
+    ['two filter groups on', '/vi/collection/all-lenses?color=brown&replacement=daily'],
+    ['Search words', '/vi/collection/all-lenses?q=lens'],
+  ])('is left out with %s', async (_, address) => {
+    await open(address);
+    expect(card()).toBeNull();
+  });
+
+  it('is left out under six lenses, with one filter group on', async () => {
+    // Walked from the read: the first option that leaves the list between one and five lenses.
+    const { groups } = (await mockCatalog.getListing())!;
+    const narrow = await (async () => {
+      for (const group of groups) {
+        for (const option of group.options) {
+          const total = (await mockCatalog.getListing({ [group.id]: option.id }))!.total;
+          if (total > 0 && total < 6) return `${group.id}=${option.id}`;
+        }
+      }
+      throw new Error('no option leaves the list under six lenses');
+    })();
+    await open(`/vi/collection/all-lenses?${narrow}`);
+    expect(card()).toBeNull();
+  });
+
+  it('shows with one filter group on and the power set', async () => {
+    await open('/vi/collection/all-lenses?color=brown,black&rx=-1,-1');
+    expect((await mockCatalog.getListing({ color: 'brown,black', rx: '-1,-1' }))!.total).toBeGreaterThanOrEqual(6);
+    expect(card()).not.toBeNull();
   });
 });

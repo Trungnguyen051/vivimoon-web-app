@@ -55,9 +55,12 @@ export function ListingFrame({ dict, filters, chips, children }: {
   );
 }
 
-/** The grid's columns: two on mobile, three beside the filter column, four with it hidden. Read by `ListingFrame`'s group. */
+/**
+ * The grid's columns: two on mobile, three beside the filter column, four with it hidden. Read by `ListingFrame`'s group.
+ * Below `lg` it packs densely: the quiz card takes a whole row after the fourth lens, and the lens after it back-fills.
+ */
 export const LISTING_GRID_CLASS =
-  'gap-x-2 gap-y-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-10 lg:group-data-[filters=hidden]/listing:grid-cols-4';
+  'gap-x-2 gap-y-4 max-lg:grid-flow-row-dense md:grid-cols-2 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-10 lg:group-data-[filters=hidden]/listing:grid-cols-4';
 
 /**
  * The six sorts in the kit's Select, "Mặc định" first (1253:54208). `default` is the Listing's own

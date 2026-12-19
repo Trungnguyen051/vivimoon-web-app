@@ -1,15 +1,13 @@
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { quizSocialProof } from '@/content/quiz';
 import { HeroCarousel } from '@/components/commerce/hero-carousel';
 import { CategoryGrid } from '@/components/commerce/category-grid';
-import { QuizCta } from '@/components/commerce/quiz-cta';
+import { QuizCard } from '@/components/commerce/quiz-card';
 import { ShopByFilter } from '@/components/commerce/shop-by-filter';
 import { ContentCarousel } from '@/components/commerce/content-carousel';
 import { FeaturedLensCarousel } from '@/components/commerce/featured-lens-carousel';
 import { ReturnsBanner } from '@/components/commerce/returns-banner';
 import { notFound } from 'next/navigation';
-import { HomeSection } from '@/components/layout/home-section';
 import { discovery } from '@/lib/api/resources/discovery';
 import type { CountedTile, PictureTile } from '@/lib/api/schemas/discovery';
 import type { Product } from '@/lib/api/schemas/catalog';
@@ -24,7 +22,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
   const l = locale as Locale;
   const dict = getDictionary(l);
 
-  const home = await discovery.getProductsHome();
+  const [home, quiz] = await Promise.all([discovery.getProductsHome(), discovery.getQuizDefinition()]);
   const allLenses = productListPath(l);
   const pictureTiles = (tiles: PictureTile[]) =>
     tiles.map((tile) => ({ id: tile.id, label: tile.label[l], image: tile.image, href: oneFilterHref(l, tile.filter) }));
@@ -95,18 +93,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
           />
         ) : null}
 
-        <HomeSection>
-          <QuizCta
-            eyebrow={dict.home.quiz.eyebrow}
-            title={dict.home.quiz.title}
-            subtitle={dict.home.quiz.subtitle}
-            socialProof={quizSocialProof(dict.home.quiz.socialProof, l)}
-            ctaLabel={dict.home.quiz.cta}
-            revisitLabel={dict.collection.quizCard.revisit}
-            locale={l}
-            steps={dict.home.quiz.steps}
-          />
-        </HomeSection>
+        <QuizCard look="section" questions={quiz.questions} locale={l} labels={dict.quiz} />
 
         {home.colorTiles.length > 0 || home.durationTiles.length > 0 ? (
           <ShopByFilter

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import { vi } from '@/lib/i18n/dictionaries/vi';
-import { CARD_VIEWS, activeFilterGroups, cardImage, showQuizCard, specLine } from './plp-card';
+import { CARD_VIEWS, cardImage, showQuizCard, specLine } from './plp-card';
+import { readListing } from './listing-url';
 
 const product = {
   images: ['/a.jpg', '/b.jpg'], replacement: 'monthly',
@@ -31,45 +32,47 @@ describe('cardImage', () => {
   });
 });
 
-describe('quiz card rules', () => {
-  it('shows on a plain listing of 6 or more', () => {
-    expect(showQuizCard({}, 6)).toBe(true);
-    expect(showQuizCard({ sort: 'newest', page: '2', view: 'eye', replacement: 'daily' }, 20)).toBe(true);
+describe('showQuizCard, the quiz card’s hide rule on the list (spec #365)', () => {
+  const at = (query: string) => readListing(new URLSearchParams(query));
+  const shown = (query: string, total = 20, dismissed = false) => showQuizCard(at(query), total, dismissed);
+
+  it('shows on a list of six or more, with at most one filter group on', () => {
+    expect(shown('', 6)).toBe(true);
+    expect(shown('color=brown,black&sort=newest&view=eye&page=2')).toBe(true);
   });
 
-  it('hides for a shopper arriving from quiz results', () => {
-    expect(showQuizCard({ from: 'quiz' }, 20)).toBe(false);
+  it.each(FILTER_GROUP_IDS.flatMap((a, i) => FILTER_GROUP_IDS.slice(i + 1).map((b) => [a, b])))(
+    'leaves the card out with two groups on: %s and %s', (a, b) => {
+      expect(shown(`${a}=x&${b}=y`)).toBe(false);
+    },
+  );
+
+  it('counts the power as no filter group, and a malformed value as none', () => {
+    expect(shown('color=brown&rx=-2.5,-3')).toBe(true);
+    expect(shown('color=brown&page=abc&show=24&quiz=a')).toBe(true);
   });
 
-  it('hides at two filter groups', () => {
-    expect(showQuizCard({ replacement: 'daily', color: 'brown' }, 20)).toBe(false);
+  it('leaves the card out with a total under six', () => {
+    expect(shown('', 5)).toBe(false);
+    expect(shown('', 0)).toBe(false);
   });
 
-  it('counts each of the eight filter groups, and Độ, as one group', () => {
-    for (const key of FILTER_GROUP_IDS) expect(activeFilterGroups({ [key]: 'a,b' }), key).toBe(1);
-    expect(activeFilterGroups(Object.fromEntries(FILTER_GROUP_IDS.map((key) => [key, 'a'])))).toBe(FILTER_GROUP_IDS.length);
-    expect(activeFilterGroups({ rx: '-2.50,-3.00' })).toBe(1);
-    expect(showQuizCard({ rx: '-2.50,-3.00', price: '0-100k' }, 20)).toBe(false);
+  it('leaves the card out with q=, but not with blank words', () => {
+    expect(shown('q=nâu')).toBe(false);
+    expect(shown('q=%20')).toBe(true);
   });
 
-  it('counts none of the old params, which mean nothing', () => {
-    expect(activeFilterGroups({ minPrice: '1', maxPrice: '2', productLine: 'trongSuot', brandId: 'x', quiz: 'a' })).toBe(0);
+  it('leaves the card out once answered or closed', () => {
+    expect(shown('', 20, true)).toBe(false);
   });
 
-  it('does not count a malformed Độ, which filters nothing', () => {
-    expect(activeFilterGroups({ rx: 'abc' })).toBe(0);
-    expect(activeFilterGroups({ rx: '-2.50' })).toBe(0);
-    expect(showQuizCard({ rx: 'abc', price: '0-100k' }, 20)).toBe(true);
-  });
-
-  it('reads a repeated param as its first value rather than throwing', () => {
-    expect(showQuizCard({ q: ['lens', 'lens'] }, 20)).toBe(false);
-    expect(showQuizCard({ q: [' ', 'lens'], rx: ['abc', '-2.50,-3.00'] }, 20)).toBe(true);
-    expect(activeFilterGroups({ rx: ['-2.50,-3.00', 'abc'] })).toBe(1);
-  });
-
-  it('hides under 6 results', () => {
-    expect(showQuizCard({}, 5)).toBe(false);
+  it('leaves it out for every condition together, and for any one of them alone', () => {
+    const conditions = { groups: 'color=a&replacement=b', q: 'q=lens' } as const;
+    expect(showQuizCard(at(`${conditions.groups}&${conditions.q}`), 3, true)).toBe(false);
+    expect(shown(conditions.groups)).toBe(false);
+    expect(shown(conditions.q)).toBe(false);
+    expect(shown('', 3)).toBe(false);
+    expect(shown('', 20, true)).toBe(false);
+    expect(shown('')).toBe(true);
   });
 });
-

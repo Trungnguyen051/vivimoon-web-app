@@ -9,11 +9,13 @@ import { discovery } from '@/lib/api/resources/discovery';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { catalog } from '@/lib/api/resources/catalog';
 import { cardImage } from '@/lib/products/plp-card';
+import userEvent from '@testing-library/user-event';
 
 let search = '';
+const push = vi.fn();
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/vi/products',
   useSearchParams: () => new URLSearchParams(search),
 }));
@@ -180,7 +182,7 @@ describe('Products Home (spec #365, #372)', () => {
       ['Lens cho từng khoảnh khắc', screen.getByRole('heading', { level: 2, name: dict.home.moments.title })],
       ['Lens cho mọi make-up look', screen.getByRole('heading', { level: 2, name: dict.home.makeup.title })],
       ['featured lens carousel', screen.getByRole('region', { name: getDictionary(locale).home.featured.title })],
-      ['quiz', screen.getByRole('heading', { level: 2, name: dict.home.quiz.title })],
+      ['quiz', screen.getByRole('heading', { level: 2, name: dict.quiz.title })],
       ['Bạn đang tìm lens...', screen.getByRole('heading', { level: 2, name: dict.home.shopByFilter.title })],
       ['VIVIMOON TV', screen.getByRole('heading', { level: 2, name: dict.home.tv.title })],
       ['returns banner', screen.getByRole('img', { name: HOME.returnsBanner.alt[locale] })],
@@ -193,7 +195,7 @@ describe('Products Home (spec #365, #372)', () => {
     // The page's section headings are these and no more: no Kiến thức, trust badges or brand story.
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       dict.home.moments.title, dict.home.makeup.title, ...HOME.featuredLenses.map((f) => f.product.name),
-      dict.home.quiz.title, dict.home.shopByFilter.title, dict.home.tv.title,
+      dict.quiz.title, dict.home.shopByFilter.title, dict.home.tv.title,
     ]);
     expect(screen.queryByText(getDictionary(locale).brandStory.headingLine1)).not.toBeInTheDocument();
   });
@@ -286,5 +288,26 @@ describe('Products Home (spec #365, #372)', () => {
       expect(screen.queryByRole('region', { name: name() })).not.toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: name() })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('the quiz on Products Home (spec #365, #374)', () => {
+  it.each(locales)('opens the product list with the three answers’ filters on, where their chips show (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    const user = userEvent.setup();
+    const quiz = await discovery.getQuizDefinition();
+    await openHome(locale);
+    const card = section(dict.quiz.title);
+    const picks = [quiz.questions[0].options[1], quiz.questions[1].options[1], quiz.questions[2].options[0]];
+    for (const option of picks) await user.click(within(card).getByRole('button', { name: option.label[locale] }));
+    const href = push.mock.lastCall![0] as string;
+    expect(href).toBe(`/${locale}/collection/all-lenses?color=gray&replacement=daily`);
+
+    await follow(href, locale);
+    const { groups } = (await mockCatalog.getListing())!;
+    for (const { group, option } of picks.flatMap((o) => o.filters)) {
+      const label = groups.find((g) => g.id === group)!.options.find((o) => o.id === option)!.label[locale];
+      expect(screen.getByRole('button', { name: fill(dict.collection.removeFilter, { name: label }) })).toBeInTheDocument();
+    }
   });
 });

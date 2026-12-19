@@ -9,8 +9,8 @@ const dict = getDictionary('vi');
 /**
  * Products Home as the server renders it from the mock read: hero, Lens cho từng khoảnh khắc,
  * Lens cho mọi make-up look, Sản phẩm mới, the quiz, Bạn đang tìm lens..., VIVIMOON TV and the
- * returns banner. Desktop `1094:5673`, mobile `1122:169`. The quiz keeps its earlier block until
- * the quiz ticket replaces it.
+ * returns banner. Desktop `1094:5673`, mobile `1122:169`. The quiz is the card's section look, on
+ * its first question.
  *
  * @summary The whole Products Home from the mock read, for the by-eye check of every section in order.
  */
@@ -26,7 +26,7 @@ const meta = {
       canvas.getByRole('heading', { level: 2, name: dict.home.moments.title }),
       canvas.getByRole('heading', { level: 2, name: dict.home.makeup.title }),
       canvas.getByRole('region', { name: dict.home.featured.title }),
-      canvas.getByRole('heading', { level: 2, name: dict.home.quiz.title }),
+      canvas.getByRole('heading', { level: 2, name: dict.quiz.title }),
       canvas.getByRole('heading', { level: 2, name: dict.home.shopByFilter.title }),
       canvas.getByRole('heading', { level: 2, name: dict.home.tv.title }),
       canvas.getByRole('img', { name: returnsBanner.alt.vi }),

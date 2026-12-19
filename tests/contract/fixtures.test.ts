@@ -8,9 +8,9 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
 import { products, accessories, collections, reviews, users, vouchers, orders, galleries, articles } from '@/content/mock';
-import { quiz } from '@/content/quiz';
+import { quiz } from '@/content/mock/quiz';
 import {
-  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema, lensGallerySchema, productLineSchema,
+  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema, lensGallerySchema,
 } from '@/lib/api/schemas/catalog';
 import { filterGroups } from '@/content/mock/filter-groups';
 import { quizDefinitionSchema, productsHomeSchema } from '@/lib/api/schemas/discovery';
@@ -170,17 +170,6 @@ describe('fixture conformance', () => {
     }
   });
 
-  it('every quiz question has a helper line and every option a sub-label, in both locales (#263)', () => {
-    for (const q of quiz.questions) {
-      expect(q.helper?.vi.trim(), q.id).toBeTruthy();
-      expect(q.helper?.en.trim(), q.id).toBeTruthy();
-      for (const o of q.options) {
-        expect(o.sublabel?.vi.trim(), o.id).toBeTruthy();
-        expect(o.sublabel?.en.trim(), o.id).toBeTruthy();
-      }
-    }
-  });
-
   it('the mock Products Home read satisfies productsHomeSchema, tile and lens ids unique', async () => {
     const home = await mockDiscovery.getProductsHome();
     expect(productsHomeSchema.safeParse(home).success).toBe(true);
@@ -190,20 +179,9 @@ describe('fixture conformance', () => {
     expect(new Set(home.featuredLenses.map((f) => f.product.id)).size).toBe(home.featuredLenses.length);
   });
 
-  it('content/quiz.ts satisfies quizDefinitionSchema', () => {
+  it('content/mock/quiz.ts satisfies quizDefinitionSchema', () => {
     const result = quizDefinitionSchema.safeParse(quiz);
     expect(result.success, result.success ? '' : result.error.issues.map((x) => `${x.path.join('.')} ${x.message}`).join('; ')).toBe(true);
-  });
-
-  it('every productLine is reachable from at least one quiz option tag', () => {
-    // scoreQuiz derives `productLine:<value>` per product (lib/products/quiz-scoring.ts);
-    // a line no option weights can never be recommended to anyone.
-    const tagged = new Set(
-      quiz.questions.flatMap((q) => q.options.flatMap((o) => Object.keys(o.tags))),
-    );
-    for (const line of productLineSchema.options) {
-      expect(tagged.has(`productLine:${line}`), `no quiz option weights productLine:${line}`).toBe(true);
-    }
   });
 
   it('holds the five Collections spec #365 keeps, and none it deleted', () => {

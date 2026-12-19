@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { FILTER_GROUP_IDS, LISTING_SORTS } from '@/lib/api/schemas/catalog';
 import {
-  FILTER_KEYS, clearFilters, clearRx, listingHref, oneFilterHref, productListPath, readListing, setPage, setRx, setSort, setView, splitSet, toggleValue,
+  FILTER_KEYS, clearFilters, clearRx, filtersHref, listingHref, oneFilterHref, productListPath, readListing, setFilters, setPage, setRx, setSort, setView, splitSet, toggleValue,
 } from './listing-url';
 
 const params = (search: string) => new URLSearchParams(search);
@@ -173,5 +173,33 @@ describe('oneFilterHref', () => {
     const listing = readListing(url.searchParams);
     expect(listing.picked[group]).toEqual(['some-id']);
     expect([...url.searchParams.keys()]).toEqual([group]);
+  });
+});
+
+describe('setFilters (the quiz’s answers)', () => {
+  const answers = [
+    { group: 'color', option: 'brown' }, { group: 'color', option: 'black' }, { group: 'replacement', option: 'daily' },
+  ] as const;
+
+  it('replaces the filters on with the ones given, keeping the power, sort, view and words, on page 1', () => {
+    const at = params('material=moisture&color=gray&occasion=party&rx=-1,-1&sort=price-asc&view=eye&q=nâu&page=3');
+    const listing = readListing(setFilters(at, [...answers]));
+    expect(listing.picked).toEqual({ ...Object.fromEntries(FILTER_KEYS.map((key) => [key, []])), color: ['brown', 'black'], replacement: ['daily'] });
+    expect(listing.query).toMatchObject({ rx: '-1,-1', sort: 'price-asc', q: 'nâu' });
+    expect(listing.view).toBe('eye');
+    expect(listing.page).toBe(1);
+  });
+
+  it('with no filters given is "Xoá lọc", and an option given twice is on once', () => {
+    const at = params('color=gray&sort=newest');
+    expect(setFilters(at, []).toString()).toBe(clearFilters(at).toString());
+    expect(readListing(setFilters(at, [answers[0], answers[0]])).picked.color).toEqual(['brown']);
+  });
+
+  it('opens the product list with exactly those filters from elsewhere', () => {
+    const url = new URL(filtersHref('en', [...answers]), 'https://vivimoon.test');
+    expect(url.pathname).toBe(productListPath('en'));
+    expect(url.search).toBe('?color=brown%2Cblack&replacement=daily');
+    expect(filtersHref('vi', [])).toBe(productListPath('vi'));
   });
 });

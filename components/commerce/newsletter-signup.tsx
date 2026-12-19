@@ -27,7 +27,7 @@ export function NewsletterSignup({ dict }: { dict: Dictionary['newsletter'] }) {
   const [error, setError] = useState<string | null>(null);
   /* `busy` alone does not block a second submit fired before the first's re-render
      commits; this is updated synchronously so the second call sees it immediately.
-     Same guard as `quiz-flow.tsx`, and as `useOnce` in the sign-in pop-up. */
+     Same guard as `useOnce` in the sign-in pop-up. */
   const isSubmittingRef = useRef(false);
 
   async function onSubmit(event: React.FormEvent) {
