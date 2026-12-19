@@ -23,8 +23,6 @@ vi.mock('next/navigation', async (orig) => ({
   usePathname: () => nav.path,
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
 }));
-const session = vi.hoisted(() => ({ userId: null as string | null }));
-vi.mock('@/lib/auth/cookie', () => ({ readSessionUserId: async () => session.userId }));
 const selfFetch = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: selfFetch }));
 
@@ -45,7 +43,6 @@ const loadPage = async (address: string): Promise<Page> => (await import(/* @vit
 beforeEach(() => {
   nav.push.mockReset();
   nav.refresh.mockReset();
-  session.userId = null;
   selfFetch.mockReset().mockImplementation(async () => unauthorized());
   useAuthStore.setState({ isOpen: false, step: 'sign-in', phone: undefined, next: undefined });
   useSessionStore.setState({ user: null, status: 'anonymous' });
@@ -60,13 +57,10 @@ describe('every account page, signed out', () => {
   });
 
   describe.each(locales)('in %s', (locale) => {
-    it.each(ADDRESSES)('%s renders no content and redirects nowhere, with no session cookie or a session the API no longer knows', async (address) => {
+    // The API decides: it answers `unauthorized` with no session cookie, or one it no longer knows.
+    it.each(ADDRESSES)('%s renders no content and redirects nowhere when the API knows no session', async (address) => {
       const Page = await loadPage(address);
-      const params = Promise.resolve({ locale, id: 'VVM-1', lineKey: 'line-1' });
-      for (const userId of [null, USER.id]) {
-        session.userId = userId;
-        await expect(Page({ params })).resolves.toBeNull();
-      }
+      await expect(Page({ params: Promise.resolve({ locale, id: 'VVM-1', lineKey: 'line-1' }) })).resolves.toBeNull();
     });
   });
 });

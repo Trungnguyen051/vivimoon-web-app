@@ -7,8 +7,10 @@ import type { AuthStep } from './auth-store';
 export const OPENER_STEPS = ['sign-in', 'sign-up', 'forgot-password'] as const satisfies readonly AuthStep[];
 export type OpenerStep = (typeof OPENER_STEPS)[number];
 
-/** The query key Home carries the step in; `next` rides beside it. */
+/** The query key Home carries the step in. */
 export const OPENER_PARAM = 'auth';
+/** The query key `next` rides in beside the step. */
+export const NEXT_PARAM = 'next';
 
 export const isOpenerStep = (value: string | null): value is OpenerStep => OPENER_STEPS.some((step) => step === value);
 
@@ -25,7 +27,7 @@ export async function openerRedirect(step: OpenerStep, { params, searchParams }:
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const query = new URLSearchParams({ [OPENER_PARAM]: step });
-  const next = firstParam((await searchParams).next);
-  if (next) query.set('next', next);
+  const next = firstParam((await searchParams)[NEXT_PARAM]);
+  if (next) query.set(NEXT_PARAM, next);
   redirect(`${homePath(locale)}?${query}`);
 }
