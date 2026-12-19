@@ -52,8 +52,9 @@ export function SignInStep({
   dict: Dict;
   /** Pre-fills the phone field (`open('sign-in', { phone })`); anything but digits is dropped. */
   phone?: string;
-  /** What the fields and the red line start with. The stories feed a mock API answer here: the project has no network mock. */
+  /** What the password field starts with. The stories feed mock data here: the project has no network mock. */
   password?: string;
+  /** An API refusal the red line starts with, as a story's mock answer. */
   refusal?: ApiError;
 }) {
   const signedIn = useSignedIn();

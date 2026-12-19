@@ -75,9 +75,15 @@ const withError: Story = {
 const desktop = { globals: { viewport: { value: 'desktop' } } } as const;
 const mobile = { globals: { viewport: { value: 'mobile' } } } as const;
 
+/** @summary The field as every password step first shows it on desktop: dots, with the eye drawn crossed out. */
 export const HiddenDesktop: Story = { ...hidden, ...desktop };
+/** @summary After the eye is pressed on desktop: the typed password in clear, the eye offering to hide it again. */
 export const ShownDesktop: Story = { ...shown, ...desktop };
+/** @summary A refused password on desktop: the red border and the red line under the field, which describes it. */
 export const ErrorDesktop: Story = { ...withError, ...desktop };
+/** @summary The field as every password step first shows it on a phone: dots, the smaller crossed-out eye. */
 export const HiddenMobile: Story = { ...hidden, ...mobile };
+/** @summary After the eye is pressed on a phone: the typed password in clear. */
 export const ShownMobile: Story = { ...shown, ...mobile };
+/** @summary A refused password on a phone: the red border and the red line at mobile size. */
 export const ErrorMobile: Story = { ...withError, ...mobile };

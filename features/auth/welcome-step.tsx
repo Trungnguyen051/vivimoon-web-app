@@ -34,6 +34,7 @@ export type WelcomeReads = { vouchers?: Voucher[]; tier?: Tier };
 export function WelcomeStep({ locale, dict, shared, reads: given }: {
   locale: Locale;
   dict: Dictionary['auth'];
+  /** The words the welcome step borrows from outside `auth`: tier names, the tier-up toast, the voucher ticket. */
   shared: WelcomeDict;
   /** The reads' answers, instead of making them. The stories feed mock data here: the project has no network mock. */
   reads?: WelcomeReads;

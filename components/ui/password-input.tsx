@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input"
  * icon does, but it is a button, so it is named for what it will do (`showLabel`/`hideLabel`,
  * no English default, as Toast's `closeLabel`). A pointer press keeps focus in the field.
  * The frames draw the eye with a 1px stroke at both sizes (24px desktop, 20px mobile).
+ *
+ * @summary A password field with a show/hide eye; for any other text use Input.
  */
 function PasswordInput({
   className,
