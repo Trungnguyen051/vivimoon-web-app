@@ -40,10 +40,11 @@ export const en = {
     },
   },
   home: {
+    viewAll: 'VIEW ALL',
+    seeLenses: 'See lenses',
     moments: {
       title: 'Lens for every moment',
-      viewAll: 'VIEW ALL PRODUCTS',
-      party: 'Parties', gradPhotos: 'Grad photos', wedding: 'Wedding / Bride',
+      body: 'Vivimoon has lenses for whatever you need them for: parties, photo shoots, weddings and more.',
     },
     quiz: {
       eyebrow: 'FIND THE LENS THAT FITS YOU',
@@ -59,14 +60,14 @@ export const en = {
     },
     makeup: {
       title: 'Lens for every makeup look',
-      viewAll: 'VIEW ALL PRODUCTS',
-      natural: 'Fresh & natural', pink: 'Pink-tone makeup', orange: 'Orange-tone makeup', smoky: 'Western tone / Smoky eyes',
+      body: 'Find lenses that suit your makeup',
     },
     shopByFilter: {
-      title: 'What lens are you looking for?',
-      viewAll: 'VIEW ALL PRODUCTS',
+      title: 'Looking for lenses...',
+      byColor: 'by colour?',
+      byDuration: 'or by how long they last',
+      count: { one: '{count} product', other: '{count} products' },
       colors: { brown: 'Brown', black: 'Black', gray: 'Gray', vivid: 'Standout colors', clear: 'Clear' },
-      durations: { daily: '1-day lenses', threeMonth: '3-month lenses', sixMonth: '6-month lenses' },
     },
     knowledge: {
       title: 'Knowledge',

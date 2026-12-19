@@ -6,6 +6,8 @@ import {
   type ProductQuery,
 } from '@/lib/api/schemas/catalog';
 import type { DefaultRx } from '@/lib/api/schemas/rx';
+import type { TileFilter } from '@/lib/api/schemas/discovery';
+import type { Locale } from '@/lib/i18n/config';
 import { firstParam } from '@/lib/utils/search-params';
 import { parseCardView, type CardView } from './plp-card';
 
@@ -111,3 +113,10 @@ export const setView = (params: URLSearchParams, view: CardView) =>
 /** A numbered page; page 1 is never written. */
 export const setPage = (params: URLSearchParams, page: number) =>
   edited(params, (next) => put(next, 'page', page > 1 ? String(page) : undefined));
+
+/** The product list, "Tất cả mẫu lens": the Listing of the `all-lenses` Collection, unfiltered. */
+export const productListPath = (locale: Locale) => `/${locale}/collection/all-lenses`;
+
+/** The product list with one filter on: where a Products Home tile leads. */
+export const oneFilterHref = (locale: Locale, { group, option }: TileFilter) =>
+  listingHref(productListPath(locale), toggleValue(new URLSearchParams(), group, option));

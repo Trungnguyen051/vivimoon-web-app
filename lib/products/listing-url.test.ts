@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { FILTER_GROUP_IDS, LISTING_SORTS } from '@/lib/api/schemas/catalog';
 import {
-  FILTER_KEYS, clearFilters, clearRx, listingHref, readListing, setPage, setRx, setSort, setView, splitSet, toggleValue,
+  FILTER_KEYS, clearFilters, clearRx, listingHref, oneFilterHref, productListPath, readListing, setPage, setRx, setSort, setView, splitSet, toggleValue,
 } from './listing-url';
 
 const params = (search: string) => new URLSearchParams(search);
@@ -163,5 +163,15 @@ describe('editing a Listing', () => {
   it('builds the address from the path and the params', () => {
     expect(listingHref('/vi/collection/all-lenses', params(''))).toBe('/vi/collection/all-lenses');
     expect(listingHref('/vi/collection/all-lenses', setPage(params(''), 2))).toBe('/vi/collection/all-lenses?page=2');
+  });
+});
+
+describe('oneFilterHref', () => {
+  it.each(FILTER_KEYS)('opens the product list with one %s option on, and nothing else', (group) => {
+    const url = new URL(oneFilterHref('vi', { group, option: 'some-id' }), 'https://vivimoon.test');
+    expect(url.pathname).toBe(productListPath('vi'));
+    const listing = readListing(url.searchParams);
+    expect(listing.picked[group]).toEqual(['some-id']);
+    expect([...url.searchParams.keys()]).toEqual([group]);
   });
 });

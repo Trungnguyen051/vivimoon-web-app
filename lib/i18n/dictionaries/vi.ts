@@ -39,10 +39,13 @@ export const vi: Dictionary = {
     },
   },
   home: {
+    /** Every "Xem tất cả" on Products Home: the product list with no filter on. */
+    viewAll: 'XEM TẤT CẢ',
+    /** Under an Occasion or makeup look tile: it opens the product list with that one filter on. */
+    seeLenses: 'Xem lens',
     moments: {
       title: 'Lens cho từng khoảnh khắc',
-      viewAll: 'XEM TẤT CẢ SẢN PHẨM',
-      party: 'Dự tiệc', gradPhotos: 'Chụp ảnh kỷ yếu', wedding: 'Đám cưới/ Cô Dâu',
+      body: 'Vivimoon có nhiều mẫu lens phù hợp cho mọi nhu cầu của bạn như: dự tiệc, chụp ảnh, đám cưới,...',
     },
     quiz: {
       eyebrow: 'TÌM LENS HỢP VỚI BẠN',
@@ -57,15 +60,16 @@ export const vi: Dictionary = {
       ],
     },
     makeup: {
-      title: 'Lens cho mọi makeup look',
-      viewAll: 'XEM TẤT CẢ SẢN PHẨM',
-      natural: 'Tự nhiên trong trẻo', pink: 'Make up tone Hồng', orange: 'Make up tone Cam', smoky: 'Make up tone Tây/ Mắt khói',
+      title: 'Lens cho mọi make-up look',
+      body: 'Tìm lens theo nhu cầu make up của bạn',
     },
     shopByFilter: {
-      title: 'Bạn đang tìm lens gì?',
-      viewAll: 'XEM TẤT CẢ SẢN PHẨM',
+      title: 'Bạn đang tìm lens...',
+      byColor: 'theo màu sắc?',
+      byDuration: 'hay theo thời hạn',
+      /** How many lenses a colour or duration tile opens. */
+      count: { one: '{count} sản phẩm', other: '{count} sản phẩm' },
       colors: { brown: 'Nâu', black: 'Đen', gray: 'Xám', vivid: 'Sặc sỡ', clear: 'Không màu' },
-      durations: { daily: 'Lens 1 ngày', threeMonth: 'Lens 3 tháng', sixMonth: 'Lens 6 tháng' },
     },
     knowledge: {
       title: 'Kiến thức',

@@ -1,103 +1,109 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight } from 'lucide-react';
-import { PillLink } from '@/components/ui/pill-link';
+import { ArrowRight } from '@untitledui/icons';
+import { buttonVariants } from '@/components/ui/button';
+import { PageContainer } from '@/components/layout/page-container';
 import { cn } from '@/lib/utils/cn';
 
-/** A browsing entry point: its swatches, the count of what it opens, and where it goes. */
-type ColorFamilyTile = { id: string; label: string; count: string; swatches: string[]; href: string };
-type DurationTile = { id: string; label: string; image: string; href: string };
+/** A counted tile already resolved to one locale: `count` is the written count ("14 sản phẩm"). */
+export type CountedTileCard = { id: string; label: string; count: string; images: string[]; href: string };
 
+/** "theo màu sắc?" between two lines that fade out towards the page's edges. */
+function Divider({ children }: { children: string }) {
+  return (
+    <div className="flex w-full items-center gap-3 lg:gap-6">
+      <span aria-hidden className="h-px flex-1 bg-linear-to-l from-neutral-4 to-transparent" />
+      <h3 className="text-title-20 text-neutral-1 lg:text-title-32">{children}</h3>
+      <span aria-hidden className="h-px flex-1 bg-linear-to-r from-neutral-4 to-transparent" />
+    </div>
+  );
+}
+
+function Count({ children }: { children: string }) {
+  return (
+    <span className="flex w-full items-center justify-between gap-2">
+      <span className="text-body-12 text-neutral-2 lg:text-body-18">{children}</span>
+      <ArrowRight aria-hidden className="size-5 shrink-0 text-neutral-2 lg:size-6" />
+    </span>
+  );
+}
+
+/** Two to a row on a phone, all in one row on desktop, as both frames draw. */
+const TILE_WIDTH = 'w-[calc((100%-0.5rem)/2)] lg:w-auto lg:flex-1';
+
+/**
+ * Products Home's "Bạn đang tìm lens..." (Figma `1094:5744`, mobile `1122:366`): colour tiles
+ * with their lens pictures and duration tiles, each with how many lenses it opens, then one
+ * "Xem tất cả". For picture tiles (Occasions, makeup looks) use `CategoryGrid`.
+ *
+ * @summary Colour and duration tiles with counts, each opening the product list with one filter on.
+ */
 export function ShopByFilter({
-  title, seeMoreHref, seeMoreLabel, colorFamilies, durations,
+  title, byColorLabel, byDurationLabel, viewAllHref, viewAllLabel, colors, durations,
 }: {
   title: string;
-  seeMoreHref: string;
-  seeMoreLabel: string;
-  colorFamilies: ColorFamilyTile[];
-  durations: DurationTile[];
+  /** "theo màu sắc?", the line above the colour tiles. */
+  byColorLabel: string;
+  /** "hay theo thời hạn", the line above the duration tiles. */
+  byDurationLabel: string;
+  viewAllHref: string;
+  viewAllLabel: string;
+  colors: CountedTileCard[];
+  /** A duration's label is a number and a unit ("1 Ngày"); the tile sets the number large. */
+  durations: CountedTileCard[];
 }) {
-  // Two-up leaves an odd last tile beside empty space; it spans instead.
-  const oddCount = colorFamilies.length % 2 === 1;
-
   return (
-    /* No panel: the design seats these tiles on the page and lets each one's own
-       border do the separating, so a tinted wrapper would be a second container
-       competing with them (#81). The homepage's band alternation still reads —
-       this band sits plain between two tinted ones. */
-    <section className="space-y-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h2>
-        <PillLink href={seeMoreHref}>{seeMoreLabel}</PillLink>
-      </div>
+    <section>
+      <PageContainer className="flex flex-col items-center gap-8 py-10 lg:gap-10 lg:py-20">
+        <h2 className="text-center text-title-32 text-neutral-1 lg:text-title-48">{title}</h2>
 
-      {/* The design has no sub-headings here: the swatches and the photos say which axis each row is.
-
-          Five across at lg, as drawn. Below that there is no frame to follow, so:
-          three at md (5 → 3+2, nothing stranded) and two on phones, where an odd
-          count would strand the last tile beside a gap — hence `oddCount`, which
-          lets it take the whole row instead. A scroller would hide options a
-          shopper is trying to compare, and a single stack would push the duration
-          row below five full-height cards (#82). */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-        {colorFamilies.map((family, i) => (
-          <Link
-            key={family.id}
-            href={family.href}
-            className={cn(
-              'group flex flex-col gap-6 border border-[#ddd] bg-white p-[21px] shadow-[0_0_4px_0_rgba(0,0,0,0.12)] transition-transform hover:-translate-y-0.5',
-              oddCount && i === colorFamilies.length - 1 && 'col-span-2 md:col-span-1',
-            )}
-          >
-            {/* Spaced, not stacked: overlapping chips read as one object, where the
-                design's spacing reads as "these are the colours you can have". */}
-            <span className="flex gap-2">
-              {family.swatches.map((swatch, i) => (
-                <span
-                  key={`${family.id}-${i}`}
-                  className="size-7 rounded-full ring-1 ring-black/10"
-                  style={{ backgroundColor: swatch }}
-                  aria-hidden
-                />
+        {colors.length > 0 ? (
+          <div className="flex w-full flex-col gap-4 lg:gap-6">
+            <Divider>{byColorLabel}</Divider>
+            <ul className="flex flex-wrap gap-2 lg:flex-nowrap lg:gap-4">
+              {colors.map((tile) => (
+                <li key={tile.id} className={TILE_WIDTH}>
+                  <Link href={tile.href} className="isolate flex flex-col items-center">
+                    <span className="z-2 -mb-5 flex">
+                      {tile.images.map((src, i) => (
+                        <Image key={`${tile.id}-${i}`} src={src} alt="" width={56} height={56} className="-mr-3.25 size-10 last:mr-0 lg:size-14" />
+                      ))}
+                    </span>
+                    <span className="z-1 flex w-full flex-col gap-1 rounded-xl border border-neutral-5 bg-white px-5 pt-6 pb-5 shadow-1 lg:gap-2 lg:rounded-3xl">
+                      <span className="text-body-14 text-neutral-1 lg:text-body-28">{tile.label}</span>
+                      <Count>{tile.count}</Count>
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </span>
-            <span className="flex flex-col gap-4">
-              {/* 20px only cleared the old longest label, `Màu sắc nổi bật`, once a tile is ~259px wide, which is
-                    1280 up; at the 5-up lg tile of 176px it wraps and makes the row
-                    uneven, so the step waits for xl. Measured, not guessed (#82). */}
-                <span className="text-base font-medium text-[#0a0a0a] xl:text-xl">{family.label}</span>
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-base text-[#6b6b6b]">{family.count}</span>
-                {/* With the heavy shadow gone, this is the only thing marking the
-                    tile as somewhere to go rather than a summary card. */}
-                <ArrowRight
-                  aria-hidden
-                  className="size-6 shrink-0 text-[#0a0a0a] transition-transform group-hover:translate-x-0.5"
-                />
-              </span>
-            </span>
-          </Link>
-        ))}
-      </div>
+            </ul>
+          </div>
+        ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {durations.map((duration) => (
-          <Link
-            key={duration.id}
-            href={duration.href}
-            className="group relative block aspect-[16/9] overflow-hidden transition-transform hover:-translate-y-0.5"
-          >
-            {/* Empty alt: the label beside it already names the card, so announcing
-                the photograph as well would say the same thing twice. */}
-            <Image src={duration.image} alt="" fill className="object-cover" sizes="(max-width:640px) 100vw, 33vw" />
-            {/* Load-bearing, not decoration. The photographs are light product shots,
-                so white text is legible only because of this — measured against the
-                lightest of them rather than eyeballed (#83). */}
-            <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
-            <span className="absolute inset-x-0 bottom-0 p-5 text-lg font-medium text-white">{duration.label}</span>
-          </Link>
-        ))}
-      </div>
+        {durations.length > 0 ? (
+          <div className="flex w-full flex-col gap-4 lg:gap-6">
+            <Divider>{byDurationLabel}</Divider>
+            <ul className="flex flex-wrap gap-2 lg:flex-nowrap lg:gap-4">
+              {durations.map((tile) => {
+                const [number, ...unit] = tile.label.split(' ');
+                return (
+                  <li key={tile.id} className={TILE_WIDTH}>
+                    <Link href={tile.href} className="flex items-center gap-3 rounded-xl border border-neutral-5 bg-white p-3 shadow-card-2 lg:items-start lg:rounded-3xl lg:p-5">
+                      {unit.length > 0 ? <span className="text-title-28 text-primary-4 lg:text-title-64">{number}</span> : null}
+                      <span className="flex min-w-0 flex-1 flex-col gap-1 lg:gap-2">
+                        <span className="text-body-14 text-neutral-1 lg:text-body-28">{unit.length > 0 ? unit.join(' ') : tile.label}</span>
+                        <Count>{tile.count}</Count>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+
+        <Link href={viewAllHref} className={cn(buttonVariants({ size: 'lg' }))}>{viewAllLabel}</Link>
+      </PageContainer>
     </section>
   );
 }

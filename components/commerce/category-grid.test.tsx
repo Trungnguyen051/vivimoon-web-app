@@ -9,6 +9,10 @@ import { CategoryGrid } from './category-grid';
  * Keying on any of them drops or duplicates tiles on reconciliation — the bug
  * #30 shipped — so a tile carries an explicit `id`, as HeroCarousel's Slide does.
  */
+const labels = {
+  title: 'Lens cho từng khoảnh khắc', body: 'Body', viewAllHref: '/vi/collection/all-lenses', viewAllLabel: 'XEM TẤT CẢ', seeLensesLabel: 'Xem lens',
+};
+
 describe('CategoryGrid', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -17,27 +21,17 @@ describe('CategoryGrid', () => {
 
     render(
       <CategoryGrid
+        {...labels}
+        look="occasion"
         items={[
-          { id: 'grad', label: 'Dự tiệc', href: '/vi/collection/bestsellers', image: '/images/placeholder.jpg' },
-          { id: 'wedding', label: 'Dự tiệc', href: '/vi/collection/bestsellers', image: '/images/placeholder.jpg' },
-          { id: 'party', label: 'Dự tiệc', href: '/vi/collection/bestsellers', image: '/images/placeholder.jpg' },
+          { id: 'grad', label: 'Dự tiệc', href: '/vi/collection/all-lenses', image: '/images/placeholder.jpg' },
+          { id: 'wedding', label: 'Dự tiệc', href: '/vi/collection/all-lenses', image: '/images/placeholder.jpg' },
+          { id: 'party', label: 'Dự tiệc', href: '/vi/collection/all-lenses', image: '/images/placeholder.jpg' },
         ]}
       />,
     );
 
     expect(consoleError.mock.calls.flat().join(' ')).not.toMatch(/same key/i);
-    expect(screen.getAllByRole('link')).toHaveLength(3);
-  });
-
-  it('renders the header block only when given a title', () => {
-    const items = [{ id: 'daily', label: 'Daily', href: '/en/collection/daily-lenses', image: '/images/cat-daily.jpg' }];
-
-    const { unmount } = render(<CategoryGrid items={items} />);
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-    unmount();
-
-    render(<CategoryGrid items={items} title="Lens for every moment" seeMoreHref="/en/collection/bestsellers" seeMoreLabel="VIEW ALL PRODUCTS" />);
-    expect(screen.getByRole('heading', { name: 'Lens for every moment' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'VIEW ALL PRODUCTS' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Dự tiệc/ })).toHaveLength(3);
   });
 });
