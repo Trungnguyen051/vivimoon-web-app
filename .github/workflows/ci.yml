@@ -63,7 +63,8 @@ jobs:
   #
   # Not a required check yet (#366). Make it one after it has been seen green across several runs.
   screenshots:
-    runs-on: macos-latest
+    # Pinned, not macos-latest: a new macOS redraws native controls and text. Move it on purpose, with the baselines.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
