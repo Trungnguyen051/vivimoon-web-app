@@ -15,7 +15,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { useSessionStore } from '@/features/session/session-store';
 import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from './rows';
-import { readLoyalty } from './read-loyalty';
+import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useSignOut } from './use-sign-out';
 
 /** What the menu's two reads gave: the member's tier part and the wallet's size, or a failure of either. */
@@ -107,7 +107,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
       <ul className="flex flex-col gap-1">
         {rows.map((row) => {
           const Icon = row.icon;
-          const out = row.id === 'sign-out';
+          const out = row.target === 'sign-out';
           const body = (
             <>
               <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-[12px] lg:size-10', out ? 'bg-red-1' : 'bg-neutral-6')}>
@@ -126,7 +126,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
           const rowClass = 'flex w-full items-center gap-3 rounded-[16px] px-3 py-2 text-left';
           return (
             <li key={row.id}>
-              {row.target === 'sign-out' ? (
+              {out ? (
                 <button type="button" onClick={() => { close(); void signOut(); }} className={rowClass}>{body}</button>
               ) : (
                 <Link href={rowHref(locale, row.target)} onClick={close} className={rowClass}>{body}</Link>
@@ -191,11 +191,17 @@ export function AccountMenu({ open, onOpenChange, locale, dict }: Pick<PanelProp
   const user = useSessionStore((s) => s.user);
   const [reads, setReads] = useState<AccountMenuReads>('loading');
   const [attempt, setAttempt] = useState(0);
+  // Each opening starts from the placeholder, never the last opening's answers or failure.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setReads('loading');
+  }
 
   useEffect(() => {
     if (!open) return;
     let live = true;
-    Promise.all([readLoyalty(dict), apiRequest<Voucher[]>('/api/vouchers')]).then(([loyalty, vouchers]) => {
+    Promise.all([readLoyaltyAndAnnounce(dict), apiRequest<Voucher[]>('/api/vouchers')]).then(([loyalty, vouchers]) => {
       if (live) setReads(loyalty.ok && vouchers.ok ? { member: loyalty.data.member, vouchers: vouchers.data.length } : 'failed');
     });
     return () => {

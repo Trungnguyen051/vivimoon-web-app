@@ -1,4 +1,5 @@
 import { Key01, LogOut01, MarkerPin01, Receipt, Ticket01, User01 } from '@untitledui/icons';
+import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 export type AccountMenuRowId = keyof Dictionary['accountMenu']['rows'];
@@ -29,4 +30,4 @@ export const ACCOUNT_MENU_ROWS = [
 export type AccountMenuRow = (typeof ACCOUNT_MENU_ROWS)[number];
 
 /** The address a page row opens. */
-export const rowHref = (locale: string, target: Exclude<AccountMenuTarget, 'sign-out'>) => `/${locale}/account/${target}`;
+export const rowHref = (locale: Locale, target: Exclude<AccountMenuTarget, 'sign-out'>) => `/${locale}/account/${target}`;

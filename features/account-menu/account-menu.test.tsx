@@ -153,6 +153,20 @@ describe('the tier card', () => {
     expect(await menu.findByRole('link', { name: new RegExp(dict.tiers['vip-vilenser']) })).toBeInTheDocument();
     expect(menu.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('starts each opening from the placeholder, not the failure of the one before', async () => {
+    let answer: () => Response | Promise<Response> = fail;
+    network({ loyalty: () => answer() as Response });
+    const { dict, menu } = await openMenu();
+    await menu.findByRole('alert');
+    await userEvent.click(menu.getByRole('button', { name: dict.common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    answer = () => new Promise<Response>(() => {}) as unknown as Response; // the next reads never return
+    await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
+    const reopened = within(await screen.findByRole('dialog'));
+    expect(reopened.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog').querySelector('[aria-busy]')).not.toBeNull();
+  });
 });
 
 describe('the birthday banner', () => {

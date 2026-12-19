@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, screen, waitFor } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 import type { LoyaltyMember } from '@/lib/api/schemas/loyalty';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { AccountMenuPanel } from './account-menu';
+
+const dict = getDictionary('vi');
 
 /**
  * The Account Menu over a page, as its frames draw it: desktop Thường `1290:26723`, Vilenser
@@ -12,8 +14,6 @@ import { AccountMenuPanel } from './account-menu';
  * these stories feed the panel the reads' answers as props: they are frame fixtures, not a way
  * to mount the menu (the header does, through `AccountMenu`), hence `!manifest`.
  */
-const dict = getDictionary('vi');
-
 const meta = {
   component: AccountMenuPanel,
   tags: ['!manifest'],
@@ -56,27 +56,53 @@ const state = (who: keyof typeof MOCK, hasBirthday: boolean): Story => ({
   },
 });
 
-/** @summary A Thường member with no birthday on file on desktop: grey card, empty track, the banner. Frame 1290:26723. */
+/** @summary The Thường frame on desktop: a new member's grey card and empty track, with the birthday banner asking for a birthday. Frame 1290:26723. */
 export const ThuongDesktop: Story = { ...at('desktop'), ...state('thuong', false) };
-/** @summary A Thường member whose birthday is on file on desktop: no banner, the rows move up. */
+/** @summary How the Thường desktop menu looks once a birthday is saved: the banner goes and the rows move up under the card. */
 export const ThuongBirthdaySetDesktop: Story = { ...at('desktop'), ...state('thuong', true) };
-/** @summary A Vilenser with no birthday on file on desktop: beige card, the track filled to their medal, the banner. Frame 1290:27277. */
+/** @summary The Vilenser frame on desktop: a mid-tier card in beige with the track filled to the member's medal, banner shown. Frame 1290:27277. */
 export const VilenserDesktop: Story = { ...at('desktop'), ...state('vilenser', false) };
-/** @summary A Vilenser whose birthday is on file on desktop: no banner. */
+/** @summary Check the mid-tier desktop menu without the banner, the state most returning members see. */
 export const VilenserBirthdaySetDesktop: Story = { ...at('desktop'), ...state('vilenser', true) };
-/** @summary A top-tier member whose birthday is on file on desktop: "Bạn đang là …" with the benefit line, full track. Frame 1290:27831. */
+/** @summary The top-tier frame on desktop: no next tier, so the card names the tier and its benefit line over a full track. Frame 1290:27831. */
 export const TopTierDesktop: Story = { ...at('desktop'), ...state('top', true) };
-/** @summary A top-tier member with no birthday on file on desktop: the benefit card, then the banner. */
+/** @summary The tallest desktop menu: the two-line benefit card and the banner together, to check nothing is cut off. */
 export const TopTierNoBirthdayDesktop: Story = { ...at('desktop'), ...state('top', false) };
-/** @summary A Thường member with no birthday on file on mobile: the panel leaves 32px of page showing. Frame 1352:24486. */
+/** @summary The Thường frame on mobile: the panel leaves 32px of the page showing on the left, at the mobile type scale. Frame 1352:24486. */
 export const ThuongMobile: Story = { ...at('mobile'), ...state('thuong', false) };
-/** @summary A Thường member whose birthday is on file on mobile: no banner. */
+/** @summary How the Thường mobile menu looks once a birthday is saved, with the rows moved up under the card. */
 export const ThuongBirthdaySetMobile: Story = { ...at('mobile'), ...state('thuong', true) };
-/** @summary A Vilenser with no birthday on file on mobile: the smaller type and boxes of the mobile frame. Frame 1424:100218. */
+/** @summary The Vilenser frame on mobile: 12px card padding, 32px icon boxes and 14px row labels. Frame 1424:100218. */
 export const VilenserMobile: Story = { ...at('mobile'), ...state('vilenser', false) };
-/** @summary A Vilenser whose birthday is on file on mobile: no banner. */
+/** @summary Check the mid-tier mobile menu without the banner, the state most returning members see. */
 export const VilenserBirthdaySetMobile: Story = { ...at('mobile'), ...state('vilenser', true) };
-/** @summary A top-tier member whose birthday is on file on mobile: the benefit line wraps under the tier. Frame 1424:100758. */
+/** @summary The top-tier frame on mobile, where the benefit line wraps to two lines under the tier. Frame 1424:100758. */
 export const TopTierMobile: Story = { ...at('mobile'), ...state('top', true) };
-/** @summary A top-tier member with no birthday on file on mobile: the benefit card, then the banner. */
+/** @summary The tallest mobile menu: benefit card and banner together, to check the panel scrolls rather than cuts. */
 export const TopTierNoBirthdayMobile: Story = { ...at('mobile'), ...state('top', false) };
+
+/** The reads not back yet, or failed: what takes the tier card's place. No frame draws either. */
+const notRead = (reads: 'loading' | 'failed'): Story => ({
+  args: { reads },
+  play: async ({ args }) => {
+    const menu = await screen.findByRole('dialog');
+    await expect(screen.getByRole('link', { name: dict.accountMenu.rows.vouchers })).toBeVisible();
+    if (reads === 'failed') {
+      await expect(screen.getByRole('alert')).toHaveTextContent(dict.accountMenu.failed);
+      await userEvent.click(screen.getByRole('button', { name: dict.accountMenu.retry }));
+      await expect(args.onRetry).toHaveBeenCalled();
+      // The shot is the failure at rest, not the button's focus ring after the press.
+      screen.getByRole('button', { name: dict.accountMenu.retry }).blur();
+    }
+    await waitFor(() => expect(menu.getAnimations().length).toBe(0));
+  },
+});
+
+/** @summary The first moment after opening on desktop, before the reads return: a plain card-sized box holds the card's place. */
+export const LoadingDesktop: Story = { ...at('desktop'), ...notRead('loading') };
+/** @summary A failed loyalty or voucher read on desktop: the failure line and "Thử lại" replace the card, the rows still work. */
+export const ReadFailedDesktop: Story = { ...at('desktop'), ...notRead('failed') };
+/** @summary The first moment after opening on mobile, before the reads return. */
+export const LoadingMobile: Story = { ...at('mobile'), ...notRead('loading') };
+/** @summary A failed read on mobile: the failure line and "Thử lại" in the card's place, the rows still work. */
+export const ReadFailedMobile: Story = { ...at('mobile'), ...notRead('failed') };

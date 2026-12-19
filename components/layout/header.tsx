@@ -30,6 +30,8 @@ const ACTION_CLASS =
   'relative flex size-10 items-center justify-center rounded-full text-foreground transition-colors duration-fast ease-out hover:bg-muted';
 
 /**
+ * @summary The site header, rendered once by `SiteShell`; never mount a second one (Home has none, by design).
+ *
  * The header as each width draws it (Figma 1094:5676 desktop, 1157:42581 mobile). Desktop:
  * logo, menu row, search, account, cart. Mobile: menu and search, the logo centred, account
  * and cart. The logo is the one control drawn in a different place per width, so it is

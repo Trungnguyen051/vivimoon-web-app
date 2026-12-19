@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
-import { readLoyalty } from '@/features/account-menu/read-loyalty';
+import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useCart } from '@/features/cart/use-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
@@ -151,7 +151,8 @@ function PointsBlock({ order, createAccount, locale, dict }: {
   useEffect(() => {
     if (status !== 'authenticated') return;
     // Placement already credited this order's points (ADR-0024), so the balance is the new total.
-    readLoyalty(dict).then((result) => {
+    readLoyaltyAndAnnounce(dict).then((result) => {
+      // A failed read leaves the balance unknown: the panel then states the points earned without a total.
       if (result.ok) setBalance(result.data.balance);
     });
   }, [status, dict]);

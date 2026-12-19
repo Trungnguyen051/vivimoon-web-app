@@ -12,6 +12,8 @@ import { useSignOut } from '@/features/account-menu/use-sign-out';
 export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOutFailed'> & { backToAccount: string };
 
 /**
+ * @summary The frame of every /account page, with the Account Menu's rows as its sidebar; pages get it by living under /account, and the header's menu is `AccountMenu`.
+ *
  * Shared frame for every /account page: a sidebar from md up, and on mobile
  * /account itself is the menu while sub-pages show a back link instead. The rows are the
  * Account Menu's one list (spec #343).
