@@ -34,7 +34,7 @@ export function QuickAdd({
   className?: string;
   /** The button's wording; the Quiz's top pick says "Chọn nhanh" (#249). */
   label?: string;
-  /** The button's content in place of the bag and the wording: the product card draws its own. */
+  /** The button's content in place of the bag and `label`: the product card draws its own. `label` still names the button. */
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);

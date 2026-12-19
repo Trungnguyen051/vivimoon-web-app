@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Plus } from '@untitledui/icons';
 import type { Product } from '@/lib/types';
+import type { ProductBadge } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { buttonVariants } from '@/components/ui/button';
@@ -15,7 +16,10 @@ import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 
 // Mobile draws the two buttons stacked and 36 tall; from lg they sit in a row. Both are the kit's gold Small.
-const BUTTON = 'w-full max-lg:h-9';
+const CARD_BUTTON_CLASS = 'w-full max-lg:h-9';
+
+/** The kit's tag: "Mới" is the gold pill, as drawn; "Bán chạy" the dark one, and a sale reads with it. */
+const BADGE_TONE: Record<ProductBadge, 'gold' | 'dark'> = { new: 'gold', bestseller: 'dark', sale: 'dark' };
 
 /**
  * @summary The one lens card for every row and grid of lenses (Figma `1098:70787`, `1253:43357`); for a cart or order line use `CartLineItem`.
@@ -45,7 +49,7 @@ export function ProductCard({
         </Link>
         <div className="absolute right-2 top-2 flex items-start gap-2.5 lg:right-3 lg:top-3">
           {product.cardBadge ? (
-            <ProductTag tone={product.cardBadge === 'new' ? 'gold' : 'dark'}>{dict.pdp.badges[product.cardBadge]}</ProductTag>
+            <ProductTag tone={BADGE_TONE[product.cardBadge]}>{dict.pdp.badges[product.cardBadge]}</ProductTag>
           ) : null}
           <FavoriteButton
             productId={product.id}
@@ -75,7 +79,7 @@ export function ProductCard({
             locale={locale}
             dict={dict}
             onSelect={onSelect}
-            className={cn(BUTTON, 'lg:flex-1')}
+            className={cn(CARD_BUTTON_CLASS, 'lg:flex-1')}
           >
             <Plus className="max-lg:hidden" aria-hidden />
             {dict.common.addToCart}
@@ -84,7 +88,7 @@ export function ProductCard({
             href={href}
             onClick={onSelect}
             aria-label={`${dict.collection.card.details} ${product.name}`}
-            className={cn(buttonVariants({ variant: 'solid', tone: 'gold', size: 'sm' }), BUTTON, 'lg:w-auto')}
+            className={cn(buttonVariants({ variant: 'solid', tone: 'gold', size: 'sm' }), CARD_BUTTON_CLASS, 'lg:w-auto')}
           >
             {dict.collection.card.details}
           </Link>

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 import FavoritesPage from './page';
 
 const selfFetch = vi.hoisted(() => vi.fn());
@@ -22,6 +23,7 @@ describe('the favourites page', () => {
     for (const p of saved) {
       expect(screen.getByRole('link', { name: `${dict.collection.card.details} ${p.name}` })).toHaveAttribute('href', `/vi/product/${p.slug}`);
       expect(screen.getByRole('button', { name: `${dict.common.addToCart} ${p.name}` })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: fill(dict.favorites.addNamed, { name: p.name }) })).toBeInTheDocument();
     }
   });
 });

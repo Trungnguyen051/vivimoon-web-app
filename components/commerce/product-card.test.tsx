@@ -69,9 +69,14 @@ describe('ProductCard', () => {
     expect(screen.getByText('95.000₫')).toBeInTheDocument();
   });
 
-  it('writes "Trong suốt" in place of GDIA for a clear lens', () => {
-    render(<ProductCard product={clear} locale="vi" dict={vi} />);
-    expect(screen.getByText('Mắt thở • 1 ngày • Trong suốt')).toBeInTheDocument();
+  it.each([
+    ['vi', 'Khoá ẩm • 1 tháng • GDIA 13.3', 'Mắt thở • 1 ngày • Trong suốt'],
+    ['en', 'Moisture-lock • 1 month • GDIA 13.3', 'Breathable • 1 day • Clear'],
+  ] as const)('writes the spec line as drawn, with the clear word in place of GDIA for a clear lens, in %s', (locale, colored, clearLine) => {
+    const dict = getDictionary(locale);
+    render(<><ProductCard product={sandkiss} locale={locale} dict={dict} /><ProductCard product={clear} locale={locale} dict={dict} /></>);
+    expect(screen.getByText(colored)).toBeInTheDocument();
+    expect(screen.getByText(clearLine)).toBeInTheDocument();
   });
 
   it('shows the badge and discount the lens carries, and none when it carries none', () => {

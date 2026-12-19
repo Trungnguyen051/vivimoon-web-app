@@ -6,7 +6,11 @@ import type { Product } from '@/lib/types';
 import { ProductCard } from './product-card';
 
 const dict = getDictionary('vi');
-const lens = (slug: string) => products.find((p) => p.slug === slug) as Product;
+const lens = (slug: string): Product => {
+  const found = products.find((p) => p.slug === slug);
+  if (!found) throw new Error(`no mock lens ${slug}`);
+  return found;
+};
 
 /** Mock lenses, each narrowed to one concept: no badge and no discount unless the story is about it. */
 const plain = { ...lens('golden-hour'), cardBadge: undefined, discountPercent: undefined };
@@ -53,17 +57,17 @@ const clearLens: Story = {
 
 /** @summary The card for a lens the API gives no badge and no discount: picture, heart, name, spec line, price and both buttons in a row. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...base };
-/** @summary The plain card on a phone, where "Thêm vào giỏ" and "Chi tiết" stack full width. */
+/** @summary Use for any lens row or grid on a phone: the card is half the width, and "Thêm vào giỏ" and "Chi tiết" stack full width. */
 export const DefaultMobile: Story = { ...at('mobile'), ...base };
 /** @summary A lens whose API answer carries a badge: one pill beside the heart, gold for "Mới". */
 export const WithBadgeDesktop: Story = { ...at('desktop'), ...badge };
-/** @summary The badge beside the heart on a phone's narrower picture. */
+/** @summary Check on a phone that the API's badge still fits beside the heart on the half-width picture. */
 export const WithBadgeMobile: Story = { ...at('mobile'), ...badge };
 /** @summary A lens whose API answer carries a discount: the red "-28%" pill after the price. */
 export const WithDiscountDesktop: Story = { ...at('desktop'), ...discount };
-/** @summary The discount pill after the price on a phone. */
+/** @summary Check on a phone that the price and its discount pill stay on one line at half width. */
 export const WithDiscountMobile: Story = { ...at('mobile'), ...discount };
 /** @summary A clear lens: the spec line ends with "Trong suốt" where a coloured lens shows its GDIA. */
 export const ClearLensDesktop: Story = { ...at('desktop'), ...clearLens };
-/** @summary The clear lens's spec line on a phone, wrapping under the name as the frame does. */
+/** @summary Check on a phone that a clear lens's longer spec line wraps under the name, as the frame wraps it. */
 export const ClearLensMobile: Story = { ...at('mobile'), ...clearLens };
