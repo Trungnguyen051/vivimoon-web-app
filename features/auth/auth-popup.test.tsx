@@ -808,11 +808,10 @@ const updateButton = (dict: Dict) => screen.getByRole('button', { name: dict.aut
 const newPassword = (dict: Dict) => screen.getByLabelText(dict.auth.reset.password);
 const confirmPassword = (dict: Dict) => screen.getByLabelText(dict.auth.reset.confirm);
 
-/** Opens forgot password, sends the phone, and waits for the code step. */
+/** Opens forgot password with the phone carried over, sends it, and waits for the code step. */
 async function toResetCode(dict: Dict, fetchMock: ReturnType<typeof vi.fn>, options: Parameters<typeof openAuth>[1] = {}) {
   vi.stubGlobal('fetch', fetchMock);
-  open('forgot-password', options);
-  await userEvent.type(screen.getByLabelText(dict.auth.phone), PHONE);
+  open('forgot-password', { phone: PHONE, ...options });
   await userEvent.click(sendCodeButton(dict));
   await screen.findByRole('heading', { name: dict.auth.code.title });
 }
@@ -823,6 +822,14 @@ async function toNewPassword(dict: Dict, fetchMock: ReturnType<typeof vi.fn>, op
   await userEvent.keyboard('123456');
   await userEvent.click(confirmButton(dict));
   await screen.findByRole('heading', { name: dict.auth.reset.title });
+}
+
+/** Fills both new-password fields at once, as a password manager would; typing key by key is the mismatch tests' business. */
+async function pastePasswords(dict: Dict, password = NEW_SECRET, confirm = password) {
+  await userEvent.click(newPassword(dict));
+  await userEvent.paste(password);
+  await userEvent.click(confirmPassword(dict));
+  await userEvent.paste(confirm);
 }
 
 describe('the forgot-password step', () => {
@@ -1011,8 +1018,7 @@ describe('the new-password step', () => {
     const fetchMock = RESET_ANSWERS().mockResolvedValueOnce(ok({ user: USER }));
     const dict = renderPopup(locale);
     await toNewPassword(dict, fetchMock);
-    await userEvent.type(newPassword(dict), NEW_SECRET);
-    await userEvent.type(confirmPassword(dict), NEW_SECRET);
+    await pastePasswords(dict);
     await userEvent.click(updateButton(dict));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -1027,8 +1033,7 @@ describe('the new-password step', () => {
   it('goes to next after a new password, when the pop-up was opened with one', async () => {
     const dict = renderPopup();
     await toNewPassword(dict, RESET_ANSWERS().mockResolvedValueOnce(ok({ user: USER })), { next: '/vi/account/orders' });
-    await userEvent.type(newPassword(dict), NEW_SECRET);
-    await userEvent.type(confirmPassword(dict), NEW_SECRET);
+    await pastePasswords(dict);
     await userEvent.click(updateButton(dict));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/vi/account/orders'));
   });
@@ -1036,8 +1041,7 @@ describe('the new-password step', () => {
   it.each(locales)('shows "same as the old password" under the first field, cleared by editing it, in %s', async (locale) => {
     const dict = renderPopup(locale);
     await toNewPassword(dict, RESET_ANSWERS().mockResolvedValueOnce(fail({ code: 'same_password', message: 'x', field: 'newPassword' }, 409)));
-    await userEvent.type(newPassword(dict), NEW_SECRET);
-    await userEvent.type(confirmPassword(dict), NEW_SECRET);
+    await pastePasswords(dict);
     await userEvent.click(updateButton(dict));
 
     await waitFor(() => expect(passwordLine()).toHaveTextContent(dict.auth.reset.samePassword));
@@ -1054,8 +1058,7 @@ describe('the new-password step', () => {
   it.each(locales)('shows any other refusal as a retryable line, in %s', async (locale) => {
     const dict = renderPopup(locale);
     await toNewPassword(dict, RESET_ANSWERS().mockResolvedValueOnce(fail({ code: 'unauthorized', message: 'x' }, 401)));
-    await userEvent.type(newPassword(dict), NEW_SECRET);
-    await userEvent.type(confirmPassword(dict), NEW_SECRET);
+    await pastePasswords(dict);
     await userEvent.click(updateButton(dict));
     await waitFor(() => expect(passwordLine()).toHaveTextContent(dict.auth.reset.failed));
     expect(updateButton(dict)).toBeEnabled();
@@ -1066,8 +1069,7 @@ describe('the new-password step', () => {
     const fetchMock = RESET_ANSWERS().mockReturnValueOnce(new Promise<Response>((resolve) => { answer = resolve; }));
     const dict = renderPopup();
     await toNewPassword(dict, fetchMock);
-    await userEvent.type(newPassword(dict), NEW_SECRET);
-    await userEvent.type(confirmPassword(dict), NEW_SECRET);
+    await pastePasswords(dict);
     const form = updateButton(dict).closest('form')!;
     act(() => {
       form.requestSubmit();
