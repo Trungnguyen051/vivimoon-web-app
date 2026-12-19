@@ -446,6 +446,8 @@ export const en = {
       intro: 'Your account is ready. Your welcome gifts are in your voucher wallet:',
       tier: 'Current member tier:',
       benefits: 'See benefits', shop: 'Shop now',
+      // A failed wallet or tier read; no frame draws it.
+      readFailed: 'Your gifts and tier could not be loaded just now.', wallet: 'Open your voucher wallet',
     },
     // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
     // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).

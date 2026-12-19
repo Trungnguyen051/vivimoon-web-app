@@ -6,7 +6,7 @@ import { fill } from '@/lib/i18n/fill';
 import type { Voucher } from '@/lib/api/schemas/cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
-import { NAME, NEW_USER, ok, open, renderPopup, resetPopup, toast, type Dict } from '@/tests/auth-popup';
+import { NAME, NEW_USER, fail, ok, open, renderPopup, resetPopup, toast, type Dict } from '@/tests/auth-popup';
 
 /**
  * Welcome in the pop-up (#352), the last sign-up step. These start from the store, as complete
@@ -32,9 +32,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The welcome step's two reads. */
-function network() {
+/** The welcome step's two reads; `failing` answers a server error instead. */
+function network(failing?: '/api/vouchers' | '/api/loyalty') {
   const fetchMock = vi.fn(async (url: string) => {
+    if (url === failing) return fail({ code: 'server_error', message: 'Down' }, 500);
     if (url === '/api/vouchers') return ok(WALLET);
     if (url === '/api/loyalty') return ok({ balance: 0, history: [], member: MEMBER });
     throw new Error(`unexpected ${url}`);
@@ -65,6 +66,32 @@ describe('welcome', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/api/vouchers', '/api/loyalty']));
     // Focus moves into the step that has no field: its first control.
     expect(screen.getByRole('button', { name: dict.auth.welcome.shop })).toHaveFocus();
+  });
+
+  it.each(locales.flatMap((locale) => (['/api/vouchers', '/api/loyalty'] as const).map((read) => [locale, read] as const)))(
+    'says so when a read fails, with the way to the voucher wallet, in %s (%s)',
+    async (locale, read) => {
+      network(read);
+      const dict = renderPopup(locale);
+      await toWelcome(dict);
+      const t = dict.auth.welcome;
+      const line = await screen.findByText(t.readFailed, { exact: false });
+      expect(line.closest('[role="alert"]')).not.toBeNull();
+      const wallet = screen.getByRole('link', { name: t.wallet });
+      expect(wallet).toHaveAttribute('href', `/${locale}/account/vouchers`);
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(`/${locale}/account/vouchers`, { stripLocale: true }))).not.toBeNull();
+      await userEvent.click(wallet);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(toast().open).toBe(false);
+    },
+  );
+
+  it('says nothing failed while both reads answer', async () => {
+    network();
+    const dict = renderPopup();
+    await toWelcome(dict);
+    await screen.findByText(dict.tiers.thuong);
+    expect(within(screen.getByRole('dialog')).getByRole('alert')).toBeEmptyDOMElement();
   });
 
   it.each([['"Mua sắm ngay"', 'shop'], ['X', 'close']] as const)('closes on %s and stays on the page, refreshed, with no toast', async (_, way) => {

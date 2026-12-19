@@ -441,6 +441,8 @@ export const vi: Dictionary = {
       intro: 'Tài khoản của bạn đã sẵn sàng. Quà chào mừng đã được thêm vào ví voucher:',
       tier: 'Hạng thành viên hiện tại:',
       benefits: 'Xem quyền lợi', shop: 'Mua sắm ngay',
+      // A failed wallet or tier read; no frame draws it.
+      readFailed: 'Chưa tải được quà và hạng thành viên lúc này.', wallet: 'Xem ví voucher',
     },
     // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
     // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).

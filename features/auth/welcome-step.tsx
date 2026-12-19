@@ -10,6 +10,7 @@ import { fill } from '@/lib/i18n/fill';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FieldError } from '@/components/ui/field';
 import { TierTag } from '@/components/ui/tier';
 import { VoucherTicket } from '@/components/commerce/voucher-ticket';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
@@ -21,8 +22,8 @@ import { useLeave } from './use-signed-in';
 /** The words the welcome step borrows from outside the pop-up: tier names, the loyalty read's toast, the ticket. */
 export type WelcomeDict = Pick<Dictionary, 'accountMenu' | 'tiers' | 'voucherTicket'>;
 
-/** What the welcome step shows from the two reads; a read that has not answered, or failed, leaves its part out. */
-export type WelcomeReads = { vouchers?: Voucher[]; tier?: Tier };
+/** What the welcome step shows from the two reads; a read that has not answered leaves its part out, and a failed one sets `failed`. */
+export type WelcomeReads = { vouchers?: Voucher[]; tier?: Tier; failed?: boolean };
 
 /**
  * @summary The pop-up's last sign-up step, greeting the new member with their wallet and tier; nothing outside the pop-up opens it.
@@ -30,6 +31,7 @@ export type WelcomeReads = { vouchers?: Voucher[]; tier?: Tier };
  * Welcome (frames 1196:24876 desktop, 1430:29436 mobile): the vouchers the wallet returns, each a
  * `VoucherTicket` without "Điều kiện" (designer gap 12, the Cart spec's), and the tier tag.
  * "Mua sắm ngay" and X close and stay (or go to `next`); "Xem quyền lợi" goes to `/loyalty`.
+ * A failed read says so, with a link to the voucher wallet, where the gifts are.
  */
 export function WelcomeStep({ locale, dict, shared, reads: given }: {
   locale: Locale;
@@ -48,8 +50,8 @@ export function WelcomeStep({ locale, dict, shared, reads: given }: {
   useEffect(() => {
     if (given) return;
     let live = true;
-    apiRequest<Voucher[]>('/api/vouchers').then((r) => live && r.ok && setReads((s) => ({ ...s, vouchers: r.data })));
-    readLoyaltyAndAnnounce(shared).then((r) => live && r.ok && setReads((s) => ({ ...s, tier: r.data.member.tier })));
+    apiRequest<Voucher[]>('/api/vouchers').then((r) => live && setReads((s) => (r.ok ? { ...s, vouchers: r.data } : { ...s, failed: true })));
+    readLoyaltyAndAnnounce(shared).then((r) => live && setReads((s) => (r.ok ? { ...s, tier: r.data.member.tier } : { ...s, failed: true })));
     return () => {
       live = false;
     };
@@ -82,6 +84,17 @@ export function WelcomeStep({ locale, dict, shared, reads: given }: {
           <TierTag tier={reads.tier}>{shared.tiers[reads.tier]}</TierTag>
         </div>
       ) : null}
+
+      <FieldError live>
+        {reads.failed ? (
+          <>
+            {t.readFailed}{' '}
+            <Link href={`/${locale}/account/vouchers`} onClick={close} className="underline">
+              {t.wallet}
+            </Link>
+          </>
+        ) : null}
+      </FieldError>
 
       {/* Mobile stacks "Mua sắm ngay" first; desktop puts "Xem quyền lợi" on the left, as each frame draws. */}
       <div className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-4">
