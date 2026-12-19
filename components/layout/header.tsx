@@ -70,7 +70,6 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             <SearchBox
               locale={locale}
               dict={dict}
-              floating
               inputRef={inputRef}
               onNavigate={() => setSearchOpen(false)}
               onDismiss={() => setSearchOpen(false)}

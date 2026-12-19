@@ -11,7 +11,6 @@ import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { FACET_COLLECTION } from '@/lib/products/lens-facets';
 import { categoryLabel } from '@/lib/products/search';
 import { formatPrice } from '@/lib/utils/format';
-import { cn } from '@/lib/utils/cn';
 import { fill } from '@/lib/i18n/fill';
 
 /** This device's last Searches, newest first (GLOSSARY.md "Search"). Never sent anywhere. */
@@ -56,19 +55,17 @@ function Group({ title, action, children }: { title: string; action?: ReactNode;
  * and a way to all results. The field is a plain GET form, so Enter opens the results
  * listing with or without JavaScript.
  *
- * `floating` hangs the panel under the field (the header); otherwise it sits in the flow
- * and shows once the field is used (the mobile menu). `onNavigate` runs when a link in the
- * panel is followed; `onDismiss` when focus leaves the box or Escape is pressed.
+ * The panel hangs under the field (the header). `onNavigate` runs when a link in the panel
+ * is followed; `onDismiss` when focus leaves the box or Escape is pressed.
  */
 export function SearchBox({
-  locale, dict, floating = false, inputRef, onNavigate, onDismiss, className,
+  locale, dict, inputRef, onNavigate, onDismiss, className,
 }: {
-  locale: Locale; dict: Dictionary; floating?: boolean; inputRef?: Ref<HTMLInputElement>;
+  locale: Locale; dict: Dictionary; inputRef?: Ref<HTMLInputElement>;
   onNavigate?: () => void; onDismiss?: () => void; className?: string;
 }) {
   const t = dict.search;
   const [text, setText] = useState('');
-  const [used, setUsed] = useState(floating);
   const [recent, setRecent] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<({ q: string } & SearchSuggestions) | null>(null);
   const q = text.trim();
@@ -117,10 +114,7 @@ export function SearchBox({
         action={`/${locale}/collection/${FACET_COLLECTION}`}
         role="search"
         onSubmit={() => remember(q)}
-        className={cn(
-          'flex items-center gap-2 border bg-background focus-within:border-ring',
-          floating ? 'rounded-full px-4' : 'rounded-md px-3',
-        )}
+        className="flex items-center gap-2 rounded-full border bg-background px-4 focus-within:border-ring"
       >
         <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <input
@@ -131,12 +125,7 @@ export function SearchBox({
           maxLength={80}
           autoComplete="off"
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setUsed(true);
-          }}
-          // A click or typing, not focus alone: the mobile menu focuses this field just by opening.
-          onClick={() => setUsed(true)}
+          onChange={(e) => setText(e.target.value)}
           // The device's storage is read when the field is reached, not during render: the server has none.
           onFocus={() => setRecent(readRecent())}
           aria-label={dict.common.search}
@@ -145,99 +134,94 @@ export function SearchBox({
         />
       </form>
 
-      {used ? (
-        <div
-          // Keeps the field focused while a link is pressed, so the box isn't dismissed before the click lands.
-          onMouseDown={(e) => e.preventDefault()}
-          className={cn(
-            'space-y-5 bg-background text-left',
-            floating ? 'absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto border p-5 shadow-lg' : 'pt-4',
-          )}
-        >
-          {!q ? (
-            <>
-              <Group title={t.popular}>
+      <div
+        // Keeps the field focused while a link is pressed, so the box isn't dismissed before the click lands.
+        onMouseDown={(e) => e.preventDefault()}
+        className="absolute inset-x-0 top-full mt-2 max-h-[70vh] space-y-5 overflow-y-auto border bg-background p-5 text-left shadow-lg"
+      >
+        {!q ? (
+          <>
+            <Group title={t.popular}>
+              <ul className="flex flex-wrap gap-2">
+                {popularSearches[locale].map((keyword) => (
+                  <li key={keyword}>
+                    <Link href={resultsHref(keyword)} onClick={open(keyword)} className={chip}>{keyword}</Link>
+                  </li>
+                ))}
+              </ul>
+            </Group>
+            {recent.length > 0 ? (
+              <Group
+                title={t.recent}
+                action={
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    onClick={() => {
+                      writeRecent([]);
+                      setRecent([]);
+                    }}
+                  >
+                    {t.clearRecent}
+                  </button>
+                }
+              >
                 <ul className="flex flex-wrap gap-2">
-                  {popularSearches[locale].map((keyword) => (
-                    <li key={keyword}>
-                      <Link href={resultsHref(keyword)} onClick={open(keyword)} className={chip}>{keyword}</Link>
+                  {recent.map((words) => (
+                    <li key={words}>
+                      <Link href={resultsHref(words)} onClick={open(words)} className={chip}>{words}</Link>
                     </li>
                   ))}
                 </ul>
               </Group>
-              {recent.length > 0 ? (
-                <Group
-                  title={t.recent}
-                  action={
-                    <button
-                      type="button"
-                      className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-                      onClick={() => {
-                        writeRecent([]);
-                        setRecent([]);
-                      }}
-                    >
-                      {t.clearRecent}
-                    </button>
-                  }
-                >
-                  <ul className="flex flex-wrap gap-2">
-                    {recent.map((words) => (
-                      <li key={words}>
-                        <Link href={resultsHref(words)} onClick={open(words)} className={chip}>{words}</Link>
-                      </li>
-                    ))}
-                  </ul>
-                </Group>
-              ) : null}
-            </>
-          ) : !current ? null : current.total === 0 ? (
-            <p className="text-sm text-muted-foreground">{fill(t.none, { q })}</p>
-          ) : (
-            <>
-              {current.categories.length > 0 ? (
-                <Group title={t.categories}>
-                  <ul className="flex flex-wrap gap-2">
-                    {current.categories.map((category) => (
-                      <li key={category.id}>
-                        <Link
-                          href={`/${locale}/collection/${FACET_COLLECTION}?${category.query}`}
-                          onClick={onNavigate}
-                          className={chip}
-                        >
-                          {categoryLabel(category.id, dict)} ({category.count})
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </Group>
-              ) : null}
-              <Group title={t.products}>
-                <ul className="divide-y">
-                  {current.products.map((product) => {
-                    const v = cheapestVariant(product);
-                    return (
-                      <li key={product.id}>
-                        <Link
-                          href={`/${locale}/product/${product.slug}`}
-                          onClick={onNavigate}
-                          className="flex items-center justify-between gap-4 py-2 text-sm hover:text-primary"
-                        >
-                          <span>{product.name}</span>
-                          <span className="shrink-0 text-muted-foreground">{formatPrice(v.price, v.currency, locale)}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+            ) : null}
+          </>
+        ) : !current ? null : current.total === 0 ? (
+          <p className="text-sm text-muted-foreground">{fill(t.none, { q })}</p>
+        ) : (
+          <>
+            {current.categories.length > 0 ? (
+              <Group title={t.categories}>
+                <ul className="flex flex-wrap gap-2">
+                  {current.categories.map((category) => (
+                    <li key={category.id}>
+                      <Link
+                        href={`/${locale}/collection/${FACET_COLLECTION}?${category.query}`}
+                        onClick={onNavigate}
+                        className={chip}
+                      >
+                        {categoryLabel(category.id, dict)} ({category.count})
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </Group>
-              <Link href={resultsHref(q)} onClick={open(q)} className="block text-sm font-medium underline underline-offset-4">
-                {fill(t.seeAll, { n: current.total, q })}
-              </Link>
-            </>
-          )}
-        </div>
-      ) : null}
+            ) : null}
+            <Group title={t.products}>
+              <ul className="divide-y">
+                {current.products.map((product) => {
+                  const v = cheapestVariant(product);
+                  return (
+                    <li key={product.id}>
+                      <Link
+                        href={`/${locale}/product/${product.slug}`}
+                        onClick={onNavigate}
+                        className="flex items-center justify-between gap-4 py-2 text-sm hover:text-primary"
+                      >
+                        <span>{product.name}</span>
+                        <span className="shrink-0 text-muted-foreground">{formatPrice(v.price, v.currency, locale)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Group>
+            <Link href={resultsHref(q)} onClick={open(q)} className="block text-sm font-medium underline underline-offset-4">
+              {fill(t.seeAll, { n: current.total, q })}
+            </Link>
+          </>
+        )}
+      </div>
     </div>
   );
 }

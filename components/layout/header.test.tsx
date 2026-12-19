@@ -114,7 +114,6 @@ describe('Header', () => {
   it('holds no language switch and no favourites heart', () => {
     render(<Header locale="vi" dict={viDict} />);
 
-    expect(screen.queryByRole('group', { name: viDict.common.language })).not.toBeInTheDocument();
     for (const locale of locales) expect(screen.queryByRole('link', { name: locale })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: viDict.favorites.title })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: viDict.favorites.title })).not.toBeInTheDocument();

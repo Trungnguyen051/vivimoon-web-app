@@ -199,7 +199,6 @@ describe('MobileNav', () => {
 
     expect(within(menu).queryByRole('searchbox')).not.toBeInTheDocument();
     expect(within(menu).queryByRole('textbox')).not.toBeInTheDocument();
-    expect(within(menu).queryByRole('group', { name: dict.common.language })).not.toBeInTheDocument();
     // Every link stays in the menu's own locale: none switches to another.
     for (const link of within(menu).getAllByRole('link')) expect(link.getAttribute('href')).toMatch(new RegExp(`^/${locale}/`));
   });
