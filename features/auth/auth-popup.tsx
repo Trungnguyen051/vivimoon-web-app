@@ -1,11 +1,12 @@
 'use client';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { showToast } from '@/features/toast/toast-store';
 import { CLOSING_FAILS, useAuthStore } from './auth-store';
 import { SignInStep } from './sign-in-step';
+import { SignUpFlow } from './sign-up-step';
 
 /** The kit's breakpoint: desktop from `lg`. */
 const DESKTOP = '(min-width: 1024px)';
@@ -27,6 +28,11 @@ type Props = {
 export function AuthPopupFrame({ dict, closeLabel, children }: Props & { children: React.ReactNode }) {
   const { isOpen, step, close } = useAuthStore();
   const popupRef = useRef<HTMLDivElement>(null);
+
+  // A move to another step inside the open pop-up hands focus to its first field, as opening does.
+  useEffect(() => {
+    popupRef.current?.querySelector('input')?.focus();
+  }, [step]);
 
   function onOpenChange(open: boolean, { reason }: { reason: string }) {
     if (open) return;
@@ -58,11 +64,14 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
  * nothing typed survives a close.
  */
 export function AuthPopup({ locale, ...props }: Props & { locale: Locale }) {
-  const { step, phone, openingId } = useAuthStore();
+  const { step, from, phone, openingId } = useAuthStore();
+  // The code step belongs to the flow that moved there.
+  const flow = step === 'otp' ? from : step;
   return (
     <AuthPopupFrame {...props}>
-      {/* The other steps join with their tickets (#349, #351, #352). */}
-      {step === 'sign-in' ? <SignInStep key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
+      {/* The other steps join with their tickets (#351, #352). */}
+      {flow === 'sign-in' ? <SignInStep key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
+      {flow === 'sign-up' ? <SignUpFlow key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
     </AuthPopupFrame>
   );
 }

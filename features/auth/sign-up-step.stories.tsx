@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen, waitFor } from 'storybook/test';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { formatPhone } from '@/lib/utils/format';
+import type { ApiError } from '@/lib/api/schemas/common';
+import { useToastStore } from '@/features/toast/toast-store';
+import { useAuthStore } from './auth-store';
+import { AuthPopup, AuthPopupFrame } from './auth-popup';
+import { SignUpStep, type SignUpValues } from './sign-up-step';
+
+/**
+ * The pop-up's sign-up step over a page, as its frames draw it: desktop default `1219:27039`,
+ * filled `1219:27391`; mobile default `1430:29144`, filled `1430:29194`, phone registered
+ * `1430:29251`. Desktop has no "phone registered" frame: it mirrors the mobile state (gap list
+ * #311). The project has no network mock, so the refusal is fed to the step as a mock API answer.
+ */
+const dict = getDictionary('vi');
+
+const meta = {
+  component: AuthPopup,
+  args: { locale: 'vi', dict: dict.auth, closeLabel: dict.common.close },
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
+  beforeEach: () => {
+    useToastStore.setState({ toast: null, open: false });
+    useAuthStore.setState({ isOpen: true, step: 'sign-up', from: undefined, openingId: 1, phone: undefined, next: undefined });
+  },
+  // The page behind is an empty one; only the pop-up is under check.
+  decorators: [(Story) => <div className="h-[760px]"><Story /></div>],
+} satisfies Meta<typeof AuthPopup>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Mock data: the fields the frames show, and the API's "phone already registered". */
+const MOCK = {
+  values: { name: 'Nguyễn Minh Anh', phone: '0938123123', password: 'matkhau1' },
+  registered: { code: 'phone_registered', message: 'This phone already has an account', field: 'phone' },
+} as const satisfies { values: SignUpValues; registered: ApiError };
+
+const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
+
+// The pop-up portals out of the story's canvas, so it is found on the whole page.
+const submit = () => screen.getByRole('button', { name: dict.auth.signUp.submit });
+
+const defaultState: Story = {
+  play: async () => {
+    await waitFor(() => expect(screen.getByLabelText(dict.auth.name)).toHaveFocus());
+    await expect(screen.getByLabelText(dict.auth.phone)).toHaveValue('');
+    await expect(submit()).toBeDisabled();
+  },
+};
+
+/** The step itself with its fields filled, and a refusal if one is given; the flow around it holds the fields. */
+function Filled({ refusal }: { refusal?: ApiError }) {
+  const [values, setValues] = useState<SignUpValues>(MOCK.values);
+  return (
+    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+      <SignUpStep locale="vi" dict={dict.auth} values={values} onValuesChange={setValues} onCodeSent={() => {}} refusal={refusal} />
+    </AuthPopupFrame>
+  );
+}
+
+const filled = (refusal?: ApiError): Story => ({
+  render: () => <Filled refusal={refusal} />,
+  play: async () => {
+    // As the frames draw it, no field holds focus: wait for the pop-up to focus the name, then let go.
+    await waitFor(() => expect(screen.getByLabelText(dict.auth.name)).toHaveFocus());
+    screen.getByLabelText(dict.auth.name).blur();
+    await expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(MOCK.values.phone));
+    if (refusal) {
+      await expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signUp.phoneRegistered.before.trim());
+      await expect(submit()).toBeDisabled();
+    } else await expect(submit()).toBeEnabled();
+  },
+});
+
+/** Stories that feed the step mock data through props: a harness for the drawn states, not a way to use the pop-up. */
+const harness = { tags: ['!manifest'] };
+
+/** @summary How sign-up opens on desktop: name and phone side by side, name focused, "Đăng ký" off. Frame 1219:27039. */
+export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
+/** @summary All three fields valid on desktop, so "Đăng ký" turns gold (the frame draws it grey; the spec turns it on). Frame 1219:27391. */
+export const FilledDesktop: Story = { ...at('desktop'), ...harness, ...filled() };
+/** @summary The API says the phone has an account, on desktop: the mobile frame's line under the phone, button off. Mirrors frame 1430:29251. */
+export const PhoneRegisteredDesktop: Story = { ...at('desktop'), ...harness, ...filled(MOCK.registered) };
+/** @summary How sign-up opens on mobile: one column, name focused, "Đăng ký" off. Frame 1430:29144. */
+export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
+/** @summary All three fields valid on mobile, so "Đăng ký" turns gold. Frame 1430:29194. */
+export const FilledMobile: Story = { ...at('mobile'), ...harness, ...filled() };
+/** @summary The API says the phone has an account, on mobile: the red line under the phone links to sign-in, button off. Frame 1430:29251. */
+export const PhoneRegisteredMobile: Story = { ...at('mobile'), ...harness, ...filled(MOCK.registered) };

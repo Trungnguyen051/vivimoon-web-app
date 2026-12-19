@@ -1,41 +1,28 @@
 'use client';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { isPhone, PHONE_DIGITS, type User } from '@/lib/api/schemas/auth';
+import { isPhone, type User } from '@/lib/api/schemas/auth';
 import type { ApiError } from '@/lib/api/schemas/common';
 import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
-import { formatPhone, formatTime, toIntlLocale } from '@/lib/utils/format';
+import { formatTime } from '@/lib/utils/format';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
 import { useSignedIn } from './use-signed-in';
+import { digitsOf, PhoneInput } from './phone-input';
 
 type Dict = Dictionary['auth'];
-
-/** The phone as typed, kept to its digits. */
-const digitsOf = (value: string) => value.replace(/\D/g, '').slice(0, PHONE_DIGITS);
-
-/** Where the caret goes in `text` to sit just after its `count`th digit. */
-function afterDigit(text: string, count: number): number {
-  for (let i = 0, seen = 0; i < text.length; i++) {
-    if (seen === count) return i;
-    if (/\d/.test(text[i])) seen++;
-  }
-  return text.length;
-}
 
 /** A refused sign-in's one red line, from the error's code (spec #343, "Sign-in step"). */
 function refusalLine(error: ApiError, locale: Locale, dict: Dict): string {
   if (error.code === 'wrong_credentials' && error.triesLeft !== undefined) {
-    const form = new Intl.PluralRules(toIntlLocale(locale)).select(error.triesLeft) === 'one' ? 'one' : 'other';
-    return fill(dict.signInErrors.wrongDetails[form], { count: error.triesLeft });
+    return fillCount(dict.signInErrors.wrongDetails, error.triesLeft, locale);
   }
   if (error.code === 'rate_limited' && error.lockedUntil) {
     return fill(dict.signInErrors.locked, { time: formatTime(error.lockedUntil, locale) });
@@ -75,7 +62,7 @@ export function SignInStep({
   refusal?: ApiError;
 }) {
   const signedIn = useSignedIn();
-  const close = useAuthStore((s) => s.close);
+  const { close, go } = useAuthStore();
   const [phone, setPhone] = useState(() => digitsOf(initialPhone));
   const [password, setPassword] = useState(initialPassword);
   const [error, setError] = useState(() => (refusal ? refusalState(refusal, locale, dict) : null));
@@ -111,22 +98,12 @@ export function SignInStep({
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="sign-in-phone">{dict.phone}</FieldLabel>
-            <Input
+            <PhoneInput
               id="sign-in-phone"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
               placeholder={dict.phonePlaceholder}
-              value={formatPhone(phone)}
-              onChange={(event) => {
-                const input = event.target;
-                const digitsBefore = digitsOf(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
-                setPhone(digitsOf(input.value));
-                // Grouping re-renders the text and would throw the caret to the end; keep it after the same digit.
-                requestAnimationFrame(() => {
-                  const at = afterDigit(input.value, digitsBefore);
-                  input.setSelectionRange(at, at);
-                });
+              value={phone}
+              onValueChange={(digits) => {
+                setPhone(digits);
                 setError(null);
               }}
               aria-invalid={error ? true : undefined}
@@ -167,24 +144,31 @@ export function SignInStep({
 
         <p className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 lg:gap-2 lg:text-body-16">
           {dict.noAccount}
-          {/* Opens the sign-up step once it is built (#349); until then, its page. */}
-          <Link href={`/${locale}/sign-up`} onClick={close} className={linkClass}>
+          <button type="button" onClick={() => go('sign-up')} className={linkClass}>
             {dict.signUpNow}
-          </Link>
+          </button>
         </p>
 
-        <p className="text-center text-body-12 text-neutral-3 lg:text-body-14">
-          {dict.legal.before}
-          <Link href={`/${locale}/support/policies/terms`} onClick={close} className="text-neutral-1 underline">
-            {dict.legal.terms}
-          </Link>
-          {dict.legal.between}
-          <Link href={`/${locale}/support/policies/privacy`} onClick={close} className="text-neutral-1 underline">
-            {dict.legal.privacy}
-          </Link>
-          {dict.legal.after}
-        </p>
+        <LegalLine locale={locale} dict={dict} before={dict.legal.before} />
       </div>
     </form>
+  );
+}
+
+/** The legal line under a step, linking the terms and privacy Policy pages (ADR 0032); the links close the pop-up quietly. `before` is the step's own opening words. */
+export function LegalLine({ locale, dict, before }: { locale: Locale; dict: Dict; before: string }) {
+  const close = useAuthStore((s) => s.close);
+  return (
+    <p className="text-center text-body-12 text-neutral-3 lg:text-body-14">
+      {before}
+      <Link href={`/${locale}/support/policies/terms`} onClick={close} className="text-neutral-1 underline">
+        {dict.legal.terms}
+      </Link>
+      {dict.legal.between}
+      <Link href={`/${locale}/support/policies/privacy`} onClick={close} className="text-neutral-1 underline">
+        {dict.legal.privacy}
+      </Link>
+      {dict.legal.after}
+    </p>
   );
 }

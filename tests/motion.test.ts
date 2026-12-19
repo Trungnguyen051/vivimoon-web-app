@@ -38,6 +38,9 @@ const CONVERTED = [
   'features/auth/auth-popup.tsx',
   'features/auth/sign-in-step.tsx',
   'features/auth/use-signed-in.ts',
+  'features/auth/sign-up-step.tsx',
+  'features/auth/code-step.tsx',
+  'features/auth/phone-input.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';

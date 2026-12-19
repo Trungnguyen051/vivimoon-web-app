@@ -54,9 +54,10 @@ export const userSchema = z.object({
 });
 
 /** The password rule, stated once: at least 8 characters with a letter and a digit (ADR-0035). The form, the routes and the mock all read it. */
+export const PASSWORD_MIN = 8;
 export const passwordSchema = z
   .string()
-  .min(8, 'Use at least 8 characters')
+  .min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters`)
   .regex(/\p{L}/u, 'Use at least one letter')
   .regex(/\d/, 'Use at least one digit');
 
@@ -96,9 +97,12 @@ export const otpChallengeSchema = z.object({
   devCode: z.string().optional(),
 });
 
+/** How many digits a code has: the code step draws one box per digit. */
+export const OTP_LENGTH = 6;
+
 export const otpVerifySchema = z.object({
   otpId: z.string().min(1),
-  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+  code: z.string().regex(new RegExp(`^\\d{${OTP_LENGTH}}$`), `Enter the ${OTP_LENGTH}-digit code`),
 });
 
 export const otpVerifyResultSchema = z.union([
