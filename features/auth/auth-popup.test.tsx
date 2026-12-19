@@ -430,20 +430,25 @@ describe('the sign-up step', () => {
     const dict = renderPopup();
     open('sign-up');
     expect(signUpButton(dict)).toBeDisabled();
-    await fillSignUp(dict, { name: '', phone: NEW_PHONE.slice(0, -1), password: '' });
-    for (const password of ['matkhau', 'matkhaux', '12345678']) {
-      await userEvent.clear(screen.getByLabelText(dict.auth.password));
-      await userEvent.type(screen.getByLabelText(dict.auth.password), password);
+    await fillSignUp(dict);
+    expect(signUpButton(dict)).toBeEnabled();
+    const [name, phone, password] = [dict.auth.name, dict.auth.phone, dict.auth.password].map((label) => screen.getByLabelText(label));
+
+    // Each field in turn is the only one wrong.
+    for (const bad of ['matkhau', 'matkhaux', '12345678']) {
+      await userEvent.clear(password);
+      await userEvent.type(password, bad);
       expect(signUpButton(dict)).toBeDisabled();
     }
-    await userEvent.clear(screen.getByLabelText(dict.auth.password));
-    await userEvent.type(screen.getByLabelText(dict.auth.password), NEW_PASSWORD);
-    expect(signUpButton(dict)).toBeDisabled(); // 9 digits, no name
-    await userEvent.type(screen.getByLabelText(dict.auth.phone), NEW_PHONE.at(-1)!);
-    expect(signUpButton(dict)).toBeDisabled(); // no name
-    await userEvent.type(screen.getByLabelText(dict.auth.name), '   ');
+    await userEvent.clear(password);
+    await userEvent.type(password, NEW_PASSWORD);
+    await userEvent.type(phone, '{Backspace}');
     expect(signUpButton(dict)).toBeDisabled();
-    await userEvent.type(screen.getByLabelText(dict.auth.name), NAME);
+    await userEvent.type(phone, NEW_PHONE.at(-1)!);
+    await userEvent.clear(name);
+    await userEvent.type(name, '   ');
+    expect(signUpButton(dict)).toBeDisabled();
+    await userEvent.type(name, NAME);
     expect(signUpButton(dict)).toBeEnabled();
   });
 
