@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -22,10 +23,12 @@ type Props = {
  * The pop-up's container (spec #343, ADR 0030), open while the store says so. The kit Dialog
  * gives it 343px with 24px padding on mobile and 560px with 40px on desktop; it grows with its
  * step up to 90% of the screen, then the step scrolls under the fixed X. It closes by X, or Esc
- * on desktop only, never by the backdrop; closing before the account exists shows the red toast.
+ * on desktop only, never by the backdrop; closing before the account exists shows the red toast,
+ * and goes to the opening's `leaveTo` when it has one.
  */
 export function AuthPopupFrame({ dict, closeLabel, children }: Props & { children: React.ReactNode }) {
-  const { isOpen, step, close } = useAuthStore();
+  const { isOpen, step, leaveTo, close } = useAuthStore();
+  const router = useRouter();
   const popupRef = useRef<HTMLDivElement>(null);
 
   // A move to another step inside the open pop-up hands focus to its first field, as opening does.
@@ -36,8 +39,11 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
   function onOpenChange(open: boolean, { reason }: { reason: string }) {
     if (open) return;
     if (reason !== 'close-press' && !(reason === 'escape-key' && window.matchMedia(LG_UP).matches)) return;
-    if (CLOSING_FAILS[step]) showToast('error', dict.signInFailed);
     close();
+    if (!CLOSING_FAILS[step]) return;
+    showToast('error', dict.signInFailed);
+    // A router move, so the toast survives it (#344).
+    if (leaveTo) router.push(leaveTo);
   }
 
   return (

@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { locales } from '@/lib/i18n/config';
+import { homePath, locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { showToast, useToastStore } from '@/features/toast/toast-store';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
@@ -12,6 +12,8 @@ vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
   usePathname: () => nav.pathname,
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  // jsdom has no app router to keep this in step with the address, so it reads the address.
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 // Each piece the layout mounts is stood in for by its name, so the test reads what the layout puts on screen.
@@ -32,7 +34,10 @@ async function renderAt(locale: string, pathname: string) {
 }
 
 describe('LocaleLayout', () => {
-  afterEach(() => { nav.pathname = '/vi'; });
+  afterEach(() => {
+    nav.pathname = '/vi';
+    useAuthStore.setState({ isOpen: false });
+  });
 
   it.each(locales)('shows only the page and the footer on Home in %s (the session sync renders nothing)', async (locale) => {
     await renderAt(locale, `/${locale}/home`);
@@ -89,6 +94,15 @@ describe('LocaleLayout', () => {
     act(() => screen.getByRole('button', { name: dict.common.close }).click());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signInFailed);
+  });
+
+  // The opener is mounted with the pop-up: an old address's query on Home opens its step (spec #343).
+  it.each(locales)('opens the step an old address sent to Home in %s, and clears the query', async (locale) => {
+    useAuthStore.setState({ isOpen: false });
+    window.history.replaceState(null, '', `${homePath(locale)}?auth=forgot-password`);
+    await renderAt(locale, homePath(locale));
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName(getDictionary(locale).auth.forgot.title);
+    expect(window.location.search).toBe('');
   });
 
   it.each(locales)('keeps a toast set just before a move to another page in %s', async (locale) => {

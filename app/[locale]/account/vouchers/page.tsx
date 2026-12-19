@@ -1,30 +1,17 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Ticket } from 'lucide-react';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { readSessionUserId } from '@/lib/auth/cookie';
-import { fetchViaSelf } from '@/lib/api/server-fetch';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { formatPrice, toIntlLocale } from '@/lib/utils/format';
-import type { ApiResult } from '@/lib/api/client';
 import type { Voucher } from '@/lib/api/schemas/cart';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/**
- * Goes through the same-origin route handler rather than importing the
- * vouchers resource directly — see app/[locale]/account/page.tsx for why.
- */
-async function fetchVouchers(locale: string): Promise<Voucher[]> {
-  const response = await fetchViaSelf('/api/vouchers');
-  const result = (await response.json()) as ApiResult<Voucher[]>;
-  if (!result.ok) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/vouchers`)}`);
-  return result.data;
-}
+import { readAccount } from '../read-account';
 
 function discountLabel(v: Voucher, locale: Locale, dict: Dictionary['vouchers']): string {
   if (v.type === 'percent') return `${v.value}% ${dict.off}`;
@@ -42,10 +29,9 @@ export default async function VouchersPage({ params }: { params: Promise<{ local
   const locale: Locale = raw;
   const dict = getDictionary(locale);
 
-  const userId = await readSessionUserId();
-  if (!userId) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/vouchers`)}`);
-
-  const vouchers = await fetchVouchers(locale);
+  const vouchers = await readAccount<Voucher[]>('/api/vouchers');
+  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
+  if (!vouchers) return null;
 
   return (
     <PageTransition>

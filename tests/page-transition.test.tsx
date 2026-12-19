@@ -82,8 +82,11 @@ function renderers(path: string): { name: string; wrapped: boolean }[] {
 
 const pages = sourceFiles(SEGMENT_ROOT).filter((path) => path.endsWith('/page.tsx'));
 
-/** The catch-all only throws `notFound()` (#73): it never renders, so there is nothing to fade. */
-const rendersNothing = (path: string) => /\):\s*never\s*\{/.test(readFileSync(path, 'utf8'));
+/**
+ * The catch-all only throws `notFound()` (#73), and the old sign-in addresses only redirect (#354):
+ * they never render, so there is nothing to fade.
+ */
+const rendersNothing = (path: string) => /\):\s*(?:never|Promise<never>)\s*\{/.test(readFileSync(path, 'utf8'));
 
 describe('every page goes through the page transition', () => {
   it('finds the pages', () => {

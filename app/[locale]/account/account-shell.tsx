@@ -25,7 +25,8 @@ export function AccountShell({
   locale, name, dict, children,
 }: {
   locale: Locale;
-  name: string;
+  /** The member's name over the rows; absent in the signed-out frame, which shows no account data. */
+  name?: string;
   dict: AccountShellDict;
   children: React.ReactNode;
 }) {
@@ -48,7 +49,7 @@ export function AccountShell({
         </Link>
       )}
       <aside className={cn('w-full md:block md:w-64 md:shrink-0', !isHub && 'hidden')}>
-        <h2 className="text-2xl font-semibold uppercase tracking-tight">{name}</h2>
+        {name && <h2 className="text-2xl font-semibold uppercase tracking-tight">{name}</h2>}
         <hr className="my-6 border-border" />
         <nav>
           <ul className="flex flex-col">

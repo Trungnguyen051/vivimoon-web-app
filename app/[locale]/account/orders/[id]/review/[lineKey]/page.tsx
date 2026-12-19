@@ -2,13 +2,12 @@ import Image from 'next/image';
 import { notFound, redirect } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { fetchViaSelf } from '@/lib/api/server-fetch';
 import { withProducts } from '@/components/commerce/history-lines';
 import { ReviewForm } from '@/components/commerce/review-form';
-import type { ApiResult } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
 import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
+import { readAccount } from '../../../../read-account';
 
 /** Writing a Review of one order line (#227). Through the order route, like the order detail, for its line Review states. */
 export default async function WriteReviewPage({ params }: { params: Promise<{ locale: string; id: string; lineKey: string }> }) {
@@ -18,12 +17,10 @@ export default async function WriteReviewPage({ params }: { params: Promise<{ lo
   const dict = getDictionary(locale);
   const orderHref = `/${locale}/account/orders/${encodeURIComponent(id)}`;
 
-  const result = (await (await fetchViaSelf(`/api/orders/${encodeURIComponent(id)}`)).json()) as ApiResult<Order>;
-  if (!result.ok) {
-    if (result.error.code === 'not_found') notFound();
-    redirect(`/${locale}/sign-in?next=${encodeURIComponent(`${orderHref}/review/${lineKey}`)}`);
-  }
-  const line = result.data.lines.find((l) => l.lineKey === lineKey);
+  const order = await readAccount<Order>(`/api/orders/${encodeURIComponent(id)}`);
+  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
+  if (!order) return null;
+  const line = order.lines.find((l) => l.lineKey === lineKey);
   if (!line) notFound();
   // Only a line that can be reviewed now: none yet, or its Review was rejected.
   if (line.review?.status !== 'none' && line.review?.status !== 'rejected') redirect(orderHref);
@@ -46,7 +43,7 @@ export default async function WriteReviewPage({ params }: { params: Promise<{ lo
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="truncate text-[13px] font-medium leading-5">{product?.name ?? line.variantId}</p>
             {variant ? <p className="text-xs leading-4 text-muted-foreground">{fill(dict.writeReview.variant, { v: variant })}</p> : null}
-            <p className="text-xs leading-4 text-muted-foreground">{dict.orderDetail.title} #{result.data.code}</p>
+            <p className="text-xs leading-4 text-muted-foreground">{dict.orderDetail.title} #{order.code}</p>
           </div>
         </div>
 

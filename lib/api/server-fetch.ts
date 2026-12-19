@@ -5,8 +5,7 @@ import { cookies } from 'next/headers';
  * forwarding the session cookie. A Server Component and a Route Handler are
  * separate module instances, so this round-trip — not a direct resource
  * import — is what lets a page see what another route handler has mutated
- * into the mock's in-memory store (see app/[locale]/account/page.tsx for
- * the fuller version of this rationale).
+ * into the mock's in-memory store.
  *
  * The origin is fixed, never read off the request's Host header: that header
  * is client-controlled, and trusting it would send the session cookie to
