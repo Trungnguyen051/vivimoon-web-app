@@ -15,6 +15,7 @@ const tones = {
 } as const
 
 export type ToastTone = keyof typeof tones
+export const toastTones = Object.keys(tones) as ToastTone[]
 
 export function Toast({
   tone = "success",
