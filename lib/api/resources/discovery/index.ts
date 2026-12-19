@@ -6,7 +6,7 @@ import { mockDiscovery, type Discovery } from './mock';
  * `/api/*`, whose route handlers also land here.
  *
  * `discovery` has resolved a mock/upstream mode since M1 (`lib/api/config.ts`)
- * but this is the first resource module to actually exist for it — comparison
+ * but this is the first resource module to actually exist for it — Products Home
  * and the quiz both live here, per spec §5's Group C.
  */
 export const discovery: Discovery =

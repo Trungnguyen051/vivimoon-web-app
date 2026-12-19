@@ -1,42 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { mockDiscovery, DiscoveryError } from './mock';
-import { products } from '@/content/mock';
 import { quiz } from '@/content/quiz';
-import { eyeEnlargementBand } from '@/lib/products/eye-enlargement';
 import { catalog } from '@/lib/api/resources/catalog';
 import { productsHomeSchema } from '@/lib/api/schemas/discovery';
-
-describe('mockDiscovery.compare', () => {
-  it('returns rows in the order the ids were given, not catalog order', () => {
-    const [a, b] = products;
-    const result = mockDiscovery.compare([b.id, a.id]);
-    return result.then((matrix) => {
-      expect(matrix.products.map((p) => p.id)).toEqual([b.id, a.id]);
-    });
-  });
-
-  it("bands eyeEnlargement per each product's own graphic diameter, not total diameter", async () => {
-    const product = products[0];
-    const matrix = await mockDiscovery.compare([product.id]);
-    expect(matrix.products[0].eyeEnlargement).toBe(eyeEnlargementBand(product.specs.graphicDiameter));
-  });
-
-  it('silently drops an id that is not in the catalog', async () => {
-    const product = products[0];
-    const matrix = await mockDiscovery.compare([product.id, 'not-a-real-id']);
-    expect(matrix.products).toHaveLength(1);
-    expect(matrix.products[0].id).toBe(product.id);
-  });
-
-  it('maps expiry to the replacement schedule and price/currency to the cheapest variant', async () => {
-    const product = products[0];
-    const cheapest = product.variants.reduce((min, v) => (v.price < min.price ? v : min), product.variants[0]);
-    const matrix = await mockDiscovery.compare([product.id]);
-    expect(matrix.products[0].expiry).toBe(product.replacement);
-    expect(matrix.products[0].price).toBe(cheapest.price);
-    expect(matrix.products[0].currency).toBe(cheapest.currency);
-  });
-});
 
 describe('mockDiscovery.getQuizDefinition', () => {
   it('returns content/quiz.ts as-is', async () => {

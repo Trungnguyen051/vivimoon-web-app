@@ -86,14 +86,14 @@ describe('ProductCard', () => {
     expect(screen.queryByText('125.000₫')).toBeNull();
   });
 
-  it('shows no rating, sold count, swatches, compare button, "/ chiếc", hover photo or power line', () => {
+  it('shows no rating, sold count, swatches, "So sánh" button, "/ chiếc", hover photo or power line', () => {
     const { container } = render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
     expect(screen.queryByRole('img', { name: new RegExp(vi.common.rating) })).toBeNull();
     expect(screen.queryByText('4.9')).toBeNull();
     expect(screen.queryByText(/Đã bán/)).toBeNull();
     expect(container.querySelectorAll('span[title]')).toHaveLength(0);
     expect(screen.queryByText(/\+\d+ màu/)).toBeNull();
-    expect(screen.queryByRole('button', { name: new RegExp(vi.compare.add, 'i') })).toBeNull();
+    expect(screen.queryByRole('button', { name: /so sánh/i })).toBeNull();
     expect(screen.queryByText('/ chiếc')).toBeNull();
     expect(container.querySelectorAll('img')).toHaveLength(1);
     expect(screen.queryByText(/Có sẵn/)).toBeNull();

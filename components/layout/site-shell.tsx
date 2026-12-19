@@ -20,7 +20,7 @@ export function SiteShell({
 }: {
   locale: Locale;
   dict: Dictionary;
-  /** Pop-ups the layout loads (welcome dialog, comparison tray, mini cart); not drawn on Home. */
+  /** Pop-ups the layout loads (welcome dialog, mini cart); not drawn on Home. */
   overlays?: React.ReactNode;
   children?: React.ReactNode;
 }) {
