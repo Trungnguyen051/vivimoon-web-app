@@ -424,7 +424,7 @@ export const en = {
       submit: 'Sign up',
       footer: { desktop: 'No account yet?', mobile: 'Already have an account?' }, signIn: 'Sign in',
       legalBefore: 'By signing up, you agree to the Vivimoon ',
-      phoneRegistered: { before: 'This phone number already has an account. Please ', link: 'sign in', after: '.' },
+      phoneRegistered: 'This phone number already has an account. Please sign in.',
       failed: "We couldn't sign you up. Please try again.",
     },
     // The shared code step (frames 1219:29094, 1430:29308). `channels` names what the API reports.

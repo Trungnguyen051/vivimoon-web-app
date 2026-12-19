@@ -452,24 +452,27 @@ describe('the sign-up step', () => {
     expect(signUpButton(dict)).toBeEnabled();
   });
 
-  it.each(locales)('shows "phone already registered" under the phone, with the button off and a link to sign in with that phone, in %s', async (locale) => {
+  it.each(locales)('shows "phone already registered" under the phone, with the button off, and the footer link signs in with that phone, in %s', async (locale) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail({ code: 'phone_registered', message: 'x', field: 'phone' }, 409)));
     const dict = renderPopup(locale);
     open('sign-up');
     await fillSignUp(dict);
     await userEvent.click(signUpButton(dict));
 
-    const { before, link, after } = dict.auth.signUp.phoneRegistered;
-    const line = await within(screen.getByRole('dialog')).findByText((_, el) => el?.getAttribute('role') === 'alert' && el.textContent === `${before}${link}${after}`);
+    const sentence = dict.auth.signUp.phoneRegistered;
+    await waitFor(() => expect(redLine()).toHaveTextContent(sentence));
+    const line = redLine();
+    // As drawn: plain text, no link inside the sentence.
+    expect(within(line).queryByRole('button')).toBeNull();
     expect(screen.getByLabelText(dict.auth.phone)).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByLabelText(dict.auth.phone)).toHaveAccessibleDescription(expect.stringContaining(before.trim()));
+    expect(screen.getByLabelText(dict.auth.phone)).toHaveAccessibleDescription(sentence);
     expect(signUpButton(dict)).toBeDisabled();
     // Only the phone is wrong: editing the name leaves it.
     await userEvent.type(screen.getByLabelText(dict.auth.name), 'x');
     expect(line).not.toBeEmptyDOMElement();
     expect(signUpButton(dict)).toBeDisabled();
 
-    await userEvent.click(within(line).getByRole('button', { name: link }));
+    await userEvent.click(screen.getByRole('button', { name: dict.auth.signUp.signIn }));
     expect(screen.getByRole('heading', { name: dict.auth.signInTitle })).toBeInTheDocument();
     expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(NEW_PHONE));
   });

@@ -69,7 +69,7 @@ const filled = (refusal?: ApiError): Story => ({
     screen.getByLabelText(dict.auth.name).blur();
     await expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(MOCK.values.phone));
     if (refusal) {
-      await expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signUp.phoneRegistered.before.trim());
+      await expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signUp.phoneRegistered);
       await expect(submit()).toBeDisabled();
     } else await expect(submit()).toBeEnabled();
   },
@@ -88,5 +88,5 @@ export const PhoneRegisteredDesktop: Story = { ...at('desktop'), ...harness, ...
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
 /** @summary Check this to see that "Đăng ký" turns on once all three fields are valid on a phone. Frame 1430:29194. */
 export const FilledMobile: Story = { ...at('mobile'), ...harness, ...filled() };
-/** @summary Check this for the way out offered to a shopper whose phone already has an account: the red line links to sign-in. Frame 1430:29251. */
+/** @summary Check this for the way out offered to a shopper whose phone already has an account: the red line under the phone, and the footer's "Đăng nhập". Frame 1430:29251. */
 export const PhoneRegisteredMobile: Story = { ...at('mobile'), ...harness, ...filled(MOCK.registered) };

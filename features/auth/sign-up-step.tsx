@@ -24,10 +24,10 @@ type Dict = Dictionary['auth'];
 export type SignUpValues = { name: string; phone: string; password: string };
 
 /** A refused sign-up: "phone already registered" and the send lock keep the button off until the phone changes. */
-type Refusal = { kind: 'registered' } | { kind: 'locked'; message: string } | { kind: 'failed'; message: string };
+type Refusal = { kind: 'registered' | 'locked' | 'failed'; message: string };
 
 function refusalOf(error: ApiError, locale: Locale, dict: Dict): Refusal {
-  if (error.code === 'phone_registered') return { kind: 'registered' };
+  if (error.code === 'phone_registered') return { kind: 'registered', message: dict.signUp.phoneRegistered };
   if (error.code === 'rate_limited' && error.lockedUntil) {
     return { kind: 'locked', message: fill(dict.code.locked, { time: formatTime(error.lockedUntil, locale) }) };
   }
@@ -41,8 +41,8 @@ const ERROR_ID = 'sign-up-error';
  *
  * "Đăng ký" (frames 1219:27039 desktop, 1430:29144 mobile): name and phone side by side on
  * desktop, one column on mobile, and the password with its eye and the rule. "Đăng ký" is off
- * until all three are valid. A phone that already has an account gets its line under the phone,
- * drawn on mobile only and used on both widths, with a link to sign in with that phone.
+ * until all three are valid. A phone that already has an account gets its red line under the
+ * phone, drawn on mobile only and used on both widths; the footer's "Đăng nhập" carries the phone.
  */
 export function SignUpStep({
   locale,
@@ -122,17 +122,7 @@ export function SignUpStep({
               />
               {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty. */}
               <p id={ERROR_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-                {refusal?.kind === 'registered' ? (
-                  <>
-                    {dict.signUp.phoneRegistered.before}
-                    <button type="button" onClick={toSignIn} className="underline">
-                      {dict.signUp.phoneRegistered.link}
-                    </button>
-                    {dict.signUp.phoneRegistered.after}
-                  </>
-                ) : (
-                  refusal?.message
-                )}
+                {refusal?.message}
               </p>
             </Field>
           </div>

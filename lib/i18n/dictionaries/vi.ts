@@ -420,7 +420,7 @@ export const vi: Dictionary = {
       submit: 'Đăng ký',
       footer: { desktop: 'Chưa có tài khoản?', mobile: 'Đã có tài khoản?' }, signIn: 'Đăng nhập',
       legalBefore: 'Bằng việc đăng ký, bạn đồng ý với ',
-      phoneRegistered: { before: 'Số điện thoại đã được đăng ký. Vui lòng ', link: 'đăng nhập', after: '.' },
+      phoneRegistered: 'Số điện thoại đã được đăng ký. Vui lòng đăng nhập.',
       failed: 'Chưa đăng ký được. Vui lòng thử lại.',
     },
     // The shared code step (frames 1219:29094, 1430:29308). `channels` names what the API reports.
