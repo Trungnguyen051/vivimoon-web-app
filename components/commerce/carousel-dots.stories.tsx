@@ -1,0 +1,47 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fn } from 'storybook/test';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+import { CarouselDots } from './carousel-dots';
+
+const dict = getDictionary('vi');
+
+/**
+ * The dots of Products Home's three carousels, each in its own drawing: the hero's over a photo
+ * (`1094:5677`, `1122:169`), the featured lens's (`1094:6449`, `1122:282`) and VIVIMOON TV's (desktop only).
+ */
+const meta = {
+  title: 'Commerce/CarouselDots',
+  component: CarouselDots,
+  args: { count: 4, selected: 1, onSelect: fn(), label: dict.common.goToSlide, tone: 'featured', className: 'gap-1 lg:gap-2' },
+} satisfies Meta<typeof CarouselDots>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
+
+const hero: Story = {
+  args: { tone: 'hero', className: 'gap-1.5 lg:gap-2' },
+  decorators: [(Story) => <div className="inline-flex bg-neutral-1 p-4"><Story /></div>],
+};
+
+/** @summary Use to check the hero's white dots over a photo at 1440 against `1094:5677`. */
+export const HeroDesktop: Story = { ...at('desktop'), ...hero };
+/** @summary Use to check the hero's smaller dots on a phone against `1122:169`. */
+export const HeroMobile: Story = { ...at('mobile'), ...hero };
+
+/** @summary Use to check the featured lens dots at 1440 against `1094:6449`; clicking a dot reports its slide. */
+export const FeaturedDesktop: Story = {
+  ...at('desktop'),
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 2 }) })).toHaveAttribute('aria-current', 'true');
+    await userEvent.click(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 4 }) }));
+    await expect(args.onSelect).toHaveBeenCalledWith(3);
+  },
+};
+/** @summary Use to check the featured lens's smaller dots on a phone against `1122:282`. */
+export const FeaturedMobile: Story = { ...at('mobile') };
+
+/** @summary Use to check VIVIMOON TV's dots, drawn between its arrows at 1440 only (a phone swipes). */
+export const TvDesktop: Story = { ...at('desktop'), args: { tone: 'tv', className: 'gap-2' } };

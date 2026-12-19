@@ -12,7 +12,7 @@ export const en = {
       color: 'Color', expiry: 'Expiry', diameter: 'Diameter (GDIA)', accessories: 'Accessories',
     },
   },
-  common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide',
+  common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
     mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', outOf: 'of', image: 'Image', close: 'Close' },
   announcement: {

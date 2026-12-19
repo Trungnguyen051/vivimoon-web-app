@@ -4,7 +4,7 @@ import { HeroCarousel } from '@/components/commerce/hero-carousel';
 import { CategoryGrid } from '@/components/commerce/category-grid';
 import { QuizCard } from '@/components/commerce/quiz-card';
 import { ShopByFilter } from '@/components/commerce/shop-by-filter';
-import { ContentCarousel } from '@/components/commerce/content-carousel';
+import { TvCarousel } from '@/components/commerce/tv-carousel';
 import { FeaturedLensCarousel } from '@/components/commerce/featured-lens-carousel';
 import { ReturnsBanner } from '@/components/commerce/returns-banner';
 import { notFound } from 'next/navigation';
@@ -108,7 +108,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
         ) : null}
 
         {home.tvItems.length > 0 ? (
-          <ContentCarousel
+          <TvCarousel
             title={dict.home.tv.title}
             subtitle={dict.home.tv.subtitle}
             labels={carouselLabels}

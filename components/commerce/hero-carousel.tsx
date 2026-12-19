@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
 import { cn } from '@/lib/utils/cn';
+import { CarouselDots } from './carousel-dots';
 
 /**
  * `id` is the slide's identity. Deliberately explicit: href, image and alt are
@@ -17,14 +18,18 @@ import { cn } from '@/lib/utils/cn';
 export type HeroSlideCard = { id: string; image: string; href: string; alt: string };
 
 /** Icon-only controls have no visible text, so their labels are the whole accessible name. */
-export type CarouselLabels = { previous: string; next: string; goToSlide: string };
+export type CarouselLabels = {
+  previous: string; next: string;
+  /** The dictionary's "go to slide" text, holding `{n}` for the slide's number. */
+  goToSlide: string;
+};
 
 const ARROW = 'absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-neutral-1 lg:size-14';
 
 /**
  * Products Home's hero (Figma `1094:5677`, mobile in `1122:169`): full-bleed campaign pictures,
  * each opening the page it advertises, with arrows and dots. For a row of cards use `CategoryGrid`
- * or `ContentCarousel` instead.
+ * or `TvCarousel` instead.
  *
  * @summary Full-bleed campaign slides, each one a link, with arrows and dots.
  */
@@ -69,21 +74,14 @@ export function HeroCarousel({ slides, labels }: { slides: HeroSlideCard[]; labe
         <ChevronRight className="size-4 lg:size-6" />
       </button>
 
-      <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5 lg:bottom-8 lg:gap-2">
-        {slides.map((s, i) => (
-          <button
-            type="button"
-            key={s.id}
-            aria-label={`${labels.goToSlide} ${i + 1}`}
-            aria-current={selected === i}
-            onClick={() => embla?.scrollTo(i)}
-            className={cn(
-              'h-1 rounded-full transition-all duration-base ease-out lg:h-2',
-              selected === i ? 'w-6 bg-white lg:w-11' : 'w-1 bg-white/40 lg:w-2',
-            )}
-          />
-        ))}
-      </div>
+      <CarouselDots
+        count={slides.length}
+        selected={selected}
+        onSelect={(i) => embla?.scrollTo(i)}
+        label={labels.goToSlide}
+        tone="hero"
+        className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1.5 lg:bottom-8 lg:gap-2"
+      />
     </div>
   );
 }

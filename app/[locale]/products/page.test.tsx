@@ -227,7 +227,7 @@ describe('Products Home (spec #365, #372)', () => {
     const dict = getDictionary(locale);
     expect(within(region).getByRole('button', { name: dict.common.previousSlide })).toBeInTheDocument();
     expect(within(region).getByRole('button', { name: dict.common.nextSlide })).toBeInTheDocument();
-    expect(within(region).getAllByRole('button', { name: new RegExp(`^${dict.common.goToSlide} \\d`) })).toHaveLength(HOME.featuredLenses.length);
+    expect(within(region).getAllByRole('button', { name: new RegExp(`^${dict.common.goToSlide.replace('{n}', '\\d')}$`) })).toHaveLength(HOME.featuredLenses.length);
   });
 
   it.each(locales)('opens each featured lens’s product page from "XEM CHI TIẾT LENS" (%s)', async (locale) => {

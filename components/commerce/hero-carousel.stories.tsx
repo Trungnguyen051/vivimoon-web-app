@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import { heroSlides } from '@/content/mock/products-home';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 import { HeroCarousel } from './hero-carousel';
 
 const dict = getDictionary('vi');
@@ -27,11 +28,11 @@ const base: Story = {
   play: async ({ canvas, userEvent }) => {
     const first = heroSlides[0];
     await expect(canvas.getByRole('link', { name: first.picture.alt.vi })).toHaveAttribute('href', `/vi${first.href}`);
-    await expect(canvas.getByRole('button', { name: `${dict.common.goToSlide} 1` })).toHaveAttribute('aria-current', 'true');
+    await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 1 }) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dict.common.nextSlide }));
-    await expect(canvas.getByRole('button', { name: `${dict.common.goToSlide} 2` })).toHaveAttribute('aria-current', 'true');
-    await userEvent.click(canvas.getByRole('button', { name: `${dict.common.goToSlide} 1` }));
-    await expect(canvas.getByRole('button', { name: `${dict.common.goToSlide} 1` })).toHaveAttribute('aria-current', 'true');
+    await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 2 }) })).toHaveAttribute('aria-current', 'true');
+    await userEvent.click(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 1 }) }));
+    await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 1 }) })).toHaveAttribute('aria-current', 'true');
   },
 };
 
