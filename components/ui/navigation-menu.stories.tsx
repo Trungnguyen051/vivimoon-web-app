@@ -13,8 +13,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
-    <div data-screenshot-width={1440} className="bg-neutral-6 p-6">
+    <div className="bg-neutral-6 p-6">
       <NavigationMenu>
         <NavigationMenuList>
           <NavigationMenuItem>

@@ -7,11 +7,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
-    <div
-      data-screenshot-width={1440}
-      className="flex w-80 flex-col gap-4 bg-neutral-6 p-6 text-body-14 text-neutral-1"
-    >
+    <div className="flex w-80 flex-col gap-4 bg-neutral-6 p-6 text-body-14 text-neutral-1">
       Above
       <Separator />
       <div className="flex h-6 items-center gap-4">

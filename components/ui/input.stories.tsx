@@ -46,6 +46,7 @@ function Grid({ prefix }: { prefix: string }) {
 }
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
     <div className="grid grid-cols-3 gap-6 bg-neutral-6 p-6">
       <Grid prefix="d" />
@@ -54,8 +55,9 @@ export const Desktop: Story = {
 };
 
 export const Mobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
   render: () => (
-    <div data-screenshot-width={375} className="grid gap-4 bg-neutral-6 p-4">
+    <div className="grid gap-4 bg-neutral-6 p-4">
       <Grid prefix="m" />
     </div>
   ),

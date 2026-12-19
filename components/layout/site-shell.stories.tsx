@@ -26,9 +26,9 @@ const line: CartLine = {
  * Home's panels fill the window (`lg:h-svh`); a shot grows the frame to the page's height, which
  * they would chase, so here they take the desktop frame's 834px.
  */
-function Shell({ width, children }: { width: number; children?: React.ReactNode }) {
+function Shell({ children }: { children?: React.ReactNode }) {
   return (
-    <div data-screenshot-width={width} className="-m-6 lg:[&_[data-home-panel]]:h-[834px]">
+    <div className="-m-6 lg:[&_[data-home-panel]]:h-[834px]">
       <SiteShell locale="vi" dict={dict}>{children}</SiteShell>
     </div>
   );
@@ -53,10 +53,10 @@ const inSection: Partial<Story> = {
   beforeEach: () => { useCartStore.setState({ lines: [line] }); },
 };
 
-export const Desktop: Story = { render: () => <Shell width={1440} /> };
-export const Mobile: Story = { render: () => <Shell width={375} /> };
-export const DesktopInSection: Story = { ...inSection, render: () => <Shell width={1440} /> };
-export const MobileInSection: Story = { ...inSection, render: () => <Shell width={375} /> };
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Shell /> };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Shell /> };
+export const DesktopInSection: Story = { globals: { viewport: { value: 'desktop' } }, ...inSection, render: () => <Shell /> };
+export const MobileInSection: Story = { globals: { viewport: { value: 'mobile' } }, ...inSection, render: () => <Shell /> };
 
 /** Home is an async server page, so it is rendered before the story draws. */
 const home: Partial<Story> = {
@@ -64,5 +64,5 @@ const home: Partial<Story> = {
   loaders: [async () => ({ page: await HomePage({ params: Promise.resolve({ locale: 'vi' }) }) })],
 };
 
-export const HomeDesktop: Story = { ...home, render: (_, { loaded }) => <Shell width={1440}>{loaded.page}</Shell> };
-export const HomeMobile: Story = { ...home, render: (_, { loaded }) => <Shell width={375}>{loaded.page}</Shell> };
+export const HomeDesktop: Story = { globals: { viewport: { value: 'desktop' } }, ...home, render: (_, { loaded }) => <Shell>{loaded.page}</Shell> };
+export const HomeMobile: Story = { globals: { viewport: { value: 'mobile' } }, ...home, render: (_, { loaded }) => <Shell>{loaded.page}</Shell> };

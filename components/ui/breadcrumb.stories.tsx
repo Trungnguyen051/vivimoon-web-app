@@ -39,16 +39,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
-    <div data-screenshot-width={1440} className="bg-white px-10 py-4">
+    <div className="bg-white px-10 py-4">
       <Trail labels={Array(8).fill('Page')} />
     </div>
   ),
 };
 
 export const Mobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
   render: () => (
-    <div data-screenshot-width={375} className="bg-neutral-6 px-4 py-3">
+    <div className="bg-neutral-6 px-4 py-3">
       <Trail labels={['Sản phẩm', 'Tất cả mẫu lens']} />
     </div>
   ),

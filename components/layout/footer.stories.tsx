@@ -12,11 +12,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // Full bleed: `-m-6` undoes the preview decorator's padding.
-const Frame = ({ width }: { width: number }) => (
-  <div data-screenshot-width={width} className="-m-6">
+const Frame = () => (
+  <div className="-m-6">
     <Footer locale="vi" dict={getDictionary('vi')} />
   </div>
 );
 
-export const Desktop: Story = { render: () => <Frame width={1440} /> };
-export const Mobile: Story = { render: () => <Frame width={375} /> };
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Frame /> };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Frame /> };

@@ -24,9 +24,9 @@ const line: CartLine = {
 };
 
 /** `-m-6` cancels the preview's padding, so the header spans the frame's width as it does on the page. */
-function Frame({ width }: { width: number }) {
+function Frame() {
   return (
-    <div data-screenshot-width={width} className="-m-6">
+    <div className="-m-6">
       <Header locale="vi" dict={dict} />
     </div>
   );
@@ -48,16 +48,17 @@ type Story = StoryObj<typeof meta>;
 const emptyCart = () => { useCartStore.setState({ lines: [] }); };
 const oneInCart = () => { useCartStore.setState({ lines: [line] }); };
 
-export const Desktop: Story = { beforeEach: emptyCart, render: () => <Frame width={1440} /> };
-export const DesktopWithCount: Story = { beforeEach: oneInCart, render: () => <Frame width={1440} /> };
-export const Mobile: Story = { beforeEach: emptyCart, render: () => <Frame width={375} /> };
-export const MobileWithCount: Story = { beforeEach: oneInCart, render: () => <Frame width={375} /> };
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, beforeEach: emptyCart, render: () => <Frame /> };
+export const DesktopWithCount: Story = { globals: { viewport: { value: 'desktop' } }, beforeEach: oneInCart, render: () => <Frame /> };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: emptyCart, render: () => <Frame /> };
+export const MobileWithCount: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: oneInCart, render: () => <Frame /> };
 
 /** Sản phẩm open on a product list, showing one Lens Facet: hovers the item, then the Lens Facet. */
 const productsOpenAt = (id: FacetId): Story => ({
   beforeEach: oneInCart,
   parameters: at('/vi/collection/all-lenses'),
-  render: () => <Frame width={1440} />,
+  globals: { viewport: { value: 'desktop' } },
+  render: () => <Frame />,
   play: async () => {
     await userEvent.hover(await screen.findByRole('link', { name: dict.nav.products }));
     await userEvent.hover(await screen.findByRole('link', { name: dict.nav.facets[id] }));
@@ -72,7 +73,8 @@ export const ProductsAccessories = productsOpenAt('accessories');
 export const Lookup: Story = {
   beforeEach: oneInCart,
   parameters: at('/vi/orders/track'),
-  render: () => <Frame width={1440} />,
+  globals: { viewport: { value: 'desktop' } },
+  render: () => <Frame />,
   play: async () => {
     await userEvent.hover(await screen.findByRole('button', { name: dict.nav.lookup }));
     await screen.findByRole('link', { name: dict.nav.loyaltyLookup });

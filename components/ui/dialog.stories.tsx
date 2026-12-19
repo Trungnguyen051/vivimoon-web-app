@@ -16,8 +16,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
-    <div data-screenshot-width={1440} className="h-[700px] bg-white">
+    <div className="h-[700px] bg-white">
       <Dialog open>
         <DialogContent closeLabel="Close">
           <DialogHeader>
