@@ -26,21 +26,29 @@ const VIEW_PICTURES: Record<CardView, string> = {
  *
  * @summary The product list's filter column and list, with the desktop hide toggle; not for any other page.
  */
-export function ListingFrame({ dict, filters, children }: {
+export function ListingFrame({ dict, filters, chips, children }: {
   dict: Dictionary;
   /** The desktop filter column. */
   filters: ReactNode;
+  /** The desktop chips, drawn on the toggle's row above the list (1095:9685). */
+  chips?: ReactNode;
   /** The toolbar, the grid and the pagination. */
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(true);
   return (
     <div data-filters={shown ? 'shown' : 'hidden'} className="group/listing">
-      <FilterToggle shown={shown} onClick={() => setShown(!shown)} className="mb-4 hidden lg:inline-flex">
-        {shown ? dict.filters.hide : dict.filters.show}
-      </FilterToggle>
+      <div className="mb-4 hidden items-start gap-10 lg:flex">
+        <div className="w-74 shrink-0">
+          <FilterToggle shown={shown} onClick={() => setShown(!shown)}>
+            {shown ? dict.filters.hide : dict.filters.show}
+          </FilterToggle>
+        </div>
+        <div className="min-w-0 flex-1">{chips}</div>
+      </div>
       <div className="flex items-start gap-10">
-        {shown ? <aside className="hidden w-74 shrink-0 lg:block">{filters}</aside> : null}
+        {/* Sticky below the site header; the column inside scrolls by itself (1095:18643). */}
+        {shown ? <aside className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-74 shrink-0 flex-col lg:flex">{filters}</aside> : null}
         <div className="min-w-0 flex-1">{children}</div>
       </div>
     </div>

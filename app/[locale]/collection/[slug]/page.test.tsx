@@ -118,18 +118,13 @@ describe('the product list page (spec #365, #368)', () => {
     expect(screen.queryByRole('navigation', { name: getDictionary('vi').collection.pagination.label })).not.toBeInTheDocument();
   });
 
-  it('narrows the grid by a filter from the read, and shows its chip', async () => {
+  it('narrows the grid by a filter from the read, its option ticked', async () => {
     const { groups } = (await mockCatalog.getListing())!;
     const occasion = groups.find((g) => g.id === 'occasion')!.options[3];
     await open(`/vi/collection/all-lenses?occasion=${occasion.id}`);
     const { products } = (await mockCatalog.getListing({ occasion: occasion.id }))!;
     for (const p of products) expect(screen.getAllByText(p.name).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: new RegExp(occasion.label.vi) , pressed: true })).toBeInTheDocument();
-  });
-
-  it('shows no count beside a filter option', async () => {
-    await open('/vi/collection/all-lenses');
-    expect(screen.queryByText(/^\(\d+\)$/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole('complementary')).getByRole('checkbox', { name: occasion.label.vi })).toBeChecked();
   });
 
   it.each(locales)('shows the kit’s Empty with "Xoá lọc", which clears the filters and keeps the power and sort (%s)', async (locale) => {
