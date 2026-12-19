@@ -4,9 +4,12 @@ import { SuccessView, type FirstWearRead } from './success-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { useCartStore } from '@/features/cart/cart-store';
+import { useToastStore } from '@/features/toast/toast-store';
+import { fill } from '@/lib/i18n/fill';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
 
 const dict = getDictionary('vi');
+const MEMBER = { tier: 'vilenser', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vip-vilenser', remaining: 2_850_000 }, topTierBenefit: 'Giảm 15%' };
 
 function order(overrides: Partial<PaymentOrder> = {}): PaymentOrder {
   return {
@@ -52,6 +55,7 @@ beforeEach(() => {
   sessionStorage.clear();
   useCartStore.setState({ lines: [], hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
+  useToastStore.setState({ toast: null, open: false });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -112,11 +116,21 @@ describe('SuccessView (#206)', () => {
 
   it('a member sees the points earned and their new total instead', async () => {
     useSessionStore.setState({ user: { id: 'u1', name: 'Hà', phone: '0912345678' }, status: 'authenticated' });
-    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { balance: 377, history: [] } })));
+    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { balance: 377, history: [], member: MEMBER } })));
     await renderView(order({ totals: { ...order().totals, pointsToEarn: 57, pointsUsed: 100 } }));
     const block = await screen.findByTestId('points-member');
     expect(await within(block).findByRole('heading', { name: 'Bạn nhận +57 điểm, tổng 377 điểm' })).toBeInTheDocument();
     expect(screen.queryByTestId('points-guest')).not.toBeInTheDocument();
+    expect(useToastStore.getState().toast).toBeNull();
+  });
+
+  // The first read after a rise spends the notice, and this page reads first (#347 hand-over).
+  it('shows the tier-up toast when its loyalty read carries the notice', async () => {
+    useSessionStore.setState({ user: { id: 'u1', name: 'Hà', phone: '0912345678' }, status: 'authenticated' });
+    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { balance: 377, history: [], member: { ...MEMBER, tierUp: 'vilenser' } } })));
+    await renderView();
+    await screen.findByTestId('points-member');
+    expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: fill(dict.accountMenu.tierUp, { tier: dict.tiers.vilenser }) });
   });
 
   it('lists recipient, address, shipping with ETA, payment status and total', async () => {

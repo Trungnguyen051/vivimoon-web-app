@@ -67,7 +67,7 @@ function api(book: unknown[], price: (body: { usePoints?: boolean }) => unknown 
     }
     if (path === '/api/account/addresses') return Promise.resolve(json({ ok: true, data: book }));
     if (path === '/api/account') return Promise.resolve(json({ ok: true, data: { preferredPaymentMethod: 'cod' } }));
-    if (path === '/api/loyalty') return Promise.resolve(json({ ok: true, data: { balance: 320, history: [] } }));
+    if (path === '/api/loyalty') return Promise.resolve(json({ ok: true, data: { balance: 320, history: [], member: { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vilenser', remaining: 1_500_000 }, topTierBenefit: 'x' } } }));
     if (path === '/api/cart/price') return Promise.resolve(json({ ok: true, data: price(JSON.parse(init!.body as string)) }));
     if (path === '/api/orders') return Promise.resolve(json({ ok: true, data: ORDER }));
     if (path === '/api/auth/logout') return Promise.resolve(json({ ok: true, data: null }));

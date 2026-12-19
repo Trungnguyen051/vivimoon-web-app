@@ -21,7 +21,7 @@ import type { Order } from '@/lib/api/schemas/orders';
 import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import type { GiftLine } from '@/lib/api/schemas/cart';
 import type { User } from '@/lib/api/schemas/auth';
-import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
+import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 import { formatPrice } from '@/lib/utils/format';
 import { POINT_VALUE } from '@/lib/loyalty/rules';
@@ -103,11 +103,12 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
       }
       setPreferenceFetchDone(true);
     });
-    apiRequest<LoyaltyBalance>('/api/loyalty').then((result) => {
+    readLoyaltyAndAnnounce(dict).then((result) => {
+      // A failed read leaves the points line out of the member greeting; nothing else depends on it.
       if (!cancelled && result.ok && typeof result.data.balance === 'number') setPoints(result.data.balance);
     });
     return () => { cancelled = true; };
-  }, [isMember]);
+  }, [isMember, dict]);
 
   const { register, control, getValues, setValue, trigger, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<
     CheckoutFormInput,

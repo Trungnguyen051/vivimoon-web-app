@@ -457,7 +457,7 @@ export const vi: Dictionary = {
     skip: 'Bỏ qua', done: 'Xong', error: 'Chưa lưu được. Vui lòng thử lại.',
   },
   account: {
-    accountInfo: 'Thông tin tài khoản', memberSince: 'Thành viên từ {date}', backToAccount: 'Tài khoản',
+    accountInfo: 'Thông tin tài khoản', backToAccount: 'Tài khoản',
     title: 'Tài khoản của tôi',
     phone: 'Số điện thoại', email: 'Email', name: 'Họ và tên', dob: 'Ngày sinh', gender: 'Giới tính',
     personalInfo: 'Thông tin cá nhân', edit: 'Chỉnh sửa', cancel: 'Hủy',
@@ -472,6 +472,25 @@ export const vi: Dictionary = {
       currentPassword: 'Nhập mật khẩu hiện tại',
       summary: 'Vui lòng sửa các mục sau để lưu.',
     },
+  },
+  tiers: {
+    thuong: 'Thường', vilenser: 'Vilenser', 'vip-vilenser': 'Vip Vilenser', 'svip-vilenser': 'SVip Vilenser',
+  },
+  accountMenu: {
+    greeting: 'Xin chào,',
+    toNextTier: 'Cần thêm {amount} để lên hạng {tier}',
+    topTier: 'Bạn đang là {tier}',
+    birthdayTitle: 'Ưu đãi sinh nhật',
+    birthdayBody: 'Thêm ngày sinh để nhận quà sinh nhật theo hạng thẻ – tới 50% hoặc 1 đôi lens miễn phí.',
+    addBirthday: 'Thêm ngay',
+    rows: {
+      'account-info': 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', vouchers: 'Ví Voucher', addresses: 'Sổ địa chỉ',
+      'change-password': 'Đổi mật khẩu', 'sign-out': 'Đăng xuất',
+    },
+    failed: 'Chưa tải được hạng thẻ và voucher của bạn.',
+    retry: 'Thử lại',
+    signOutFailed: 'Chưa đăng xuất được. Vui lòng thử lại.',
+    tierUp: 'Chúc mừng bạn đã lên hạng {tier}',
   },
   orders: {
     title: 'Lịch sử đơn hàng', empty: 'Bạn chưa có đơn hàng nào.',

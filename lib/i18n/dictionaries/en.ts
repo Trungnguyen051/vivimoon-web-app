@@ -1,4 +1,5 @@
 import type { AccessoryCategoryId } from '@/lib/products/accessory-categories';
+import type { Tier } from '@/components/ui/tier';
 
 export const en = {
   nav: {
@@ -461,7 +462,7 @@ export const en = {
     skip: 'Skip', done: 'Done', error: 'We could not save that. Please try again.',
   },
   account: {
-    accountInfo: 'Account info', memberSince: 'Member since {date}', backToAccount: 'Account',
+    accountInfo: 'Account info', backToAccount: 'Account',
     title: 'My account',
     phone: 'Phone', email: 'Email', name: 'Full name', dob: 'Birthday', gender: 'Gender',
     personalInfo: 'Personal info', edit: 'Edit', cancel: 'Cancel',
@@ -476,6 +477,27 @@ export const en = {
       currentPassword: 'Enter your current password',
       summary: 'Please fix the following before saving.',
     },
+  },
+  /** The member tiers' settled names (gap list #311); data carries the id. */
+  tiers: {
+    thuong: 'Thường', vilenser: 'Vilenser', 'vip-vilenser': 'Vip Vilenser', 'svip-vilenser': 'SVip Vilenser',
+  } satisfies Record<Tier, string>,
+  accountMenu: {
+    greeting: 'Hello,',
+    toNextTier: 'Spend {amount} more to reach {tier}',
+    topTier: 'You are {tier}',
+    birthdayTitle: 'Birthday treat',
+    birthdayBody: 'Add your birthday to get a birthday gift for your tier – up to 50% off or a free pair of lenses.',
+    addBirthday: 'Add now',
+    // One name per Account Menu row (features/account-menu/rows.ts).
+    rows: {
+      'account-info': 'Account info', orders: 'Order history', vouchers: 'Voucher wallet', addresses: 'Address book',
+      'change-password': 'Change password', 'sign-out': 'Sign out',
+    },
+    failed: 'We could not load your tier and vouchers.',
+    retry: 'Try again',
+    signOutFailed: 'We could not sign you out. Please try again.',
+    tierUp: 'Congratulations, you have reached {tier}',
   },
   orders: {
     title: 'Order history', empty: 'You have no orders yet.',
