@@ -10,13 +10,14 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
-import { formatPhone, formatTime } from '@/lib/utils/format';
+import { formatPhone } from '@/lib/utils/format';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OtpBox } from '@/components/ui/otp-box';
 import { useAuthStore } from './auth-store';
-import { linkClass } from './step-parts';
+import { linkClass, lockedLine } from './step-parts';
 import { useOnce } from './use-once';
 
 type Dict = Dictionary['auth'];
@@ -30,8 +31,7 @@ const ERROR_ID = 'code-error';
 /** The red line, from the error's code: a wrong code with the tries left, a send lock with its time, or `otherwise` (a failed send or a failed check). */
 function refusalLine(error: ApiError, locale: Locale, dict: Dict['code'], otherwise: string): string {
   if (error.code === 'wrong_code' && error.triesLeft !== undefined) return fillCount(dict.wrongCode, error.triesLeft, locale);
-  if (error.code === 'rate_limited' && error.lockedUntil) return fill(dict.locked, { time: formatTime(error.lockedUntil, locale) });
-  return otherwise;
+  return lockedLine(error, locale, dict.locked) ?? otherwise;
 }
 
 /** Asks for a new code the plain way: the phone, the purpose and the channel. */
@@ -185,15 +185,15 @@ export function CodeStep({
           ))}
         </div>
 
-        {/* A live region in the page before its text arrives; hidden while empty, so no room is kept for it. */}
-        <div id={ERROR_ID} role="alert" className="flex items-center gap-2 text-body-14 text-red-2 empty:hidden">
+        {/* With its icon, and Body 14 at both widths, as the code step's frames draw it. */}
+        <FieldError live id={ERROR_ID} className="flex items-center gap-2 text-body-14">
           {error ? (
             <>
               <AlertCircle aria-hidden className="size-6 shrink-0 lg:size-5" />
               <span>{error}</span>
             </>
           ) : null}
-        </div>
+        </FieldError>
 
         {secondsLeft > 0 ? (
           <p className="text-body-14 text-neutral-3 lg:text-body-16">

@@ -146,9 +146,12 @@ function FieldError({
   className,
   children,
   errors,
+  live,
   ...props
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>
+  /** Always in the page, hidden while empty: a live region mounted before its text arrives, so the text is announced. */
+  live?: boolean
 }) {
   const content = useMemo(() => {
     if (children) {
@@ -177,7 +180,7 @@ function FieldError({
     )
   }, [children, errors])
 
-  if (!content) {
+  if (!content && !live) {
     return null
   }
 
@@ -185,7 +188,7 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-body-12 text-red-2 lg:text-body-14", className)}
+      className={cn("text-body-12 text-red-2 lg:text-body-14", live && "empty:hidden", className)}
       {...props}
     >
       {content}

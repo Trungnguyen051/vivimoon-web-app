@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { LogOut01 } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { FieldError } from '@/components/ui/field';
 import { apiRequest } from '@/lib/api/client';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -90,8 +91,7 @@ function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLab
         </span>
         <DialogTitle>{dict.title}</DialogTitle>
         <DialogDescription>{dict.body}</DialogDescription>
-        {/* Mounted from the start so its text is announced; takes no room while empty. */}
-        <p role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">{failed ? dict.failed : ''}</p>
+        <FieldError live>{failed ? dict.failed : null}</FieldError>
         <div className="flex gap-3">
           <Button variant="outline" tone="gold" size="lg" className="flex-1" onClick={onClose}>{dict.cancel}</Button>
           <Button variant="solid" tone="red" size="lg" className="flex-1" disabled={busy} onClick={onConfirm}>{dict.confirm}</Button>

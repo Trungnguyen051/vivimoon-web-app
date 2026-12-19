@@ -8,14 +8,13 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
-import { formatTime } from '@/lib/utils/format';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
 import { CodeStep } from './code-step';
-import { linkClass } from './step-parts';
+import { linkClass, lockedLine } from './step-parts';
 import { digitsOf, PhoneInput } from './phone-input';
 import { useSignedIn } from './use-signed-in';
 import { useOnce } from './use-once';
@@ -38,10 +37,8 @@ type Refusal = { kind: 'no-account' | 'locked' | 'failed'; message: string };
 
 function refusalOf(error: ApiError, locale: Locale, dict: Dict): Refusal {
   if (error.code === 'no_account') return { kind: 'no-account', message: dict.forgot.noAccount };
-  if (error.code === 'rate_limited' && error.lockedUntil) {
-    return { kind: 'locked', message: fill(dict.code.locked, { time: formatTime(error.lockedUntil, locale) }) };
-  }
-  return { kind: 'failed', message: dict.code.sendFailed };
+  const locked = lockedLine(error, locale, dict.code.locked);
+  return locked ? { kind: 'locked', message: locked } : { kind: 'failed', message: dict.code.sendFailed };
 }
 
 const PHONE_ERROR_ID = 'forgot-password-error';
@@ -114,10 +111,7 @@ export function ForgotPasswordStep({
             // A plain failure is not about the phone, so only the phone's own refusals describe it.
             aria-describedby={refusal && refusal.kind !== 'failed' ? PHONE_ERROR_ID : undefined}
           />
-          {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty. */}
-          <p id={PHONE_ERROR_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-            {refusal?.message}
-          </p>
+          <FieldError live id={PHONE_ERROR_ID}>{refusal?.message}</FieldError>
         </Field>
         <Button type="submit" size="lg" disabled={!ready} className="w-full">
           {dict.forgot.submit}
@@ -220,10 +214,7 @@ export function NewPasswordStep({
             aria-describedby={samePassword ? `new-password-rule ${PASSWORD_ERROR_ID}` : 'new-password-rule'}
           />
           <FieldDescription id="new-password-rule">{fill(dict.signUp.passwordRule, { count: PASSWORD_MIN })}</FieldDescription>
-          {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty. */}
-          <p id={PASSWORD_ERROR_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-            {refusal?.message}
-          </p>
+          <FieldError live id={PASSWORD_ERROR_ID}>{refusal?.message}</FieldError>
         </Field>
         <Field>
           <FieldLabel htmlFor="new-password-confirm">{dict.reset.confirm}</FieldLabel>
@@ -242,9 +233,7 @@ export function NewPasswordStep({
             aria-invalid={mismatch || undefined}
             aria-describedby={mismatch ? MISMATCH_ID : undefined}
           />
-          <p id={MISMATCH_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-            {mismatch ? dict.reset.mismatch : null}
-          </p>
+          <FieldError live id={MISMATCH_ID}>{mismatch ? dict.reset.mismatch : null}</FieldError>
         </Field>
         <Button type="submit" size="lg" disabled={!ready} className="w-full">
           {dict.reset.submit}

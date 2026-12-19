@@ -6,14 +6,13 @@ import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
-import { formatTime } from '@/lib/utils/format';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
-import { LegalLine, linkClass } from './step-parts';
+import { LegalLine, linkClass, lockedLine } from './step-parts';
 import { CodeStep } from './code-step';
 import { useOnce } from './use-once';
 import { digitsOf, PhoneInput } from './phone-input';
@@ -29,10 +28,8 @@ type Refusal = { kind: 'registered' | 'locked' | 'failed'; message: string };
 
 function refusalOf(error: ApiError, locale: Locale, dict: Dict): Refusal {
   if (error.code === 'phone_registered') return { kind: 'registered', message: dict.signUp.phoneRegistered };
-  if (error.code === 'rate_limited' && error.lockedUntil) {
-    return { kind: 'locked', message: fill(dict.code.locked, { time: formatTime(error.lockedUntil, locale) }) };
-  }
-  return { kind: 'failed', message: dict.signUp.failed };
+  const locked = lockedLine(error, locale, dict.code.locked);
+  return locked ? { kind: 'locked', message: locked } : { kind: 'failed', message: dict.signUp.failed };
 }
 
 const ERROR_ID = 'sign-up-error';
@@ -117,10 +114,7 @@ export function SignUpStep({
                 // A plain failure is not about the phone, so only the phone's own refusals describe it.
                 aria-describedby={refusal && refusal.kind !== 'failed' ? ERROR_ID : undefined}
               />
-              {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty. */}
-              <p id={ERROR_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-                {refusal?.message}
-              </p>
+              <FieldError live id={ERROR_ID}>{refusal?.message}</FieldError>
             </Field>
           </div>
           <Field>

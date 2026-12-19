@@ -8,7 +8,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Radio } from '@/components/ui/radio';
@@ -133,10 +133,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
         </div>
       </div>
 
-      {/* A live region in the page before its text arrives; hidden while empty. */}
-      <p id={ids.error} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-        {failed ? t.failed : null}
-      </p>
+      <FieldError live id={ids.error}>{failed ? t.failed : null}</FieldError>
 
       <div className="flex gap-3 lg:gap-4">
         <Button type="button" variant="outline" size="lg" className="flex-1 lg:flex-none" onClick={() => go('welcome')}>
