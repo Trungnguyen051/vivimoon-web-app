@@ -19,3 +19,5 @@ Run typechecking regularly, single test files regularly, and the full test suite
 Once done, commit your work to the current branch.
 
 Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.
+
+A Spec finding that an acceptance criterion is unmet is fixed, or raised as a question to the user. A Standards finding is fixed within the ticket's scope; a fix reaching beyond it becomes a follow-up note.
