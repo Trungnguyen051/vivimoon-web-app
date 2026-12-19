@@ -28,6 +28,16 @@ describe('ToastHost', () => {
     for (const other of toastTones.filter((t) => t !== tone)) expect(region(other).textContent).toBe('');
   });
 
+  // The classes are the whole check: jsdom runs no transition, and reduced motion is the global rule's (tests/motion.test.ts).
+  it('drops 12px and fades in over base with ease-out when it shows (#310)', () => {
+    render(<ToastHost closeLabel="Đóng" />);
+    const wrapper = region('success').parentElement!;
+    expect(wrapper).toHaveClass('opacity-0', '-translate-y-3');
+    act(() => showToast('success', 'Đăng nhập thành công'));
+    expect(wrapper).toHaveClass('transition', 'duration-base', 'ease-out');
+    expect(wrapper).not.toHaveClass('opacity-0', '-translate-y-3');
+  });
+
   it('announces a success as a status and a failure as an alert', () => {
     render(<ToastHost closeLabel="Đóng" />);
     act(() => showToast('success', 'Đăng nhập thành công'));

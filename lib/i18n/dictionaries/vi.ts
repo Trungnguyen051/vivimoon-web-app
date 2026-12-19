@@ -439,6 +439,23 @@ export const vi: Dictionary = {
       failed: 'Chưa xác nhận được mã. Vui lòng thử lại hoặc gửi lại mã.',
       sendFailed: 'Chưa gửi được mã. Vui lòng thử lại.',
     },
+    // Complete profile, straight after a sign-up code (frames 1196:24767, 1430:29379).
+    completeProfile: {
+      title: 'Chào mừng {name} đến với Vivimoon',
+      subtitle: 'Cập nhật thêm vài thông tin để nhận quà sinh nhật và gợi ý độ cận phù hợp. Bạn có thể bỏ qua và cập nhật sau.',
+      dob: 'Ngày sinh', gender: 'Giới tính', genders: { female: 'Nữ', male: 'Nam', other: 'Khác' },
+      rx: 'Độ cận của bạn', leftEye: 'Mắt trái (L)', rightEye: 'Mắt phải (R)',
+      skip: 'Bỏ qua', submit: 'Hoàn tất',
+      // No frame draws a failed save: one sentence in the red line.
+      failed: 'Chưa lưu được thông tin. Vui lòng thử lại hoặc bỏ qua.',
+    },
+    // Welcome, the end of sign-up (frames 1196:24876, 1430:29436).
+    welcome: {
+      title: 'Chào mừng {name} đến với Vivimoon!',
+      intro: 'Tài khoản của bạn đã sẵn sàng. Quà chào mừng đã được thêm vào ví voucher:',
+      tier: 'Hạng thành viên hiện tại:',
+      benefits: 'Xem quyền lợi', shop: 'Mua sắm ngay',
+    },
     // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
     // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
     forgot: {
@@ -470,12 +487,17 @@ export const vi: Dictionary = {
       summary: 'Vui lòng sửa các mục sau để tiếp tục.',
     },
   },
+  // The account info page's gender and Default Rx words, left from the deleted welcome dialog.
   welcome: {
-    title: 'Chào mừng đến Vivimoon', subtitle: 'Cho chúng tôi biết đôi chút về bạn để gợi ý lens phù hợp hơn.',
-    dob: 'Ngày sinh', gender: 'Giới tính', male: 'Nam', female: 'Nữ', other: 'Khác',
+    male: 'Nam', female: 'Nữ', other: 'Khác',
     defaultRx: 'Độ cận mặc định', leftEye: 'Mắt trái', rightEye: 'Mắt phải',
     increase: 'Tăng', decrease: 'Giảm',
-    skip: 'Bỏ qua', done: 'Xong', error: 'Chưa lưu được. Vui lòng thử lại.',
+  },
+  // The shared voucher ticket (frames 1196:24876 desktop, 1430:29436 mobile).
+  voucherTicket: {
+    minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
+    expires: { one: 'HSD: {count} ngày kể từ hôm nay', other: 'HSD: {count} ngày kể từ hôm nay' },
+    conditions: 'Điều kiện',
   },
   account: {
     accountInfo: 'Thông tin tài khoản', backToAccount: 'Tài khoản',

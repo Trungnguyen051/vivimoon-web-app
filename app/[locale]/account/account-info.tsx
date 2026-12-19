@@ -1,10 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil } from 'lucide-react';
+import { Minus, Pencil, Plus } from 'lucide-react';
 import { apiRequest, type ApiResult } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
-import { Stepper } from '@/features/session/welcome-dialog';
 import type { User } from '@/lib/api/schemas/auth';
 import type { AccountPatch } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -14,8 +13,27 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { sphSteps } from '@/lib/products/rx-ranges';
 
 const GENDERS = ['male', 'female', 'other'] as const;
+
+// Default Rx is myopia only: the stocked sph steps at or below 0, ascending. Moved here from the
+// deleted welcome dialog; the Account pages spec redraws this page.
+const STEPS = sphSteps().filter((v) => v <= 0);
+
+function Stepper({ label, value, onChange, dict }: { label: string; value: number; onChange: (v: number) => void; dict: Dictionary['welcome'] }) {
+  const i = Math.max(0, STEPS.findLastIndex((s) => s <= value));
+  return (
+    <div className="flex flex-1 flex-col items-center gap-2">
+      <span className="text-sm">{label}</span>
+      <div className="flex items-center gap-2">
+        <Button type="button" variant="outline" size="icon" aria-label={`${dict.increase} ${label}`} disabled={i >= STEPS.length - 1} onClick={() => onChange(STEPS[i + 1])}><Plus /></Button>
+        <output aria-label={label} className="w-14 text-center tabular-nums">{value.toFixed(2)}</output>
+        <Button type="button" variant="outline" size="icon" aria-label={`${dict.decrease} ${label}`} disabled={i === 0} onClick={() => onChange(STEPS[i - 1])}><Minus /></Button>
+      </div>
+    </div>
+  );
+}
 
 const dash = '—';
 const fmtRx = (v: number) => (v === 0 ? '0' : v.toFixed(2).replace('-', '−'));
