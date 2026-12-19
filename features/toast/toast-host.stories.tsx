@@ -20,6 +20,7 @@ import { ToastHost } from './toast-host';
 const dict = getDictionary('vi');
 
 const meta = {
+  title: 'Shell/ToastHost',
   component: ToastHost,
   args: { closeLabel: dict.common.close },
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },

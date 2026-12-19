@@ -15,6 +15,7 @@ const dict = getDictionary('vi');
  * to mount the menu (the header does, through `AccountMenu`), hence `!manifest`.
  */
 const meta = {
+  title: 'Account/AccountMenu',
   component: AccountMenuPanel,
   tags: ['!manifest'],
   args: { open: true, onOpenChange: fn(), onRetry: fn(), locale: 'vi', dict, name: 'Nguyễn Minh Anh', hasBirthday: false, reads: 'loading' },

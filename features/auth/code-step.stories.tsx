@@ -33,6 +33,7 @@ const holdCountdown = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) 
   ms === 1000 ? 0 : realSetInterval(handler, ms, ...rest)) as typeof window.setInterval;
 
 const meta = {
+  title: 'Auth/CodeStep',
   component: CodeStep,
   tags: ['!manifest'],
   args: { locale: 'vi', dict: dict.auth, phone: MOCK.phone, purpose: 'signup', challenge: MOCK.challenge, onVerified: fn() },

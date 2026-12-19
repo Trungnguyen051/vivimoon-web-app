@@ -12,6 +12,7 @@ const dict = getDictionary('vi');
  * gives it something to open; what it opens is the Cart spec's (designer gap 12).
  */
 const meta = {
+  title: 'Commerce/VoucherTicket',
   component: VoucherTicket,
   args: { locale: 'vi', dict: dict.voucherTicket },
   // The ticket fills its parent; here the pop-up's content width on each frame.

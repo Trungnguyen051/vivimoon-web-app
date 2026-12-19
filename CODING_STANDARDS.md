@@ -46,6 +46,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - A story agents should not copy (an anti-pattern, a deprecated use, a test-only fixture) carries `tags: ['!manifest']`.
 - An MDX docs page states its values in the file itself; values rendered from an import are invisible to agents.
 - A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
+- Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Auth, Account); `tests/story-titles.test.ts` enforces it.
 
 ## Testing
 
