@@ -12,7 +12,7 @@ import { BrandStory } from '@/components/commerce/brand-story';
 import { TrustBadges } from '@/components/commerce/trust-badges';
 import { ArticleCards } from '@/components/commerce/article-cards';
 import { editorial } from '@/lib/api/resources/editorial';
-import { LENS_ENTRIES, lensEntryCollection, lensEntryHref, countLensEntry } from '@/lib/products/lens-entries';
+import { LENS_ENTRIES, lensEntryCollection, lensEntryHref, countLensEntry, COLOURED_FAMILIES } from '@/lib/products/lens-entries';
 import { DURATION_TILES, durationTileHref } from '@/lib/products/duration-tiles';
 import { catalog } from '@/lib/api/resources/catalog';
 import type { Product } from '@/lib/api/schemas/catalog';
@@ -140,7 +140,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
             slideLabel={dict.common.goToSlide}
             /* No video index route exists; the coloured lenses are the nearest browsing
                destination, though two of the four cards are clear lenses. Revisit with #42. */
-            moreHref={`/${l}/collection/all-lenses?color=brown,black,gray,vivid`}
+            moreHref={`/${l}/collection/all-lenses?color=${COLOURED_FAMILIES.join(',')}`}
           />
         </HomeSection>
 

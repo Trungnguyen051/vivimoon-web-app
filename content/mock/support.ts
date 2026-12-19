@@ -1,3 +1,4 @@
+import { COLOURED_FAMILIES } from '@/lib/products/lens-entries';
 import type { FaqEntry } from '@/lib/api/schemas/support';
 
 /**
@@ -200,7 +201,7 @@ export const faqEntries: FaqEntry[] = [
       ],
     },
     links: [
-      { href: '/collection/all-lenses?color=brown,black,gray,vivid', label: { vi: 'Xem lens có màu', en: 'Browse coloured lenses' } },
+      { href: `/collection/all-lenses?color=${COLOURED_FAMILIES.join(',')}`, label: { vi: 'Xem lens có màu', en: 'Browse coloured lenses' } },
     ],
   },
   {

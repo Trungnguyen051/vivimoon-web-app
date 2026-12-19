@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FilterToggle } from '@/components/ui/filter-toggle';
 import { cn } from '@/lib/utils/cn';
-import { useSetParams } from './collection-filters';
+import { useSetParams } from './use-set-params';
 
 /** The tab's own small picture, as "View mode" draws it (1095:12358). */
 const VIEW_PICTURES: Record<CardView, string> = {
@@ -55,7 +55,7 @@ export const LISTING_GRID_CLASS =
  * The six sorts in the kit's Select, "Mặc định" first (1253:54208). `default` is the Listing's own
  * order and never written to the address.
  *
- * @summary The product list's sort dropdown.
+ * @summary The product list's sort dropdown; for any other choice from a list use the kit's Select.
  */
 export function ListingSort({ dict, className }: { dict: Dictionary; className?: string }) {
   const { params, listing, navigate } = useSetParams();
@@ -86,7 +86,7 @@ export function ListingSort({ dict, className }: { dict: Dictionary; className?:
  * "Cận mắt", "Lens" and "Ảnh mẫu": which picture every card shows (1095:12358, 1125:314). Cận mắt
  * is the default and never written; switching keeps the page, the filters and the sort.
  *
- * @summary The product list's three view tabs.
+ * @summary The product list's three view tabs; for other tabs use the kit's Tabs.
  */
 export function ListingViews({ dict, className }: { dict: Dictionary; className?: string }) {
   const { params, listing, navigate } = useSetParams();

@@ -3,7 +3,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Droplets01, Eye, FilterLines, InfoCircle, Wind01 } from '@untitledui/icons';
 import {
   rxFilterCleared,
@@ -40,31 +39,14 @@ import { rxPairLabel } from '@/lib/products/plp-card';
 import {
   clearFilters,
   clearRx,
-  listingHref,
-  readListing,
   setRx,
   toggleValue,
 } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
+import { useSetParams } from './use-set-params';
+import { usePathname } from 'next/navigation';
 
 const COMPARE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
-
-/** The Listing the URL holds (`lib/products/listing-url.ts`), and a way to go to an edited one, keeping the scroll. */
-export function useSetParams() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  return {
-    params,
-    pathname,
-    listing: readListing(params),
-    navigate(next: URLSearchParams, { replace = false } = {}) {
-      router[replace ? 'replace' : 'push'](listingHref(pathname, next), {
-        scroll: false,
-      });
-    },
-  };
-}
 
 /** A pickable chip. */
 function Chip({

@@ -6,11 +6,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils/cn"
 
 /**
- * Tabs that switch between panels in place (the Account tab, #277), built on Base UI: an
- * underline marks the active label. Compose with `TabsList`, `TabsTrigger` and `TabsContent`.
- * For moving between pages use links or `Pagination`.
+ * Tabs that switch between panels or views in place, built on Base UI. Two looks, set on
+ * `TabsList`: an underline marks the active label (the Account tab, #277), or `segmented`
+ * fills the chosen tab on a grey tray (the product list's views). Compose with `TabsList`,
+ * `TabsTrigger` and `TabsContent`. For moving between pages use links or `Pagination`.
  *
- * @summary Underlined tab strip that switches panels.
+ * @summary Tab strip, underlined or segmented, that switches panels or views.
  */
 function Tabs({
   className,

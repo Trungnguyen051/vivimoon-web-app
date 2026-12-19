@@ -1,5 +1,5 @@
 import type { Locale } from '@/lib/i18n/config';
-import { LENS_ENTRIES } from '@/lib/products/lens-entries';
+import { COLOURED_FAMILIES, LENS_ENTRIES } from '@/lib/products/lens-entries';
 import type { Product } from '@/lib/api/schemas/catalog';
 import type { ReadingTheme } from '@/lib/api/schemas/editorial';
 
@@ -46,7 +46,7 @@ export const READING_THEME_ENTRIES: ReadingThemeEntry[] = [
   { kind: 'collection', readingTheme: 'comfort', collection: 'all-lenses', material: 'Silicone Hydrogel' },
   // The coloured-lens Collection is gone (spec #365): the whole catalog, narrowed to the colour families.
   { kind: 'collection', readingTheme: 'natural', collection: 'all-lenses', colors: ['brown', 'gray'] },
-  { kind: 'collection', readingTheme: 'makeup', collection: 'all-lenses', colors: ['brown', 'black', 'gray', 'vivid'] },
+  { kind: 'collection', readingTheme: 'makeup', collection: 'all-lenses', colors: COLOURED_FAMILIES },
   { kind: 'collection', readingTheme: 'occasion', collection: 'bestsellers' },
   // Solution, cases and hygiene. Vivimoon sells no such thing, so this one leads nowhere
   // and the article ends on its last paragraph.

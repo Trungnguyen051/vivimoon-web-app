@@ -20,10 +20,10 @@ const withDiscount = { ...lens('sandkiss'), cardBadge: undefined };
 const clear = { ...lens('moisture-clear'), cardBadge: undefined, discountPercent: undefined };
 /** A lens with a picture for each list view, as the Listing read serves it (its gallery stands in). */
 const mystic = lens('mystic-daily-colored');
-const mysticGallery = galleries.find((g) => g.productId === mystic.id)!.contexts;
+const mysticGallery = galleries.find((g) => g.productId === mystic.id)?.contexts;
 const viewed = {
   ...mystic, cardBadge: undefined, discountPercent: undefined,
-  cardImages: { closeUp: mysticGallery.closeUp?.[0], eye: mysticGallery.eye[0], face: mysticGallery.face[0] },
+  cardImages: mysticGallery && { closeUp: mysticGallery.closeUp?.[0], eye: mysticGallery.eye[0], face: mysticGallery.face[0] },
 };
 
 /**
@@ -89,13 +89,13 @@ const inView = (view: CardView): Story => ({
 });
 /** @summary The card under the list's "Cận mắt" tab, the default: the close-up eye picture. */
 export const CloseUpViewDesktop: Story = { ...at('desktop'), ...inView('closeUp') };
-/** @summary The card under "Cận mắt" on a phone. */
+/** @summary Check on a phone that the half-width card crops the close-up picture as the grid shows it. */
 export const CloseUpViewMobile: Story = { ...at('mobile'), ...inView('closeUp') };
 /** @summary The card under the list's "Lens" tab: the lens's own picture. */
 export const LensViewDesktop: Story = { ...at('desktop'), ...inView('eye') };
-/** @summary The card under "Lens" on a phone. */
+/** @summary Check on a phone that the lens picture still reads at half width. */
 export const LensViewMobile: Story = { ...at('mobile'), ...inView('eye') };
 /** @summary The card under the list's "Ảnh mẫu" tab: the model wearing the lens. */
 export const ModelViewDesktop: Story = { ...at('desktop'), ...inView('face') };
-/** @summary The card under "Ảnh mẫu" on a phone. */
+/** @summary Check on a phone that the model picture's crop keeps the face at half width. */
 export const ModelViewMobile: Story = { ...at('mobile'), ...inView('face') };

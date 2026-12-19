@@ -60,7 +60,7 @@ export const SegmentedDesktop: Story = {
   render: () => <div className="bg-white p-6"><Segmented /></div>,
 };
 /**
- * @summary The segmented tabs on a phone, sharing the full width.
+ * @summary Check on a phone that the three segmented tabs share the full width and their labels still fit.
  */
 export const SegmentedMobile: Story = {
   globals: { viewport: { value: 'mobile' } },

@@ -37,6 +37,9 @@ export const LENS_ENTRIES: LensEntry[] = [
   { kind: 'line', id: 'clear', productLine: 'trongSuot', swatches: ['#ffffff'] },
 ];
 
+/** The coloured Color Families, Trong suốt aside: what the deleted coloured-lens Collection held, as one `color=` set (spec #365). */
+export const COLOURED_FAMILIES = LENS_ENTRIES.filter((entry) => entry.kind === 'colour').map((entry) => entry.id);
+
 /** Every tile opens the whole catalog, narrowed by its colour (spec #365: the coloured-lens Collection is gone). */
 export function lensEntryCollection(_entry: LensEntry): string {
   return 'all-lenses';
