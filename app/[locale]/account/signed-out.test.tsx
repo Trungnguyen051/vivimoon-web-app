@@ -89,6 +89,8 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     expect(screen.queryByText(USER.name)).not.toBeInTheDocument();
     // The frame is there under the pop-up: the account rows, as the signed-in shell draws them.
     expect(screen.getByRole('link', { name: dict.accountMenu.rows.orders, hidden: true })).toBeInTheDocument();
+    // …but no member's action: there is nobody to sign out.
+    expect(screen.queryByRole('button', { name: dict.accountMenu.rows['sign-out'], hidden: true })).not.toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
   });
 
