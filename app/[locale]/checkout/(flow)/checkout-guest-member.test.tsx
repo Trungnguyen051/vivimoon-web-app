@@ -8,9 +8,12 @@ import { homePath } from '@/lib/i18n/config';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import type { CartLine } from '@/features/cart/cart.types';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push, refresh: vi.fn() }) }));
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push, refresh }) }));
 
 async function renderCheckoutPage() {
   let utils!: ReturnType<typeof render>;
@@ -18,6 +21,7 @@ async function renderCheckoutPage() {
     utils = render(
       <Suspense fallback={null}>
         <CheckoutView locale="en" dict={getDictionary('en')} />
+        <AuthPopupMount locale="en" />
       </Suspense>,
     );
     await Promise.resolve();
@@ -71,6 +75,7 @@ function api(book: unknown[], price: (body: { usePoints?: boolean }) => unknown 
     if (path === '/api/loyalty') return Promise.resolve(json({ ok: true, data: { balance: 320, history: [], member: { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vilenser', remaining: 1_500_000 }, topTierBenefit: 'x' } } }));
     if (path === '/api/cart/price') return Promise.resolve(json({ ok: true, data: price(JSON.parse(init!.body as string)) }));
     if (path === '/api/orders') return Promise.resolve(json({ ok: true, data: ORDER }));
+    if (path === '/api/auth/login') return Promise.resolve(json({ ok: true, data: { user: { id: 'u-001', name: 'Mai Nguyen', phone: '0912345678' } } }));
     if (path === '/api/auth/logout') return Promise.resolve(json({ ok: true, data: null }));
     return Promise.resolve(json({ ok: true, data: {} }));
   });
@@ -88,6 +93,8 @@ function signIn() {
 beforeEach(() => {
   localStorage.clear();
   push.mockClear();
+  refresh.mockClear();
+  useAuthStore.setState({ isOpen: false, step: 'sign-in' });
   useCartStore.setState({ lines: [makeLine()], hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
 });
@@ -103,14 +110,37 @@ describe('Checkout — guest', () => {
     await renderCheckoutPage();
 
     expect(screen.getByText('Optional - you can still order right away')).toBeInTheDocument();
-    for (const name of ['Google', 'Zalo', 'Sign in']) {
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', `/en/sign-in?next=${encodeURIComponent('/en/checkout')}`);
-    }
+    for (const name of ['Google', 'Zalo', 'Sign in']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Delivery details' })).toBeInTheDocument();
     expect(screen.getByLabelText('Email (optional)')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Zalo' })).toBeChecked();
     expect(screen.queryByText(/^Hi,/)).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith('/api/account'))).toBe(false);
+  });
+
+  it.each(['Google', 'Zalo', 'Sign in'])('"%s" opens sign-in over the form, which keeps its values when the pop-up closes', async (name) => {
+    vi.stubGlobal('fetch', api([]));
+    await renderCheckoutPage();
+    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
+    await userEvent.click(screen.getByRole('button', { name }));
+    const dialog = await authDialog();
+    expect(dialog).toHaveAccessibleName(getDictionary('en').auth.signInTitle);
+    await userEvent.click(within(dialog).getByRole('button', { name: getDictionary('en').common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Full name')).toHaveValue('Alice Nguyen');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('after signing in there, the shopper is still at checkout, signed in, and no order was placed', async () => {
+    const fetchMock = api([HOME]);
+    vi.stubGlobal('fetch', fetchMock);
+    await renderCheckoutPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await signInThroughPopup('en', '0912345678');
+    expect(useSessionStore.getState().status).toBe('authenticated');
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(false);
   });
 
   it('places a COD order with no email, sending the chosen channel and note', async () => {

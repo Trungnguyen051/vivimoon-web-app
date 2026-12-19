@@ -14,6 +14,7 @@ import { useBuyNow } from '@/features/cart/use-buy-now';
 import { useCartStore } from '@/features/cart/cart-store';
 import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
 import { paymentMethods } from '@/lib/payments/methods';
 import { apiRequest } from '@/lib/api/client';
@@ -33,7 +34,7 @@ import { formatLineSummary, lineTitle } from '@/components/commerce/line-summary
 import { PaymentMethodPicker } from '@/components/commerce/payment-method-picker';
 import { StepHeading } from '@/components/commerce/step-heading';
 import { VoucherPicker } from '@/components/commerce/voucher-picker';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -348,20 +349,22 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
                 <p className="text-sm text-muted-foreground">{t.signInPrompt.optional}</p>
               </div>
             </div>
-            {/* Google and Zalo sign-in live on the sign-in page; each button lands there and comes back. */}
+            {/* The pop-up draws no Google or Zalo sign-in (ADR 0035): each button opens sign-in over the form, which keeps its values. */}
             <div className="grid grid-cols-3 gap-2 md:flex md:shrink-0">
               {[
                 { label: t.signInPrompt.google, variant: 'outline' as const },
                 { label: t.signInPrompt.zalo, variant: 'outline' as const },
                 { label: t.signInPrompt.signIn, variant: 'solid' as const },
               ].map((b) => (
-                <Link
+                <Button
                   key={b.label}
-                  href={`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/checkout`)}`}
-                  className={cn(buttonVariants({ variant: b.variant, size: 'lg' }), 'h-11 rounded-none border-foreground px-4')}
+                  variant={b.variant}
+                  size="lg"
+                  onClick={() => openAuth('sign-in')}
+                  className="h-11 rounded-none border-foreground px-4"
                 >
                   {b.label}
-                </Link>
+                </Button>
               ))}
             </div>
           </div>
