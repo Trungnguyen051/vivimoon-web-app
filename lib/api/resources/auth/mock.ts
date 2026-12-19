@@ -2,14 +2,12 @@ import { users as seedUsers, type MockUser } from '@/content/mock';
 import { loyalty } from '@/lib/api/resources/loyalty';
 // The mock itself, not the resource index: orders' mock reaches back here through account's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockOrders } from '@/lib/api/resources/orders/mock';
-import type { ApiError, ErrorCode } from '@/lib/api/schemas/common';
+import type { ApiErrorDetails, ErrorCode } from '@/lib/api/schemas/common';
 import { normalizePhone, passwordSchema, type LoginInput, type OtpChallenge, type OtpPurpose, type OtpRequestInput, type OtpVerifyInput, type OtpVerifyResult, type PasswordResetInput, type RegisterInput, type User } from '@/lib/api/schemas/auth';
-
-type AuthErrorDetails = Pick<ApiError, 'field' | 'triesLeft' | 'lockedUntil'>;
 
 /** Thrown by the mock so route handlers can map to an error code, with what the pop-up shows beside it. */
 export class AuthError extends Error {
-  constructor(message: string, readonly code: ErrorCode, readonly details: AuthErrorDetails = {}) {
+  constructor(message: string, readonly code: ErrorCode, readonly details: ApiErrorDetails = {}) {
     super(message);
     this.name = 'AuthError';
   }
@@ -17,8 +15,8 @@ export class AuthError extends Error {
 
 interface OtpRecord { identifier: string; code: string; purpose: OtpPurpose; expiresAt: number; attempts: number }
 interface ResetRecord { userId: string; expiresAt: number }
-/** Failures (or sends) counted against one phone, and when its lock ends. */
-interface Strikes { count: number; lockedUntil?: number }
+/** What one phone has used up (wrong passwords, or codes sent), and when its lock ends. */
+interface Tally { count: number; lockedUntil?: number }
 
 // In-memory state. Resets on every server restart, which is correct for a mock.
 let store: MockUser[] = seedUsers.map((u) => ({ ...u }));
@@ -27,8 +25,8 @@ const resets = new Map<string, ResetRecord>();
 /** Registrations awaiting their OTP, by challenge id (so a second register for the same phone cannot swap the first one's password). Not accounts until verified (ADR-0021). */
 const pendingSignups = new Map<string, RegisterInput>();
 /** By phone (`identityKey`): wrong passwords, and codes sent. */
-const loginStrikes = new Map<string, Strikes>();
-const sendStrikes = new Map<string, Strikes>();
+const loginTally = new Map<string, Tally>();
+const sendTally = new Map<string, Tally>();
 
 /** Test helper — restores the fixture state between cases. */
 export function resetMockAuthState(): void {
@@ -36,39 +34,41 @@ export function resetMockAuthState(): void {
   otps.clear();
   resets.clear();
   pendingSignups.clear();
-  loginStrikes.clear();
-  sendStrikes.clear();
+  loginTally.clear();
+  sendTally.clear();
 }
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const RESET_TTL_MS = 15 * 60 * 1000;
-/** Wrong codes a challenge survives; six digits fall to an unlimited guesser. */
-const OTP_MAX_ATTEMPTS = 5;
-/** The design's numbers (backend's to decide): 5 wrong passwords, or 5 codes sent, lock a phone for 15 minutes. */
-const MAX_TRIES = 5;
-const LOCK_MS = 15 * 60 * 1000;
+/**
+ * The design's numbers (backend's to decide): 5 wrong passwords, or 5 codes sent, lock a phone for 15 minutes;
+ * 5 wrong codes burn a challenge, since six digits fall to an unlimited guesser.
+ */
+export const MAX_TRIES = 5;
+export const LOCK_MS = 15 * 60 * 1000;
 
 const identityKey = (identifier: string) => normalizePhone(identifier.trim().toLowerCase());
 
 /** Refuses while the phone is locked; a lock that has run out starts the count afresh. */
-function checkLock(strikes: Map<string, Strikes>, key: string): void {
-  const lockedUntil = strikes.get(key)?.lockedUntil;
+function checkLock(tallies: Map<string, Tally>, key: string): void {
+  const lockedUntil = tallies.get(key)?.lockedUntil;
   if (lockedUntil === undefined) return;
   if (lockedUntil > Date.now()) {
     throw new AuthError('Too many tries. Try again later', 'rate_limited', { lockedUntil: new Date(lockedUntil).toISOString() });
   }
-  strikes.delete(key);
+  tallies.delete(key);
 }
 
 /** Counts one against the phone; the count that reaches the limit locks it. Returns the tries left. */
-function strike(strikes: Map<string, Strikes>, key: string): number {
-  const s = strikes.get(key) ?? { count: 0 };
-  strikes.set(key, s);
+function tally(tallies: Map<string, Tally>, key: string): number {
+  const s = tallies.get(key) ?? { count: 0 };
+  tallies.set(key, s);
   if (++s.count >= MAX_TRIES) s.lockedUntil = Date.now() + LOCK_MS;
   return MAX_TRIES - s.count;
 }
 
-function checkPassword(password: string, field: string): void {
+/** The mock stands in for the backend, which checks the rule too (ADR-0028), whoever calls it. */
+function checkPassword(password: string, field: 'password' | 'newPassword'): void {
   const rule = passwordSchema.safeParse(password);
   if (!rule.success) throw new AuthError(rule.error.issues[0].message, 'validation_failed', { field });
 }
@@ -117,16 +117,16 @@ export const mockAuth = {
 
   async login({ identifier, password }: LoginInput): Promise<User> {
     const key = identityKey(identifier);
-    checkLock(loginStrikes, key);
+    checkLock(loginTally, key);
     const user = findByIdentifier(identifier);
     // Identical failure, and count, for unknown account and wrong password: a
     // difference would turn the sign-in form into an account-enumeration oracle.
     if (!user || user.password !== password) {
-      const triesLeft = strike(loginStrikes, key);
-      checkLock(loginStrikes, key);
+      const triesLeft = tally(loginTally, key);
+      checkLock(loginTally, key); // the failure that used the last try answers with the lock
       throw new AuthError('Invalid phone/email or password', 'wrong_credentials', { triesLeft });
     }
-    loginStrikes.delete(key);
+    loginTally.delete(key);
     return publicUser(user);
   },
 
@@ -159,8 +159,8 @@ export const mockAuth = {
       throw new AuthError('No account with this phone', 'no_account', { field: 'identifier' });
     }
     const key = identityKey(identifier);
-    checkLock(sendStrikes, key);
-    strike(sendStrikes, key);
+    checkLock(sendTally, key);
+    tally(sendTally, key);
     const otpId = randomId('otp');
     const code = randomCode();
     const expiresAt = Date.now() + OTP_TTL_MS;
@@ -179,11 +179,11 @@ export const mockAuth = {
       throw new AuthError('That code is invalid or has expired', 'unauthorized');
     }
     if (record.code !== code) {
-      if (++record.attempts >= OTP_MAX_ATTEMPTS) otps.delete(otpId); // burnt — the right code no longer works either
-      throw new AuthError('That code is wrong', 'wrong_code', { triesLeft: OTP_MAX_ATTEMPTS - record.attempts });
+      if (++record.attempts >= MAX_TRIES) otps.delete(otpId); // burnt — the right code no longer works either
+      throw new AuthError('That code is wrong', 'wrong_code', { triesLeft: MAX_TRIES - record.attempts });
     }
     otps.delete(otpId); // single use — no replay
-    sendStrikes.delete(identityKey(record.identifier)); // the phone is proven; its sends count afresh
+    sendTally.delete(identityKey(record.identifier)); // the phone is proven; its sends count afresh
 
     if (record.purpose === 'signup') {
       // A signup code only ever creates the account submitted with it — never signs in to an existing one.

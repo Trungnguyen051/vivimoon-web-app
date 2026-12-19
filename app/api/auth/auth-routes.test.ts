@@ -24,7 +24,7 @@ const { POST: logout } = await import('./logout/route');
 const { POST: otpRequest } = await import('./otp/request/route');
 const { POST: otpVerify } = await import('./otp/verify/route');
 const { POST: passwordReset } = await import('./password/reset/route');
-const { resetMockAuthState } = await import('@/lib/api/resources/auth/mock');
+const { resetMockAuthState, MAX_TRIES, LOCK_MS } = await import('@/lib/api/resources/auth/mock');
 const { resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
 const { loyalty } = await import('@/lib/api/resources/loyalty');
 const { resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
@@ -78,18 +78,19 @@ describe('auth routes', () => {
   it('401s a wrong password with the tries left, without setting a cookie', async () => {
     const res = await login(post({ identifier: '0912345678', password: 'wrong' }));
     expect(res.status).toBe(401);
-    expect((await res.json()).error).toMatchObject({ code: 'wrong_credentials', triesLeft: 4 });
+    expect((await res.json()).error).toMatchObject({ code: 'wrong_credentials', triesLeft: MAX_TRIES - 1 });
     expect(jar.has(SESSION_COOKIE)).toBe(false);
   });
 
   it('429s the fifth wrong password with until when the phone is locked, and keeps it locked', async () => {
+    const t0 = new Date('2026-12-01T10:00:00.000Z');
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-01T10:00:00.000Z'));
+    vi.setSystemTime(t0);
     try {
-      for (let i = 0; i < 4; i++) await login(post({ identifier: '0912345678', password: 'wrong' }));
+      for (let i = 1; i < MAX_TRIES; i++) await login(post({ identifier: '0912345678', password: 'wrong' }));
       const res = await login(post({ identifier: '0912345678', password: 'wrong' }));
       expect(res.status).toBe(429);
-      expect((await res.json()).error).toMatchObject({ code: 'rate_limited', lockedUntil: '2026-12-01T10:15:00.000Z' });
+      expect((await res.json()).error).toMatchObject({ code: 'rate_limited', lockedUntil: new Date(t0.getTime() + LOCK_MS).toISOString() });
       const right = await login(post({ identifier: '0912345678', password: 'vivimoon123' }));
       expect((await right.json()).error.code).toBe('rate_limited');
       expect(jar.has(SESSION_COOKIE)).toBe(false);
@@ -136,7 +137,7 @@ describe('auth routes', () => {
   });
 
   it('429s a code request past the send limit with until when sending is locked', async () => {
-    for (let i = 0; i < 5; i++) await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }));
+    for (let i = 0; i < MAX_TRIES; i++) await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }));
     const res = await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }));
     expect(res.status).toBe(429);
     const { error } = await res.json();
@@ -299,7 +300,7 @@ describe('auth routes', () => {
     const wrong = challenge.devCode === '000000' ? '111111' : '000000';
     const res = await otpVerify(post({ otpId: challenge.otpId, code: wrong }));
     expect(res.status).toBe(401);
-    expect((await res.json()).error).toMatchObject({ code: 'wrong_code', triesLeft: 4 });
+    expect((await res.json()).error).toMatchObject({ code: 'wrong_code', triesLeft: MAX_TRIES - 1 });
     expect(jar.has(SESSION_COOKIE)).toBe(false);
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mockAuth, resetMockAuthState } from './mock';
+import { LOCK_MS, MAX_TRIES, mockAuth, resetMockAuthState } from './mock';
 import { users } from '@/content/mock';
 import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
 import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
@@ -115,7 +115,7 @@ describe('mockAuth', () => {
   it('answers a wrong code with the tries left, counting down to a burnt challenge the right code no longer opens', async () => {
     const c = await mockAuth.requestOtp({ identifier: '0912345678', purpose: 'reset' });
     const wrong = c.devCode === '000000' ? '111111' : '000000';
-    for (const triesLeft of [4, 3, 2, 1, 0]) {
+    for (let triesLeft = MAX_TRIES - 1; triesLeft >= 0; triesLeft--) {
       await expect(mockAuth.verifyOtp({ otpId: c.otpId, code: wrong })).rejects.toMatchObject({ code: 'wrong_code', details: { triesLeft } });
     }
     await expect(mockAuth.verifyOtp({ otpId: c.otpId, code: c.devCode! })).rejects.toThrow(/invalid|expired/i);
@@ -149,21 +149,20 @@ describe('mockAuth', () => {
 // What the sign-in pop-up shows, the mock answers; the pop-up counts nothing (ADR-0030, ADR-0035).
 describe('mockAuth answers for the pop-up', () => {
   const T0 = new Date('2026-12-01T10:00:00.000Z');
-  const LOCK_MS = 15 * 60 * 1000;
   beforeEach(() => { resetMockAuthState(); vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); });
   afterEach(() => { vi.useRealTimers(); });
 
   const wrongLogin = (identifier = '0912345678') => mockAuth.login({ identifier, password: 'wrong-pw1' });
 
   it('answers a wrong password with the tries left, then locks the phone for 15 minutes on the fifth', async () => {
-    for (const triesLeft of [4, 3, 2, 1]) {
+    for (let triesLeft = MAX_TRIES - 1; triesLeft > 0; triesLeft--) {
       await expect(wrongLogin()).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft } });
     }
     await expect(wrongLogin()).rejects.toMatchObject({ code: 'rate_limited', details: { lockedUntil: new Date(T0.getTime() + LOCK_MS).toISOString() } });
   });
 
   it('refuses even the right password while locked, and lets it in once the lock runs out', async () => {
-    for (let i = 0; i < 5; i++) await wrongLogin().catch(() => {});
+    for (let i = 0; i < MAX_TRIES; i++) await wrongLogin().catch(() => {});
     await expect(mockAuth.login({ identifier: '0912345678', password: 'vivimoon123' })).rejects.toMatchObject({ code: 'rate_limited' });
     vi.setSystemTime(T0.getTime() + LOCK_MS + 1);
     expect((await mockAuth.login({ identifier: '0912345678', password: 'vivimoon123' })).id).toBe('u-001');
@@ -171,15 +170,15 @@ describe('mockAuth answers for the pop-up', () => {
 
   it('counts per phone, however it is written, and an unknown phone the same way', async () => {
     await wrongLogin('0912345678').catch(() => {});
-    await expect(wrongLogin('+84912345678')).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: 3 } });
-    await expect(wrongLogin('0987654321')).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: 4 } });
-    await expect(wrongLogin('0900000000')).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: 4 } });
+    await expect(wrongLogin('+84912345678')).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: MAX_TRIES - 2 } });
+    await expect(wrongLogin('0987654321')).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: MAX_TRIES - 1 } });
+    await expect(wrongLogin('0900000000')).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: MAX_TRIES - 1 } });
   });
 
   it('starts the count afresh after a successful sign-in', async () => {
     await wrongLogin().catch(() => {});
     await mockAuth.login({ identifier: '0912345678', password: 'vivimoon123' });
-    await expect(wrongLogin()).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: 4 } });
+    await expect(wrongLogin()).rejects.toMatchObject({ code: 'wrong_credentials', details: { triesLeft: MAX_TRIES - 1 } });
   });
 
   it('answers a sign-up for a phone that has an account with its own code', async () => {
@@ -203,7 +202,7 @@ describe('mockAuth answers for the pop-up', () => {
 
   it('locks sending for a phone for 15 minutes after five codes, sign-up codes included', async () => {
     await mockAuth.register({ phone: '0911111119', name: 'Mới', password: 'abcdefg1' });
-    for (let i = 0; i < 4; i++) await mockAuth.requestOtp({ identifier: '0911111119', purpose: 'signup', channel: 'sms' });
+    for (let i = 1; i < MAX_TRIES; i++) await mockAuth.requestOtp({ identifier: '0911111119', purpose: 'signup', channel: 'sms' });
     await expect(mockAuth.requestOtp({ identifier: '+84911111119', purpose: 'signup' })).rejects.toMatchObject({ code: 'rate_limited', details: { lockedUntil: new Date(T0.getTime() + LOCK_MS).toISOString() } });
     await expect(mockAuth.register({ phone: '0911111119', name: 'Mới', password: 'abcdefg1' })).rejects.toMatchObject({ code: 'rate_limited' });
     expect((await mockAuth.requestOtp({ identifier: '0912345678', purpose: 'reset' })).otpId).toBeTruthy(); // another phone

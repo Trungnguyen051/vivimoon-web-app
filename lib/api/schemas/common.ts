@@ -7,9 +7,11 @@ export const apiErrorSchema = z.object({
   /** Tries left before a lock: on `wrong_credentials` and `wrong_code`. */
   triesLeft: z.number().int().min(0).optional(),
   /** ISO time a lock ends: on `rate_limited`. */
-  lockedUntil: z.string().optional(),
+  lockedUntil: z.string().datetime().optional(),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
+/** What an error may carry beside its code and message. */
+export type ApiErrorDetails = Pick<ApiError, 'field' | 'triesLeft' | 'lockedUntil'>;
 
 /** Wraps any payload schema in the shared success/failure envelope. */
 export function envelopeSchema<T extends z.ZodTypeAny>(inner: T) {
