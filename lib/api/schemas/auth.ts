@@ -47,8 +47,6 @@ export const userSchema = z.object({
   preferredPaymentMethod: paymentMethodTypeSchema.optional(),
   gender: z.enum(['male', 'female', 'other']).optional(),
   defaultRx: defaultRxSchema.optional(),
-  /** Set once the welcome dialog is done or skipped; its absence is what opens it. */
-  onboardedAt: z.string().optional(),
   // False for a Google-only account: it sets a first password without a current one.
   hasPassword: z.boolean().optional(),
 });

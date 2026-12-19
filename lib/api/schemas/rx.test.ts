@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rxEyeSchema, rxSchema, rxSchemaForLensType } from './rx';
+import { DEFAULT_RX_RANGE, defaultRxPowers, defaultRxSchema, rxEyeSchema, rxSchema, rxSchemaForLensType } from './rx';
 
 const ok = { sph: -2.5 };
 
@@ -102,5 +102,27 @@ describe('rxSchemaForLensType', () => {
     const schema = rxSchemaForLensType('toric');
     expect(schema.safeParse(both({ sph: -2.5 })).success).toBe(true);
     expect(schema.safeParse(both({ sph: -2.5, cyl: -1.25, axis: 90 })).success).toBe(true);
+  });
+});
+
+describe('the Default Rx range', () => {
+  const { max, step } = DEFAULT_RX_RANGE;
+  const powers = defaultRxPowers();
+
+  it('runs from 0.00 to its named maximum in its named step, nothing skipped', () => {
+    expect(powers[0]).toBe(0);
+    expect(powers.at(-1)).toBe(max);
+    expect(powers).toHaveLength(max / step + 1);
+    powers.slice(1).forEach((p, i) => expect(p - powers[i]).toBe(step));
+  });
+
+  it('is what the Default Rx schema accepts, as myopia: every power in it, saved below zero', () => {
+    for (const p of powers) expect(defaultRxSchema.safeParse({ left: -p || 0, right: -p || 0 }).success, String(p)).toBe(true);
+    // Between the stocked high powers too: a Default Rx is any step of the range (ADR-0037).
+    expect(defaultRxSchema.safeParse({ left: -7.25, right: -6.25 }).success).toBe(true);
+  });
+
+  it.each([-(max + step), step, -step / 2, -1.1])('refuses %d, outside the range or off its step', (v) => {
+    expect(defaultRxSchema.safeParse({ left: v, right: 0 }).success).toBe(false);
   });
 });
