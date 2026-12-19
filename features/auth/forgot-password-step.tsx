@@ -81,6 +81,7 @@ export function ForgotPasswordStep({
   dict: Dict;
   /** The phone as digits, held by the flow so it outlives a trip to the code step and back. */
   phone: string;
+  /** Called with the digits after every edit, for the flow to keep. */
   onPhoneChange: (phone: string) => void;
   /** Called with the code once one was sent. */
   onCodeSent: (challenge: OtpChallenge) => void;
@@ -177,8 +178,9 @@ export function NewPasswordStep({
   phone: string;
   /** What the verified code answered with; the reset spends it. */
   resetToken: string;
-  /** What the two fields start with. The stories feed mock data here: the project has no network mock. */
+  /** What the first field starts with. The stories feed mock data here: the project has no network mock. */
   password?: string;
+  /** What the second field starts with, as a story's mock data. */
   confirm?: string;
 }) {
   const signedIn = useSignedIn();
@@ -186,11 +188,12 @@ export function NewPasswordStep({
   const [confirm, setConfirm] = useState(initialConfirm);
   // The mismatch is judged when the second field loses focus, as the frame's note says, not on every key.
   const [judged, setJudged] = useState(false);
-  const [refusal, setRefusal] = useState<{ same: boolean; message: string } | null>(null);
+  const [refusal, setRefusal] = useState<{ kind: 'same-password' | 'failed'; message: string } | null>(null);
   const { busy, once } = useOnce();
 
   const mismatch = judged && confirm !== password;
-  const ready = passwordSchema.safeParse(password).success && confirm === password && !refusal?.same && !busy;
+  const samePassword = refusal?.kind === 'same-password';
+  const ready = passwordSchema.safeParse(password).success && confirm === password && !samePassword && !busy;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -200,10 +203,8 @@ export function NewPasswordStep({
     );
     if (!result) return;
     if (result.ok) signedIn(result.data.user, dict.reset.done);
-    else {
-      const same = result.error.code === 'same_password';
-      setRefusal({ same, message: same ? dict.reset.samePassword : dict.reset.failed });
-    }
+    else if (result.error.code === 'same_password') setRefusal({ kind: 'same-password', message: dict.reset.samePassword });
+    else setRefusal({ kind: 'failed', message: dict.reset.failed });
   }
 
   return (
@@ -230,8 +231,8 @@ export function NewPasswordStep({
               setPassword(event.target.value);
               setRefusal(null);
             }}
-            aria-invalid={refusal?.same || undefined}
-            aria-describedby={refusal?.same ? `new-password-rule ${PASSWORD_ERROR_ID}` : 'new-password-rule'}
+            aria-invalid={samePassword || undefined}
+            aria-describedby={samePassword ? `new-password-rule ${PASSWORD_ERROR_ID}` : 'new-password-rule'}
           />
           <FieldDescription id="new-password-rule">{fill(dict.signUp.passwordRule, { count: PASSWORD_MIN })}</FieldDescription>
           {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty. */}
