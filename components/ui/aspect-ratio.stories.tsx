@@ -7,9 +7,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   args: { ratio: 1 },
   render: () => (
-    <div data-screenshot-width={1440} className="flex gap-6 bg-neutral-6 p-6">
+    <div className="flex gap-6 bg-neutral-6 p-6">
       {[1, 4 / 3, 16 / 9].map((ratio) => (
         <AspectRatio
           key={ratio}

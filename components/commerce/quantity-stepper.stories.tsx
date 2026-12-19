@@ -7,9 +7,9 @@ import { QuantityStepper } from './quantity-stepper';
  */
 const props = { value: 1, onChange: () => {}, decreaseLabel: 'Giảm', increaseLabel: 'Tăng' };
 
-function Sheet({ width }: { width: number }) {
+function Sheet() {
   return (
-    <div data-screenshot-width={width} className="flex bg-neutral-6 p-6">
+    <div className="flex bg-neutral-6 p-6">
       <QuantityStepper {...props} />
     </div>
   );
@@ -20,5 +20,5 @@ const meta = { title: 'Commerce/QuantityStepper', component: QuantityStepper, ar
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Desktop: Story = { render: () => <Sheet width={1440} /> };
-export const Mobile: Story = { render: () => <Sheet width={375} /> };
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet /> };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet /> };

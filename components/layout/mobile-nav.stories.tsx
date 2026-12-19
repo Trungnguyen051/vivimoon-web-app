@@ -25,7 +25,7 @@ const line: CartLine = {
 /** `-m-6` cancels the preview's padding, so the bar and header span the frame as they do on the page. */
 function Frame() {
   return (
-    <div data-screenshot-width={375} className="-m-6 min-h-[812px] bg-white">
+    <div className="-m-6 min-h-[812px] bg-white">
       <AnnouncementBar claims={dict.announcement} />
       <Header locale="vi" dict={dict} />
     </div>
@@ -40,8 +40,7 @@ const meta = {
   component: MobileNav,
   args: { locale: 'vi', dict },
   // The play opens the menu, which only shows below `lg`, so the frame is 375 wide from the start.
-  parameters: { viewport: { options: { frame: { name: 'Mobile frame', styles: { width: '375px', height: '812px' }, type: 'mobile' } } } },
-  globals: { viewport: { value: 'frame' } },
+  globals: { viewport: { value: 'mobile' } },
   beforeEach: () => { useCartStore.setState({ lines: [line] }); },
   render: () => <Frame />,
 } satisfies Meta<typeof MobileNav>;

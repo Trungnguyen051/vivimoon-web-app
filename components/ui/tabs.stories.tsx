@@ -19,8 +19,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
-  render: () => <div data-screenshot-width={1440} className="bg-white p-6"><Pair /></div>,
+  globals: { viewport: { value: 'desktop' } },
+  render: () => <div className="bg-white p-6"><Pair /></div>,
 };
 export const Mobile: Story = {
-  render: () => <div data-screenshot-width={375} className="bg-white p-6"><Pair /></div>,
+  globals: { viewport: { value: 'mobile' } },
+  render: () => <div className="bg-white p-6"><Pair /></div>,
 };

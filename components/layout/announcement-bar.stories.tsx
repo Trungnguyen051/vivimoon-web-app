@@ -6,9 +6,9 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 const claims = getDictionary('vi').announcement;
 
 /** `-m-6` cancels the preview's padding, so the bar spans the frame's width as it does on the page. */
-function Frame({ width }: { width: number }) {
+function Frame() {
   return (
-    <div data-screenshot-width={width} className="-m-6">
+    <div className="-m-6">
       <AnnouncementBar claims={claims} />
     </div>
   );
@@ -19,5 +19,5 @@ const meta = { title: 'Layout/AnnouncementBar', component: AnnouncementBar, args
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Desktop: Story = { render: () => <Frame width={1440} /> };
-export const Mobile: Story = { render: () => <Frame width={375} /> };
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Frame /> };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Frame /> };

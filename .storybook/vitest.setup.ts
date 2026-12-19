@@ -1,21 +1,21 @@
 import { afterEach, expect } from 'vitest';
 import { page } from 'vitest/browser';
+import { FRAME_HEIGHT, FRAME_WIDTHS, type Frame } from './viewports';
 
 /**
  * Every story is a screenshot test (#269). The first baseline of a component is compared
  * by eye with its Figma frame and approved by the owner before it is committed; after that,
  * any change in how the story renders fails here until the baseline is deliberately updated.
  *
- * Shots are taken at the desktop frame width (1440) unless the story asks for another by
- * rendering a `data-screenshot-width` element (e.g. 375 for a Mobile story, so the `lg:`
- * Desktop looks stay off). The frame is then grown to the story's full height, because an
- * element screenshot is clipped to the frame it renders in.
+ * Shots are taken at the width of the viewport the story selects (`globals.viewport`, from
+ * ./viewports.ts; e.g. mobile 375 for a Mobile story, so the `lg:` Desktop looks stay off),
+ * or at desktop when it selects none. The frame is then grown to the story's full height,
+ * because an element screenshot is clipped to the frame it renders in.
  *
  * Nothing is read or shot until the story has drawn and its height has stopped moving (#286):
  * Storybook resizes the frame to its own default while running the story, and a shot taken
  * straight after that came out blank, at the wrong width, or a pixel short.
  */
-const DESKTOP = 1440;
 const MAX_FRAMES = 120; // about two seconds
 
 /** The story's full height: the document's, since the body alone stops at the frame when the page scrolls. */
@@ -61,12 +61,18 @@ async function resizeAndSettle(width: number, height: number) {
   }, `the frame settling at ${width}×${height} (it is ${window.innerWidth}×${window.innerHeight})`);
 }
 
-afterEach(async () => {
+afterEach(async ({ task }) => {
+  // The preview's decorator writes the selected viewport; a story named for a frame must select it (#336).
+  const frame = document.querySelector('[data-viewport]')?.getAttribute('data-viewport') || undefined;
+  const named = /\b(Desktop|Mobile)\b/.exec(task.name)?.[1].toLowerCase();
+  if (named) expect(frame, `"${task.name}" selects the ${named} viewport`).toBe(named);
+  if (frame) expect(Object.keys(FRAME_WIDTHS), `"${task.name}" selects a viewport from .storybook/viewports.ts`).toContain(frame);
+  const width = FRAME_WIDTHS[(frame as Frame) ?? 'desktop'];
+
   await document.fonts.ready;
   await until(storyDrawn, 'the story drawing');
-  const width = Number(document.querySelector('[data-screenshot-width]')?.getAttribute('data-screenshot-width')) || DESKTOP;
   // Reflow at the story's width first; only then is its height the one to grow the frame to.
-  await resizeAndSettle(width, 900);
+  await resizeAndSettle(width, FRAME_HEIGHT);
   await resizeAndSettle(width, Math.ceil(pageHeight()));
   await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
 });

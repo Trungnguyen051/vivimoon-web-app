@@ -8,6 +8,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
     <div className="flex items-center gap-6 bg-neutral-6 p-6">
       <FilterToggle>Ẩn bộ lọc</FilterToggle>

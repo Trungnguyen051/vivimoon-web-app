@@ -40,10 +40,10 @@ function Matrix({ size }: { size: 'lg' | 'sm' }) {
   );
 }
 
-function Sheet({ width }: { width: number }) {
+function Sheet() {
   return (
     // Neutral/06 behind the matrix, as in the kit frame, so white buttons stay visible.
-    <div data-screenshot-width={width} className="flex flex-col gap-12 bg-neutral-6 p-6">
+    <div className="flex flex-col gap-12 bg-neutral-6 p-6">
       <Matrix size="lg" />
       <Matrix size="sm" />
     </div>
@@ -55,5 +55,5 @@ const meta = { title: 'UI/Button', component: Button } satisfies Meta<typeof But
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Desktop: Story = { render: () => <Sheet width={1440} /> };
-export const Mobile: Story = { render: () => <Sheet width={375} /> };
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet /> };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet /> };

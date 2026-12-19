@@ -8,6 +8,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
     <div className="flex flex-col items-start gap-6 bg-neutral-6 p-6">
       <PowerChip>0</PowerChip>

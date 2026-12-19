@@ -15,5 +15,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const PageInsideTheWrapper: Story = {
-  render: (_, { loaded }) => <div data-screenshot-width={1440}>{loaded.page}</div>,
+  globals: { viewport: { value: 'desktop' } },
+  render: (_, { loaded }) => <div>{loaded.page}</div>,
 };
