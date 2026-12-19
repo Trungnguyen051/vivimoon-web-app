@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { addressSchema } from './checkout';
 import { paymentMethodTypeSchema } from './payments';
 import { defaultRxSchema } from './rx';
-import { userSchema } from './auth';
+import { passwordSchema, userSchema } from './auth';
 
 /**
  * Phone is deliberately absent: the client checklist specifies it as the one
@@ -14,7 +14,7 @@ export const accountPatchSchema = z
     name: z.string().trim().min(1, 'Enter your name').optional(),
     email: z.string().email('Enter a valid email address').optional(),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD').optional(),
-    password: z.string().min(8, 'Use at least 8 characters').optional(),
+    password: passwordSchema.optional(),
     /** Required alongside `password` when the account has one (checked by the resource, which knows). */
     currentPassword: z.string().optional(),
     preferredPaymentMethod: paymentMethodTypeSchema.optional(),
