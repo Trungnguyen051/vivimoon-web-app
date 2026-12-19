@@ -30,5 +30,6 @@ export const swatchOf = (value: MenuValue): string | undefined => ('swatch' in v
  * beside it in the same link, so it carries no text of its own (`alt=""`).
  */
 export function Swatch({ src }: { src: string }) {
-  return <Image src={src} alt="" width={76} height={20} className="h-5 w-auto" />;
+  // The picture keeps its own width, one circle or three, at the drawn 20px height.
+  return <Image src={src} alt="" width={76} height={20} className="h-5" style={{ width: 'auto' }} />;
 }

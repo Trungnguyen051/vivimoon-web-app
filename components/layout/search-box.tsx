@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import Link from 'next/link';
-import { Search } from 'lucide-react';
+import { SearchMd } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { SearchSuggestions } from '@/lib/api/resources/catalog';
@@ -115,7 +115,7 @@ export function SearchBox({
         onSubmit={() => remember(q)}
         className="flex items-center gap-2 rounded-full border bg-background px-4 focus-within:border-ring"
       >
-        <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <SearchMd aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <input
           ref={inputRef}
           name="q"

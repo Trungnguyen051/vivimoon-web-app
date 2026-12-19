@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { Plus } from 'lucide-react';
+import { Plus } from '@untitledui/icons';
 import type { Accessory, Product } from '@/lib/api/schemas/catalog';
 import type { NextSpendTier } from '@/lib/api/schemas/cart';
 import type { Locale } from '@/lib/i18n/config';

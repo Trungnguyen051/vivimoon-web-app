@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { Product, Variant } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag01 } from '@untitledui/icons';
 import { VariantSelector } from './variant-selector';
 import { POWER_GUIDE_SLUG, RxSelector, defaultRxDraft, draftFromDefaultRx, draftToRx, type RxDraft } from './rx-selector';
 import { useDefaultRx } from '@/features/session/default-rx';
@@ -138,7 +138,7 @@ export function AddToCart({
   );
   const addButton = (
     <Button onClick={onAdd} size="lg" className={quick ? 'flex-1' : 'w-full md:flex-1'}>
-      <ShoppingBag className="size-4.5" aria-hidden />
+      <ShoppingBag01 className="size-4.5" aria-hidden />
       {dict.common.addToCart}
     </Button>
   );
