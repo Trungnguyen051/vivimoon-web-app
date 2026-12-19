@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import ProductsHomePage from '@/app/[locale]/products/page';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { heroSlides, returnsBanner } from '@/content/mock/products-home';
 
 const dict = getDictionary('vi');
 
@@ -10,6 +11,8 @@ const dict = getDictionary('vi');
  * Lens cho mọi make-up look, Sản phẩm mới, the quiz, Bạn đang tìm lens..., VIVIMOON TV and the
  * returns banner. Desktop `1094:5673`, mobile `1122:169`. The quiz keeps its earlier block until
  * the quiz ticket replaces it.
+ *
+ * @summary The whole Products Home from the mock read, for the by-eye check of every section in order.
  */
 const meta = {
   title: 'Products/ProductsHomePage',
@@ -17,9 +20,20 @@ const meta = {
   loaders: [async () => ({ page: await ProductsHomePage({ params: Promise.resolve({ locale: 'vi' }) }) })],
   render: (_, { loaded }) => <div>{loaded.page}</div>,
   play: async ({ canvas }) => {
-    const headings = canvas.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    const order = [dict.home.moments.title, dict.home.makeup.title, dict.home.quiz.title, dict.home.shopByFilter.title, dict.home.tv.title];
-    await expect(headings.filter((h) => order.includes(h ?? ''))).toEqual(order);
+    // Each section by something only it holds, in the drawn order.
+    const marks = [
+      canvas.getByRole('link', { name: heroSlides[0].picture.alt.vi }),
+      canvas.getByRole('heading', { level: 2, name: dict.home.moments.title }),
+      canvas.getByRole('heading', { level: 2, name: dict.home.makeup.title }),
+      canvas.getByRole('region', { name: dict.home.featured.title }),
+      canvas.getByRole('heading', { level: 2, name: dict.home.quiz.title }),
+      canvas.getByRole('heading', { level: 2, name: dict.home.shopByFilter.title }),
+      canvas.getByRole('heading', { level: 2, name: dict.home.tv.title }),
+      canvas.getByRole('img', { name: returnsBanner.alt.vi }),
+    ];
+    for (let i = 1; i < marks.length; i++) {
+      await expect(marks[i - 1].compareDocumentPosition(marks[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   },
 } satisfies Meta;
 export default meta;

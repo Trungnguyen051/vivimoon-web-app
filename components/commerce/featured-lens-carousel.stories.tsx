@@ -3,6 +3,7 @@ import { expect, waitFor } from 'storybook/test';
 import { featuredLenses } from '@/content/mock/products-home';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { cardImage } from '@/lib/products/plp-card';
 import { FeaturedLensCarousel } from './featured-lens-carousel';
 
 const dict = getDictionary('vi');
@@ -12,7 +13,7 @@ const slides = featuredLenses.map(({ productId, ...lens }) => {
   const product = products.find((p) => p.id === productId)!;
   return {
     id: product.id, eyebrow: lens.eyebrow.vi, name: product.name, text: lens.text.vi, image: lens.image,
-    lensImage: product.cardImages?.closeUp ?? product.images[0],
+    lensImage: cardImage(product, 'eye'),
     specs: lens.specs.map((s) => ({ label: s.label.vi, value: s.value })),
     href: `/vi/product/${product.slug}`,
   };

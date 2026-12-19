@@ -17,7 +17,7 @@ export type FeaturedSlide = {
   text: string;
   /** The key visual: the model wearing the lens. */
   image: string;
-  /** The lens itself, drawn as a circle over the key visual's edge. */
+  /** The lens itself (its "Lens" view picture), drawn as a circle over the key visual's edge. */
   lensImage: string;
   /** The three figures in the dark card ("Đường kính", "Độ ẩm", "Base curve"). */
   specs: { label: string; value: string }[];
@@ -113,8 +113,9 @@ export function FeaturedLensCarousel({
                     <Image src={s.lensImage} alt="" fill className="object-cover" sizes="104px" />
                   </span>
                   <dl className="relative -mt-5 flex gap-4 rounded-xl bg-primary-5 px-3.5 py-2.5 whitespace-nowrap lg:absolute lg:top-96 lg:left-0 lg:mt-0 lg:gap-6 lg:rounded-3xl lg:px-5.5 lg:py-4 lg:shadow-[0_14px_36px_0_#0000001a]">
-                    {s.specs.map((spec) => (
-                      <div key={spec.label} className="flex flex-col items-center gap-0.5 lg:gap-1">
+                    {/* The read gives exactly three figures in a fixed order and no id: position is their identity. */}
+                    {s.specs.map((spec, i) => (
+                      <div key={i} className="flex flex-col items-center gap-0.5 lg:gap-1">
                         <dt className="text-body-14 text-primary-2 lg:text-[#fbf9f6]">{spec.label}</dt>
                         <dd className="text-body-16 text-white lg:text-title-28">{spec.value}</dd>
                       </div>

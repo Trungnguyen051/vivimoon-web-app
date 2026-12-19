@@ -8,6 +8,7 @@ import { fill, fillCount } from '@/lib/i18n/fill';
 import { discovery } from '@/lib/api/resources/discovery';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { catalog } from '@/lib/api/resources/catalog';
+import { cardImage } from '@/lib/products/plp-card';
 
 let search = '';
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -245,11 +246,11 @@ describe('Products Home (spec #365, #372)', () => {
     }
   });
 
-  it('shows a clip with no video as its poster, with no play control', async () => {
-    const dict = getDictionary('vi');
+  it.each(locales)('shows a clip with no video as its poster, with no play control (%s)', async (locale) => {
+    const dict = getDictionary(locale);
     const [first, ...rest] = HOME.tvItems;
     vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...HOME, tvItems: [{ ...first, video: undefined }, ...rest] });
-    await openHome('vi');
+    await openHome(locale);
     const card = within(section(dict.home.tv.title)).getByRole('group', { name: first.product.name });
     expect(within(card).queryByRole('button')).not.toBeInTheDocument();
     expect(imgSrcs(card)).toContain(first.poster);
@@ -262,7 +263,7 @@ describe('Products Home (spec #365, #372)', () => {
     for (const item of HOME.tvItems) {
       const card = within(tv).getByRole('group', { name: item.product.name });
       const strip = within(card).getByRole('link', { name: new RegExp(item.product.name) });
-      expect(imgSrcs(strip)).toContain(item.product.cardImages?.closeUp ?? item.product.images[0]);
+      expect(imgSrcs(strip)).toContain(cardImage(item.product, 'eye'));
       for (const tag of item.tags) expect(strip).toHaveTextContent(tag[locale]);
       await expectProductPage(strip.getAttribute('href'), locale, item.product.id);
     }
@@ -275,13 +276,15 @@ describe('Products Home (spec #365, #372)', () => {
     expect(banner.closest('a')).toBeNull();
   });
 
-  it.each([
-    ['featuredLenses', () => getDictionary('vi').home.featured.title],
-    ['tvItems', () => getDictionary('vi').home.tv.title],
-  ] as const)('leaves the %s section out whole when the read returns none', async (key, name) => {
-    vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...HOME, [key]: [] });
-    await openHome('vi');
-    expect(screen.queryByRole('region', { name: name() })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: name() })).not.toBeInTheDocument();
+  describe.each(locales)('in %s', (locale) => {
+    it.each([
+      ['featuredLenses', () => getDictionary(locale).home.featured.title],
+      ['tvItems', () => getDictionary(locale).home.tv.title],
+    ] as const)('leaves the %s section out whole when the read returns none', async (key, name) => {
+      vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...HOME, [key]: [] });
+      await openHome(locale);
+      expect(screen.queryByRole('region', { name: name() })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: name() })).not.toBeInTheDocument();
+    });
   });
 });

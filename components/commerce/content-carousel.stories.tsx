@@ -3,6 +3,7 @@ import { expect, waitFor } from 'storybook/test';
 import { tvItems } from '@/content/mock/products-home';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { cardImage } from '@/lib/products/plp-card';
 import { fill } from '@/lib/i18n/fill';
 import { ContentCarousel } from './content-carousel';
 
@@ -13,7 +14,7 @@ const items = tvItems.map(({ productId, ...item }) => {
   const product = products.find((p) => p.id === productId)!;
   return {
     id: item.id, video: item.video, poster: item.poster, name: product.name, tags: item.tags.map((t) => t.vi),
-    lensImage: product.cardImages?.closeUp ?? product.images[0], href: `/vi/product/${product.slug}`,
+    lensImage: cardImage(product, 'eye'), href: `/vi/product/${product.slug}`,
   };
 });
 

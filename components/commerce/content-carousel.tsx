@@ -16,7 +16,7 @@ export type TvCard = {
   id: string;
   video?: string;
   poster: string;
-  /** The product's lens picture, in the strip under the clip. */
+  /** The product's lens picture (its "Lens" view), in the strip under the clip. */
   lensImage: string;
   /** The product's name. */
   name: string;

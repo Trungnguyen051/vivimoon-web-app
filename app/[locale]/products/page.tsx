@@ -14,6 +14,7 @@ import { discovery } from '@/lib/api/resources/discovery';
 import type { CountedTile, PictureTile } from '@/lib/api/schemas/discovery';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { oneFilterHref, productListPath } from '@/lib/products/listing-url';
+import { cardImage } from '@/lib/products/plp-card';
 import { fillCount } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
 
@@ -37,8 +38,6 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
     }));
 
   const productHref = (product: Product) => `/${l}/product/${product.slug}`;
-  /** The lens's own picture: its "Lens" view, else its first picture, as the card falls back. */
-  const lensImage = (product: Product) => product.cardImages?.closeUp ?? product.images[0];
   const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
 
   return (
@@ -89,7 +88,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
               name: lens.product.name,
               text: lens.text[l],
               image: lens.image,
-              lensImage: lensImage(lens.product),
+              lensImage: cardImage(lens.product, 'eye'),
               specs: lens.specs.map((spec) => ({ label: spec.label[l], value: spec.value })),
               href: productHref(lens.product),
             }))}
@@ -131,7 +130,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
               id: item.id,
               video: item.video,
               poster: item.poster,
-              lensImage: lensImage(item.product),
+              lensImage: cardImage(item.product, 'eye'),
               name: item.product.name,
               tags: item.tags.map((tag) => tag[l]),
               href: productHref(item.product),
