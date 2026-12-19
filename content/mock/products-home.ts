@@ -73,7 +73,7 @@ export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: strin
       vi: 'Lens áp tròng tông màu tự nhiên, thiết kế tôn đôi mắt và ôm vừa vặn trong từng khoảnh khắc của bạn.',
       en: 'Natural-toned contact lenses, made to flatter your eyes and fit every moment of your day.',
     },
-    image: '/images/products/aqua-daily-1.jpg',
+    image: `${P}/featured-key-visual.jpg`,
     specs: [
       { label: { vi: 'Đường kính', en: 'Diameter' }, value: '14.2mm' },
       { label: { vi: 'Độ ẩm', en: 'Water content' }, value: '55%' },
@@ -87,7 +87,7 @@ export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: strin
       vi: 'Tím khói ánh nhũ cho những buổi tối nổi bật, đeo một lần rồi bỏ.',
       en: 'Smoky violet with a shimmer for standout evenings, worn once and thrown away.',
     },
-    image: '/images/products/mystic-daily-1.jpg',
+    image: `${P}/featured-key-visual.jpg`,
     specs: [
       { label: { vi: 'Đường kính', en: 'Diameter' }, value: '14.2mm' },
       { label: { vi: 'Độ ẩm', en: 'Water content' }, value: '50%' },
@@ -98,12 +98,17 @@ export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: strin
 
 const tag = (vi: string, en: string) => ({ vi, en });
 
-/** No clip file exists yet, so every item shows its poster (spec #365: a card with no video has no play control). */
+/** Each clip is a few seconds of its own poster, a stand-in until Vivimoon's videos arrive (Figma `1094:5897`). */
 export const tvItems: (Omit<TvItem, 'product'> & { productId: string })[] = [
-  { id: 'hazel', productId: 'p-hazel-monthly', poster: '/images/tv-thumb-1.jpg', tags: [tag('1 tháng', '1 month'), tag('Màu nâu', 'Brown')] },
-  { id: 'mystic', productId: 'p-mystic-daily', poster: '/images/tv-thumb-2.jpg', tags: [tag('1 ngày', '1 day'), tag('Màu tím', 'Violet')] },
-  { id: 'aqua', productId: 'p-aqua-daily', poster: '/images/tv-thumb-3.jpg', tags: [tag('1 ngày', '1 day'), tag('Trong suốt', 'Clear')] },
-  { id: 'torica', productId: 'p-torica-biweekly', poster: '/images/tv-thumb-4.jpg', tags: [tag('6 tháng', '6 months'), tag('Trong suốt', 'Clear')] },
+  { id: 'hazel', productId: 'p-hazel-monthly', video: '/videos/tv-1.webm', poster: `${P}/tv-1.jpg`, tags: [tag('1 tháng', '1 month'), tag('Màu nâu', 'Brown')] },
+  { id: 'mystic', productId: 'p-mystic-daily', video: '/videos/tv-2.webm', poster: `${P}/tv-2.jpg`, tags: [tag('1 ngày', '1 day'), tag('Màu tím', 'Violet')] },
+  { id: 'aqua', productId: 'p-aqua-daily', video: '/videos/tv-3.webm', poster: `${P}/tv-3.jpg`, tags: [tag('1 ngày', '1 day'), tag('Trong suốt', 'Clear')] },
+  { id: 'torica', productId: 'p-torica-biweekly', video: '/videos/tv-4.webm', poster: `${P}/tv-4.jpg`, tags: [tag('6 tháng', '6 months'), tag('Trong suốt', 'Clear')] },
+  // Eight clips, four in view: the desktop frame draws five dots under the row.
+  { id: 'onyx', productId: 'p-onyx-monthly', video: '/videos/tv-1.webm', poster: `${P}/tv-1.jpg`, tags: [tag('1 tháng', '1 month'), tag('Màu đen', 'Black')] },
+  { id: 'breeze', productId: 'p-breeze-daily', video: '/videos/tv-2.webm', poster: `${P}/tv-2.jpg`, tags: [tag('1 ngày', '1 day'), tag('Trong suốt', 'Clear')] },
+  { id: 'ocean', productId: 'p-ocean-biweekly', video: '/videos/tv-3.webm', poster: `${P}/tv-3.jpg`, tags: [tag('3 tháng', '3 months'), tag('Trong suốt', 'Clear')] },
+  { id: 'focalpro', productId: 'p-focalpro-monthly', video: '/videos/tv-4.webm', poster: `${P}/tv-4.jpg`, tags: [tag('1 tháng', '1 month'), tag('Trong suốt', 'Clear')] },
 ];
 
 export const returnsBanner: Picture = {

@@ -64,28 +64,17 @@ export const en = {
       count: { one: '{count} product', other: '{count} products' },
       colors: { brown: 'Brown', black: 'Black', gray: 'Gray', vivid: 'Standout colors', clear: 'Clear' },
     },
-    knowledge: {
-      title: 'Knowledge',
-      viewAll: 'View all',
-    },
-    /* Mock copy, like the catalog fixtures: the design's bodies were truncated in the
-       wireframe metadata, so these say what each badge promises without inventing a
-       policy specific. Vivimoon's final strings replace them here (#53). */
-    trust: {
-      authentic: { title: 'Guaranteed 100% authentic', body: 'Imported through official channels, with documentation of origin.' },
-      consult: { title: 'Free consultation', body: 'Our team helps you pick the right power and colour.' },
-      returns: { title: '30-day returns', body: 'Not quite right? Returns are quick and simple.' },
-      express: { title: 'Express delivery', body: 'Orders are packed and dispatched the same day.' },
-    },
     tv: {
       title: 'VIVIMOON TV',
-      more: 'EXPLORE MORE',
-      items: [
-        { id: 'hazel', title: 'Moisture-lock prescription lens, honey brown, 1 month', tags: ['1 month', 'Prescription'], href: '/product/hazel-monthly-colored' },
-        { id: 'mystic', title: 'Mystic Violet daily lens, smoky purple', tags: ['1 day', 'Prescription'], href: '/product/mystic-daily-colored' },
-        { id: 'aqua', title: 'Aqua Daily clear lens, all-day moisture', tags: ['1 day', 'Prescription'], href: '/product/aqua-daily-clear' },
-        { id: 'torica', title: 'Torica 6-month prescription lens for dry eyes', tags: ['6 months', 'Prescription'], href: '/product/torica-6month-clear' },
-      ],
+      subtitle: 'See each lens up close in makeup videos and reviews from wearers',
+      /** The play control over a clip's poster; the product's name follows. */
+      play: 'Play video: {name}',
+    },
+    /** "Sản phẩm mới", the featured lens carousel; `cta` opens the lens's product page. */
+    featured: {
+      /** The section's name for assistive technology: the frame draws no heading over it. */
+      title: 'New in',
+      cta: 'SEE LENS DETAILS',
     },
   },
   newsletter: {
@@ -135,7 +124,6 @@ export const en = {
     headingLine1: 'Born in Korea',
     headingLine2: 'Loved in Vietnam',
     body: 'Vivimoon believes a lens is not just a medical device — it is a fashion accessory, a way to express who you are. We bring Korean Silicone Hydrogel technology to Vietnamese women, pairing beauty with eye health',
-    cta: 'About Vivimoon',
   },
   filters: {
     productLine: 'Lens type', replacement: 'Expiry', color: 'Color', sort: 'Sort', clear: 'Clear filters',

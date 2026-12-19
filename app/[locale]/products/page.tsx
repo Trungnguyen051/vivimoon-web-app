@@ -6,35 +6,17 @@ import { CategoryGrid } from '@/components/commerce/category-grid';
 import { QuizCta } from '@/components/commerce/quiz-cta';
 import { ShopByFilter } from '@/components/commerce/shop-by-filter';
 import { ContentCarousel } from '@/components/commerce/content-carousel';
+import { FeaturedLensCarousel } from '@/components/commerce/featured-lens-carousel';
+import { ReturnsBanner } from '@/components/commerce/returns-banner';
 import { notFound } from 'next/navigation';
 import { HomeSection } from '@/components/layout/home-section';
-import { BrandStory } from '@/components/commerce/brand-story';
-import { TrustBadges } from '@/components/commerce/trust-badges';
-import { ArticleCards } from '@/components/commerce/article-cards';
-import { editorial } from '@/lib/api/resources/editorial';
 import { discovery } from '@/lib/api/resources/discovery';
 import type { CountedTile, PictureTile } from '@/lib/api/schemas/discovery';
+import type { Product } from '@/lib/api/schemas/catalog';
 import { oneFilterHref, productListPath } from '@/lib/products/listing-url';
-import { COLOURED_FAMILIES } from '@/lib/products/lens-entries';
+import { cardImage } from '@/lib/products/plp-card';
 import { fillCount } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/* Provisional creative: the only catalog photography not already on this page. Real brand imagery is pending. */
-const BRAND_STORY_IMAGES = [
-  { id: 'craft', src: '/images/cat-best.jpg' },
-  { id: 'color', src: '/images/cat-colored.jpg' },
-  { id: 'daily', src: '/images/cat-daily.jpg' },
-];
-
-/* Keyed by item id, not by position: an index would tie the thumbnails to dictionary
-   order across both locales, and a fifth item would hand next/image an undefined src
-   and take the homepage down rather than just miss a picture. */
-const TV_THUMBS: Record<string, string> = {
-  hazel: '/images/tv-thumb-1.jpg',
-  mystic: '/images/tv-thumb-2.jpg',
-  aqua: '/images/tv-thumb-3.jpg',
-  torica: '/images/tv-thumb-4.jpg',
-};
 
 export default async function ProductsHomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -55,8 +37,8 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
       href: oneFilterHref(l, tile.filter),
     }));
 
-  /* The design shows three; the index behind the CTA shows the rest. */
-  const knowledgeArticles = (await editorial.listArticles()).slice(0, 3);
+  const productHref = (product: Product) => `/${l}/product/${product.slug}`;
+  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
 
   return (
     <PageTransition>
@@ -64,7 +46,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
         {/* Full-bleed and flush under the header: the hero sits outside PageContainer (ADR-0013). */}
         {home.heroSlides.length > 0 ? (
           <HeroCarousel
-            labels={{ previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide }}
+            labels={carouselLabels}
             slides={home.heroSlides.map((slide) => ({
               id: slide.id, image: slide.picture.src, alt: slide.picture.alt[l], href: `/${l}${slide.href}`,
             }))}
@@ -95,6 +77,24 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
           />
         ) : null}
 
+        {home.featuredLenses.length > 0 ? (
+          <FeaturedLensCarousel
+            title={dict.home.featured.title}
+            labels={carouselLabels}
+            ctaLabel={dict.home.featured.cta}
+            slides={home.featuredLenses.map((lens) => ({
+              id: lens.product.id,
+              eyebrow: lens.eyebrow[l],
+              name: lens.product.name,
+              text: lens.text[l],
+              image: lens.image,
+              lensImage: cardImage(lens.product, 'eye'),
+              specs: lens.specs.map((spec) => ({ label: spec.label[l], value: spec.value })),
+              href: productHref(lens.product),
+            }))}
+          />
+        ) : null}
+
         <HomeSection>
           <QuizCta
             eyebrow={dict.home.quiz.eyebrow}
@@ -120,55 +120,25 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
           />
         ) : null}
 
-        <HomeSection tinted id="vivimoon-tv">
+        {home.tvItems.length > 0 ? (
           <ContentCarousel
             title={dict.home.tv.title}
-            avatar="/images/tv-avatar.png"
-            items={dict.home.tv.items.map((it) => ({ ...it, image: TV_THUMBS[it.id] ?? '/images/placeholder.jpg', href: `/${l}${it.href}` }))}
-            moreLabel={dict.home.tv.more}
-            slideLabel={dict.common.goToSlide}
-            /* No video index route exists; the coloured lenses are the nearest browsing
-               destination, though two of the four cards are clear lenses. Revisit with #42. */
-            moreHref={`${productListPath(l)}?color=${COLOURED_FAMILIES.join(',')}`}
-          />
-        </HomeSection>
-
-        <HomeSection>
-          <ArticleCards
-            title={dict.home.knowledge.title}
-            viewAllHref={`/${l}/articles`}
-            viewAllLabel={dict.home.knowledge.viewAll}
-            articles={knowledgeArticles.map((article) => ({
-              slug: article.slug,
-              title: article.title[l],
-              excerpt: article.excerpt[l],
-              image: article.image,
-              href: `/${l}/articles/${article.slug}`,
+            subtitle={dict.home.tv.subtitle}
+            labels={carouselLabels}
+            playLabel={dict.home.tv.play}
+            items={home.tvItems.map((item) => ({
+              id: item.id,
+              video: item.video,
+              poster: item.poster,
+              lensImage: cardImage(item.product, 'eye'),
+              name: item.product.name,
+              tags: item.tags.map((tag) => tag[l]),
+              href: productHref(item.product),
             }))}
           />
-        </HomeSection>
+        ) : null}
 
-        <HomeSection tinted>
-          <TrustBadges
-            badges={[
-              { id: 'authentic', ...dict.home.trust.authentic },
-              { id: 'consult', ...dict.home.trust.consult },
-              { id: 'returns', ...dict.home.trust.returns },
-              { id: 'express', ...dict.home.trust.express },
-            ]}
-          />
-        </HomeSection>
-
-        <HomeSection>
-          <BrandStory
-            headingLine1={dict.brandStory.headingLine1}
-            headingLine2={dict.brandStory.headingLine2}
-            body={dict.brandStory.body}
-            ctaLabel={dict.brandStory.cta}
-            href={`/${l}/about`}
-            images={BRAND_STORY_IMAGES}
-          />
-        </HomeSection>
+        <ReturnsBanner src={home.returnsBanner.src} alt={home.returnsBanner.alt[l]} />
       </>
     </PageTransition>
   );
