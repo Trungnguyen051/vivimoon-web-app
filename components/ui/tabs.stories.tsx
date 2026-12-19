@@ -28,7 +28,7 @@ export const Desktop: Story = {
   render: () => <div className="bg-white p-6"><Pair /></div>,
 };
 /**
- * The same pair at mobile width, with the smaller type and thinner underline.
+ * Use to check the mobile look of the tabs: the smaller type and thinner underline.
  *
  * @summary Active and default tab at mobile width.
  */

@@ -12,11 +12,6 @@ import { cn } from "@/lib/utils/cn"
  * buttons set larger text than the other tones, and only the Big gold solid carries the shadow.
  *
  * `ghost` and the `xs` / `icon*` sizes are not in the kit and stay as token-styled extras.
- *
- * Use `Button` for an action; use a link styled with `variant="link"` through `render` for navigation,
- * and `FilterToggle` or `FilterChip` for the filter controls.
- *
- * @summary The kit's button in solid, outline and link variants across four tones.
  */
 const solid = {
   gold: "border-primary-4 bg-primary-4 text-white",
@@ -90,6 +85,12 @@ const buttonVariants = cva(
   }
 )
 
+/**
+ * Use `Button` for an action; use a link styled with `variant="link"` through `render` for navigation,
+ * and `FilterToggle` or `FilterChip` for the filter controls. The kit's Button set is described above.
+ *
+ * @summary The kit's button in solid, outline and link variants across four tones.
+ */
 // `className` is narrowed to a string: Base UI types it as
 // `string | ((state) => string)`, and a function would stringify into the class
 // list on its way through cva.

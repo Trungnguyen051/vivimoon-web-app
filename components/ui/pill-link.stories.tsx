@@ -7,7 +7,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Both pills side by side, so a hero or promo band can pick the one that contrasts with its background.
+ * Use to choose the pill that contrasts with a hero or promo band's background; both are shown together.
  *
  * @summary Dark and light pill links.
  */

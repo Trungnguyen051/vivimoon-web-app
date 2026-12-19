@@ -15,7 +15,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The open bottom sheet with a header and a primary action, as the OTP confirmation uses it.
+ * The open bottom sheet with a header and a primary action, as the Finalize UI OTP frame draws it.
  * Copy it for any confirmation that interrupts a mobile flow.
  *
  * @summary Open bottom sheet with title, description and action.

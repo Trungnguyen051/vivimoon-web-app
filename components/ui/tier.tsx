@@ -14,13 +14,13 @@ export type Tier = "thuong" | "vilenser" | "vip-vilenser" | "svip-vilenser"
 
 export const tiers: readonly Tier[] = ["thuong", "vilenser", "vip-vilenser", "svip-vilenser"]
 
-// The medal artwork is 75.2×77.6 and overflows its 64px box by 8.75% each side and 21.25% below.
 /**
  * The round loyalty badge ("Bagde hạng thẻ") for a card tier: the designer's medal artwork in a
  * 64px box. For the compact pill form use `TierTag`.
  *
  * @summary Round medal badge for a loyalty tier.
  */
+// The medal artwork is 75.2×77.6 and overflows its 64px box by 8.75% each side and 21.25% below.
 export function TierBadge({
   tier,
   label,

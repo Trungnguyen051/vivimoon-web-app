@@ -9,7 +9,7 @@ import { ChevronDown, ChevronUp } from "@untitledui/icons"
  * A stack of collapsible question-and-answer sections; compose with `AccordionItem`, `AccordionTrigger`
  * and `AccordionContent`. Use `Dialog` instead for content that needs the user's full attention.
  *
- * @summary Collapsible sections where one or more can be open at a time.
+ * @summary Collapsible sections; one item is open at a time unless `multiple` is set.
  */
 function Accordion({
   className,
