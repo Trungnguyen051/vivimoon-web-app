@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
-import { products } from '@/content/mock';
+import { galleries, products } from '@/content/mock';
+import { cardImage, type CardView } from '@/lib/products/plp-card';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { Product } from '@/lib/types';
 import { ProductCard } from './product-card';
@@ -17,6 +18,13 @@ const plain = { ...lens('golden-hour'), cardBadge: undefined, discountPercent: u
 const withBadge = { ...lens('shadow-end'), discountPercent: undefined };
 const withDiscount = { ...lens('sandkiss'), cardBadge: undefined };
 const clear = { ...lens('moisture-clear'), cardBadge: undefined, discountPercent: undefined };
+/** A lens with a picture for each list view, as the Listing read serves it (its gallery stands in). */
+const mystic = lens('mystic-daily-colored');
+const mysticGallery = galleries.find((g) => g.productId === mystic.id)!.contexts;
+const viewed = {
+  ...mystic, cardBadge: undefined, discountPercent: undefined,
+  cardImages: { closeUp: mysticGallery.closeUp?.[0], eye: mysticGallery.eye[0], face: mysticGallery.face[0] },
+};
 
 /**
  * The product card as the product list draws it: desktop cards in `1098:70787` (328 wide),
@@ -71,3 +79,23 @@ export const WithDiscountMobile: Story = { ...at('mobile'), ...discount };
 export const ClearLensDesktop: Story = { ...at('desktop'), ...clearLens };
 /** @summary Check on a phone that a clear lens's longer spec line wraps under the name, as the frame wraps it. */
 export const ClearLensMobile: Story = { ...at('mobile'), ...clearLens };
+
+/** The card in one of the list's views: the picture the lens carries for it, passed by the grid. */
+const inView = (view: CardView): Story => ({
+  args: { product: viewed, image: cardImage(viewed, view) },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('img')?.getAttribute('src')).toContain(cardImage(viewed, view).split('/').pop());
+  },
+});
+/** @summary The card under the list's "Cận mắt" tab, the default: the close-up eye picture. */
+export const CloseUpViewDesktop: Story = { ...at('desktop'), ...inView('closeUp') };
+/** @summary The card under "Cận mắt" on a phone. */
+export const CloseUpViewMobile: Story = { ...at('mobile'), ...inView('closeUp') };
+/** @summary The card under the list's "Lens" tab: the lens's own picture. */
+export const LensViewDesktop: Story = { ...at('desktop'), ...inView('eye') };
+/** @summary The card under "Lens" on a phone. */
+export const LensViewMobile: Story = { ...at('mobile'), ...inView('eye') };
+/** @summary The card under the list's "Ảnh mẫu" tab: the model wearing the lens. */
+export const ModelViewDesktop: Story = { ...at('desktop'), ...inView('face') };
+/** @summary The card under "Ảnh mẫu" on a phone. */
+export const ModelViewMobile: Story = { ...at('mobile'), ...inView('face') };

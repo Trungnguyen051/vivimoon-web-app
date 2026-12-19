@@ -13,6 +13,19 @@ function Pair() {
   );
 }
 
+/** The segmented look: the product list's view tabs, a filled chip on a grey tray (1095:12358, 1125:314). */
+function Segmented() {
+  return (
+    <Tabs defaultValue="closeUp">
+      <TabsList variant="segmented" aria-label="Kiểu ảnh" className="w-full lg:w-fit">
+        <TabsTrigger value="closeUp">Cận mắt</TabsTrigger>
+        <TabsTrigger value="eye">Lens</TabsTrigger>
+        <TabsTrigger value="face">Ảnh mẫu</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+}
+
 const meta = { title: 'UI/Tabs', component: Tabs } satisfies Meta<typeof Tabs>;
 
 export default meta;
@@ -35,4 +48,21 @@ export const Desktop: Story = {
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,
+};
+/**
+ * Use for a few views of the same list side by side, as the product list's picture tabs: the
+ * chosen tab is filled Neutral/01 on a Neutral/06 tray.
+ *
+ * @summary The segmented tabs at desktop width, 140px each.
+ */
+export const SegmentedDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  render: () => <div className="bg-white p-6"><Segmented /></div>,
+};
+/**
+ * @summary The segmented tabs on a phone, sharing the full width.
+ */
+export const SegmentedMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  render: () => <div className="bg-white p-6"><Segmented /></div>,
 };

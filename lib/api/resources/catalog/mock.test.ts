@@ -8,6 +8,7 @@ import { filterGroups } from '@/content/mock/filter-groups';
 import { matchesSearch } from '@/lib/products/search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { sphSteps } from '@/lib/products/rx-ranges';
+import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 
 describe('mockCatalog', () => {
@@ -338,14 +339,27 @@ describe('mockCatalog', () => {
     });
   });
 
-  describe('Occasion Collections (#251)', () => {
-    it('each Occasion is a Collection of exactly the lenses tagged with it', async () => {
-      const all = await mockCatalog.listProducts();
-      for (const occasion of occasionSchema.options) {
-        const collection = await mockCatalog.getCollection(occasion);
-        const tagged = all.filter((p) => p.occasions?.includes(occasion)).map((p) => p.id);
-        expect(collection, occasion).not.toBeNull();
-        expect([...collection!.productIds].sort(), occasion).toEqual(tagged.sort());
+  describe('Collections (spec #365)', () => {
+    it.each(DELETED_COLLECTION_SLUGS)('no longer holds the deleted %s', async (slug) => {
+      expect(await mockCatalog.getCollection(slug)).toBeNull();
+      expect(await mockCatalog.getListing({}, slug)).toBeNull();
+    });
+
+    it('gives each Collection a title in both languages and a banner picture', async () => {
+      for (const { slug } of await mockCatalog.listCollections()) {
+        const { collection } = (await mockCatalog.getListing({}, slug))!;
+        expect(collection.title.vi && collection.title.en, slug).toBeTruthy();
+        expect(collection.bannerImage, slug).toMatch(/^\/images\//);
+      }
+    });
+
+    it('serves each lens with its card picture per view, from its gallery', async () => {
+      const { products } = (await mockCatalog.getListing())!;
+      for (const p of products) {
+        const gallery = (await mockCatalog.getGallery(p.id))?.contexts;
+        expect(p.cardImages, p.name).toEqual(gallery
+          ? { closeUp: gallery.closeUp?.[0], eye: gallery.eye[0], face: gallery.face[0] }
+          : undefined);
       }
     });
   });

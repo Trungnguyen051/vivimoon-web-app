@@ -28,8 +28,8 @@ export type NavItem =
 export function getNavItems(dict: Dictionary, locale: Locale): NavItem[] {
   return [
     { kind: 'link', id: 'about', label: dict.nav.about, href: `/${locale}/about` },
-    // The five collections this replaced — new-arrivals, bestsellers, colored-lenses,
-    // daily-lenses, sale — keep their routes but lose their only link from the header.
+    // The collections this replaced lost their only link from the header; new-arrivals,
+    // bestsellers and sale keep their routes, and the coloured and daily ones are gone (spec #365).
     // Whether they get another one is a merchandising decision for Vivimoon (#114).
     { kind: 'facets', id: 'products', label: dict.nav.products, href: `/${locale}/products` },
     { kind: 'link', id: 'knowledge', label: dict.nav.knowledge, href: `/${locale}/articles` },

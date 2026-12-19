@@ -17,6 +17,7 @@ import { quizDefinitionSchema } from '@/lib/api/schemas/discovery';
 import { articleSchema } from '@/lib/api/schemas/editorial';
 import { userSchema } from '@/lib/api/schemas/auth';
 import { voucherSchema } from '@/lib/api/schemas/cart';
+import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { orderSchema, orderStatusSchema } from '@/lib/api/schemas/orders';
 
 function expectAllValid<T extends z.ZodTypeAny>(schema: T, rows: unknown[], label: string) {
@@ -195,13 +196,10 @@ describe('fixture conformance', () => {
     }
   });
 
-  it('the colored-lenses collection holds every colored product', () => {
-    // Both coMau and vanNhu are colored lines — only trongSuot has no colored
-    // zone — so neither may silently fall out of the collection.
-    const colored = products.filter((p) => p.productLine !== 'trongSuot').map((p) => p.id);
-    const collected = collections.find((c) => c.slug === 'colored-lenses')?.productIds ?? [];
-    expect(colored.length).toBeGreaterThan(1);
-    expect([...collected].sort()).toEqual([...colored].sort());
+  it('holds the five Collections spec #365 keeps, and none it deleted', () => {
+    expect(collections.map((c) => c.slug).sort())
+      .toEqual(['all-lenses', 'beginner-friendly', 'bestsellers', 'new-arrivals', 'sale']);
+    for (const slug of DELETED_COLLECTION_SLUGS) expect(collections.map((c) => c.slug)).not.toContain(slug);
   });
 
   it('quiz question and option ids are unique', () => {

@@ -7,7 +7,7 @@ import {
 } from '@/lib/api/schemas/catalog';
 import type { DefaultRx } from '@/lib/api/schemas/rx';
 import { firstParam } from '@/lib/utils/search-params';
-import { parseCardView, type CardView } from './plp-card';
+import { DEFAULT_CARD_VIEW, parseCardView, type CardView } from './plp-card';
 
 /**
  * A Listing's URL state (GLOSSARY.md): the one place that knows what a Collection page's
@@ -33,7 +33,7 @@ export type Listing = {
   picked: Record<FilterKey, string[]>;
   /** The page asked for, from 1; a malformed or absent `page` is 1. */
   page: number;
-  /** The "Xem ảnh" card view. */
+  /** The card view the tabs choose. */
   view: CardView;
   isFiltered: boolean;
 };
@@ -104,9 +104,9 @@ export const clearFilters = (params: URLSearchParams) =>
 export const setSort = (params: URLSearchParams, sort: ListingSort) =>
   edited(params, (next) => put(next, 'sort', sort === 'default' ? undefined : sort));
 
-/** Người mẫu is the default view and never written. Switching photos keeps the page. */
+/** Cận mắt is the default view and never written. Switching pictures keeps the page. */
 export const setView = (params: URLSearchParams, view: CardView) =>
-  edited(params, (next) => put(next, 'view', view === 'face' ? undefined : view), true);
+  edited(params, (next) => put(next, 'view', view === DEFAULT_CARD_VIEW ? undefined : view), true);
 
 /** A numbered page; page 1 is never written. */
 export const setPage = (params: URLSearchParams, page: number) =>

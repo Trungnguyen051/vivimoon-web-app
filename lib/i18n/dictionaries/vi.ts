@@ -21,17 +21,15 @@ export const vi: Dictionary = {
     licensed: 'BỘ Y TẾ CẤP PHÉP',
   },
   collection: {
-    newArrivals: 'Hàng mới về', bestsellers: 'Bán chạy', sale: 'Giảm giá',
-    colored: 'Lens màu', daily: 'Lens hằng ngày', allLenses: 'Tất cả lens',
-    beginnerFriendly: 'Lens cho người mới',
+    newArrivals: 'Hàng mới về', sale: 'Giảm giá',
     pagination: { label: 'Phân trang', previous: 'Trang trước', next: 'Trang sau' },
-    productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.', showAll: 'Xem tất cả sản phẩm',
+    productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.',
     card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
     rx: {
       pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Độ: {rx}',
     },
     filtering: 'Đang lọc:', removeFilter: 'Bỏ lọc {name}',
-    imageView: 'Xem ảnh:',
+    imageView: 'Kiểu ảnh', views: { closeUp: 'Cận mắt', eye: 'Lens', face: 'Ảnh mẫu' },
     quizCard: {
       title: 'Chưa biết chọn mẫu nào?',
       body: '{count} câu hỏi · 30 giây. Vivimoon gợi ý lens hợp với mắt, phong cách và thời gian đeo của bạn.',
@@ -147,14 +145,14 @@ export const vi: Dictionary = {
     colors: { brown: 'Nâu', black: 'Đen', gray: 'Xám', violet: 'Tím' },
     productLines: { trongSuot: 'Trong suốt', coMau: 'Có màu', vanNhu: 'Vân nhũ' },
     replacements: { daily: '1 ngày', monthly: '1 tháng', threeMonth: '3 tháng', sixMonth: '6 tháng' },
-    sorts: { default: 'Mặc định', bestselling: 'Bán chạy', newest: 'Mới nhất', 'price-asc': 'Giá: thấp đến cao', 'price-desc': 'Giá: cao đến thấp', discount: 'Giảm giá nhiều nhất' },
+    sorts: { default: 'Mặc định', bestselling: 'Bán chạy', newest: 'Mới nhất', 'price-asc': 'Giá thấp đến cao', 'price-desc': 'Giá cao đến thấp', discount: '% Giảm giá nhiều' },
+    hide: 'Ẩn bộ lọc', show: 'Hiện bộ lọc', clearFilters: 'Xoá lọc',
     sidebar: {
       title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
       series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá',
       compareLines: 'So sánh 2 dòng lens',
       makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Make up tông hồng', orange: 'Make up tông cam', smoky: 'Tông Tây mắt khói' },
       occasions: { daily: 'Hằng ngày', graduation: 'Kỷ yếu', party: 'Dự tiệc', wedding: 'Cô dâu' },
-      sortBy: 'Sắp xếp: {sort}',
       yourRx: {
         title: 'Độ của bạn', subtitle: 'Chỉ hiện mẫu có sẵn đúng độ từng mắt', enter: 'Nhập độ', choose: 'Chọn độ',
         listTitles: { left: 'Độ mắt trái (L)', right: 'Độ mắt phải (R)' },

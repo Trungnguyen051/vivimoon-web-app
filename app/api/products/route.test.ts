@@ -4,6 +4,7 @@ import { GET as getProduct } from './[slug]/route';
 import { GET as getReviews } from './[slug]/reviews/route';
 import { GET as getCollection } from '../collections/[slug]/route';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema } from '@/lib/api/schemas/catalog';
 
 // A guest: the reviews route reads the session for per-viewer flags.
@@ -70,6 +71,11 @@ describe('GET /api/collections/:slug', () => {
     const res = await getCollection(req('/api/collections/ghost'), { params: Promise.resolve({ slug: 'ghost' }) });
     expect(res.status).toBe(404);
     expect((await res.json()).error.code).toBe('not_found');
+  });
+
+  it.each(DELETED_COLLECTION_SLUGS)('404s the deleted Collection %s', async (slug) => {
+    const res = await getCollection(req(`/api/collections/${slug}`), { params: Promise.resolve({ slug }) });
+    expect(res.status).toBe(404);
   });
 });
 

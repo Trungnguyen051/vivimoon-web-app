@@ -112,7 +112,7 @@ export const faqEntries: FaqEntry[] = [
       ],
     },
     links: [
-      { href: '/collection/daily-lenses', label: { vi: 'Xem lens 1 ngày', en: 'Browse daily lenses' } },
+      { href: '/collection/all-lenses?replacement=daily', label: { vi: 'Xem lens 1 ngày', en: 'Browse daily lenses' } },
     ],
   },
   {
@@ -200,7 +200,7 @@ export const faqEntries: FaqEntry[] = [
       ],
     },
     links: [
-      { href: '/collection/colored-lenses', label: { vi: 'Xem lens có màu', en: 'Browse coloured lenses' } },
+      { href: '/collection/all-lenses?color=brown,black,gray,vivid', label: { vi: 'Xem lens có màu', en: 'Browse coloured lenses' } },
     ],
   },
   {
@@ -246,7 +246,7 @@ export const faqEntries: FaqEntry[] = [
       ],
     },
     links: [
-      { href: '/collection/daily-lenses', label: { vi: 'Xem lens 1 ngày', en: 'Browse daily lenses' } },
+      { href: '/collection/all-lenses?replacement=daily', label: { vi: 'Xem lens 1 ngày', en: 'Browse daily lenses' } },
     ],
   },
 

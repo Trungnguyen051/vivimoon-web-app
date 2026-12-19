@@ -1,16 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import CollectionPage from './page';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
-import { LISTING_PAGE_SIZE } from '@/lib/api/schemas/catalog';
+import { LISTING_PAGE_SIZE, LISTING_SORTS, type Product } from '@/lib/api/schemas/catalog';
+import { CARD_VIEWS, cardImage } from '@/lib/products/plp-card';
+import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 
 let search = '';
+let pathname = '/vi/collection/all-lenses';
+const push = vi.fn();
+const replace = vi.fn();
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => '/vi/collection/all-lenses',
+  useRouter: () => ({ push, replace, prefetch: vi.fn() }),
+  usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(search),
 }));
 
@@ -21,6 +27,7 @@ async function open(address: string, locale: 'vi' | 'en' = 'vi') {
   cleanup();
   const url = new URL(address, 'https://vivimoon.test');
   search = url.search;
+  pathname = url.pathname;
   const slug = url.pathname.split('/collection/')[1];
   const searchParams: SearchParams = Object.fromEntries(url.searchParams);
   return render(await CollectionPage({
@@ -29,16 +36,27 @@ async function open(address: string, locale: 'vi' | 'en' = 'vi') {
   }));
 }
 
-/** The lens names the grid shows, in order. */
-const gridNames = (all: { name: string }[]) => all.map((p) => p.name);
-const shownNames = async () => {
-  const { products } = (await mockCatalog.getListing())!;
-  return products.filter((p) => screen.queryAllByText(p.name).length > 0).map((p) => p.name);
-};
+/** The lenses the grid shows, in order, by the product page each card opens. */
+const gridNames = (all: { slug: string }[]) => all.map((p) => p.slug);
+const shownNames = async () =>
+  [...document.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')].map((a) => a.getAttribute('href')!.split('/product/')[1]);
+
+/** The page the pagination marks current. */
+const currentPage = () =>
+  within(screen.getByRole('navigation', { name: getDictionary('vi').collection.pagination.label })).getByRole('link', { current: 'page' });
+
+/** Where the last router call went: the address a click leads to. */
+const lastNavigation = (router: typeof push) => router.mock.lastCall![0] as string;
+
+/** The picture a lens's card shows, read through the link the picture opens. */
+const cardPicture = (p: Product) =>
+  document.querySelector(`a[href$="/product/${p.slug}"][aria-hidden="true"] img`)?.getAttribute('src');
 
 describe('the product list page (spec #365, #368)', () => {
   beforeEach(() => {
     search = '';
+    push.mockClear();
+    replace.mockClear();
   });
 
   it('shows the first page of 8 lenses in the default order', async () => {
@@ -85,14 +103,14 @@ describe('the product list page (spec #365, #368)', () => {
     const { total } = (await mockCatalog.getListing())!;
     const last = Math.ceil(total / LISTING_PAGE_SIZE);
     await open('/vi/collection/all-lenses?page=99');
-    expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent(String(last));
+    expect(currentPage()).toHaveTextContent(String(last));
   });
 
   it('reads a malformed page, and the old show and price params, as nothing', async () => {
     const { products } = (await mockCatalog.getListing())!;
     await open('/vi/collection/all-lenses?page=abc&show=24&minPrice=1&maxPrice=2&quiz=experience-never');
     expect(await shownNames()).toEqual(gridNames(products));
-    expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent('1');
+    expect(currentPage()).toHaveTextContent('1');
   });
 
   it('draws no pagination when the list fits one page', async () => {
@@ -114,13 +132,158 @@ describe('the product list page (spec #365, #368)', () => {
     expect(screen.queryByText(/^\(\d+\)$/)).not.toBeInTheDocument();
   });
 
-  it('offers a way out of an empty filtered list that keeps the power and sort', async () => {
-    await open('/vi/collection/all-lenses?color=vivid&price=over-500k&sort=newest&rx=-1,-1');
-    const dict = getDictionary('vi');
+  it.each(locales)('shows the kit’s Empty with "Xoá lọc", which clears the filters and keeps the power and sort (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    await open(`/${locale}/collection/all-lenses?color=vivid&price=over-500k&sort=newest&rx=-1,-1`, locale);
     expect(screen.getByText(dict.collection.noResults)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: dict.collection.showAll })).toHaveAttribute(
-      'href', '/vi/collection/all-lenses?sort=newest&rx=-1%2C-1',
-    );
+    const clear = screen.getByRole('link', { name: dict.filters.clearFilters });
+    expect(clear).toHaveAttribute('href', `/${locale}/collection/all-lenses?sort=newest&rx=-1%2C-1`);
+    await open(clear.getAttribute('href')!, locale);
+    expect(screen.queryByText(dict.collection.noResults)).not.toBeInTheDocument();
+  });
+
+  it('offers no "Xoá lọc" in an empty list with no filter on', async () => {
+    const dict = getDictionary('vi');
+    // A Collection with nothing stocked in -10 for both eyes: the power narrows it, and is not a filter.
+    const totals = await Promise.all(['beginner-friendly', 'new-arrivals', 'sale', 'bestsellers'].map(
+      async (slug) => [slug, (await mockCatalog.getListing({ rx: '-10,-10' }, slug))!.total] as const,
+    ));
+    const slug = totals.find(([, total]) => total === 0)?.[0];
+    expect(slug, 'a Collection empty in -10').toBeDefined();
+    await open(`/vi/collection/${slug}?rx=-10,-10`);
+    expect(screen.getByText(dict.collection.noResults)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
+  });
+
+  describe('crumb and banner', () => {
+    it.each(locales)('reads "Sản phẩm", followed to Products Home, then the Collection’s title (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      const { collection } = (await mockCatalog.getListing())!;
+      await open(`/${locale}/collection/all-lenses`, locale);
+      const crumb = screen.getByRole('navigation', { name: dict.common.breadcrumb });
+      expect(within(crumb).getByRole('link', { name: dict.nav.products })).toHaveAttribute('href', `/${locale}/products`);
+      expect(within(crumb).getByText(collection.title[locale])).toHaveAttribute('aria-current', 'page');
+    });
+
+    it.each(locales)('shows the Collection’s banner, its title as the one heading, and no count line (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      const { collection, total } = (await mockCatalog.getListing())!;
+      const { container } = await open(`/${locale}/collection/all-lenses`, locale);
+      expect(collection.title).toEqual({ vi: 'Tất cả mẫu lens', en: 'All lenses' });
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(collection.title[locale]);
+      expect(container.querySelector(`img[src*="${encodeURIComponent(collection.bannerImage)}"]`)).not.toBeNull();
+      expect(screen.queryByText(new RegExp(`${total} ${dict.collection.productsLabel}`))).not.toBeInTheDocument();
+    });
+
+    it.each(['new-arrivals', 'bestsellers', 'sale', 'beginner-friendly'])('renders %s on the same page with its own crumb and banner', async (slug) => {
+      const collection = (await mockCatalog.getCollection(slug))!;
+      const { container } = await open(`/vi/collection/${slug}`);
+      const crumb = screen.getByRole('navigation', { name: getDictionary('vi').common.breadcrumb });
+      expect(within(crumb).getByText(collection.title.vi)).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(collection.title.vi);
+      expect(container.querySelector(`img[src*="${encodeURIComponent(collection.bannerImage)}"]`)).not.toBeNull();
+    });
+  });
+
+  describe('the view tabs', () => {
+    it.each(locales)('offers Cận mắt, Lens and Ảnh mẫu, with Cận mắt chosen and unwritten (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      await open(`/${locale}/collection/all-lenses`, locale);
+      const tabs = within(screen.getByRole('tablist', { name: dict.collection.imageView })).getAllByRole('tab');
+      expect(tabs.map((t) => t.textContent)).toEqual(CARD_VIEWS.map((view) => dict.collection.views[view]));
+      expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(dict.collection.views.closeUp);
+    });
+
+    it.each(CARD_VIEWS.filter((v) => v !== 'closeUp'))('switches every card to the %s picture, keeping page, filters and sort', async (view) => {
+      const dict = getDictionary('vi');
+      const at = '/vi/collection/all-lenses?replacement=monthly&sort=price-asc&page=2';
+      await open(at);
+      await userEvent.click(screen.getByRole('tab', { name: dict.collection.views[view] }));
+      const next = lastNavigation(replace);
+      expect(next).toBe(`${at}&view=${view}`);
+
+      await open(next);
+      expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(dict.collection.views[view]);
+      const { products } = (await mockCatalog.getListing({ replacement: 'monthly', sort: 'price-asc', page: 2 }))!;
+      expect(products.length).toBeGreaterThan(0);
+      for (const p of products) expect(cardPicture(p), p.name).toContain(encodeURIComponent(cardImage(p, view)));
+    });
+
+    it('shows the Cận mắt picture the lens carries, and its first picture when it carries none', async () => {
+      const { products } = (await mockCatalog.getListing())!;
+      await open('/vi/collection/all-lenses');
+      for (const p of products) {
+        expect(cardPicture(p), p.name).toContain(encodeURIComponent(p.cardImages?.closeUp ?? p.images[0]));
+      }
+      // Both kinds are on the page, so both paths are walked.
+      expect(products.some((p) => p.cardImages?.closeUp)).toBe(true);
+      expect(products.some((p) => !p.cardImages?.closeUp)).toBe(true);
+    });
+  });
+
+  describe('the sort', () => {
+    it.each(locales)('is the kit’s Select reading "Mặc định", with the six sorts in order (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      await open(`/${locale}/collection/all-lenses`, locale);
+      const box = screen.getByRole('combobox', { name: dict.filters.sort });
+      expect(box).toHaveTextContent(dict.filters.sorts.default);
+      await userEvent.click(box);
+      expect((await screen.findAllByRole('option')).map((o) => o.textContent))
+        .toEqual(LISTING_SORTS.map((sort) => dict.filters.sorts[sort]));
+    });
+
+    it('reads the labels as the frame writes them', () => {
+      expect(LISTING_SORTS.map((sort) => getDictionary('vi').filters.sorts[sort])).toEqual([
+        'Mặc định', 'Bán chạy', 'Mới nhất', 'Giá thấp đến cao', 'Giá cao đến thấp', '% Giảm giá nhiều',
+      ]);
+    });
+
+    it.each(LISTING_SORTS)('orders the grid by %s, back on page 1 with the filters kept', async (sort) => {
+      const dict = getDictionary('vi');
+      await open(`/vi/collection/all-lenses?replacement=monthly${sort === 'default' ? '&sort=newest' : ''}&page=2`);
+      await userEvent.click(screen.getByRole('combobox', { name: dict.filters.sort }));
+      await userEvent.click(await screen.findByRole('option', { name: dict.filters.sorts[sort] }));
+      const next = lastNavigation(push);
+      expect(next).toBe(`/vi/collection/all-lenses?replacement=monthly${sort === 'default' ? '' : `&sort=${sort}`}`);
+
+      await open(next);
+      const { products } = (await mockCatalog.getListing({ replacement: 'monthly', sort }))!;
+      expect(await shownNames()).toEqual(gridNames(products));
+    });
+  });
+
+  describe('hiding the filters (desktop)', () => {
+    it.each(locales)('"Ẩn bộ lọc" hides the column and "Hiện bộ lọc" brings it back, the address untouched (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      await open(`/${locale}/collection/all-lenses?color=brown`, locale);
+      const column = () => screen.queryByRole('complementary');
+      expect(column()).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+      expect(column()).not.toBeInTheDocument();
+      // The grid widens: the frame the grid reads its columns from says the column is hidden.
+      expect(screen.getByRole('button', { name: dict.filters.show }).closest('[data-filters]')).toHaveAttribute('data-filters', 'hidden');
+
+      await userEvent.click(screen.getByRole('button', { name: dict.filters.show }));
+      expect(column()).toBeInTheDocument();
+      expect(push).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('shows the filters again on a new visit', async () => {
+      const dict = getDictionary('vi');
+      await open('/vi/collection/all-lenses');
+      await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+      await open('/vi/collection/all-lenses');
+      expect(screen.getByRole('complementary')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: dict.filters.hide })).toBeInTheDocument();
+    });
+  });
+
+  it.each(DELETED_COLLECTION_SLUGS)('answers 404 for the deleted Collection %s', async (slug) => {
+    expect(await mockCatalog.getCollection(slug)).toBeNull();
+    await expect(open(`/vi/collection/${slug}`)).rejects.toThrow();
   });
 
   it('keeps ?q= as before: the search heading and its results', async () => {

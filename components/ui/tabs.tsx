@@ -31,14 +31,27 @@ function Tabs({
 }
 
 // Kit Account tab (#277): no pill, an underline under the active label. `default` and
-// `line` keep their prop so callers compile; the kit draws only this look.
+// `line` keep their prop so callers compile and draw that look. `segmented` is the product
+// list's "View mode" (1095:12358, 1125:314): a Neutral/06 tray whose chosen tab is filled
+// Neutral/01; its triggers restyle themselves from the list's `data-variant`.
 const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-fit items-center gap-6 text-neutral-3 group-data-[orientation=vertical]/tabs:flex-col",
+  "group/tabs-list inline-flex w-fit items-center text-neutral-3 group-data-[orientation=vertical]/tabs:flex-col",
   {
-    variants: { variant: { default: "", line: "" } },
+    variants: {
+      variant: {
+        default: "gap-6",
+        line: "gap-6",
+        segmented: "rounded-xl bg-neutral-6 p-0.5 lg:p-1",
+      },
+    },
     defaultVariants: { variant: "default" },
   }
 )
+
+// The segmented look's trigger: equal widths on mobile, 140px from lg; 12/16 type, then 14/20.
+const segmentedTrigger =
+  "group-data-[variant=segmented]/tabs-list:flex-1 group-data-[variant=segmented]/tabs-list:justify-center group-data-[variant=segmented]/tabs-list:gap-1 group-data-[variant=segmented]/tabs-list:rounded-lg group-data-[variant=segmented]/tabs-list:border-0 group-data-[variant=segmented]/tabs-list:px-2.5 group-data-[variant=segmented]/tabs-list:py-2 group-data-[variant=segmented]/tabs-list:text-neutral-2 group-data-[variant=segmented]/tabs-list:data-active:bg-neutral-1 group-data-[variant=segmented]/tabs-list:data-active:text-white lg:group-data-[variant=segmented]/tabs-list:w-35 lg:group-data-[variant=segmented]/tabs-list:flex-none lg:group-data-[variant=segmented]/tabs-list:gap-2 lg:group-data-[variant=segmented]/tabs-list:rounded-xl lg:group-data-[variant=segmented]/tabs-list:text-body-14"
+
 
 function TabsList({
   className,
@@ -61,7 +74,8 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
       data-slot="tabs-trigger"
       className={cn(
         // 12/16 with 8px padding and a 1.5px underline on mobile; 16/24, 12px and 2px from lg.
-        "inline-flex items-center border-b-[1.5px] border-transparent px-1 py-2 text-body-12 whitespace-nowrap text-neutral-3 transition-colors outline-none hover:text-neutral-1 focus-visible:ring-2 focus-visible:ring-primary-4 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:border-neutral-1 data-active:text-neutral-1 lg:border-b-2 lg:py-3 lg:text-body-16",
+        "inline-flex items-center border-b-[1.5px] border-transparent px-1 py-2 text-body-12 whitespace-nowrap text-neutral-3 transition-colors duration-fast ease-out outline-none hover:text-neutral-1 focus-visible:ring-2 focus-visible:ring-primary-4 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:border-neutral-1 data-active:text-neutral-1 lg:border-b-2 lg:py-3 lg:text-body-16",
+        segmentedTrigger,
         className
       )}
       {...props}

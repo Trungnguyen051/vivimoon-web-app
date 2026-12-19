@@ -12,7 +12,7 @@ const everyFilter = FILTER_KEYS.map((key) => `${key}=some-${key}`).join('&');
 describe('readListing', () => {
   it('reads each param', () => {
     const listing = readListing(params(
-      'color=brown,clear&replacement=daily&price=100k-300k&rx=-2.5,-3&q=nâu&sort=newest&view=closeUp&page=3',
+      'color=brown,clear&replacement=daily&price=100k-300k&rx=-2.5,-3&q=nâu&sort=newest&view=face&page=3',
     ));
     expect(listing.query).toEqual({
       color: 'brown,clear', replacement: 'daily', price: '100k-300k', rx: '-2.5,-3', q: 'nâu', sort: 'newest', page: 3,
@@ -21,7 +21,7 @@ describe('readListing', () => {
     expect(listing.picked.price).toEqual(['100k-300k']);
     expect(listing.picked.series).toEqual([]);
     expect(listing.page).toBe(3);
-    expect(listing.view).toBe('closeUp');
+    expect(listing.view).toBe('face');
     expect(listing.isFiltered).toBe(true);
   });
 
@@ -40,8 +40,8 @@ describe('readListing', () => {
     expect(readListing({ color: ['brown', 'gray'] }).picked.color).toEqual(['brown']);
   });
 
-  it('opens on page 1 of Người mẫu photos with nothing in the URL', () => {
-    expect(readListing({})).toMatchObject({ query: {}, page: 1, view: 'face', isFiltered: false });
+  it('opens on page 1 of Cận mắt pictures with nothing in the URL', () => {
+    expect(readListing({})).toMatchObject({ query: {}, page: 1, view: 'closeUp', isFiltered: false });
   });
 
   it('takes any option id the API might list: the page checks none against a list of its own', () => {
@@ -131,9 +131,9 @@ describe('editing a Listing', () => {
     expect(text(setSort(params('color=brown&sort=newest'), 'default'))).toBe('color=brown');
   });
 
-  it('writes a chosen card view, and nothing for Người mẫu', () => {
-    expect(text(setView(params('color=brown'), 'closeUp'))).toBe('color=brown&view=closeUp');
-    expect(text(setView(params('view=eye'), 'face'))).toBe('');
+  it('writes a chosen card view, and nothing for Cận mắt', () => {
+    expect(text(setView(params('color=brown'), 'face'))).toBe('color=brown&view=face');
+    expect(text(setView(params('view=eye'), 'closeUp'))).toBe('');
   });
 
   it('writes a page number, and never page 1', () => {

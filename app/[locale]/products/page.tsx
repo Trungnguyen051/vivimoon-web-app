@@ -77,9 +77,9 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
             seeMoreHref={`/${l}/collection/bestsellers`}
             seeMoreLabel={dict.home.moments.viewAll}
             items={[
-              { id: 'grad', label: dict.home.moments.gradPhotos, href: `/${l}/collection/graduation`, image: '/images/moment-grad.jpg' },
-              { id: 'wedding', label: dict.home.moments.wedding, href: `/${l}/collection/wedding`, image: '/images/moment-wedding.jpg' },
-              { id: 'party', label: dict.home.moments.party, href: `/${l}/collection/party`, image: '/images/moment-party.jpg' },
+              { id: 'grad', label: dict.home.moments.gradPhotos, href: `/${l}/collection/all-lenses?occasion=graduation`, image: '/images/moment-grad.jpg' },
+              { id: 'wedding', label: dict.home.moments.wedding, href: `/${l}/collection/all-lenses?occasion=wedding`, image: '/images/moment-wedding.jpg' },
+              { id: 'party', label: dict.home.moments.party, href: `/${l}/collection/all-lenses?occasion=party`, image: '/images/moment-party.jpg' },
             ]}
           />
 
@@ -98,7 +98,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
         <HomeSection tinted>
           <CategoryGrid
             title={dict.home.makeup.title}
-            seeMoreHref={`/${l}/collection/colored-lenses`}
+            seeMoreHref={`/${l}/collection/all-lenses`}
             seeMoreLabel={dict.home.makeup.viewAll}
             columns={4}
             items={[
@@ -113,7 +113,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
         <HomeSection>
           <ShopByFilter
             title={dict.home.shopByFilter.title}
-            seeMoreHref={`/${l}/collection/colored-lenses`}
+            seeMoreHref={`/${l}/collection/all-lenses`}
             seeMoreLabel={dict.home.shopByFilter.viewAll}
             colorFamilies={LENS_ENTRIES.map((entry) => ({
               id: entry.id,
@@ -138,9 +138,9 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
             items={dict.home.tv.items.map((it) => ({ ...it, image: TV_THUMBS[it.id] ?? '/images/placeholder.jpg', href: `/${l}${it.href}` }))}
             moreLabel={dict.home.tv.more}
             slideLabel={dict.common.goToSlide}
-            /* No video index route exists; the colour collection is the nearest browsing
+            /* No video index route exists; the coloured lenses are the nearest browsing
                destination, though two of the four cards are clear lenses. Revisit with #42. */
-            moreHref={`/${l}/collection/colored-lenses`}
+            moreHref={`/${l}/collection/all-lenses?color=brown,black,gray,vivid`}
           />
         </HomeSection>
 

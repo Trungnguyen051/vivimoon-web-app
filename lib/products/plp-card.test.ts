@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import { vi } from '@/lib/i18n/dictionaries/vi';
-import { activeFilterGroups, cardImage, rxPairLabel, showQuizCard, specLine } from './plp-card';
+import { CARD_VIEWS, activeFilterGroups, cardImage, rxPairLabel, showQuizCard, specLine } from './plp-card';
 
 const product = {
   images: ['/a.jpg', '/b.jpg'], replacement: 'monthly',
@@ -20,16 +20,14 @@ describe('specLine', () => {
 });
 
 describe('cardImage', () => {
-  const gallery = { eye: ['/e.jpg'], face: ['/f.jpg'], withMakeup: [], withoutMakeup: [], byEyeColor: {}, closeUp: ['/c.jpg'] };
-
-  it('takes each view from the gallery', () => {
-    expect([cardImage(product, gallery, 'eye'), cardImage(product, gallery, 'face'), cardImage(product, gallery, 'closeUp')])
-      .toEqual(['/e.jpg', '/f.jpg', '/c.jpg']);
+  it('takes each view from the pictures the lens carries', () => {
+    const carried = { ...product, cardImages: { closeUp: '/c.jpg', eye: '/e.jpg', face: '/f.jpg' } };
+    expect(CARD_VIEWS.map((view) => cardImage(carried, view))).toEqual(['/c.jpg', '/e.jpg', '/f.jpg']);
   });
 
-  it("falls back to the product's own images", () => {
-    expect([cardImage(product, undefined, 'eye'), cardImage(product, undefined, 'face'), cardImage(product, undefined, 'closeUp')])
-      .toEqual(['/a.jpg', '/b.jpg', '/a.jpg']);
+  it("falls back to the lens's own first picture for a view it has none for", () => {
+    expect(CARD_VIEWS.map((view) => cardImage(product, view))).toEqual(['/a.jpg', '/a.jpg', '/a.jpg']);
+    expect(cardImage({ ...product, cardImages: { eye: '/e.jpg' } }, 'face')).toBe('/a.jpg');
   });
 });
 

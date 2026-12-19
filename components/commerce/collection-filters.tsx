@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Droplet, Eye, Info, ListFilter, Wind } from 'lucide-react';
+import { Droplets01, Eye, FilterLines, InfoCircle, Wind01 } from '@untitledui/icons';
 import {
   rxFilterCleared,
   setRxFilterCleared,
@@ -14,12 +14,9 @@ import { formatSph, stepNote } from '@/lib/products/rx-ranges';
 import { POWER_GUIDE_SLUG } from './rx-selector';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import {
-  LISTING_SORTS,
-  listingSortSchema,
   parseRxPair,
   type FilterGroup,
   type FilterGroupId,
-  type ListingSort,
 } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import {
@@ -28,14 +25,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { FilterToggle } from '@/components/ui/filter-toggle';
@@ -46,15 +36,13 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils/cn';
-import { CARD_VIEWS, rxPairLabel } from '@/lib/products/plp-card';
+import { rxPairLabel } from '@/lib/products/plp-card';
 import {
   clearFilters,
   clearRx,
   listingHref,
   readListing,
   setRx,
-  setSort,
-  setView,
   toggleValue,
 } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
@@ -62,7 +50,7 @@ import { fill } from '@/lib/i18n/fill';
 const COMPARE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
 
 /** The Listing the URL holds (`lib/products/listing-url.ts`), and a way to go to an edited one, keeping the scroll. */
-function useSetParams() {
+export function useSetParams() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -233,7 +221,7 @@ function PowerSelect({
             aria-hidden
             className="bg-popover text-muted-foreground sticky bottom-0 flex items-center gap-1.5 border-t px-3.5 py-2.5 text-xs"
           >
-            <Info className="size-3.5" />
+            <InfoCircle className="size-3.5" />
             {t.autoNote}
           </p>
         </SelectContent>
@@ -463,7 +451,7 @@ export function CollectionFilters({
     <div>
       <div className="flex items-center justify-between pb-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <ListFilter className="size-5" aria-hidden />
+          <FilterLines className="size-5" aria-hidden />
           {t.title}
         </h2>
         {listing.isFiltered ? (
@@ -505,7 +493,7 @@ export function CollectionFilters({
                 <div className="space-y-3">
                   {group.options.map((option) => {
                     const checked = picked.includes(option.id);
-                    const Icon = option.id === 'moisture' ? Droplet : Wind;
+                    const Icon = option.id === 'moisture' ? Droplets01 : Wind01;
                     return (
                       <label
                         key={option.id}
@@ -578,42 +566,6 @@ export function CollectionFilters({
   );
 }
 
-/** "Sắp xếp: …" above the grid. `default` is the Listing's own order and never written to the URL. */
-export function CollectionSort({ dict }: { dict: Dictionary }) {
-  const { params, listing, navigate } = useSetParams();
-  const label = (sort: ListingSort) =>
-    fill(dict.filters.sidebar.sortBy, { sort: dict.filters.sorts[sort] });
-
-  return (
-    <Select
-      value={listing.query.sort ?? 'default'}
-      onValueChange={(value) => {
-        const sort = listingSortSchema.safeParse(value);
-        if (sort.success) navigate(setSort(params, sort.data));
-      }}
-      // Base UI reads the trigger's text from `items`, so the chosen sort reads "Sắp xếp: …".
-      items={Object.fromEntries(LISTING_SORTS.map((s) => [s, label(s)]))}
-    >
-      <SelectTrigger
-        variant="underline"
-        aria-label={dict.filters.sort}
-        className="min-w-44"
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectGroup>
-          {LISTING_SORTS.map((s) => (
-            <SelectItem key={s} value={s}>
-              {dict.filters.sorts[s]}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  );
-}
-
 /** Mobile: "Bộ lọc" opens the same groups in a sheet (Figma PLP 194:431). */
 export function CollectionFiltersSheet({
   dict,
@@ -645,35 +597,5 @@ export function CollectionFiltersSheet({
         <CollectionFilters dict={dict} locale={locale} groups={groups} powers={[]} showRx={false} />
       </SheetContent>
     </Sheet>
-  );
-}
-
-/**
- * "Xem ảnh: Vân lens / Người mẫu / Cận mắt" switches every card's photo (Figma 55:231, 194:471).
- * Kept in `?view=` so a shared link shows the same photos; the paging stays. Người mẫu is the default.
- */
-export function CollectionImageView({ dict, className }: { dict: Dictionary; className?: string }) {
-  const { params, listing, navigate } = useSetParams();
-  const current = listing.view;
-  return (
-    <div role="group" aria-label={dict.collection.imageView} className={cn('flex items-center gap-2 lg:gap-3', className)}>
-      <span className="text-[11px] text-muted-foreground lg:text-sm" aria-hidden>{dict.collection.imageView}</span>
-      <div className="flex gap-1.5 lg:gap-0 lg:border lg:border-border">
-        {CARD_VIEWS.map((view) => (
-          <button
-            key={view}
-            type="button"
-            aria-pressed={current === view}
-            onClick={() => navigate(setView(params, view), { replace: true })}
-            className={cn(
-              'border px-2.5 py-1 text-[11px] whitespace-nowrap transition-colors lg:border-0 lg:px-3.5 lg:py-2 lg:text-sm',
-              current === view ? 'border-foreground bg-foreground text-background' : 'border-border hover:bg-muted',
-            )}
-          >
-            {dict.viewer.tabs[view]}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { products, accessories, collections, reviews, galleries } from '@/content/mock';
 import { LISTING_PAGE_SIZE, parseProductQueryLoose, parseRxPair } from '@/lib/api/schemas/catalog';
 import type {
@@ -102,6 +101,13 @@ export type SearchSuggestions = {
   total: number;
 };
 
+/** The card's picture per Listing view, the first of each from the lens's gallery: the mock's stand-in for the backend's choice. */
+function withCardImages(product: Product): Product {
+  const gallery = galleries.find((g) => g.productId === product.id)?.contexts;
+  if (!gallery) return product;
+  return { ...product, cardImages: { closeUp: gallery.closeUp?.[0], eye: gallery.eye[0], face: gallery.face[0] } };
+}
+
 export const mockCatalog = {
   async getProductBySlug(slug: string): Promise<Product | null> {
     const product = products.find((p) => p.slug === slug);
@@ -130,7 +136,7 @@ export const mockCatalog = {
     const page = Math.min(query.page ?? 1, Math.max(1, Math.ceil(result.length / LISTING_PAGE_SIZE)));
     return {
       collection,
-      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE).map(withWrittenReviews),
+      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE).map(withWrittenReviews).map(withCardImages),
       total: result.length,
       page,
       groups: filterGroups.map((group) => ({
@@ -219,7 +225,7 @@ export const mockCatalog = {
   /** A member's new Review, pending Review Moderation. The caller has checked the line may be reviewed. */
   async createReview(input: Omit<Review, 'id' | 'createdAt' | 'status' | 'source' | 'marketplaceHelpfulCount' | 'helpfulVoteCount' | 'reason'>): Promise<Review> {
     const review: Review = {
-      ...input, id: `r-${randomUUID()}`, createdAt: new Date().toISOString(),
+      ...input, id: `r-${crypto.randomUUID()}`, createdAt: new Date().toISOString(),
       status: 'pending', source: 'vivimoon', marketplaceHelpfulCount: 0, helpfulVoteCount: 0,
     };
     reviews.push(pendingUntil(review, Date.now() + AUTO_APPROVE_MS));
@@ -238,7 +244,7 @@ export const mockCatalog = {
   async saveReviewMedia(userId: string, type: ReviewMediaRef['type'], contentType: string, bytes: Uint8Array): Promise<ReviewMediaRef | null> {
     // Null once the member holds MEDIA_PER_MEMBER files, so one account can't fill the store.
     if ([...reviewMedia.values()].filter((m) => m.userId === userId).length >= MEDIA_PER_MEMBER) return null;
-    const id = `m-${randomUUID()}`;
+    const id = `m-${crypto.randomUUID()}`;
     reviewMedia.set(id, { userId, type, contentType, bytes });
     return { id, type, url: `/api/reviews/media/${id}` };
   },

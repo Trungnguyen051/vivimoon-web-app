@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
-  ActiveFilters, CollectionFilters, CollectionFiltersSheet, CollectionImageView, CollectionSort, DefaultRxAutoApply, YourRxSheet,
+  ActiveFilters, CollectionFilters, CollectionFiltersSheet, DefaultRxAutoApply, YourRxSheet,
 } from './collection-filters';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
@@ -10,7 +10,6 @@ import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales } from '@/lib/i18n/config';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
-import { LISTING_SORTS } from '@/lib/api/schemas/catalog';
 import { readListing } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
 
@@ -237,63 +236,6 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
     const sheet = await screen.findByRole('dialog', { name: y.title });
     expect(within(sheet).getByRole('combobox', { name: viDict.rx.leftEye })).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: y.guide })).toHaveAttribute('href', '/vi/support/guides/chon-do-can-the-nao');
-  });
-});
-
-describe('CollectionSort (#194, spec #365)', () => {
-  beforeEach(() => {
-    push.mockClear();
-    search = '';
-  });
-
-  it('reads "Mặc định" by default, and offers the six sorts in order', async () => {
-    render(<CollectionSort dict={viDict} />);
-    const box = screen.getByRole('combobox', { name: viDict.filters.sort });
-    expect(box).toHaveTextContent(`Sắp xếp: ${viDict.filters.sorts.default}`);
-    await userEvent.click(box);
-    expect((await screen.findAllByRole('option')).map((o) => o.textContent))
-      .toEqual(LISTING_SORTS.map((sort) => viDict.filters.sorts[sort]));
-  });
-
-  it.each(LISTING_SORTS.filter((s) => s !== 'default'))('sorts by %s through the URL, back on page 1', async (sort) => {
-    search = 'color=brown&page=2';
-    render(<CollectionSort dict={viDict} />);
-    await userEvent.click(screen.getByRole('combobox', { name: viDict.filters.sort }));
-    await userEvent.click(await screen.findByRole('option', { name: viDict.filters.sorts[sort] }));
-    expect(lastUrl()).toBe(`/vi/collection/all-lenses?color=brown&sort=${sort}`);
-  });
-
-  it('writes nothing for "Mặc định"', async () => {
-    search = 'sort=newest';
-    render(<CollectionSort dict={viDict} />);
-    await userEvent.click(screen.getByRole('combobox', { name: viDict.filters.sort }));
-    await userEvent.click(await screen.findByRole('option', { name: viDict.filters.sorts.default }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses');
-  });
-});
-
-describe('CollectionImageView (#195)', () => {
-  beforeEach(() => {
-    push.mockClear();
-    replace.mockClear();
-    search = '';
-  });
-
-  it('defaults to Người mẫu and writes the chosen view to the URL', async () => {
-    search = 'page=2';
-    render(<CollectionImageView dict={viDict} />);
-    expect(screen.getByRole('button', { name: 'Người mẫu' })).toHaveAttribute('aria-pressed', 'true');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Cận mắt' }));
-    expect(replace).toHaveBeenLastCalledWith('/vi/collection/all-lenses?page=2&view=closeUp', { scroll: false });
-    // A view switch replaces the history entry rather than adding one.
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it('shows the view the URL holds', () => {
-    search = 'view=eye';
-    render(<CollectionImageView dict={viDict} />);
-    expect(screen.getByRole('button', { name: 'Vân lens' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

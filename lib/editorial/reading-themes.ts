@@ -1,4 +1,5 @@
 import type { Locale } from '@/lib/i18n/config';
+import { LENS_ENTRIES } from '@/lib/products/lens-entries';
 import type { Product } from '@/lib/api/schemas/catalog';
 import type { ReadingTheme } from '@/lib/api/schemas/editorial';
 
@@ -43,8 +44,9 @@ export const READING_THEME_ENTRIES: ReadingThemeEntry[] = [
      on, because neither says which one it is. */
   { kind: 'collection', readingTheme: 'beginner', collection: 'beginner-friendly' },
   { kind: 'collection', readingTheme: 'comfort', collection: 'all-lenses', material: 'Silicone Hydrogel' },
-  { kind: 'collection', readingTheme: 'natural', collection: 'colored-lenses', colors: ['brown', 'gray'] },
-  { kind: 'collection', readingTheme: 'makeup', collection: 'colored-lenses' },
+  // The coloured-lens Collection is gone (spec #365): the whole catalog, narrowed to the colour families.
+  { kind: 'collection', readingTheme: 'natural', collection: 'all-lenses', colors: ['brown', 'gray'] },
+  { kind: 'collection', readingTheme: 'makeup', collection: 'all-lenses', colors: ['brown', 'black', 'gray', 'vivid'] },
   { kind: 'collection', readingTheme: 'occasion', collection: 'bestsellers' },
   // Solution, cases and hygiene. Vivimoon sells no such thing, so this one leads nowhere
   // and the article ends on its last paragraph.
@@ -98,7 +100,12 @@ export function readingThemeHref(entry: ReadingThemeDestination, locale: Locale)
 
 /** Whether a product is one of the ones this theme leads to — the twin of its filter. */
 export function readingThemeIncludes(entry: ReadingThemeDestination, product: Product): boolean {
-  if (entry.colors && !product.variants.some((v) => v.color !== undefined && entry.colors!.includes(v.color))) {
+  // `colors` are Color Family ids, as the link writes them; a family stands for its catalog colours ("vivid" is violet).
+  const colours = entry.colors?.flatMap((id) => {
+    const family = LENS_ENTRIES.find((e) => e.id === id);
+    return family?.kind === 'colour' ? family.colors : [id];
+  });
+  if (colours && !product.variants.some((v) => v.color !== undefined && colours.includes(v.color))) {
     return false;
   }
   if (entry.material && product.specs.material !== entry.material) return false;

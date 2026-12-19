@@ -6,6 +6,7 @@ import { catalog } from '@/lib/api/resources/catalog';
 import { getNavItems, type NavItem } from '@/components/layout/nav-items';
 import { footerLinks } from '@/components/layout/footer';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
+import { DELETED_COLLECTION_SLUGS } from './deleted-collections';
 
 /**
  * `NavItem` used to carry a third kind — inert `text`, for an item with nowhere to
@@ -73,20 +74,30 @@ describe('nav destinations', () => {
   });
 
   it('backs every dynamic destination with a resource that exists', async () => {
-    const dynamic = navHrefs().filter((href) => resolveRoute(SEGMENT_ROOT, routeSegments(href))?.viaDynamic);
-    const slugs = new Set((await catalog.listCollections()).map((collection) => collection.slug));
+    await expectBacked(navHrefs());
+  });
 
-    for (const href of dynamic) {
-      const [segment, slug] = routeSegments(href);
-
-      // Collections are the only dynamic destination the nav offers. A new one
-      // resolves through `[param]` and lands here unguarded, so it fails loudly
-      // until someone extends this check rather than passing by default.
-      expect(segment, `unguarded dynamic nav destination: ${href}`).toBe('collection');
-      expect(slugs, `nav links to a collection that does not exist: ${href}`).toContain(slug);
-    }
+  // The guard goes red for the Collections spec #365 deleted, walked from their list.
+  it.each(DELETED_COLLECTION_SLUGS)('fails a nav link to the deleted Collection %s', async (slug) => {
+    await expect(expectBacked([`/vi/collection/${slug}?color=brown`])).rejects.toThrow(/does not exist/);
   });
 });
+
+/** The dynamic-destination check: each href that resolves through a dynamic segment names a resource that exists. */
+async function expectBacked(hrefs: string[]) {
+  const dynamic = hrefs.filter((href) => resolveRoute(SEGMENT_ROOT, routeSegments(href))?.viaDynamic);
+  const slugs = new Set((await catalog.listCollections()).map((collection) => collection.slug));
+
+  for (const href of dynamic) {
+    const [segment, slug] = routeSegments(href);
+
+    // Collections are the only dynamic destination the nav offers. A new one
+    // resolves through `[param]` and lands here unguarded, so it fails loudly
+    // until someone extends this check rather than passing by default.
+    expect(segment, `unguarded dynamic nav destination: ${href}`).toBe('collection');
+    expect(slugs, `nav links to a collection that does not exist: ${href}`).toContain(slug);
+  }
+}
 
 /**
  * A Lens Facet value links into a filtered collection — `…/collection/all-lenses?color=brown`
