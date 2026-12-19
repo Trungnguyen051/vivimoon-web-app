@@ -66,6 +66,8 @@ const CONVERTED = [
   'components/commerce/collection-filters.tsx',
   'components/commerce/collection-filters.stories.tsx',
   'components/commerce/collection-filters-sheet.stories.tsx',
+  'components/commerce/power-box.tsx',
+  'components/commerce/power-box.stories.tsx',
   'components/commerce/active-filters.stories.tsx',
   'stories/product-list-page.stories.tsx',
   'components/commerce/featured-lens-carousel.tsx',

@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
-import { DefaultRxAutoApply, FILTER_GROUPS, YourRxSheet } from './collection-filters';
+import { DefaultRxAutoApply, FILTER_GROUPS } from './collection-filters';
+import { useToastStore } from '@/features/toast/toast-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -249,64 +250,215 @@ describe('the mobile filter sheet (#371)', () => {
   });
 });
 
-// Heavy: each case drives the real panel's two kit Selects (60-odd powers each) through the URL and storage; a busy full run needs more than 5 s.
-describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
-  const viDict = getDictionary('vi');
-  const y = viDict.filters.sidebar.yourRx;
-  const pickPower = async (eye: string, name: string) => {
-    await userEvent.click(within(column()).getByRole('combobox', { name: eye }));
-    await userEvent.click(await screen.findByRole('option', { name }));
+// Heavy: each case drives the kit Selects (40-odd powers each) through the URL and storage; a busy full run needs more than 5 s.
+describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, () => {
+  const dict = getDictionary('vi');
+  const y = dict.filters.sidebar.yourRx;
+  /** A power as the box draws it: the magnitude, no minus sign, no trailing zeros. */
+  const shown = (sph: number) => String(Math.abs(sph));
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  const member = {
+    id: 'u-001', phone: '0912345678', name: 'Mai', createdAt: '2026-01-15T09:00:00.000Z', defaultRx: { left: -1.5, right: -2 },
+  };
+  /** The box on the mobile page: the one with an X. */
+  const pageBox = () => screen.getByRole('button', { name: y.close }).closest('section')!;
+  const pick = async (scope: HTMLElement, eye: string, sph: number) => {
+    await userEvent.click(within(scope).getByRole('combobox', { name: eye }));
+    await userEvent.click(await screen.findByRole('option', { name: shown(sph) }));
+  };
+  const openSheet = async () => {
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.sidebar.title }));
+    return screen.findByRole('dialog', { name: dict.filters.sidebar.title });
   };
 
-  it('narrows the grid once both eyes are set, and saves a guest’s Default Rx on the device', async () => {
-    await open('/vi/collection/all-lenses?color=brown');
-    expect(within(column()).getByRole('heading', { name: y.title })).toBeInTheDocument();
-    await pickPower(viDict.rx.leftEye, '-2.50');
+  /** The account answers with `account`; the member's favourites, read on sign-in, are empty. */
+  const stubAccount = (account: unknown) => {
+    const fetchMock = vi.fn(async (path: string) => json(path === '/api/account' ? account : { ok: true, data: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is one box in three places: the desktop column, the mobile page and the top of the sheet', async () => {
+    await open('/vi/collection/all-lenses');
+    expect(within(column()).getByRole('region', { name: y.title })).toBeInTheDocument();
+    expect(within(pageBox()).getByRole('heading', { name: y.title })).toBeInTheDocument();
+    // The column draws no X; only the mobile page's box has one.
+    expect(screen.getAllByRole('button', { name: y.close })).toHaveLength(1);
+    const sheet = await openSheet();
+    const inSheet = within(sheet).getByRole('region', { name: y.title });
+    // First in the sheet: before every group.
+    expect(inSheet.compareDocumentPosition(within(sheet).getByRole('button', { name: FILTER_GROUPS[0].name(dict) })))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(sheet).queryByRole('button', { name: y.close })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('titles the box and labels its two Selects from the dictionary (%s)', async (locale) => {
+    const d = getDictionary(locale);
+    await open(`/${locale}/collection/all-lenses`, locale);
+    const box = within(column()).getByRole('region', { name: d.filters.sidebar.yourRx.title });
+    expect(within(box).getByText(d.filters.sidebar.yourRx.subtitle)).toBeInTheDocument();
+    expect(within(box).getByRole('combobox', { name: d.rx.leftEye })).toHaveTextContent('0');
+    expect(within(box).getByRole('combobox', { name: d.rx.rightEye })).toHaveTextContent('0');
+  });
+
+  it('lists 0 and then the powers the read offers, as magnitudes with no trailing zeros', async () => {
+    await open('/vi/collection/all-lenses');
+    await userEvent.click(within(column()).getByRole('combobox', { name: dict.rx.leftEye }));
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(options).toEqual(['0', ...powers.map(shown)]);
+    for (const text of options) expect(text).not.toMatch(/-|\.\d*0$/);
+    expect(options).toEqual(expect.arrayContaining(['0.5', '1', '1.25']));
+  });
+
+  it('on desktop writes the power to the address at once, on page 1, and saves a guest’s Default Rx on the device', async () => {
+    await open('/vi/collection/all-lenses?color=brown&page=2');
+    await pick(column(), dict.rx.leftEye, powers[1]);
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?color=brown&rx=${powers[1]},0`);
+    expect(JSON.parse(localStorage.getItem(GUEST_RX_KEY)!)).toEqual({ left: powers[1], right: 0 });
+  });
+
+  it('saves a member’s Default Rx to the account', async () => {
+    const fetchMock = stubAccount({ ok: true, data: { ...member, defaultRx: { left: -1.5, right: powers[3] } } });
+    useSessionStore.setState({ user: member, status: 'authenticated' });
+    await open('/vi/collection/all-lenses?rx=-1.5,-2');
+    await pick(column(), dict.rx.rightEye, powers[3]);
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?rx=-1.5,${powers[3]}`);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'PATCH' })));
+    const [, init] = fetchMock.mock.calls.find(([path]) => path === '/api/account')! as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({ defaultRx: { left: -1.5, right: powers[3] } });
+    await vi.waitFor(() => expect(useSessionStore.getState().user?.defaultRx).toEqual({ left: -1.5, right: powers[3] }));
+  });
+
+  it.each(locales)('says so when a member’s Default Rx could not be saved (%s)', async (locale) => {
+    const d = getDictionary(locale);
+    stubAccount({ ok: false, error: { code: 'internal', message: 'x' } });
+    useSessionStore.setState({ user: member, status: 'authenticated' });
+    await open(`/${locale}/collection/all-lenses?rx=-1.5,-2`, locale);
+    await pick(column(), d.rx.rightEye, powers[3]);
+    await vi.waitFor(() => expect(useToastStore.getState()).toMatchObject({ open: true, toast: { tone: 'error', message: d.filters.sidebar.yourRx.saveFailed } }));
+  });
+
+  it('shows a power the read does not offer as its magnitude', async () => {
+    expect(powers).not.toContain(-6.25);
+    await open('/vi/collection/all-lenses?rx=-6.25,0');
+    expect(within(column()).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(/^6\.25$/);
+  });
+
+  it('writes no rx= once both eyes are back at 0', async () => {
+    await open('/vi/collection/all-lenses?color=brown&rx=0,-1');
+    expect(within(column()).getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent('1');
+    await pick(column(), dict.rx.rightEye, 0);
+    expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown');
+    expect(JSON.parse(localStorage.getItem(GUEST_RX_KEY)!)).toEqual({ left: 0, right: 0 });
+  });
+
+  it('reads the list again with the power and shows what the read returns, as it is', async () => {
+    await open('/vi/collection/all-lenses');
+    await pick(column(), dict.rx.leftEye, -3);
+    await open(lastUrl());
+    expect(within(column()).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('3');
+    const answer = (await mockCatalog.getListing(readListing(new URLSearchParams(search)).query))!;
+    const shownSlugs = [...document.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')].map((a) => a.getAttribute('href')!.split('/product/')[1]);
+    expect(shownSlugs).toEqual(answer.products.map((p) => p.slug));
+  });
+
+  it('on the mobile page writes the power at once too', async () => {
+    await open('/vi/collection/all-lenses?sort=newest&page=3');
+    await pick(pageBox(), dict.rx.rightEye, powers[2]);
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?sort=newest&rx=0,${powers[2]}`);
+  });
+
+  it.each(locales)('names the mobile X from the dictionary (%s)', async (locale) => {
+    const d = getDictionary(locale);
+    await open(`/${locale}/collection/all-lenses`, locale);
+    expect(screen.getByRole('button', { name: d.filters.sidebar.yourRx.close }).closest('section'))
+      .toHaveAccessibleName(d.filters.sidebar.yourRx.title);
+  });
+
+  it('mobile X hides the page’s box for the visit; the sheet’s box still shows', async () => {
+    await open('/vi/collection/all-lenses');
+    await userEvent.click(within(pageBox()).getByRole('button', { name: y.close }));
+    expect(screen.queryByRole('button', { name: y.close })).not.toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
 
-    await pickPower(viDict.rx.rightEye, '-3.00');
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown&rx=-2.5,-3');
-    expect(JSON.parse(localStorage.getItem(GUEST_RX_KEY)!)).toEqual({ left: -2.5, right: -3 });
-  });
-
-  it('offers "Giống mắt trái" for the right eye, and heads the list with the steps it really uses', async () => {
-    await open('/vi/collection/all-lenses');
-    await pickPower(viDict.rx.leftEye, '-7.00');
-    await userEvent.click(within(column()).getByRole('combobox', { name: viDict.rx.rightEye }));
-    // The left list may still be leaving the DOM, so both headers can be present.
-    expect((await screen.findAllByText('Bước 0.25 · 0.50 dưới -6.00')).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('option', { name: '-7.25' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('option', { name: `${viDict.rx.sameAsLeft} (-7.00)` }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?rx=-7,-7');
-  });
-
-  it('shows the applied powers from the URL', async () => {
-    await open('/vi/collection/all-lenses?rx=-1.5,-2');
-    expect(within(column()).getByRole('combobox', { name: viDict.rx.leftEye })).toHaveTextContent('-1.50');
-    expect(within(column()).getByRole('combobox', { name: viDict.rx.rightEye })).toHaveTextContent('-2.00');
-  });
-
-  it('offers 0 and then the powers the read lists', async () => {
-    await open('/vi/collection/all-lenses');
-    await userEvent.click(within(column()).getByRole('combobox', { name: viDict.rx.leftEye }));
-    const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
-    expect(options).toHaveLength(powers.length + 1);
-    expect(options[0]).toContain(viDict.rx.noPower);
-  });
-
-  it('writes no rx when both eyes are set to 0', async () => {
+    // Another list in the same visit: still hidden.
     await open('/vi/collection/all-lenses?color=brown');
-    await pickPower(viDict.rx.leftEye, `${viDict.rx.noPower} (0.00)`);
-    await pickPower(viDict.rx.rightEye, `${viDict.rx.noPower} (0.00)`);
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown');
+    expect(screen.queryByRole('button', { name: y.close })).not.toBeInTheDocument();
+    const sheet = await openSheet();
+    expect(within(sheet).getByRole('region', { name: y.title })).toBeInTheDocument();
+
+    // A new visit: the box is back.
+    sessionStorage.clear();
+    await open('/vi/collection/all-lenses');
+    expect(screen.getByRole('button', { name: y.close })).toBeInTheDocument();
   });
 
-  describe('DefaultRxAutoApply', () => {
-    it('applies a saved Default Rx to a collection opened without one', async () => {
+  it('in the sheet is held with the picks and written only on "Áp dụng"', async () => {
+    await open('/vi/collection/all-lenses?sort=newest&page=2');
+    const sheet = await openSheet();
+    const box = within(sheet).getByRole('region', { name: y.title });
+    await pick(box, dict.rx.leftEye, powers[4]);
+    await userEvent.click(control(sheet, 'occasion', option('occasion')));
+    expect(within(box).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(shown(powers[4]));
+    expect(push).not.toHaveBeenCalled();
+    expect(localStorage.getItem(GUEST_RX_KEY)).toBeNull();
+
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.filters.apply }));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?sort=newest&rx=${powers[4]},0&occasion=${option('occasion').id}`);
+    expect(JSON.parse(localStorage.getItem(GUEST_RX_KEY)!)).toEqual({ left: powers[4], right: 0 });
+  });
+
+  it('in the sheet is dropped by X; reopening shows the power in the address', async () => {
+    await open('/vi/collection/all-lenses?rx=-1,-1');
+    let sheet = await openSheet();
+    await pick(within(sheet).getByRole('region', { name: y.title }), dict.rx.leftEye, powers[4]);
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.common.close }));
+    expect(push).not.toHaveBeenCalled();
+    expect(localStorage.getItem(GUEST_RX_KEY)).toBeNull();
+
+    sheet = await openSheet();
+    expect(within(sheet).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('1');
+  });
+
+  it('is never a chip, and "Xoá lọc" in the sheet leaves it', async () => {
+    await open(`/vi/collection/all-lenses?rx=-1,-1&color=brown`);
+    const sheet = await openSheet();
+    expect(chipNames(sheet)).toEqual(['Nâu']);
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.filters.clearFilters }));
+    expect(within(sheet).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('1');
+  });
+
+  it('has no "Nhập độ" sheet any more', async () => {
+    await open('/vi/collection/all-lenses');
+    expect(screen.queryByRole('button', { name: /Nhập độ|Enter power/ })).not.toBeInTheDocument();
+    expect(Object.keys(await import('./collection-filters'))).not.toContain('YourRxSheet');
+  });
+
+  describe('a saved Default Rx, on a list opened without rx=', () => {
+    it('chooses a guest’s device power, keeping the page', async () => {
       localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1, right: -2 }));
-      search = 'color=brown';
+      search = 'color=brown&page=2';
       render(<DefaultRxAutoApply />);
-      await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?color=brown&rx=-1%2C-2', { scroll: false }));
+      await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?color=brown&page=2&rx=-1%2C-2', { scroll: false }));
+    });
+
+    it('chooses a member’s saved power, keeping the page', async () => {
+      useSessionStore.setState({ user: member, status: 'authenticated' });
+      search = 'page=3';
+      render(<DefaultRxAutoApply />);
+      await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?page=3&rx=-1.5%2C-2', { scroll: false }));
+    });
+
+    it('does not put back the power the shopper just chose before the address follows', async () => {
+      search = 'page=2';
+      render(<DefaultRxAutoApply />);
+      await act(async () => {});
+      // The pick saves the Default Rx at once; the push to rx= lands a moment later.
+      act(() => useGuestRxStore.setState({ rx: { left: -1.25, right: 0 }, loaded: true }));
+      await act(async () => {});
+      expect(replace).not.toHaveBeenCalled();
     });
 
     it('leaves an rx already in the URL alone', async () => {
@@ -327,14 +479,5 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
       await act(async () => {});
       expect(replace).not.toHaveBeenCalled();
     });
-  });
-
-  it('opens on mobile from "Nhập độ" as a sheet with the guide link', async () => {
-    pathname = '/vi/collection/all-lenses';
-    render(<YourRxSheet dict={viDict} powers={powers} />);
-    await userEvent.click(screen.getByRole('button', { name: y.enter }));
-    const sheet = await screen.findByRole('dialog', { name: y.title });
-    expect(within(sheet).getByRole('combobox', { name: viDict.rx.leftEye })).toBeInTheDocument();
-    expect(within(sheet).getByRole('link', { name: y.guide })).toHaveAttribute('href', '/vi/support/guides/chon-do-can-the-nao');
   });
 });

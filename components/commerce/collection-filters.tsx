@@ -2,16 +2,13 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Radio } from '@/components/ui/radio';
 import Image from 'next/image';
-import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
-import { Eye, InfoCircle } from '@untitledui/icons';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import {
   rxFilterCleared,
   setRxFilterCleared,
   useDefaultRx,
 } from '@/features/session/default-rx';
-import { formatSph, stepNote } from '@/lib/products/rx-ranges';
-import { POWER_GUIDE_SLUG } from './rx-selector';
+import { showToast } from '@/features/toast/toast-store';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import {
   FILTER_GROUP_IDS,
@@ -19,6 +16,7 @@ import {
   type FilterGroup,
   type FilterGroupId,
 } from '@/lib/api/schemas/catalog';
+import type { DefaultRx } from '@/lib/api/schemas/rx';
 import type { Locale } from '@/lib/i18n/config';
 import {
   Accordion,
@@ -26,7 +24,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { FilterToggle } from '@/components/ui/filter-toggle';
@@ -46,162 +43,92 @@ import {
 } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
 import { useSetParams } from './use-set-params';
-import { usePathname } from 'next/navigation';
+import { PowerBox } from './power-box';
 
-const SAME = 'same';
+/** Both eyes at 0: no power, which the address holds as no `rx=`. */
+const NO_POWER: DefaultRx = { left: 0, right: 0 };
+const isNoPower = (rx: DefaultRx) => rx.left === 0 && rx.right === 0;
 
-function PowerSelect({
-  dict,
-  eye,
-  steps,
-  value,
-  left,
-  onPick,
-}: {
-  dict: Dictionary;
-  eye: 'left' | 'right';
-  /** 0, then the powers the Listing read offers. */
-  steps: number[];
-  value: number | undefined;
-  /** The left eye's power, so the right list can offer "Giống mắt trái". */
-  left?: number;
-  onPick: (sph: number) => void;
-}) {
-  const t = dict.filters.sidebar.yourRx;
-  const label = eye === 'left' ? dict.rx.leftEye : dict.rx.rightEye;
-  const offerSame = eye === 'right' && left !== undefined;
-  const items: Record<string, string> = Object.fromEntries(
-    steps.map((s) => [
-      String(s),
-      s === 0 ? `${dict.rx.noPower} (${formatSph(0)})` : formatSph(s),
-    ]),
-  );
-  if (offerSame) items[SAME] = `${dict.rx.sameAsLeft} (${formatSph(left)})`;
-  // The header states the grid the list is really on, so it can't claim 0.25 where it widens.
-  const note = stepNote(steps);
-  const step = note.coarse
-    ? fill(t.stepCoarse, { fine: note.fine, coarse: note.coarse, below: note.below! })
-    : fill(t.step, { fine: note.fine });
+/** The power a set of params holds; none (0 / 0) when `rx=` is absent or malformed. */
+const powerIn = (params: URLSearchParams) => parseRxPair(params.get('rx') ?? '') ?? NO_POWER;
 
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <p className="text-muted-foreground text-xs" aria-hidden>
-        {label}
-      </p>
-      <Select
-        value={value === undefined ? null : String(value)}
-        onValueChange={(v) => {
-          if (v) onPick(v === SAME ? left! : Number(v));
-        }}
-        items={items}
-      >
-        <SelectTrigger
-          aria-label={label}
-          className="w-full tabular-nums"
-        >
-          <SelectValue placeholder={t.choose} />
-        </SelectTrigger>
-        <SelectContent
-          align="start"
-          alignItemWithTrigger={false}
-          className="max-h-96 min-w-80 rounded-none p-0"
-        >
-          <div
-            aria-hidden
-            className="bg-popover sticky top-0 z-10 flex items-center justify-between gap-3 border-b px-3.5 py-2.5"
-          >
-            <span className="text-sm font-medium whitespace-nowrap">
-              {t.listTitles[eye]}
-            </span>
-            <span className="text-muted-foreground text-xs whitespace-nowrap">
-              {step}
-            </span>
-          </div>
-          {offerSame ? (
-            <SelectItem value={SAME} className="rounded-none px-3.5 py-2.5">
-              {items[SAME]}
-            </SelectItem>
-          ) : null}
-          {steps.map((s) => (
-            <SelectItem
-              key={s}
-              value={String(s)}
-              className="rounded-none px-3.5 py-2.5 tabular-nums"
-            >
-              {items[String(s)]}
-            </SelectItem>
-          ))}
-          <p
-            aria-hidden
-            className="bg-popover text-muted-foreground sticky bottom-0 flex items-center gap-1.5 border-t px-3.5 py-2.5 text-xs"
-          >
-            <InfoCircle className="size-3.5" />
-            {t.autoNote}
-          </p>
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-/**
- * "Độ của bạn": a power per eye. Once both are set the grid narrows through `?rx=L,R` and
- * the pair is saved as the shopper's Default Rx (account for a member, device for a guest).
- */
-function YourRxFields({ dict, powers }: { dict: Dictionary; powers: number[] }) {
-  // 0 is no power for that eye, always offered first (spec #365).
-  const steps = [0, ...powers];
-  const t = dict.filters.sidebar.yourRx;
-  const { params, listing, navigate } = useSetParams();
+/** Saves a chosen power as the Default Rx (the account for a member, the device for a guest), saying so if it fails. */
+function useSaveRx(dict: Dictionary) {
   const { save } = useDefaultRx();
-  const urlRx = listing.query.rx ?? '';
-  const [draft, setDraft] = useState<{ left?: number; right?: number }>(
-    () => parseRxPair(urlRx) ?? {},
-  );
-  // Follows the URL when it changes underneath (a clear, the auto-apply, the other copy of this block).
-  const [seenRx, setSeenRx] = useState(urlRx);
-  if (seenRx !== urlRx) {
-    setSeenRx(urlRx);
-    setDraft(parseRxPair(urlRx) ?? {});
-  }
-
-  const pick = (eye: 'left' | 'right', sph: number) => {
-    const next = { ...draft, [eye]: sph };
-    setDraft(next);
-    if (next.left === undefined || next.right === undefined) return;
+  return (rx: DefaultRx) => {
     setRxFilterCleared(false);
-    const rx = { left: next.left, right: next.right };
-    void save(rx);
-    navigate(setRx(params, rx));
+    void save(rx).then((ok) => {
+      if (!ok) showToast('error', dict.filters.sidebar.yourRx.saveFailed);
+    });
   };
+}
 
+/** The power box on the address: a choice is saved and written to `rx=` at once, back on page 1. */
+function AddressPowerBox({ dict, powers, onClose }: { dict: Dictionary; powers: number[]; onClose?: () => void }) {
+  const { params, navigate } = useSetParams();
+  const saveRx = useSaveRx(dict);
   return (
-    <div className="space-y-3">
-      <p className="text-muted-foreground text-xs">{t.subtitle}</p>
-      <div className="grid grid-cols-2 gap-2">
-        <PowerSelect
-          dict={dict}
-          eye="left"
-          steps={steps}
-          value={draft.left}
-          onPick={(sph) => pick('left', sph)}
-        />
-        <PowerSelect
-          dict={dict}
-          eye="right"
-          steps={steps}
-          value={draft.right}
-          left={draft.left}
-          onPick={(sph) => pick('right', sph)}
-        />
-      </div>
+    <PowerBox
+      dict={dict}
+      powers={powers}
+      rx={powerIn(params)}
+      onPick={(rx) => {
+        saveRx(rx);
+        navigate(setRx(params, rx));
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Set by the mobile page box's X: the box stays hidden on the page until the visit ends. */
+const PAGE_BOX_HIDDEN_KEY = 'vivimoon-power-box-hidden';
+const noSubscribe = () => () => {};
+function pageBoxHidden(): boolean {
+  try {
+    return sessionStorage.getItem(PAGE_BOX_HIDDEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The power box on the mobile page, above the toolbar (1253:56250). Its X hides it until the visit
+ * ends (session storage); the box at the top of the filter sheet still shows. Hidden from `lg`,
+ * where the column carries the box.
+ *
+ * @summary The product list's power box on a phone's page; on desktop it is in `CollectionFilters`.
+ */
+export function PagePowerBox({ dict, powers }: {
+  dict: Dictionary;
+  /** The powers the Listing read offers the two dropdowns. */
+  powers: number[];
+}) {
+  const [closed, setClosed] = useState(false);
+  // Drawn on the server, then hidden on arrival if the shopper closed it earlier in this visit.
+  const closedEarlier = useSyncExternalStore(noSubscribe, pageBoxHidden, () => false);
+  if (closed || closedEarlier) return null;
+  return (
+    <div className="mb-3 lg:hidden">
+      <AddressPowerBox
+        dict={dict}
+        powers={powers}
+        onClose={() => {
+          try {
+            sessionStorage.setItem(PAGE_BOX_HIDDEN_KEY, '1');
+          } catch {
+            // Storage blocked: the box comes back on the next page, which is harmless.
+          }
+          setClosed(true);
+        }}
+      />
     </div>
   );
 }
 
 /**
- * Puts a saved Default Rx on a collection the shopper opens without one. Once the shopper
- * takes it off ("Xoá tất cả", "Xem tất cả"), it stays off for the session. Renders nothing.
+ * Puts a saved Default Rx on a collection the shopper opens without one, keeping the page. Once
+ * the power leaves the address, it stays off for the session. Renders nothing.
  */
 export function DefaultRxAutoApply() {
   const { params, listing, navigate } = useSetParams();
@@ -213,46 +140,15 @@ export function DefaultRxAutoApply() {
   useEffect(() => {
     if (hadRx.current && !hasRx) setRxFilterCleared(true);
     hadRx.current = hasRx;
-    if (!ready || !defaultRx || hasRx || rxFilterCleared()) return;
+    // A saved 0 / 0 is no power: the address would not change.
+    if (!ready || !defaultRx || hasRx || rxFilterCleared() || isNoPower(defaultRx)) return;
     navigate(setRx(params, defaultRx, { keepPage: true }), { replace: true });
+    // Not on a Default Rx change: a pick saves it before its own push lands, and putting it back here
+    // would replace that push with one that keeps the page. Ready brings the saved one in on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, defaultRx?.left, defaultRx?.right, hasRx]);
+  }, [ready, hasRx]);
 
   return null;
-}
-
-/** Mobile: "Nhập độ" beside "Bộ lọc" opens the block as a bottom sheet (Figma M1.1 196:848). */
-export function YourRxSheet({ dict, powers }: { dict: Dictionary; powers: number[] }) {
-  const t = dict.filters.sidebar.yourRx;
-  const locale = usePathname().split('/')[1];
-  return (
-    <Sheet>
-      <SheetTrigger
-        render={
-          <Button variant="outline" className="h-11 w-full rounded-none" />
-        }
-      >
-        <Eye className="size-4" aria-hidden />
-        {t.enter}
-      </SheetTrigger>
-      <SheetContent
-        side="bottom"
-        closeLabel={dict.common.close}
-        className="gap-0 px-4 pt-6 pb-6"
-      >
-        <SheetTitle className="mb-3 text-2xl font-semibold tracking-tight">
-          {t.title}
-        </SheetTitle>
-        <YourRxFields dict={dict} powers={powers} />
-        <Link
-          href={`/${locale}/support/guides/${POWER_GUIDE_SLUG}`}
-          className="mt-5 text-sm underline underline-offset-4"
-        >
-          {t.guide}
-        </Link>
-      </SheetContent>
-    </Sheet>
-  );
 }
 
 /** How a group's options are picked: one Dòng lens, colour chips, or checkboxes. */
@@ -465,21 +361,15 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
   locale: Locale;
   /** The Listing read's filter groups. */
   groups: FilterGroup[];
-  /** The powers the Listing read offers the "Độ của bạn" dropdowns. */
+  /** The powers the Listing read offers the power box's dropdowns. */
   powers: number[];
 }) {
   const { params, navigate } = useSetParams();
-  const rxTitleId = useId();
   return (
     <div className="flex max-h-full min-h-0 flex-col">
-      {/* The power box keeps its earlier look until its own ticket restyles it. */}
-      <section aria-labelledby={rxTitleId} className="mb-4 shrink-0 space-y-3 rounded-lg border border-neutral-5 bg-primary-2 p-4">
-        <h3 id={rxTitleId} className="flex items-center gap-2 text-body-16">
-          <Eye className="size-5" aria-hidden />
-          {dict.filters.sidebar.yourRx.title}
-        </h3>
-        <YourRxFields dict={dict} powers={powers} />
-      </section>
+      <div className="mb-4 shrink-0">
+        <AddressPowerBox dict={dict} powers={powers} />
+      </div>
       {/* The scrollbar shows on hover and while scrolling, as drawn. */}
       <div className="min-h-0 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--color-neutral-4)_transparent] focus-within:[scrollbar-color:var(--color-neutral-4)_transparent]">
         <FilterGroupList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} />
@@ -490,18 +380,23 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
 
 /**
  * Mobile: "Bộ lọc" opens the kit's Sheet from the bottom (1253:44173, 1253:50001), titled
- * "Bộ lọc": the chips, the groups, and "Áp dụng" fixed at the bottom. Picks are held in the
- * sheet and reach the address only on "Áp dụng"; X drops them, and reopening shows the applied ones.
+ * "Bộ lọc": the chips, the power box, the groups, and "Áp dụng" fixed at the bottom (1253:51651).
+ * Picks, the power included, are held in the sheet and reach the address only on "Áp dụng",
+ * where a changed power is also saved as the Default Rx; X drops them, and reopening shows the
+ * applied ones.
  *
  * @summary The product list's filters on a phone; on desktop use `CollectionFilters`.
  */
-export function CollectionFiltersSheet({ dict, locale, groups }: {
+export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
   dict: Dictionary;
   locale: Locale;
   /** The Listing read's filter groups. */
   groups: FilterGroup[];
+  /** The powers the Listing read offers the power box's dropdowns. */
+  powers: number[];
 }) {
   const { params, navigate } = useSetParams();
+  const saveRx = useSaveRx(dict);
   const [open, setOpen] = useState(false);
   // The held picks: the address as it would be. Kept through the closing slide, set afresh on each opening.
   const [held, setHeld] = useState(() => new URLSearchParams(params));
@@ -521,6 +416,7 @@ export function CollectionFiltersSheet({ dict, locale, groups }: {
         <SheetTitle className="shrink-0 p-4 pr-12 text-body-20">{t.title}</SheetTitle>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
           <FilterChipList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
+          <PowerBox dict={dict} powers={powers} rx={powerIn(held)} onPick={(rx) => setHeld(setRx(held, rx))} />
           <FilterGroupList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
         </div>
         <div className="shrink-0 bg-white px-4 py-3 shadow-[0_-3px_8px_0_rgb(0_0_0/0.12)]">
@@ -528,6 +424,7 @@ export function CollectionFiltersSheet({ dict, locale, groups }: {
             size="lg"
             className="h-12 w-full"
             onClick={() => {
+              if (held.get('rx') !== params.get('rx')) saveRx(powerIn(held));
               navigate(held);
               setOpen(false);
             }}

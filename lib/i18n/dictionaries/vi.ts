@@ -127,10 +127,8 @@ export const vi: Dictionary = {
       makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Make up tông hồng', orange: 'Make up tông cam', smoky: 'Tông Tây mắt khói' },
       occasions: { daily: 'Hằng ngày', graduation: 'Kỷ yếu', party: 'Dự tiệc', wedding: 'Cô dâu' },
       yourRx: {
-        title: 'Độ của bạn', subtitle: 'Chỉ hiện mẫu có sẵn đúng độ từng mắt', enter: 'Nhập độ', choose: 'Chọn độ',
-        listTitles: { left: 'Độ mắt trái (L)', right: 'Độ mắt phải (R)' },
-        step: 'Bước {fine}', stepCoarse: 'Bước {fine} · {coarse} dưới {below}',
-        autoNote: 'Tự cập nhật khi chọn xong 2 mắt', guide: 'Chưa biết độ? Cách đọc đơn kính',
+        title: 'Độ cận của bạn', subtitle: 'Ưu tiên hiển thị lens có độ cận của bạn', close: 'Ẩn độ cận',
+        saveFailed: 'Chưa lưu được độ cận của bạn. Vui lòng thử lại.',
       },
     },
   },
