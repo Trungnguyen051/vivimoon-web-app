@@ -14,12 +14,7 @@ import { useSetParams } from './use-set-params';
 
 /** Present once the quiz was answered or its card closed: both last for the visit (spec #365). */
 const quizDone = sessionFlag('vivimoon:quiz-done');
-
-/** The quiz was answered or closed: its card on the list stays out for the rest of the visit. */
-export const markQuizDone = () => quizDone.set(true);
-
-/** Whether the quiz was answered or closed this visit. */
-const useQuizDone = () => useSessionFlag(quizDone);
+const markQuizDone = () => quizDone.set(true);
 
 /** The drawn wash behind both looks (Figma `1094:5700`, `1098:71327`). */
 const WASH = 'bg-[radial-gradient(130%_170%_at_33%_-50%,#554434_0%,#5e4335_46%,#7c6142_73%,#997e4f_100%)]';
@@ -186,7 +181,7 @@ export function ListingQuizCard({
   total: number;
 }) {
   const { listing, navigate } = useSetParams();
-  const done = useQuizDone();
+  const done = useSessionFlag(quizDone);
   if (!showQuizCard(listing, total, done)) return null;
   return (
     <div className="max-lg:col-span-2">

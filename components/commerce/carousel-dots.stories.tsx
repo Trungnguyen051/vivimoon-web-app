@@ -31,9 +31,12 @@ export const HeroDesktop: Story = { ...at('desktop'), ...hero };
 /** @summary Use to check the hero's smaller dots on a phone against `1122:169`. */
 export const HeroMobile: Story = { ...at('mobile'), ...hero };
 
-/** @summary Use to check the featured lens dots at 1440 against `1094:6449`; clicking a dot reports its slide. */
-export const FeaturedDesktop: Story = {
+/** @summary Use to check the featured lens dots at 1440 against `1094:6449`. */
+export const FeaturedDesktop: Story = { ...at('desktop') };
+/** @summary Use to see the selected dot marked current and a click reporting its slide's index. */
+export const SelectsSlide: Story = {
   ...at('desktop'),
+  tags: ['!manifest'],
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 2 }) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 4 }) }));

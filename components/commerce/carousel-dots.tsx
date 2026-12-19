@@ -2,14 +2,14 @@ import type { ComponentProps } from 'react';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 
-/** Each carousel's drawn dots: [shared, selected, not selected]. */
+/** Each carousel's drawn dots: every dot's height, then the selected and the other dots' width and colour. */
 const TONES = {
   /** Over a photo (HeroCarousel). */
-  hero: ['h-1 lg:h-2', 'w-6 bg-white lg:w-11', 'w-1 bg-white/40 lg:w-2'],
+  hero: { shape: 'h-1 lg:h-2', on: 'w-6 bg-white lg:w-11', off: 'w-1 bg-white/40 lg:w-2' },
   /** On the featured lens's cream (FeaturedLensCarousel). */
-  featured: ['h-1.5 lg:h-2', 'w-10 bg-neutral-1 lg:w-11', 'w-1.5 bg-primary-3 lg:w-2'],
+  featured: { shape: 'h-1.5 lg:h-2', on: 'w-10 bg-neutral-1 lg:w-11', off: 'w-1.5 bg-primary-3 lg:w-2' },
   /** Between the VIVIMOON TV arrows (TvCarousel). */
-  tv: ['h-2', 'w-10 bg-neutral-1', 'w-2 bg-neutral-4'],
+  tv: { shape: 'h-2', on: 'w-10 bg-neutral-1', off: 'w-2 bg-neutral-4' },
 } as const;
 
 /**
@@ -27,7 +27,7 @@ export function CarouselDots({
   /** Which carousel's drawing the dots take. */
   tone: keyof typeof TONES;
 } & Omit<ComponentProps<'div'>, 'onSelect'>) {
-  const [shape, on, off] = TONES[tone];
+  const { shape, on, off } = TONES[tone];
   return (
     <div className={cn('flex', className)} {...rest}>
       {Array.from({ length: count }, (_, i) => (

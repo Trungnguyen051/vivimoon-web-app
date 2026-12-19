@@ -59,7 +59,7 @@ export function FavoriteButton({
       return;
     }
     setFavorited(!favorited);
-    useFavoritesStore.getState().saved(productId, !favorited);
+    useFavoritesStore.getState().recordSaved(productId, !favorited);
   }
 
   if (iconOnly) {
