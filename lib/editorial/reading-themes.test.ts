@@ -8,7 +8,7 @@ import {
 } from './reading-themes';
 import { readingThemeSchema } from '@/lib/api/schemas/editorial';
 import { catalog } from '@/lib/api/resources/catalog';
-import type { Product } from '@/lib/api/schemas/catalog';
+import { parseProductQueryLoose, type Product } from '@/lib/api/schemas/catalog';
 
 /** The products of the collection an entry's own link opens — what its count is taken within. */
 async function productsBehind(collection: string): Promise<Product[]> {
@@ -41,7 +41,7 @@ describe('Reading Theme destinations', () => {
     const natural = readingThemeDestination('natural')!;
     const beginner = readingThemeDestination('beginner')!;
 
-    expect(readingThemeHref(natural, 'vi')).toBe('/vi/collection/colored-lenses?color=brown,gray');
+    expect(readingThemeHref(natural, 'vi')).toBe('/vi/collection/all-lenses?color=brown,gray');
     // An unfiltered destination carries no query at all rather than a trailing "?".
     expect(readingThemeHref(beginner, 'en')).toBe('/en/collection/beginner-friendly');
   });
@@ -107,4 +107,15 @@ describe('Reading Theme destinations', () => {
       expect(product.variants.some((v) => v.color === 'brown' || v.color === 'gray'), product.slug).toBe(true);
     }
   });
+
+  /** The count is the front end's twin of the read; the list the link opens is the read's own answer. */
+  it.each(READING_THEME_ENTRIES.filter((e) => e.kind === 'collection' && e.colors))(
+    'counts as many lenses as the list its link opens ($readingTheme)',
+    async (entry) => {
+      const destination = readingThemeDestination(entry.readingTheme)!;
+      const url = new URL(readingThemeHref(destination, 'vi'), 'https://x');
+      const listing = await catalog.getListing(parseProductQueryLoose(Object.fromEntries(url.searchParams)), destination.collection);
+      expect(countReadingTheme(destination, await productsBehind(destination.collection))).toBe(listing!.total);
+    },
+  );
 });

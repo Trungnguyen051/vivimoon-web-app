@@ -15,6 +15,7 @@ import { editorial } from '@/lib/api/resources/editorial';
 import { discovery } from '@/lib/api/resources/discovery';
 import type { CountedTile, PictureTile } from '@/lib/api/schemas/discovery';
 import { oneFilterHref, productListPath } from '@/lib/products/listing-url';
+import { COLOURED_FAMILIES } from '@/lib/products/lens-entries';
 import { fillCount } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
 
@@ -126,9 +127,9 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
             items={dict.home.tv.items.map((it) => ({ ...it, image: TV_THUMBS[it.id] ?? '/images/placeholder.jpg', href: `/${l}${it.href}` }))}
             moreLabel={dict.home.tv.more}
             slideLabel={dict.common.goToSlide}
-            /* No video index route exists; the colour collection is the nearest browsing
+            /* No video index route exists; the coloured lenses are the nearest browsing
                destination, though two of the four cards are clear lenses. Revisit with #42. */
-            moreHref={`/${l}/collection/colored-lenses`}
+            moreHref={`${productListPath(l)}?color=${COLOURED_FAMILIES.join(',')}`}
           />
         </HomeSection>
 

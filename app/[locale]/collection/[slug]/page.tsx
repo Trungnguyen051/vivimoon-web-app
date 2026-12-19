@@ -1,14 +1,16 @@
 import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
-import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
-import { LISTING_PAGE_SIZE, occasionSchema } from '@/lib/api/schemas/catalog';
+import { LISTING_PAGE_SIZE } from '@/lib/api/schemas/catalog';
 import { SearchLg } from '@untitledui/icons';
 import { ProductGrid } from '@/components/commerce/product-grid';
 import { collectionListId } from '@/lib/analytics/list-id';
 import {
-  ActiveFilters, CollectionFilters, CollectionFiltersSheet, CollectionImageView, CollectionSort, DefaultRxAutoApply, YourRxSheet,
+  ActiveFilters, CollectionFilters, CollectionFiltersSheet, DefaultRxAutoApply, YourRxSheet,
 } from '@/components/commerce/collection-filters';
+import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-toolbar';
+import Image from 'next/image';
 import { QuizCard } from '@/components/commerce/quiz-card';
 import { cardImage, showQuizCard } from '@/lib/products/plp-card';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
@@ -17,7 +19,6 @@ import {
   Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
 } from '@/components/ui/pagination';
 import { popularSearches } from '@/content/search';
-import { OccasionHeader } from '@/components/commerce/occasion-header';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -28,19 +29,6 @@ import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/comp
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
-
-function resolveTitle(dict: Dictionary, key: string): string {
-  const parts = key.split('.');
-  let cur: unknown = dict;
-  for (const p of parts) {
-    if (cur && typeof cur === 'object' && p in (cur as Record<string, unknown>)) {
-      cur = (cur as Record<string, unknown>)[p];
-    } else {
-      return key; // fallback to the raw key/title
-    }
-  }
-  return typeof cur === 'string' ? cur : key;
-}
 
 export default async function CollectionPage({
   params, searchParams,
@@ -61,14 +49,9 @@ export default async function CollectionPage({
   const { collection, products, total, page, groups, powers } = answer;
   const pageCount = Math.ceil(total / LISTING_PAGE_SIZE);
 
-  // "Xem ảnh": every card shows the chosen view.
-  const images = Object.fromEntries(await Promise.all(products.map(async (p) => {
-    const gallery = (await catalog.getGallery(p.id))?.contexts;
-    return [p.id, cardImage(p, gallery, view)] as const;
-  })));
-
-  // An Occasion's Collection carries its slug, and opens with that Occasion's advice (#251).
-  const occasion = occasionSchema.safeParse(slug).data;
+  // Every card shows the chosen view's picture, which comes with the lens.
+  const images = Object.fromEntries(products.map((p) => [p.id, cardImage(p, view)]));
+  const title = collection.title[l];
 
   const unfilteredHref = `/${l}/collection/${slug}`;
   const pageHref = (n: number) => listingHref(unfilteredHref, setPage(listing.params, n));
@@ -77,48 +60,49 @@ export default async function CollectionPage({
 
   return (
     <PageTransition>
-      <PageContainer>
+      <PageContainer className="pt-3 lg:pt-4">
         {searched ? (
           <>
             <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link href={unfilteredHref} />}>{resolveTitle(dict, collection.title)}</BreadcrumbLink>
+                  <BreadcrumbLink render={<Link href={unfilteredHref} />}>{title}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem><BreadcrumbPage>{dict.search.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{fill(dict.search.resultsFor, { q: searched })}</h1>
+            <h1 className="mb-6 text-3xl font-semibold tracking-tight md:mb-8 md:text-4xl">{fill(dict.search.resultsFor, { q: searched })}</h1>
           </>
-        ) : occasion ? (
-          <OccasionHeader occasion={occasion} count={total} poster={products[0]?.images[0]} locale={l} dict={dict} />
         ) : (
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{resolveTitle(dict, collection.title)}</h1>
+          <>
+            <Breadcrumb aria-label={dict.common.breadcrumb}>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink render={<Link href={`/${l}/products`} />}>{dict.nav.products}</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem><BreadcrumbPage>{title}</BreadcrumbPage></BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            {/* The banner draws the title; the heading names the Collection for assistive technology. */}
+            <h1 className="sr-only">{title}</h1>
+            <div className="relative mt-3 mb-4 aspect-[2721/497] overflow-hidden rounded-xl lg:mt-10 lg:mb-10 lg:rounded-[40px]">
+              <Image src={collection.bannerImage} alt="" fill priority sizes="(min-width: 1024px) 1360px, 100vw" className="object-cover" />
+            </div>
+          </>
         )}
-        <div className="mt-6 flex items-start gap-10 md:mt-8">
-          <aside className="hidden w-66 shrink-0 lg:block">
-            <CollectionFilters dict={dict} locale={l} groups={groups} powers={powers} />
-          </aside>
-          <div className="min-w-0 flex-1 space-y-6">
-            <DefaultRxAutoApply />
-            <div className="grid grid-cols-2 gap-2 lg:hidden">
-              <CollectionFiltersSheet dict={dict} locale={l} groups={groups} />
-              <YourRxSheet dict={dict} powers={powers} />
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <p className="text-sm text-muted-foreground">
-                  {`${total} ${dict.collection.productsLabel}`}
-                </p>
-                <div className="flex items-center gap-6">
-                  <CollectionImageView dict={dict} className="hidden lg:flex" />
-                  <CollectionSort dict={dict} />
-                </div>
-              </div>
-              <CollectionImageView dict={dict} className="lg:hidden" />
-              <ActiveFilters dict={dict} locale={l} groups={groups} />
-            </div>
+        <ListingFrame dict={dict} filters={<CollectionFilters dict={dict} locale={l} groups={groups} powers={powers} />}>
+          <DefaultRxAutoApply />
+          <div className="mb-3 lg:hidden"><YourRxSheet dict={dict} powers={powers} /></div>
+          {/* One toolbar for both widths, ordered per frame: mobile reads "Bộ lọc" and the sort, the chips,
+              then the views (1253:43386); desktop the views and the sort, then the chips (1098:70952). */}
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-y-6 lg:mb-10 lg:gap-y-4">
+            <div className="order-1 lg:hidden"><CollectionFiltersSheet dict={dict} locale={l} groups={groups} /></div>
+            <ListingSort dict={dict} className="order-2" />
+            <div className="order-3 w-full empty:hidden"><ActiveFilters dict={dict} locale={l} groups={groups} /></div>
+            <ListingViews dict={dict} className="order-4 w-full lg:order-1 lg:w-auto" />
+          </div>
           {products.length === 0 ? (
             <Empty className="rounded-xl border py-16">
               <EmptyHeader>
@@ -129,9 +113,7 @@ export default async function CollectionPage({
                   {searched && !isFiltered ? fill(dict.search.none, { q: searched }) : dict.collection.noResults}
                 </EmptyTitle>
               </EmptyHeader>
-              {/* A real control, not an instruction (#43). Named for its outcome rather
-                  than repeating the filter row's "clear" — two controls, one accessible name,
-                  is what a screen reader would otherwise announce. */}
+              {/* A real control, not an instruction (#43): "Xoá lọc" clears the filters and keeps the rest. */}
               {searched && !isFiltered ? (
                 // Nothing matches the words themselves: other ways in, not a way back to the same empty page.
                 <EmptyContent>
@@ -153,7 +135,7 @@ export default async function CollectionPage({
               ) : isFiltered ? (
                 <EmptyContent>
                   <Link href={listingHref(unfilteredHref, clearFilters(listing.params))} className={cn(buttonVariants({ variant: 'outline' }))}>
-                    {dict.collection.showAll}
+                    {dict.filters.clearFilters}
                   </Link>
                 </EmptyContent>
               ) : null}
@@ -173,11 +155,10 @@ export default async function CollectionPage({
                   socialProof={quizSocialProof(dict.home.quiz.socialProof, l)}
                 />
               ) : null}
-              // Three across beside the sidebar, as the frame draws it.
-              className="lg:grid-cols-3"
+              className={LISTING_GRID_CLASS}
             />
           )}
-            {pageCount > 1 ? (
+          {pageCount > 1 ? (
               // shortcut: every page number is drawn; add the kit's ellipsis when a Collection runs past about seven pages.
               <Pagination aria-label={dict.collection.pagination.label} className="pt-6">
                 <PaginationContent>
@@ -203,8 +184,7 @@ export default async function CollectionPage({
                 </PaginationContent>
               </Pagination>
             ) : null}
-          </div>
-        </div>
+        </ListingFrame>
       </PageContainer>
     </PageTransition>
   );

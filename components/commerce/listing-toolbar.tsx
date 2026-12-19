@@ -1,0 +1,109 @@
+'use client';
+import Image from 'next/image';
+import { useState, type ReactNode } from 'react';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { LISTING_SORTS, listingSortSchema } from '@/lib/api/schemas/catalog';
+import { CARD_VIEWS, type CardView } from '@/lib/products/plp-card';
+import { setSort, setView } from '@/lib/products/listing-url';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterToggle } from '@/components/ui/filter-toggle';
+import { cn } from '@/lib/utils/cn';
+import { useSetParams } from './use-set-params';
+
+/** The tab's own small picture, as "View mode" draws it (1095:12358). */
+const VIEW_PICTURES: Record<CardView, string> = {
+  closeUp: '/images/listing/view-close-up.png',
+  eye: '/images/listing/view-lens.png',
+  face: '/images/listing/view-model.png',
+};
+
+/**
+ * The product list's frame below the banner (desktop 1098:70787, 1095:14499): "Ẩn bộ lọc" /
+ * "Hiện bộ lọc" above the filter column and the list beside it. Hiding the column is page state,
+ * not the address, so a reload shows it again; the grid widens from three columns to four.
+ * Mobile has no column: its filters open in a sheet from the toolbar.
+ *
+ * @summary The product list's filter column and list, with the desktop hide toggle; not for any other page.
+ */
+export function ListingFrame({ dict, filters, children }: {
+  dict: Dictionary;
+  /** The desktop filter column. */
+  filters: ReactNode;
+  /** The toolbar, the grid and the pagination. */
+  children: ReactNode;
+}) {
+  const [shown, setShown] = useState(true);
+  return (
+    <div data-filters={shown ? 'shown' : 'hidden'} className="group/listing">
+      <FilterToggle shown={shown} onClick={() => setShown(!shown)} className="mb-4 hidden lg:inline-flex">
+        {shown ? dict.filters.hide : dict.filters.show}
+      </FilterToggle>
+      <div className="flex items-start gap-10">
+        {shown ? <aside className="hidden w-74 shrink-0 lg:block">{filters}</aside> : null}
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** The grid's columns: two on mobile, three beside the filter column, four with it hidden. Read by `ListingFrame`'s group. */
+export const LISTING_GRID_CLASS =
+  'gap-x-2 gap-y-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-10 lg:group-data-[filters=hidden]/listing:grid-cols-4';
+
+/**
+ * The six sorts in the kit's Select, "Mặc định" first (1253:54208). `default` is the Listing's own
+ * order and never written to the address.
+ *
+ * @summary The product list's sort dropdown; for any other choice from a list use the kit's Select.
+ */
+export function ListingSort({ dict, className }: { dict: Dictionary; className?: string }) {
+  const { params, listing, navigate } = useSetParams();
+  return (
+    <Select
+      value={listing.query.sort ?? 'default'}
+      onValueChange={(value) => {
+        const sort = listingSortSchema.safeParse(value);
+        if (sort.success) navigate(setSort(params, sort.data));
+      }}
+      items={Object.fromEntries(LISTING_SORTS.map((s) => [s, dict.filters.sorts[s]]))}
+    >
+      <SelectTrigger aria-label={dict.filters.sort} className={cn('min-w-30 lg:w-60', className)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {LISTING_SORTS.map((s) => (
+            <SelectItem key={s} value={s}>{dict.filters.sorts[s]}</SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  );
+}
+
+/**
+ * "Cận mắt", "Lens" and "Ảnh mẫu": which picture every card shows (1095:12358, 1125:314). Cận mắt
+ * is the default and never written; switching keeps the page, the filters and the sort.
+ *
+ * @summary The product list's three view tabs; for other tabs use the kit's Tabs.
+ */
+export function ListingViews({ dict, className }: { dict: Dictionary; className?: string }) {
+  const { params, listing, navigate } = useSetParams();
+  return (
+    <Tabs
+      value={listing.view}
+      onValueChange={(view: CardView) => navigate(setView(params, view), { replace: true })}
+      className={className}
+    >
+      <TabsList variant="segmented" aria-label={dict.collection.imageView} className="w-full lg:w-fit">
+        {CARD_VIEWS.map((view) => (
+          <TabsTrigger key={view} value={view}>
+            <Image src={VIEW_PICTURES[view]} alt="" width={32} height={32} className="size-6 rounded-sm object-cover lg:size-8 lg:rounded-lg" />
+            {dict.collection.views[view]}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}

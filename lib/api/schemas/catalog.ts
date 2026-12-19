@@ -113,6 +113,8 @@ export const productSchema = z.object({
   variants: z.array(variantSchema).min(1),
   rating: z.number().min(0).max(5),
   reviewCount: z.number().int().nonnegative(),
+  /** The card's picture for each Listing view; a view with none falls back to the lens's first picture (spec #365). */
+  cardImages: z.object({ closeUp: z.string(), eye: z.string(), face: z.string() }).partial().optional(),
   // Merchandising data the collection sidebar filters and the cards show (#194), and the PDP (#199).
   // All optional: a lens without them is simply never matched by that facet.
   subtitle: z.string().optional(),
@@ -215,11 +217,12 @@ export const accessorySchema = z.object({
   }
 });
 
+/** A Collection carries its title, in both languages, and its banner picture (spec #365). */
 export const collectionSchema = z.object({
   slug: z.string(),
-  title: z.string(),
+  title: localizedTextSchema,
   description: z.string().optional(),
-  bannerImage: z.string().optional(),
+  bannerImage: z.string(),
   productIds: z.array(z.string()),
 });
 

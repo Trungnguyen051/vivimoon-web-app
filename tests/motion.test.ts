@@ -62,6 +62,9 @@ const CONVERTED = [
   'components/commerce/shop-by-filter.tsx',
   'components/commerce/shop-by-filter.stories.tsx',
   'components/commerce/swipe-row.tsx',
+  'components/commerce/listing-toolbar.tsx',
+  'stories/product-list-page.stories.tsx',
+  'components/ui/tabs.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';

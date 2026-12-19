@@ -1,23 +1,23 @@
-import { FILTER_GROUP_IDS, parseRxPair, type LensGalleryContexts, type Product } from '@/lib/api/schemas/catalog';
+import { FILTER_GROUP_IDS, parseRxPair, type Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { MATERIAL_VALUES } from './lens-facets';
 import { formatSph } from './rx-ranges';
 import { fill } from '@/lib/i18n/fill';
 import { firstParam } from '@/lib/utils/search-params';
 
-/** "Xem ảnh" on the PLP (#195). `face` (Người mẫu) is the default and never written to the URL. */
-export const CARD_VIEWS = ['eye', 'face', 'closeUp'] as const;
+/**
+ * The product list's three views, in the order the tabs draw them: Cận mắt, Lens, Ảnh mẫu
+ * (spec #365). `closeUp` (Cận mắt) is the default and never written to the URL.
+ */
+export const CARD_VIEWS = ['closeUp', 'eye', 'face'] as const;
 export type CardView = (typeof CARD_VIEWS)[number];
+export const DEFAULT_CARD_VIEW: CardView = 'closeUp';
 export const parseCardView = (value: string | undefined): CardView =>
-  CARD_VIEWS.find((v) => v === value) ?? 'face';
+  CARD_VIEWS.find((v) => v === value) ?? DEFAULT_CARD_VIEW;
 
-/** A card's photo for a view. Without a gallery entry the product's own images stand in. */
-export function cardImage(product: Product, gallery: LensGalleryContexts | undefined, view: CardView): string {
-  const [first, second] = product.images;
-  if (view === 'eye') return gallery?.eye[0] ?? first;
-  if (view === 'face') return gallery?.face[0] ?? second ?? first;
-  return gallery?.closeUp?.[0] ?? first;
-}
+/** A card's picture for a view, as the lens carries it; a lens with none for the view shows its own first picture. */
+export const cardImage = (product: Product, view: CardView): string =>
+  product.cardImages?.[view] ?? product.images[0];
 
 const mm = (spec: string) => spec.replace(/\s*mm$/i, '');
 
