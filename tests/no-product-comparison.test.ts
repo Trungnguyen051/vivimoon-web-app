@@ -1,32 +1,32 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { sourceFiles } from './source-files';
+import { sourceFiles, withoutComments } from './source-files';
 
 /**
- * Product comparison is deleted (ADR 0037, #376): no toggle, tray, matrix, store or
- * `/api/products/compare`. The word stays in source for unrelated things (`compareAtPrice`,
- * `localeCompare`, `compareDocumentPosition`, prose), so this bans the feature's names instead.
+ * Product comparison is deleted (ADR 0037, #376): no toggle, tray, matrix, store, dictionary
+ * entries or `/api/products/compare`. Outside comments, the source spells `compar` only in these
+ * words, none of them the feature; a new word is either a way back for it or one to add here.
  */
-const FEATURE =
-  /comparison[\s-]*(tray|matrix|dialog|row|view)|compare[\s-]*(toggle|tray|store|hydrator|request|list|button|cap)\b|useComparison|api\/products\/compare|features\/compare|vivimoon-compare|dict\.compare\b|\bcompare:\s*\{|\.compare\(/i;
+const UNRELATED = new Set(['compareAt', 'compareAtPrice', 'compareAtUnitPrice', 'localeCompare', 'compareDocumentPosition']);
+
+const comparWords = (source: string) =>
+  [...withoutComments(source).matchAll(/[\w-]*compar[\w-]*/gi)].map(([word]) => word);
 
 describe('product comparison', () => {
-  it('is named nowhere in the source', () => {
+  it('leaves only unrelated words spelling compar in the source', () => {
     const offenders = sourceFiles()
-      // This file spells the names it bans.
+      // This file spells the words it checks.
       .filter((path) => path !== 'tests/no-product-comparison.test.ts')
       .flatMap((path) =>
-        readFileSync(path, 'utf8')
-          .split('\n')
-          .flatMap((line, i) => (FEATURE.test(line) ? [`${path}:${i + 1}: ${line.trim()}`] : [])),
+        comparWords(readFileSync(path, 'utf8'))
+          .filter((word) => !UNRELATED.has(word))
+          .map((word) => `${path}: ${word}`),
       );
     expect(offenders).toEqual([]);
   });
 
-  it('catches the names it bans', () => {
-    for (const name of ['<CompareToggle />', 'useCompareStore', "'/api/products/compare'", 'the Comparison Tray', '  compare: {'])
-      expect(name).toMatch(FEATURE);
-    for (const word of ['compareAtPrice', 'a.localeCompare(b)', 'compareDocumentPosition', 'compared against its screenshot'])
-      expect(word).not.toMatch(FEATURE);
+  it('reads code, not comments', () => {
+    expect(comparWords("// compared against its screenshot\nconst a = b.localeCompare(c);")).toEqual(['localeCompare']);
+    expect(comparWords("<CompareToggle />\nfetch('/api/products/compare');\n  compare: {")).toEqual(['CompareToggle', 'compare', 'compare']);
   });
 });

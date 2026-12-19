@@ -33,7 +33,7 @@ describe('normalizePhone', () => {
     expect(normalizePhone('a@b.vn')).toBe('a@b.vn');
   });
 
-  it('makes the two accepted formats of the same number compare equal', () => {
+  it('makes the two accepted formats of the same number equal', () => {
     expect(normalizePhone('+84912345678')).toBe(normalizePhone('0912345678'));
   });
 });

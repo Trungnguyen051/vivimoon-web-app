@@ -4,7 +4,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 
 /**
  * How long a lens lasts had collected five names: `replacement` on the catalog,
- * `lifespan` on a retired product table, "duration" on the homepage tiles, `Thời gian
+ * `lifespan` on the retired compare table, "duration" on the homepage tiles, `Thời gian
  * dùng` in the collection filter and `Hạn sử dụng` in the design. A shopper could meet
  * three of them in one session and have no way to know they were one axis.
  *
