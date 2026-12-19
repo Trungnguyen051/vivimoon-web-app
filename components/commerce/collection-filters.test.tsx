@@ -451,6 +451,16 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
       await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?page=3&rx=-1.5%2C-2', { scroll: false }));
     });
 
+    it('does not put back the power the shopper just chose before the address follows', async () => {
+      search = 'page=2';
+      render(<DefaultRxAutoApply />);
+      await act(async () => {});
+      // The pick saves the Default Rx at once; the push to rx= lands a moment later.
+      act(() => useGuestRxStore.setState({ rx: { left: -1.25, right: 0 }, loaded: true }));
+      await act(async () => {});
+      expect(replace).not.toHaveBeenCalled();
+    });
+
     it('leaves an rx already in the URL alone', async () => {
       localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1, right: -2 }));
       search = 'rx=-3,-3';

@@ -143,8 +143,10 @@ export function DefaultRxAutoApply() {
     // A saved 0 / 0 is no power: the address would not change.
     if (!ready || !defaultRx || hasRx || rxFilterCleared() || isNoPower(defaultRx)) return;
     navigate(setRx(params, defaultRx, { keepPage: true }), { replace: true });
+    // Not on a Default Rx change: a pick saves it before its own push lands, and putting it back here
+    // would replace that push with one that keeps the page. Ready brings the saved one in on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, defaultRx?.left, defaultRx?.right, hasRx]);
+  }, [ready, hasRx]);
 
   return null;
 }
