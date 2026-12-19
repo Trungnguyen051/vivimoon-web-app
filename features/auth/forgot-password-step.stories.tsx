@@ -18,6 +18,7 @@ import { ForgotPasswordStep, NewPasswordStep } from './forgot-password-step';
 const dict = getDictionary('vi');
 
 const meta = {
+  title: 'Auth/ForgotPasswordStep',
   component: AuthPopup,
   args: { locale: 'vi', dict: dict.auth, shared: dict, closeLabel: dict.common.close },
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },

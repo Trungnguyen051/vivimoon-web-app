@@ -19,6 +19,7 @@ const t = dict.auth.completeProfile;
 const MEMBER = { id: 'u-9', name: 'Phạm Minh Anh', shortName: 'Minh Anh', phone: '0938123123' };
 
 const meta = {
+  title: 'Auth/CompleteProfileStep',
   component: AuthPopup,
   args: { locale: 'vi', dict: dict.auth, shared: dict, closeLabel: dict.common.close },
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
