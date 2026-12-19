@@ -1,9 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import HomePage from '@/app/[locale]/home/page';
-import { AnnouncementBar } from './announcement-bar';
-import { Header } from './header';
-import { Footer } from './footer';
-import { SiteChrome } from './site-chrome';
+import { SiteShell } from './site-shell';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
@@ -11,9 +8,9 @@ import type { CartLine } from '@/lib/api/schemas/cart';
 /**
  * The finished Site Shell (#336), for the owner's by-eye check against Figma: the bar, header
  * and footer around an empty page, and Home with its two panels and the footer only. The pieces
- * are the ones the locale layout mounts, in its order, with Home's leaving-off decided by the
- * same `SiteChrome`. The layout's pop-ups (welcome dialog, comparison tray, mini cart) are left
- * out: none shows on a first, empty visit to a page, and no shell frame draws them.
+ * is the locale layout's own `SiteShell`. The layout's pop-ups (its `overlays`: welcome dialog,
+ * comparison tray, mini cart) are left out: none shows on a first, empty visit to a page, and no
+ * shell frame draws them.
  * The pieces' own states are in Layout/AnnouncementBar, Layout/Header, Layout/Mobile menu and Shell/Footer.
  */
 const dict = getDictionary('vi');
@@ -25,22 +22,14 @@ const line: CartLine = {
 };
 
 /**
- * The locale layout's shell around `children`, full bleed (`-m-6` undoes the preview's padding).
- * On the page Home's panels fill the window (`lg:h-svh`); a shot grows the frame to the page's
- * height, which they would chase, so here they take the desktop frame's 834px.
+ * The shell around `children`, full bleed (`-m-6` undoes the preview's padding). On the page
+ * Home's panels fill the window (`lg:h-svh`); a shot grows the frame to the page's height, which
+ * they would chase, so here they take the desktop frame's 834px.
  */
 function Shell({ width, children }: { width: number; children?: React.ReactNode }) {
   return (
-    <div data-screenshot-width={width} className="-m-6 lg:[&_main>div>div]:h-[834px]">
-      <SiteChrome>
-        <AnnouncementBar claims={dict.announcement} />
-        <Header locale="vi" dict={dict} />
-      </SiteChrome>
-      <main>{children}</main>
-      <SiteChrome>
-        <div aria-hidden data-footer-gap className="mt-24" />
-      </SiteChrome>
-      <Footer locale="vi" dict={dict} />
+    <div data-screenshot-width={width} className="-m-6 lg:[&_[data-home-panel]]:h-[834px]">
+      <SiteShell locale="vi" dict={dict}>{children}</SiteShell>
     </div>
   );
 }

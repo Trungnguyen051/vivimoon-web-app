@@ -54,6 +54,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           return (
             <div
               key={panel.id}
+              data-home-panel
               className={cn('group relative flex h-90 flex-col items-center justify-end gap-3 px-4 pb-4 text-center lg:h-svh lg:flex-1 lg:p-6', panel.gap)}
             >
               <div aria-hidden className="absolute inset-0 overflow-hidden">
