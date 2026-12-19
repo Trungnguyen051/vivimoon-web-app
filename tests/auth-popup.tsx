@@ -11,6 +11,9 @@ import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { useToastStore } from '@/features/toast/toast-store';
 import { atWidth } from './at-width';
+import { enter } from './enter';
+
+export { enter };
 
 /**
  * For tests that follow a control to the pop-up (spec #343, "Entry points"): the one pop-up, as
@@ -24,12 +27,6 @@ export function AuthPopupMount({ locale }: { locale: Locale }) {
 
 /** The pop-up the control opened; its name is the step's title. */
 export const authDialog = () => screen.findByRole('dialog');
-
-/** Fills a field at once, as a paste or a password manager would; typing key by key is for the tests about keys. */
-export async function enter(field: HTMLElement, text: string) {
-  await userEvent.click(field);
-  await userEvent.paste(text);
-}
 
 /** Signs in through the open pop-up's sign-in step, as a shopper would; the test's fetch answers the request. */
 export async function signInThroughPopup(locale: Locale, phone: string, password = 'vivimoon123') {

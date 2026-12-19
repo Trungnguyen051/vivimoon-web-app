@@ -6,6 +6,10 @@ import { CheckoutView } from './checkout-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/features/cart/cart.types';
+import { enter } from '@/tests/enter';
+
+// Heavy integration: every case renders the whole checkout page and places an order; a busy full run needs more than 5 s.
+vi.setConfig({ testTimeout: 15_000 });
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
@@ -44,13 +48,13 @@ const ORDER_RESPONSE = {
 };
 
 async function fillRequiredFields() {
-  await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
+  await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
   await userEvent.type(screen.getByLabelText('Email (optional)'), 'alice@example.com');
-  await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
-  await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
-  await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-  await userEvent.type(screen.getByLabelText('District'), 'District 1');
-  await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+  await enter(screen.getByLabelText('Phone'), '0912345678');
+  await enter(screen.getByLabelText('Street address'), '1 Le Loi');
+  await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
+  await enter(screen.getByLabelText('District'), 'District 1');
+  await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
 }
 
 beforeEach(() => {

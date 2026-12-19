@@ -158,7 +158,8 @@ describe('CollectionFiltersSheet (#194)', () => {
   });
 });
 
-describe('"Độ của bạn" (#196)', () => {
+// Heavy: each case drives the real panel's two kit Selects (60-odd powers each) through the URL and storage; a busy full run needs more than 5 s.
+describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
   const y = t.yourRx;
   const pickPower = async (eye: string, option: string) => {
     await userEvent.click(screen.getByRole('combobox', { name: eye }));
