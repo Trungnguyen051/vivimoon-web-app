@@ -444,6 +444,27 @@ export const en = {
       failed: "We couldn't confirm the code. Please try again or resend it.",
       sendFailed: "We couldn't send a code. Please try again.",
     },
+    // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
+    // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
+    forgot: {
+      backToSignIn: 'Back to sign in',
+      title: 'Forgot password',
+      intro: 'Enter the phone number you registered with and Vivimoon will send an OTP by Zalo so you can reset your password.',
+      submit: 'Send OTP',
+      helper: 'The OTP will be sent by Zalo to this phone number',
+      noAccount: 'This phone number has no Vivimoon account.',
+    },
+    reset: {
+      title: 'Create a new password',
+      intro: 'Your new password must differ from the old one to keep your account safe.',
+      password: 'New password', passwordPlaceholder: 'Enter a new password',
+      confirm: 'Re-enter the new password', confirmPlaceholder: 'Re-enter the password',
+      submit: 'Update password',
+      mismatch: "The passwords don't match.",
+      samePassword: 'The new password is the same as the old one. Please choose another.',
+      failed: "We couldn't reset your password. Please try again.",
+      done: 'Password reset!',
+    },
     errors: {
       phone: 'Enter a valid phone number',
       identifier: 'Enter a valid phone number or email address',

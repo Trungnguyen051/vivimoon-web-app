@@ -8,6 +8,7 @@ import { showToast } from '@/features/toast/toast-store';
 import { CLOSING_FAILS, useAuthStore } from './auth-store';
 import { SignInStep } from './sign-in-step';
 import { SignUpFlow } from './sign-up-step';
+import { ForgotPasswordFlow } from './forgot-password-step';
 
 type Props = {
   dict: Dictionary['auth'];
@@ -67,9 +68,13 @@ export function AuthPopup({ locale, ...props }: Props & { locale: Locale }) {
   const flow = step === 'otp' ? from : step;
   return (
     <AuthPopupFrame {...props}>
-      {/* The other steps join with their tickets (#351, #352). */}
+      {/* The other steps join with their tickets (#352). */}
       {flow === 'sign-in' ? <SignInStep key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
       {flow === 'sign-up' ? <SignUpFlow key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
+      {/* New password is the end of forgot password, so the same flow stays mounted through it. */}
+      {flow === 'forgot-password' || flow === 'new-password' ? (
+        <ForgotPasswordFlow key={openingId} locale={locale} dict={props.dict} phone={phone} />
+      ) : null}
     </AuthPopupFrame>
   );
 }
