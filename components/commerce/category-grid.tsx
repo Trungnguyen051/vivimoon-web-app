@@ -14,7 +14,7 @@ const OCCASION_LENS = '/images/products-home/occ-lens.png';
 
 const LOOK = {
   /** "Lens cho từng khoảnh khắc" (Figma `1094:5687`, mobile `1122:195`): a row that scrolls on both widths. */
-  occasion: { title: 'text-title-28 lg:text-title-64', row: 'gap-3 lg:gap-10', progress: false },
+  occasion: { title: 'text-title-28 lg:max-w-195 lg:text-title-64', row: 'gap-3 lg:gap-10', progress: false },
   /** "Lens cho mọi make-up look" (Figma `1094:5729`, mobile `1157:41980`): four across on desktop. */
   look: { title: 'text-title-32 lg:text-title-64', row: 'gap-3 lg:mx-0 lg:w-full lg:gap-6 lg:overflow-visible lg:px-0', progress: true },
 } as const;
@@ -58,7 +58,7 @@ export function CategoryGrid({
     <section>
       <PageContainer className="flex flex-col items-center gap-8 py-10 lg:gap-10 lg:py-20">
         <div className="flex w-full flex-col gap-2 text-center lg:flex-row lg:items-start lg:justify-between lg:gap-4 lg:text-left">
-          <h2 className={cn('text-neutral-1 lg:max-w-195', style.title)}>{title}</h2>
+          <h2 className={cn('text-neutral-1', style.title)}>{title}</h2>
           <div className="flex flex-col items-center gap-4 lg:max-w-141 lg:items-end lg:text-right">
             <p className="text-body-14 text-neutral-2 lg:text-body-20">{body}</p>
             {/* One link per width: on a phone the frame draws it under the row. */}

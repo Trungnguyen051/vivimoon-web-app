@@ -37,7 +37,7 @@ export function SwipeRow({
 
   return (
     <div className="flex w-full flex-col items-center gap-8">
-      <div ref={row} className={cn('-mx-4 flex w-[calc(100%+2rem)] snap-x overflow-x-auto px-4 [scrollbar-width:none] md:-mx-10 md:w-[calc(100%+5rem)] md:px-10', className)}>
+      <div ref={row} className={cn('-mx-4 flex w-[calc(100%+2rem)] snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-10 md:w-[calc(100%+5rem)] md:scroll-px-10 md:px-10', className)}>
         {children}
       </div>
       {progress ? (
