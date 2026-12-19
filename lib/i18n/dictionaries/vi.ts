@@ -510,7 +510,14 @@ export const vi: Dictionary = {
     },
     failed: 'Chưa tải được hạng thẻ và voucher của bạn.',
     retry: 'Thử lại',
-    signOutFailed: 'Chưa đăng xuất được. Vui lòng thử lại.',
+    signOut: {
+      title: 'Đăng xuất?',
+      body: 'Bạn cần đăng nhập lại để xem đơn hàng, ví voucher và quyền lợi hạng thẻ',
+      cancel: 'Bỏ qua',
+      confirm: 'Đăng xuất',
+      done: 'Đăng xuất thành công',
+      failed: 'Chưa đăng xuất được. Vui lòng thử lại.',
+    },
     tierUp: 'Chúc mừng bạn đã lên hạng {tier}',
   },
   orders: {

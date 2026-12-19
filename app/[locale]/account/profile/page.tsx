@@ -38,7 +38,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   return (
     <PageTransition>
       <div className="w-full">
-        <AccountInfo user={user} locale={locale} dict={dict.account} welcome={dict.welcome} />
+        <AccountInfo user={user} locale={locale} dict={dict.account} welcome={dict.welcome} signOutDict={dict.accountMenu.signOut} closeLabel={dict.common.close} />
       </div>
     </PageTransition>
   );
