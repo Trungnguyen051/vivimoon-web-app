@@ -7,6 +7,10 @@ import { toastRole, type ToastTone } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { showToast, useToastStore } from './toast-store';
 import { ToastHost } from './toast-host';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 /**
  * @summary The site toast over a page, where it sits and how it enters; show one in code with `showToast`.
@@ -26,7 +30,7 @@ const meta = {
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   render: (args) => (
     <div className="-m-6">
-      <SiteShell locale="vi" dict={dict} />
+      <SiteShell locale="vi" dict={dict} menu={MENU} />
       <ToastHost {...args} />
     </div>
   ),
@@ -81,7 +85,7 @@ export const FadeIn: Story = {
   },
   render: (args) => (
     <div className="-m-6">
-      <SiteShell locale="vi" dict={dict}>
+      <SiteShell locale="vi" dict={dict} menu={MENU}>
         <div className="p-10">
           <Button onClick={() => showToast(toasts.success.tone, toasts.success.message)}>Hiện thông báo</Button>
         </div>

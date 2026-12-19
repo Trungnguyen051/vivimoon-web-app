@@ -16,7 +16,7 @@ import { openAuth } from '@/features/auth/auth-store';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { FACET_COLLECTION } from '@/lib/products/lens-facets';
+import { productListPath } from '@/lib/products/listing-url';
 import { CartLineItem } from '@/components/commerce/cart-line-item';
 import { CartUpsell } from '@/components/commerce/cart-upsell';
 import { OrderSummary } from '@/components/commerce/order-summary';
@@ -137,7 +137,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           </EmptyHeader>
           {/* Two ways on (Figma 64:708): the lens listing, or a recommendation. */}
           <EmptyContent className="flex-row flex-wrap justify-center">
-            <Link href={`/${locale}/collection/${FACET_COLLECTION}`} className={buttonVariants({ size: 'lg' })}>
+            <Link href={productListPath(locale)} className={buttonVariants({ size: 'lg' })}>
               {dict.cart.emptyBrowse}
             </Link>
             <Link href={`/${locale}/quiz`} className={buttonVariants({ size: 'lg', variant: 'outline' })}>

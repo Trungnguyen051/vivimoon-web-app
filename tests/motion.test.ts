@@ -78,6 +78,8 @@ const CONVERTED = [
   'components/commerce/returns-banner.stories.tsx',
   'stories/products-home-page.stories.tsx',
   'components/ui/tabs.tsx',
+  'lib/products/lens-line.ts',
+  'content/mock/product-menu.ts',
 ];
 
 const GLOBALS = 'app/globals.css';

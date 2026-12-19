@@ -7,7 +7,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { CartLine } from '@/features/cart/cart.types';
 import { accessoryLine } from '@/features/cart/accessory-line';
-import { lensLineOf } from '@/lib/products/lens-facets';
+import { lensLineOf } from '@/lib/products/lens-line';
 import { formatPrice } from '@/lib/utils/format';
 import { Button } from '@/components/ui/button';
 import { lineTitle } from './line-summary';

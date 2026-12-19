@@ -1,7 +1,7 @@
 import type { QuizAnswer, QuizQuestion } from '@/lib/api/schemas/discovery';
 import type { Product } from '@/lib/api/schemas/catalog';
 
-import { MATERIAL_VALUES } from './lens-facets';
+import { lensLineOf } from './lens-line';
 
 /** A lens is a Quiz Match when it scores at least this share of the best score (GLOSSARY.md "Quiz Match"). */
 export const QUIZ_MATCH_SHARE = 0.6;
@@ -11,7 +11,7 @@ const SINGLE_VALUED = new Set(['productLine', 'replacement', 'material']);
 
 /** The same tag vocabulary `content/quiz.ts` weights options against. */
 function productTags(product: Product): string[] {
-  const material = MATERIAL_VALUES.find((m) => m.material === product.specs.material)?.id;
+  const material = lensLineOf(product.specs.material);
   return [
     `productLine:${product.productLine}`,
     `replacement:${product.replacement}`,

@@ -6,7 +6,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { editorial } from '@/lib/api/resources/editorial';
 import { catalog } from '@/lib/api/resources/catalog';
 import {
-  readingThemeDestination, readingThemeHref, readingThemeIncludes,
+  readingThemeDestination, readingThemeHref, readingThemeQuery,
 } from '@/lib/editorial/reading-themes';
 import { articleDateline } from '@/lib/editorial/dateline';
 import { toIntlLocale } from '@/lib/utils/format';
@@ -52,19 +52,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
 
   const destination = readingThemeDestination(article.readingTheme);
 
-  /* The banner's count is read from the collection it opens, never written down — the
-     design's "18" is invented, and #36 is the regression that says so. Counted inside
-     that collection and through the entry's own filter, so the number and the link
-     cannot describe different sets. */
-  const collection = destination ? await catalog.getCollection(destination.collection) : null;
-  const inCollection = collection ? await catalog.getProductsByIds(collection.productIds) : [];
-  /* Filtered once. The strip and the count are the same set — derived twice, their
-     agreement would be something a reader has to re-derive rather than read. */
-  const matching = destination
-    ? inCollection.filter((product) => readingThemeIncludes(destination, product))
-    : [];
-  const count = matching.length;
-  const strip = matching.slice(0, STRIP_SIZE);
+  /* The banner's count is read, never written down — the design's "18" is invented, and #36
+     is the regression that says so. It is the Listing read's answer for the very list the
+     banner opens, so the number and the link cannot describe different sets, and the strip
+     is that list's first lenses. */
+  const listing = destination ? await catalog.getListing(readingThemeQuery(destination), destination.collection) : null;
+  const count = listing?.total ?? 0;
+  const strip = listing?.products.slice(0, STRIP_SIZE) ?? [];
 
   /* "Partway down", per #130 — the strip reads as part of the article rather than as
      something bolted to the end of it. Split at the midpoint, rounded up, so a short

@@ -1,14 +1,16 @@
 import { products, accessories, collections, reviews, galleries } from '@/content/mock';
 import { LISTING_PAGE_SIZE, parseProductQueryLoose, parseRxPair } from '@/lib/api/schemas/catalog';
 import type {
-  Accessory, CatalogItem, Collection, LensGallery, ListingAnswer, ListingSort, Product, ProductQuery, Review, ReviewFilter,
+  Accessory, CatalogItem, Collection, LensGallery, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Review, ReviewFilter,
   ReviewMediaRef, Variant,
 } from '@/lib/api/schemas/catalog';
+import type { LocalizedText } from '@/lib/api/schemas/editorial';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { filterReviews } from '@/lib/products/reviews';
-import { matchesSearch, suggestedCategories } from '@/lib/products/search';
+import { matchesSearch, suggestedCategories } from './search';
 import { sphSteps } from '@/lib/products/rx-ranges';
-import { filterGroups } from '@/content/mock/filter-groups';
+import { filterGroups, listedOptions } from '@/content/mock/filter-groups';
+import { productMenu } from '@/content/mock/product-menu';
 import { splitSet } from '@/lib/products/listing-url';
 
 /** The Collection that holds every lens: the Listing read's default. */
@@ -94,9 +96,9 @@ function sortProducts(list: Product[], sort: ListingSort = 'default'): Product[]
 /** The powers the Listing's dropdowns offer: the myopia steps the buy box stocks, nearest first. */
 const LISTING_POWERS = sphSteps().filter((sph) => sph < 0).reverse();
 
-/** A Suggested Category as the catalog returns it: its id (named by `categoryLabel`), the filter it opens, its size. */
+/** A Suggested Category as the catalog returns it: its id, its name in both locales, the filter it opens, its size. */
 export type SearchSuggestions = {
-  categories: { id: string; query: string; count: number }[];
+  categories: { id: string; label: LocalizedText; query: string; count: number }[];
   products: Product[];
   total: number;
 };
@@ -139,12 +141,14 @@ export const mockCatalog = {
       products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE).map(withWrittenReviews).map(withCardImages),
       total: result.length,
       page,
-      groups: filterGroups.map((group) => ({
-        id: group.id,
-        options: group.options.map(({ matches: _matches, ...option }) => option),
-      })),
+      groups: filterGroups.map((group) => ({ id: group.id, options: listedOptions(group.id) })),
       powers: LISTING_POWERS,
     };
+  },
+
+  /** The header's product menu (spec #365): four groups in the drawn order, the lens ones built from the Listing read's filter groups. */
+  async getProductMenu(): Promise<ProductMenu> {
+    return productMenu;
   },
 
   /**

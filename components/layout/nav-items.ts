@@ -17,9 +17,9 @@ export type NavItem =
   | { kind: 'group'; id: string; label: string; items: NavLink[] }
   /**
    * Sản phẩm, which browses the catalog by Lens Facet rather than listing collections
-   * (#87). It carries no items of its own: the four Lens Facets and their values are owned by
-   * `LENS_FACETS`, so the desktop panel and the mobile drawer read one source and cannot
-   * offer a shopper different things. Its own `href` is Products Home, which the desktop item
+   * (#87). It carries no items of its own: the four Lens Facets and their values are the
+   * catalog's product-menu read (spec #365), handed to the desktop panel and the mobile drawer
+   * alike, so the two cannot offer a shopper different things. Its own `href` is Products Home, which the desktop item
    * links to (spec #326); the mobile row only opens and closes.
    */
   | { kind: 'facets'; id: string; label: string; href: string };

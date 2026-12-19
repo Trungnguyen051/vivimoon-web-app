@@ -1,10 +1,12 @@
 import type { Product } from '@/lib/api/schemas/catalog';
+import type { LocalizedText } from '@/lib/api/schemas/editorial';
 import { vi } from '@/lib/i18n/dictionaries/vi';
 import { en } from '@/lib/i18n/dictionaries/en';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { locales, type Locale } from '@/lib/i18n/config';
 import { makeupStyleSchema, occasionSchema, replacementScheduleSchema } from '@/lib/api/schemas/catalog';
-import { MATERIAL_VALUES } from './lens-facets';
-import { LENS_ENTRIES } from './lens-entries';
+import { lensLineOf } from '@/lib/products/lens-line';
+import { listedOptions } from '@/content/mock/filter-groups';
 
 /** Lower-cased and stripped of accents, so "nau tu nhien" finds "Nâu tự nhiên". `đ` has no decomposition. */
 export const foldText = (text: string) =>
@@ -17,7 +19,7 @@ export const foldText = (text: string) =>
  * phrase a search ("lens nâu không độ").
  */
 function searchText(product: Product): string {
-  const material = MATERIAL_VALUES.find((m) => m.material === product.specs.material)?.id;
+  const material = lensLineOf(product.specs.material);
   const named = (table: object, key: string | undefined) => (key ? (table as Record<string, string | undefined>)[key] : undefined);
   const words: (string | undefined)[] = ['lens', product.name];
   for (const dict of [vi, en]) {
@@ -45,36 +47,40 @@ export function matchesSearch(product: Product, query: string): boolean {
   return words.every((word) => text.includes(word));
 }
 
+/** A name in both locales, each read from its own dictionary. */
+const both = (name: (dict: Dictionary, locale: Locale) => string): LocalizedText => ({ vi: name(vi, 'vi'), en: name(en, 'en') });
+
 /**
  * Every Suggested Category a Search can offer (GLOSSARY.md): one filter value — a Color
  * Family, makeup style, Occasion, Dòng lens or hạn sử dụng. `query` is the listing filter
- * it opens; `label` is how a locale names it, group first ("Màu sắc: Nâu").
+ * it opens; `label` is how each locale names it, group first ("Màu sắc: Nâu").
  */
-const CATEGORIES: { id: string; query: string; label: (dict: Dictionary) => string }[] = [
-  ...LENS_ENTRIES.map((entry) => ({
-    id: `color:${entry.id}`,
-    query: `color=${entry.id}`,
-    label: (dict: Dictionary) => `${dict.nav.facets.color}: ${dict.home.shopByFilter.colors[entry.id]}`,
+const CATEGORIES: { id: string; query: string; label: LocalizedText }[] = [
+  // The Color Families as the Listing read offers them, named by the option's own label.
+  ...listedOptions('color').map((option) => ({
+    id: `color:${option.id}`,
+    query: `color=${option.id}`,
+    label: both((dict, locale) => `${dict.nav.facets.color}: ${option.label[locale]}`),
   })),
   ...makeupStyleSchema.options.map((style) => ({
     id: `makeupStyle:${style}`,
     query: `makeupStyle=${style}`,
-    label: (dict: Dictionary) => `${dict.filters.sidebar.makeupStyle}: ${dict.filters.sidebar.makeupStyles[style]}`,
+    label: both((dict) => `${dict.filters.sidebar.makeupStyle}: ${dict.filters.sidebar.makeupStyles[style]}`),
   })),
   ...occasionSchema.options.map((occasion) => ({
     id: `occasion:${occasion}`,
     query: `occasion=${occasion}`,
-    label: (dict: Dictionary) => `${dict.filters.sidebar.occasion}: ${dict.filters.sidebar.occasions[occasion]}`,
+    label: both((dict) => `${dict.filters.sidebar.occasion}: ${dict.filters.sidebar.occasions[occasion]}`),
   })),
-  ...MATERIAL_VALUES.map(({ id }) => ({
-    id: `material:${id}`,
-    query: `material=${id}`,
-    label: (dict: Dictionary) => dict.nav.facets.materials[id],
+  ...listedOptions('material').map((option) => ({
+    id: `material:${option.id}`,
+    query: `material=${option.id}`,
+    label: option.label,
   })),
   ...replacementScheduleSchema.options.map((replacement) => ({
     id: `replacement:${replacement}`,
     query: `replacement=${replacement}`,
-    label: (dict: Dictionary) => `${dict.nav.facets.expiry}: ${dict.filters.replacements[replacement]}`,
+    label: both((dict) => `${dict.nav.facets.expiry}: ${dict.filters.replacements[replacement]}`),
   })),
 ];
 
@@ -88,18 +94,15 @@ const categoryWords = (label: string) => foldText(label.split(': ').pop()!).spli
  * Unlike a lens, a category need not match *all* the typed words: it is one way of
  * browsing beside the results, not a result.
  */
-export function suggestedCategories(query: string, limit = 3): { id: string; query: string }[] {
+export function suggestedCategories(query: string, limit = 3): { id: string; query: string; label: LocalizedText }[] {
   const typed = new Set(foldText(query).split(/\s+/).filter(Boolean));
   return CATEGORIES
     .map((category) => {
-      const named = [vi, en].map((dict) => categoryWords(category.label(dict))).filter((words) => words.every((w) => typed.has(w)));
+      const named = locales.map((locale) => categoryWords(category.label[locale])).filter((words) => words.every((w) => typed.has(w)));
       return { category, words: Math.max(0, ...named.map((words) => words.length)) };
     })
     .filter((c) => c.words > 0)
     .sort((a, b) => b.words - a.words)
     .slice(0, limit)
-    .map(({ category }) => ({ id: category.id, query: category.query }));
+    .map(({ category }) => category);
 }
-
-/** How a locale names a Suggested Category; undefined for an id that is not one. */
-export const categoryLabel = (id: string, dict: Dictionary) => CATEGORIES.find((c) => c.id === id)?.label(dict);

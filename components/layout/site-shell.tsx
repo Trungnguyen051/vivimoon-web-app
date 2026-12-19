@@ -1,5 +1,6 @@
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { ProductMenu } from '@/lib/api/schemas/catalog';
 import { AnnouncementBar } from './announcement-bar';
 import { Header } from './header';
 import { Footer } from './footer';
@@ -16,10 +17,12 @@ import { BoundaryStringsProvider } from './boundary-strings';
  * @summary The bar, header, page and footer around every page under the locale segment.
  */
 export function SiteShell({
-  locale, dict, overlays, children,
+  locale, dict, menu, overlays, children,
 }: {
   locale: Locale;
   dict: Dictionary;
+  /** The catalog's product-menu read, read on the server by the locale layout and handed to the header's two menus. */
+  menu: ProductMenu;
   /** Pop-ups the layout loads (welcome dialog, comparison tray, mini cart); not drawn on Home. */
   overlays?: React.ReactNode;
   children?: React.ReactNode;
@@ -28,7 +31,7 @@ export function SiteShell({
     <>
       <SiteChrome>
         <AnnouncementBar claims={dict.announcement} />
-        <Header locale={locale} dict={dict} />
+        <Header locale={locale} dict={dict} menu={menu} />
       </SiteChrome>
       {/* Width and padding belong to the page, not here — see ADR-0013. Pages opt in via PageContainer. */}
       {/* Only the strings `not-found` and `error` print, so the dictionaries stay off the client. */}

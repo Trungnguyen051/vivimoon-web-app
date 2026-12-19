@@ -22,7 +22,7 @@ import { lensesIn } from '@/lib/api/schemas/rx';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { toGa4Items } from '@/lib/analytics/events';
 import type { CartLine } from '@/features/cart/cart.types';
-import { lensLineOf } from '@/lib/products/lens-facets';
+import { lensLineOf } from '@/lib/products/lens-line';
 import { fill } from '@/lib/i18n/fill';
 
 

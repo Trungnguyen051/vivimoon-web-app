@@ -30,6 +30,7 @@ export default async function LocaleLayout({
       <SiteShell
         locale={locale}
         dict={dict}
+        menu={await catalog.getProductMenu()}
         overlays={
           <>
             <ComparisonTray locale={locale} dict={dict} />

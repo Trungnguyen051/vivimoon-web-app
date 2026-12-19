@@ -39,7 +39,7 @@ export const cartLineSchema = z.object({
   purchaseUnit: purchaseUnitSchema.optional(),
   rx: lineRxSchema.optional(),
   bundle: bundleTagSchema,
-  // A lens's Dòng lens (by material, lib/products/lens-facets.ts) and replacement, so every cart
+  // A lens's Dòng lens (by material, lib/products/lens-line.ts) and replacement, so every cart
   // surface titles it "Sandkiss · Khoá ẩm 1 tháng" (Figma 57:807), as the PLP card labels it.
   lensLine: z.enum(['moisture', 'breathable']).optional(),
   replacement: replacementScheduleSchema.optional(),

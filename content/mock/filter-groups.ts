@@ -125,3 +125,12 @@ export const filterGroups: MockFilterGroup[] = [
     ],
   },
 ];
+
+const optionsOf = (id: FilterGroupId) => filterGroups.find((group) => group.id === id)?.options ?? [];
+
+/** The coloured Color Families, Trong suốt aside: what the deleted coloured-lens Collection held, as one `color=` set (spec #365). */
+export const COLOURED_FAMILIES = optionsOf('color').filter((option) => option.id !== 'clear').map((option) => option.id);
+
+/** A group's options as the Listing read returns them, without the mock's matching rule. */
+export const listedOptions = (id: FilterGroupId): FilterOption[] =>
+  optionsOf(id).map(({ matches: _matches, ...option }) => option);

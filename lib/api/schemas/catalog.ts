@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EYE_ENLARGEMENT_BANDS } from '@/lib/products/eye-enlargement';
 import { distinctColorVariants } from '@/lib/products/variant-colors';
+import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
 import { localizedTextSchema } from './editorial';
 import { defaultRxSchema, type DefaultRx } from './rx';
 
@@ -432,6 +433,26 @@ export const listingSchema = z.object({
   powers: z.array(z.number().negative()),
 });
 
+/** A menu value that opens the product list with one option of one filter group on, as a Products Home tile does. */
+const menuLensValueSchema = <G extends 'color' | 'replacement' | 'diameter'>(group: G) => z.object({
+  label: localizedTextSchema,
+  filter: z.object({ group: z.literal(group), option: filterOptionSchema.shape.id }),
+});
+
+/**
+ * The header's product menu read (spec #365): four groups in the drawn order, each with its values
+ * in order. The three lens groups are built from the Listing read's filter groups; a colour also
+ * carries its swatch picture. Phụ kiện's values open the accessory page with their category.
+ */
+export const productMenuSchema = z.object({
+  groups: z.tuple([
+    z.object({ id: z.literal('color'), values: z.array(menuLensValueSchema('color').extend({ swatch: z.string().min(1) })) }),
+    z.object({ id: z.literal('expiry'), values: z.array(menuLensValueSchema('replacement')) }),
+    z.object({ id: z.literal('diameter'), values: z.array(menuLensValueSchema('diameter')) }),
+    z.object({ id: z.literal('accessories'), values: z.array(z.object({ label: localizedTextSchema, category: z.enum(ACCESSORY_CATEGORIES) })) }),
+  ]),
+});
+
 /**
  * The "Độ của bạn" filter's `rx=L,R`: a Default Rx, left eye first. One parser owns the
  * shape so the schema that accepts the URL and the catalog that applies it agree.
@@ -513,6 +534,8 @@ export type FilterOption = z.infer<typeof filterOptionSchema>;
 export type FilterGroup = z.infer<typeof filterGroupSchema>;
 export type ListingSort = z.infer<typeof listingSortSchema>;
 export type ListingAnswer = z.infer<typeof listingSchema>;
+export type ProductMenu = z.infer<typeof productMenuSchema>;
+export type ProductMenuGroup = ProductMenu['groups'][number];
 export type CompareRequest = z.infer<typeof compareRequestSchema>;
 export type ComparisonRow = z.infer<typeof comparisonRowSchema>;
 export type ComparisonMatrix = z.infer<typeof comparisonMatrixSchema>;

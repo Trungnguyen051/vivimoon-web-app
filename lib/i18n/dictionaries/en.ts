@@ -10,7 +10,6 @@ export const en = {
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
       color: 'Color', expiry: 'Expiry', diameter: 'Diameter (GDIA)', accessories: 'Accessories',
-      materials: { moisture: 'Moisture-lock lenses', breathable: 'Breathable lenses' },
     },
   },
   common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide',
@@ -22,7 +21,6 @@ export const en = {
     licensed: 'LICENSED BY THE MINISTRY OF HEALTH',
   },
   collection: {
-    newArrivals: 'New Arrivals', sale: 'Sale',
     pagination: { label: 'Pages', previous: 'Previous page', next: 'Next page' },
     productsLabel: 'products', noResults: 'No products match your filters.',
     card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
@@ -62,7 +60,6 @@ export const en = {
       byColor: 'by colour?',
       byDuration: 'or by how long they last',
       count: { one: '{count} product', other: '{count} products' },
-      colors: { brown: 'Brown', black: 'Black', gray: 'Gray', vivid: 'Standout colors', clear: 'Clear' },
     },
     tv: {
       title: 'VIVIMOON TV',

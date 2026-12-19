@@ -1,6 +1,6 @@
 import { FILTER_GROUP_IDS, parseRxPair, type Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { MATERIAL_VALUES } from './lens-facets';
+import { lensLineOf } from './lens-line';
 import { firstParam } from '@/lib/utils/search-params';
 
 /**
@@ -21,8 +21,8 @@ const mm = (spec: string) => spec.replace(/\s*mm$/i, '');
 
 /** The Dòng lens the sidebar filters on ("Khoá ẩm"), if the material maps to one. */
 export function lineLabel(product: Product, dict: Dictionary): string | undefined {
-  const line = MATERIAL_VALUES.find((m) => m.material === product.specs.material);
-  return line ? dict.collection.card.lines[line.id] : undefined;
+  const line = lensLineOf(product.specs.material);
+  return line && dict.collection.card.lines[line];
 }
 
 /** "Khoá ẩm • 1 tháng • GDIA 13.3" — the card's spec line as drawn: Dòng lens, replacement, then GDIA or, for a clear lens, "Trong suốt". */

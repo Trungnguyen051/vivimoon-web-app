@@ -4,21 +4,23 @@ import Link from 'next/link';
 import { ArrowRight } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { LENS_FACETS, facetHref, facetValueHref, type FacetId, type FacetValue, type LensFacet } from '@/lib/products/lens-facets';
-import { Swatches, valueLabel } from './facet-value';
+import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
+import { productListPath } from '@/lib/products/listing-url';
+import { Swatch, menuValueHref, menuValueId, swatchOf } from './facet-value';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
 /** The space between values: colours sit closer, as the panel frames draw them. */
-const VALUE_GAP: Record<FacetId, string> = { color: 'gap-4', expiry: 'gap-6', diameter: 'gap-6', accessories: 'gap-6' };
+const VALUE_GAP: Record<ProductMenuGroup['id'], string> = { color: 'gap-4', expiry: 'gap-6', diameter: 'gap-6', accessories: 'gap-6' };
 // Colours are drawn at 16px beside their swatches, every other value at 18px.
-const VALUE_TEXT: Record<FacetValue['kind'], string> = {
-  colour: 'text-body-16', expiry: 'text-body-18', diameter: 'text-body-18', accessory: 'text-body-18',
+const VALUE_TEXT: Record<ProductMenuGroup['id'], string> = {
+  color: 'text-body-16', expiry: 'text-body-18', diameter: 'text-body-18', accessories: 'text-body-18',
 };
 
 /**
  * Sản phẩm, as the design draws it: four Lens Facets down the left, the active facet's
- * values down the right (#87).
+ * values down the right (#87). The groups and their values are the catalog's product-menu
+ * read, which the shell reads on the server (spec #365).
  *
  * The old menu listed five collection names — how Vivimoon groups its stock, not what a
  * shopper came to decide. This answers the questions they actually arrive with.
@@ -34,13 +36,14 @@ const VALUE_TEXT: Record<FacetValue['kind'], string> = {
  * what it means — and the values list is named by the facet it belongs to, so moving into
  * it says whose values these are rather than leaving colour to carry that alone.
  */
-export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+export function FacetBrowser({ locale, dict, menu }: { locale: Locale; dict: Dictionary; menu: ProductMenu }) {
+  const facets: ProductMenuGroup[] = menu.groups;
   const [active, setActive] = useState(0);
   // The Lens Facet whose values are fading out, stacked under the new ones, for the crossfade.
   const [leaving, setLeaving] = useState<number | null>(null);
   const facetRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const activeFacet: LensFacet = LENS_FACETS[active];
-  const facetDomId = (facet: LensFacet) => `facet-${facet.id}`;
+  const activeFacet = facets[active];
+  const facetDomId = (facet: ProductMenuGroup) => `facet-${facet.id}`;
 
   /** Changing Lens Facet crossfades the values over fast: the old column fades out as the new one fades in. */
   const show = (index: number) => {
@@ -52,32 +55,32 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
   /** Arrowing moves focus and the panel together, so both input modes see one thing. */
   const onKeyDown = (event: React.KeyboardEvent) => {
     const moves: Record<string, number> = {
-      ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: LENS_FACETS.length - 1,
+      ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: facets.length - 1,
     };
     const next = moves[event.key];
     if (next === undefined) return;
 
     event.preventDefault();
-    const index = Math.max(0, Math.min(LENS_FACETS.length - 1, next));
+    const index = Math.max(0, Math.min(facets.length - 1, next));
     show(index);
     facetRefs.current[index]?.focus();
   };
 
-  const valuesClass = (facet: LensFacet) =>
+  const valuesClass = (facet: ProductMenuGroup) =>
     cn('col-start-3 row-span-2 row-start-1 flex flex-col', VALUE_GAP[facet.id]);
 
-  const values = (facet: LensFacet) =>
-    facet.values.map((value) => (
-      <li key={value.id}>
-        <Link
-          href={facetValueHref(value, locale)}
-          className={cn('flex items-center gap-2 text-foreground', VALUE_TEXT[value.kind])}
-        >
-          {valueLabel(value, dict)}
-          {value.kind === 'colour' ? <Swatches value={value} /> : null}
-        </Link>
-      </li>
-    ));
+  const values = (facet: ProductMenuGroup) =>
+    facet.values.map((value) => {
+      const swatch = swatchOf(value);
+      return (
+        <li key={menuValueId(value)}>
+          <Link href={menuValueHref(value, locale)} className={cn('flex items-center gap-2 text-foreground', VALUE_TEXT[facet.id])}>
+            {value.label[locale]}
+            {swatch ? <Swatch src={swatch} /> : null}
+          </Link>
+        </li>
+      );
+    });
 
   return (
     // Drawn as two columns split by a rule: the groups with "Xem tất cả" under them, and the
@@ -85,14 +88,14 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
     // groups straight into the values, as it did before the button was drawn.
     <div className="grid w-[489px] grid-cols-[200px_auto_1fr] grid-rows-[auto_1fr] gap-x-6 gap-y-6">
       <ul className="col-start-1 row-start-1 flex flex-col gap-4" onKeyDown={onKeyDown}>
-        {LENS_FACETS.map((facet, index) => {
+        {facets.map((facet, index) => {
           const isActive = index === active;
           return (
             <li key={facet.id}>
               <Link
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
-                href={facetHref(locale)}
+                href={productListPath(locale)}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.
@@ -126,19 +129,19 @@ export function FacetBrowser({ locale, dict }: { locale: Locale; dict: Dictionar
       </ul>
       {leaving === null || leaving === active ? null : (
         <ul
-          key={`leaving-${LENS_FACETS[leaving].id}`}
+          key={`leaving-${facets[leaving].id}`}
           aria-hidden="true"
           inert
           onTransitionEnd={() => setLeaving(null)}
-          className={cn(valuesClass(LENS_FACETS[leaving]), 'opacity-0 transition-opacity duration-fast ease-in-out starting:opacity-100')}
+          className={cn(valuesClass(facets[leaving]), 'opacity-0 transition-opacity duration-fast ease-in-out starting:opacity-100')}
         >
-          {values(LENS_FACETS[leaving])}
+          {values(facets[leaving])}
         </ul>
       )}
 
       {/* Phụ kiện's opens the accessories list (kit variant 1095:10773), every other group's the lens list. */}
       <Link
-        href={activeFacet.id === 'accessories' ? `/${locale}/collection/accessories` : facetHref(locale)}
+        href={activeFacet.id === 'accessories' ? `/${locale}/collection/accessories` : productListPath(locale)}
         className={cn(buttonVariants(), 'col-start-1 row-start-2 self-start justify-self-start')}
       >
         {dict.nav.seeAll}

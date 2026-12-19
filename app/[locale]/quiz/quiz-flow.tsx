@@ -8,7 +8,7 @@ import type { QuizDefinition, QuizSubmitResponse } from '@/lib/api/schemas/disco
 import { apiRequest } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { quizResultsHref, saveQuizAnswers } from '@/components/commerce/quiz-card';
-import { FACET_COLLECTION } from '@/lib/products/lens-facets';
+import { productListPath } from '@/lib/products/listing-url';
 import { answersFromOptionIds } from '@/lib/products/quiz-scoring';
 import { cn } from '@/lib/utils/cn';
 import { fill } from '@/lib/i18n/fill';
@@ -143,7 +143,7 @@ export function QuizFlow({
 
       <p className="text-center text-sm">
         <Link
-          href={`/${locale}/collection/${FACET_COLLECTION}?from=quiz`}
+          href={`${productListPath(locale)}?from=quiz`}
           className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
           {dict.quiz.skip}

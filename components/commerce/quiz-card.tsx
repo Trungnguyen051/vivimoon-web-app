@@ -7,7 +7,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { buttonVariants } from '@/components/ui/button';
 import { PillLink } from '@/components/ui/pill-link';
 import { cn } from '@/lib/utils/cn';
-import { FACET_COLLECTION } from '@/lib/products/lens-facets';
+import { productListPath } from '@/lib/products/listing-url';
 import { answersFromOptionIds } from '@/lib/products/quiz-scoring';
 import { quiz } from '@/content/quiz';
 import { fill } from '@/lib/i18n/fill';
@@ -21,7 +21,7 @@ export function saveQuizAnswers(optionIds: string) {
 
 /** Where a set of answers' Quiz Matches are listed (#248). */
 export const quizResultsHref = (locale: Locale, optionIds: string) =>
-  `/${locale}/collection/${FACET_COLLECTION}?quiz=${optionIds}`;
+  `${productListPath(locale)}?quiz=${optionIds}`;
 
 const noSubscribe = () => () => {};
 

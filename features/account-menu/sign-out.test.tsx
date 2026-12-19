@@ -11,6 +11,10 @@ import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { useToastStore } from '@/features/toast/toast-store';
 import { atWidth } from '@/tests/at-width';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 /**
  * Sign-out, through the confirm (spec #343, "Testing Decisions"): driven from the Account Menu,
@@ -50,7 +54,7 @@ async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
   const dict = getDictionary(locale);
   render(
     <>
-      <Header locale={locale} dict={dict} />
+      <Header locale={locale} dict={dict} menu={MENU} />
       <ToastHost closeLabel={dict.common.close} />
     </>,
   );

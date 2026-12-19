@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { locales, type Locale } from '@/lib/i18n/config';
-import { facetHrefs } from '@/lib/products/lens-facets';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
+import type { ProductMenu } from '@/lib/api/schemas/catalog';
+import { productListPath } from '@/lib/products/listing-url';
+import { menuValueHref, type MenuValue } from '@/components/layout/facet-value';
 import { getNavItems, type NavItem } from '@/components/layout/nav-items';
 import { footerLinks } from '@/components/layout/footer';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
@@ -24,18 +26,32 @@ import { DELETED_COLLECTION_SLUGS } from './deleted-collections';
  * content links (`authored-links.test.ts`).
  */
 
+/** The product menu as the shell receives it: the catalog's product-menu read (spec #365). */
+const menu = await catalog.getProductMenu();
+
+/**
+ * Every href the Sản phẩm menu offers, walked from the read: the unfiltered list each group's
+ * name and "Xem tất cả" open, the accessory list Phụ kiện's "Xem tất cả" opens, and one per value.
+ */
+function menuHrefs(read: ProductMenu, locale: Locale): string[] {
+  return [
+    productListPath(locale),
+    `/${locale}/collection/accessories`,
+    ...read.groups.flatMap((group) => group.values.map((value) => menuValueHref(value, locale))),
+  ];
+}
+
 /**
  * Every href the nav can produce, across all three kinds of entry.
  *
- * The facet browser is the reason this takes a locale: it carries no hrefs of its own,
- * only the four Lens Facets, and each facet contributes its own destination plus one per
- * value (#87). A guard that walked only what `NavItem` holds literally would wave through
- * every link the Sản Phẩm menu actually offers.
+ * The facet browser is the reason this takes a locale: `NavItem` holds none of its hrefs,
+ * which come from the product-menu read (#87, spec #365). A guard that walked only what
+ * `NavItem` holds literally would wave through every link the Sản Phẩm menu actually offers.
  */
 function hrefsOf(item: NavItem, locale: Locale): string[] {
   if (item.kind === 'group') return item.items.map((child) => child.href);
   // Sản phẩm's own link, to Products Home, and every link its panel offers.
-  if (item.kind === 'facets') return [item.href, ...facetHrefs(locale)];
+  if (item.kind === 'facets') return [item.href, ...menuHrefs(menu, locale)];
   return [item.href];
 }
 
@@ -77,11 +93,34 @@ describe('nav destinations', () => {
     await expectBacked(navHrefs());
   });
 
+  it('opens, for every menu value, a list that offers its option', async () => {
+    expect(await offeredNowhere(menu)).toEqual([]);
+  });
+
+  // The guard goes red for a menu value with no destination: an option the list does not offer.
+  it('fails a menu value whose option the list does not offer', async () => {
+    const [color, ...rest] = menu.groups;
+    const stray = { ...color, values: [...color.values, { ...color.values[0], filter: { group: 'color' as const, option: 'teal' } }] };
+    expect(await offeredNowhere({ groups: [stray, ...rest] })).toEqual(['/vi/collection/all-lenses?color=teal']);
+  });
+
   // The guard goes red for the Collections spec #365 deleted, walked from their list.
   it.each(DELETED_COLLECTION_SLUGS)('fails a nav link to the deleted Collection %s', async (slug) => {
     await expect(expectBacked([`/vi/collection/${slug}?color=brown`])).rejects.toThrow(/does not exist/);
   });
 });
+
+/**
+ * The menu values whose option the product list does not offer, as hrefs: a menu row that
+ * opens the list with no option on and no chip showing (spec #365 story 72).
+ */
+async function offeredNowhere(read: ProductMenu): Promise<string[]> {
+  const { groups } = (await catalog.getListing())!;
+  const offered = new Set(groups.flatMap((group) => group.options.map((option) => `${group.id}:${option.id}`)));
+  return read.groups.flatMap((group): MenuValue[] => group.values)
+    .filter((value) => 'filter' in value && !offered.has(`${value.filter.group}:${value.filter.option}`))
+    .map((value) => menuValueHref(value, 'vi'));
+}
 
 /** The dynamic-destination check: each href that resolves through a dynamic segment names a resource that exists. */
 async function expectBacked(hrefs: string[]) {
