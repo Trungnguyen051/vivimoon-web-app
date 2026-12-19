@@ -1,14 +1,14 @@
 'use client';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import type { AccountPatch } from '@/lib/api/schemas/account';
-import type { User } from '@/lib/api/schemas/auth';
+import { genderSchema, type User } from '@/lib/api/schemas/auth';
 import { defaultRxPowers } from '@/lib/api/schemas/rx';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Radio } from '@/components/ui/radio';
@@ -16,12 +16,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from './auth-store';
 import { greetingName } from './step-parts';
+import { useOnce } from './use-once';
 
 type Dict = Dictionary['auth'];
 
-/** In the frames' order, Nữ first and picked. */
-const GENDERS = ['female', 'male', 'other'] as const;
-type Gender = (typeof GENDERS)[number];
+type Gender = (typeof genderSchema.options)[number];
 
 /** The dropdowns' options, "0.00" to "10.00", in order. A list, not a record: a record would put "1" before "0.25". */
 const POWERS = defaultRxPowers().map((p) => ({ value: String(p), label: p.toFixed(2) }));
@@ -54,8 +53,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
   const go = useAuthStore((s) => s.go);
   const [values, setValues] = useState(START);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
+  const { busy, once } = useOnce();
   const ids = { rx: useId(), left: useId(), right: useId(), dob: useId(), error: useId() };
 
   const changed = (Object.keys(START) as (keyof ProfileValues)[]).some((key) => values[key] !== START[key]);
@@ -66,12 +64,9 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!changed || inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await apiRequest<User>('/api/account', { method: 'PATCH', body: patchOf(values) });
-    inFlight.current = false;
-    setBusy(false);
+    if (!changed) return;
+    const result = await once(() => apiRequest<User>('/api/account', { method: 'PATCH', body: patchOf(values) }));
+    if (!result) return;
     if (!result.ok) return setFailed(true);
     setUser(result.data);
     go('welcome');
@@ -118,7 +113,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
         <fieldset>
           <legend className="mb-3 text-body-14 text-neutral-1 lg:text-body-16">{t.gender}</legend>
           <div className="flex gap-8">
-            {GENDERS.map((gender) => (
+            {genderSchema.options.map((gender) => (
               <label key={gender} className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
                 <Radio name="gender" value={gender} checked={values.gender === gender} onChange={() => edit({ gender })} />
                 {t.genders[gender]}
@@ -136,10 +131,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
         </div>
       </div>
 
-      {/* A live region in the page before its text arrives; hidden while empty. */}
-      <p id={ids.error} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-        {failed ? t.failed : null}
-      </p>
+      <FieldError live id={ids.error}>{failed ? t.failed : null}</FieldError>
 
       <div className="flex gap-3 lg:gap-4">
         <Button type="button" variant="outline" size="lg" className="flex-1 lg:flex-none" onClick={() => go('welcome')}>

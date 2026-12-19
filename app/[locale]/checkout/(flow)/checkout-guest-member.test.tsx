@@ -10,6 +10,7 @@ import { useSessionStore } from '@/features/session/session-store';
 import type { CartLine } from '@/features/cart/cart.types';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
+import { enter } from '@/tests/enter';
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -121,7 +122,7 @@ describe('Checkout — guest', () => {
   it.each(['Google', 'Zalo', 'Sign in'])('"%s" opens sign-in over the form, which keeps its values when the pop-up closes', async (name) => {
     vi.stubGlobal('fetch', api([]));
     await renderCheckoutPage();
-    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
+    await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await userEvent.click(screen.getByRole('button', { name }));
     const dialog = await authDialog();
     expect(dialog).toHaveAccessibleName(getDictionary('en').auth.signInTitle);
@@ -148,13 +149,13 @@ describe('Checkout — guest', () => {
     vi.stubGlobal('fetch', fetchMock);
     await renderCheckoutPage();
 
-    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
-    await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-    await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
-    await userEvent.type(screen.getByLabelText('Order note'), 'Office hours');
+    await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
+    await enter(screen.getByLabelText('Phone'), '0912345678');
+    await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await enter(screen.getByLabelText('District'), 'District 1');
+    await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
+    await enter(screen.getByLabelText('Street address'), '1 Le Loi');
+    await enter(screen.getByLabelText('Order note'), 'Office hours');
     await userEvent.click(screen.getByRole('radio', { name: 'SMS' }));
     await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
@@ -178,12 +179,12 @@ describe('Checkout — guest', () => {
     vi.stubGlobal('fetch', fetchMock);
     await renderCheckoutPage();
 
-    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
-    await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-    await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
+    await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
+    await enter(screen.getByLabelText('Phone'), '0912345678');
+    await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await enter(screen.getByLabelText('District'), 'District 1');
+    await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
+    await enter(screen.getByLabelText('Street address'), '1 Le Loi');
     await userEvent.click(screen.getByRole('radio', { name: /Scan QR/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
@@ -250,12 +251,12 @@ describe('Checkout — member', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '+ Add a new address' }));
     expect(screen.getByLabelText('Full name')).toHaveValue('');
-    await userEvent.type(screen.getByLabelText('Full name'), NEW.recipient);
-    await userEvent.type(screen.getByLabelText('Phone'), NEW.phone);
-    await userEvent.type(screen.getByLabelText('Province / City'), NEW.province);
-    await userEvent.type(screen.getByLabelText('District'), NEW.district);
-    await userEvent.type(screen.getByLabelText('Ward'), NEW.ward);
-    await userEvent.type(screen.getByLabelText('Street address'), NEW.line1);
+    await enter(screen.getByLabelText('Full name'), NEW.recipient);
+    await enter(screen.getByLabelText('Phone'), NEW.phone);
+    await enter(screen.getByLabelText('Province / City'), NEW.province);
+    await enter(screen.getByLabelText('District'), NEW.district);
+    await enter(screen.getByLabelText('Ward'), NEW.ward);
+    await enter(screen.getByLabelText('Street address'), NEW.line1);
     await userEvent.click(screen.getByRole('button', { name: 'Save address' }));
 
     const post = await waitFor(() => {
@@ -369,12 +370,12 @@ describe('Checkout — Loyalty (GLOSSARY.md)', () => {
     vi.stubGlobal('fetch', fetchMock);
     await renderCheckoutPage();
 
-    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
-    await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-    await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
+    await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
+    await enter(screen.getByLabelText('Phone'), '0912345678');
+    await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await enter(screen.getByLabelText('District'), 'District 1');
+    await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
+    await enter(screen.getByLabelText('Street address'), '1 Le Loi');
 
     expect(await screen.findByText('This order earns 14 points · held against your phone')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();

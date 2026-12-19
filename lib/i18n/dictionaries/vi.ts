@@ -402,7 +402,7 @@ export const vi: Dictionary = {
       title: 'Đăng ký',
       subtitle: 'Tạo tài khoản miễn phí để nhận voucher 50K cho đơn đầu tiên, tích điểm trọn đời và quà sinh nhật mỗi năm.',
       namePlaceholder: 'Nhập họ và tên', passwordPlaceholder: 'Tạo mật khẩu',
-      passwordRule: 'Tối thiểu {count} ký tự, gồm chữ và số',
+      passwordRule: { one: 'Tối thiểu {count} ký tự, gồm chữ và số', other: 'Tối thiểu {count} ký tự, gồm chữ và số' },
       submit: 'Đăng ký',
       footer: { desktop: 'Chưa có tài khoản?', mobile: 'Đã có tài khoản?' }, signIn: 'Đăng nhập',
       legalBefore: 'Bằng việc đăng ký, bạn đồng ý với ',
@@ -441,6 +441,8 @@ export const vi: Dictionary = {
       intro: 'Tài khoản của bạn đã sẵn sàng. Quà chào mừng đã được thêm vào ví voucher:',
       tier: 'Hạng thành viên hiện tại:',
       benefits: 'Xem quyền lợi', shop: 'Mua sắm ngay',
+      // A failed wallet or tier read; no frame draws it.
+      readFailed: 'Chưa tải được quà và hạng thành viên lúc này.', wallet: 'Xem ví voucher',
     },
     // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
     // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
@@ -469,11 +471,6 @@ export const vi: Dictionary = {
     },
   },
   // The account info page's gender and Default Rx words, left from the deleted welcome dialog.
-  welcome: {
-    male: 'Nam', female: 'Nữ', other: 'Khác',
-    defaultRx: 'Độ cận mặc định', leftEye: 'Mắt trái', rightEye: 'Mắt phải',
-    increase: 'Tăng', decrease: 'Giảm',
-  },
   // The shared voucher ticket (frames 1196:24876 desktop, 1430:29436 mobile).
   voucherTicket: {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
@@ -489,6 +486,8 @@ export const vi: Dictionary = {
     changePassword: 'Đổi mật khẩu', signOut: 'Đăng xuất', deleteAccount: 'Xóa tài khoản',
     deleteTitle: 'Xóa tài khoản của bạn?', deleteBody: 'Tài khoản, địa chỉ và danh sách yêu thích sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
     save: 'Lưu thay đổi',
+    // The Default Rx steppers; the gender words are complete profile's (auth.completeProfile.genders).
+    defaultRx: { title: 'Độ cận mặc định', leftEye: 'Mắt trái', rightEye: 'Mắt phải', increase: 'Tăng', decrease: 'Giảm' },
     errors: {
       email: 'Nhập địa chỉ email hợp lệ',
       name: 'Nhập họ và tên',

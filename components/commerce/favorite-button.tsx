@@ -10,6 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Heart } from '@/components/ui/heart';
 import { cn } from '@/lib/utils/cn';
 
+/**
+ * @summary Saves a product to the member's Favorites, as the kit's Heart or an outlined button; a signed-out press opens the sign-in pop-up. For the bare heart with no saving, use the kit's `Heart`.
+ *
+ * Reads whether the product is saved once signed in, and toggles it through the favorites API.
+ */
 export function FavoriteButton({
   productId, dict, iconOnly = false, size = 'small', label, className,
 }: {

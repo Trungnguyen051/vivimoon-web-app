@@ -129,7 +129,7 @@ describe('next from an old address', () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it.each(['https://evil.example/vi', '//evil.example/vi'])('is ignored for an address off this site: %s', async (next) => {
+  it.each(['https://evil.example/vi', '//evil.example/vi', '/\\evil.example/vi'])('is ignored for an address off this site: %s', async (next) => {
     await signIn(next);
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(router.push).not.toHaveBeenCalled();

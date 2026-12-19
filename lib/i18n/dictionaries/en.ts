@@ -407,7 +407,7 @@ export const en = {
       title: 'Sign up',
       subtitle: 'Create a free account for a 50K voucher on your first order, points for life and a birthday gift every year.',
       namePlaceholder: 'Enter your full name', passwordPlaceholder: 'Create a password',
-      passwordRule: 'At least {count} characters, with letters and digits',
+      passwordRule: { one: 'At least {count} character, with letters and digits', other: 'At least {count} characters, with letters and digits' },
       submit: 'Sign up',
       footer: { desktop: 'No account yet?', mobile: 'Already have an account?' }, signIn: 'Sign in',
       legalBefore: 'By signing up, you agree to the Vivimoon ',
@@ -446,6 +446,8 @@ export const en = {
       intro: 'Your account is ready. Your welcome gifts are in your voucher wallet:',
       tier: 'Current member tier:',
       benefits: 'See benefits', shop: 'Shop now',
+      // A failed wallet or tier read; no frame draws it.
+      readFailed: 'Your gifts and tier could not be loaded just now.', wallet: 'Open your voucher wallet',
     },
     // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
     // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
@@ -474,11 +476,6 @@ export const en = {
     },
   },
   // The account info page's gender and Default Rx words, left from the deleted welcome dialog.
-  welcome: {
-    male: 'Male', female: 'Female', other: 'Other',
-    defaultRx: 'Default Rx', leftEye: 'Left eye', rightEye: 'Right eye',
-    increase: 'Increase', decrease: 'Decrease',
-  },
   // The shared voucher ticket (frames 1196:24876 desktop, 1430:29436 mobile).
   voucherTicket: {
     minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
@@ -494,6 +491,8 @@ export const en = {
     changePassword: 'Change password', signOut: 'Sign out', deleteAccount: 'Delete account',
     deleteTitle: 'Delete your account?', deleteBody: 'This permanently removes your account, addresses and favorites. This cannot be undone.',
     save: 'Save changes',
+    // The Default Rx steppers; the gender words are complete profile's (auth.completeProfile.genders).
+    defaultRx: { title: 'Default Rx', leftEye: 'Left eye', rightEye: 'Right eye', increase: 'Increase', decrease: 'Decrease' },
     errors: {
       email: 'Enter a valid email address',
       name: 'Enter your name',

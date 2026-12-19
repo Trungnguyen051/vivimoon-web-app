@@ -11,6 +11,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { useSessionStore, type SessionUser } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { useToastStore } from '@/features/toast/toast-store';
+import { atWidth } from '@/tests/at-width';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { ACCOUNT_MENU_ROWS } from './rows';
 
@@ -19,9 +20,9 @@ import { ACCOUNT_MENU_ROWS } from './rows';
  * for a signed-in session with the real dictionary and a mocked network, and driven as a member
  * would. Expectations walk the row list, the tiers list and the locales.
  */
-const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), pathname: '/vi/about' }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/vi/about',
+  usePathname: () => nav.pathname,
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => nav,
 }));
@@ -56,26 +57,27 @@ function network({ loyalty = () => ok({ balance: 0, history: [], member: memberA
   return fetchMock;
 }
 
-/** jsdom's matchMedia matches nothing; this sets which side of the kit's `lg` the window is on. */
-function atWidth(desktop: boolean) {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: desktop, media: query }) as MediaQueryList);
+function Page({ locale }: { locale: Locale }) {
+  const dict = getDictionary(locale);
+  return (
+    <>
+      <Header locale={locale} dict={dict} />
+      <ToastHost closeLabel={dict.common.close} />
+    </>
+  );
 }
 
 async function openMenu(locale: Locale = 'vi', user: SessionUser = USER) {
   useSessionStore.setState({ user, status: 'authenticated' });
   const dict = getDictionary(locale);
-  render(
-    <>
-      <Header locale={locale} dict={dict} />
-      <ToastHost closeLabel={dict.common.close} />
-    </>,
-  );
+  const view = render(<Page locale={locale} />);
   await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
   const menu = await screen.findByRole('dialog');
-  return { dict, menu: within(menu) };
+  return { dict, menu: within(menu), view };
 }
 
 beforeEach(() => {
+  nav.pathname = '/vi/about';
   nav.push.mockReset();
   nav.refresh.mockReset();
   useToastStore.setState({ toast: null, open: false });
@@ -93,6 +95,14 @@ describe('opening and closing', () => {
     const menu = screen.getByRole('dialog');
     expect(menu).toHaveAccessibleName(`${dict.accountMenu.greeting} ${USER.name}`);
     expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it('closes on a page change (Back, or a link outside it), and stays closed on the new page', async () => {
+    network();
+    const { view } = await openMenu();
+    nav.pathname = '/vi/cart';
+    view.rerender(<Page locale="vi" />);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('closes by X', async () => {

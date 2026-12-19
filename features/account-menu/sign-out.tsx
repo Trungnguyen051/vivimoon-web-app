@@ -1,15 +1,17 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut01 } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { FieldError } from '@/components/ui/field';
 import { apiRequest } from '@/lib/api/client';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { showToast } from '@/features/toast/toast-store';
+import { useOnce } from '@/features/auth/use-once';
 
 export type SignOutDict = Dictionary['accountMenu']['signOut'];
 
@@ -36,17 +38,12 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
   const router = useRouter();
   const pathname = usePathname();
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const inFlight = useRef(false);
+  const { busy, once } = useOnce();
 
   async function signOut() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await apiRequest('/api/auth/logout', { method: 'POST' });
-    inFlight.current = false;
-    setBusy(false);
+    const result = await once(() => apiRequest('/api/auth/logout', { method: 'POST' }));
+    if (!result) return;
     // Said inside the confirm: a toast would sit under the pop-up's modal layer, hidden from screen readers.
     setFailed(!result.ok);
     if (!result.ok) return;
@@ -94,8 +91,7 @@ function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLab
         </span>
         <DialogTitle>{dict.title}</DialogTitle>
         <DialogDescription>{dict.body}</DialogDescription>
-        {/* Mounted from the start so its text is announced; takes no room while empty. */}
-        <p role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">{failed ? dict.failed : ''}</p>
+        <FieldError live>{failed ? dict.failed : null}</FieldError>
         <div className="flex gap-3">
           <Button variant="outline" tone="gold" size="lg" className="flex-1" onClick={onClose}>{dict.cancel}</Button>
           <Button variant="solid" tone="red" size="lg" className="flex-1" disabled={busy} onClick={onConfirm}>{dict.confirm}</Button>

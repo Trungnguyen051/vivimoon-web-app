@@ -14,10 +14,10 @@ const user = {
   gender: 'female' as const, dob: '1995-03-07', defaultRx: { left: -1.5, right: 0 },
 };
 const dict = getDictionary('en').account;
-const welcome = getDictionary('en').welcome;
+const { genders } = getDictionary('en').auth.completeProfile;
 const { signOut } = getDictionary('en').accountMenu;
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
-const ui = (u: Parameters<typeof AccountInfo>[0]['user'] = user) => render(<AccountInfo user={u} locale="en" dict={dict} welcome={welcome} signOutDict={signOut} closeLabel="Close" />);
+const ui = (u: Parameters<typeof AccountInfo>[0]['user'] = user) => render(<AccountInfo user={u} locale="en" dict={dict} genders={genders} signOutDict={signOut} closeLabel="Close" />);
 
 afterEach(() => { vi.unstubAllGlobals(); push.mockClear(); });
 
@@ -50,6 +50,19 @@ describe('AccountInfo', () => {
     expect(path).toBe('/api/account');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toMatchObject({ name: 'Mai Nguyễn', gender: 'female', dob: '1995-03-07', defaultRx: { left: -1.5, right: 0 } });
+  });
+
+  it('steps the Default Rx through the Default Rx range, 0.25 apart down to -10.00, so a saved -7.25 is kept', async () => {
+    ui({ ...user, defaultRx: { left: -7.25, right: -9.75 } });
+    await userEvent.click(screen.getByRole('button', { name: `${dict.edit} ${dict.personalInfo}` }));
+    const t = dict.defaultRx;
+    const left = screen.getByRole('status', { name: t.leftEye });
+    expect(left).toHaveTextContent('-7.25');
+    await userEvent.click(screen.getByRole('button', { name: `${t.decrease} ${t.leftEye}` }));
+    expect(left).toHaveTextContent('-7.50');
+    await userEvent.click(screen.getByRole('button', { name: `${t.decrease} ${t.rightEye}` }));
+    expect(screen.getByRole('status', { name: t.rightEye })).toHaveTextContent('-10.00');
+    expect(screen.getByRole('button', { name: `${t.decrease} ${t.rightEye}` })).toBeDisabled();
   });
 
   it('cancel discards edits', async () => {

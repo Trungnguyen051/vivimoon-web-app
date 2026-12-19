@@ -73,3 +73,17 @@ const defaultState: Story = {
 export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
 /** @summary Check this on a phone, where each ticket gives its code and "Mua sắm ngay" stacks above "Xem quyền lợi". Frame 1430:29436. */
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
+
+/** @summary Check this for what a new member sees when the wallet or tier read fails: the greeting and buttons stay, and a red line points to the voucher wallet instead of an empty list. No frame draws it. */
+export const ReadFailedDesktop: Story = {
+  ...at('desktop'),
+  args: { reads: { failed: true } },
+  play: async () => {
+    await expect(screen.getByRole('alert')).toHaveTextContent(t.readFailed);
+    await expect(screen.getByRole('link', { name: t.wallet })).toHaveAttribute('href', '/vi/account/vouchers');
+    await expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    // Fed at opening, the line's link is the step's first control and takes focus; the shot draws no ring.
+    await waitFor(() => expect(screen.getByRole('link', { name: t.wallet })).toHaveFocus());
+    screen.getByRole('link', { name: t.wallet }).blur();
+  },
+};

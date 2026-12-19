@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Minus, Pencil, Plus } from 'lucide-react';
 import { apiRequest, type ApiResult } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
-import type { User } from '@/lib/api/schemas/auth';
+import { genderSchema, type User } from '@/lib/api/schemas/auth';
 import type { AccountPatch } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Locale } from '@/lib/i18n/config';
@@ -13,15 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { sphSteps } from '@/lib/products/rx-ranges';
+import { defaultRxPowers } from '@/lib/api/schemas/rx';
 
-const GENDERS = ['male', 'female', 'other'] as const;
+// The Default Rx range (myopia only, saved below zero), ascending: -10.00 to 0.00 in 0.25 steps,
+// as complete profile offers it. The Account pages spec redraws this page.
+const STEPS = defaultRxPowers().map((p) => -p || 0).reverse();
 
-// Default Rx is myopia only: the stocked sph steps at or below 0, ascending. Moved here from the
-// deleted welcome dialog; the Account pages spec redraws this page.
-const STEPS = sphSteps().filter((v) => v <= 0);
-
-function Stepper({ label, value, onChange, dict }: { label: string; value: number; onChange: (v: number) => void; dict: Dictionary['welcome'] }) {
+function Stepper({ label, value, onChange, dict }: { label: string; value: number; onChange: (v: number) => void; dict: Dictionary['account']['defaultRx'] }) {
   const i = Math.max(0, STEPS.findLastIndex((s) => s <= value));
   return (
     <div className="flex flex-1 flex-col items-center gap-2">
@@ -60,11 +58,15 @@ function Section({ title, editLabel, onEdit, children }: { title: string; editLa
   );
 }
 
-export function AccountInfo({ user, locale, dict, welcome, signOutDict, closeLabel }: {
+/**
+ * @summary The account info page's body: the member's details, each section editable in place, with password, sign-out and delete; for the header's quick view use `AccountMenu`.
+ */
+export function AccountInfo({ user, locale, dict, genders, signOutDict, closeLabel }: {
   user: User;
   locale: Locale;
   dict: Dictionary['account'];
-  welcome: Dictionary['welcome'];
+  /** The gender words, complete profile's (`auth.completeProfile.genders`), so they are written once. */
+  genders: Dictionary['auth']['completeProfile']['genders'];
   signOutDict: SignOutDict;
   /** The sign-out confirm's X: it shows only an icon. */
   closeLabel: string;
@@ -110,7 +112,7 @@ export function AccountInfo({ user, locale, dict, welcome, signOutDict, closeLab
     const body: AccountPatch = { name: form.name.trim() };
     // An untouched 0/0 must not turn into a saved Default Rx.
     if (current.defaultRx || form.left || form.right) body.defaultRx = { left: form.left, right: form.right };
-    if (form.gender) body.gender = form.gender as (typeof GENDERS)[number];
+    if (form.gender) body.gender = form.gender as (typeof genderSchema.options)[number];
     if (form.dob) body.dob = form.dob;
     if (await patch(body)) setEditing(null);
   }
@@ -173,10 +175,10 @@ export function AccountInfo({ user, locale, dict, welcome, signOutDict, closeLab
             </label>
             <fieldset className="flex gap-4 text-sm">
               <legend className="mb-1.5">{dict.gender}</legend>
-              {GENDERS.map((g) => (
+              {genderSchema.options.map((g) => (
                 <label key={g} className="flex items-center gap-1.5">
                   <input type="radio" name="gender" value={g} checked={form.gender === g} onChange={() => setForm({ ...form, gender: g })} />
-                  {welcome[g]}
+                  {genders[g]}
                 </label>
               ))}
             </fieldset>
@@ -184,19 +186,19 @@ export function AccountInfo({ user, locale, dict, welcome, signOutDict, closeLab
               {dict.dob}
               <Input type="date" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} />
             </label>
-            <div className="flex gap-4" role="group" aria-label={welcome.defaultRx}>
-              <Stepper label={welcome.rightEye} value={form.right} onChange={(right) => setForm({ ...form, right })} dict={welcome} />
-              <Stepper label={welcome.leftEye} value={form.left} onChange={(left) => setForm({ ...form, left })} dict={welcome} />
+            <div className="flex gap-4" role="group" aria-label={dict.defaultRx.title}>
+              <Stepper label={dict.defaultRx.rightEye} value={form.right} onChange={(right) => setForm({ ...form, right })} dict={dict.defaultRx} />
+              <Stepper label={dict.defaultRx.leftEye} value={form.left} onChange={(left) => setForm({ ...form, left })} dict={dict.defaultRx} />
             </div>
             {actions(savePersonal)}
           </div>
         ) : (
           <dl>
             <Row label={dict.name} value={current.name || dash} />
-            <Row label={dict.gender} value={current.gender ? welcome[current.gender] : dash} />
+            <Row label={dict.gender} value={current.gender ? genders[current.gender] : dash} />
             <Row label={dict.dob} value={fmtDob(current.dob)} />
-            <Row label={welcome.rightEye} value={current.defaultRx ? fmtRx(current.defaultRx.right) : dash} />
-            <Row label={welcome.leftEye} value={current.defaultRx ? fmtRx(current.defaultRx.left) : dash} />
+            <Row label={dict.defaultRx.rightEye} value={current.defaultRx ? fmtRx(current.defaultRx.right) : dash} />
+            <Row label={dict.defaultRx.leftEye} value={current.defaultRx ? fmtRx(current.defaultRx.left) : dash} />
           </dl>
         )}
       </Section>

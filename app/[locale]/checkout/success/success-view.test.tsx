@@ -10,7 +10,7 @@ import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/vi', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const dict = getDictionary('vi');
 const MEMBER = { tier: 'vilenser', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vip-vilenser', remaining: 2_850_000 }, topTierBenefit: 'Giảm 15%' };

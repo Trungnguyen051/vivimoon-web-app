@@ -20,7 +20,7 @@ import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useSignOut } from './sign-out';
 
 /** What the menu's two reads gave: the member's tier part and the wallet's size, or a failure of either. */
-export type AccountMenuReads = { member: LoyaltyMember; vouchers: number } | 'loading' | 'failed';
+type AccountMenuReads = { member: LoyaltyMember; vouchers: number } | 'loading' | 'failed';
 
 type PanelProps = {
   open: boolean;

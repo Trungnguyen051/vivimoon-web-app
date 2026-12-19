@@ -1,19 +1,19 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { isPhone, type User } from '@/lib/api/schemas/auth';
 import type { ApiError } from '@/lib/api/schemas/common';
 import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill, fillCount } from '@/lib/i18n/fill';
-import { formatTime } from '@/lib/utils/format';
+import { fillCount } from '@/lib/i18n/fill';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
 import { useSignedIn } from './use-signed-in';
-import { LegalLine, linkClass } from './step-parts';
+import { useOnce } from './use-once';
+import { LegalLine, linkClass, lockedLine } from './step-parts';
 import { digitsOf, PhoneInput } from './phone-input';
 
 type Dict = Dictionary['auth'];
@@ -23,10 +23,7 @@ function refusalLine(error: ApiError, locale: Locale, dict: Dict): string {
   if (error.code === 'wrong_credentials' && error.triesLeft !== undefined) {
     return fillCount(dict.signInErrors.wrongDetails, error.triesLeft, locale);
   }
-  if (error.code === 'rate_limited' && error.lockedUntil) {
-    return fill(dict.signInErrors.locked, { time: formatTime(error.lockedUntil, locale) });
-  }
-  return dict.signInErrors.failed;
+  return lockedLine(error, locale, dict.signInErrors.locked) ?? dict.signInErrors.failed;
 }
 
 const refusalState = (error: ApiError, locale: Locale, dict: Dict) => ({
@@ -55,8 +52,9 @@ export function SignInStep({
   dict: Dict;
   /** Pre-fills the phone field (`open('sign-in', { phone })`); anything but digits is dropped. */
   phone?: string;
-  /** What the fields and the red line start with. The stories feed a mock API answer here: the project has no network mock. */
+  /** What the password field starts with. The stories feed mock data here: the project has no network mock. */
   password?: string;
+  /** An API refusal the red line starts with, as a story's mock answer. */
   refusal?: ApiError;
 }) {
   const signedIn = useSignedIn();
@@ -64,23 +62,16 @@ export function SignInStep({
   const [phone, setPhone] = useState(() => digitsOf(initialPhone));
   const [password, setPassword] = useState(initialPassword);
   const [error, setError] = useState(() => (refusal ? refusalState(refusal, locale, dict) : null));
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
+  const { busy, once } = useOnce();
 
   const ready = isPhone(phone) && password !== '' && !error?.locked && !busy;
   const errorId = error ? ERROR_ID : undefined;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!ready || inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await apiRequest<{ user: User }>('/api/auth/login', {
-      method: 'POST',
-      body: { identifier: phone, password },
-    });
-    inFlight.current = false;
-    setBusy(false);
+    if (!ready) return;
+    const result = await once(() => apiRequest<{ user: User }>('/api/auth/login', { method: 'POST', body: { identifier: phone, password } }));
+    if (!result) return;
     if (result.ok) signedIn(result.data.user, dict.signedIn);
     else setError(refusalState(result.error, locale, dict));
   }
@@ -124,10 +115,7 @@ export function SignInStep({
               aria-invalid={error ? true : undefined}
               aria-describedby={errorId}
             />
-            {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty, so no room is kept for it. */}
-            <p id={ERROR_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
-              {error?.message}
-            </p>
+            <FieldError live id={ERROR_ID}>{error?.message}</FieldError>
           </Field>
           <div className="flex flex-col items-end gap-5">
             <button type="button" onClick={() => go('forgot-password', { phone: phone || undefined })} className={linkClass}>

@@ -2,10 +2,10 @@ import { Key01, LogOut01, MarkerPin01, Receipt, Ticket01, User01 } from '@untitl
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
-export type AccountMenuRowId = keyof Dictionary['accountMenu']['rows'];
+type AccountMenuRowId = keyof Dictionary['accountMenu']['rows'];
 
 /** Where a row leads: an account page under `/{locale}/account/`, or signing out. */
-export type AccountMenuTarget = 'profile' | 'orders' | 'vouchers' | 'addresses' | 'sign-out';
+type AccountMenuTarget = 'profile' | 'orders' | 'vouchers' | 'addresses' | 'sign-out';
 
 /**
  * The one list of Account Menu rows (GLOSSARY "Account Menu", spec #343): the menu and the

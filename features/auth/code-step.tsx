@@ -10,18 +10,20 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
-import { formatPhone, formatTime } from '@/lib/utils/format';
+import { formatPhone } from '@/lib/utils/format';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { OtpBox } from '@/components/ui/otp-box';
 import { useAuthStore } from './auth-store';
-import { linkClass } from './step-parts';
+import { linkClass, lockedLine } from './step-parts';
+import { useOnce } from './use-once';
 
 type Dict = Dictionary['auth'];
 
 /** The countdown before a new code can be asked for (spec #343, "Code step"). */
-export const RESEND_AFTER_S = 60;
+const RESEND_AFTER_S = 60;
 
 const EMPTY = Array<string>(OTP_LENGTH).fill('');
 const ERROR_ID = 'code-error';
@@ -29,8 +31,7 @@ const ERROR_ID = 'code-error';
 /** The red line, from the error's code: a wrong code with the tries left, a send lock with its time, or `otherwise` (a failed send or a failed check). */
 function refusalLine(error: ApiError, locale: Locale, dict: Dict['code'], otherwise: string): string {
   if (error.code === 'wrong_code' && error.triesLeft !== undefined) return fillCount(dict.wrongCode, error.triesLeft, locale);
-  if (error.code === 'rate_limited' && error.lockedUntil) return fill(dict.locked, { time: formatTime(error.lockedUntil, locale) });
-  return otherwise;
+  return lockedLine(error, locale, dict.locked) ?? otherwise;
 }
 
 /** Asks for a new code the plain way: the phone, the purpose and the channel. */
@@ -82,10 +83,8 @@ export function CodeStep({
   const [digits, setDigits] = useState(() => EMPTY.map((_, i) => code[i] ?? ''));
   const [secondsLeft, setSecondsLeft] = useState(startAt);
   const [error, setError] = useState(() => (refusal ? refusalLine(refusal, locale, dict.code, dict.code.failed) : null));
-  const [busy, setBusy] = useState(false);
+  const { busy, once } = useOnce();
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
-  // A ref flips synchronously, so a double press cannot send twice before `busy` re-renders.
-  const inFlight = useRef(false);
 
   // Restarts with each new code.
   useEffect(() => {
@@ -105,19 +104,15 @@ export function CodeStep({
   }
 
   /** One request at a time, verify or resend; a refusal fills the red line, `failed` when its code has no line of its own. */
-  async function once<T>(request: () => Promise<ApiResult<T>>, failed: string, done: (data: T) => void) {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await request();
-    inFlight.current = false;
-    setBusy(false);
+  async function run<T>(request: () => Promise<ApiResult<T>>, failed: string, done: (data: T) => void) {
+    const result = await once(request);
+    if (!result) return;
     if (result.ok) done(result.data);
     else setError(refusalLine(result.error, locale, dict.code, failed));
   }
 
   function resend(channel: OtpChannel) {
-    return once(() => send(channel), dict.code.sendFailed, (next) => {
+    return run(() => send(channel), dict.code.sendFailed, (next) => {
       setChallenge(next);
       setDigits(EMPTY);
       setError(null);
@@ -129,7 +124,7 @@ export function CodeStep({
   function verify(event: React.FormEvent) {
     event.preventDefault();
     if (!ready) return;
-    return once(
+    return run(
       () => apiRequest<OtpVerifyResult>('/api/auth/otp/verify', { method: 'POST', body: { otpId: challenge.otpId, code: value } }),
       dict.code.failed,
       (result) => {
@@ -190,15 +185,15 @@ export function CodeStep({
           ))}
         </div>
 
-        {/* A live region in the page before its text arrives; hidden while empty, so no room is kept for it. */}
-        <div id={ERROR_ID} role="alert" className="flex items-center gap-2 text-body-14 text-red-2 empty:hidden">
+        {/* With its icon, and Body 14 at both widths, as the code step's frames draw it. */}
+        <FieldError live id={ERROR_ID} className="flex items-center gap-2 text-body-14">
           {error ? (
             <>
               <AlertCircle aria-hidden className="size-6 shrink-0 lg:size-5" />
               <span>{error}</span>
             </>
           ) : null}
-        </div>
+        </FieldError>
 
         {secondsLeft > 0 ? (
           <p className="text-body-14 text-neutral-3 lg:text-body-16">
