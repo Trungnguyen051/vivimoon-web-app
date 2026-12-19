@@ -1,95 +1,149 @@
 {
-  "version": 1,
   "skills": {
     "brandkit": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/brandkit/SKILL.md",
-      "computedHash": "b63012f3c3d21197e0185d3e9cc7ec40c589fb10e0b5a32a561739de31aa3f20"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "component-docs": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "c0ff93cd23de5f55a3159aa70688595cbe3237ca98af50340074ecbcb05f4f1b",
+      "installMode": "copy",
+      "ref": "v11.0.5",
+      "skillPath": "skills/component-docs/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
     },
     "design-taste-frontend": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/taste-skill/SKILL.md",
-      "computedHash": "6d838b246d0e35d0b53f4f23f98ba7a1dd561937e64f7d0c7553b0928e376c3e"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "design-taste-frontend-v1": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/taste-skill-v1/SKILL.md",
-      "computedHash": "d704ab912c4d0ca954ffa858983da755ae4cd5cad9ba22554db5557382f5bd34"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "full-output-enforcement": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/output-skill/SKILL.md",
-      "computedHash": "26bd29ce4c5e02c7666b2d503609bf466bd32290822e91f0e984147048dbb924"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "gpt-taste": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/gpt-tasteskill/SKILL.md",
-      "computedHash": "cc8f0c601d8240a124e1d11634351a2be7b8a72fd807c75e5b6bf7afcd5ddee0"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "high-end-visual-design": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/soft-skill/SKILL.md",
-      "computedHash": "7db385e4c5370e5a7fca9704a1361b056e4504ea6a03924bb86f33a4f00b5c73"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "image-to-code": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/image-to-code-skill/SKILL.md",
-      "computedHash": "58517b03b2a01f4c9ba65861559d03df931400871bbc200978c975b24bb92c73"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "imagegen-frontend-mobile": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/imagegen-frontend-mobile/SKILL.md",
-      "computedHash": "9ab7f4f6ce66a3cff02bbf5894e5bd5af50bf5d6ef0adffdc88e8fab772fe44f"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "imagegen-frontend-web": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/imagegen-frontend-web/SKILL.md",
-      "computedHash": "65f5ae59fa317567809438310b1c54f78cd133426deb43e4d3d4ca4c8f541628"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "industrial-brutalist-ui": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/brutalist-skill/SKILL.md",
-      "computedHash": "8fc355c4aadb7d29c53ca28bc41be3cd6eea765d121e3737c4dc2d0f90a8effa"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "migrate-radix-to-base": {
-      "source": "shadcn/ui",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/migrate-radix-to-base/SKILL.md",
-      "computedHash": "e1f2030ee5059be3dff0812ca0e4b995ee9fa3132176f049ebe6c90346a6755e"
+      "source": "shadcn/ui",
+      "sourceType": "github"
     },
     "minimalist-ui": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/minimalist-skill/SKILL.md",
-      "computedHash": "08873a3131d3be27bef9bf3304b310b16b44ca6e3561aebe532797be3443f6bd"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "redesign-existing-projects": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/redesign-skill/SKILL.md",
-      "computedHash": "b405eee0e0e80fc243f731d9aa368bca307e356db7e6157d27101d369dac6726"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
     },
     "shadcn": {
-      "source": "shadcn/ui",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/shadcn/SKILL.md",
-      "computedHash": "c1a68ee06a668aced9ab2b5fbdea5f989864123794eb2e056b339a072dbb7f10"
+      "source": "shadcn/ui",
+      "sourceType": "github"
     },
     "stitch-design-taste": {
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/stitch-skill/SKILL.md",
-      "computedHash": "13322f38406cd3abf16ba45e35bdc9b18002d0153a79b4612b97aefc65d5a335"
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "storybook-setup": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "220a3f72bc51ba17a5c8acafd007b0f7fe2595dce49554a8e1dc336810484159",
+      "installMode": "copy",
+      "ref": "v11.0.5",
+      "skillPath": "skills/storybook-setup/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "storybook-upgrade": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "c3f1eaa43e85887e70e7c6bb1f5dd2697c322585663c0732a6dc408ad4af1b30",
+      "installMode": "copy",
+      "ref": "v11.0.5",
+      "skillPath": "skills/storybook-upgrade/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "test-stories": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "eaef98166ba3cc644e5bc6c90a9ab0dfd2c3490c339dee992789123aa50ad203",
+      "installMode": "copy",
+      "ref": "v11.0.5",
+      "skillPath": "skills/test-stories/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "ui-review": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "815d054e688fa19e6b4b77421a8d9a0f74aabd55b7ca835c14379912bb82b2a4",
+      "installMode": "copy",
+      "ref": "v11.0.5",
+      "skillPath": "skills/ui-review/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "write-stories": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "05567f5a8d34cd182f1388ccab05a11cff7419240e290489324cbec446947279",
+      "installMode": "copy",
+      "ref": "v11.0.5",
+      "skillPath": "skills/write-stories/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
