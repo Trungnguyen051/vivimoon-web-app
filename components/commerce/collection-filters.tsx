@@ -14,6 +14,7 @@ import { formatSph, stepNote } from '@/lib/products/rx-ranges';
 import { POWER_GUIDE_SLUG } from './rx-selector';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import {
+  FILTER_GROUP_IDS,
   parseRxPair,
   type FilterGroup,
   type FilterGroupId,
@@ -257,26 +258,25 @@ export function YourRxSheet({ dict, powers }: { dict: Dictionary; powers: number
 /** How a group's options are picked: one Dòng lens, colour chips, or checkboxes. */
 type FilterControl = 'one' | 'chips' | 'checks';
 
+/** Each group's control and its name in the dictionary; a Record, so no group can be left out. */
+const GROUP_LOOK: Record<FilterGroupId, { control: FilterControl; name: (dict: Dictionary) => string }> = {
+  material: { control: 'one', name: (d) => d.filters.sidebar.lensLine },
+  color: { control: 'chips', name: (d) => d.nav.facets.color },
+  replacement: { control: 'checks', name: (d) => d.nav.facets.expiry },
+  diameter: { control: 'checks', name: (d) => d.filters.sidebar.diameter },
+  makeupStyle: { control: 'checks', name: (d) => d.filters.sidebar.makeupStyle },
+  series: { control: 'checks', name: (d) => d.filters.sidebar.series },
+  occasion: { control: 'checks', name: (d) => d.filters.sidebar.occasion },
+  price: { control: 'checks', name: (d) => d.filters.sidebar.price },
+};
+
 /**
- * The eight filter groups as the column, the sheet and the chips draw them (spec #365): each
- * group's id, the address param that holds its picks, its control, and its name in the
- * dictionary. Options come from the Listing read; this list holds none.
+ * The eight filter groups as the column, the sheet and the chips draw them (spec #365), in the
+ * read's order: each group's id, the address param that holds its picks, its control, and its
+ * name in the dictionary. Options come from the Listing read; this list holds none.
  */
-export const FILTER_GROUPS: readonly {
-  id: FilterGroupId;
-  param: FilterKey;
-  control: FilterControl;
-  name: (dict: Dictionary) => string;
-}[] = [
-  { id: 'material', param: 'material', control: 'one', name: (d) => d.filters.sidebar.lensLine },
-  { id: 'color', param: 'color', control: 'chips', name: (d) => d.nav.facets.color },
-  { id: 'replacement', param: 'replacement', control: 'checks', name: (d) => d.nav.facets.expiry },
-  { id: 'diameter', param: 'diameter', control: 'checks', name: (d) => d.filters.sidebar.diameter },
-  { id: 'makeupStyle', param: 'makeupStyle', control: 'checks', name: (d) => d.filters.sidebar.makeupStyle },
-  { id: 'series', param: 'series', control: 'checks', name: (d) => d.filters.sidebar.series },
-  { id: 'occasion', param: 'occasion', control: 'checks', name: (d) => d.filters.sidebar.occasion },
-  { id: 'price', param: 'price', control: 'checks', name: (d) => d.filters.sidebar.price },
-];
+export const FILTER_GROUPS: readonly { id: FilterGroupId; param: FilterKey; control: FilterControl; name: (dict: Dictionary) => string }[] =
+  FILTER_GROUP_IDS.map((id) => ({ id, param: id, ...GROUP_LOOK[id] }));
 
 /** Each described group with the read's options for it; a group the read lists no option for is left out. */
 const withOptions = (groups: FilterGroup[]) =>
@@ -284,6 +284,84 @@ const withOptions = (groups: FilterGroup[]) =>
     const options = groups.find((r) => r.id === g.id)?.options ?? [];
     return options.length > 0 ? [{ ...g, options }] : [];
   });
+
+/** One group's options, drawn with the control its description names. */
+function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
+  control: FilterControl;
+  name: string;
+  options: FilterGroup['options'];
+  locale: Locale;
+  on: (id: string) => boolean;
+  toggle: (id: string) => void;
+  /** Unique per group, for the radios' name and each description's id. */
+  idBase: string;
+}) {
+  switch (control) {
+    case 'one':
+      return (
+        <div role="radiogroup" aria-label={name} className="flex flex-col gap-3">
+          {options.map((option) => (
+            <div key={option.id} className="flex items-start gap-3">
+              <Radio
+                name={idBase}
+                id={`${idBase}-${option.id}`}
+                checked={on(option.id)}
+                onChange={() => toggle(option.id)}
+                aria-describedby={option.description ? `${idBase}-${option.id}-d` : undefined}
+              />
+              <div className="flex min-w-0 flex-col gap-1">
+                <label htmlFor={`${idBase}-${option.id}`} className="cursor-pointer text-body-16 text-neutral-1">
+                  {option.label[locale]}
+                </label>
+                {option.description ? (
+                  <p id={`${idBase}-${option.id}-d`} className="text-body-14 text-neutral-2">
+                    {option.description[locale]}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    case 'chips':
+      return (
+        <div className="flex flex-wrap gap-2">
+          {options.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={on(option.id)}
+              onClick={() => toggle(option.id)}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-16 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                on(option.id) ? 'border-neutral-1 bg-neutral-1 text-white' : 'border-neutral-4 bg-white text-neutral-1',
+              )}
+            >
+              {option.image ? (
+                <Image src={option.image} alt="" width={16} height={16} className="size-4 rounded-full object-cover" />
+              ) : null}
+              {option.label[locale]}
+            </button>
+          ))}
+        </div>
+      );
+    case 'checks':
+      return (
+        <div className="flex flex-col gap-2.5">
+        {options.map((option) => (
+          <label key={option.id} className="flex cursor-pointer items-center gap-2.5 text-body-16 text-neutral-1">
+            <Checkbox checked={on(option.id)} onChange={() => toggle(option.id)} />
+            {option.label[locale]}
+          </label>
+        ))}
+      </div>
+      );
+    default: {
+      const unknown: never = control;
+      throw new Error(`no control ${String(unknown)}`);
+    }
+  }
+}
 
 /**
  * The eight groups as collapsible sections, all open (desktop column 1095:11511, sheet 1253:44173).
@@ -312,60 +390,7 @@ function FilterGroupList({ dict, locale, groups, params, onEdit }: {
               {name}
             </AccordionTrigger>
             <AccordionContent className="pt-3 pb-0">
-              {group.control === 'one' ? (
-                <div role="radiogroup" aria-label={name} className="flex flex-col gap-3">
-                  {group.options.map((option) => (
-                    <div key={option.id} className="flex items-start gap-3">
-                      <Radio
-                        name={`${descriptionId}-${group.id}`}
-                        id={`${descriptionId}-${option.id}`}
-                        checked={on(option.id)}
-                        onChange={() => toggle(option.id)}
-                        aria-describedby={option.description ? `${descriptionId}-${option.id}-d` : undefined}
-                      />
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <label htmlFor={`${descriptionId}-${option.id}`} className="cursor-pointer text-body-16 text-neutral-1">
-                          {option.label[locale]}
-                        </label>
-                        {option.description ? (
-                          <p id={`${descriptionId}-${option.id}-d`} className="text-body-14 text-neutral-2">
-                            {option.description[locale]}
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : group.control === 'chips' ? (
-                <div className="flex flex-wrap gap-2">
-                  {group.options.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={on(option.id)}
-                      onClick={() => toggle(option.id)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-16 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                        on(option.id) ? 'border-neutral-1 bg-neutral-1 text-white' : 'border-neutral-4 bg-white text-neutral-1',
-                      )}
-                    >
-                      {option.image ? (
-                        <Image src={option.image} alt="" width={16} height={16} className="size-4 rounded-full object-cover" />
-                      ) : null}
-                      {option.label[locale]}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2.5">
-                  {group.options.map((option) => (
-                    <label key={option.id} className="flex cursor-pointer items-center gap-2.5 text-body-16 text-neutral-1">
-                      <Checkbox checked={on(option.id)} onChange={() => toggle(option.id)} />
-                      {option.label[locale]}
-                    </label>
-                  ))}
-                </div>
-              )}
+              <GroupOptions control={group.control} name={name} options={group.options} locale={locale} on={on} toggle={toggle} idBase={`${descriptionId}-${group.id}`} />
             </AccordionContent>
           </AccordionItem>
         );
@@ -412,7 +437,12 @@ function FilterChipList({ dict, locale, groups, params, onEdit }: {
   );
 }
 
-/** Desktop: the chips of the filters in the address, beside "Ẩn bộ lọc" (1095:9685, 1095:10845). */
+/**
+ * Desktop: the chips of the filters in the address, with "Xoá lọc", on the "Ẩn bộ lọc" row
+ * (1095:9685, 1095:10845). Each X and "Xoá lọc" go to the address at once.
+ *
+ * @summary The product list's applied-filter chips on desktop; on a phone the chips are inside `CollectionFiltersSheet`.
+ */
 export function ActiveFilters({ dict, locale, groups }: {
   dict: Dictionary;
   locale: Locale;
@@ -496,7 +526,7 @@ export function CollectionFiltersSheet({ dict, locale, groups }: {
         <div className="shrink-0 bg-white px-4 py-3 shadow-[0_-3px_8px_0_rgb(0_0_0/0.12)]">
           <Button
             size="lg"
-            className="h-12 w-full lg:h-12"
+            className="h-12 w-full"
             onClick={() => {
               navigate(held);
               setOpen(false);
