@@ -43,7 +43,7 @@ const priceRange = (id: string, label: string, min: number, max = Infinity): Moc
   },
 });
 
-const tagged = <T extends string>(id: T, label: { vi: string; en: string }, of: (lens: Product) => readonly string[] | undefined): MockFilterOption => ({
+const tagged = (id: string, label: { vi: string; en: string }, of: (lens: Product) => readonly string[] | undefined): MockFilterOption => ({
   id, label, matches: (lens) => of(lens)?.includes(id) ?? false,
 });
 
@@ -93,8 +93,9 @@ export const filterGroups: MockFilterGroup[] = [
   {
     id: 'makeupStyle',
     options: ([
-      ['natural', 'Tự nhiên trong trẻo', 'Fresh and natural'], ['pink', 'Make up tông hồng', 'Pink-toned makeup'],
-      ['orange', 'Make up tông cam', 'Orange-toned makeup'], ['smoky', 'Tông Tây mắt khói', 'Smoky western look'],
+      // Worded as the dictionary's makeup styles, which Search still names them by until #375 moves it behind the mock.
+      ['natural', 'Tự nhiên trong trẻo', 'Fresh natural'], ['pink', 'Make up tông hồng', 'Pink tones'],
+      ['orange', 'Make up tông cam', 'Orange tones'], ['smoky', 'Tông Tây mắt khói', 'Western / Smoky eye'],
     ] as const).map(([id, vi, en]) => tagged(id, { vi, en }, (lens) => lens.makeupStyles)),
   },
   {

@@ -152,7 +152,7 @@ export const vi: Dictionary = {
       title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
       series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá',
       compareLines: 'So sánh 2 dòng lens',
-      makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Tone hồng', orange: 'Tone cam', smoky: 'Tây / Mắt khói' },
+      makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Make up tông hồng', orange: 'Make up tông cam', smoky: 'Tông Tây mắt khói' },
       occasions: { daily: 'Hằng ngày', graduation: 'Kỷ yếu', party: 'Dự tiệc', wedding: 'Cô dâu' },
       sortBy: 'Sắp xếp: {sort}',
       yourRx: {

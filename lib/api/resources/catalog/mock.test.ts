@@ -6,6 +6,7 @@ import {
 import { accessories, collections, reviews } from '@/content/mock';
 import { filterGroups } from '@/content/mock/filter-groups';
 import { matchesSearch } from '@/lib/products/search';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 import { sphSteps } from '@/lib/products/rx-ranges';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 
@@ -226,6 +227,17 @@ describe('mockCatalog', () => {
         expect(vi('price')).toEqual(['0-100.000₫', '100.000₫ - 300.000₫', '300.000₫ - 500.000₫', '>500.000₫']);
         expect(vi('series')).toHaveLength(3);
         expect(vi('makeupStyle')).toHaveLength(4);
+      });
+
+      // A fact stated once: Search still names makeup styles and Occasions from the dictionary until #375.
+      it.each(['vi', 'en'] as const)('words makeup styles and Occasions as the %s dictionary does', async (locale) => {
+        const { groups } = await listing();
+        const t = getDictionary(locale).filters.sidebar;
+        for (const [id, table] of [['makeupStyle', t.makeupStyles], ['occasion', t.occasions]] as const) {
+          for (const o of groups.find((g) => g.id === id)!.options) {
+            expect(o.label[locale], o.id).toBe((table as Record<string, string>)[o.id]);
+          }
+        }
       });
 
       it('re-tags the lenses to the drawn Occasions, each of which holds some', async () => {

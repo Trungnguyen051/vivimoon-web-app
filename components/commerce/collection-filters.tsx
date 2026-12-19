@@ -15,6 +15,7 @@ import { POWER_GUIDE_SLUG } from './rx-selector';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import {
   LISTING_SORTS,
+  listingSortSchema,
   parseRxPair,
   type FilterGroup,
   type FilterGroupId,
@@ -494,16 +495,17 @@ export function CollectionFilters({
       ) : null}
 
       <Accordion multiple defaultValue={groups.map((g) => g.id)}>
-        {groups.map((group) => {
+        {/* A group the read lists no option for is left out whole, title included. */}
+        {groups.filter((g) => g.options.length > 0).map((group) => {
           const picked = listing.picked[group.id];
           const control = CONTROL[group.id];
           return (
             <Group key={group.id} value={group.id} title={titles[group.id]}>
               {control === 'line' ? (
                 <div className="space-y-3">
-                  {group.options.map((option, i) => {
+                  {group.options.map((option) => {
                     const checked = picked.includes(option.id);
-                    const Icon = i === 0 ? Droplet : Wind;
+                    const Icon = option.id === 'moisture' ? Droplet : Wind;
                     return (
                       <label
                         key={option.id}
@@ -586,7 +588,8 @@ export function CollectionSort({ dict }: { dict: Dictionary }) {
     <Select
       value={listing.query.sort ?? 'default'}
       onValueChange={(value) => {
-        if (value) navigate(setSort(params, value as ListingSort));
+        const sort = listingSortSchema.safeParse(value);
+        if (sort.success) navigate(setSort(params, sort.data));
       }}
       // Base UI reads the trigger's text from `items`, so the chosen sort reads "Sắp xếp: …".
       items={Object.fromEntries(LISTING_SORTS.map((s) => [s, label(s)]))}

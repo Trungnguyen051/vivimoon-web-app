@@ -188,7 +188,7 @@ export default async function CollectionPage({
                 <PaginationContent>
                   <PaginationItem>
                     <PaginationPrevious
-                      render={<Link href={pageHref(page - 1)} />}
+                      render={<Link href={pageHref(Math.max(1, page - 1))} />}
                       aria-label={dict.collection.pagination.previous}
                       disabled={page === 1}
                     />
@@ -200,7 +200,7 @@ export default async function CollectionPage({
                   ))}
                   <PaginationItem>
                     <PaginationNext
-                      render={<Link href={pageHref(page + 1)} />}
+                      render={<Link href={pageHref(Math.min(pageCount, page + 1))} />}
                       aria-label={dict.collection.pagination.next}
                       disabled={page === pageCount}
                     />
