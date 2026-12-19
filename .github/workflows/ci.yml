@@ -98,3 +98,5 @@ jobs:
           name: screenshot-failures
           path: .vitest-attachments/
           if-no-files-found: ignore
+          # The folder starts with a dot, and upload-artifact v4 skips hidden files unless told otherwise.
+          include-hidden-files: true
