@@ -497,7 +497,7 @@ export const vi: Dictionary = {
   },
   favorites: {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
-    add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích',
+    add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích', saveFailed: 'Chưa lưu được yêu thích. Vui lòng thử lại.',
   },
   viewer: {
     tabs: { eye: 'Vân lens', face: 'Người mẫu', closeUp: 'Cận mắt', sunlight: 'Dưới nắng', video: 'Video' },

@@ -62,7 +62,7 @@ const CONVERTED = [
   'components/commerce/shop-by-filter.tsx',
   'components/commerce/shop-by-filter.stories.tsx',
   'components/commerce/swipe-row.tsx',
-  'components/commerce/listing-toolbar.tsx',
+  'components/commerce/listing-frame.tsx',
   'components/commerce/collection-filters.tsx',
   'components/commerce/collection-filters.stories.tsx',
   'components/commerce/collection-filters-sheet.stories.tsx',
