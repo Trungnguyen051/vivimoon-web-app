@@ -52,3 +52,56 @@ jobs:
 
       - name: Test
         run: npm test
+
+  # Every story is a screenshot test (#269). Until #366 the suite ran only on one Mac, so a
+  # flaky story was re-run there and never showed as a red build. This job puts it beside
+  # `gates`.
+  #
+  # Why macOS: the baselines are `*-chromium-darwin.png`. Vitest names them after the
+  # platform, and fonts and antialiasing differ between platforms, so a Linux runner would
+  # find no baselines to compare against. The repo is public, so macOS minutes cost nothing.
+  #
+  # Not a required check yet (#366). Make it one after it has been seen green across several runs.
+  screenshots:
+    # Pinned, not macos-latest: a new macOS redraws native controls and text. Move it on purpose, with the baselines.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Keyed on the lockfile, which pins Playwright, so the cache turns over only when Playwright moves.
+      - name: Cache Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
+      # Only the browser the suite runs in (vitest.config.mts: `instances: [{ browser: 'chromium' }]`).
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      # A native date field takes its format from the macOS region, not the browser locale; the baselines were shot in en_VN (dd/mm/yyyy).
+      - name: Match the baselines' macOS region
+        run: defaults write -g AppleLocale en_VN
+
+      - name: Screenshot suite
+        run: npm run test:visual
+
+      # Vitest writes each failing story's actual and diff images here (.gitignore, #270),
+      # so a red build can be read without a Mac.
+      - name: Upload failed screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-failures
+          path: .vitest-attachments/
+          if-no-files-found: ignore
+          # The folder starts with a dot, and upload-artifact v4 skips hidden files unless told otherwise.
+          include-hidden-files: true
