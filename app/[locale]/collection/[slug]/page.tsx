@@ -10,7 +10,7 @@ import {
   ActiveFilters, CollectionFilters, CollectionFiltersSheet, CollectionImageView, CollectionSort, DefaultRxAutoApply, YourRxSheet,
 } from '@/components/commerce/collection-filters';
 import { QuizCard } from '@/components/commerce/quiz-card';
-import { cardImage, rxPairLabel, showQuizCard } from '@/lib/products/plp-card';
+import { cardImage, showQuizCard } from '@/lib/products/plp-card';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
 import { quiz, quizSocialProof } from '@/content/quiz';
 import {
@@ -66,9 +66,6 @@ export default async function CollectionPage({
     const gallery = (await catalog.getGallery(p.id))?.contexts;
     return [p.id, cardImage(p, gallery, view)] as const;
   })));
-
-  // The applied Default Rx as the shopper reads it; null when the listing isn't narrowed by one.
-  const rx = rxPairLabel(query.rx, dict);
 
   // An Occasion's Collection carries its slug, and opens with that Occasion's advice (#251).
   const occasion = occasionSchema.safeParse(slug).data;
