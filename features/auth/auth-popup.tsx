@@ -3,12 +3,10 @@ import { useRef } from 'react';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { LG_UP } from '@/lib/utils/breakpoints';
 import { showToast } from '@/features/toast/toast-store';
 import { CLOSING_FAILS, useAuthStore } from './auth-store';
 import { SignInStep } from './sign-in-step';
-
-/** The kit's breakpoint: desktop from `lg`. */
-const DESKTOP = '(min-width: 1024px)';
 
 type Props = {
   dict: Dictionary['auth'];
@@ -30,7 +28,7 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
 
   function onOpenChange(open: boolean, { reason }: { reason: string }) {
     if (open) return;
-    if (reason !== 'close-press' && !(reason === 'escape-key' && window.matchMedia(DESKTOP).matches)) return;
+    if (reason !== 'close-press' && !(reason === 'escape-key' && window.matchMedia(LG_UP).matches)) return;
     if (CLOSING_FAILS[step]) showToast('error', dict.signInFailed);
     close();
   }

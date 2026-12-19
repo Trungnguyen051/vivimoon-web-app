@@ -110,13 +110,14 @@ describe('opening and closing', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('stays open on Esc on mobile, which closes by X or the backdrop only', async () => {
+  it('stays open on Esc on mobile, where X and the backdrop close it', async () => {
     atWidth(false);
     network();
-    await openMenu();
+    const { dict, menu } = await openMenu();
     await userEvent.keyboard('{Escape}');
-    await new Promise((r) => setTimeout(r, 50));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('data-ending-style');
+    await userEvent.click(menu.getByRole('button', { name: dict.common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('closes by the backdrop', async () => {

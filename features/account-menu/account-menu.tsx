@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, Gift01, XClose } from '@untitledui/icons';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { TierBadge } from '@/components/ui/tier';
+import { TierBadge, type Tier } from '@/components/ui/tier';
 import { apiRequest } from '@/lib/api/client';
 import type { Voucher } from '@/lib/api/schemas/cart';
 import type { LoyaltyMember } from '@/lib/api/schemas/loyalty';
@@ -13,13 +13,11 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { LG_UP } from '@/lib/utils/breakpoints';
 import { useSessionStore } from '@/features/session/session-store';
 import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from './rows';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useSignOut } from './use-sign-out';
-
-/** The kit's breakpoint: desktop from `lg`. */
-const DESKTOP = '(min-width: 1024px)';
 
 /** What the menu's two reads gave: the member's tier part and the wallet's size, or a failure of either. */
 export type AccountMenuReads = { member: LoyaltyMember; vouchers: number } | 'loading' | 'failed';
@@ -55,7 +53,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
       open={open}
       onOpenChange={(next, { reason }) => {
         // Spec #343: mobile closes by X or the backdrop only; the width is checked at the moment of the key.
-        if (!next && reason === 'escape-key' && !window.matchMedia(DESKTOP).matches) return;
+        if (!next && reason === 'escape-key' && !window.matchMedia(LG_UP).matches) return;
         onOpenChange(next);
       }}
     >
@@ -151,15 +149,20 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
 }
 
 /**
- * Where the mobile frames (`1424:100218`, `1424:100758`) put the medals and their dots, in px of
+ * Where the mobile frames (`1424:100218`, `1424:100758`) put each tier's medal and dot, in px of
  * the 287px track: unevenly, and the last dot sits at the track's end, not over its medal. Desktop
- * spaces both evenly, each dot over its medal.
+ * spaces both evenly, each dot over its medal. Keyed by tier, so a new tier does not compile without its place.
  */
-const MOBILE_TRACK = { width: 287, end: 250.22, medals: [0, 80, 160, 259], dots: [8, 88.55, 166.67, 242.68] };
+const MOBILE_TRACK = {
+  width: 287,
+  end: 250.22,
+  medals: { thuong: 0, vilenser: 80, 'vip-vilenser': 160, 'svip-vilenser': 259 },
+  dots: { thuong: 8, vilenser: 88.55, 'vip-vilenser': 166.67, 'svip-vilenser': 242.68 },
+} satisfies { width: number; end: number; medals: Record<Tier, number>; dots: Record<Tier, number> };
 
-/** A track element's left or width: `--m` the mobile frame's px as a share of the track, `--d` the desktop length. */
-const place = (mobile: number, desktop: string) =>
-  ({ '--m': `${(mobile / MOBILE_TRACK.width) * 100}%`, '--d': `calc(${desktop})` }) as CSSProperties;
+/** A track element's left or width: `--mobile` the mobile frame's px as a share of the track, `--desktop` the desktop length. */
+const trackOffset = (mobile: number, desktop: string) =>
+  ({ '--mobile': `${(mobile / MOBILE_TRACK.width) * 100}%`, '--desktop': `calc(${desktop})` }) as CSSProperties;
 
 /**
  * The tier card: the next tier and what it still takes, or on the top tier that tier and its
@@ -188,20 +191,20 @@ function TierCard({ member, locale, dict, onNavigate }: { member: LoyaltyMember;
       </span>
       {member.next ? null : <span className="text-body-14 text-neutral-2 lg:text-body-16">{member.topTierBenefit}</span>}
       <span className="relative block h-12">
-        <span className="absolute top-1 left-3.5 h-1 w-(--m) rounded-[2px] bg-neutral-4 lg:w-(--d)" style={place(MOBILE_TRACK.end - 14, '100% - 28px')} />
+        <span className="absolute top-1 left-3.5 h-1 w-(--mobile) rounded-[2px] bg-neutral-4 lg:w-(--desktop)" style={trackOffset(MOBILE_TRACK.end - 14, '100% - 28px')} />
         {/* Filled up to the member's own dot, the whole track on the top tier; the backend gives no spend, so nothing between dots. */}
         <span
-          className="absolute top-1 left-3.5 h-1 w-(--m) rounded-[2px] bg-primary-4 lg:w-(--d)"
-          style={place((reached === steps ? MOBILE_TRACK.end : MOBILE_TRACK.dots[reached] + 6) - 14, `(100% - 28px) * ${reached / steps}`)}
+          className="absolute top-1 left-3.5 h-1 w-(--mobile) rounded-[2px] bg-primary-4 lg:w-(--desktop)"
+          style={trackOffset((reached === steps ? MOBILE_TRACK.end : MOBILE_TRACK.dots[member.tier] + 6) - 14, `(100% - 28px) * ${reached / steps}`)}
         />
         {member.tiers.map((tier, i) => (
           <Fragment key={tier}>
             <span
-              className={cn('absolute top-0 left-(--m) size-3 rounded-full lg:left-(--d)', i <= reached ? 'bg-primary-4' : 'bg-neutral-4')}
-              style={place(MOBILE_TRACK.dots[i], `(100% - 28px) * ${i / steps} + 8px`)}
+              className={cn('absolute top-0 left-(--mobile) size-3 rounded-full lg:left-(--desktop)', i <= reached ? 'bg-primary-4' : 'bg-neutral-4')}
+              style={trackOffset(MOBILE_TRACK.dots[tier], `(100% - 28px) * ${i / steps} + 8px`)}
             />
             {/* The member's own medal is the tier badge; the others only mark the track. */}
-            <span className="absolute top-5 left-(--m) lg:left-(--d)" style={place(MOBILE_TRACK.medals[i], `(100% - 28px) * ${i / steps}`)}>
+            <span className="absolute top-5 left-(--mobile) lg:left-(--desktop)" style={trackOffset(MOBILE_TRACK.medals[tier], `(100% - 28px) * ${i / steps}`)}>
               <TierBadge tier={tier} label={i === reached ? dict.tiers[tier] : ''} className="size-7" />
             </span>
           </Fragment>
