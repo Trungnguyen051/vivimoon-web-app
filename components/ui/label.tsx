@@ -4,6 +4,12 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils/cn"
 
+/**
+ * The caption of a form control: 12px on mobile, 14px from `lg`, dimmed when its control is
+ * disabled. Inside a form use it through `FieldLabel`; for a heading use a heading element.
+ *
+ * @summary Caption for a form control.
+ */
 function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
     <label

@@ -2,6 +2,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils/cn"
 
+/**
+ * The placeholder for a list or page that has no content yet, with an icon, title, description and
+ * an optional next step. Use `Alert` instead to report a problem.
+ *
+ * @summary Placeholder for an empty list or page.
+ */
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

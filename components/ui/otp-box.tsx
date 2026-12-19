@@ -3,7 +3,10 @@ import { cn } from "@/lib/utils/cn"
 /**
  * One OTP code box (#273): 56x64, 16px corners, Neutral/04 outline, no fill (the kit draws
  * it on the page). Focus darkens the outline to Neutral/01 — the kit's "typing" box.
- * A native input, so the owner keeps its digit, paste and focus handling.
+ * A native input, so the owner keeps its digit, paste and focus handling. For any other
+ * text use `Input`.
+ *
+ * @summary One digit box of an OTP code.
  */
 export function OtpBox({ className, ...props }: React.ComponentProps<"input">) {
   return (

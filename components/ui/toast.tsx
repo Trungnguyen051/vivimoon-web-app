@@ -2,12 +2,6 @@ import { XClose } from "@untitledui/icons"
 
 import { cn } from "@/lib/utils/cn"
 
-/**
- * The kit's Toast (UI kit › Feedback & Status, #272), presentational only: no provider or
- * timer. Its Device property is the `lg` breakpoint, as for Button: a thin border, 14px text
- * and 343 wide below `lg`; a 2px border, 16px text and 360 wide from it. The left edge is
- * 4px in the tone's colour. The close button shows when `onClose` is given.
- */
 const tones = {
   success: "border-green",
   error: "border-red-2",
@@ -16,6 +10,15 @@ const tones = {
 
 export type ToastTone = keyof typeof tones
 
+/**
+ * The kit's Toast (UI kit › Feedback & Status, #272), presentational only: no provider or
+ * timer. Its Device property is the `lg` breakpoint, as for Button: a thin border, 14px text
+ * and 343 wide below `lg`; a 2px border, 16px text and 360 wide from it. The left edge is
+ * 4px in the tone's colour. The close button shows when `onClose` is given. For a message
+ * that stays in the page use an inline `FieldError` or alert instead.
+ *
+ * @summary Transient message box in success, error or neutral tone.
+ */
 export function Toast({
   tone = "success",
   onClose,
@@ -23,6 +26,7 @@ export function Toast({
   className,
   children,
 }: {
+  /** Edge colour and live-region role: `error` announces as an alert, the others as status. */
   tone?: ToastTone
   className?: string
   children: React.ReactNode

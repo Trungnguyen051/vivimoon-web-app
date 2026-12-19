@@ -6,6 +6,11 @@ const meta = { title: 'UI/Separator', component: Separator } satisfies Meta<type
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * A horizontal rule between stacked blocks and a vertical one between inline items.
+ *
+ * @summary Horizontal and vertical separators.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

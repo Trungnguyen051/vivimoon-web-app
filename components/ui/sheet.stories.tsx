@@ -14,6 +14,12 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The open bottom sheet with a header and a primary action, as the OTP confirmation uses it.
+ * Copy it for any confirmation that interrupts a mobile flow.
+ *
+ * @summary Open bottom sheet with title, description and action.
+ */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => (

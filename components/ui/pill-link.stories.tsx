@@ -6,6 +6,11 @@ const meta = { title: 'UI/PillLink', component: PillLink } satisfies Meta<typeof
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Both pills side by side, so a hero or promo band can pick the one that contrasts with its background.
+ *
+ * @summary Dark and light pill links.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   args: { href: '#' },

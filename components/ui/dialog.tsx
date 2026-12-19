@@ -6,6 +6,13 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils/cn"
 import { XClose } from "@untitledui/icons"
 
+/**
+ * A pop-up over the page that asks for a decision or input; compose with `DialogContent`,
+ * `DialogHeader`, `DialogTitle` and `DialogDescription`. Use `Alert` instead for a message
+ * that does not need to interrupt the user.
+ *
+ * @summary Modal pop-up with a title, description and close button.
+ */
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
@@ -47,6 +54,7 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
   /** The close button has only an icon, so this is its whole accessible name. */
   closeLabel?: string
+  /** Set to `false` when the dialog's own buttons are the only way out. */
   showCloseButton?: boolean
 }) {
   return (

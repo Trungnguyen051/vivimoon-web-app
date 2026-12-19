@@ -56,6 +56,9 @@ function MoreLink({ href, label }: { href: string; label: string }) {
  * One DOM for both widths. Desktop (`lg`) lays the four columns in a row; mobile stacks
  * contact, social icons, Hỗ trợ and the stores in that order through `order-*`, with the
  * Liên hệ and Mạng xã hội headings hidden, as the 375 frame draws it.
+ * Rendered by `SiteShell`; mount it directly only when a page needs the footer without the bar and header.
+ *
+ * @summary The site footer: contact, social icons, support links and stores, one DOM for both widths.
  */
 export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const links = footerLinks(dict, locale);

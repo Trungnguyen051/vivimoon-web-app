@@ -11,11 +11,18 @@ import { BoundaryStringsProvider } from './boundary-strings';
  * the footer. The locale layout and the Shell/Site shell stories both render this, so the stories
  * show the shell the site mounts. Home shows the page and the footer only (ADR-0034); `overlays`
  * (the pop-ups the layout loads) are left off there too.
+ * Not for a page to mount itself: the locale layout already wraps every page in it.
+ *
+ * @summary The bar, header, page and footer around every page under the locale segment.
  */
 export function SiteShell({
   locale, dict, overlays, children,
 }: {
-  locale: Locale; dict: Dictionary; overlays?: React.ReactNode; children?: React.ReactNode;
+  locale: Locale;
+  dict: Dictionary;
+  /** Pop-ups the layout loads (welcome dialog, comparison tray, mini cart); not drawn on Home. */
+  overlays?: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <>

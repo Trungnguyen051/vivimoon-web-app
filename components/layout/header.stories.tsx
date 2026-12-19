@@ -48,9 +48,29 @@ type Story = StoryObj<typeof meta>;
 const emptyCart = () => { useCartStore.setState({ lines: [] }); };
 const oneInCart = () => { useCartStore.setState({ lines: [line] }); };
 
+/**
+ * Use to check the desktop header with an empty cart, so the cart icon has no badge.
+ *
+ * @summary The desktop header with an empty cart.
+ */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, beforeEach: emptyCart, render: () => <Frame /> };
+/**
+ * Use to check the cart badge on the desktop header once a line is in the cart.
+ *
+ * @summary The desktop header with one line in the cart.
+ */
 export const DesktopWithCount: Story = { globals: { viewport: { value: 'desktop' } }, beforeEach: oneInCart, render: () => <Frame /> };
+/**
+ * Use to check the mobile top bar (menu, search, centred logo, account, cart) with an empty cart.
+ *
+ * @summary The mobile header with an empty cart.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: emptyCart, render: () => <Frame /> };
+/**
+ * Use to check the cart badge on the mobile top bar once a line is in the cart.
+ *
+ * @summary The mobile header with one line in the cart.
+ */
 export const MobileWithCount: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: oneInCart, render: () => <Frame /> };
 
 /** Sản phẩm open on a product list, showing one Lens Facet: hovers the item, then the Lens Facet. */
@@ -66,10 +86,35 @@ const productsOpenAt = (id: FacetId): Story => ({
   },
 });
 
+/**
+ * Use to check the Sản phẩm menu opened on the Màu sắc Lens Facet, the section underlined.
+ *
+ * @summary The desktop Sản phẩm menu open on the Màu sắc facet.
+ */
 export const ProductsColor = productsOpenAt('color');
+/**
+ * Use to check the Sản phẩm menu opened on the Hạn sử dụng Lens Facet.
+ *
+ * @summary The desktop Sản phẩm menu open on the Hạn sử dụng facet.
+ */
 export const ProductsExpiry = productsOpenAt('expiry');
+/**
+ * Use to check the Sản phẩm menu opened on the Đường kính Lens Facet.
+ *
+ * @summary The desktop Sản phẩm menu open on the Đường kính facet.
+ */
 export const ProductsDiameter = productsOpenAt('diameter');
+/**
+ * Use to check the Sản phẩm menu opened on the Phụ kiện Lens Facet.
+ *
+ * @summary The desktop Sản phẩm menu open on the Phụ kiện facet.
+ */
 export const ProductsAccessories = productsOpenAt('accessories');
+/**
+ * Use to check the Tra cứu menu, opened by hovering its button on an order lookup page.
+ *
+ * @summary The desktop Tra cứu menu open on the order lookup page.
+ */
 export const Lookup: Story = {
   beforeEach: oneInCart,
   parameters: at('/vi/orders/track'),

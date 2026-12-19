@@ -19,6 +19,12 @@ const alertVariants = cva(
   }
 )
 
+/**
+ * An inline message about the state of the page or a form, with an optional icon, title and description.
+ * Use `Dialog` instead when the message must interrupt the user, or `Empty` when there is no content to show.
+ *
+ * @summary Inline notice in a default or destructive tone.
+ */
 function Alert({
   className,
   variant,

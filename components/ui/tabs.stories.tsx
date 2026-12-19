@@ -18,10 +18,20 @@ const meta = { title: 'UI/Tabs', component: Tabs } satisfies Meta<typeof Tabs>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The kit's pair: the active tab with its underline, then an inactive one, at desktop width.
+ *
+ * @summary Active and default tab at desktop width.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,
 };
+/**
+ * The same pair at mobile width, with the smaller type and thinner underline.
+ *
+ * @summary Active and default tab at mobile width.
+ */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,

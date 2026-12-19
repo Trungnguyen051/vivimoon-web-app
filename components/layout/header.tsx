@@ -33,6 +33,9 @@ const ACTION_CLASS =
  * rendered once per width (the other is `display: none`) and each width is read in its drawn
  * order. Everything else is one element, so the cart handle resolves to exactly one icon.
  * Named `site-header` so a page change leaves it still (`app/globals.css`, #338).
+ * Rendered by `SiteShell`; use `MobileNav` alone only for the mobile menu it already contains.
+ *
+ * @summary The site header with logo, menu row, search, account and cart, laid out per width.
  */
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const { count } = useCart();
