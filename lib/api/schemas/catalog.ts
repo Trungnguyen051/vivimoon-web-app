@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { EYE_ENLARGEMENT_BANDS } from '@/lib/products/eye-enlargement';
 import { distinctColorVariants } from '@/lib/products/variant-colors';
 import { localizedTextSchema } from './editorial';
 import { defaultRxSchema, type DefaultRx } from './rx';
@@ -138,7 +137,7 @@ export const productSchema = z.object({
 }).superRefine((p, ctx) => {
   // Now that packSize is gone, color is the only thing VariantSelector uses to
   // pick a variant — enforcing these here (construction/validation boundary)
-  // means every consumer (compare, spec table, cart) can trust the invariant
+  // means every consumer (spec table, cart) can trust the invariant
   // instead of each re-deriving or silently mishandling bad data.
   // Reuses distinctColorVariants' own (truthy) definition of "has a color"
   // rather than a second, independent dedup, so the two can't diverge.
@@ -180,9 +179,8 @@ export const productSchema = z.object({
   if (!hasColoredZone && p.specs.graphicDiameter) {
     ctx.addIssue({
       code: 'custom',
-      // A stray value on a clear lens would otherwise band it as enlarging in
-      // the comparison matrix and render a "Graphic diameter" spec row for a
-      // lens that has no colored zone at all.
+      // A stray value on a clear lens would otherwise band it as enlarging and render a
+      // "Graphic diameter" spec row for a lens that has no colored zone at all.
       message: 'a clear product must not specify specs.graphicDiameter',
       path: ['specs', 'graphicDiameter'],
     });
@@ -319,37 +317,6 @@ export const eligibleLineSchema = z.object({
   placedAt: z.string(),
   lineKey: z.string(),
   variantLabel: z.string(),
-});
-
-// Comparison (spec §4 endpoint, §10 feature note). Request is capped at 4
-// products — the same cap `useCompareStore` enforces client-side; enforced
-// again here since the store cap is not a guarantee about the request body.
-export const compareRequestSchema = z.object({
-  productIds: z.array(z.string()).min(1).max(4),
-});
-
-// `eyeEnlargement` is computed by `eyeEnlargementBand()` at request time —
-// see lib/products/eye-enlargement.ts. It is never stored on `ProductSpecs`.
-export const comparisonRowSchema = z.object({
-  id: z.string(),
-  slug: z.string(),
-  name: z.string(),
-  image: z.string(),
-  color: z.string().optional(),
-  colorLabel: z.string().optional(),
-  diameter: z.string(),
-  eyeEnlargement: z.enum(EYE_ENLARGEMENT_BANDS),
-  // Expiry is the existing replacement schedule under its shopper-facing name,
-  // not a new field. This shape is the app's own derived response and mirrors
-  // nothing external, so unlike `Product.replacement` it is free to be renamed
-  // with the vocabulary (ADR-0017).
-  expiry: replacementScheduleSchema,
-  price: z.number().int().nonnegative(),
-  currency: currencySchema,
-});
-
-export const comparisonMatrixSchema = z.object({
-  products: z.array(comparisonRowSchema),
 });
 
 // Lens Viewer (spec §10, §11). Image = a URL string, same shape as
@@ -513,9 +480,6 @@ export type FilterOption = z.infer<typeof filterOptionSchema>;
 export type FilterGroup = z.infer<typeof filterGroupSchema>;
 export type ListingSort = z.infer<typeof listingSortSchema>;
 export type ListingAnswer = z.infer<typeof listingSchema>;
-export type CompareRequest = z.infer<typeof compareRequestSchema>;
-export type ComparisonRow = z.infer<typeof comparisonRowSchema>;
-export type ComparisonMatrix = z.infer<typeof comparisonMatrixSchema>;
 export type LensGalleryContexts = z.infer<typeof lensGalleryContextsSchema>;
 export type LensGallery = z.infer<typeof lensGallerySchema>;
 export type MakeupTone = z.infer<typeof makeupToneSchema>;

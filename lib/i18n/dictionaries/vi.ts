@@ -502,14 +502,6 @@ export const vi: Dictionary = {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
     add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích',
   },
-  compare: {
-    add: 'Thêm vào so sánh', remove: 'Bỏ khỏi so sánh', full: 'Danh sách so sánh đã đầy (tối đa 4)',
-    tray: 'So sánh', clearAll: 'Xóa tất cả',
-    title: 'So sánh sản phẩm', empty: 'Chưa chọn sản phẩm nào',
-    eyeEnlargement: 'Hiệu ứng giãn tròng', expiry: 'Hạn sử dụng', price: 'Giá',
-    bands: { natural: 'Tự nhiên', subtle: 'Nhẹ', noticeable: 'Rõ', dramatic: 'Mạnh' },
-    error: 'Không thể tải bảng so sánh. Vui lòng thử lại.',
-  },
   viewer: {
     tabs: { eye: 'Vân lens', face: 'Người mẫu', closeUp: 'Cận mắt', sunlight: 'Dưới nắng', video: 'Video' },
     captions: {

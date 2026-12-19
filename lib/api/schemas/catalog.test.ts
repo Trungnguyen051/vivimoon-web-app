@@ -63,9 +63,8 @@ describe('productSchema', () => {
   });
 
   // The converse of the colored-lines invariant below: a clear lens has no
-  // colored zone, so a stray value would band it as enlarging in the
-  // comparison matrix and render a graphic-diameter spec row for a lens
-  // that has none.
+  // colored zone, so a stray value would band it as enlarging and render a
+  // graphic-diameter spec row for a lens that has none.
   it('rejects a trongSuot product that carries a graphicDiameter', () => {
     const bad = { ...validProduct, specs: { ...validProduct.specs, graphicDiameter: '13.3mm' } };
     expect(() => productSchema.parse(bad)).toThrow();

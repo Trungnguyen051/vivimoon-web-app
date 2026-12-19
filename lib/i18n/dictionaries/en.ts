@@ -506,14 +506,6 @@ export const en = {
     title: 'Favorites', empty: 'You have no favorites yet.',
     add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites',
   },
-  compare: {
-    add: 'Add to compare', remove: 'Remove from compare', full: 'Compare list is full (max 4)',
-    tray: 'Compare', clearAll: 'Clear all',
-    title: 'Compare products', empty: 'No products selected',
-    eyeEnlargement: 'Eye enlargement', expiry: 'Expiry', price: 'Price',
-    bands: { natural: 'Natural', subtle: 'Subtle', noticeable: 'Noticeable', dramatic: 'Dramatic' },
-    error: 'Could not load the comparison. Please try again.',
-  },
   viewer: {
     tabs: { eye: 'Lens pattern', face: 'On a model', closeUp: 'Close-up', sunlight: 'In sunlight', video: 'Video' },
     captions: {

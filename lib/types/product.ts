@@ -10,7 +10,5 @@ export type {
   ProductSpecs,
   Variant,
   Product,
-  ComparisonRow,
-  ComparisonMatrix,
   LensGallery,
 } from '@/lib/api/schemas/catalog';

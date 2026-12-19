@@ -6,7 +6,6 @@ import { SessionSync } from '@/features/session/session-sync';
 import { ToastHost } from '@/features/toast/toast-host';
 import { AuthPopup } from '@/features/auth/auth-popup';
 import { AuthOpener } from '@/features/auth/auth-opener';
-import { ComparisonTray } from '@/components/commerce/comparison-tray';
 import { MiniCart } from '@/components/commerce/mini-cart';
 import { SiteShell } from '@/components/layout/site-shell';
 import { catalog } from '@/lib/api/resources/catalog';
@@ -30,12 +29,7 @@ export default async function LocaleLayout({
       <SiteShell
         locale={locale}
         dict={dict}
-        overlays={
-          <>
-            <ComparisonTray locale={locale} dict={dict} />
-            <MiniCart locale={locale} dict={dict} accessories={await catalog.listAccessories()} />
-          </>
-        }
+        overlays={<MiniCart locale={locale} dict={dict} accessories={await catalog.listAccessories()} />}
       >
         {children}
       </SiteShell>

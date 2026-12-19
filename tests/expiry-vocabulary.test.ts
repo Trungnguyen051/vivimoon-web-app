@@ -4,7 +4,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 
 /**
  * How long a lens lasts had collected five names: `replacement` on the catalog,
- * `lifespan` on the Comparison Matrix, "duration" on the homepage tiles, `Thời gian
+ * `lifespan` on the retired compare table, "duration" on the homepage tiles, `Thời gian
  * dùng` in the collection filter and `Hạn sử dụng` in the design. A shopper could meet
  * three of them in one session and have no way to know they were one axis.
  *
@@ -54,13 +54,6 @@ describe('the Expiry vocabulary', () => {
     );
 
     expect(survivors, `retired Expiry wording still shipping:\n${survivors.join('\n')}`).toEqual([]);
-  });
-
-  it('names the axis the same way in the filter and the Comparison Matrix', () => {
-    for (const locale of locales) {
-      const dict = getDictionary(locale);
-      expect(dict.compare.expiry, locale).toBe(dict.filters.replacement);
-    }
   });
 
   it('states every value as a span a lens lasts, in both languages', () => {
