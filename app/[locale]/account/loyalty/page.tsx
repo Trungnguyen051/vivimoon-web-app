@@ -10,6 +10,7 @@ import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
+import { AnnounceTierUp } from '@/features/loyalty/read-loyalty';
 
 function formatDate(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(toIntlLocale(locale), { dateStyle: 'medium' }).format(new Date(iso));
@@ -24,10 +25,12 @@ export default async function LoyaltyPage({ params }: { params: Promise<{ locale
   const loyalty = await readAccount<LoyaltyBalance>('/api/loyalty');
   // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
   if (!loyalty) return null;
-  const { balance, history } = loyalty;
+  const { balance, history, member } = loyalty;
 
   return (
     <PageTransition>
+      {/* This read spent any pending tier-up notice, so the page announces it, as every loyalty read does (#350). */}
+      <AnnounceTierUp dict={{ accountMenu: { tierUp: dict.accountMenu.tierUp }, tiers: dict.tiers }} tier={member.tierUp} />
       <PageContainer>
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-12">
           <h1 className="text-3xl font-semibold tracking-tight">{dict.loyalty.title}</h1>
