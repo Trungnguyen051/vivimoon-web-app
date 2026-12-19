@@ -25,11 +25,8 @@ export const vi: Dictionary = {
     card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
     removeFilter: 'Bỏ lọc {name}',
     imageView: 'Kiểu ảnh', views: { closeUp: 'Cận mắt', eye: 'Lens', face: 'Ảnh mẫu' },
-    quizCard: {
-      title: 'Chưa biết chọn mẫu nào?',
-      body: '{count} câu hỏi · 30 giây. Vivimoon gợi ý lens hợp với mắt, phong cách và thời gian đeo của bạn.',
-      cta: 'Làm quiz chọn lens', revisit: 'Xem lại gợi ý cho bạn',
-    },
+    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
+    browseAll: 'Xem tất cả mẫu lens',
   },
   home: {
     /** Every "Xem tất cả" on Products Home: the product list with no filter on. */
@@ -39,18 +36,6 @@ export const vi: Dictionary = {
     moments: {
       title: 'Lens cho từng khoảnh khắc',
       body: 'Vivimoon có nhiều mẫu lens phù hợp cho mọi nhu cầu của bạn như: dự tiệc, chụp ảnh, đám cưới,...',
-    },
-    quiz: {
-      eyebrow: 'TÌM LENS HỢP VỚI BẠN',
-      title: 'Chưa biết chọn lens nào?',
-      subtitle: 'Trả lời vài câu hỏi nhanh, Vivimoon sẽ gợi ý mẫu lens phù hợp với bạn',
-      cta: 'Làm quiz 30 giây',
-      socialProof: '{count} người đã tìm được lens hợp mắt',
-      steps: [
-        { id: 'experience', prompt: 'Bạn đã từng đeo lens chưa?', options: ['Chưa bao giờ', 'Vài lần', 'Thường xuyên'] },
-        { id: 'look', prompt: 'Bạn muốn look như thế nào?', options: ['Tự nhiên', 'Mắt to', 'Sắc sảo'] },
-        { id: 'duration', prompt: 'Đeo lens bao lâu mỗi lần?', options: ['Cả ngày', '4–6 tiếng', 'Dịp đặc biệt'] },
-      ],
     },
     makeup: {
       title: 'Lens cho mọi make-up look',
@@ -550,24 +535,17 @@ export const vi: Dictionary = {
     popular: 'Tìm kiếm phổ biến', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá',
     categories: 'Danh mục gợi ý', products: 'Sản phẩm phù hợp', seeAll: 'Xem tất cả {n} kết quả cho “{q}”',
   },
+  /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {
-    title: 'Trắc nghiệm chọn lens', next: 'Tiếp tục', back: 'Câu trước', submit: 'Xem kết quả',
-    submitCount: 'Xem {n} mẫu lens hợp với bạn', step: 'Bước {n}/{total}', exit: 'Thoát quiz',
-    skip: 'Bỏ qua, xem tất cả lens', recap: 'Câu trả lời của bạn:',
-    unanswered: 'Chọn một câu trả lời để tiếp tục.',
-    // One sentence per Quiz option; {line} {material} {dia} {water} {replacement} come from the lens's specs.
-    reasons: {
-      'experience-never': 'Dòng {line} – êm, dễ đeo cho người mới',
-      'experience-few': 'Dòng {line} – dễ làm quen khi mới đeo vài lần',
-      'experience-often': 'Chất liệu {material} – hợp với người đeo thường xuyên',
-      'look-natural': '{dia} – giãn nhẹ, tự nhiên',
-      'look-bigEyes': '{dia} – mắt to, long lanh',
-      'look-sharp': '{dia} – viền rõ, sắc sảo',
-      'look-western': '{dia} – rõ nét, chuẩn look Tây',
-      'duration-allDay': 'Nước {water} – đeo êm cả ngày',
-      'duration-hours': 'Thay {replacement} – hợp đeo 4–6 tiếng mỗi lần',
-      'duration-special': 'Thay {replacement} – tiện cho dịp đặc biệt',
+    eyebrow: 'Tư vấn nhanh',
+    title: 'Chưa chọn được lens?',
+    intro: {
+      section: 'Chỉ cần trả lời {count} câu hỏi dưới đây, Vivimoon sẽ gợi ý mẫu lens phù hợp với bạn',
+      card: 'Chỉ {count} câu hỏi để tìm lens phù hợp',
+      /** A phone writes one intro for both looks. */
+      mobile: 'Trả lời {count} câu hỏi ngay tại đây, danh sách lens sẽ tự động lọc để phù hợp với bạn',
     },
+    close: 'Đóng quiz',
   },
   vouchers: {
     title: 'Voucher của tôi', empty: 'Hiện chưa có voucher nào khả dụng.',

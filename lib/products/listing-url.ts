@@ -102,6 +102,16 @@ export const clearRx = (params: URLSearchParams) => edited(params, (next) => nex
 export const clearFilters = (params: URLSearchParams) =>
   edited(params, (next) => FILTER_KEYS.forEach((key) => next.delete(key)));
 
+/**
+ * Puts exactly these filters on, in place of the ones on: the quiz's answers (spec #365). The power,
+ * the sort, the view and the Search words stay, as with "Xoá lọc". An option given twice is on once.
+ */
+export const setFilters = (params: URLSearchParams, filters: TileFilter[]) =>
+  filters.reduce(
+    (next, { group, option }) => (readListing(next).picked[group].includes(option) ? next : toggleValue(next, group, option)),
+    clearFilters(params),
+  );
+
 /** `default` is the Listing's own order, which the URL never carries. */
 export const setSort = (params: URLSearchParams, sort: ListingSort) =>
   edited(params, (next) => put(next, 'sort', sort === 'default' ? undefined : sort));
@@ -117,6 +127,9 @@ export const setPage = (params: URLSearchParams, page: number) =>
 /** The product list, "Tất cả mẫu lens": the Listing of the `all-lenses` Collection, unfiltered. */
 export const productListPath = (locale: Locale) => `/${locale}/collection/all-lenses`;
 
+/** The product list with these filters on and nothing else: where the quiz leads from outside the list. */
+export const filtersHref = (locale: Locale, filters: TileFilter[]) =>
+  listingHref(productListPath(locale), setFilters(new URLSearchParams(), filters));
+
 /** The product list with one filter on: where a Products Home tile leads. */
-export const oneFilterHref = (locale: Locale, { group, option }: TileFilter) =>
-  listingHref(productListPath(locale), toggleValue(new URLSearchParams(), group, option));
+export const oneFilterHref = (locale: Locale, filter: TileFilter) => filtersHref(locale, [filter]);

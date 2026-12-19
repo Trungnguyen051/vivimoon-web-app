@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
+import { productListPath } from '@/lib/products/listing-url';
 
 /** How many lenses the in-body strip shows, as the design draws it. */
 const STRIP_SIZE = 3;
@@ -170,12 +171,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
                 >
                   {dict.articles.collectionBannerCta}
                 </Link>
-                {/* The other way on (Figma 64:261): a recommendation, for a reader still unsure. */}
+                {/* The other way on (Figma 64:261), for a reader still unsure: every lens, unfiltered. */}
                 <Link
-                  href={`/${locale}/quiz`}
+                  href={productListPath(locale)}
                   className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
                 >
-                  {dict.collection.quizCard.cta}
+                  {dict.collection.browseAll}
                 </Link>
                 <Link
                   href={`/${locale}/articles`}
@@ -189,8 +190,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
             /* Every article still offers a way onward. A `care` article ends with no
                banner by design; ending with nothing at all is a different thing. */
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <Link href={`/${locale}/quiz`} className="underline underline-offset-4">
-                {dict.collection.quizCard.cta}
+              <Link href={productListPath(locale)} className="underline underline-offset-4">
+                {dict.collection.browseAll}
               </Link>
               <Link href={`/${locale}/articles`} className="text-muted-foreground underline underline-offset-4">
                 {dict.articles.backToIndex}

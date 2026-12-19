@@ -307,7 +307,6 @@ describe('MegaNav', () => {
       'home': null,
       'about': null,
       'stores': null,
-      'quiz': null,
       'cart': null,
       'checkout': null,
       'checkout/qr/[code]': null,

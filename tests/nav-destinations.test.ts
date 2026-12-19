@@ -72,9 +72,12 @@ function navHrefs(): string[] {
 /** Nav hrefs are built under a locale prefix, which is not part of the route. */
 const routeSegments = (href: string) => pathSegments(href, { stripLocale: true });
 
+/** The hrefs that reach no route: only the catch-all 404 matches them. */
+const routeless = (hrefs: string[]) => hrefs.filter((href) => !resolveRoute(SEGMENT_ROOT, routeSegments(href)));
+
 describe('nav destinations', () => {
   it('points every nav item at a route that exists', () => {
-    const dangling = navHrefs().filter((href) => !resolveRoute(SEGMENT_ROOT, routeSegments(href)));
+    const dangling = routeless(navHrefs());
 
     expect(dangling, `nav items with no route:\n${dangling.join('\n')}`).toEqual([]);
   });
@@ -102,6 +105,11 @@ describe('nav destinations', () => {
     const [color, ...rest] = menu.groups;
     const stray = { ...color, values: [...color.values, { ...color.values[0], filter: { group: 'color' as const, option: 'teal' } }] };
     expect(await offeredNowhere({ groups: [stray, ...rest] })).toEqual(['/vi/collection/all-lenses?color=teal']);
+  });
+
+  // The guard goes red for the scored quiz's page, which spec #365 deleted.
+  it('fails a nav link to /quiz', () => {
+    expect(routeless(['/vi/quiz', '/en/quiz?answers=a'])).toEqual(['/vi/quiz', '/en/quiz?answers=a']);
   });
 
   // The guard goes red for the Collections spec #365 deleted, walked from their list.

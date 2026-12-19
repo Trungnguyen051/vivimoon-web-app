@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { SearchX } from 'lucide-react';
+import { SearchLg } from '@untitledui/icons';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { editorial } from '@/lib/api/resources/editorial';
+import { discovery } from '@/lib/api/resources/discovery';
 import {
   articleSortSchema, readingThemeSchema,
   type Article, type ArticleSort, type ReadingTheme,
@@ -16,12 +17,11 @@ import { ArticleCards } from '@/components/commerce/article-cards';
 import { MakeupLooks } from '@/components/commerce/makeup-looks';
 import { NewsletterSignup } from '@/components/commerce/newsletter-signup';
 import { LeadArticle } from '@/components/commerce/lead-article';
-import { QuizCta } from '@/components/commerce/quiz-cta';
+import { QuizCard } from '@/components/commerce/quiz-card';
 import { ReadingThemeChips } from '@/components/commerce/reading-theme-chips';
 import { PageContainer } from '@/components/layout/page-container';
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { buttonVariants } from '@/components/ui/button';
-import { quizSocialProof } from '@/content/quiz';
 import { cn } from '@/lib/utils/cn';
 import { PageTransition } from '@/components/layout/page-transition';
 
@@ -68,9 +68,10 @@ export default async function ArticlesPage({
   /* Independent reads, so they go together: the band is not part of the query, and
      awaiting it after the articles would double this page's blocking round trips the
      day `editorial` resolves to an upstream resource rather than the mock. */
-  const [articles, looks] = await Promise.all([
+  const [articles, looks, quiz] = await Promise.all([
     editorial.listArticles({ readingTheme, q, sort }),
     editorial.listMakeupLooks(),
+    discovery.getQuizDefinition(),
   ]);
   const layout = knowledgeIndexLayout(articles, shown);
 
@@ -179,7 +180,7 @@ export default async function ArticlesPage({
             <Empty className="rounded-xl border py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SearchX />
+                  <SearchLg />
                 </EmptyMedia>
                 <EmptyTitle>{dict.articles.noResults}</EmptyTitle>
               </EmptyHeader>
@@ -231,19 +232,7 @@ export default async function ArticlesPage({
             />
           ) : null}
 
-          {/* The same copy the homepage shows, from one place in the dictionary: the teaser
-              must claim no question count (#35), and a second copy here would be a second
-              thing for that guard to miss. */}
-          <QuizCta
-            eyebrow={dict.home.quiz.eyebrow}
-            title={dict.home.quiz.title}
-            subtitle={dict.home.quiz.subtitle}
-            socialProof={quizSocialProof(dict.home.quiz.socialProof, locale)}
-            ctaLabel={dict.home.quiz.cta}
-            revisitLabel={dict.collection.quizCard.revisit}
-            locale={locale}
-            steps={dict.home.quiz.steps}
-          />
+          <QuizCard look="section" questions={quiz.questions} locale={locale} labels={dict.quiz} />
 
           <NewsletterSignup dict={dict.newsletter} />
         </div>

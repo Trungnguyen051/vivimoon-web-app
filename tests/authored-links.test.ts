@@ -27,6 +27,9 @@ import { DELETED_COLLECTION_SLUGS } from './deleted-collections';
 /** Authored hrefs carry no locale prefix — the page renders them under the reader's. */
 const segmentsOf = (href: string) => pathSegments(href, { stripLocale: false });
 
+/** The hrefs that reach no route: only the catch-all 404 matches them. */
+const routeless = (hrefs: string[]) => hrefs.filter((href) => !resolveRoute(SEGMENT_ROOT, segmentsOf(href)));
+
 function authoredHrefs(): string[] {
   return faqEntries.flatMap((entry) => entry.links.map((link) => link.href));
 }
@@ -38,13 +41,18 @@ describe('authored content links', () => {
   });
 
   it('points every authored link at a route that exists', () => {
-    const dangling = authoredHrefs().filter((href) => !resolveRoute(SEGMENT_ROOT, segmentsOf(href)));
+    const dangling = routeless(authoredHrefs());
 
     expect(dangling, `authored links with no route:\n${dangling.join('\n')}`).toEqual([]);
   });
 
   it('backs every dynamic destination with a resource that exists', async () => {
     await expectBacked(authoredHrefs());
+  });
+
+  // The guard goes red for the scored quiz's page, which spec #365 deleted.
+  it('fails an authored link to /quiz', () => {
+    expect(routeless(['/quiz'])).toEqual(['/quiz']);
   });
 
   // The guard goes red for the Collections spec #365 deleted, walked from their list.

@@ -121,7 +121,7 @@ Products Home and the product list show what they are given. The storefront hold
 - Backend decides what each sort value orders by: `default`, `bestselling`, `newest`, `price-asc`, `price-desc`, `discount`. The mock's default is best-selling. `page` is a whole number from 1.
 - The Default Rx arrives as `rx=L,R`, each eye a sph of 0 to -10 in 0.25 steps; 0 for an eye means any power for that eye, and the storefront sends no `rx` when both are 0. Backend decides what a Default Rx does to the list, hide or rank, and which powers the two dropdowns offer (the read returns them as negative sph; 0 is always offered besides). The mock hides a lens not stocked in both powers and offers the myopia powers it offered before.
 - A lens carries the discount percentage and the one badge its card shows. The storefront works out neither.
-- The Quiz read returns three questions; each option carries the filter it applies, which may be empty. There is no submit call. The mock returns the drawn questions and maps colour tone to Màu sắc and "lens ngày / lens tháng" to Hạn sử dụng; "lens không độ / lens cận" applies no filter.
+- The Quiz read (`GET /api/quiz`) returns three questions; each option carries an id, a label in both languages and the filters it applies (a filter group id and one option id each, as the Listing read lists them), which may be none, and a colour option may carry the colour dots the section draws beside its label. There is no submit call. The mock returns the drawn questions and maps colour tone to Màu sắc and "lens ngày / lens tháng" to Hạn sử dụng; "lens không độ / lens cận" applies no filter.
 
 ## Quick-add and the product page
 
