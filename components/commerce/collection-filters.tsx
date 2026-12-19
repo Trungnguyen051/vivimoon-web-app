@@ -333,7 +333,7 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
               aria-pressed={on(option.id)}
               onClick={() => toggle(option.id)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-16 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                'inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-16 transition-colors duration-fast ease-out focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                 on(option.id) ? 'border-neutral-1 bg-neutral-1 text-white' : 'border-neutral-4 bg-white text-neutral-1',
               )}
             >

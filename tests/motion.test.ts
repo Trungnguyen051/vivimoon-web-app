@@ -63,6 +63,10 @@ const CONVERTED = [
   'components/commerce/shop-by-filter.stories.tsx',
   'components/commerce/swipe-row.tsx',
   'components/commerce/listing-toolbar.tsx',
+  'components/commerce/collection-filters.tsx',
+  'components/commerce/collection-filters.stories.tsx',
+  'components/commerce/collection-filters-sheet.stories.tsx',
+  'components/commerce/active-filters.stories.tsx',
   'stories/product-list-page.stories.tsx',
   'components/ui/tabs.tsx',
 ];
