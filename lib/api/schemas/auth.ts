@@ -2,8 +2,10 @@ import { defaultRxSchema } from './rx';
 import { z } from 'zod';
 import { paymentMethodTypeSchema } from './payments';
 
-/** Vietnamese mobile: local 0-prefixed 9 digits, or +84 international form. */
-const VN_PHONE = /^(0\d{9}|\+84\d{9})$/;
+/** A Vietnamese mobile in its local form, as the sign-in pop-up takes it: ten digits, `0…`. */
+export const PHONE_DIGITS = 10;
+/** Vietnamese mobile: local 0-prefixed, or the same nine digits in +84 international form. */
+const VN_PHONE = new RegExp(`^(0|\\+84)\\d{${PHONE_DIGITS - 1}}$`);
 
 export const identifierSchema = z
   .string()

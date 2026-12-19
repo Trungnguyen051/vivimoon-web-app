@@ -248,6 +248,8 @@ describe('MegaNav', () => {
       'support/faq': 'support',
       'support/guides/[slug]': 'support',
       'support/policies/complaints': 'support',
+      'support/policies/privacy': 'support',
+      'support/policies/terms': 'support',
       'support/policies/promotions': 'support',
       'loyalty': 'lookup',
       'orders/track': 'lookup',
