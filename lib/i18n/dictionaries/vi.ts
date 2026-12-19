@@ -439,6 +439,27 @@ export const vi: Dictionary = {
       failed: 'Chưa xác nhận được mã. Vui lòng thử lại hoặc gửi lại mã.',
       sendFailed: 'Chưa gửi được mã. Vui lòng thử lại.',
     },
+    // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
+    // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
+    forgot: {
+      backToSignIn: 'Quay lại đăng nhập',
+      title: 'Quên mật khẩu',
+      intro: 'Nhập số điện thoại đã đăng ký, Vivimoon sẽ gửi mã OTP qua Zalo để bạn đặt lại mật khẩu.',
+      submit: 'Gửi mã OTP',
+      helper: 'Mã OTP sẽ được gửi qua Zalo tới số điện thoại này',
+      noAccount: 'Số điện thoại chưa đăng ký tài khoản Vivimoon.',
+    },
+    reset: {
+      title: 'Tạo mật khẩu mới',
+      intro: 'Mật khẩu mới cần khác mật khẩu cũ để bảo vệ tài khoản của bạn.',
+      password: 'Mật khẩu mới', passwordPlaceholder: 'Nhập mật khẩu mới',
+      confirm: 'Nhập lại mật khẩu mới', confirmPlaceholder: 'Nhập lại mật khẩu',
+      submit: 'Cập nhật mật khẩu',
+      mismatch: 'Mật khẩu nhập lại chưa khớp.',
+      samePassword: 'Mật khẩu mới trùng với mật khẩu cũ. Vui lòng chọn mật khẩu khác.',
+      failed: 'Chưa đặt lại được mật khẩu. Vui lòng thử lại.',
+      done: 'Đặt lại mật khẩu thành công!',
+    },
     errors: {
       phone: 'Nhập số điện thoại hợp lệ',
       identifier: 'Nhập số điện thoại hoặc email hợp lệ',
