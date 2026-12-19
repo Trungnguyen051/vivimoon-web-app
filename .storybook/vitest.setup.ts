@@ -1,6 +1,6 @@
 import { afterEach, expect } from 'vitest';
 import { page } from 'vitest/browser';
-import { FRAME_HEIGHT, FRAME_WIDTHS, type Frame } from './viewports';
+import { FRAME_HEIGHT, FRAME_WIDTHS, isFrame } from './viewports';
 
 /**
  * Every story is a screenshot test (#269). The first baseline of a component is compared
@@ -63,11 +63,11 @@ async function resizeAndSettle(width: number, height: number) {
 
 afterEach(async ({ task }) => {
   // The preview's decorator writes the selected viewport; a story named for a frame must select it (#336).
-  const frame = document.querySelector('[data-viewport]')?.getAttribute('data-viewport') || undefined;
-  const named = /\b(Desktop|Mobile)\b/.exec(task.name)?.[1].toLowerCase();
+  const frame = document.querySelector('[data-viewport]')?.getAttribute('data-viewport');
+  const named = Object.keys(FRAME_WIDTHS).find((name) => new RegExp(`\\b${name}\\b`, 'i').test(task.name));
   if (named) expect(frame, `"${task.name}" selects the ${named} viewport`).toBe(named);
-  if (frame) expect(Object.keys(FRAME_WIDTHS), `"${task.name}" selects a viewport from .storybook/viewports.ts`).toContain(frame);
-  const width = FRAME_WIDTHS[(frame as Frame) ?? 'desktop'];
+  if (frame) expect(isFrame(frame), `"${task.name}" selects "${frame}", which .storybook/viewports.ts does not define`).toBe(true);
+  const width = FRAME_WIDTHS[isFrame(frame) ? frame : 'desktop'];
 
   await document.fonts.ready;
   await until(storyDrawn, 'the story drawing');
