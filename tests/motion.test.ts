@@ -55,6 +55,13 @@ const CONVERTED = [
   'app/[locale]/account/account-sign-in.tsx',
   // Products home and the product list (spec #365).
   'components/commerce/product-card.stories.tsx',
+  'components/commerce/hero-carousel.tsx',
+  'components/commerce/hero-carousel.stories.tsx',
+  'components/commerce/category-grid.tsx',
+  'components/commerce/category-grid.stories.tsx',
+  'components/commerce/shop-by-filter.tsx',
+  'components/commerce/shop-by-filter.stories.tsx',
+  'components/commerce/swipe-row.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';

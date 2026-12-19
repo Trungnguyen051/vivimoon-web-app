@@ -16,7 +16,6 @@ describe('HeroCarousel', () => {
 
     render(
       <HeroCarousel
-        ctaLabel="Shop now"
         labels={{ previous: 'Previous slide', next: 'Next slide', goToSlide: 'Go to slide' }}
         slides={[
           { id: 'sale-a', image: '/images/hero-1.jpg', href: '/en/collection/sale', alt: 'Sale, first look' },
@@ -26,8 +25,8 @@ describe('HeroCarousel', () => {
     );
 
     expect(consoleError.mock.calls.flat().join(' ')).not.toMatch(/same key/i);
-    expect(screen.getByText('Sale, first look')).toBeInTheDocument();
-    expect(screen.getByText('Sale, second look')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sale, first look' })).toHaveAttribute('href', '/en/collection/sale');
+    expect(screen.getByRole('link', { name: 'Sale, second look' })).toHaveAttribute('href', '/en/collection/sale');
     expect(screen.getAllByRole('button', { name: /go to slide/i })).toHaveLength(2);
   });
 });

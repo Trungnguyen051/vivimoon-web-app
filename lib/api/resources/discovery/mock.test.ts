@@ -3,6 +3,8 @@ import { mockDiscovery, DiscoveryError } from './mock';
 import { products } from '@/content/mock';
 import { quiz } from '@/content/quiz';
 import { eyeEnlargementBand } from '@/lib/products/eye-enlargement';
+import { catalog } from '@/lib/api/resources/catalog';
+import { productsHomeSchema } from '@/lib/api/schemas/discovery';
 
 describe('mockDiscovery.compare', () => {
   it('returns rows in the order the ids were given, not catalog order', () => {
@@ -73,5 +75,47 @@ describe('mockDiscovery.submitQuiz', () => {
         { questionId: q.id, optionId: q.options[1].id },
       ]),
     ).rejects.toBeInstanceOf(DiscoveryError);
+  });
+});
+
+describe('mockDiscovery.getProductsHome', () => {
+  it('returns the whole page in the shape the schema holds', async () => {
+    expect(productsHomeSchema.safeParse(await mockDiscovery.getProductsHome()).success).toBe(true);
+  });
+
+  it('returns what the frames draw: four Occasions, four makeup looks, five colour tiles, four duration tiles', async () => {
+    const home = await mockDiscovery.getProductsHome();
+    expect(home.occasions.map((t) => t.label.vi)).toEqual(['Hằng ngày', 'Kỷ yếu', 'Dự tiệc', 'Cô dâu']);
+    expect(home.makeupLooks).toHaveLength(4);
+    expect(home.colorTiles.map((t) => t.label.vi)).toEqual(['Nâu', 'Đen', 'Xám', 'Sặc sỡ', 'Không màu']);
+    expect(home.durationTiles).toHaveLength(4);
+  });
+
+  /** A tile's filter must be one the Listing read offers, or it opens a list whose chip never shows. */
+  it('gives every tile a filter whose option the Listing read lists in that group', async () => {
+    const home = await mockDiscovery.getProductsHome();
+    const { groups } = (await catalog.getListing())!;
+    const tiles = [...home.occasions, ...home.makeupLooks, ...home.colorTiles, ...home.durationTiles];
+    for (const { id, filter } of tiles) {
+      const options = groups.find((g) => g.id === filter.group)?.options.map((o) => o.id);
+      expect(options, `${id}: ${filter.group}=${filter.option}`).toContain(filter.option);
+    }
+  });
+
+  it('counts each colour and duration tile as the list its filter opens', async () => {
+    const home = await mockDiscovery.getProductsHome();
+    for (const tile of [...home.colorTiles, ...home.durationTiles]) {
+      const listing = await catalog.getListing({ [tile.filter.group]: tile.filter.option });
+      expect(tile.count, tile.id).toBe(listing!.total);
+    }
+    expect(home.colorTiles.some((t) => t.count > 0)).toBe(true);
+  });
+
+  it('labels "Không màu" the colour tile that opens the Màu sắc option "Trong suốt"', async () => {
+    const home = await mockDiscovery.getProductsHome();
+    const { groups } = (await catalog.getListing())!;
+    const clear = home.colorTiles.find((t) => t.label.vi === 'Không màu')!;
+    const option = groups.find((g) => g.id === 'color')!.options.find((o) => o.id === clear.filter.option);
+    expect(option?.label.vi).toBe('Trong suốt');
   });
 });

@@ -13,13 +13,19 @@ const SHELL = [
   'components/layout/facet-value.tsx',
 ];
 
-/** Files the product card ticket touched (spec #365, #367); a later ticket of the spec adds each file it touches. */
+/** Files the tickets of spec #365 touched (#367, #370); a later ticket of the spec adds each file it touches. */
 const PRODUCTS = [
   'components/commerce/product-card.tsx',
   'components/commerce/product-grid.tsx',
   'components/commerce/quick-add.tsx',
   'app/[locale]/collection/[slug]/page.tsx',
   'app/[locale]/account/favorites/page.tsx',
+  // Products Home read (#370).
+  'app/[locale]/products/page.tsx',
+  'components/commerce/hero-carousel.tsx',
+  'components/commerce/category-grid.tsx',
+  'components/commerce/shop-by-filter.tsx',
+  'components/commerce/swipe-row.tsx',
 ];
 
 /**

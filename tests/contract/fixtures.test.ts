@@ -13,7 +13,8 @@ import {
   FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema, lensGallerySchema, productLineSchema,
 } from '@/lib/api/schemas/catalog';
 import { filterGroups } from '@/content/mock/filter-groups';
-import { quizDefinitionSchema } from '@/lib/api/schemas/discovery';
+import { quizDefinitionSchema, productsHomeSchema } from '@/lib/api/schemas/discovery';
+import { mockDiscovery } from '@/lib/api/resources/discovery/mock';
 import { articleSchema } from '@/lib/api/schemas/editorial';
 import { userSchema } from '@/lib/api/schemas/auth';
 import { voucherSchema } from '@/lib/api/schemas/cart';
@@ -177,6 +178,15 @@ describe('fixture conformance', () => {
         expect(o.sublabel?.en.trim(), o.id).toBeTruthy();
       }
     }
+  });
+
+  it('the mock Products Home read satisfies productsHomeSchema, tile and lens ids unique', async () => {
+    const home = await mockDiscovery.getProductsHome();
+    expect(productsHomeSchema.safeParse(home).success).toBe(true);
+    for (const list of [home.heroSlides, home.occasions, home.makeupLooks, home.colorTiles, home.durationTiles, home.tvItems]) {
+      expect(new Set(list.map((item) => item.id)).size).toBe(list.length);
+    }
+    expect(new Set(home.featuredLenses.map((f) => f.product.id)).size).toBe(home.featuredLenses.length);
   });
 
   it('content/quiz.ts satisfies quizDefinitionSchema', () => {
