@@ -13,35 +13,53 @@ const GIT = (sub) =>
 const STASH =
   'The stash is shared by every worktree: set work aside with a WIP commit, or git stash push -u -m <tag> and git stash apply <sha>.';
 
-const PREFIXES = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup']);
-const DYNAMIC = /[$`]/;
+const PREFIXES = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
+const SHELLS = new Set(['bash', 'sh', 'zsh']);
 
-/** Splits a command line into segments of words; each word keeps its raw text and its unquoted value. */
+/**
+ * Reads a command line into segments of words, with '(' and ')' marking subshells. Each word
+ * keeps its unquoted value and whether the shell expands it (`$` or a backtick outside single
+ * quotes) or globs it (an unquoted `*`, `?` or `[`). Heredoc bodies and comments are skipped.
+ */
 function segments(command) {
-  const out = [[]];
-  let raw = '';
-  let value = '';
-  let inWord = false;
+  const out = [];
+  let words = [];
+  let word = null;
+  let heredocs = [];
+  const add = (text, flags = {}) => {
+    word ??= { value: '', expands: false, glob: false };
+    word.value += text;
+    word.expands ||= Boolean(flags.expands);
+    word.glob ||= Boolean(flags.glob);
+  };
   const endWord = () => {
-    if (inWord) out[out.length - 1].push({ raw, value });
-    raw = value = '';
-    inWord = false;
+    if (word) words.push(word);
+    word = null;
+  };
+  const endSegment = (marker) => {
+    endWord();
+    if (words.length > 0) out.push(words);
+    words = [];
+    if (marker) out.push(marker);
   };
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
-    if (c === "'" || c === '"') {
-      const close = command.indexOf(c, i + 1);
+    if (c === "'") {
+      const close = command.indexOf("'", i + 1);
       if (close < 0) throw new Error('unbalanced quote');
-      raw += command.slice(i, close + 1);
-      value += command.slice(i + 1, close);
-      inWord = true;
+      add(command.slice(i + 1, close));
       i = close;
+    } else if (c === '"') {
+      let j = i + 1;
+      for (; j < command.length && command[j] !== '"'; j++) if (command[j] === '\\') j++;
+      if (j >= command.length) throw new Error('unbalanced quote');
+      const inner = command.slice(i + 1, j);
+      add(inner, { expands: /[$`]/.test(inner) });
+      i = j;
     } else if (c === '`') {
       const close = command.indexOf('`', i + 1);
       if (close < 0) throw new Error('unbalanced backtick');
-      raw += command.slice(i, close + 1);
-      value += command.slice(i, close + 1);
-      inWord = true;
+      add(command.slice(i, close + 1), { expands: true });
       i = close;
     } else if (c === '$' && command[i + 1] === '(') {
       let depth = 0;
@@ -51,39 +69,55 @@ function segments(command) {
         else if (command[j] === ')' && --depth === 0) break;
       }
       if (j >= command.length) throw new Error('unbalanced $(');
-      raw += command.slice(i, j + 1);
-      value += command.slice(i, j + 1);
-      inWord = true;
+      add(command.slice(i, j + 1), { expands: true });
       i = j;
     } else if (c === '\\' && i + 1 < command.length) {
-      raw += c + command[i + 1];
-      value += command[i + 1];
-      inWord = true;
+      add(command[i + 1]);
       i++;
-    } else if (/\s/.test(c) && c !== '\n') {
+    } else if (c === '<' && command.startsWith('<<', i) && !command.startsWith('<<<', i)) {
       endWord();
-    } else if (';&|\n()'.includes(c)) {
+      const match = /^<<(-?)\s*(['"]?)([\w.-]+)\2/.exec(command.slice(i));
+      if (!match) throw new Error('unreadable heredoc');
+      heredocs.push({ strip: match[1] === '-', delimiter: match[3] });
+      i += match[0].length - 1;
+    } else if (c === '#' && !word) {
+      while (i + 1 < command.length && command[i + 1] !== '\n') i++;
+    } else if (c === '\n') {
+      endSegment();
+      for (const { strip, delimiter } of heredocs) {
+        let line;
+        do {
+          const next = command.indexOf('\n', i + 1);
+          line = command.slice(i + 1, next < 0 ? command.length : next);
+          i = next < 0 ? command.length : next;
+        } while (i < command.length && (strip ? line.replace(/^\t+/, '') : line) !== delimiter);
+      }
+      heredocs = [];
+    } else if (/\s/.test(c)) {
       endWord();
-      out.push([]);
+    } else if (c === '&' && (command[i - 1] === '>' || command[i + 1] === '>')) {
+      add(c);
+    } else if (';&|'.includes(c)) {
+      endSegment();
+    } else if (c === '(' || c === ')') {
+      endSegment(c);
     } else {
-      raw += c;
-      value += c;
-      inWord = true;
+      add(c, { expands: c === '$', glob: '*?['.includes(c) });
     }
   }
-  endWord();
-  return out.filter((words) => words.length > 0);
+  endSegment();
+  return out;
 }
 
 /** The folder a path names, or null when it depends on the shell's state. */
 function resolveDir(from, word) {
-  if (DYNAMIC.test(word.raw) || word.value === '-') return null;
+  if (word.expands || word.value === '-') return null;
   const target = word.value.replace(/^~(?=$|\/)/, homedir());
   if (path.isAbsolute(target)) return path.resolve(target);
   return from === null ? null : path.resolve(from, target);
 }
 
-function gitIsMainFolder(dir) {
+export function gitIsMainFolder(dir) {
   try {
     const [gitDir, commonDir] = execFileSync(
       'git',
@@ -101,15 +135,17 @@ function checkRm(args) {
   const options = (end < 0 ? args : args.slice(0, end)).filter((w) => w.value.startsWith('-'));
   const recursive = options.some((w) => w.value === '--recursive' || /^-[a-zA-Z]*[rR]/.test(w.value));
   const paths = args.filter((w, i) => (end >= 0 && i > end) || (!w.value.startsWith('-') && w.value !== '--'));
-  return recursive && paths.some((w) => /[$`*?[]/.test(w.raw)) ? RM : null;
+  return recursive && paths.some((w) => w.expands || w.glob) ? RM : null;
 }
 
 function checkGit(args, cwd, isMainFolder) {
   let dir = cwd;
   let i = 0;
   for (; i < args.length && args[i].value.startsWith('-'); i++) {
-    if (args[i].value === '-C') dir = args[i + 1] ? resolveDir(dir, args[++i]) : dir;
-    else if (args[i].value === '-c') i++;
+    const option = args[i].value;
+    if (option === '-C' || option === '--work-tree') dir = args[i + 1] ? resolveDir(dir, args[++i]) : dir;
+    else if (option.startsWith('--work-tree=')) dir = resolveDir(dir, { ...args[i], value: option.slice(12) });
+    else if (option === '-c' || option === '--git-dir') i++;
   }
   const sub = args[i]?.value;
   const rest = args.slice(i + 1).map((w) => w.value);
@@ -119,8 +155,9 @@ function checkGit(args, cwd, isMainFolder) {
   if (sub !== 'stash') return null;
   const action = rest[0];
   if (action === undefined || action === 'pop') return STASH;
+  if (action === 'save') return rest.slice(1).some((a) => !a.startsWith('-')) ? null : STASH;
   if (action !== 'push' && !action.startsWith('-')) return null;
-  const named = rest.some((a) => a === '-m' || a === '--message' || a.startsWith('--message=') || /^-m./.test(a));
+  const named = rest.some((a) => a === '--message' || a.startsWith('--message=') || /^-[a-zA-Z]*m/.test(a));
   return named ? null : STASH;
 }
 
@@ -128,17 +165,24 @@ function checkGit(args, cwd, isMainFolder) {
 export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
   try {
     let dir = cwd ?? null;
-    for (const words of segments(command)) {
+    const outer = [];
+    for (const item of segments(command)) {
+      if (item === '(') outer.push(dir);
+      else if (item === ')') dir = outer.length > 0 ? outer.pop() : dir;
+      if (typeof item === 'string') continue;
       let start = 0;
-      while (start < words.length && (PREFIXES.has(words[start].value) || /^[A-Za-z_]\w*=/.test(words[start].raw))) start++;
-      const [name, ...args] = words.slice(start);
-      if (!name) continue;
-      if (name.value === 'cd') {
-        dir = args[0] ? resolveDir(dir, args[0]) : homedir();
+      while (start < item.length && (PREFIXES.has(item[start].value) || /^[A-Za-z_]\w*=/.test(item[start].value))) start++;
+      const [first, ...args] = item.slice(start);
+      if (!first) continue;
+      const name = path.basename(first.value);
+      if (name === 'cd' || name === 'pushd') {
+        const target = args.find((w) => !/^-./.test(w.value));
+        dir = target ? resolveDir(dir, target) : homedir();
         continue;
       }
+      const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder) : null;
       const reason =
-        name.value === 'rm' ? checkRm(args) : name.value === 'git' ? checkGit(args, dir, isMainFolder) : null;
+        inner ?? (name === 'rm' ? checkRm(args) : name === 'git' ? checkGit(args, dir, isMainFolder) : null);
       if (reason) return reason;
     }
     return null;

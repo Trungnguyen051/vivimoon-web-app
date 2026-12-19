@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { denial } from '../.claude/hooks/guard-bash.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import * as hook from '../.claude/hooks/guard-bash.mjs';
+
+const { denial } = hook;
 
 // The main folder is /repo; /repo/.claude/worktrees/w is a linked worktree.
 const isMainFolder = (dir: string) => dir === '/repo';
@@ -14,11 +20,25 @@ describe('guard-bash: recursive rm', () => {
     'rm --recursive tmp?',
     'cd /tmp && rm -rf ./a ${X}',
     'for d in a b; do rm -rf $d; done',
+    '/bin/rm -rf $X',
+    'env FOO=1 rm -rf $X',
+    'bash -c "rm -rf $E/"',
+    'rm -rf "$E"/x',
   ])('denies %s', (command) => {
     expect(check(command)).toMatch(/named files/);
   });
 
-  it.each(['rm -rf build/out', 'rm $FILE', 'rm *.log', 'rm -f "$A"', 'echo rm -rf $X'])('passes %s', (command) => {
+  it.each([
+    'rm -rf build/out',
+    'rm $FILE',
+    'rm *.log',
+    'rm -f "$A"',
+    'echo rm -rf $X',
+    "rm -rf 'a$b' 'build/*'",
+    'rm -rf build # $X',
+    "git commit -F - <<'EOF'\nrm -rf $X\ngit stash pop\nEOF",
+    'cat > f <<-EOF\n\tgit stash\n\tEOF\necho done',
+  ])('passes %s', (command) => {
     expect(check(command)).toBeNull();
   });
 });
@@ -33,6 +53,10 @@ describe('guard-bash: git in the main folder', () => {
     ['cd .. && git reset --hard', '/repo/sub'],
     ['git -C /repo switch master', '/tmp'],
     ['git -c core.x=1 -C /repo checkout master', '/tmp'],
+    ['/usr/bin/git checkout master', '/repo'],
+    ['pushd /repo && git checkout x', '/tmp'],
+    ['cd -P /repo && git checkout x', '/tmp'],
+    ['git --work-tree=/repo checkout x', '/tmp'],
   ])('denies %s from %s', (command, cwd) => {
     expect(check(command, cwd)).toMatch(/git show/);
   });
@@ -44,13 +68,14 @@ describe('guard-bash: git in the main folder', () => {
     ['git status && git log', '/repo'],
     ['git show master:a.ts', '/repo'],
     ['cd $W && git checkout x', '/repo/.claude/worktrees/w'],
+    ['(cd /repo && git status); git checkout x', '/repo/.claude/worktrees/w'],
   ])('passes %s from %s', (command, cwd) => {
     expect(check(command, cwd)).toBeNull();
   });
 });
 
 describe('guard-bash: stash', () => {
-  it.each(['git stash', 'git stash push', 'git stash -u', 'git stash pop', 'git stash pop stash@{0}', 'git stash push -u'])(
+  it.each(['git stash', 'git stash push', 'git stash -u', 'git stash pop', 'git stash pop stash@{0}', 'git stash push -u', 'git stash save'])(
     'denies %s',
     (command) => {
       expect(check(command)).toMatch(/git stash apply <sha>/);
@@ -60,6 +85,8 @@ describe('guard-bash: stash', () => {
   it.each([
     'git stash push -u -m wip-42',
     'git stash push --message=wip-42',
+    'git stash push -um wip-42',
+    'git stash save wip-42',
     'git stash -m "wip 42"',
     'git stash list',
     'git stash apply 1a2b3c',
@@ -72,5 +99,19 @@ describe('guard-bash: stash', () => {
 describe('guard-bash: anything it cannot read passes', () => {
   it.each(['rm -rf "$X', "git stash 'pop", ''])('passes %s', (command) => {
     expect(check(command)).toBeNull();
+  });
+});
+
+describe('guard-bash: the main folder is the one whose git dir is the common dir', () => {
+  it('tells a main folder from a linked worktree', () => {
+    const repo = realpathSync(mkdtempSync(path.join(tmpdir(), 'guard-bash-')));
+    const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { stdio: 'ignore' });
+    git('init', '-q');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'root');
+    git('worktree', 'add', '-q', path.join(repo, 'wt'));
+    expect(hook.gitIsMainFolder(repo)).toBe(true);
+    expect(hook.gitIsMainFolder(path.join(repo, 'wt'))).toBe(false);
+    expect(hook.gitIsMainFolder(tmpdir())).toBe(false);
+    rmSync(repo, { recursive: true, force: true });
   });
 });
