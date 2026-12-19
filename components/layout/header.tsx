@@ -47,6 +47,8 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const status = useSessionStore((s) => s.status);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Signing out from inside the menu closes it for good, so the next sign-in does not bring it back.
+  if (menuOpen && status === 'anonymous') setMenuOpen(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {

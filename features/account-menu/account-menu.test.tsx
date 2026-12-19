@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Header } from '@/components/layout/header';
 import { tiers } from '@/components/ui/tier';
 import { tierSchema, type LoyaltyMember } from '@/lib/api/schemas/loyalty';
-import { homePath, locales, type Locale } from '@/lib/i18n/config';
+import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
@@ -235,13 +235,15 @@ describe('the rows', () => {
     await waitFor(() => expect(row).toHaveAccessibleName(count ? `${dict.accountMenu.rows.vouchers} ${count}` : dict.accountMenu.rows.vouchers));
   });
 
-  it.each(locales)('"Đăng xuất" signs out as the app does today, in %s', async (locale) => {
+  it.each(locales)('"Đăng xuất" opens the one sign-out confirm over the menu, in %s', async (locale) => {
     const fetchMock = network();
     const { dict, menu } = await openMenu(locale);
     await userEvent.click(menu.getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith(homePath(locale)));
-    expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
-    expect(useSessionStore.getState().status).toBe('anonymous');
+    expect(await screen.findByRole('dialog', { name: dict.accountMenu.signOut.title })).toBeInTheDocument();
+    // The menu stays open behind it, hidden from assistive tech while the confirm is up (frame 1357:27663).
+    expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(2);
+    expect(screen.getByText(USER.name)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });
 
   it('shows nothing the frames do not draw', async () => {

@@ -7,9 +7,9 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
 import { ACCOUNT_MENU_ROWS, rowHref } from '@/features/account-menu/rows';
-import { useSignOut } from '@/features/account-menu/use-sign-out';
+import { useSignOut } from '@/features/account-menu/sign-out';
 
-export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOutFailed'> & { backToAccount: string };
+export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOut'> & { backToAccount: string; close: string };
 
 /**
  * @summary The frame of every /account page, with the Account Menu's rows as its sidebar; pages get it by living under /account, and the header's menu is `AccountMenu`.
@@ -32,7 +32,7 @@ export function AccountShell({
   const pathname = usePathname();
   const base = `/${locale}/account`;
   const isHub = pathname === base;
-  const signOut = useSignOut(locale, dict.signOutFailed);
+  const signOut = useSignOut(locale, dict.signOut, dict.close);
   // Only a page row is marked as the page shown; "Đổi mật khẩu" shares account info's address.
   const isActive = (row: (typeof ACCOUNT_MENU_ROWS)[number]) =>
     row.group === 'pages' &&
@@ -65,7 +65,7 @@ export function AccountShell({
               return (
                 <li key={row.id} className="border-b border-border last:border-b-0 md:border-b-0">
                   {row.target === 'sign-out' ? (
-                    <button type="button" onClick={() => void signOut()} className={rowClass}>{content}</button>
+                    <button type="button" onClick={signOut.ask} className={rowClass}>{content}</button>
                   ) : (
                     <Link
                       href={rowHref(locale, row.target)}
@@ -81,6 +81,7 @@ export function AccountShell({
           </ul>
         </nav>
       </aside>
+      {signOut.dialog}
       <div className={cn('min-w-0 flex-1 border border-border p-4 md:p-6', isHub && 'hidden md:block')}>{children}</div>
     </div>
   );

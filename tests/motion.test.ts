@@ -49,7 +49,7 @@ const CONVERTED = [
   'features/account-menu/account-menu.tsx',
   'features/account-menu/rows.ts',
   'features/loyalty/read-loyalty.ts',
-  'features/account-menu/use-sign-out.ts',
+  'features/account-menu/sign-out.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';

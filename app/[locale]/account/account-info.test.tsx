@@ -2,11 +2,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { homePath } from '@/lib/i18n/config';
 import { useSessionStore } from '@/features/session/session-store';
 import { AccountInfo } from './account-info';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/account/profile', useRouter: () => ({ push, refresh: vi.fn() }) }));
 
 const user = {
   id: 'u-001', phone: '0912345678', email: 'mai@example.vn', name: 'Mai', createdAt: '2026-01-15T09:00:00.000Z',
@@ -14,8 +15,9 @@ const user = {
 };
 const dict = getDictionary('en').account;
 const welcome = getDictionary('en').welcome;
+const { signOut } = getDictionary('en').accountMenu;
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
-const ui = (u: Parameters<typeof AccountInfo>[0]['user'] = user) => render(<AccountInfo user={u} locale="en" dict={dict} welcome={welcome} />);
+const ui = (u: Parameters<typeof AccountInfo>[0]['user'] = user) => render(<AccountInfo user={u} locale="en" dict={dict} welcome={welcome} signOutDict={signOut} closeLabel="Close" />);
 
 afterEach(() => { vi.unstubAllGlobals(); push.mockClear(); });
 
@@ -88,13 +90,16 @@ describe('AccountInfo', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ password: 'brandnew1' });
   });
 
-  it('signs out: calls logout, clears the session, goes home', async () => {
+  it('signs out through the one confirm: calls logout, clears the session, goes Home', async () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ ok: true, data: { ok: true } }));
     vi.stubGlobal('fetch', fetchMock);
     useSessionStore.getState().setUser(user);
     ui();
     await userEvent.click(screen.getByRole('button', { name: dict.signOut }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en'));
+    expect(fetchMock).not.toHaveBeenCalled();
+    const confirm = screen.getByRole('dialog', { name: signOut.title });
+    await userEvent.click(within(confirm).getByRole('button', { name: signOut.confirm }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(homePath('en')));
     expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/logout');
     expect(useSessionStore.getState().user).toBeNull();
   });

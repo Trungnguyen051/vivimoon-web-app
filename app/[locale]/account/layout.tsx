@@ -29,7 +29,7 @@ export default async function AccountLayout({
     <AccountShell
       locale={locale}
       name={user.name}
-      dict={{ rows: dict.accountMenu.rows, signOutFailed: dict.accountMenu.signOutFailed, backToAccount: dict.account.backToAccount }}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, backToAccount: dict.account.backToAccount, close: dict.common.close }}
     >
       {children}
     </AccountShell>
