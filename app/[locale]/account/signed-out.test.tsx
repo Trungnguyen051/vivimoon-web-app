@@ -79,7 +79,7 @@ async function renderAccount(locale: Locale, path = `/${locale}/account/orders`)
   const view = render(
     <>
       {layout}
-      <AuthPopup locale={locale} dict={dict.auth} closeLabel={dict.common.close} />
+      <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
       <ToastHost closeLabel={dict.common.close} />
     </>,
   );

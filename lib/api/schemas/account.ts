@@ -20,7 +20,6 @@ export const accountPatchSchema = z
     preferredPaymentMethod: paymentMethodTypeSchema.optional(),
     gender: userSchema.shape.gender,
     defaultRx: defaultRxSchema.optional(),
-    onboardedAt: z.string().optional(),
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), {
     message: 'Nothing to update',

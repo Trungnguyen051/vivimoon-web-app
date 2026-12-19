@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { identifierSchema, registerSchema, otpVerifySchema, passwordResetSchema, passwordSchema, otpRequestSchema, otpChannelSchema, userSchema, normalizePhone } from './auth';
+import { accountPatchSchema } from './account';
 
 describe('identifierSchema', () => {
   it('accepts a Vietnamese mobile number', () => {
@@ -124,5 +125,11 @@ describe('userSchema', () => {
 
   it('refuses an empty short name', () => {
     expect(() => userSchema.parse({ ...user, shortName: '' })).toThrow();
+  });
+
+  // Welcome belongs to sign-up now (ADR-0035): nothing on the account says whether it was seen.
+  it('carries no onboardedAt, and an account update cannot set one', () => {
+    expect(userSchema.parse({ ...user, onboardedAt: '2026-01-01T00:00:00.000Z' })).not.toHaveProperty('onboardedAt');
+    expect(accountPatchSchema.safeParse({ onboardedAt: '2026-01-01T00:00:00.000Z' }).success).toBe(false);
   });
 });

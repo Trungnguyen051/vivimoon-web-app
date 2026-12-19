@@ -58,7 +58,7 @@ function land(href: string, locale: Locale) {
   const dict = getDictionary(locale);
   render(
     <>
-      <AuthPopup locale={locale} dict={dict.auth} closeLabel={dict.common.close} />
+      <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
       <AuthOpener />
       <ToastHost closeLabel={dict.common.close} />
     </>,

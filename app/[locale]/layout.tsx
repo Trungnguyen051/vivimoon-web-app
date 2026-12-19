@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { isLocale, locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { SessionSync } from '@/features/session/session-sync';
-import { WelcomeDialog } from '@/features/session/welcome-dialog';
 import { ToastHost } from '@/features/toast/toast-host';
 import { AuthPopup } from '@/features/auth/auth-popup';
 import { AuthOpener } from '@/features/auth/auth-opener';
@@ -33,7 +32,6 @@ export default async function LocaleLayout({
         dict={dict}
         overlays={
           <>
-            <WelcomeDialog dict={dict.welcome} />
             <ComparisonTray locale={locale} dict={dict} />
             <MiniCart locale={locale} dict={dict} accessories={await catalog.listAccessories()} />
           </>
@@ -42,7 +40,7 @@ export default async function LocaleLayout({
         {children}
       </SiteShell>
       {/* Outside the shell, so the pop-up and a toast show on Home too (spec #343). */}
-      <AuthPopup locale={locale} dict={dict.auth} closeLabel={dict.common.close} />
+      <AuthPopup locale={locale} dict={dict.auth} shared={{ accountMenu: dict.accountMenu, tiers: dict.tiers, voucherTicket: dict.voucherTicket }} closeLabel={dict.common.close} />
       {/* Reads the query, so it needs its own boundary to keep pages static. */}
       <Suspense>
         <AuthOpener />

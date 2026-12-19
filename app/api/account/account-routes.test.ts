@@ -140,9 +140,9 @@ describe('account routes', () => {
     expect((await GET()).status).toBe(401);
   });
 
-  it('round-trips gender, Default Rx and onboardedAt', async () => {
+  it('round-trips gender and Default Rx', async () => {
     signIn();
-    const fields = { gender: 'female', defaultRx: { left: -2.25, right: -3 }, onboardedAt: '2026-01-01T00:00:00.000Z' };
+    const fields = { gender: 'female', defaultRx: { left: -2.25, right: -3 } };
     expect((await (await PATCH(patch(fields))).json()).data).toMatchObject(fields);
     expect((await (await GET()).json()).data).toMatchObject(fields);
   });

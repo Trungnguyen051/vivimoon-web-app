@@ -22,11 +22,10 @@ vi.mock('@/components/layout/announcement-bar', () => ({ AnnouncementBar: stub('
 vi.mock('@/components/layout/header', () => ({ Header: stub('header') }));
 vi.mock('@/components/layout/footer', () => ({ Footer: stub('footer') }));
 vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-sync') }));
-vi.mock('@/features/session/welcome-dialog', () => ({ WelcomeDialog: stub('welcome-dialog') }));
 vi.mock('@/components/commerce/comparison-tray', () => ({ ComparisonTray: stub('comparison-tray') }));
 vi.mock('@/components/commerce/mini-cart', () => ({ MiniCart: stub('mini-cart') }));
 
-const shell = ['bar', 'header', 'welcome-dialog', 'comparison-tray', 'mini-cart'];
+const shell = ['bar', 'header', 'comparison-tray', 'mini-cart'];
 
 async function renderAt(locale: string, pathname: string) {
   nav.pathname = pathname;

@@ -430,6 +430,23 @@ export const en = {
       failed: "We couldn't confirm the code. Please try again or resend it.",
       sendFailed: "We couldn't send a code. Please try again.",
     },
+    // Complete profile, straight after a sign-up code (frames 1196:24767, 1430:29379).
+    completeProfile: {
+      title: 'Welcome to Vivimoon, {name}',
+      subtitle: 'Add a few details to get a birthday gift and power suggestions that fit you. You can skip this and update it later.',
+      dob: 'Birthday', gender: 'Gender', genders: { female: 'Female', male: 'Male', other: 'Other' },
+      rx: 'Your power', leftEye: 'Left eye (L)', rightEye: 'Right eye (R)',
+      skip: 'Skip', submit: 'Done',
+      // No frame draws a failed save: one sentence in the red line.
+      failed: "We couldn't save your details. Please try again or skip.",
+    },
+    // Welcome, the end of sign-up (frames 1196:24876, 1430:29436).
+    welcome: {
+      title: 'Welcome to Vivimoon, {name}!',
+      intro: 'Your account is ready. Your welcome gifts are in your voucher wallet:',
+      tier: 'Current member tier:',
+      benefits: 'See benefits', shop: 'Shop now',
+    },
     // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
     // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
     forgot: {
@@ -456,12 +473,17 @@ export const en = {
       passwordRequired: 'Enter your password',
     },
   },
+  // The account info page's gender and Default Rx words, left from the deleted welcome dialog.
   welcome: {
-    title: 'Welcome to Vivimoon', subtitle: 'Tell us a little about you so we can start your lens picks closer to right.',
-    dob: 'Birthday', gender: 'Gender', male: 'Male', female: 'Female', other: 'Other',
+    male: 'Male', female: 'Female', other: 'Other',
     defaultRx: 'Default Rx', leftEye: 'Left eye', rightEye: 'Right eye',
     increase: 'Increase', decrease: 'Decrease',
-    skip: 'Skip', done: 'Done', error: 'We could not save that. Please try again.',
+  },
+  // The shared voucher ticket (frames 1196:24876 desktop, 1430:29436 mobile).
+  voucherTicket: {
+    minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
+    expires: { one: 'Expires {count} day from today', other: 'Expires {count} days from today' },
+    conditions: 'Conditions',
   },
   account: {
     accountInfo: 'Account info', backToAccount: 'Account',

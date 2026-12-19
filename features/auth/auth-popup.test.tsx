@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -13,6 +13,8 @@ import { AUTH_STEPS, CLOSING_FAILS, openAuth, useAuthStore } from './auth-store'
 import { AuthPopup, AuthPopupFrame } from './auth-popup';
 import { CodeStep } from './code-step';
 import type { OtpChallenge } from '@/lib/api/schemas/auth';
+import type { Voucher } from '@/lib/api/schemas/cart';
+import { defaultRxPowers } from '@/lib/api/schemas/rx';
 
 /**
  * The pop-up, rendered with the real dictionary and a mocked network, opened through the store's
@@ -41,7 +43,7 @@ function renderPopup(locale: Locale = 'vi') {
   const dict = getDictionary(locale);
   render(
     <>
-      <AuthPopup locale={locale} dict={dict.auth} closeLabel={dict.common.close} />
+      <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
       <ToastHost closeLabel={dict.common.close} />
     </>,
   );
@@ -591,32 +593,22 @@ describe('the code step, after sign-up', () => {
     expect(signUpButton(dict)).toBeEnabled();
   });
 
-  it.each(locales)('signs the shopper in on a verified code and ends as a sign-in does, in %s', async (locale) => {
+  it.each(locales)('signs the shopper in on a verified code and goes on to complete profile in the same pop-up, in %s', async (locale) => {
     const fetchMock = vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(ok({ kind: 'session', user: NEW_USER }));
     const dict = renderPopup(locale);
     await toCodeStep(dict, fetchMock);
+    const dialog = screen.getByRole('dialog');
     await userEvent.keyboard('123456');
     await userEvent.click(confirmButton(dict));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByRole('heading', { name: fill(dict.auth.completeProfile.title, { name: NAME }) })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBe(dialog);
     expect(fetchMock.mock.calls[1][0]).toBe('/api/auth/otp/verify');
     expect(body(fetchMock, 1)).toEqual({ otpId: CHALLENGE.otpId, code: '123456' });
     expect(useSessionStore.getState()).toMatchObject({ user: NEW_USER, status: 'authenticated' });
-    expect(router.refresh).toHaveBeenCalledOnce();
-    expect(screen.getByText(dict.auth.signedIn).closest('[role="status"]')).not.toBeNull();
-  });
-
-  it('goes to next after the code, when the pop-up was opened with one', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(ok({ kind: 'session', user: NEW_USER }));
-    vi.stubGlobal('fetch', fetchMock);
-    const dict = renderPopup();
-    open('sign-up', { next: '/vi/checkout' });
-    await fillSignUp(dict);
-    await userEvent.click(signUpButton(dict));
-    await screen.findByRole('heading', { name: dict.auth.code.title });
-    await userEvent.keyboard('123456');
-    await userEvent.click(confirmButton(dict));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/vi/checkout'));
+    // Nothing ends yet: no toast, no refresh, until the pop-up is left.
+    expect(toast().open).toBe(false);
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it('verifies once on a double press', async () => {
@@ -631,7 +623,7 @@ describe('the code step, after sign-up', () => {
       form.requestSubmit();
     });
     answer(ok({ kind: 'session', user: NEW_USER }));
-    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    await screen.findByRole('heading', { name: fill(dict.auth.completeProfile.title, { name: NAME }) });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -794,6 +786,246 @@ describe('the code step on its own', () => {
     await userEvent.click(confirmButton(dict));
     await waitFor(() => expect(onVerified).toHaveBeenCalledWith({ kind: 'reset', resetToken: 'rst-1' }));
     expect(body(fetchMock, 1)).toEqual({ otpId: 'r2', code: '654321' });
+    // Complete profile follows a sign-up code only: a code for any other purpose ends as its flow says.
+    expect(useAuthStore.getState().step).toBe('otp');
+    expect(screen.queryByRole('heading', { name: fill(dict.auth.completeProfile.title, { name: USER.name }) })).not.toBeInTheDocument();
+  });
+});
+
+// Each case walks sign-up and its code first, so it gets more than the default 5 s on a busy machine.
+describe('complete profile and welcome, after a sign-up code', { timeout: 15_000 }, () => {
+  const DAY = 86_400_000;
+  const WALLET: Voucher[] = [
+    { code: 'VIVI10', title: 'Giảm 50K cho đơn đầu tiên', description: '', type: 'fixed', value: 50_000, minSpend: 300_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
+    { code: 'FREESHIP', title: 'Miễn phí vận chuyển', description: '', type: 'shipping', value: 50_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
+  ];
+  const MEMBER = { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vilenser', remaining: 1_500_000 }, topTierBenefit: '' };
+  const SAVED = { ...NEW_USER, gender: 'male' };
+
+  /** The network the walk meets, by address: the register, the verify, the account update and the welcome step's two reads. */
+  function network(user: Record<string, unknown> = NEW_USER, { saveFails = false } = {}) {
+    return vi.fn(async (url: string, _init?: RequestInit) => {
+      if (url === '/api/auth/register') return ok(CHALLENGE);
+      if (url === '/api/auth/otp/verify') return ok({ kind: 'session', user });
+      if (url === '/api/account') return saveFails ? fail({ code: 'server_error', message: 'Down' }, 500) : ok(SAVED);
+      if (url === '/api/vouchers') return ok(WALLET);
+      if (url === '/api/loyalty') return ok({ balance: 0, history: [], member: MEMBER });
+      throw new Error(`unexpected ${url}`);
+    });
+  }
+  const urls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(([url]) => url);
+  const accountCall = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.find(([url]) => url === '/api/account')![1] as RequestInit & { body: string };
+  const profileTitle = (dict: Dict, name = NAME) => fill(dict.auth.completeProfile.title, { name });
+  const welcomeTitle = (dict: Dict, name = NAME) => fill(dict.auth.welcome.title, { name });
+  const done = (dict: Dict) => screen.getByRole('button', { name: dict.auth.completeProfile.submit });
+
+  /** Walks sign-up and its code, and waits for complete profile. */
+  async function toCompleteProfile(dict: Dict, fetchMock = network(), name = NAME) {
+    await toCodeStep(dict, fetchMock);
+    await userEvent.keyboard('123456');
+    await userEvent.click(confirmButton(dict));
+    await screen.findByRole('heading', { name: profileTitle(dict, name) });
+    return fetchMock;
+  }
+
+  async function pick(eye: string, power: string) {
+    await userEvent.click(screen.getByRole('combobox', { name: eye }));
+    await userEvent.click(await screen.findByRole('option', { name: power }));
+  }
+
+  it.each(locales)('greets by the short name the API supplies, and by the full name otherwise, in %s', async (locale) => {
+    const dict = renderPopup(locale);
+    await toCompleteProfile(dict, network({ ...NEW_USER, shortName: 'Minh Anh' }), 'Minh Anh');
+    cleanup();
+    useAuthStore.setState({ isOpen: false });
+    renderPopup(locale);
+    await toCompleteProfile(dict, network(NEW_USER), NAME);
+  });
+
+  it.each(locales)('has the birthday as a date input, Nữ / Nam / Khác with Nữ picked, and two powers from 0.00 to 10.00 in 0.25 steps, in %s', async (locale) => {
+    const dict = renderPopup(locale);
+    await toCompleteProfile(dict);
+    const t = dict.auth.completeProfile;
+
+    expect(screen.getByLabelText(t.dob)).toHaveAttribute('type', 'date');
+    await waitFor(() => expect(screen.getByLabelText(t.dob)).toHaveFocus());
+    const genders = within(screen.getByRole('group', { name: t.gender })).getAllByRole('radio');
+    expect(genders.map((r) => r.closest('label')!.textContent)).toEqual([t.genders.female, t.genders.male, t.genders.other]);
+    expect(screen.getByRole('radio', { name: t.genders.female })).toBeChecked();
+
+    const rx = screen.getByRole('group', { name: t.rx });
+    for (const eye of [t.leftEye, t.rightEye]) expect(within(rx).getByRole('combobox', { name: eye })).toHaveTextContent('0.00');
+    await userEvent.click(screen.getByRole('combobox', { name: t.leftEye }));
+    const options = await screen.findAllByRole('option');
+    expect(options.map((o) => o.textContent)).toEqual(defaultRxPowers().map((p) => p.toFixed(2)));
+    expect(options.at(0)).toHaveTextContent('0.00');
+    expect(options.at(-1)).toHaveTextContent('10.00');
+  });
+
+  it('keeps "Hoàn tất" off until a value changes, and off again when it is changed back', async () => {
+    const dict = renderPopup();
+    await toCompleteProfile(dict);
+    const t = dict.auth.completeProfile;
+    expect(done(dict)).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: t.genders.other }));
+    expect(done(dict)).toBeEnabled();
+    await userEvent.click(screen.getByRole('radio', { name: t.genders.female }));
+    expect(done(dict)).toBeDisabled();
+    await pick(t.rightEye, '0.25');
+    expect(done(dict)).toBeEnabled();
+    fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '1998-04-12' } });
+    expect(done(dict)).toBeEnabled();
+  });
+
+  it.each(locales)('saves through the account update and goes on to welcome, in %s', async (locale) => {
+    const dict = renderPopup(locale);
+    const fetchMock = await toCompleteProfile(dict);
+    const t = dict.auth.completeProfile;
+    fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '1998-04-12' } });
+    await userEvent.click(screen.getByRole('radio', { name: t.genders.male }));
+    await pick(t.leftEye, '1.25');
+    await pick(t.rightEye, '7.25');
+    await userEvent.click(done(dict));
+
+    await screen.findByRole('heading', { name: welcomeTitle(dict) });
+    const patch = accountCall(fetchMock);
+    expect(patch.method).toBe('PATCH');
+    // The powers are myopia: saved below zero (GLOSSARY "Default Rx").
+    expect(JSON.parse(patch.body)).toEqual({ gender: 'male', dob: '1998-04-12', defaultRx: { left: -1.25, right: -7.25 } });
+    expect(useSessionStore.getState().user).toMatchObject(SAVED);
+  });
+
+  it('leaves the powers out of the save while both are still 0.00', async () => {
+    const dict = renderPopup();
+    const fetchMock = await toCompleteProfile(dict);
+    await userEvent.click(screen.getByRole('radio', { name: dict.auth.completeProfile.genders.male }));
+    await userEvent.click(done(dict));
+    await screen.findByRole('heading', { name: welcomeTitle(dict) });
+    expect(JSON.parse(accountCall(fetchMock).body)).toEqual({ gender: 'male' });
+  });
+
+  it.each(locales)('shows a visible failure when the save fails, stays, and clears it on an edit, in %s', async (locale) => {
+    const dict = renderPopup(locale);
+    await toCompleteProfile(dict, network(NEW_USER, { saveFails: true }));
+    const t = dict.auth.completeProfile;
+    await userEvent.click(screen.getByRole('radio', { name: t.genders.male }));
+    await userEvent.click(done(dict));
+
+    await waitFor(() => expect(redLine()).toHaveTextContent(t.failed));
+    expect(done(dict)).toHaveAccessibleDescription(t.failed);
+    expect(screen.getByRole('heading', { name: profileTitle(dict) })).toBeInTheDocument();
+    expect(done(dict)).toBeEnabled();
+    await userEvent.click(screen.getByRole('radio', { name: t.genders.other }));
+    expect(redLine()).toBeEmptyDOMElement();
+  });
+
+  it('goes to welcome on "Bỏ qua" without saving', async () => {
+    const dict = renderPopup();
+    const fetchMock = await toCompleteProfile(dict);
+    await userEvent.click(screen.getByRole('button', { name: dict.auth.completeProfile.skip }));
+    await screen.findByRole('heading', { name: welcomeTitle(dict) });
+    expect(urls(fetchMock)).not.toContain('/api/account');
+  });
+
+  it('saves once on a double press', async () => {
+    const dict = renderPopup();
+    const fetchMock = await toCompleteProfile(dict);
+    await userEvent.click(screen.getByRole('radio', { name: dict.auth.completeProfile.genders.male }));
+    const form = done(dict).closest('form')!;
+    act(() => {
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+    await screen.findByRole('heading', { name: welcomeTitle(dict) });
+    expect(urls(fetchMock).filter((url) => url === '/api/account')).toHaveLength(1);
+  });
+
+  it.each([
+    ['X', true],
+    ['Esc', true],
+    ['X', false],
+  ] as const)('closes quietly by %s at complete profile (desktop: %s): no toast, no welcome, the page refreshed', async (way, desktop) => {
+    atWidth(desktop);
+    const dict = renderPopup();
+    const fetchMock = await toCompleteProfile(dict);
+    if (way === 'X') await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
+    else await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(toast().open).toBe(false);
+    expect(useAuthStore.getState().step).toBe('complete-profile');
+    expect(urls(fetchMock)).not.toContain('/api/vouchers');
+    expect(router.refresh).toHaveBeenCalledOnce();
+    expect(useSessionStore.getState().status).toBe('authenticated');
+  });
+
+  it.each(locales)('lists the wallet\'s vouchers as tickets with no "Điều kiện", and the tier tag, in %s', async (locale) => {
+    const dict = renderPopup(locale);
+    const fetchMock = await toCompleteProfile(dict);
+    await userEvent.click(screen.getByRole('button', { name: dict.auth.completeProfile.skip }));
+    await screen.findByRole('heading', { name: welcomeTitle(dict) });
+
+    const list = await screen.findByRole('list');
+    expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('p')!.textContent)).toEqual(WALLET.map((v) => v.title));
+    expect(screen.queryByRole('button', { name: dict.voucherTicket.conditions })).not.toBeInTheDocument();
+    expect(await screen.findByText(dict.tiers.thuong)).toBeInTheDocument();
+    expect(screen.getByText(dict.auth.welcome.tier)).toBeInTheDocument();
+    expect(urls(fetchMock)).toEqual(expect.arrayContaining(['/api/vouchers', '/api/loyalty']));
+    // Focus moves into the step that has no field: its first control.
+    expect(screen.getByRole('button', { name: dict.auth.welcome.shop })).toHaveFocus();
+  });
+
+  async function toWelcome(dict: Dict) {
+    await toCompleteProfile(dict);
+    await userEvent.click(screen.getByRole('button', { name: dict.auth.completeProfile.skip }));
+    await screen.findByRole('heading', { name: welcomeTitle(dict) });
+  }
+
+  it.each([['"Mua sắm ngay"', 'shop'], ['X', 'close']] as const)('closes on %s and stays on the page, refreshed, with no toast', async (_, way) => {
+    const dict = renderPopup();
+    await toWelcome(dict);
+    await userEvent.click(screen.getByRole('button', { name: way === 'shop' ? dict.auth.welcome.shop : dict.common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.refresh).toHaveBeenCalledOnce();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(toast().open).toBe(false);
+  });
+
+  it('goes to next on "Mua sắm ngay", when the pop-up was opened with one', async () => {
+    vi.stubGlobal('fetch', network());
+    const dict = renderPopup();
+    open('sign-up', { next: '/vi/checkout' });
+    await fillSignUp(dict);
+    await userEvent.click(signUpButton(dict));
+    await screen.findByRole('heading', { name: dict.auth.code.title });
+    await userEvent.keyboard('123456');
+    await userEvent.click(confirmButton(dict));
+    await userEvent.click(await screen.findByRole('button', { name: dict.auth.completeProfile.skip }));
+    await userEvent.click(await screen.findByRole('button', { name: dict.auth.welcome.shop }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/vi/checkout'));
+  });
+
+  it.each(locales)('takes "Xem quyền lợi" to /loyalty and closes, with no toast, in %s', async (locale) => {
+    const dict = renderPopup(locale);
+    await toWelcome(dict);
+    const link = screen.getByRole('link', { name: dict.auth.welcome.benefits });
+    expect(link).toHaveAttribute('href', `/${locale}/loyalty`);
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(`/${locale}/loyalty`, { stripLocale: true }))).not.toBeNull();
+    await userEvent.click(link);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(toast().open).toBe(false);
+  });
+
+  it('shows no welcome to a member signing in on a later visit', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ user: USER })));
+    const dict = renderPopup();
+    open('sign-in');
+    await fillIn(dict);
+    await userEvent.click(submit(dict));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(useAuthStore.getState().step).toBe('sign-in');
+    expect(screen.queryByText(welcomeTitle(dict, USER.name))).not.toBeInTheDocument();
+    expect(screen.queryByText(profileTitle(dict, USER.name))).not.toBeInTheDocument();
   });
 });
 

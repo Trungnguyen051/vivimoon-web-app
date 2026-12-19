@@ -16,7 +16,7 @@ import { useAuthStore } from './auth-store';
 import { LegalLine, linkClass } from './step-parts';
 import { CodeStep } from './code-step';
 import { digitsOf, PhoneInput } from './phone-input';
-import { useSignedIn } from './use-signed-in';
+import { useSessionStore } from '@/features/session/session-store';
 
 type Dict = Dictionary['auth'];
 
@@ -165,11 +165,12 @@ export function SignUpStep({
  *
  * Holds the typed fields, so "Đổi số điện thoại" comes back to them as they were, and the first
  * code. A resend registers again with the same fields, so the new code carries the registration.
- * A verified code ends as a successful sign-in does. No account exists before that (ADR-0021).
+ * A verified code signs the shopper in and goes on to complete profile, then welcome (ADR-0035).
+ * No account exists before that (ADR-0021).
  */
 export function SignUpFlow({ locale, dict, phone = '' }: { locale: Locale; dict: Dict; /** Pre-fills the phone field. */ phone?: string }) {
   const { step, go } = useAuthStore();
-  const signedIn = useSignedIn();
+  const setUser = useSessionStore((s) => s.setUser);
   const [values, setValues] = useState<SignUpValues>(() => ({ name: '', phone: digitsOf(phone), password: '' }));
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
 
@@ -185,7 +186,9 @@ export function SignUpFlow({ locale, dict, phone = '' }: { locale: Locale; dict:
         onVerified={(result) => {
           // A sign-up code answers with a session (ADR-0021); a reset token here would be the backend's mistake.
           if (result.kind !== 'session') return false;
-          signedIn(result.user, dict.signedIn);
+          // The account exists: signed in, the pop-up goes on to complete profile (ADR-0035).
+          setUser(result.user);
+          go('complete-profile');
         }}
       />
     );
