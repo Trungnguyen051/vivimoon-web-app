@@ -114,7 +114,7 @@ export function ContentCarousel({
                   <Image src={item.lensImage} alt="" fill className="object-cover" sizes="32px" />
                 </span>
                 <ArrowRight aria-hidden className="col-start-3 row-start-1 size-6 text-neutral-3" />
-                <span className="col-span-3 line-clamp-2 text-body-14 text-white lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:h-14 lg:text-body-18">{item.name}</span>
+                <span className="col-span-3 line-clamp-2 text-body-14 text-white lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:min-h-14 lg:text-body-18">{item.name}</span>
                 <span className="col-span-3 flex flex-wrap gap-1 lg:col-span-1 lg:col-start-2">
                   {item.tags.map((tag, i) => (
                     <span key={`${item.id}-${i}`} className="rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14">{tag}</span>
