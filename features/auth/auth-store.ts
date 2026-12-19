@@ -31,7 +31,7 @@ interface AuthStore extends AuthOptions {
   /** Kept after closing, so the pop-up leaves showing the step it closed on. */
   step: AuthStep;
   /** New on every `open`, so a step opened again starts with empty fields. */
-  id: number;
+  openingId: number;
   open: (step: AuthStep, options?: AuthOptions) => void;
   close: () => void;
 }
@@ -40,8 +40,8 @@ interface AuthStore extends AuthOptions {
 export const useAuthStore = create<AuthStore>((set) => ({
   isOpen: false,
   step: 'sign-in',
-  id: 0,
-  open: (step, { phone, next } = {}) => set((s) => ({ isOpen: true, step, phone, next, id: s.id + 1 })),
+  openingId: 0,
+  open: (step, { phone, next } = {}) => set((s) => ({ isOpen: true, step, phone, next, openingId: s.openingId + 1 })),
   close: () => set({ isOpen: false }),
 }));
 

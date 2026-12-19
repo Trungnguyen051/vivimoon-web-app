@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
-import { formatTime } from '@/lib/utils/format';
+import { formatPhone, formatTime } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { useToastStore } from '@/features/toast/toast-store';
@@ -58,6 +58,8 @@ async function fillIn(dict: ReturnType<typeof getDictionary>, phone = PHONE, pas
 
 const submit = (dict: ReturnType<typeof getDictionary>) => screen.getByRole('button', { name: dict.auth.submitSignIn });
 const toast = () => useToastStore.getState();
+/** The step's one red line: a live region in the pop-up from the start, empty until a refusal. */
+const redLine = () => within(screen.getByRole('dialog')).getByRole('alert');
 
 beforeEach(() => {
   router.push.mockReset();
@@ -109,16 +111,36 @@ describe('the sign-in step', () => {
     expect(submit(dict)).toBeDisabled();
     // Anything but digits is dropped, and an eleventh digit is not taken.
     await userEvent.type(screen.getByLabelText(dict.auth.phone), `-${PHONE.at(-1)}9`);
-    expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(PHONE);
+    expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(PHONE));
     expect(submit(dict)).toBeEnabled();
     await userEvent.clear(screen.getByLabelText(dict.auth.password));
     expect(submit(dict)).toBeDisabled();
   });
 
+  it('writes the phone grouped as the frames do, sends its digits, and keeps the caret on its digit when editing inside it', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok({ user: USER }));
+    vi.stubGlobal('fetch', fetchMock);
+    const dict = renderPopup();
+    open('sign-in');
+    const phone = screen.getByLabelText(dict.auth.phone);
+    await userEvent.type(phone, PHONE);
+    expect(phone).toHaveValue('0901 234 567');
+    // Delete the 2 (after "0901 "): the caret stays just after the 1. Then type 9 there.
+    await userEvent.type(phone, '{Backspace}', { initialSelectionStart: 6, initialSelectionEnd: 6 });
+    expect(phone).toHaveValue('0901 345 67');
+    await waitFor(() => expect((phone as HTMLInputElement).selectionStart).toBe(4));
+    await userEvent.type(phone, '9', { initialSelectionStart: 4, initialSelectionEnd: 4, skipClick: true });
+    expect(phone).toHaveValue('0901 934 567');
+    await userEvent.type(screen.getByLabelText(dict.auth.password), 'x');
+    await userEvent.click(submit(dict));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).identifier).toBe('0901934567');
+  });
+
   it('shows the phone it was opened with', () => {
     const dict = renderPopup();
     open('sign-in', { phone: PHONE });
-    expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(PHONE);
+    expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(PHONE));
   });
 
   it.each(locales)('links the legal line to the terms and privacy Policy pages in %s', (locale) => {
@@ -220,12 +242,12 @@ describe('a refused sign-in', () => {
     open('sign-in');
     await fillIn(dict);
     await userEvent.click(submit(dict));
-    await screen.findByRole('alert');
+    await waitFor(() => expect(redLine()).not.toBeEmptyDOMElement());
 
     const input = screen.getByLabelText(dict.auth[field]);
     if (field === 'phone') await userEvent.type(input, '{Backspace}');
     else await userEvent.type(input, key);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(redLine()).toBeEmptyDOMElement();
     expect(screen.getByLabelText(dict.auth.phone)).not.toHaveAttribute('aria-invalid');
     expect(screen.getByLabelText(dict.auth.password)).not.toHaveAttribute('aria-invalid');
   });
@@ -238,14 +260,14 @@ describe('a refused sign-in', () => {
     await fillIn(dict);
     await userEvent.click(submit(dict));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(fill(dict.auth.signInErrors.locked, { time: formatTime(lockedUntil, locale) }));
+    await waitFor(() => expect(redLine()).toHaveTextContent(fill(dict.auth.signInErrors.locked, { time: formatTime(lockedUntil, locale) })));
     expect(submit(dict)).toBeDisabled();
     // A new password does not lift the lock; another phone does.
     await userEvent.type(screen.getByLabelText(dict.auth.password), 'x');
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(redLine()).not.toBeEmptyDOMElement();
     expect(submit(dict)).toBeDisabled();
     await userEvent.type(screen.getByLabelText(dict.auth.phone), '{Backspace}9');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(redLine()).toBeEmptyDOMElement();
     expect(submit(dict)).toBeEnabled();
   });
 
@@ -255,7 +277,7 @@ describe('a refused sign-in', () => {
     open('sign-in');
     await fillIn(dict);
     await userEvent.click(submit(dict));
-    expect(await screen.findByRole('alert')).toHaveTextContent(dict.auth.signInErrors.failed);
+    await waitFor(() => expect(redLine()).toHaveTextContent(dict.auth.signInErrors.failed));
     expect(submit(dict)).toBeEnabled();
   });
 });
@@ -328,5 +350,14 @@ describe('focus', () => {
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
     await waitFor(() => expect(opener).toHaveFocus());
     opener.remove();
+  });
+});
+
+describe('the red line', () => {
+  it('is a live region in the pop-up before any refusal arrives, and describes no field until then', () => {
+    const dict = renderPopup();
+    open('sign-in');
+    expect(redLine()).toBeEmptyDOMElement();
+    expect(screen.getByLabelText(dict.auth.password)).not.toHaveAttribute('aria-describedby');
   });
 });

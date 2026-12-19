@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, waitFor } from 'storybook/test';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { formatPhone } from '@/lib/utils/format';
 import type { ApiError } from '@/lib/api/schemas/common';
 import { useToastStore } from '@/features/toast/toast-store';
 import { useAuthStore } from './auth-store';
@@ -22,7 +23,7 @@ const meta = {
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useToastStore.setState({ toast: null, open: false });
-    useAuthStore.setState({ isOpen: true, step: 'sign-in', id: 1, phone: undefined, next: undefined });
+    useAuthStore.setState({ isOpen: true, step: 'sign-in', openingId: 1, phone: undefined, next: undefined });
   },
   // The page behind is an empty one; only the pop-up is under check.
   decorators: [(Story) => <div className="h-[760px]"><Story /></div>],
@@ -62,7 +63,7 @@ const filled = (refusal?: ApiError): Story => ({
     // As the frames draw it, no field holds focus: wait for the pop-up to focus the phone, then let go.
     await waitFor(() => expect(screen.getByLabelText(dict.auth.phone)).toHaveFocus());
     screen.getByLabelText(dict.auth.phone).blur();
-    await expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(MOCK.phone);
+    await expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(MOCK.phone));
     const submit = screen.getByRole('button', { name: dict.auth.submitSignIn });
     if (refusal?.code === 'rate_limited') await expect(submit).toBeDisabled();
     else await expect(submit).toBeEnabled();
@@ -70,11 +71,22 @@ const filled = (refusal?: ApiError): Story => ({
   },
 });
 
+/** Stories that feed the step mock data through props: a harness for the drawn states, not a way to use the pop-up. */
+const harness = { tags: ['!manifest'] };
+
+/** @summary How the pop-up opens from the header on desktop: phone focused, button off. Frame 1219:25983. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
-export const FilledDesktop: Story = { ...at('desktop'), ...filled() };
-export const WrongDetailsDesktop: Story = { ...at('desktop'), ...filled(MOCK.wrongDetails) };
-export const LockedDesktop: Story = { ...at('desktop'), ...filled(MOCK.locked) };
+/** @summary Both fields valid on desktop, so "Đăng nhập" turns gold. Frame 1219:26335. */
+export const FilledDesktop: Story = { ...at('desktop'), ...harness, ...filled() };
+/** @summary The API refused the details on desktop: both fields red, the tries left under the password. Frame 1219:26687. */
+export const WrongDetailsDesktop: Story = { ...at('desktop'), ...harness, ...filled(MOCK.wrongDetails) };
+/** @summary The API locked sign-in on desktop: the lock's time in the red line, button off (no frame; designer gap 7). */
+export const LockedDesktop: Story = { ...at('desktop'), ...harness, ...filled(MOCK.locked) };
+/** @summary How the pop-up opens from the header on mobile: centred 343px, phone focused, button off. Frame 1429:29159. */
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
-export const FilledMobile: Story = { ...at('mobile'), ...filled() };
-export const WrongDetailsMobile: Story = { ...at('mobile'), ...filled(MOCK.wrongDetails) };
-export const LockedMobile: Story = { ...at('mobile'), ...filled(MOCK.locked) };
+/** @summary Both fields valid on mobile, so "Đăng nhập" turns gold. Frame 1429:29206. */
+export const FilledMobile: Story = { ...at('mobile'), ...harness, ...filled() };
+/** @summary The API refused the details on mobile: the red line wraps under the password. Frame 1429:29253. */
+export const WrongDetailsMobile: Story = { ...at('mobile'), ...harness, ...filled(MOCK.wrongDetails) };
+/** @summary The API locked sign-in on mobile: the lock's time in the red line, button off (no frame; designer gap 7). */
+export const LockedMobile: Story = { ...at('mobile'), ...harness, ...filled(MOCK.locked) };

@@ -10,9 +10,15 @@ import { SignInStep } from './sign-in-step';
 /** The kit's breakpoint: desktop from `lg`. */
 const DESKTOP = '(min-width: 1024px)';
 
-type Props = { dict: Dictionary['auth']; closeLabel: string };
+type Props = {
+  dict: Dictionary['auth'];
+  /** The X's accessible name: it shows only an icon. */
+  closeLabel: string;
+};
 
 /**
+ * @summary The sign-in pop-up's container with its close rules; to show the pop-up, mount `AuthPopup` and call `openAuth`.
+ *
  * The pop-up's container (spec #343, ADR 0030), open while the store says so. The kit Dialog
  * gives it 343px with 24px padding on mobile and 560px with 40px on desktop; it grows with its
  * step up to 90% of the screen, then the step scrolls under the fixed X. It closes by X, or Esc
@@ -45,16 +51,18 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
 }
 
 /**
+ * @summary The one sign-in pop-up, already mounted in the locale layout; open it with `openAuth(step, { phone, next })`, never mount a second.
+ *
  * The one sign-in pop-up, mounted once in the locale layout, outside the shell's "not on Home"
  * check: the container with the step the store names. Each opening mounts the step afresh, so
  * nothing typed survives a close.
  */
 export function AuthPopup({ locale, ...props }: Props & { locale: Locale }) {
-  const { step, phone, id } = useAuthStore();
+  const { step, phone, openingId } = useAuthStore();
   return (
     <AuthPopupFrame {...props}>
       {/* The other steps join with their tickets (#349, #351, #352). */}
-      {step === 'sign-in' ? <SignInStep key={id} locale={locale} dict={props.dict} phone={phone} /> : null}
+      {step === 'sign-in' ? <SignInStep key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
     </AuthPopupFrame>
   );
 }

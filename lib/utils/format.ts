@@ -52,3 +52,8 @@ export function formatPublishedDate(date: string, locale: 'en' | 'vi'): string {
 export function formatTime(date: string, locale: 'en' | 'vi'): string {
   return new Intl.DateTimeFormat(toIntlLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(new Date(date));
 }
+
+/** A phone's digits as the frames write them, "0938 123 123" (spec #343): 4, 3, then the rest. */
+export function formatPhone(digits: string): string {
+  return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)].filter(Boolean).join(' ');
+}

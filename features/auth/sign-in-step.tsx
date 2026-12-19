@@ -8,10 +8,10 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
-import { formatTime, toIntlLocale } from '@/lib/utils/format';
+import { formatPhone, formatTime, toIntlLocale } from '@/lib/utils/format';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
@@ -21,6 +21,15 @@ type Dict = Dictionary['auth'];
 
 /** The phone as typed, kept to its digits. */
 const digitsOf = (value: string) => value.replace(/\D/g, '').slice(0, PHONE_DIGITS);
+
+/** Where the caret goes in `text` to sit just after its `count`th digit. */
+function afterDigit(text: string, count: number): number {
+  for (let i = 0, seen = 0; i < text.length; i++) {
+    if (seen === count) return i;
+    if (/\d/.test(text[i])) seen++;
+  }
+  return text.length;
+}
 
 /** A refused sign-in's one red line, from the error's code (spec #343, "Sign-in step"). */
 function refusalLine(error: ApiError, locale: Locale, dict: Dict): string {
@@ -34,14 +43,17 @@ function refusalLine(error: ApiError, locale: Locale, dict: Dict): string {
   return dict.signInErrors.failed;
 }
 
-const shown = (error: ApiError, locale: Locale, dict: Dict) => ({
+const refusalState = (error: ApiError, locale: Locale, dict: Dict) => ({
   message: refusalLine(error, locale, dict),
   locked: error.code === 'rate_limited',
 });
 
+const ERROR_ID = 'sign-in-error';
 const linkClass = cn(buttonVariants({ variant: 'link', size: 'sm' }));
 
 /**
+ * @summary The pop-up's sign-in step, rendered by `AuthPopup`; to ask a shopper to sign in, call `openAuth('sign-in')` instead of rendering it.
+ *
  * "Đăng nhập" in the pop-up (frames 1219:25983 desktop, 1429:29159 mobile): phone and password,
  * no Google or Apple button (ADR 0035). A refusal turns both fields red with one line under the
  * password; editing clears it, except that a lock stays, with the button off, until the phone
@@ -56,6 +68,7 @@ export function SignInStep({
 }: {
   locale: Locale;
   dict: Dict;
+  /** Pre-fills the phone field (`open('sign-in', { phone })`); anything but digits is dropped. */
   phone?: string;
   /** What the fields and the red line start with. The stories feed a mock API answer here: the project has no network mock. */
   password?: string;
@@ -65,12 +78,12 @@ export function SignInStep({
   const close = useAuthStore((s) => s.close);
   const [phone, setPhone] = useState(() => digitsOf(initialPhone));
   const [password, setPassword] = useState(initialPassword);
-  const [error, setError] = useState(() => (refusal ? shown(refusal, locale, dict) : null));
+  const [error, setError] = useState(() => (refusal ? refusalState(refusal, locale, dict) : null));
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
 
   const ready = isPhone(phone) && password !== '' && !error?.locked && !busy;
-  const errorId = error ? 'sign-in-error' : undefined;
+  const errorId = error ? ERROR_ID : undefined;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -84,7 +97,7 @@ export function SignInStep({
     inFlight.current = false;
     setBusy(false);
     if (result.ok) signedIn(result.data.user, dict.signedIn);
-    else setError(shown(result.error, locale, dict));
+    else setError(refusalState(result.error, locale, dict));
   }
 
   return (
@@ -104,9 +117,16 @@ export function SignInStep({
               inputMode="numeric"
               autoComplete="tel-national"
               placeholder={dict.phonePlaceholder}
-              value={phone}
+              value={formatPhone(phone)}
               onChange={(event) => {
-                setPhone(digitsOf(event.target.value));
+                const input = event.target;
+                const digitsBefore = digitsOf(input.value.slice(0, input.selectionStart ?? input.value.length)).length;
+                setPhone(digitsOf(input.value));
+                // Grouping re-renders the text and would throw the caret to the end; keep it after the same digit.
+                requestAnimationFrame(() => {
+                  const at = afterDigit(input.value, digitsBefore);
+                  input.setSelectionRange(at, at);
+                });
                 setError(null);
               }}
               aria-invalid={error ? true : undefined}
@@ -129,7 +149,10 @@ export function SignInStep({
               aria-invalid={error ? true : undefined}
               aria-describedby={errorId}
             />
-            {error ? <FieldError id={errorId}>{error.message}</FieldError> : null}
+            {/* The kit FieldError's look, as a live region in the page before its text arrives; hidden while empty, so no room is kept for it. */}
+            <p id={ERROR_ID} role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">
+              {error?.message}
+            </p>
           </Field>
           <div className="flex flex-col items-end gap-5">
             {/* Opens the forgot-password step once it is built (#351); until then, its page. */}

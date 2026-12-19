@@ -40,7 +40,7 @@ const ACTION_CLASS =
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const { count } = useCart();
   const router = useRouter();
-  const session = useSessionStore((s) => s.status);
+  const status = useSessionStore((s) => s.status);
   const [searchOpen, setSearchOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -101,8 +101,8 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
           type="button"
           aria-label={dict.account.title}
           onClick={() => {
-            if (session === 'anonymous') openAuth('sign-in');
-            else if (session === 'authenticated') router.push(`/${locale}/account`);
+            if (status === 'anonymous') openAuth('sign-in');
+            else if (status === 'authenticated') router.push(`/${locale}/account`);
           }}
           className={cn(ACTION_CLASS, 'ml-auto lg:ml-0 lg:mr-2')}
         >
