@@ -1,0 +1,241 @@
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Header } from '@/components/layout/header';
+import { tiers } from '@/components/ui/tier';
+import { tierSchema, type LoyaltyMember } from '@/lib/api/schemas/loyalty';
+import { homePath, locales, type Locale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+import { formatPrice } from '@/lib/utils/format';
+import { useSessionStore, type SessionUser } from '@/features/session/session-store';
+import { ToastHost } from '@/features/toast/toast-host';
+import { useToastStore } from '@/features/toast/toast-store';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { ACCOUNT_MENU_ROWS } from './rows';
+
+/**
+ * The Account Menu, rendered (spec #343, "Testing Decisions"): opened from the header's button
+ * for a signed-in session with the real dictionary and a mocked network, and driven as a member
+ * would. Expectations walk the row list, the tiers list and the locales.
+ */
+const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/vi/about',
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => nav,
+}));
+
+const USER: SessionUser = { id: 'u-001', name: 'Nguyễn Minh Anh', phone: '0912345678', dob: '1998-04-12' };
+const ORDER = tierSchema.options;
+
+/** The member part the loyalty read gives for `tier`: the next tier with what it takes, or none on the top. */
+function memberAt(tier: LoyaltyMember['tier'], extra: Partial<LoyaltyMember> = {}): LoyaltyMember {
+  const next = ORDER[ORDER.indexOf(tier) + 1];
+  return {
+    tier,
+    tiers: [...ORDER],
+    ...(next ? { next: { tier: next, remaining: 2_850_000 } } : {}),
+    topTierBenefit: 'Giảm 15% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật',
+    ...extra,
+  };
+}
+
+const ok = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
+const fail = () => new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'boom' } }), { status: 500 });
+
+type Answers = { loyalty?: () => Response; vouchers?: () => Response };
+function network({ loyalty = () => ok({ balance: 0, history: [], member: memberAt('vilenser') }), vouchers = () => ok([{}, {}, {}]) }: Answers = {}) {
+  const fetchMock = vi.fn(async (path: string) => {
+    if (path === '/api/loyalty') return loyalty();
+    if (path === '/api/vouchers') return vouchers();
+    if (path === '/api/auth/logout') return ok({});
+    throw new Error(`unexpected ${path}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+async function openMenu(locale: Locale = 'vi', user: SessionUser = USER) {
+  useSessionStore.setState({ user, status: 'authenticated' });
+  const dict = getDictionary(locale);
+  render(
+    <>
+      <Header locale={locale} dict={dict} />
+      <ToastHost closeLabel={dict.common.close} />
+    </>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
+  const menu = await screen.findByRole('dialog');
+  return { dict, menu: within(menu) };
+}
+
+beforeEach(() => {
+  nav.push.mockReset();
+  nav.refresh.mockReset();
+  useToastStore.setState({ toast: null, open: false });
+});
+afterEach(() => {
+  useSessionStore.setState({ user: null, status: 'unknown' });
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('opening and closing', () => {
+  it.each(locales)('opens from the header icon for a member, greeting them by full name, in %s', async (locale) => {
+    network();
+    const { dict } = await openMenu(locale);
+    const menu = screen.getByRole('dialog');
+    expect(menu).toHaveAccessibleName(`${dict.accountMenu.greeting} ${USER.name}`);
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it('closes by X', async () => {
+    network();
+    const { dict, menu } = await openMenu();
+    await userEvent.click(menu.getByRole('button', { name: dict.common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('closes by Esc', async () => {
+    network();
+    await openMenu();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('closes by the backdrop', async () => {
+    network();
+    await openMenu();
+    await userEvent.click(document.querySelector('[data-slot="sheet-overlay"]')!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('the tier card', () => {
+  it.each(locales.flatMap((locale) => tiers.map((tier) => [locale, tier] as const)))(
+    'in %s, for %s: what the next tier takes, or the top tier and its benefit, over the four medals',
+    async (locale, tier) => {
+      const member = memberAt(tier);
+      network({ loyalty: () => ok({ balance: 0, history: [], member }) });
+      const { dict, menu } = await openMenu(locale);
+      const link = await menu.findByRole('link', { name: new RegExp(dict.tiers[tier]) });
+      expect(link.getAttribute('href')).toBe(`/${locale}/loyalty`);
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(`/${locale}/loyalty`, { stripLocale: true }))).not.toBeNull();
+      const text = member.next
+        ? fill(dict.accountMenu.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] })
+        : fill(dict.accountMenu.topTier, { tier: dict.tiers[tier] });
+      expect(within(link).getByText(text)).toBeInTheDocument();
+      if (member.next) expect(within(link).queryByText(member.topTierBenefit)).not.toBeInTheDocument();
+      else expect(within(link).getByText(member.topTierBenefit)).toBeInTheDocument();
+      // The four medals as a track; the member's own is the badge, named by its tier.
+      expect(link.querySelectorAll('img')).toHaveLength(member.tiers.length);
+      expect(within(link).getByRole('img', { name: dict.tiers[tier] })).toBeInTheDocument();
+    },
+  );
+
+  it('opens the Loyalty Lookup and closes the menu', async () => {
+    network();
+    const { dict, menu } = await openMenu();
+    await userEvent.click(await menu.findByRole('link', { name: new RegExp(dict.tiers['vip-vilenser']) }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it.each(['loyalty', 'vouchers'] as const)('shows a failure in its place when the %s read fails, and the rows still work', async (which) => {
+    let failing = true;
+    network({ [which]: () => (failing ? fail() : which === 'loyalty' ? ok({ balance: 0, history: [], member: memberAt('vilenser') }) : ok([])) });
+    const { dict, menu } = await openMenu();
+    expect(await menu.findByRole('alert')).toHaveTextContent(dict.accountMenu.failed);
+    expect(menu.queryByRole('link', { name: /loyalty/ })).not.toBeInTheDocument();
+    expect(menu.getByRole('link', { name: dict.accountMenu.rows.orders })).toHaveAttribute('href', '/vi/account/orders');
+    failing = false;
+    await userEvent.click(menu.getByRole('button', { name: dict.accountMenu.retry }));
+    expect(await menu.findByRole('link', { name: new RegExp(dict.tiers['vip-vilenser']) })).toBeInTheDocument();
+    expect(menu.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('the birthday banner', () => {
+  it.each(locales)('shows while the account has no birthday, and "add" opens account info, in %s', async (locale) => {
+    network();
+    const { dict, menu } = await openMenu(locale, { ...USER, dob: undefined });
+    expect(menu.getByRole('heading', { name: dict.accountMenu.birthdayTitle })).toBeInTheDocument();
+    const add = menu.getByRole('link', { name: dict.accountMenu.addBirthday });
+    expect(add).toHaveAttribute('href', `/${locale}/account/profile`);
+    await userEvent.click(add);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('is absent once the account has a birthday', async () => {
+    network();
+    const { dict, menu } = await openMenu('vi', USER);
+    expect(menu.queryByRole('heading', { name: dict.accountMenu.birthdayTitle })).not.toBeInTheDocument();
+  });
+});
+
+describe('the rows', () => {
+  it.each(locales)('are the one list, in order, each followed to its page, in %s', async (locale) => {
+    network();
+    const { dict, menu } = await openMenu(locale);
+    const names = menu.getAllByRole('listitem').map((li) => li.textContent);
+    expect(names).toEqual(
+      ACCOUNT_MENU_ROWS.map((row) => (row.id === 'vouchers' ? `${dict.accountMenu.rows[row.id]} 3` : dict.accountMenu.rows[row.id])),
+    );
+    for (const row of ACCOUNT_MENU_ROWS) {
+      if (row.target === 'sign-out') continue;
+      const href = menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows[row.id]}`) }).getAttribute('href')!;
+      expect(href).toBe(`/${locale}/account/${row.target}`);
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true })), href).not.toBeNull();
+    }
+    // Change password is done on the account info page until the Account pages spec.
+    expect(menu.getByRole('link', { name: dict.accountMenu.rows['change-password'] })).toHaveAttribute('href', `/${locale}/account/profile`);
+  });
+
+  it.each(ACCOUNT_MENU_ROWS.filter((row) => row.target !== 'sign-out'))('$id closes the menu as it opens its page', async (row) => {
+    network();
+    const { dict, menu } = await openMenu();
+    await userEvent.click(menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows[row.id]}`) }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it.each([0, 1, 5])('Ví Voucher shows the number of vouchers the wallet returns (%i)', async (count) => {
+    network({ vouchers: () => ok(Array.from({ length: count }, (_, i) => ({ id: `v-${i}` }))) });
+    const { dict, menu } = await openMenu();
+    const row = menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows.vouchers}`) });
+    await waitFor(() => expect(row).toHaveAccessibleName(count ? `${dict.accountMenu.rows.vouchers} ${count}` : dict.accountMenu.rows.vouchers));
+  });
+
+  it.each(locales)('"Đăng xuất" signs out as the app does today, in %s', async (locale) => {
+    const fetchMock = network();
+    const { dict, menu } = await openMenu(locale);
+    await userEvent.click(menu.getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith(homePath(locale)));
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
+    expect(useSessionStore.getState().status).toBe('anonymous');
+  });
+
+  it('shows nothing the frames do not draw', async () => {
+    network();
+    const { menu } = await openMenu('vi');
+    for (const text of ['Mới', 'Xem quyền lợi', 'Hỗ trợ', 'Tích điểm', 'Yêu thích']) expect(menu.queryByText(text, { exact: false })).not.toBeInTheDocument();
+  });
+});
+
+describe('the tier-up notice', () => {
+  it.each(locales.flatMap((locale) => tiers.slice(1).map((tier) => [locale, tier] as const)))(
+    'shows as a green toast when the loyalty read carries it, in %s, for %s',
+    async (locale, tier) => {
+      network({ loyalty: () => ok({ balance: 0, history: [], member: memberAt(tier, { tierUp: tier }) }) });
+      const { dict } = await openMenu(locale);
+      const status = await screen.findByText(fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }));
+      expect(status.closest('[role="status"]')).not.toBeNull();
+    },
+  );
+
+  it('shows no toast without one', async () => {
+    network();
+    const { dict, menu } = await openMenu();
+    await menu.findByRole('link', { name: new RegExp(dict.tiers['vip-vilenser']) });
+    expect(useToastStore.getState().toast).toBeNull();
+  });
+});

@@ -8,6 +8,8 @@ export interface SessionUser {
   phone: string;
   email?: string;
   avatarUrl?: string;
+  /** The birthday on file; the Account Menu shows its birthday banner while there is none. */
+  dob?: string;
   onboardedAt?: string;
   defaultRx?: DefaultRx;
 }

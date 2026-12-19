@@ -7,8 +7,7 @@ import { buttonVariants } from '@/components/ui/button';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
-import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
-import { apiRequest } from '@/lib/api/client';
+import { readLoyalty } from '@/features/account-menu/read-loyalty';
 import { useCart } from '@/features/cart/use-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
@@ -152,10 +151,10 @@ function PointsBlock({ order, createAccount, locale, dict }: {
   useEffect(() => {
     if (status !== 'authenticated') return;
     // Placement already credited this order's points (ADR-0024), so the balance is the new total.
-    apiRequest<LoyaltyBalance>('/api/loyalty').then((result) => {
+    readLoyalty(dict).then((result) => {
       if (result.ok) setBalance(result.data.balance);
     });
-  }, [status]);
+  }, [status, dict]);
 
   // Nothing earned, or the session not known yet: no panel rather than the wrong one.
   if (points === 0 || status === 'unknown') return null;

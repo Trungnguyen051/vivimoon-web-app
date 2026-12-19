@@ -158,14 +158,16 @@ describe('Header', () => {
       expect(nav.push).not.toHaveBeenCalled();
     });
 
-    // Until the Account Menu (#350) takes over the signed-in tap.
-    it.each(locales)('still goes to the account when signed in, in %s', async (locale) => {
+    it.each(locales)('opens the Account Menu, not the sign-in pop-up, when signed in, in %s', async (locale) => {
+      // The menu reads the loyalty member part and the wallet; their contents are the menu's own test.
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: '' } }))));
+      useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678' } });
       const dict = renderWith(locale, 'authenticated');
       await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      const href = `/${locale}/account`;
-      expect(nav.push).toHaveBeenCalledWith(href);
-      expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
+      expect(await screen.findByRole('dialog')).toHaveAccessibleName(`${dict.accountMenu.greeting} Mai`);
+      expect(useAuthStore.getState().isOpen).toBe(false);
+      expect(nav.push).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
     });
   });
 

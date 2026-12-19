@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { SearchMd, ShoppingCart01, User01 } from '@untitledui/icons';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -12,6 +11,7 @@ import { SearchBox } from './search-box';
 import { useCart } from '@/features/cart/use-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
+import { AccountMenu } from '@/features/account-menu/account-menu';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -39,9 +39,9 @@ const ACTION_CLASS =
  */
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const { count } = useCart();
-  const router = useRouter();
   const status = useSessionStore((s) => s.status);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -95,14 +95,14 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         <Link href={homePath(locale)} className="absolute left-1/2 -translate-x-1/2 lg:hidden">
           <Logo className="h-8" priority />
         </Link>
-        {/* Signed out it opens the sign-in pop-up; signed in, the account (the Account Menu's, #350);
-            while the session is unknown, nothing (spec #343). */}
+        {/* Signed out it opens the sign-in pop-up; signed in, the Account Menu; while the session
+            is unknown, nothing (spec #343). */}
         <button
           type="button"
           aria-label={dict.account.title}
           onClick={() => {
             if (status === 'anonymous') openAuth('sign-in');
-            else if (status === 'authenticated') router.push(`/${locale}/account`);
+            else if (status === 'authenticated') setMenuOpen(true);
           }}
           className={cn(ACTION_CLASS, 'ml-auto lg:ml-0 lg:mr-2')}
         >
@@ -120,6 +120,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
           </span>
         </Link>
       </div>
+      <AccountMenu open={menuOpen && status === 'authenticated'} onOpenChange={setMenuOpen} locale={locale} dict={dict} />
     </header>
   );
 }
