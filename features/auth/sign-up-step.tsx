@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { isPhone, passwordSchema, PASSWORD_MIN, type OtpChallenge, type OtpChannel } from '@/lib/api/schemas/auth';
 import type { ApiError } from '@/lib/api/schemas/common';
 import { apiRequest } from '@/lib/api/client';
@@ -15,6 +15,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { useAuthStore } from './auth-store';
 import { LegalLine, linkClass } from './step-parts';
 import { CodeStep } from './code-step';
+import { useOnce } from './use-once';
 import { digitsOf, PhoneInput } from './phone-input';
 import { useSessionStore } from '@/features/session/session-store';
 
@@ -64,8 +65,7 @@ export function SignUpStep({
 }) {
   const go = useAuthStore((s) => s.go);
   const [refusal, setRefusal] = useState(() => (initialRefusal ? refusalOf(initialRefusal, locale, dict) : null));
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
+  const { busy, once } = useOnce();
 
   const valid = values.name.trim() !== '' && isPhone(values.phone) && passwordSchema.safeParse(values.password).success;
   const ready = valid && (!refusal || refusal.kind === 'failed') && !busy;
@@ -79,12 +79,9 @@ export function SignUpStep({
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!ready || inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await apiRequest<OtpChallenge>('/api/auth/register', { method: 'POST', body: values });
-    inFlight.current = false;
-    setBusy(false);
+    if (!ready) return;
+    const result = await once(() => apiRequest<OtpChallenge>('/api/auth/register', { method: 'POST', body: values }));
+    if (!result) return;
     if (result.ok) onCodeSent(result.data);
     else setRefusal(refusalOf(result.error, locale, dict));
   }

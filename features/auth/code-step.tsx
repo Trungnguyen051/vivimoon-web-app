@@ -17,6 +17,7 @@ import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/di
 import { OtpBox } from '@/components/ui/otp-box';
 import { useAuthStore } from './auth-store';
 import { linkClass } from './step-parts';
+import { useOnce } from './use-once';
 
 type Dict = Dictionary['auth'];
 
@@ -82,10 +83,8 @@ export function CodeStep({
   const [digits, setDigits] = useState(() => EMPTY.map((_, i) => code[i] ?? ''));
   const [secondsLeft, setSecondsLeft] = useState(startAt);
   const [error, setError] = useState(() => (refusal ? refusalLine(refusal, locale, dict.code, dict.code.failed) : null));
-  const [busy, setBusy] = useState(false);
+  const { busy, once } = useOnce();
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
-  // A ref flips synchronously, so a double press cannot send twice before `busy` re-renders.
-  const inFlight = useRef(false);
 
   // Restarts with each new code.
   useEffect(() => {
@@ -105,19 +104,15 @@ export function CodeStep({
   }
 
   /** One request at a time, verify or resend; a refusal fills the red line, `failed` when its code has no line of its own. */
-  async function once<T>(request: () => Promise<ApiResult<T>>, failed: string, done: (data: T) => void) {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await request();
-    inFlight.current = false;
-    setBusy(false);
+  async function run<T>(request: () => Promise<ApiResult<T>>, failed: string, done: (data: T) => void) {
+    const result = await once(request);
+    if (!result) return;
     if (result.ok) done(result.data);
     else setError(refusalLine(result.error, locale, dict.code, failed));
   }
 
   function resend(channel: OtpChannel) {
-    return once(() => send(channel), dict.code.sendFailed, (next) => {
+    return run(() => send(channel), dict.code.sendFailed, (next) => {
       setChallenge(next);
       setDigits(EMPTY);
       setError(null);
@@ -129,7 +124,7 @@ export function CodeStep({
   function verify(event: React.FormEvent) {
     event.preventDefault();
     if (!ready) return;
-    return once(
+    return run(
       () => apiRequest<OtpVerifyResult>('/api/auth/otp/verify', { method: 'POST', body: { otpId: challenge.otpId, code: value } }),
       dict.code.failed,
       (result) => {

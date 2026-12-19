@@ -1,5 +1,5 @@
 'use client';
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import type { AccountPatch } from '@/lib/api/schemas/account';
 import type { User } from '@/lib/api/schemas/auth';
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from './auth-store';
 import { greetingName } from './step-parts';
+import { useOnce } from './use-once';
 
 type Dict = Dictionary['auth'];
 
@@ -54,8 +55,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
   const go = useAuthStore((s) => s.go);
   const [values, setValues] = useState(START);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const inFlight = useRef(false);
+  const { busy, once } = useOnce();
   const ids = { rx: useId(), left: useId(), right: useId(), dob: useId(), error: useId() };
 
   const changed = (Object.keys(START) as (keyof ProfileValues)[]).some((key) => values[key] !== START[key]);
@@ -66,12 +66,9 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!changed || inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await apiRequest<User>('/api/account', { method: 'PATCH', body: patchOf(values) });
-    inFlight.current = false;
-    setBusy(false);
+    if (!changed) return;
+    const result = await once(() => apiRequest<User>('/api/account', { method: 'PATCH', body: patchOf(values) }));
+    if (!result) return;
     if (!result.ok) return setFailed(true);
     setUser(result.data);
     go('welcome');

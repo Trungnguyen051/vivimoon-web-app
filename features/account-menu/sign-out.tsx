@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut01 } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { showToast } from '@/features/toast/toast-store';
+import { useOnce } from '@/features/auth/use-once';
 
 export type SignOutDict = Dictionary['accountMenu']['signOut'];
 
@@ -36,17 +37,12 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
   const router = useRouter();
   const pathname = usePathname();
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const inFlight = useRef(false);
+  const { busy, once } = useOnce();
 
   async function signOut() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await apiRequest('/api/auth/logout', { method: 'POST' });
-    inFlight.current = false;
-    setBusy(false);
+    const result = await once(() => apiRequest('/api/auth/logout', { method: 'POST' }));
+    if (!result) return;
     // Said inside the confirm: a toast would sit under the pop-up's modal layer, hidden from screen readers.
     setFailed(!result.ok);
     if (!result.ok) return;

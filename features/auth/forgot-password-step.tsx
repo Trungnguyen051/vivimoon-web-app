@@ -1,9 +1,9 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ShieldTick } from '@untitledui/icons';
 import { isPhone, passwordSchema, PASSWORD_MIN, type OtpChallenge, type User } from '@/lib/api/schemas/auth';
 import type { ApiError } from '@/lib/api/schemas/common';
-import { apiRequest, type ApiResult } from '@/lib/api/client';
+import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -18,24 +18,9 @@ import { CodeStep } from './code-step';
 import { linkClass } from './step-parts';
 import { digitsOf, PhoneInput } from './phone-input';
 import { useSignedIn } from './use-signed-in';
+import { useOnce } from './use-once';
 
 type Dict = Dictionary['auth'];
-
-/** One request at a time: a ref flips synchronously, so a double press cannot send twice before `busy` re-renders. */
-function useOnce() {
-  const inFlight = useRef(false);
-  const [busy, setBusy] = useState(false);
-  async function once<T>(request: () => Promise<ApiResult<T>>) {
-    if (inFlight.current) return null;
-    inFlight.current = true;
-    setBusy(true);
-    const result = await request();
-    inFlight.current = false;
-    setBusy(false);
-    return result;
-  }
-  return { busy, once };
-}
 
 /** "Quay lại đăng nhập", on top of both steps as their frames draw it; it carries the phone back. */
 function BackToSignIn({ dict, phone }: { dict: Dict; phone: string }) {
