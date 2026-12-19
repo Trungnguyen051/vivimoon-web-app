@@ -36,6 +36,17 @@ describe('mockCatalog', () => {
     expect(await mockCatalog.getProductBySlug('nope')).toBeNull();
   });
 
+  /** The card shows the API's badge and discount and works out neither (spec #365); the mock draws both kinds of card. */
+  it("hands each lens its card badge and discount, or none", async () => {
+    const list = await mockCatalog.listProducts();
+    const sandkiss = list.find((p) => p.slug === 'sandkiss');
+    expect(sandkiss).toMatchObject({ cardBadge: 'bestseller', discountPercent: 28 });
+    expect(list.some((p) => p.cardBadge === 'new')).toBe(true);
+    const plain = list.find((p) => p.slug === 'ocean-3month-clear');
+    expect(plain?.cardBadge).toBeUndefined();
+    expect(plain?.discountPercent).toBeUndefined();
+  });
+
   it('filters by a comma-separated set of colors', async () => {
     const [brown, violet, both] = await Promise.all([
       mockCatalog.listProducts({ color: 'brown' }),

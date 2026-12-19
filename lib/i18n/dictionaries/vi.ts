@@ -25,7 +25,7 @@ export const vi: Dictionary = {
     colored: 'Lens màu', daily: 'Lens hằng ngày', allLenses: 'Tất cả lens',
     beginnerFriendly: 'Lens cho người mới',
     productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.', showAll: 'Xem tất cả sản phẩm',
-    card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, moreColors: '+{n} màu', rxInStock: '✓ Có sẵn {rx}' },
+    card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
     rx: {
       pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Độ: {rx}',
       count: '{n} / {total} mẫu có sẵn cả 2 độ của bạn',
@@ -539,7 +539,6 @@ export const vi: Dictionary = {
   favorites: {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
     add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích',
-    addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', added: 'Đã thêm vào giỏ',
   },
   compare: {
     add: 'Thêm vào so sánh', remove: 'Bỏ khỏi so sánh', full: 'Danh sách so sánh đã đầy (tối đa 4)',

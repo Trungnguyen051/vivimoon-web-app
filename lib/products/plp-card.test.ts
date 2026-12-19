@@ -9,12 +9,13 @@ const product = {
 } as Product;
 
 describe('specLine', () => {
-  it('reads Dòng lens · replacement · DIA · GDIA', () => {
-    expect(specLine(product, vi)).toBe('Khoá ẩm · 1 tháng · DIA 14.2 · GDIA 13.3');
+  it('reads Dòng lens • replacement • GDIA, as drawn', () => {
+    expect(specLine({ ...product, productLine: 'coMau' }, vi)).toBe('Khoá ẩm • 1 tháng • GDIA 13.3');
   });
 
-  it('drops what a clear lens has no value for', () => {
-    expect(specLine({ ...product, specs: { ...product.specs, graphicDiameter: undefined } }, vi)).toBe('Khoá ẩm · 1 tháng · DIA 14.2');
+  it('writes "Trong suốt" in place of GDIA for a clear lens', () => {
+    expect(specLine({ ...product, productLine: 'trongSuot', specs: { ...product.specs, graphicDiameter: undefined } }, vi))
+      .toBe('Khoá ẩm • 1 tháng • Trong suốt');
   });
 });
 

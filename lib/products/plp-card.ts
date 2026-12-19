@@ -27,14 +27,15 @@ export function lineLabel(product: Product, dict: Dictionary): string | undefine
   return line ? dict.collection.card.lines[line.id] : undefined;
 }
 
-/** "Khoá ẩm · 1 tháng · DIA 14.2 · GDIA 13.3" — the Dòng lens the sidebar filters on, then replacement, DIA, GDIA. */
+/** "Khoá ẩm • 1 tháng • GDIA 13.3" — the card's spec line as drawn: Dòng lens, replacement, then GDIA or, for a clear lens, "Trong suốt". */
 export function specLine(product: Product, dict: Dictionary): string {
   return [
     lineLabel(product, dict),
     dict.filters.replacements[product.replacement],
-    product.specs.diameter ? `DIA ${mm(product.specs.diameter)}` : undefined,
-    product.specs.graphicDiameter ? `GDIA ${mm(product.specs.graphicDiameter)}` : undefined,
-  ].filter(Boolean).join(' · ');
+    product.productLine === 'trongSuot'
+      ? dict.filters.productLines.trongSuot
+      : product.specs.graphicDiameter && `GDIA ${mm(product.specs.graphicDiameter)}`,
+  ].filter(Boolean).join(' • ');
 }
 
 /** "L -2.50 / R -3.00" for a listing's applied Default Rx (`rx=L,R`), or null when there is none. */

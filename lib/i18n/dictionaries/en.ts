@@ -26,7 +26,7 @@ export const en = {
     colored: 'Colored Lenses', daily: 'Daily Lenses', allLenses: 'All Lenses',
     beginnerFriendly: 'Beginner-Friendly Lenses',
     productsLabel: 'products', noResults: 'No products match your filters.', showAll: 'Show all products',
-    card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, moreColors: '+{n} colors', rxInStock: '✓ In stock {rx}' },
+    card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
     rx: {
       pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Power: {rx}',
       count: '{n} / {total} lenses in stock in both your powers',
@@ -546,7 +546,6 @@ export const en = {
   favorites: {
     title: 'Favorites', empty: 'You have no favorites yet.',
     add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites',
-    addToCart: 'Add to cart', buyNow: 'Buy now', added: 'Added to cart',
   },
   compare: {
     add: 'Add to compare', remove: 'Remove from compare', full: 'Compare list is full (max 4)',

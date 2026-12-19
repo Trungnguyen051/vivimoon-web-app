@@ -13,6 +13,15 @@ const SHELL = [
   'components/layout/facet-value.tsx',
 ];
 
+/** Files the product card ticket touched (spec #365, #367); a later ticket of the spec adds each file it touches. */
+const PRODUCTS = [
+  'components/commerce/product-card.tsx',
+  'components/commerce/product-grid.tsx',
+  'components/commerce/quick-add.tsx',
+  'app/[locale]/collection/[slug]/page.tsx',
+  'app/[locale]/account/favorites/page.tsx',
+];
+
 /**
  * The kit draws its icons from `@untitledui/icons`, so a `lucide-react` import in the basic
  * components would be a second icon set nobody designed (#279). shadcn pastes lucide back in
@@ -32,7 +41,7 @@ describe('component icons', () => {
   });
 
   /** The site shell draws the designer's icons too (spec #326); a shell ticket adds each file it converts. */
-  it.each(SHELL)('imports no lucide-react in %s', (path) => {
+  it.each([...SHELL, ...PRODUCTS])('imports no lucide-react in %s', (path) => {
     expect(withoutComments(readFileSync(path, 'utf8'))).not.toMatch(LUCIDE);
   });
 });
