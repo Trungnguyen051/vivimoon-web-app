@@ -1,21 +1,10 @@
 import { catalog } from '@/lib/api/resources/catalog';
 import { eyeEnlargementBand } from '@/lib/products/eye-enlargement';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
-import { scoreQuiz } from '@/lib/products/quiz-scoring';
-import { quiz } from '@/content/quiz';
+import { quiz } from '@/content/mock/quiz';
 import type { ComparisonMatrix, ComparisonRow, Product } from '@/lib/api/schemas/catalog';
-import type { CountedTile, ProductsHome, QuizAnswer, QuizDefinition } from '@/lib/api/schemas/discovery';
+import type { CountedTile, ProductsHome, QuizDefinition } from '@/lib/api/schemas/discovery';
 import * as home from '@/content/mock/products-home';
-
-/** Thrown by `submitQuiz` for an answer referencing an unknown question/option
- *  id — a client bug, unlike a stale compare id, which is expected and
- *  degrades silently instead. Route handlers map this to `validation_failed`. */
-export class DiscoveryError extends Error {
-  constructor(message: string, readonly code: 'validation_failed' = 'validation_failed') {
-    super(message);
-    this.name = 'DiscoveryError';
-  }
-}
 
 function toComparisonRow(product: Product): ComparisonRow {
   const variant = cheapestVariant(product);
@@ -79,33 +68,9 @@ export const mockDiscovery = {
     };
   },
 
+  /** The quiz read (spec #365): three questions, each option the filters it applies. */
   async getQuizDefinition(): Promise<QuizDefinition> {
     return quiz;
-  },
-
-  /**
-   * Validates every answer against the real question/option ids, and that no
-   * question is answered twice, before scoring — unlike `compare`'s
-   * silent-drop of a stale id, a bad quiz answer is a client bug and should
-   * error (spec Task 7 Step 4). A duplicate questionId would otherwise let
-   * `accumulateWeights` (quiz-scoring.ts) count that option's tag weights
-   * twice, silently skewing the ranking.
-   */
-  async submitQuiz(answers: QuizAnswer[]): Promise<Product[]> {
-    const seenQuestionIds = new Set<string>();
-    for (const answer of answers) {
-      if (seenQuestionIds.has(answer.questionId)) {
-        throw new DiscoveryError(`Duplicate answer for question "${answer.questionId}"`);
-      }
-      seenQuestionIds.add(answer.questionId);
-      const question = quiz.questions.find((q) => q.id === answer.questionId);
-      const option = question?.options.find((o) => o.id === answer.optionId);
-      if (!option) {
-        throw new DiscoveryError(`Unknown question/option "${answer.questionId}/${answer.optionId}"`);
-      }
-    }
-    const products = await catalog.listProducts();
-    return scoreQuiz(answers, quiz.questions, products);
   },
 };
 

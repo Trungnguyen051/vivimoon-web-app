@@ -14,12 +14,14 @@ const PATH = '/vi/collection/all-lenses';
 /**
  * The product list page as the server renders it, fed by the mock catalog: crumb, banner, the
  * filter column (desktop) or "Bộ lọc" (mobile), the toolbar, the grid of cards and the pages.
- * Desktop `1098:70787`, mobile `1253:43357`. The power box and the quiz card keep their earlier
- * look here; their own tickets restyle them.
+ * Desktop `1098:70787`, mobile `1253:43357`. The quiz card takes the fourth tile on desktop and a
+ * whole row after four lenses on a phone. The power box keeps its earlier look; its ticket restyles it.
  */
 const meta = {
   title: 'Products/ProductListPage',
   parameters: { layout: 'fullscreen' },
+  // The quiz card stays out once answered or closed this visit; every story starts a fresh visit.
+  beforeEach: () => sessionStorage.clear(),
 } satisfies Meta;
 export default meta;
 
@@ -47,6 +49,7 @@ const view = (v: CardView, viewport: 'desktop' | 'mobile'): Story => ({
 
 const defaultPlay: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent('Tất cả mẫu lens');
+  await expect(canvas.getByRole('heading', { level: 2, name: dict.quiz.title })).toBeVisible();
   await expect(canvas.getByRole('combobox', { name: dict.filters.sort })).toHaveTextContent(dict.filters.sorts.default);
 };
 

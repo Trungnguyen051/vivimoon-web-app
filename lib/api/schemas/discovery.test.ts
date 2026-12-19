@@ -1,53 +1,39 @@
 import { describe, it, expect } from 'vitest';
-import { quizDefinitionSchema, quizSubmitRequestSchema } from './discovery';
+import { quizDefinitionSchema } from './discovery';
 
-const validDefinition = {
-  questions: [
-    {
-      id: 'q1',
-      prompt: { vi: 'Look?', en: 'Look?' },
-      options: [
-        { id: 'q1-a', label: { vi: 'Colored', en: 'Colored' }, tags: { 'productLine:coMau': 2 } },
-        { id: 'q1-b', label: { vi: 'Clear', en: 'Clear' }, tags: { 'productLine:trongSuot': 2 } },
-      ],
-    },
+const question = (id: string) => ({
+  id,
+  prompt: { vi: 'Bạn tìm lens tông màu gì?', en: 'Which colour tone?' },
+  options: [
+    { id: `${id}-a`, label: { vi: 'Nâu, đen', en: 'Brown, black' }, filters: [{ group: 'color', option: 'brown' }, { group: 'color', option: 'black' }] },
+    { id: `${id}-b`, label: { vi: 'Lens cận', en: 'Prescription' }, filters: [] },
   ],
-};
+});
+const valid = { questions: [question('q1'), question('q2'), question('q3')] };
 
-describe('quizDefinitionSchema', () => {
-  it('accepts a valid definition', () => {
-    expect(quizDefinitionSchema.parse(validDefinition).questions).toHaveLength(1);
+describe('quizDefinitionSchema (spec #365)', () => {
+  it('accepts three questions whose options carry an id, a label in both languages and their filters, possibly none', () => {
+    expect(quizDefinitionSchema.parse(valid).questions).toHaveLength(3);
   });
 
-  it('rejects a question with fewer than 2 options', () => {
-    const bad = { questions: [{ ...validDefinition.questions[0], options: [validDefinition.questions[0].options[0]] }] };
+  it('holds exactly three questions', () => {
+    expect(() => quizDefinitionSchema.parse({ questions: valid.questions.slice(0, 2) })).toThrow();
+    expect(() => quizDefinitionSchema.parse({ questions: [...valid.questions, question('q4')] })).toThrow();
+  });
+
+  it('rejects a question with fewer than two options', () => {
+    expect(() => quizDefinitionSchema.parse({ questions: [{ ...question('q1'), options: [question('q1').options[0]] }, question('q2'), question('q3')] })).toThrow();
+  });
+
+  it('rejects a filter naming a group the Listing does not have', () => {
+    const bad = structuredClone(valid);
+    (bad.questions[0].options[0].filters[0] as { group: string }).group = 'brand';
     expect(() => quizDefinitionSchema.parse(bad)).toThrow();
   });
 
-  it('accepts an arbitrary string-keyed tag record', () => {
-    const withExtra = {
-      questions: [
-        {
-          id: 'q1',
-          prompt: { vi: 'p', en: 'p' },
-          options: [
-            { id: 'a', label: { vi: 'A', en: 'A' }, tags: { 'badge:new': 1, 'replacement:daily': 3 } },
-            { id: 'b', label: { vi: 'B', en: 'B' }, tags: {} },
-          ],
-        },
-      ],
-    };
-    expect(quizDefinitionSchema.parse(withExtra)).toBeTruthy();
-  });
-});
-
-describe('quizSubmitRequestSchema', () => {
-  it('rejects an empty answers array', () => {
-    expect(() => quizSubmitRequestSchema.parse({ answers: [] })).toThrow();
-  });
-
-  it('accepts a list of question/option id pairs', () => {
-    const parsed = quizSubmitRequestSchema.parse({ answers: [{ questionId: 'q1', optionId: 'q1-a' }] });
-    expect(parsed.answers).toHaveLength(1);
+  it('rejects an option without its filters: there is no scoring to fall back on', () => {
+    const bad = structuredClone(valid);
+    delete (bad.questions[0].options[1] as { filters?: unknown }).filters;
+    expect(() => quizDefinitionSchema.parse(bad)).toThrow();
   });
 });

@@ -74,6 +74,8 @@ const CONVERTED = [
   'components/commerce/content-carousel.stories.tsx',
   'components/commerce/returns-banner.tsx',
   'components/commerce/returns-banner.stories.tsx',
+  'components/commerce/quiz-card.tsx',
+  'components/commerce/quiz-card.stories.tsx',
   'stories/products-home-page.stories.tsx',
   'components/ui/tabs.tsx',
 ];

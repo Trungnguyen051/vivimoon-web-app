@@ -1,7 +1,7 @@
-import { FILTER_GROUP_IDS, parseRxPair, type Product } from '@/lib/api/schemas/catalog';
+import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { MATERIAL_VALUES } from './lens-facets';
-import { firstParam } from '@/lib/utils/search-params';
+import type { Listing } from './listing-url';
 
 /**
  * The product list's three views, in the order the tabs draw them: Cận mắt, Lens, Ảnh mẫu
@@ -36,18 +36,11 @@ export function specLine(product: Product, dict: Dictionary): string {
   ].filter(Boolean).join(' • ');
 }
 
-/** A page's search params as Next hands them over: a repeated param is an array. */
-type RawParams = Record<string, string | string[] | undefined>;
-
 /**
- * How many groups narrow the list: the eight filter groups, and Độ của bạn (`rx=L,R`, #196).
- * A malformed `rx` filters nothing, so it isn't a group either.
+ * Whether the quiz card takes its slot in the list's grid (spec #365): not with two or more filter
+ * groups on, a total under six, Search words, or once it was answered or closed this visit. The power
+ * is not a filter group.
  */
-export const activeFilterGroups = (params: RawParams) =>
-  FILTER_GROUP_IDS.filter((key) => firstParam(params[key])).length
-  + (parseRxPair(firstParam(params.rx) ?? '') ? 1 : 0);
-
-/** The designer's "Rule hiện / ẩn card Quiz" (Figma PLP 55:2). */
-export const showQuizCard = (params: RawParams, total: number) =>
-  firstParam(params.from) !== 'quiz' && !firstParam(params.q)?.trim()
-  && activeFilterGroups(params) < 2 && total >= 6;
+export const showQuizCard = (listing: Listing, total: number, dismissed: boolean) =>
+  !dismissed && !listing.query.q?.trim() && total >= 6
+  && FILTER_GROUP_IDS.filter((group) => listing.picked[group].length > 0).length < 2;

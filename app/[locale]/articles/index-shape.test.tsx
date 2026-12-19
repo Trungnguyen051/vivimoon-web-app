@@ -1,11 +1,19 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import ArticlesPage from './page';
 import { articles, makeupLooks } from '@/content/mock';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { CARDS_PER_PAGE } from '@/lib/editorial/index-layout';
 import { readingMinutes } from '@/lib/editorial/reading-time';
 import { fill } from '@/lib/i18n/fill';
+import { quiz } from '@/content/mock/quiz';
+
+const push = vi.fn();
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+}));
 
 /**
  * The index as a page rather than a grid (#129): one article leads at full width, the
@@ -82,7 +90,7 @@ describe('the Knowledge index', () => {
     expect(screen.getByText(viDict.articles.noResults)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: viDict.articles.showAll })).toHaveAttribute('href', '/vi/articles');
     // The other bands still render — an empty result is not an empty page.
-    expect(screen.getByRole('heading', { name: viDict.home.quiz.title })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: viDict.quiz.title })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: viDict.articles.makeupLooksTitle })).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: viDict.articles.searchLabel })).toBeInTheDocument();
   });
@@ -164,5 +172,17 @@ describe('the Knowledge index', () => {
     expect(within(band).getAllByRole('link')).toHaveLength(makeupLooks.length);
     expect(within(band).getByRole('link', { name: new RegExp(makeupLooks[0].lensName) }))
       .toHaveAttribute('href', `/vi/product/${makeupLooks[0].productSlug}`);
+  });
+});
+
+describe('the Knowledge list’s quiz block (spec #365, #374)', () => {
+  it('is the new card’s section look, which opens the product list with the answers on; nothing links to /quiz', async () => {
+    const user = userEvent.setup();
+    await renderIndex();
+    const card = screen.getByRole('heading', { level: 2, name: viDict.quiz.title }).closest('section')!;
+    expect(within(card).getByText(viDict.quiz.intro.section)).toBeInTheDocument();
+    for (const question of quiz.questions) await user.click(within(card).getByRole('button', { name: question.options[0].label.vi }));
+    expect(push).toHaveBeenLastCalledWith('/vi/collection/all-lenses?color=brown%2Cblack&replacement=daily');
+    expect(document.querySelectorAll('a[href*="/quiz"]')).toHaveLength(0);
   });
 });

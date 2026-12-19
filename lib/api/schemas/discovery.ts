@@ -2,50 +2,6 @@ import { z } from 'zod';
 import { filterGroupIdSchema, filterOptionSchema, productSchema } from './catalog';
 import { localizedTextSchema } from './editorial';
 
-// Quiz (spec §4, §11). Lands under `discovery` per spec §5's Group C, same
-// split as the comparison matrix: schemas here, resource key `discovery`.
-export const quizOptionSchema = z.object({
-  id: z.string(),
-  label: localizedTextSchema,
-  /** A short line under the label saying who the option is for ("Đi học, đi làm"). */
-  sublabel: localizedTextSchema.optional(),
-  // Tag weights drawn from real product fields (type/replacement/badges) —
-  // e.g. "type:colored": 2. Keys are free-form so content stays a data edit.
-  tags: z.record(z.string(), z.number()),
-});
-
-export const quizQuestionSchema = z.object({
-  id: z.string(),
-  prompt: localizedTextSchema,
-  /** What the answer will be used for, shown under the prompt. */
-  helper: localizedTextSchema.optional(),
-  options: z.array(quizOptionSchema).min(2),
-});
-
-export const quizDefinitionSchema = z.object({
-  questions: z.array(quizQuestionSchema).min(1),
-});
-
-export const quizAnswerSchema = z.object({
-  questionId: z.string(),
-  optionId: z.string(),
-});
-
-export const quizSubmitRequestSchema = z.object({
-  answers: z.array(quizAnswerSchema).min(1),
-});
-
-export const quizSubmitResponseSchema = z.object({
-  recommendations: z.array(productSchema),
-});
-
-export type QuizOption = z.infer<typeof quizOptionSchema>;
-export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
-export type QuizDefinition = z.infer<typeof quizDefinitionSchema>;
-export type QuizAnswer = z.infer<typeof quizAnswerSchema>;
-export type QuizSubmitRequest = z.infer<typeof quizSubmitRequestSchema>;
-export type QuizSubmitResponse = z.infer<typeof quizSubmitResponseSchema>;
-
 // Products Home (spec #365): one read returns the whole page. Every list may be empty, and the
 // page then leaves that section out whole.
 
@@ -63,6 +19,29 @@ export const pictureSchema = z.object({
 export const tileFilterSchema = z.object({
   group: filterGroupIdSchema,
   option: filterOptionSchema.shape.id,
+});
+
+/**
+ * One answer of the quiz (spec #365): the filters it applies on the product list, which may be none
+ * ("Lens không độ" narrows nothing). The section look draws a colour option's dots beside its label.
+ */
+export const quizOptionSchema = z.object({
+  id: z.string().min(1),
+  label: localizedTextSchema,
+  filters: z.array(tileFilterSchema),
+  /** The colour dots the section look draws beside the label, as CSS colours; the grid card draws none. */
+  swatches: z.array(z.string().min(1)).optional(),
+});
+
+export const quizQuestionSchema = z.object({
+  id: z.string().min(1),
+  prompt: localizedTextSchema,
+  options: z.array(quizOptionSchema).min(2),
+});
+
+/** The quiz read: three questions, answered on one card. There is no submit call: the answers are filters. */
+export const quizDefinitionSchema = z.object({
+  questions: z.array(quizQuestionSchema).length(3),
 });
 
 export const heroSlideSchema = z.object({
@@ -117,6 +96,9 @@ export const productsHomeSchema = z.object({
   returnsBanner: pictureSchema,
 });
 
+export type QuizOption = z.infer<typeof quizOptionSchema>;
+export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
+export type QuizDefinition = z.infer<typeof quizDefinitionSchema>;
 export type Picture = z.infer<typeof pictureSchema>;
 export type TileFilter = z.infer<typeof tileFilterSchema>;
 export type HeroSlide = z.infer<typeof heroSlideSchema>;

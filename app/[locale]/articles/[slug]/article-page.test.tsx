@@ -165,14 +165,14 @@ describe('an article page', () => {
     expect(screen.getByText(careArticle.body.vi[0])).toBeInTheDocument();
   });
 
-  it('always ends with a way to the Quiz, with or without a collection banner (#262)', async () => {
+  it('always ends with a way to the product list, with or without a collection banner (#262, spec #365)', async () => {
     const { unmount } = await renderArticle(merchandised.slug);
     expect(screen.getByText(viDict.articles.collectionBannerTitle)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: viDict.collection.quizCard.cta })).toHaveAttribute('href', '/vi/quiz');
+    expect(screen.getByRole('link', { name: viDict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
     unmount();
 
     await renderArticle(careArticle.slug);
-    expect(screen.getByRole('link', { name: viDict.collection.quizCard.cta })).toHaveAttribute('href', '/vi/quiz');
+    expect(screen.getByRole('link', { name: viDict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
   });
 
   it('404s on a slug nobody authored', async () => {
