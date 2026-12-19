@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { SearchMd, ShoppingCart01, User01 } from '@untitledui/icons';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -9,6 +10,8 @@ import { MegaNav } from './mega-nav';
 import { MobileNav } from './mobile-nav';
 import { SearchBox } from './search-box';
 import { useCart } from '@/features/cart/use-cart';
+import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -36,6 +39,8 @@ const ACTION_CLASS =
  */
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const { count } = useCart();
+  const router = useRouter();
+  const session = useSessionStore((s) => s.status);
   const [searchOpen, setSearchOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -90,9 +95,19 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         <Link href={homePath(locale)} className="absolute left-1/2 -translate-x-1/2 lg:hidden">
           <Logo className="h-8" priority />
         </Link>
-        <Link href={`/${locale}/account`} aria-label={dict.account.title} className={cn(ACTION_CLASS, 'ml-auto lg:ml-0 lg:mr-2')}>
+        {/* Signed out it opens the sign-in pop-up; signed in, the account (the Account Menu's, #350);
+            while the session is unknown, nothing (spec #343). */}
+        <button
+          type="button"
+          aria-label={dict.account.title}
+          onClick={() => {
+            if (session === 'anonymous') openAuth('sign-in');
+            else if (session === 'authenticated') router.push(`/${locale}/account`);
+          }}
+          className={cn(ACTION_CLASS, 'ml-auto lg:ml-0 lg:mr-2')}
+        >
           <User01 className="size-6" />
-        </Link>
+        </button>
         <Link href={`/${locale}/cart`} aria-label={dict.cart.title} data-handle={CART_ICON_HANDLE} className={ACTION_CLASS}>
           <ShoppingCart01 className="size-6" />
           {/* Mounted at zero, so its handle resolves before the first add. */}

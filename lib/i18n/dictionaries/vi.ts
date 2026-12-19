@@ -381,10 +381,10 @@ export const vi: Dictionary = {
     signInTitle: 'Đăng nhập', signUpTitle: 'Tạo tài khoản', signOut: 'Đăng xuất',
     identifier: 'Số điện thoại hoặc email', password: 'Mật khẩu', name: 'Họ và tên',
     continueWithGoogle: 'Tiếp tục với Google', continueWithApple: 'Tiếp tục với Apple', or: 'hoặc',
-    signInSubtitle: 'Rất nhiều quyền lợi mua sắm & voucher đang đợi bạn sau khi đăng nhập',
+    signInSubtitle: 'Đăng nhập để tích điểm, theo dõi đơn hàng và nhận ưu đãi dành riêng cho thành viên Vivimoon.',
     phone: 'Số điện thoại', phonePlaceholder: 'Nhập số điện thoại', passwordPlaceholder: 'Nhập mật khẩu',
     forgotPassword: 'Quên mật khẩu?',
-    noAccount: 'Bạn chưa có tài khoản?', createOne: 'Tạo tài khoản',
+    noAccount: 'Chưa có tài khoản?', createOne: 'Tạo tài khoản', signUpNow: 'Đăng ký ngay',
     hasAccount: 'Bạn đã có tài khoản?', signInInstead: 'Đăng nhập ngay',
     submitSignIn: 'Đăng nhập', submitSignUp: 'Tạo tài khoản',
     resetTitle: 'Đặt lại mật khẩu',
@@ -403,6 +403,14 @@ export const vi: Dictionary = {
     continue: 'Tiếp tục',
     // The password field's eye (#345), named for what a press will do.
     showPassword: 'Hiện mật khẩu', hidePassword: 'Ẩn mật khẩu',
+    // The sign-in pop-up (spec #343). The legal line's two links are the Policy pages' (ADR 0032).
+    legal: { before: 'Bằng việc đăng nhập, bạn đồng ý với ', terms: 'Điều khoản sử dụng', between: ' và ', privacy: 'Chính sách bảo mật', after: ' của Vivimoon' },
+    signedIn: 'Đăng nhập thành công', signInFailed: 'Đăng nhập thất bại',
+    signInErrors: {
+      wrongDetails: { one: 'Số điện thoại hoặc mật khẩu chưa đúng. Bạn còn {count} lần thử.', other: 'Số điện thoại hoặc mật khẩu chưa đúng. Bạn còn {count} lần thử.' },
+      locked: 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau {time}.',
+      failed: 'Chưa đăng nhập được. Vui lòng thử lại.',
+    },
     errors: {
       phone: 'Nhập số điện thoại hợp lệ',
       identifier: 'Nhập số điện thoại hoặc email hợp lệ',
@@ -681,6 +689,8 @@ export const vi: Dictionary = {
     complaints: 'Tiếp nhận & xử lý khiếu nại',
     accessories: 'Phụ kiện',
     loyalty: 'Tra cứu tích điểm',
+    terms: 'Điều khoản sử dụng',
+    privacy: 'Chính sách bảo mật',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

@@ -47,3 +47,8 @@ export function formatPublishedDate(date: string, locale: 'en' | 'vi'): string {
   }
   return format.format(new Date(date));
 }
+
+/** A time of day in the shopper's own zone, as "14:05": when a lock ends (spec #343). */
+export function formatTime(date: string, locale: 'en' | 'vi'): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(new Date(date));
+}

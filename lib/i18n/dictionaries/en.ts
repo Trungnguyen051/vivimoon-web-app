@@ -385,10 +385,10 @@ export const en = {
     signInTitle: 'Sign in', signUpTitle: 'Create your account', signOut: 'Sign out',
     identifier: 'Phone or email', password: 'Password', name: 'Full name',
     continueWithGoogle: 'Continue with Google', continueWithApple: 'Continue with Apple', or: 'or',
-    signInSubtitle: 'Plenty of member perks and vouchers are waiting once you sign in.',
+    signInSubtitle: 'Sign in to earn points, track your orders and get offers just for Vivimoon members.',
     phone: 'Phone', phonePlaceholder: 'Enter your phone number', passwordPlaceholder: 'Enter your password',
     forgotPassword: 'Forgot your password?',
-    noAccount: 'New to Vivimoon?', createOne: 'Create an account',
+    noAccount: "Don't have an account?", createOne: 'Create an account', signUpNow: 'Sign up now',
     hasAccount: 'Already have an account?', signInInstead: 'Sign in now',
     submitSignIn: 'Sign in', submitSignUp: 'Create account',
     resetTitle: 'Reset your password',
@@ -407,6 +407,14 @@ export const en = {
     continue: 'Continue',
     // The password field's eye (#345), named for what a press will do.
     showPassword: 'Show password', hidePassword: 'Hide password',
+    // The sign-in pop-up (spec #343). The legal line's two links are the Policy pages' (ADR 0032).
+    legal: { before: 'By signing in, you agree to the Vivimoon ', terms: 'Terms of use', between: ' and ', privacy: 'Privacy policy', after: '.' },
+    signedIn: 'Signed in', signInFailed: 'Sign-in failed',
+    signInErrors: {
+      wrongDetails: { one: 'Wrong phone number or password. {count} try left.', other: 'Wrong phone number or password. {count} tries left.' },
+      locked: 'Too many wrong tries. Please try again after {time}.',
+      failed: "We couldn't sign you in. Please try again.",
+    },
     errors: {
       phone: 'Enter a valid phone number',
       identifier: 'Enter a valid phone number or email address',
@@ -692,6 +700,8 @@ export const en = {
     complaints: 'Complaints & resolution',
     accessories: 'Accessories',
     loyalty: 'Loyalty lookup',
+    terms: 'Terms of use',
+    privacy: 'Privacy policy',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

@@ -4,6 +4,8 @@ import { paymentMethodTypeSchema } from './payments';
 
 /** Vietnamese mobile: local 0-prefixed 9 digits, or +84 international form. */
 const VN_PHONE = /^(0\d{9}|\+84\d{9})$/;
+/** A phone as the sign-in pop-up takes it: ten digits, `0…` (VN_PHONE's local form). */
+export const PHONE_DIGITS = 10;
 
 export const identifierSchema = z
   .string()

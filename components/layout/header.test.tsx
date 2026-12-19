@@ -3,18 +3,21 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CART_BADGE_HANDLE, CART_ICON_HANDLE, Header } from './header';
 import { useCartStore } from '@/features/cart/cart-store';
+import { useSessionStore, type SessionStatus } from '@/features/session/session-store';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { AuthPopup } from '@/features/auth/auth-popup';
 import type { CartLine } from '@/lib/api/schemas/cart';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { homePath, locales } from '@/lib/i18n/config';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
-const nav = vi.hoisted(() => ({ pathname: '/vi', search: '' }));
+const nav = vi.hoisted(() => ({ pathname: '/vi', search: '', push: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.pathname,
   useSearchParams: () => new URLSearchParams(nav.search),
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: nav.push, refresh: vi.fn() }),
 }));
 
 /**
@@ -102,7 +105,7 @@ describe('Header', () => {
       screen.getByRole('navigation', { name: viDict.common.mainNav }),
       screen.getByRole('button', { name: viDict.common.search }),
       mobileLogo,
-      screen.getByRole('link', { name: viDict.account.title }),
+      screen.getByRole('button', { name: viDict.account.title }),
       screen.getByRole('link', { name: viDict.cart.title }),
     ];
     const inDocumentOrder = [...items].sort((a, b) =>
@@ -117,6 +120,53 @@ describe('Header', () => {
     for (const locale of locales) expect(screen.queryByRole('link', { name: locale })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: viDict.favorites.title })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: viDict.favorites.title })).not.toBeInTheDocument();
+  });
+
+  /** The account icon is a button on both widths (spec #343): one element serves both. */
+  describe('the account icon', () => {
+    beforeEach(() => {
+      nav.push.mockReset();
+      useAuthStore.setState({ isOpen: false });
+    });
+    afterEach(() => useSessionStore.setState({ user: null, status: 'unknown' }));
+
+    const renderWith = (locale: (typeof locales)[number], status: SessionStatus) => {
+      useSessionStore.setState({ status });
+      const dict = getDictionary(locale);
+      render(
+        <>
+          <Header locale={locale} dict={dict} />
+          <AuthPopup locale={locale} dict={dict.auth} closeLabel={dict.common.close} />
+        </>,
+      );
+      return dict;
+    };
+
+    it.each(locales)('opens the sign-in pop-up over the page when signed out, in %s', async (locale) => {
+      const dict = renderWith(locale, 'anonymous');
+      await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveAccessibleName(dict.auth.signInTitle);
+      expect(useAuthStore.getState().step).toBe('sign-in');
+      expect(nav.push).not.toHaveBeenCalled();
+    });
+
+    it('does nothing while the session is still unknown', async () => {
+      const dict = renderWith('vi', 'unknown');
+      await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(nav.push).not.toHaveBeenCalled();
+    });
+
+    // Until the Account Menu (#350) takes over the signed-in tap.
+    it.each(locales)('still goes to the account when signed in, in %s', async (locale) => {
+      const dict = renderWith(locale, 'authenticated');
+      await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      const href = `/${locale}/account`;
+      expect(nav.push).toHaveBeenCalledWith(href);
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
+    });
   });
 
   it.each(locales)('opens the cart page from the cart icon in %s', (locale) => {

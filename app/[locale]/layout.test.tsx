@@ -1,8 +1,9 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { showToast, useToastStore } from '@/features/toast/toast-store';
+import { openAuth, useAuthStore } from '@/features/auth/auth-store';
 import LocaleLayout from './layout';
 import HomePage from './home/page';
 
@@ -10,6 +11,7 @@ const nav = vi.hoisted(() => ({ pathname: '/vi' }));
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
   usePathname: () => nav.pathname,
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 // Each piece the layout mounts is stood in for by its name, so the test reads what the layout puts on screen.
@@ -72,6 +74,21 @@ describe('LocaleLayout', () => {
     act(() => showToast('error', 'Đăng nhập thất bại'));
     expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
     expect(screen.getByRole('button', { name: getDictionary(locale).common.close })).toBeInTheDocument();
+  });
+
+  // The pop-up is real here too, mounted once beside the toast host, outside the "not on Home" check (spec #343).
+  it.each(locales)('opens the sign-in pop-up on Home in %s, and closing it there shows the red toast', async (locale) => {
+    useToastStore.setState({ toast: null, open: false });
+    useAuthStore.setState({ isOpen: false });
+    await renderAt(locale, `/${locale}/home`);
+    const dict = getDictionary(locale);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => openAuth('sign-in'));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(dict.auth.signInTitle);
+    act(() => screen.getByRole('button', { name: dict.common.close }).click());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signInFailed);
   });
 
   it.each(locales)('keeps a toast set just before a move to another page in %s', async (locale) => {
