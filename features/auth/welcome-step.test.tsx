@@ -1,0 +1,100 @@
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { locales } from '@/lib/i18n/config';
+import { fill } from '@/lib/i18n/fill';
+import type { Voucher } from '@/lib/api/schemas/cart';
+import { useSessionStore } from '@/features/session/session-store';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { NAME, NEW_USER, ok, open, renderPopup, resetPopup, toast, type Dict } from '@/tests/auth-popup';
+
+/**
+ * Welcome in the pop-up (#352), the last sign-up step. These start from the store, as complete
+ * profile leaves it: signed in, on welcome.
+ */
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/vi' }));
+
+const DAY = 86_400_000;
+const WALLET: Voucher[] = [
+  { code: 'VIVI10', title: 'Giảm 50K cho đơn đầu tiên', description: '', type: 'fixed', value: 50_000, minSpend: 300_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
+  { code: 'FREESHIP', title: 'Miễn phí vận chuyển', description: '', type: 'shipping', value: 50_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
+];
+const MEMBER = { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vilenser', remaining: 1_500_000 }, topTierBenefit: '' };
+
+beforeEach(() => {
+  router.push.mockReset();
+  router.refresh.mockReset();
+  resetPopup();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** The welcome step's two reads. */
+function network() {
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url === '/api/vouchers') return ok(WALLET);
+    if (url === '/api/loyalty') return ok({ balance: 0, history: [], member: MEMBER });
+    throw new Error(`unexpected ${url}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+const welcomeTitle = (dict: Dict) => fill(dict.auth.welcome.title, { name: NAME });
+
+/** Signed in by a sign-up code, on welcome. */
+async function toWelcome(dict: Dict, options?: Parameters<typeof open>[1]) {
+  act(() => useSessionStore.getState().setUser(NEW_USER));
+  open('welcome', options);
+  await screen.findByRole('heading', { name: welcomeTitle(dict) });
+}
+
+describe('welcome', () => {
+  it.each(locales)('lists the wallet\'s vouchers as tickets with no "Điều kiện", and the tier tag, in %s', async (locale) => {
+    const fetchMock = network();
+    const dict = renderPopup(locale);
+    await toWelcome(dict);
+
+    const list = await screen.findByRole('list');
+    expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('p')!.textContent)).toEqual(WALLET.map((v) => v.title));
+    expect(screen.queryByRole('button', { name: dict.voucherTicket.conditions })).not.toBeInTheDocument();
+    expect(await screen.findByText(dict.tiers.thuong)).toBeInTheDocument();
+    expect(screen.getByText(dict.auth.welcome.tier)).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/api/vouchers', '/api/loyalty']));
+    // Focus moves into the step that has no field: its first control.
+    expect(screen.getByRole('button', { name: dict.auth.welcome.shop })).toHaveFocus();
+  });
+
+  it.each([['"Mua sắm ngay"', 'shop'], ['X', 'close']] as const)('closes on %s and stays on the page, refreshed, with no toast', async (_, way) => {
+    network();
+    const dict = renderPopup();
+    await toWelcome(dict);
+    await userEvent.click(screen.getByRole('button', { name: way === 'shop' ? dict.auth.welcome.shop : dict.common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.refresh).toHaveBeenCalledOnce();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(toast().open).toBe(false);
+  });
+
+  it('goes to next on "Mua sắm ngay", when the pop-up was opened with one', async () => {
+    network();
+    const dict = renderPopup();
+    await toWelcome(dict, { next: '/vi/checkout' });
+    await userEvent.click(screen.getByRole('button', { name: dict.auth.welcome.shop }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/vi/checkout'));
+  });
+
+  it.each(locales)('takes "Xem quyền lợi" to /loyalty and closes, with no toast, in %s', async (locale) => {
+    network();
+    const dict = renderPopup(locale);
+    await toWelcome(dict);
+    const link = screen.getByRole('link', { name: dict.auth.welcome.benefits });
+    expect(link).toHaveAttribute('href', `/${locale}/loyalty`);
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(`/${locale}/loyalty`, { stripLocale: true }))).not.toBeNull();
+    await userEvent.click(link);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(toast().open).toBe(false);
+  });
+});
