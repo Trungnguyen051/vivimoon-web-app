@@ -25,6 +25,7 @@ const sandkiss: Product = {
   id: 'p-sandkiss', slug: 'sandkiss', name: 'Sandkiss', brandId: 'v', brandName: 'Vivimoon',
   productLine: 'coMau', replacement: 'monthly', description: '',
   images: ['/a.jpg', '/b.jpg'], badges: ['bestseller', 'sale'], cardBadge: 'new', discountPercent: 28,
+  cardPrice: { price: 95_000, currency: 'VND' },
   specs: { material: 'Hydrogel', waterContent: '', baseCurve: '', diameter: '14.2mm', graphicDiameter: '13.3mm', origin: '' },
   requiresRx: true,
   variants: [
@@ -77,6 +78,12 @@ describe('ProductCard', () => {
     render(<><ProductCard product={sandkiss} locale={locale} dict={dict} /><ProductCard product={clear} locale={locale} dict={dict} /></>);
     expect(screen.getByText(colored)).toBeInTheDocument();
     expect(screen.getByText(clearLine)).toBeInTheDocument();
+  });
+
+  it('shows the price the lens carries, not one it picks from the variants', () => {
+    render(<ProductCard product={{ ...sandkiss, cardPrice: { price: 89_000, currency: 'VND' } }} locale="vi" dict={vi} />);
+    expect(screen.getByText('89.000₫')).toBeInTheDocument();
+    expect(screen.queryByText('95.000₫')).toBeNull();
   });
 
   it('shows the badge and discount the lens carries, and none when it carries none', () => {

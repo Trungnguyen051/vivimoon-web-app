@@ -1,6 +1,13 @@
 import type { Product } from '@/lib/types';
+import { cheapestVariant } from '@/lib/products/cheapest-variant';
 
-export const products: Product[] = [
+/** The card's price as the backend would choose it: the mock takes the cheapest variant (spec #365). */
+const withCardPrice = (p: Product): Product => {
+  const { price, currency } = cheapestVariant(p);
+  return { ...p, cardPrice: { price, currency } };
+};
+
+export const products: Product[] = ([
   {
     id: 'p-aqua-daily',
     slug: 'aqua-daily-clear',
@@ -828,4 +835,4 @@ export const products: Product[] = [
     ],
     rating: 4.7, reviewCount: 0,
   },
-];
+] satisfies Product[]).map(withCardPrice);

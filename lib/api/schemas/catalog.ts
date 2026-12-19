@@ -104,6 +104,8 @@ export const productSchema = z.object({
   cardBadge: productBadgeSchema.optional(),
   /** The card's discount pill ("-28%"), worked out by the backend; absent shows none (spec #365). */
   discountPercent: z.number().int().min(1).max(99).optional(),
+  /** The card's price, the variant `discountPercent` describes, chosen by the backend; absent shows none (spec #365). */
+  cardPrice: z.object({ price: z.number().int().nonnegative(), currency: currencySchema }).optional(),
   specs: productSpecsSchema,
   // Whether the PDP prompts for a prescription. Cosmetic lenses sold plano-only
   // do not. Defaults to true: correction is the norm, so a fixture opts OUT.

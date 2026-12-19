@@ -10,7 +10,6 @@ import { ProductTag } from '@/components/ui/product-tag';
 import { FavoriteButton } from './favorite-button';
 import { QuickAdd } from './quick-add';
 import { formatPrice } from '@/lib/utils/format';
-import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { specLine } from '@/lib/products/plp-card';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
@@ -24,8 +23,8 @@ const BADGE_TONE: Record<ProductBadge, 'gold' | 'dark'> = { new: 'gold', bestsel
 /**
  * @summary The one lens card for every row and grid of lenses (Figma `1098:70787`, `1253:43357`); for a cart or order line use `CartLineItem`.
  *
- * Picture, heart, the lens's one badge, name, spec line, price with the lens's discount, then
- * "Thêm vào giỏ" (Quick add) and "Chi tiết". The badge and the discount are the API's; the card works out neither.
+ * Picture, heart, the lens's one badge, name, spec line, the lens's price with its discount, then
+ * "Thêm vào giỏ" (Quick add) and "Chi tiết". The badge, price and discount are the API's; the card works out none of them.
  */
 export function ProductCard({
   product, locale, dict, onSelect, image,
@@ -36,7 +35,6 @@ export function ProductCard({
   /** The picture for the list's chosen view; without one, the lens's first picture. */
   image?: string;
 }) {
-  const v = cheapestVariant(product);
   const picture = image ?? product.images[0];
   const href = `/${locale}/product/${product.slug}`;
 
@@ -68,7 +66,11 @@ export function ProductCard({
           <p className="text-body-12 text-neutral-2 lg:text-body-14">{specLine(product, dict)}</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-body-18 tabular-nums text-neutral-1 lg:text-body-20">{formatPrice(v.price, v.currency, locale)}</span>
+          {product.cardPrice ? (
+            <span className="text-body-18 tabular-nums text-neutral-1 lg:text-body-20">
+              {formatPrice(product.cardPrice.price, product.cardPrice.currency, locale)}
+            </span>
+          ) : null}
           {product.discountPercent ? (
             <span className="rounded-full bg-red-1 px-2 py-0.5 text-body-12 text-red-2 lg:text-body-14">-{product.discountPercent}%</span>
           ) : null}

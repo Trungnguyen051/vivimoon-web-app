@@ -96,7 +96,8 @@ export const productsHomeSchema = z.object({
   colorTiles: z.array(countedTileSchema),
   durationTiles: z.array(countedTileSchema),
   tvItems: z.array(tvItemSchema),
-  returnsBanner: pictureSchema,
+  /** Absent leaves the section out, as an empty list does. */
+  returnsBanner: pictureSchema.optional(),
 });
 
 export type QuizOption = z.infer<typeof quizOptionSchema>;

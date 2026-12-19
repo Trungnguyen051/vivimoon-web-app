@@ -55,6 +55,14 @@ describe('mockCatalog', () => {
     expect(plain?.discountPercent).toBeUndefined();
   });
 
+  /** The card prices nothing (spec #365): the lens carries its card's price, the variant its discount describes. */
+  it('hands each lens the price its card shows, its cheapest variant', async () => {
+    for (const p of await mockCatalog.listProducts()) {
+      const cheapest = Math.min(...p.variants.map((v) => v.price));
+      expect(p.cardPrice, p.name).toEqual({ price: cheapest, currency: p.variants[0].currency });
+    }
+  });
+
   it('matches any colour family of a set, and nothing for an unknown id', async () => {
     const [brown, vivid, both] = await Promise.all([
       mockCatalog.listProducts({ color: 'brown' }),

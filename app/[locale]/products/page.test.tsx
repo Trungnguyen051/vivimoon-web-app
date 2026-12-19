@@ -155,6 +155,13 @@ describe('Products Home (spec #365, #370)', () => {
     await openHome('vi');
     for (const slide of home.heroSlides) expect(screen.queryByRole('link', { name: slide.picture.alt.vi })).not.toBeInTheDocument();
   });
+
+  it('leaves the returns banner out when the read carries none', async () => {
+    const { returnsBanner, ...home } = await discovery.getProductsHome();
+    vi.spyOn(discovery, 'getProductsHome').mockResolvedValue(home);
+    await openHome('vi');
+    expect(screen.queryByRole('img', { name: returnsBanner!.alt.vi })).not.toBeInTheDocument();
+  });
 });
 
 /** The src next/image was given, out of its optimiser address. */
@@ -185,7 +192,7 @@ describe('Products Home (spec #365, #372)', () => {
       ['quiz', screen.getByRole('heading', { level: 2, name: dict.quiz.title })],
       ['Bạn đang tìm lens...', screen.getByRole('heading', { level: 2, name: dict.home.shopByFilter.title })],
       ['VIVIMOON TV', screen.getByRole('heading', { level: 2, name: dict.home.tv.title })],
-      ['returns banner', screen.getByRole('img', { name: HOME.returnsBanner.alt[locale] })],
+      ['returns banner', screen.getByRole('img', { name: HOME.returnsBanner!.alt[locale] })],
     ] as const;
     for (let i = 1; i < marks.length; i++) {
       const [before, a] = marks[i - 1];
@@ -273,8 +280,8 @@ describe('Products Home (spec #365, #372)', () => {
 
   it.each(locales)('shows the returns banner as the read’s picture, not a link (%s)', async (locale) => {
     await openHome(locale);
-    const banner = screen.getByRole('img', { name: HOME.returnsBanner.alt[locale] });
-    expect(srcOf(banner)).toBe(HOME.returnsBanner.src);
+    const banner = screen.getByRole('img', { name: HOME.returnsBanner!.alt[locale] });
+    expect(srcOf(banner)).toBe(HOME.returnsBanner!.src);
     expect(banner.closest('a')).toBeNull();
   });
 

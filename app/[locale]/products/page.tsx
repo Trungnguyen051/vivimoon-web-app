@@ -125,7 +125,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
           />
         ) : null}
 
-        <ReturnsBanner src={home.returnsBanner.src} alt={home.returnsBanner.alt[l]} />
+        {home.returnsBanner ? <ReturnsBanner src={home.returnsBanner.src} alt={home.returnsBanner.alt[l]} /> : null}
       </>
     </PageTransition>
   );
