@@ -7,6 +7,12 @@ const meta = { title: 'UI/OtpBox', component: OtpBox } satisfies Meta<typeof Otp
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The three boxes the kit draws for a code entry: focused (typing), empty and filled. Use it
+ * to check the outline colours when the field changes.
+ *
+ * @summary OTP box typing, empty and filled.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

@@ -7,6 +7,11 @@ const meta = { title: 'UI/Product tag', component: ProductTag } satisfies Meta<t
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The two tones the kit draws: dark for "Bán chạy" (best seller), gold for "Mới" (new).
+ *
+ * @summary Dark and gold product tags.
+ */
 export const Tags: Story = {
   render: () => (
     <div className="flex flex-col items-start gap-4 bg-neutral-6 p-6">

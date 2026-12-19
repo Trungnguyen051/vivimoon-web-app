@@ -6,7 +6,11 @@ const meta = { title: 'UI/Label', component: Label } satisfies Meta<typeof Label
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The label steps from 12px to 14px at `lg`.
+/**
+ * The label at desktop width, where it is 14px.
+ *
+ * @summary Label at desktop width.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (
@@ -15,6 +19,11 @@ export const Desktop: Story = {
     </div>
   ),
 };
+/**
+ * The label at mobile width, where it is 12px.
+ *
+ * @summary Label at mobile width.
+ */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => (

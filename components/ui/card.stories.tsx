@@ -6,6 +6,11 @@ const meta = { title: 'UI/Card', component: Card } satisfies Meta<typeof Card>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use to choose between the default and the `sm` size; both carry a header, content and footer.
+ *
+ * @summary Default and small cards with header, content and footer.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (

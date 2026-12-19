@@ -43,7 +43,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
      - `code-review.md`: the code review's report;
      - `decisions.md`: choices the spec leaves open;
      - `criteria.md`: each acceptance criterion quoted word for word, beside the test, recording or measurement that proves it. Behaviour in a browser (CSS, motion, transitions) is proven by a measurement in a browser;
-     - a PNG of each changed screen or story, at 1440 and 375 where both apply, and for a ticket that changes stories, `figma-check.md`: the list the `storybook-figma-check` skill reports. Storybook work goes through the official Storybook skills (`component-docs`, `write-stories`, `test-stories`, `ui-review`);
+     - a PNG of each changed screen or story, at 1440 and 375 where both apply, and for a ticket that changes stories, `stories.md`: every story added or changed, its Storybook path, and the Figma frame (node id and link) the owner compares it with. Storybook work goes through the official Storybook skills (`component-docs`, `write-stories`, `test-stories`, `ui-review`);
    - reports done with a pointer to that folder, not a summary of it.
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
@@ -60,4 +60,4 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 10. Once the PR is merged and its tickets are closed, remove what the build left behind: the integration worktree, the integration branch and every ticket or fix branch, locally and on the remote. Before deleting a branch, check that its PR is merged, or that it is an ancestor of a merged branch. A branch with unmerged work, or one a spec links to (a prototype or research branch), stays.
 
-The owner does not run visual checks by hand. For a ticket with stories, the agents compare each story with its Figma frame (`storybook-figma-check`) and fix what is off; the owner gets a short summary of what matched and what did not, and answers approve or not.
+The agents build; the owner does the Figma comparison. No agent compares a story with its Figma frame by screenshot (it costs too much CPU and usage): checking is the tests plus a Playwright look at the story or page. The final report lists every story added or changed, with its Storybook path and Figma frame, so the owner knows which to compare by eye.

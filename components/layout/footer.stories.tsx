@@ -18,5 +18,15 @@ const Frame = () => (
   </div>
 );
 
+/**
+ * Use to check the four footer columns laid in a row at 1440.
+ *
+ * @summary The footer as drawn at the desktop width.
+ */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Frame /> };
+/**
+ * Use to check the stacked order (contact, social, Hỗ trợ, stores) at 375.
+ *
+ * @summary The footer as drawn at the mobile width.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Frame /> };

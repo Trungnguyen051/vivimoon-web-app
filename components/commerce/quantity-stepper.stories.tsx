@@ -20,5 +20,15 @@ const meta = { title: 'Commerce/QuantityStepper', component: QuantityStepper, ar
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use to check the Big stepper (48 tall), which the `lg` breakpoint selects at 1440.
+ *
+ * @summary The Big stepper at the desktop width.
+ */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet /> };
+/**
+ * Use to check the Small stepper (28 tall), which applies below `lg`, at 375.
+ *
+ * @summary The Small stepper at the mobile width.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet /> };

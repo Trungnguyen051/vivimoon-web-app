@@ -45,6 +45,12 @@ function Grid({ prefix }: { prefix: string }) {
   );
 }
 
+/**
+ * Every state of the field (default, error, disabled; empty, focused, filled) at desktop width,
+ * as the kit draws them. Check here when changing the field's look.
+ *
+ * @summary All input states at desktop width.
+ */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => (
@@ -54,6 +60,11 @@ export const Desktop: Story = {
   ),
 };
 
+/**
+ * The same states at 375, where the field is 40px tall and the type is smaller.
+ *
+ * @summary All input states at mobile width.
+ */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => (

@@ -123,6 +123,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * Use to look up the theme's colour tokens (Primary, Neutral, Cematic) against the kit's Foundations frame, or to find a token's class and hex.
+ *
+ * @summary The colour tokens as swatches.
+ */
 export const ColorTokens: Story = { render: () => <Colors /> };
+/**
+ * Use to look up the title and body text styles with their font family and size/line height.
+ *
+ * @summary The title and body text styles.
+ */
 export const TextStyles: Story = { render: () => <Typography /> };
+/**
+ * Use to look up the shadow tokens (effect styles) on a neutral ground.
+ *
+ * @summary The shadow tokens as cards.
+ */
 export const EffectStyles: Story = { render: () => <Effects /> };

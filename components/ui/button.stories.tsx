@@ -2,50 +2,59 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
 import { Button, buttonTones } from './button';
 
+type Section = 'variants' | 'disabled' | 'link';
+
 /**
- * Mirrors the kit's Button frame (UI kit › Buttons & Actions): each size shows solid then
- * outline in gold, black, white, red and disabled, then the link. Desktop renders at 1440,
+ * Mirrors the kit's Button frame (UI kit › Buttons & Actions), one section at a time: `variants`
+ * shows solid then outline in gold, black, white and red, `disabled` the Disable colour of each,
+ * `link` the link and the icon buttons. Each section shows both sizes. Desktop renders at 1440,
  * Mobile at 375 — the kit's Device property is the `lg` breakpoint, not a prop.
  */
-function Matrix({ size }: { size: 'lg' | 'sm' }) {
+function Matrix({ size, section }: { size: 'lg' | 'sm'; section: Section }) {
   return (
     <div className="flex flex-col gap-6">
-      {(['solid', 'outline'] as const).map((variant) => (
-        <div key={variant} className="flex flex-wrap items-center gap-6">
-          {buttonTones.map((tone) => (
-            <Button key={tone} variant={variant} tone={tone} size={size}>
-              Text
-            </Button>
-          ))}
-          <Button variant={variant} size={size} disabled>
+      {section !== 'link' &&
+        (['solid', 'outline'] as const).map((variant) => (
+          <div key={variant} className="flex flex-wrap items-center gap-6">
+            {section === 'variants' &&
+              buttonTones.map((tone) => (
+                <Button key={tone} variant={variant} tone={tone} size={size}>
+                  Text
+                </Button>
+              ))}
+            {section === 'disabled' && (
+              <Button variant={variant} size={size} disabled>
+                Text
+              </Button>
+            )}
+          </div>
+        ))}
+      {section === 'link' && (
+        <div className="flex flex-wrap items-center gap-6">
+          <Button variant="link" size={size}>
             Text
           </Button>
+          <Button variant="solid" size={size}>
+            <ChevronLeft />
+            Text
+            <ChevronRight />
+          </Button>
+          <Button variant="link" size={size}>
+            Text
+            <ChevronRight />
+          </Button>
         </div>
-      ))}
-      <div className="flex flex-wrap items-center gap-6">
-        <Button variant="link" size={size}>
-          Text
-        </Button>
-        <Button variant="solid" size={size}>
-          <ChevronLeft />
-          Text
-          <ChevronRight />
-        </Button>
-        <Button variant="link" size={size}>
-          Text
-          <ChevronRight />
-        </Button>
-      </div>
+      )}
     </div>
   );
 }
 
-function Sheet() {
+function Sheet({ section }: { section: Section }) {
   return (
     // Neutral/06 behind the matrix, as in the kit frame, so white buttons stay visible.
     <div className="flex flex-col gap-12 bg-neutral-6 p-6">
-      <Matrix size="lg" />
-      <Matrix size="sm" />
+      <Matrix size="lg" section={section} />
+      <Matrix size="sm" section={section} />
     </div>
   );
 }
@@ -55,5 +64,44 @@ const meta = { title: 'UI/Button', component: Button } satisfies Meta<typeof But
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet /> };
-export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet /> };
+/**
+ * Use to pick a variant and tone: solid and outline in gold, black, white and red, at both sizes, drawn at the desktop width.
+ *
+ * @summary Solid and outline buttons in every tone on desktop.
+ */
+export const Variants: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet section="variants" /> };
+
+/**
+ * Use to check the kit's Disable colour on a solid and an outline button, at both sizes, drawn at the desktop width.
+ *
+ * @summary Disabled solid and outline buttons on desktop.
+ */
+export const Disabled: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet section="disabled" /> };
+
+/**
+ * Use for the link variant and for buttons with leading or trailing chevrons, at both sizes, drawn at the desktop width.
+ *
+ * @summary Link button and icon buttons on desktop.
+ */
+export const LinkAndIcons: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet section="link" /> };
+
+/**
+ * Use to pick a variant and tone: solid and outline in gold, black, white and red, at both sizes, drawn at the mobile width.
+ *
+ * @summary Solid and outline buttons in every tone on mobile.
+ */
+export const VariantsMobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet section="variants" /> };
+
+/**
+ * Use to check the kit's Disable colour on a solid and an outline button, at both sizes, drawn at the mobile width.
+ *
+ * @summary Disabled solid and outline buttons on mobile.
+ */
+export const DisabledMobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet section="disabled" /> };
+
+/**
+ * Use for the link variant and for buttons with leading or trailing chevrons, at both sizes, drawn at the mobile width.
+ *
+ * @summary Link button and icon buttons on mobile.
+ */
+export const LinkAndIconsMobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet section="link" /> };
