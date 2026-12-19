@@ -3,7 +3,7 @@ import type { ReplacementSchedule } from '@/lib/api/schemas/catalog';
 import { replacementScheduleSchema } from '@/lib/api/schemas/catalog';
 import { LENS_ENTRIES, type LensEntry, type LensEntryId } from './lens-entries';
 import { ACCESSORY_CATEGORIES, type AccessoryCategoryId } from './accessory-categories';
-import { listingHref, toggleValue, type SetKey } from './listing-url';
+import { listingHref, toggleValue, type FilterKey } from './listing-url';
 
 /**
  * A Lens Facet is one group the Sản phẩm menu offers for browsing the catalog (GLOSSARY.md).
@@ -47,7 +47,7 @@ export const MATERIAL_VALUES = [
 export const lensLineOf = (material: string | undefined) => MATERIAL_VALUES.find((m) => m.material === material)?.id;
 
 /** The one filter a lens value applies to the product list: a Listing set key and its value. */
-export type ListingFilter = { key: SetKey; value: string };
+export type ListingFilter = { key: FilterKey; value: string };
 
 /**
  * One value under a Lens Facet. A lens value carries the one filter it applies; a colour also
@@ -74,9 +74,8 @@ export const LENS_FACETS: LensFacet[] = [
       kind: 'colour',
       id: entry.id,
       entry,
-      filter: entry.kind === 'colour'
-        ? { key: 'color', value: entry.colors.join(',') }
-        : { key: 'productLine', value: entry.productLine },
+      // One Màu sắc option per family, Trong suốt included (spec #365).
+      filter: { key: 'color', value: entry.id },
     })),
   },
   {

@@ -1,13 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { products, accessories, collections, reviews, galleries } from '@/content/mock';
-import { diameterMm, parseDiameterRange, parseProductQueryLoose, parseRxPair, PRICE_PRESETS } from '@/lib/api/schemas/catalog';
-import type { Accessory, CatalogItem, Collection, LensGallery, Product, ProductQuery, Review, ReviewFilter, ReviewMediaRef, Variant } from '@/lib/api/schemas/catalog';
+import { LISTING_PAGE_SIZE, parseProductQueryLoose, parseRxPair } from '@/lib/api/schemas/catalog';
+import type {
+  Accessory, CatalogItem, Collection, LensGallery, ListingAnswer, ListingSort, Product, ProductQuery, Review, ReviewFilter,
+  ReviewMediaRef, Variant,
+} from '@/lib/api/schemas/catalog';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { filterReviews } from '@/lib/products/reviews';
-import { answersFromOptionIds, quizMatches } from '@/lib/products/quiz-scoring';
 import { matchesSearch, suggestedCategories } from '@/lib/products/search';
-import { quiz } from '@/content/quiz';
-import { splitSet, type SetKey } from '@/lib/products/listing-url';
+import { sphSteps } from '@/lib/products/rx-ranges';
+import { filterGroups } from '@/content/mock/filter-groups';
+import { splitSet } from '@/lib/products/listing-url';
+
+/** The Collection that holds every lens: the Listing read's default. */
+const ALL_LENSES = 'all-lenses';
 
 /** Helpful Votes cast here, per Review id: the voting members. Seeded `helpfulVoteCount` is the base they add to. */
 let helpfulVotes = new Map<string, Set<string>>();
@@ -35,124 +41,59 @@ export function minPrice(product: Product): number {
   return cheapestVariant(product).price;
 }
 
-type FacetDef = { stated: (p: Product) => string[]; matches?: (p: Product, value: string) => boolean };
-
-/**
- * Every facet a query carries as a value set, with the values a lens states for it. A lens
- * passes a facet when it matches any value in the set: a Color Family sends a set
- * (GLOSSARY.md), and the sidebar's checkboxes and chips do the same for every other facet.
- */
-const SET_FACETS = {
-  productLine: { stated: (p) => [p.productLine] },
-  replacement: { stated: (p) => [p.replacement] },
-  brandId: { stated: (p) => [p.brandId] },
-  color: { stated: (p) => p.variants.flatMap((v) => (v.color ? [v.color] : [])) },
-  diameter: {
-    // A lens states its one width as a one-value range, which is what the sidebar's chips send.
-    stated: (p) => {
-      const mm = diameterMm(p.specs.diameter);
-      return mm === null ? [] : [`${mm}-${mm}`];
-    },
-    // Both ends inclusive, which is what makes `14.0-14.0` select exactly the lenses of that
-    // width. A range the schema would have rejected can only arrive from a caller that
-    // bypassed it; matching nothing is the same answer an unknown color already gets.
-    matches: (p, value) => {
-      const range = parseDiameterRange(value);
-      const mm = diameterMm(p.specs.diameter);
-      return range !== null && mm !== null && mm >= range.min && mm <= range.max;
-    },
-  },
-  material: { stated: (p) => [p.specs.material] },
-  makeupStyle: { stated: (p) => p.makeupStyles ?? [] },
-  series: { stated: (p) => p.series ?? [] },
-  occasion: { stated: (p) => p.occasions ?? [] },
-} satisfies Record<SetKey, FacetDef>;
-
-type SetFacet = keyof typeof SET_FACETS;
-export type FacetKey = SetFacet | 'price';
-/** Per facet, per option value: how many lenses picking that option would show. */
-export type FacetCounts = Record<FacetKey, Record<string, number>>;
-
-const SET_FACET_KEYS = Object.keys(SET_FACETS) as SetFacet[];
-
-function matchesValue(facet: SetFacet, p: Product, value: string): boolean {
-  const def: FacetDef = SET_FACETS[facet];
-  return def.matches ? def.matches(p, value) : def.stated(p).includes(value);
-}
-
-function inPriceRange(p: Product, min: number | undefined, max: number | undefined): boolean {
-  const price = minPrice(p);
-  return (min === undefined || price >= min) && (max === undefined || price <= max);
-}
-
 /**
  * Whether a lens is in stock in both eyes' powers (Default Rx, #196). "Có sẵn" is a stock
- * claim (#246), so a sold-out lens never matches. A lens stating no range is matched by
- * nothing, the same answer a lens with no makeup styles gets; an unparseable `rx` can only
- * come from a caller that bypassed the schema.
+ * claim (#246), so a sold-out lens never matches. 0 for an eye is "any power" for that eye
+ * (spec #365); otherwise a lens stating no range is matched by nothing. An unparseable `rx`
+ * can only come from a caller that bypassed the schema.
  */
 // shortcut: stock is per variant, not per power; swap this body when the backend supplies stock per power.
 export function inStockForBothEyes(p: Product, rx: string): boolean {
   const pair = parseRxPair(rx);
   const range = p.sphRange;
-  return pair !== null && range !== undefined
+  return pair !== null
     && p.variants.some((v) => v.stock > 0)
-    && [pair.left, pair.right].every((sph) => range.min <= sph && sph <= range.max);
+    && [pair.left, pair.right].every((sph) => sph === 0 || (range !== undefined && range.min <= sph && sph <= range.max));
 }
 
-/** Whether a lens passes every active facet of the query, except `skip`. */
-function applies(p: Product, query: ProductQuery, skip?: FacetKey): boolean {
-  for (const facet of SET_FACET_KEYS) {
-    const value = query[facet];
-    if (facet === skip || value === undefined) continue;
-    if (!splitSet(value).some((v) => matchesValue(facet, p, v))) return false;
+/**
+ * Whether a lens passes every filter group of the query: within a group any picked option, across
+ * groups all of them. An id the groups do not list matches nothing, as an unknown colour always has.
+ */
+function applies(p: Product, query: ProductQuery): boolean {
+  for (const group of filterGroups) {
+    const picked = splitSet(query[group.id]);
+    if (picked.length && !picked.some((id) => group.options.find((o) => o.id === id)?.matches(p))) return false;
   }
   if (query.rx !== undefined && !inStockForBothEyes(p, query.rx)) return false;
-  if (query.q !== undefined && !matchesSearch(p, query.q)) return false;
-  return skip === 'price' || inPriceRange(p, query.minPrice, query.maxPrice);
+  return query.q === undefined || matchesSearch(p, query.q);
 }
 
-/**
- * The lenses a query starts from: all of `scope`, or with `quiz=` only its Quiz Matches,
- * best first (#248). Every other filter then narrows this, and a sort reorders it.
- */
-function quizScope(scope: Product[], query: ProductQuery): Product[] {
-  if (query.quiz === undefined) return scope;
-  const answers = answersFromOptionIds(splitSet(query.quiz), quiz.questions);
-  return quizMatches(answers, quiz.questions, scope).matches.map((m) => m.product);
+/** The discount a lens's cheapest variant carries, as a share of its compare-at price; 0 without one. */
+// shortcut: worked out from the variant; read the lens's own discount field once #367 adds it to the schema.
+function discountOf(p: Product): number {
+  const { price, compareAtPrice } = cheapestVariant(p);
+  return compareAtPrice ? (compareAtPrice - price) / compareAtPrice : 0;
 }
 
-function sortProducts(list: Product[], sort: ProductQuery['sort']): Product[] {
+/** What each sort orders by is the backend's; the mock's default is best-selling (spec #365). Stable, so ties keep the catalog order. */
+function sortProducts(list: Product[], sort: ListingSort = 'default'): Product[] {
   switch (sort) {
+    case 'default':
+    case 'bestselling': return list.sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0));
+    case 'newest': return list.sort((a, b) => Number(b.badges.includes('new')) - Number(a.badges.includes('new')));
     case 'price-asc': return list.sort((a, b) => minPrice(a) - minPrice(b));
     case 'price-desc': return list.sort((a, b) => minPrice(b) - minPrice(a));
-    case 'bestselling': return list.sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0));
-    case 'newest':
-      return list.sort((a, b) => Number(b.badges.includes('new')) - Number(a.badges.includes('new')));
-    default: return list;
+    case 'discount': return list.sort((a, b) => discountOf(b) - discountOf(a));
+    default: {
+      const unhandled: never = sort;
+      return unhandled;
+    }
   }
 }
 
-/**
- * Each option counted against every *other* active facet, so within a facet an option says
- * how many lenses picking it would show, rather than dropping to zero once a sibling is
- * picked. An active value no lens states (a menu's diameter bucket) is counted too.
- */
-function facetCounts(scope: Product[], query: ProductQuery): FacetCounts {
-  const counts = {} as FacetCounts;
-  for (const facet of SET_FACET_KEYS) {
-    const base = scope.filter((p) => applies(p, query, facet));
-    const options = new Set([...scope.flatMap(SET_FACETS[facet].stated), ...splitSet(query[facet])]);
-    counts[facet] = Object.fromEntries(
-      [...options].map((value) => [value, base.filter((p) => matchesValue(facet, p, value)).length]),
-    );
-  }
-  const base = scope.filter((p) => applies(p, query, 'price'));
-  counts.price = Object.fromEntries(
-    PRICE_PRESETS.map(({ id, min, max }) => [id, base.filter((p) => inPriceRange(p, min, max)).length]),
-  );
-  return counts;
-}
+/** The powers the Listing's dropdowns offer: the myopia steps the buy box stocks, nearest first. */
+const LISTING_POWERS = sphSteps().filter((sph) => sph < 0).reverse();
 
 /** A Suggested Category as the catalog returns it: its id (named by `categoryLabel`), the filter it opens, its size. */
 export type SearchSuggestions = {
@@ -167,26 +108,37 @@ export const mockCatalog = {
     return product ? withWrittenReviews(product) : null;
   },
 
-  /** Lenses only: accessories are never listed (Product Kind). */
+  /** Lenses only: accessories are never listed (Product Kind). Filtered, unpaged, in catalog order unless sorted. */
   async listProducts(query: ProductQuery = {}): Promise<Product[]> {
-    return sortProducts(quizScope(products, query).filter((p) => applies(p, query)).map(withWrittenReviews), query.sort);
+    const list = products.filter((p) => applies(p, query));
+    return (query.sort ? sortProducts(list, query.sort) : list).map(withWrittenReviews);
   },
 
   /**
-   * The collection page's query: the filtered, sorted result paged by offset and limit,
-   * its total, and the per-option counts the sidebar shows. `ids` scopes it to a Collection.
-   * `totalAnyPower` is the total without the Default Rx — the "128" in "38 / 128" (#246).
+   * The Listing read (spec #365): a Collection, narrowed by the query's filters, Default Rx and
+   * Search words, in its sort, one page of `LISTING_PAGE_SIZE`. With it, what the page draws its
+   * controls from: the filter groups and the powers. A page past the end is answered with the
+   * last page. Null for a Collection that does not exist.
    */
-  async searchProducts(
-    query: ProductQuery,
-    { ids, offset = 0, limit = Infinity }: { ids?: string[]; offset?: number; limit?: number } = {},
-  ): Promise<{ products: Product[]; total: number; totalAnyPower: number; counts: FacetCounts }> {
-    const scope = quizScope(ids ? products.filter((p) => ids.includes(p.id)) : products, query);
-    const result = sortProducts(scope.filter((p) => applies(p, query)).map(withWrittenReviews), query.sort);
-    const totalAnyPower = query.rx === undefined
-      ? result.length
-      : scope.filter((p) => applies(p, { ...query, rx: undefined })).length;
-    return { products: result.slice(offset, offset + limit), total: result.length, totalAnyPower, counts: facetCounts(scope, query) };
+  async getListing(query: ProductQuery = {}, slug = ALL_LENSES): Promise<ListingAnswer | null> {
+    const collection = collections.find((c) => c.slug === slug);
+    if (!collection) return null;
+    const result = sortProducts(
+      products.filter((p) => collection.productIds.includes(p.id) && applies(p, query)),
+      query.sort,
+    );
+    const page = Math.min(query.page ?? 1, Math.max(1, Math.ceil(result.length / LISTING_PAGE_SIZE)));
+    return {
+      collection,
+      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE).map(withWrittenReviews),
+      total: result.length,
+      page,
+      groups: filterGroups.map((group) => ({
+        id: group.id,
+        options: group.options.map(({ matches: _matches, ...option }) => option),
+      })),
+      powers: LISTING_POWERS,
+    };
   },
 
   /**
@@ -194,8 +146,8 @@ export const mockCatalog = {
    * how many lenses each holds, the first three results in best-selling order, and the total.
    */
   async searchSuggestions(q: string): Promise<SearchSuggestions> {
-    const result = await this.searchProducts({ q, sort: 'bestselling' }, { limit: 3 });
-    if (result.total === 0) return { categories: [], products: [], total: 0 };
+    const result = await this.listProducts({ q, sort: 'bestselling' });
+    if (result.length === 0) return { categories: [], products: [], total: 0 };
     const categories = suggestedCategories(q, Infinity)
       .map((category) => ({
         ...category,
@@ -203,7 +155,7 @@ export const mockCatalog = {
       }))
       .filter((category) => category.count > 0)
       .slice(0, 3);
-    return { categories, products: result.products, total: result.total };
+    return { categories, products: result.slice(0, 3), total: result.length };
   },
 
   /** The cart's accessory variant picker reads this. */

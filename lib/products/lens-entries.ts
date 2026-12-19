@@ -42,19 +42,10 @@ export function lensEntryCollection(entry: LensEntry): string {
   return entry.kind === 'colour' ? 'colored-lenses' : 'all-lenses';
 }
 
-/**
- * The collection this tile opens, narrowed to what the tile names. The catalog
- * matches `color` against a comma-separated set, so a multi-colour entry stays one
- * link; `productLine` is a plain equality filter the catalog already supports,
- * which is why Không màu needs no collection of its own.
- */
+/** The collection this tile opens, narrowed to what the tile names. */
 export function lensEntryHref(entry: LensEntry, locale: Locale): string {
-  const query =
-    entry.kind === 'colour'
-      ? `color=${entry.colors.join(',')}`
-      : `productLine=${entry.productLine}`;
-
-  return `/${locale}/collection/${lensEntryCollection(entry)}?${query}`;
+  // A Color Family, Không màu included, is one Màu sắc option whose id is the entry's (spec #365).
+  return `/${locale}/collection/${lensEntryCollection(entry)}?color=${entry.id}`;
 }
 
 /** Whether a product is one of the ones this tile leads to — the client-side twin of its filter. */

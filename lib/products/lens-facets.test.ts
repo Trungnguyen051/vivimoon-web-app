@@ -137,7 +137,8 @@ describe('the Lens Facets', () => {
 
         if (value.kind === 'expiry') expect(product.replacement, where).toBe(value.id);
         if (value.kind === 'diameter') {
-          const mm = diameterMm(product.specs.diameter)!;
+          // The mock matches a range against the coloured zone, and a clear lens's DIA (spec #365: the measure is the backend's).
+          const mm = diameterMm(product.specs.graphicDiameter ?? product.specs.diameter)!;
           expect(mm >= value.bucket.min && mm <= value.bucket.max, `${where} at ${mm}mm`).toBe(true);
         }
       }
@@ -145,12 +146,13 @@ describe('the Lens Facets', () => {
   });
 
   /**
-   * The material values leave the menu but the collection filter still offers them, and
-   * the catalog matches them with `===`: rewording a fixture would leave both empty.
+   * The material values leave the menu but the collection filter still offers them as Dòng
+   * lens ids, and the mock matches each to a material with `===`: rewording a fixture would
+   * leave it empty.
    */
   it('keeps every material value matched to stock that exists', async () => {
-    for (const { id, material } of MATERIAL_VALUES) {
-      const listed = await mockCatalog.listProducts(parseProductQueryLoose({ material }));
+    for (const { id } of MATERIAL_VALUES) {
+      const listed = await mockCatalog.listProducts(parseProductQueryLoose({ material: id }));
       expect(listed, `material ${id} matches nothing in the catalog`).not.toHaveLength(0);
     }
   });

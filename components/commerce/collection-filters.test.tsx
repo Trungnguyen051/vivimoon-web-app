@@ -2,12 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
-  ActiveFilters, ClearRxFilter, CollectionFilters, CollectionFiltersSheet, CollectionImageView, CollectionLoadMore, CollectionSort, DefaultRxAutoApply, YourRxSheet,
+  ActiveFilters, CollectionFilters, CollectionFiltersSheet, CollectionImageView, CollectionSort, DefaultRxAutoApply, YourRxSheet,
 } from './collection-filters';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import type { FacetCounts } from '@/lib/api/resources/catalog';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { locales } from '@/lib/i18n/config';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { LISTING_SORTS } from '@/lib/api/schemas/catalog';
+import { readListing } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
 
 const push = vi.fn();
@@ -22,97 +26,76 @@ vi.mock('next/navigation', () => ({
 
 const t = viDict.filters.sidebar;
 
-const counts: FacetCounts = {
-  productLine: { trongSuot: 6, coMau: 14, vanNhu: 2 },
-  replacement: { daily: 4, monthly: 12, threeMonth: 3, sixMonth: 5 },
-  brandId: { vivimoon: 24 },
-  color: { brown: 9, gray: 7, black: 0 },
-  diameter: { '14.2-14.2': 12, '14-14': 4, '14.5-14.5': 6 },
-  material: { Hydrogel: 10, 'Silicone Hydrogel': 14 },
-  makeupStyle: { natural: 15, pink: 6, orange: 5, smoky: 7 },
-  series: { lenspresso: 8, eyeconic: 7, clear: 6 },
-  occasion: { graduation: 5, wedding: 4, party: 7, date: 7, travel: 9, photoshoot: 6 },
-  price: { 'under-200k': 24, '200k-300k': 0, 'over-300k': 0 },
-};
+// The Listing read's own answer: every option the column draws comes from it.
+const { groups, powers, total: everyLens } = (await mockCatalog.getListing())!;
+const option = (group: string, i = 0) => groups.find((g) => g.id === group)!.options[i];
 
-const renderFilters = () => render(<CollectionFilters dict={viDict} counts={counts} />);
+/** How an option's control is found: a Dòng lens by its label, which its description line follows. */
+const nameOf = (o: (typeof groups)[number]['options'][number], locale: 'vi' | 'en') =>
+  o.description ? new RegExp(`^${o.label[locale]}`) : o.label[locale];
+const roleOf = (group: string) => (['replacement', 'series', 'material'].includes(group) ? 'checkbox' : 'button');
+
+const renderFilters = (locale: 'vi' | 'en' = 'vi') =>
+  render(<CollectionFilters dict={getDictionary(locale)} locale={locale} groups={groups} powers={powers} />);
 const lastUrl = () => decodeURIComponent(push.mock.lastCall![0] as string);
 
-describe('CollectionFilters (#194)', () => {
+describe('CollectionFilters (#194, spec #365)', () => {
   beforeEach(() => {
     push.mockClear();
     search = '';
   });
 
-  it('renders every group in the frame’s order', () => {
+  it('renders the read’s groups in the frame’s order, named from the dictionary', () => {
     renderFilters();
-    const groups = screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent);
-    expect(groups).toEqual([
+    const titles = screen.getAllByRole('button', { expanded: true }).map((b) => b.textContent);
+    expect(titles).toEqual([
       t.lensLine, viDict.nav.facets.color, viDict.nav.facets.expiry, t.diameter,
       t.makeupStyle, t.series, t.occasion, t.price,
     ]);
   });
 
-  it('shows every option with its count', () => {
-    renderFilters();
-    expect(screen.getByRole('checkbox', { name: `${viDict.filters.replacements.monthly} (12)` })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: `${t.makeupStyles.pink} (6)` })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '14.2mm (12)' })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: new RegExp(viDict.nav.facets.materials.breathable) })).toHaveAccessibleName(
-      expect.stringContaining('(14)'),
-    );
+  it.each(locales)('shows every option the read lists, labelled in %s, with no count', (locale) => {
+    const { container } = renderFilters(locale);
+    for (const group of groups) {
+      for (const o of group.options) {
+        expect(screen.getByRole(roleOf(group.id), { name: nameOf(o, locale) }), `${group.id}:${o.id}`).toBeInTheDocument();
+        if (o.description) expect(screen.getByText(o.description[locale])).toBeInTheDocument();
+      }
+    }
+    expect(container.textContent).not.toMatch(/\(\d+\)/);
   });
 
-  it('keeps a dead-end option out of reach unless it is already picked', () => {
+  // Walks the read's groups: a pick writes that option's id, and the read narrows to it.
+  it.each(groups.map((g) => [g.id, g] as const))('picks the first %s option through the URL, and the read narrows', async (_id, group) => {
     renderFilters();
-    expect(screen.getByRole('button', { name: `${viDict.filters.colors.black} (0)` })).toBeDisabled();
-  });
-
-  // What each edit does to the URL is lib/products/listing-url.test.ts; here, one push per control.
-  it('toggles a pick through the URL and keeps the scroll', async () => {
-    search = 'replacement=daily';
-    renderFilters();
-
-    await userEvent.click(screen.getByRole('checkbox', { name: /^1 tháng/ }));
-
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?replacement=daily,monthly');
+    const o = group.options[0];
+    await userEvent.click(screen.getByRole(roleOf(group.id), { name: nameOf(o, 'vi') }));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?${group.id}=${o.id}`);
     expect(push.mock.lastCall![1]).toEqual({ scroll: false });
+    const url = new URL(lastUrl(), 'https://vivimoon.test');
+    const narrowed = (await mockCatalog.getListing(readListing(url.searchParams).query))!;
+    expect(narrowed.total).toBeGreaterThan(0);
+    expect(narrowed.total).toBeLessThan(everyLens);
   });
 
-  it('offers Trong suốt among the colours, as the clear Product Line', async () => {
+  it('adds a second option of a group to its set', async () => {
+    search = `replacement=${option('replacement', 0).id}`;
     renderFilters();
-    await userEvent.click(screen.getByRole('button', { name: `${viDict.filters.productLines.trongSuot} (6)` }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?productLine=trongSuot');
+    await userEvent.click(screen.getByRole('checkbox', { name: option('replacement', 1).label.vi }));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?replacement=${option('replacement', 0).id},${option('replacement', 1).id}`);
   });
 
-  it('applies a price preset as a min/max pair, and clears it when picked again', async () => {
-    const withMid = { ...counts, price: { ...counts.price, '200k-300k': 3 } };
-    const { unmount } = render(<CollectionFilters dict={viDict} counts={withMid} />);
-    await userEvent.click(screen.getByRole('button', { name: `${t.pricePresets['200k-300k']} (3)` }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?minPrice=200000&maxPrice=300000');
-    unmount();
-
-    search = 'minPrice=200000&maxPrice=300000';
-    render(<CollectionFilters dict={viDict} counts={withMid} />);
-    await userEvent.click(screen.getByRole('button', { name: /^200K – 300K/ }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses');
-  });
-
-  it('applies a typed price range on Enter', async () => {
+  it('holds one Dòng lens', async () => {
+    const [a, b] = groups.find((g) => g.id === 'material')!.options;
+    search = `material=${a.id}`;
     renderFilters();
-    await userEvent.type(screen.getByRole('textbox', { name: t.priceFrom }), '150000');
-    await userEvent.type(screen.getByRole('textbox', { name: t.priceTo }), '250000{Enter}');
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?minPrice=150000&maxPrice=250000');
+    await userEvent.click(screen.getByRole('checkbox', { name: nameOf(b, 'vi') }));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?material=${b.id}`);
   });
 
-  it('applies a typed price range when focus leaves the fields (phone number pads have no Enter)', async () => {
+  it('offers Trong suốt among the colours', () => {
     renderFilters();
-    await userEvent.type(screen.getByRole('textbox', { name: t.priceFrom }), '150000');
-    await userEvent.tab(); // moving between the two fields does not apply yet
-    expect(push).not.toHaveBeenCalled();
-    await userEvent.type(screen.getByRole('textbox', { name: t.priceTo }), '250000');
-    await userEvent.tab();
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?minPrice=150000&maxPrice=250000');
+    expect(screen.getByRole('button', { name: 'Trong suốt' })).toBeInTheDocument();
   });
 
   it('collapses a group as drawn', async () => {
@@ -122,22 +105,19 @@ describe('CollectionFilters (#194)', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('shows a malformed value as no filter at all, since the page ignores it too (#293)', () => {
-    search = 'minPrice=abc';
+  it('shows an id the read does not list as no filter at all', () => {
+    search = 'color=chartreuse&page=abc';
     renderFilters();
-    expect(screen.queryByRole('button', { name: t.clearAll })).not.toBeInTheDocument();
-    const { container } = render(<ActiveFilters dict={viDict} />);
+    expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+    const { container } = render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  /**
-   * The Sản Phẩm menu links a diameter bucket (`14.3-14.5`) the width chips don't list.
-   * It must still show, picked, so the shopper can see and undo what narrowed the grid.
-   */
-  it('shows a menu bucket the shopper arrived with as a picked chip', () => {
-    search = 'diameter=14.3-14.5';
-    render(<CollectionFilters dict={viDict} counts={{ ...counts, diameter: { ...counts.diameter, '14.3-14.5': 3 } }} />);
-    expect(screen.getByRole('button', { name: '14.3 - 14.5mm (3)' })).toHaveAttribute('aria-pressed', 'true');
+  it('"Xoá tất cả" removes the filters and keeps the power, the sort and the view', async () => {
+    search = `color=brown&price=${option('price').id}&rx=-1,-1&sort=newest&view=eye&page=2`;
+    renderFilters();
+    await userEvent.click(screen.getByRole('button', { name: t.clearAll }));
+    expect(lastUrl()).toBe('/vi/collection/all-lenses?rx=-1,-1&sort=newest&view=eye');
   });
 
   it('links the lens-line comparison', () => {
@@ -150,7 +130,7 @@ describe('CollectionFilters (#194)', () => {
 
 describe('CollectionFiltersSheet (#194)', () => {
   it('opens the same groups from the mobile "Bộ lọc" button', async () => {
-    render(<CollectionFiltersSheet dict={viDict} counts={counts} />);
+    render(<CollectionFiltersSheet dict={viDict} locale="vi" groups={groups} />);
     await userEvent.click(screen.getByRole('button', { name: t.title }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByRole('button', { name: t.price })).toBeInTheDocument();
@@ -206,13 +186,20 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
     expect(screen.getByRole('combobox', { name: viDict.rx.rightEye })).toHaveTextContent('-2.00');
   });
 
-  it('"Xoá tất cả" drops the rx filter but keeps the saved Default Rx', async () => {
-    localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1, right: -1 }));
-    search = 'rx=-1,-1';
+  it('offers 0 and then the powers the read lists', async () => {
     renderFilters();
-    await userEvent.click(screen.getByRole('button', { name: t.clearAll }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses');
-    expect(localStorage.getItem(GUEST_RX_KEY)).not.toBeNull();
+    await userEvent.click(screen.getByRole('combobox', { name: viDict.rx.leftEye }));
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(options).toHaveLength(powers.length + 1);
+    expect(options[0]).toContain(viDict.rx.noPower);
+  });
+
+  it('writes no rx when both eyes are set to 0', async () => {
+    search = 'color=brown';
+    renderFilters();
+    await pickPower(viDict.rx.leftEye, `${viDict.rx.noPower} (0.00)`);
+    await pickPower(viDict.rx.rightEye, `${viDict.rx.noPower} (0.00)`);
+    expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown');
   });
 
   describe('DefaultRxAutoApply', () => {
@@ -231,11 +218,11 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
       expect(replace).not.toHaveBeenCalled();
     });
 
-    it('does not bring it back after "Xoá tất cả" in the same session', async () => {
+    it('does not bring it back once the power chip is removed in the same session', async () => {
       localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1, right: -2 }));
       search = 'rx=-1,-2';
-      const { unmount } = renderFilters();
-      await userEvent.click(screen.getByRole('button', { name: t.clearAll }));
+      const { unmount } = render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
+      await userEvent.click(screen.getByRole('button', { name: /Độ: L -1.00/ }));
       unmount();
       search = '';
       render(<DefaultRxAutoApply />);
@@ -245,7 +232,7 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
   });
 
   it('opens on mobile from "Nhập độ" as a sheet with the guide link', async () => {
-    render(<YourRxSheet dict={viDict} />);
+    render(<YourRxSheet dict={viDict} powers={powers} />);
     await userEvent.click(screen.getByRole('button', { name: y.enter }));
     const sheet = await screen.findByRole('dialog', { name: y.title });
     expect(within(sheet).getByRole('combobox', { name: viDict.rx.leftEye })).toBeInTheDocument();
@@ -253,45 +240,35 @@ describe('"Độ của bạn" (#196)', { timeout: 15_000 }, () => {
   });
 });
 
-describe('CollectionSort (#194)', () => {
+describe('CollectionSort (#194, spec #365)', () => {
   beforeEach(() => {
     push.mockClear();
     search = '';
   });
 
-  it('reads best-selling by default', () => {
+  it('reads "Mặc định" by default, and offers the six sorts in order', async () => {
     render(<CollectionSort dict={viDict} />);
-    expect(screen.getByRole('combobox', { name: viDict.filters.sort })).toHaveTextContent('Sắp xếp: Bán chạy');
+    const box = screen.getByRole('combobox', { name: viDict.filters.sort });
+    expect(box).toHaveTextContent(`Sắp xếp: ${viDict.filters.sorts.default}`);
+    await userEvent.click(box);
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent))
+      .toEqual(LISTING_SORTS.map((sort) => viDict.filters.sorts[sort]));
   });
 
-  it.each(['newest', 'price-asc', 'price-desc'] as const)('sorts by %s through the URL', async (sort) => {
-    search = 'color=brown';
+  it.each(LISTING_SORTS.filter((s) => s !== 'default'))('sorts by %s through the URL, back on page 1', async (sort) => {
+    search = 'color=brown&page=2';
     render(<CollectionSort dict={viDict} />);
     await userEvent.click(screen.getByRole('combobox', { name: viDict.filters.sort }));
     await userEvent.click(await screen.findByRole('option', { name: viDict.filters.sorts[sort] }));
     expect(lastUrl()).toBe(`/vi/collection/all-lenses?color=brown&sort=${sort}`);
   });
-});
 
-describe('CollectionLoadMore (#194)', () => {
-  beforeEach(() => {
-    push.mockClear();
-    search = 'color=brown';
-  });
-
-  it('says how many are showing and loads the next eight without scrolling', async () => {
-    render(<CollectionLoadMore dict={viDict} shown={8} total={20} />);
-    expect(screen.getByText('Đang xem 8 / 20 sản phẩm')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: t.loadMore }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown&show=16');
-    expect(push.mock.lastCall![1]).toEqual({ scroll: false });
-  });
-
-  it('offers no button once everything is showing', () => {
-    render(<CollectionLoadMore dict={viDict} shown={20} total={20} />);
-    expect(within(document.body).getByText('Đang xem 20 / 20 sản phẩm')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.loadMore })).not.toBeInTheDocument();
+  it('writes nothing for "Mặc định"', async () => {
+    search = 'sort=newest';
+    render(<CollectionSort dict={viDict} />);
+    await userEvent.click(screen.getByRole('combobox', { name: viDict.filters.sort }));
+    await userEvent.click(await screen.findByRole('option', { name: viDict.filters.sorts.default }));
+    expect(lastUrl()).toBe('/vi/collection/all-lenses');
   });
 });
 
@@ -303,12 +280,12 @@ describe('CollectionImageView (#195)', () => {
   });
 
   it('defaults to Người mẫu and writes the chosen view to the URL', async () => {
-    search = 'show=16';
+    search = 'page=2';
     render(<CollectionImageView dict={viDict} />);
     expect(screen.getByRole('button', { name: 'Người mẫu' })).toHaveAttribute('aria-pressed', 'true');
 
     await userEvent.click(screen.getByRole('button', { name: 'Cận mắt' }));
-    expect(replace).toHaveBeenLastCalledWith('/vi/collection/all-lenses?show=16&view=closeUp', { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith('/vi/collection/all-lenses?page=2&view=closeUp', { scroll: false });
     // A view switch replaces the history entry rather than adding one.
     expect(push).not.toHaveBeenCalled();
   });
@@ -320,7 +297,7 @@ describe('CollectionImageView (#195)', () => {
   });
 });
 
-describe('"Đang lọc:" chips (#246)', () => {
+describe('"Đang lọc:" chips (#246, spec #365)', () => {
   beforeEach(() => {
     push.mockClear();
     sessionStorage.clear();
@@ -328,39 +305,33 @@ describe('"Đang lọc:" chips (#246)', () => {
   });
 
   it('renders nothing when no filter is applied', () => {
-    const { container } = render(<ActiveFilters dict={viDict} />);
+    const { container } = render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('lists every applied filter, the Default Rx first', () => {
-    search = 'occasion=party,date&rx=-2.5,-3&maxPrice=199999&sort=newest';
-    render(<ActiveFilters dict={viDict} />);
+  it.each(locales)('labels each picked option from the read in %s, in group order, the Default Rx first', (locale) => {
+    search = `occasion=${option('occasion', 2).id},${option('occasion', 0).id}&rx=-2.5,-3&price=${option('price').id}&color=nope&sort=newest`;
+    render(<ActiveFilters dict={getDictionary(locale)} locale={locale} groups={groups} />);
     expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
-      'Độ: L -2.50 / R -3.00', t.occasions.party, t.occasions.date, t.pricePresets['under-200k'],
+      fill(getDictionary(locale).collection.rx.chip, { rx: 'L -2.50 / R -3.00' }),
+      option('occasion', 2).label[locale], option('occasion', 0).label[locale], option('price').label[locale],
     ]);
   });
 
   it('removing a chip drops only that value', async () => {
-    search = 'occasion=party,date&rx=-2.5,-3';
-    render(<ActiveFilters dict={viDict} />);
-    await userEvent.click(screen.getByRole('button', { name: fill(viDict.collection.removeFilter, { name: t.occasions.party }) }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?occasion=date&rx=-2.5,-3');
+    search = `occasion=${option('occasion', 2).id},${option('occasion', 0).id}&rx=-2.5,-3`;
+    render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
+    await userEvent.click(screen.getByRole('button', { name: fill(viDict.collection.removeFilter, { name: option('occasion', 2).label.vi }) }));
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?occasion=${option('occasion', 0).id}&rx=-2.5,-3`);
   });
 
   it('removing the power chip keeps the saved Default Rx and stops it coming straight back', async () => {
     localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -2.5, right: -3 }));
     search = 'rx=-2.5,-3&occasion=party';
-    render(<ActiveFilters dict={viDict} />);
+    render(<ActiveFilters dict={viDict} locale="vi" groups={groups} />);
     await userEvent.click(screen.getByRole('button', { name: /Độ: L -2.50/ }));
     expect(lastUrl()).toBe('/vi/collection/all-lenses?occasion=party');
     expect(localStorage.getItem(GUEST_RX_KEY)).not.toBeNull();
     expect(sessionStorage.getItem('vivimoon-default-rx-cleared')).toBe('1');
-  });
-
-  it('the empty state’s button removes the power filter and keeps the others', async () => {
-    search = 'rx=-2.5,-30&occasion=party';
-    render(<ClearRxFilter>{viDict.collection.rx.clear}</ClearRxFilter>);
-    await userEvent.click(screen.getByRole('button', { name: viDict.collection.rx.clear }));
-    expect(lastUrl()).toBe('/vi/collection/all-lenses?occasion=party');
   });
 });

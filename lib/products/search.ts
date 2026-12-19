@@ -53,7 +53,7 @@ export function matchesSearch(product: Product, query: string): boolean {
 const CATEGORIES: { id: string; query: string; label: (dict: Dictionary) => string }[] = [
   ...LENS_ENTRIES.map((entry) => ({
     id: `color:${entry.id}`,
-    query: entry.kind === 'colour' ? `color=${entry.colors.join(',')}` : `productLine=${entry.productLine}`,
+    query: `color=${entry.id}`,
     label: (dict: Dictionary) => `${dict.nav.facets.color}: ${dict.home.shopByFilter.colors[entry.id]}`,
   })),
   ...makeupStyleSchema.options.map((style) => ({
@@ -66,9 +66,9 @@ const CATEGORIES: { id: string; query: string; label: (dict: Dictionary) => stri
     query: `occasion=${occasion}`,
     label: (dict: Dictionary) => `${dict.filters.sidebar.occasion}: ${dict.filters.sidebar.occasions[occasion]}`,
   })),
-  ...MATERIAL_VALUES.map(({ id, material }) => ({
+  ...MATERIAL_VALUES.map(({ id }) => ({
     id: `material:${id}`,
-    query: `material=${encodeURIComponent(material)}`,
+    query: `material=${id}`,
     label: (dict: Dictionary) => dict.nav.facets.materials[id],
   })),
   ...replacementScheduleSchema.options.map((replacement) => ({

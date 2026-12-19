@@ -2,27 +2,25 @@ import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
-import { DEFAULT_SORT, occasionSchema } from '@/lib/api/schemas/catalog';
+import { LISTING_PAGE_SIZE, occasionSchema } from '@/lib/api/schemas/catalog';
 import { SearchX } from 'lucide-react';
 import { ProductGrid } from '@/components/commerce/product-grid';
 import { collectionListId } from '@/lib/analytics/list-id';
 import {
-  ActiveFilters, ClearRxFilter, CollectionFilters, CollectionFiltersSheet, CollectionImageView, CollectionLoadMore,
-  CollectionSort, DefaultRxAutoApply, YourRxSheet,
+  ActiveFilters, CollectionFilters, CollectionFiltersSheet, CollectionImageView, CollectionSort, DefaultRxAutoApply, YourRxSheet,
 } from '@/components/commerce/collection-filters';
 import { QuizCard } from '@/components/commerce/quiz-card';
 import { cardImage, rxPairLabel, showQuizCard } from '@/lib/products/plp-card';
-import { listingHref, readListing, splitSet } from '@/lib/products/listing-url';
+import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
 import { quiz, quizSocialProof } from '@/content/quiz';
+import {
+  Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
+} from '@/components/ui/pagination';
 import { popularSearches } from '@/content/search';
-import { answersFromOptionIds, quizMatches } from '@/lib/products/quiz-scoring';
-import { quizReasons } from '@/lib/products/quiz-reasons';
-import { QuizTopPick } from '@/components/commerce/quiz-top-pick';
 import { OccasionHeader } from '@/components/commerce/occasion-header';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { distinctColorVariants } from '@/lib/products/variant-colors';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
@@ -30,10 +28,6 @@ import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/comp
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/** "Lần đầu đeo lens?" shows only for a shopper who has never worn lenses, and opens the put-in/take-out Guide. */
-const BEGINNER_ANSWER = 'experience-never';
-const FIRST_WEAR_GUIDE = 'cach-deo-va-thao-lens';
 
 function resolveTitle(dict: Dictionary, key: string): string {
   const parts = key.split('.');
@@ -60,20 +54,12 @@ export default async function CollectionPage({
   const l = locale as Locale;
   const dict = getDictionary(l);
 
-  const collection = await catalog.getCollection(slug);
-  if (!collection) notFound();
-
-  const { query, shown, view, isFiltered, showAll } = readListing(sp);
-  // With `quiz=` the page is the Quiz's results (#248): its matches, best first unless sorted.
-  const answers = query.quiz ? answersFromOptionIds(splitSet(query.quiz), quiz.questions) : [];
-  const isQuizResults = answers.length > 0;
-  const { products, total, totalAnyPower, counts } = await catalog.searchProducts(
-    { ...query, sort: query.sort ?? (isQuizResults ? undefined : DEFAULT_SORT) },
-    { ids: collection.productIds, limit: shown },
-  );
-
-  // The applied Default Rx as the shopper reads it; null when the listing isn't narrowed by one.
-  const rx = rxPairLabel(query.rx, dict);
+  const listing = readListing(sp);
+  const { query, view, isFiltered } = listing;
+  const answer = await catalog.getListing(query, slug);
+  if (!answer) notFound();
+  const { collection, products, total, page, groups, powers } = answer;
+  const pageCount = Math.ceil(total / LISTING_PAGE_SIZE);
 
   // "Xem ảnh": every card shows the chosen view and swaps to the close-up (or, on it, the model) on hover.
   const hoverView = view === 'closeUp' ? 'face' : 'closeUp';
@@ -82,49 +68,21 @@ export default async function CollectionPage({
     return [p.id, { image: cardImage(p, gallery, view), hoverImage: cardImage(p, gallery, hoverView) }] as const;
   })));
 
-  /* The colours this collection contains bound the analytics id's only free-form field. */
-  const base = await catalog.getProductsByIds(collection.productIds);
-
-  // The answers' matches whatever filters the shopper adds on top: their number, and the best one to feature (#249).
-  const { matches, bestPercent } = isQuizResults
-    ? quizMatches(answers, quiz.questions, base)
-    : { matches: [], bestPercent: 0 };
-  const topPick = matches[0]?.product;
+  // The applied Default Rx as the shopper reads it; null when the listing isn't narrowed by one.
+  const rx = rxPairLabel(query.rx, dict);
 
   // An Occasion's Collection carries its slug, and opens with that Occasion's advice (#251).
   const occasion = occasionSchema.safeParse(slug).data;
-  const colors = distinctColorVariants(base.flatMap((p) => p.variants)).map((v) => v.color as string);
 
   const unfilteredHref = `/${l}/collection/${slug}`;
-  // A Search's results (#259), unless the page is already a Quiz's.
-  const searched = isQuizResults ? undefined : query.q;
+  const pageHref = (n: number) => listingHref(unfilteredHref, setPage(listing.params, n));
+  // A Search's results (#259).
+  const searched = query.q;
 
   return (
     <PageTransition>
       <PageContainer>
-        {isQuizResults ? (
-          <>
-            <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link href={unfilteredHref} />}>{resolveTitle(dict, collection.title)}</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem><BreadcrumbPage>{dict.quiz.results.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.quiz.results.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-              <p className="text-muted-foreground">
-                {fill(dict.quiz.results.summary, { n: matches.length, answers: answers.map((a) =>
-                    quiz.questions.find((q) => q.id === a.questionId)?.options.find((o) => o.id === a.optionId)?.label[l],
-                  ).join(' · ') })}
-              </p>
-              <Link href={`/${l}/quiz`} className="underline underline-offset-4">{dict.quiz.results.redo}</Link>
-              <Link href={`/${l}/quiz?answers=${query.quiz}`} className="underline underline-offset-4">{dict.quiz.results.edit}</Link>
-            </div>
-          </>
-        ) : searched ? (
+        {searched ? (
           <>
             <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
               <BreadcrumbList>
@@ -138,48 +96,24 @@ export default async function CollectionPage({
             <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{fill(dict.search.resultsFor, { q: searched })}</h1>
           </>
         ) : occasion ? (
-          <OccasionHeader occasion={occasion} count={base.length} poster={base[0]?.images[0]} locale={l} dict={dict} />
+          <OccasionHeader occasion={occasion} count={total} poster={products[0]?.images[0]} locale={l} dict={dict} />
         ) : (
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{resolveTitle(dict, collection.title)}</h1>
         )}
-        {topPick ? (
-          <div className="mt-6 space-y-4 md:mt-8">
-            <QuizTopPick
-              product={topPick}
-              percent={bestPercent}
-              reasons={quizReasons(topPick, answers, dict)}
-              locale={l}
-              dict={dict}
-            />
-            {answers[0]?.optionId === BEGINNER_ANSWER ? (
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-muted p-4 text-sm md:px-6">
-                <p className="font-medium">{dict.quiz.beginner.title}</p>
-                <Link href={`/${l}/support/guides/${FIRST_WEAR_GUIDE}`} className="underline underline-offset-4">
-                  {dict.quiz.beginner.guide}
-                </Link>
-                <Link href={`/${l}/support`} className="text-muted-foreground underline underline-offset-4">
-                  {dict.quiz.beginner.all}
-                </Link>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
         <div className="mt-6 flex items-start gap-10 md:mt-8">
           <aside className="hidden w-66 shrink-0 lg:block">
-            <CollectionFilters dict={dict} counts={counts} />
+            <CollectionFilters dict={dict} locale={l} groups={groups} powers={powers} />
           </aside>
           <div className="min-w-0 flex-1 space-y-6">
             <DefaultRxAutoApply />
             <div className="grid grid-cols-2 gap-2 lg:hidden">
-              <CollectionFiltersSheet dict={dict} counts={counts} />
-              <YourRxSheet dict={dict} />
+              <CollectionFiltersSheet dict={dict} locale={l} groups={groups} />
+              <YourRxSheet dict={dict} powers={powers} />
             </div>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm text-muted-foreground">
-                  {rx
-                    ? fill(dict.collection.rx.count, { n: total, total: totalAnyPower })
-                    : `${total} ${dict.collection.productsLabel}`}
+                  {`${total} ${dict.collection.productsLabel}`}
                 </p>
                 <div className="flex items-center gap-6">
                   <CollectionImageView dict={dict} className="hidden lg:flex" />
@@ -187,7 +121,7 @@ export default async function CollectionPage({
                 </div>
               </div>
               <CollectionImageView dict={dict} className="lg:hidden" />
-              <ActiveFilters dict={dict} />
+              <ActiveFilters dict={dict} locale={l} groups={groups} />
             </div>
           {products.length === 0 ? (
             <Empty className="rounded-xl border py-16">
@@ -195,21 +129,14 @@ export default async function CollectionPage({
                 <EmptyMedia variant="icon">
                   <SearchX />
                 </EmptyMedia>
-                {/* Only blame the powers when dropping them would actually show lenses. */}
                 <EmptyTitle>
-                  {rx && totalAnyPower > 0 ? fill(dict.collection.rx.noResults, { rx })
-                    : searched && !isFiltered ? fill(dict.search.none, { q: searched })
-                    : dict.collection.noResults}
+                  {searched && !isFiltered ? fill(dict.search.none, { q: searched }) : dict.collection.noResults}
                 </EmptyTitle>
               </EmptyHeader>
               {/* A real control, not an instruction (#43). Named for its outcome rather
                   than repeating the filter row's "clear" — two controls, one accessible name,
                   is what a screen reader would otherwise announce. */}
-              {rx && totalAnyPower > 0 ? (
-                <EmptyContent>
-                  <ClearRxFilter>{dict.collection.rx.clear}</ClearRxFilter>
-                </EmptyContent>
-              ) : searched && !isFiltered ? (
+              {searched && !isFiltered ? (
                 // Nothing matches the words themselves: other ways in, not a way back to the same empty page.
                 <EmptyContent>
                   <p className="text-sm text-muted-foreground">{dict.search.popular}</p>
@@ -229,7 +156,7 @@ export default async function CollectionPage({
                 </EmptyContent>
               ) : isFiltered ? (
                 <EmptyContent>
-                  <Link href={listingHref(unfilteredHref, showAll)} className={cn(buttonVariants({ variant: 'outline' }))}>
+                  <Link href={listingHref(unfilteredHref, clearFilters(listing.params))} className={cn(buttonVariants({ variant: 'outline' }))}>
                     {dict.collection.showAll}
                   </Link>
                 </EmptyContent>
@@ -240,7 +167,7 @@ export default async function CollectionPage({
               products={products}
               locale={l}
               dict={dict}
-              listId={collectionListId(collection.slug, query, colors)}
+              listId={collectionListId(collection.slug, query, groups)}
               images={images}
               rxLine={rx ? fill(dict.collection.card.rxInStock, { rx }) : undefined}
               fourth={showQuizCard(sp, total) ? (
@@ -255,7 +182,32 @@ export default async function CollectionPage({
               className="lg:grid-cols-3"
             />
           )}
-            {total > 0 ? <CollectionLoadMore dict={dict} shown={products.length} total={total} /> : null}
+            {pageCount > 1 ? (
+              // shortcut: every page number is drawn; add the kit's ellipsis when a Collection runs past about seven pages.
+              <Pagination aria-label={dict.collection.pagination.label} className="pt-6">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      render={<Link href={pageHref(page - 1)} />}
+                      aria-label={dict.collection.pagination.previous}
+                      disabled={page === 1}
+                    />
+                  </PaginationItem>
+                  {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+                    <PaginationItem key={n}>
+                      <PaginationLink render={<Link href={pageHref(n)} />} isActive={n === page}>{n}</PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext
+                      render={<Link href={pageHref(page + 1)} />}
+                      aria-label={dict.collection.pagination.next}
+                      disabled={page === pageCount}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            ) : null}
           </div>
         </div>
       </PageContainer>

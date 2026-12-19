@@ -11,30 +11,32 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
 import { upstreamFetch } from '@/lib/api/upstream/fetch';
-import { productSchema, collectionSchema, reviewSchema } from '@/lib/api/schemas/catalog';
+import { productSchema, collectionSchema, listingSchema, reviewSchema } from '@/lib/api/schemas/catalog';
 
 const configured = Boolean(process.env.UPSTREAM_API_BASE_URL);
 const describeUpstream = configured ? describe : describe.skip;
 
 describeUpstream('catalog contract against the live API', () => {
-  it('GET /products returns products matching the contract', async () => {
-    const list = await upstreamFetch('/products', z.array(productSchema));
-    expect(list.length).toBeGreaterThan(0);
+  it('GET /products returns the Listing read matching the contract', async () => {
+    const listing = await upstreamFetch('/products', listingSchema);
+    expect(listing.products.length).toBeGreaterThan(0);
   });
 
-  it('GET /products supports the productLine filter', async () => {
-    const list = await upstreamFetch('/products?productLine=coMau', z.array(productSchema));
-    expect(list.every((p) => p.productLine === 'coMau')).toBe(true);
+  it('GET /products takes a filter group option from its own answer', async () => {
+    const { groups } = await upstreamFetch('/products', listingSchema);
+    const color = groups.find((g) => g.id === 'color')!.options[0];
+    const listing = await upstreamFetch(`/products?color=${color.id}`, listingSchema);
+    expect(listing.total).toBeGreaterThan(0);
   });
 
   it('GET /products/:slug returns one product matching the contract', async () => {
-    const [first] = await upstreamFetch('/products', z.array(productSchema));
+    const { products: [first] } = await upstreamFetch('/products', listingSchema);
     const one = await upstreamFetch(`/products/${first.slug}`, productSchema);
     expect(one.slug).toBe(first.slug);
   });
 
   it('GET /products/:slug/reviews matches the contract', async () => {
-    const [first] = await upstreamFetch('/products', z.array(productSchema));
+    const { products: [first] } = await upstreamFetch('/products', listingSchema);
     await upstreamFetch(`/products/${first.slug}/reviews`, z.array(reviewSchema));
   });
 
@@ -43,10 +45,9 @@ describeUpstream('catalog contract against the live API', () => {
     expect(list.length).toBeGreaterThan(0);
   });
 
-  it('collection productIds resolve against the live catalogue', async () => {
+  it('GET /collections/:slug returns the Listing read of that Collection', async () => {
     const [collection] = await upstreamFetch('/collections', z.array(collectionSchema));
-    const products = await upstreamFetch('/products', z.array(productSchema));
-    const ids = new Set(products.map((p) => p.id));
-    expect(collection.productIds.filter((id) => !ids.has(id))).toEqual([]);
+    const listing = await upstreamFetch(`/collections/${collection.slug}`, listingSchema);
+    expect(listing.collection.slug).toBe(collection.slug);
   });
 });

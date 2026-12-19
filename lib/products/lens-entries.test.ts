@@ -28,15 +28,11 @@ describe('lens entry points', () => {
   });
 
   /**
-   * Không màu is the trong suốt Product Line, not a fifth colour (GLOSSARY.md). Pinned
-   * because the obvious shortcut — bolting it onto the colour entries — yields an empty
-   * `?color=` filter and a link into the one collection clear lenses are absent from.
+   * Không màu is the Màu sắc option "Trong suốt" (spec #365), opened on the whole catalog:
+   * the coloured Collection holds no clear lens.
    */
-  it('opens Không màu on the product line rather than a colour filter', () => {
-    const href = lensEntryHref(LENS_ENTRIES.find((e) => e.id === 'clear')!, 'vi');
-
-    expect(href).toContain('productLine=trongSuot');
-    expect(href).not.toContain('color=');
+  it('opens Không màu on the whole catalog with Trong suốt chosen', () => {
+    expect(lensEntryHref(LENS_ENTRIES.find((e) => e.id === 'clear')!, 'vi')).toBe('/vi/collection/all-lenses?color=clear');
   });
 
   /** Every tile promises products behind it; none is exempt (#41). */

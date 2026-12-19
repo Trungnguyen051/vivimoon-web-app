@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { mockCatalog, minPrice, inStockForBothEyes } from './mock';
-import { PRICE_PRESETS, occasionSchema, type Product } from '@/lib/api/schemas/catalog';
-import { accessories, reviews } from '@/content/mock';
-import { quiz } from '@/content/quiz';
-import { quizMatches } from '@/lib/products/quiz-scoring';
+import {
+  FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema, occasionSchema, type ListingSort, type Product,
+} from '@/lib/api/schemas/catalog';
+import { accessories, collections, reviews } from '@/content/mock';
+import { filterGroups } from '@/content/mock/filter-groups';
 import { matchesSearch } from '@/lib/products/search';
+import { sphSteps } from '@/lib/products/rx-ranges';
+import { cheapestVariant } from '@/lib/products/cheapest-variant';
 
 describe('mockCatalog', () => {
   it('finds a product by slug', async () => {
@@ -17,7 +20,7 @@ describe('mockCatalog', () => {
     const lists = await Promise.all([
       mockCatalog.listProducts(),
       mockCatalog.listProducts({ sort: 'price-asc' }),
-      mockCatalog.listProducts({ brandId: 'vivimoon' }),
+      mockCatalog.listProducts({ replacement: 'daily' }),
     ]);
     for (const list of lists) {
       expect(list.length).toBeGreaterThan(0);
@@ -36,66 +39,16 @@ describe('mockCatalog', () => {
     expect(await mockCatalog.getProductBySlug('nope')).toBeNull();
   });
 
-  it('filters by a comma-separated set of colors', async () => {
-    const [brown, violet, both] = await Promise.all([
+  it('matches any colour family of a set, and nothing for an unknown id', async () => {
+    const [brown, vivid, both] = await Promise.all([
       mockCatalog.listProducts({ color: 'brown' }),
-      mockCatalog.listProducts({ color: 'violet' }),
-      mockCatalog.listProducts({ color: 'brown,violet' }),
+      mockCatalog.listProducts({ color: 'vivid' }),
+      mockCatalog.listProducts({ color: 'brown,vivid' }),
     ]);
-
     expect(brown.length).toBeGreaterThan(0);
-    expect(violet.length).toBeGreaterThan(0);
-    expect(both.map((p) => p.id).sort()).toEqual([...new Set([...brown, ...violet].map((p) => p.id))].sort());
-  });
-
-  it('matches no product for an unknown color', async () => {
+    expect(vivid.length).toBeGreaterThan(0);
+    expect(both.map((p) => p.id).sort()).toEqual([...new Set([...brown, ...vivid].map((p) => p.id))].sort());
     expect(await mockCatalog.listProducts({ color: 'chartreuse' })).toHaveLength(0);
-  });
-
-  it('filters by product line', async () => {
-    const list = await mockCatalog.listProducts({ productLine: 'coMau' });
-    expect(list.length).toBeGreaterThan(0);
-    expect(list.every((p) => p.productLine === 'coMau')).toBe(true);
-  });
-
-  it('filters by replacement schedule', async () => {
-    const list = await mockCatalog.listProducts({ replacement: 'daily' });
-    expect(list.length).toBeGreaterThan(0);
-    expect(list.every((p) => p.replacement === 'daily')).toBe(true);
-  });
-
-  it('filters by a diameter bucket, taking both ends', async () => {
-    const all = await mockCatalog.listProducts();
-    const widths = all.map((p) => Number.parseFloat(p.specs.diameter));
-    const [min, max] = [Math.min(...widths), Math.max(...widths)];
-
-    const whole = await mockCatalog.listProducts({ diameter: `${min}-${max}` });
-    expect(whole).toHaveLength(all.length);
-
-    const narrowed = await mockCatalog.listProducts({ diameter: `${min}-${min}` });
-    expect(narrowed.length).toBeGreaterThan(0);
-    expect(narrowed.every((p) => Number.parseFloat(p.specs.diameter) === min)).toBe(true);
-  });
-
-  // Three of the five buckets the facet menu draws match no stock against this
-  // catalog. That is the thin fixtures, not a broken filter — an empty collection
-  // is the right answer, the same one an unknown color already gets.
-  it('matches no product for a bucket nothing falls into', async () => {
-    expect(await mockCatalog.listProducts({ diameter: '1.0-2.0' })).toHaveLength(0);
-  });
-
-  it('filters by material', async () => {
-    const list = await mockCatalog.listProducts({ material: 'Hydrogel' });
-    expect(list.length).toBeGreaterThan(0);
-    expect(list.every((p) => p.specs.material === 'Hydrogel')).toBe(true);
-  });
-
-  it('filters by variant color', async () => {
-    const all = await mockCatalog.listProducts();
-    const color = all.flatMap((p) => p.variants.map((v) => v.color)).find(Boolean)!;
-    const list = await mockCatalog.listProducts({ color });
-    expect(list.length).toBeGreaterThan(0);
-    expect(list.every((p) => p.variants.some((v) => v.color === color))).toBe(true);
   });
 
   it('sorts by price ascending', async () => {
@@ -161,104 +114,161 @@ describe('mockCatalog', () => {
     expect(await mockCatalog.getGallery('p-torica-monthly')).toBeNull();
   });
 
-  describe('searchProducts (#194)', () => {
-    it('carries about two dozen lenses, so paging and counts are real', async () => {
-      expect((await mockCatalog.listProducts()).length).toBeGreaterThanOrEqual(24);
+  describe('the Listing read (spec #365)', () => {
+    const ids = async (query: Parameters<typeof mockCatalog.listProducts>[0]) =>
+      (await mockCatalog.listProducts(query)).map((p) => p.id);
+    const listing = async (...args: Parameters<typeof mockCatalog.getListing>) => (await mockCatalog.getListing(...args))!;
+
+    it('carries more than one page of lenses, so paging is real', async () => {
+      expect((await mockCatalog.listProducts()).length).toBeGreaterThan(LISTING_PAGE_SIZE * 2);
     });
 
-    it('pages with offset and limit and reports the total of the whole result', async () => {
-      const all = await mockCatalog.listProducts({ sort: 'bestselling' });
-      const page = await mockCatalog.searchProducts({ sort: 'bestselling' }, { offset: 8, limit: 8 });
-      expect(page.total).toBe(all.length);
-      expect(page.products.map((p) => p.id)).toEqual(all.slice(8, 16).map((p) => p.id));
-    });
-
-    it('narrows to a subset of ids when a collection is given', async () => {
-      const all = await mockCatalog.listProducts();
-      const ids = all.slice(0, 3).map((p) => p.id);
-      const result = await mockCatalog.searchProducts({}, { ids });
-      expect(result.total).toBe(3);
-      expect(result.products.map((p) => p.id).sort()).toEqual([...ids].sort());
-    });
-
-    it.each([
-      ['makeupStyle', 'pink', (p: Product) => Boolean(p.makeupStyles?.includes('pink'))],
-      ['series', 'eyeconic', (p: Product) => Boolean(p.series?.includes('eyeconic'))],
-      ['occasion', 'wedding', (p: Product) => Boolean(p.occasions?.includes('wedding'))],
-    ] as const)('filters by %s', async (key, value, has) => {
-      const all = await mockCatalog.listProducts();
-      const list = await mockCatalog.listProducts({ [key]: value });
-      expect(list.length).toBeGreaterThan(0);
-      expect(list.length).toBeLessThan(all.length);
-      expect(list.every(has)).toBe(true);
-      expect(all.filter(has)).toHaveLength(list.length);
-    });
-
-    it('matches any value of a set within one facet', async () => {
-      const [pink, orange, both] = await Promise.all([
-        mockCatalog.listProducts({ makeupStyle: 'pink' }),
-        mockCatalog.listProducts({ makeupStyle: 'orange' }),
-        mockCatalog.listProducts({ makeupStyle: 'pink,orange' }),
-      ]);
-      const union = new Set([...pink, ...orange].map((p) => p.id));
-      expect(both.map((p) => p.id).sort()).toEqual([...union].sort());
-    });
-
-    it('filters by an inclusive price range on the cheapest variant', async () => {
-      const all = await mockCatalog.listProducts();
-      const prices = all.map(minPrice).sort((a, b) => a - b);
-      const mid = prices[Math.floor(prices.length / 2)];
-      const list = await mockCatalog.listProducts({ minPrice: mid, maxPrice: mid });
-      expect(list.length).toBeGreaterThan(0);
-      expect(list.every((p) => minPrice(p) === mid)).toBe(true);
-      expect((await mockCatalog.listProducts({ minPrice: mid })).every((p) => minPrice(p) >= mid)).toBe(true);
-      expect((await mockCatalog.listProducts({ maxPrice: mid })).every((p) => minPrice(p) <= mid)).toBe(true);
-    });
-
-    it('counts each option against every other active facet but not its own', async () => {
-      const { counts } = await mockCatalog.searchProducts({ replacement: 'daily', makeupStyle: 'natural' });
-      // Within Hạn sử dụng an option counts what picking it would show, so other expiries are not zeroed.
-      for (const r of ['daily', 'monthly'] as const) {
-        expect(counts.replacement[r] ?? 0).toBe(
-          (await mockCatalog.listProducts({ replacement: r, makeupStyle: 'natural' })).length,
-        );
-      }
-      // Across facets, the active expiry narrows the makeup counts.
-      expect(counts.makeupStyle.pink ?? 0).toBe(
-        (await mockCatalog.listProducts({ replacement: 'daily', makeupStyle: 'pink' })).length,
-      );
-    });
-
-    it('counts colours, diameters and the clear line too', async () => {
-      const { counts } = await mockCatalog.searchProducts({});
-      expect(counts.color.brown).toBe((await mockCatalog.listProducts({ color: 'brown' })).length);
-      expect(counts.productLine.trongSuot).toBe((await mockCatalog.listProducts({ productLine: 'trongSuot' })).length);
-      expect(counts.diameter['14.2-14.2']).toBe((await mockCatalog.listProducts({ diameter: '14.2-14.2' })).length);
-    });
-
-    it('counts an active value no product states, so a menu bucket still shows its number', async () => {
-      const { counts } = await mockCatalog.searchProducts({ diameter: '14.3-14.5' });
-      expect(counts.diameter['14.3-14.5']).toBe((await mockCatalog.listProducts({ diameter: '14.3-14.5' })).length);
-    });
-
-    it('counts each price preset against the other facets', async () => {
-      const { counts } = await mockCatalog.searchProducts({ replacement: 'monthly' });
-      for (const preset of PRICE_PRESETS) {
-        expect(counts.price[preset.id] ?? 0).toBe(
-          (await mockCatalog.listProducts({ replacement: 'monthly', minPrice: preset.min, maxPrice: preset.max })).length,
-        );
+    it('answers in the shape the schema states, for every Collection', async () => {
+      for (const { slug } of collections) {
+        expect(listingSchema.safeParse(await mockCatalog.getListing({}, slug)).success, slug).toBe(true);
       }
     });
 
-    it('every price preset matches some lens, so the presets narrow the grid (#210)', async () => {
-      const { counts } = await mockCatalog.searchProducts({});
-      for (const preset of PRICE_PRESETS) expect(counts.price[preset.id] ?? 0).toBeGreaterThan(0);
+    it('defaults to every lens, and is null for a Collection that does not exist', async () => {
+      const { collection, total } = await listing();
+      expect(collection.slug).toBe('all-lenses');
+      expect(total).toBe((await mockCatalog.listProducts()).length);
+      expect(await mockCatalog.getListing({}, 'ghost')).toBeNull();
     });
 
-    it('sorts best-selling by sold count', async () => {
-      const list = await mockCatalog.listProducts({ sort: 'bestselling' });
-      const sold = list.map((p) => p.soldCount ?? 0);
-      expect(sold).toEqual([...sold].sort((a, b) => b - a));
+    it('scopes to the Collection it is given', async () => {
+      const sale = collections.find((c) => c.slug === 'sale')!;
+      const { products, total } = await listing({}, 'sale');
+      expect(total).toBe(sale.productIds.length);
+      expect(products.every((p) => sale.productIds.includes(p.id))).toBe(true);
+    });
+
+    it('serves pages of LISTING_PAGE_SIZE with the total of the whole result', async () => {
+      const all = await ids({ sort: 'bestselling' });
+      const pages = Math.ceil(all.length / LISTING_PAGE_SIZE);
+      for (let page = 1; page <= pages; page++) {
+        const answer = await listing({ page });
+        expect(answer.page).toBe(page);
+        expect(answer.total).toBe(all.length);
+        expect(answer.products.map((p) => p.id)).toEqual(all.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE));
+      }
+    });
+
+    it('answers a page past the end with the last page', async () => {
+      const all = await ids({ sort: 'bestselling' });
+      const last = Math.ceil(all.length / LISTING_PAGE_SIZE);
+      const answer = await listing({ page: last + 5 });
+      expect(answer.page).toBe(last);
+      expect(answer.products.map((p) => p.id)).toEqual(all.slice((last - 1) * LISTING_PAGE_SIZE));
+    });
+
+    it('answers page 1 when nothing matches', async () => {
+      expect(await listing({ color: 'chartreuse', page: 3 })).toMatchObject({ products: [], total: 0, page: 1 });
+    });
+
+    it('carries no facet counts', async () => {
+      expect(Object.keys(await listing()).sort()).toEqual(['collection', 'groups', 'page', 'powers', 'products', 'total']);
+    });
+
+    describe('sorts', () => {
+      const orderedBy: Record<ListingSort, (a: Product, b: Product) => number> = {
+        default: (a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0),
+        bestselling: (a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0),
+        newest: (a, b) => Number(b.badges.includes('new')) - Number(a.badges.includes('new')),
+        'price-asc': (a, b) => minPrice(a) - minPrice(b),
+        'price-desc': (a, b) => minPrice(b) - minPrice(a),
+        discount: (a, b) => discount(b) - discount(a),
+      };
+      const discount = (p: Product) => {
+        const v = cheapestVariant(p);
+        return v.compareAtPrice ? (v.compareAtPrice - v.price) / v.compareAtPrice : 0;
+      };
+
+      it.each(LISTING_SORTS)('orders the whole result by %s, across pages', async (sort) => {
+        const all = (await mockCatalog.listProducts({ sort }));
+        for (let i = 1; i < all.length; i++) expect(orderedBy[sort](all[i - 1], all[i]), sort).toBeLessThanOrEqual(0);
+        expect((await listing({ sort })).products.map((p) => p.id)).toEqual(all.slice(0, LISTING_PAGE_SIZE).map((p) => p.id));
+      });
+
+      it('orders by best-selling when no sort is given', async () => {
+        expect((await listing()).products.map((p) => p.id)).toEqual((await ids({ sort: 'bestselling' })).slice(0, LISTING_PAGE_SIZE));
+      });
+
+      it('puts a discounted lens first under the biggest discount', async () => {
+        const [first] = (await listing({ sort: 'discount' })).products;
+        expect(discount(first)).toBeGreaterThan(0);
+      });
+    });
+
+    describe('filter groups', () => {
+      it('returns the eight groups in order, with their options in order and labelled in both languages', async () => {
+        const { groups } = await listing();
+        expect(groups.map((g) => g.id)).toEqual([...FILTER_GROUP_IDS]);
+        for (const group of groups) {
+          expect(group.options.length, group.id).toBeGreaterThan(0);
+          for (const option of group.options) {
+            expect(option.label.vi, option.id).not.toBe('');
+            expect(option.label.en, option.id).not.toBe('');
+            expect(option.description !== undefined, option.id).toBe(group.id === 'material');
+            expect(option.image !== undefined, option.id).toBe(group.id === 'color');
+          }
+        }
+      });
+
+      it('returns the drawn values', async () => {
+        const { groups } = await listing();
+        const vi = (id: string) => groups.find((g) => g.id === id)!.options.map((o) => o.label.vi);
+        expect(vi('material')).toEqual(['Lens khoá ẩm', 'Lens cho mắt thở']);
+        expect(vi('color')).toEqual(['Nâu', 'Đen', 'Xám', 'Sặc sỡ', 'Trong suốt']);
+        expect(vi('replacement')).toEqual(['1 ngày', '1 tháng', '3 tháng', '6 tháng']);
+        expect(vi('diameter')).toEqual(['13.0 - 13.5', '13.5 - 14.0', '14.0 - 14.5']);
+        expect(vi('occasion')).toEqual(['Hằng ngày', 'Kỷ yếu', 'Dự tiệc', 'Cô dâu']);
+        expect(vi('price')).toEqual(['0-100.000₫', '100.000₫ - 300.000₫', '300.000₫ - 500.000₫', '>500.000₫']);
+        expect(vi('series')).toHaveLength(3);
+        expect(vi('makeupStyle')).toHaveLength(4);
+      });
+
+      it('re-tags the lenses to the drawn Occasions, each of which holds some', async () => {
+        for (const occasion of occasionSchema.options) {
+          expect((await ids({ occasion })).length, occasion).toBeGreaterThan(0);
+        }
+      });
+
+      // Walks the mock's one list of groups: each option narrows the list to the lenses it matches.
+      it.each(filterGroups.flatMap((g) => g.options.map((o) => [g.id, o.id, o.matches] as const)))(
+        'narrows %s to %s through the read', async (key, id, matches) => {
+          const all = await mockCatalog.listProducts();
+          const { total } = await listing({ [key]: id });
+          expect(total).toBe(all.filter(matches).length);
+          expect(await ids({ [key]: id })).toEqual(all.filter(matches).map((p) => p.id));
+        });
+
+      it('matches every option that holds a lens but the one past the drawn prices, which the mock catalog has none in', async () => {
+        const empty: string[] = [];
+        for (const group of filterGroups) {
+          for (const option of group.options) if ((await ids({ [group.id]: option.id })).length === 0) empty.push(option.id);
+        }
+        expect(empty).toEqual(['over-500k']);
+      });
+
+      it('matches any option within a group, and every group across them', async () => {
+        const union = new Set([...await ids({ makeupStyle: 'pink' }), ...await ids({ makeupStyle: 'orange' })]);
+        expect((await ids({ makeupStyle: 'pink,orange' })).sort()).toEqual([...union].sort());
+        const both = await ids({ makeupStyle: 'pink', replacement: 'monthly' });
+        expect(both.length).toBeGreaterThan(0);
+        expect(both.sort()).toEqual((await ids({ makeupStyle: 'pink' })).filter((id) => both.includes(id)).sort());
+        expect(both.length).toBeLessThan((await ids({ makeupStyle: 'pink' })).length);
+      });
+
+      it('treats Trong suốt as the clear Product Line', async () => {
+        const clear = await mockCatalog.listProducts({ color: 'clear' });
+        expect(clear.length).toBeGreaterThan(0);
+        expect(clear.every((p) => p.productLine === 'trongSuot')).toBe(true);
+      });
+    });
+
+    it('offers the myopia powers, nearest first, and not 0', async () => {
+      expect((await listing()).powers).toEqual(sphSteps().filter((sph) => sph < 0).reverse());
     });
   });
 
@@ -271,11 +281,10 @@ describe('mockCatalog', () => {
 
     it('keeps only lenses whose range covers both eyes', async () => {
       const all = await mockCatalog.listProducts();
-      const list = await mockCatalog.listProducts({ rx: '-2.5,-7' });
-      expect(list.length).toBeGreaterThan(0);
-      expect(list.length).toBeLessThan(all.length);
-      expect(list.every((p) => covers(p, -2.5) && covers(p, -7))).toBe(true);
-      expect(all.filter((p) => covers(p, -2.5) && covers(p, -7))).toHaveLength(list.length);
+      const { total } = (await mockCatalog.getListing({ rx: '-2.5,-7' }))!;
+      expect(total).toBeGreaterThan(0);
+      expect(total).toBeLessThan(all.length);
+      expect(all.filter((p) => covers(p, -2.5) && covers(p, -7))).toHaveLength(total);
     });
 
     it('drops a lens when only one eye is out of its range', async () => {
@@ -286,9 +295,11 @@ describe('mockCatalog', () => {
       expect((await mockCatalog.listProducts({ rx: `${outside},-1` })).map((p) => p.id)).not.toContain(shallow.id);
     });
 
-    it("narrows the other facets' counts too", async () => {
-      const { counts } = await mockCatalog.searchProducts({ rx: '-8,-8' });
-      expect(counts.replacement.monthly ?? 0).toBe((await mockCatalog.listProducts({ rx: '-8,-8', replacement: 'monthly' })).length);
+    it('treats 0 for an eye as any power for that eye', async () => {
+      const all = await mockCatalog.listProducts();
+      expect((await mockCatalog.listProducts({ rx: '0,-7' })).map((p) => p.id)).toEqual(all.filter((p) => covers(p, -7)).map((p) => p.id));
+      expect((await mockCatalog.listProducts({ rx: '-7,0' })).map((p) => p.id)).toEqual(all.filter((p) => covers(p, -7)).map((p) => p.id));
+      expect(await mockCatalog.listProducts({ rx: '0,0' })).toHaveLength(all.length);
     });
 
     it('never lists a sold-out lens: "có sẵn" is a stock claim (#246)', async () => {
@@ -296,61 +307,11 @@ describe('mockCatalog', () => {
       const soldOut = { ...lens, variants: lens.variants.map((v) => ({ ...v, stock: 0 })) };
       expect(inStockForBothEyes(lens, '-1,-1')).toBe(true);
       expect(inStockForBothEyes(soldOut, '-1,-1')).toBe(false);
-    });
-
-    it('reports how many lenses the other filters leave before the Default Rx (#246)', async () => {
-      const query = { replacement: 'monthly' } as const;
-      const { total, totalAnyPower } = await mockCatalog.searchProducts({ ...query, rx: '-2.5,-7' });
-      expect(totalAnyPower).toBe((await mockCatalog.listProducts(query)).length);
-      expect(total).toBeLessThan(totalAnyPower);
-      const plain = await mockCatalog.searchProducts(query);
-      expect(plain.totalAnyPower).toBe(plain.total);
+      expect(inStockForBothEyes(soldOut, '0,0')).toBe(false);
     });
 
     it('lists nothing for a pair of powers no lens is stocked in', async () => {
-      const { total, totalAnyPower } = await mockCatalog.searchProducts({ rx: '-2.5,-30' });
-      expect(total).toBe(0);
-      expect(totalAnyPower).toBeGreaterThan(0);
-    });
-  });
-
-  describe('Quiz Matches as a listing (#248)', () => {
-    const ids = 'experience-never,look-natural,duration-allDay';
-    const answers = ids.split(',').map((optionId) => ({ questionId: optionId.split('-')[0], optionId }));
-    const expected = async () =>
-      quizMatches(answers, quiz.questions, await mockCatalog.listProducts()).matches.map((m) => m.product.id);
-
-    it('keeps only the Quiz Matches, best first under the default order', async () => {
-      const all = await mockCatalog.listProducts();
-      const { products, total } = await mockCatalog.searchProducts({ quiz: ids });
-      expect(total).toBeGreaterThan(0);
-      expect(total).toBeLessThan(all.length);
-      expect(products.map((p) => p.id)).toEqual(await expected());
-    });
-
-    it('an explicit sort reorders the same matches', async () => {
-      const { products } = await mockCatalog.searchProducts({ quiz: ids, sort: 'price-asc' });
-      expect(products.map((p) => p.id).sort()).toEqual((await expected()).sort());
-      const prices = products.map(minPrice);
-      expect(prices).toEqual([...prices].sort((a, b) => a - b));
-    });
-
-    it('narrows further with a filter and with a Default Rx', async () => {
-      const matched = new Set(await expected());
-      const filtered = await mockCatalog.searchProducts({ quiz: ids, replacement: 'daily' });
-      expect(filtered.products.every((p) => matched.has(p.id) && p.replacement === 'daily')).toBe(true);
-      const { total, totalAnyPower } = await mockCatalog.searchProducts({ quiz: ids, rx: '-9,-9' });
-      expect(totalAnyPower).toBe(matched.size);
-      expect(total).toBeLessThanOrEqual(totalAnyPower);
-    });
-
-    it('counts the sidebar options within the matches', async () => {
-      const { counts, total } = await mockCatalog.searchProducts({ quiz: ids });
-      expect(Object.values(counts.replacement).reduce((a, b) => a + b, 0)).toBe(total);
-    });
-
-    it('lists the same matches through listProducts', async () => {
-      expect((await mockCatalog.listProducts({ quiz: ids })).map((p) => p.id)).toEqual(await expected());
+      expect((await mockCatalog.getListing({ rx: '-2.5,-30' }))!.total).toBe(0);
     });
   });
 
@@ -361,7 +322,6 @@ describe('mockCatalog', () => {
         const collection = await mockCatalog.getCollection(occasion);
         const tagged = all.filter((p) => p.occasions?.includes(occasion)).map((p) => p.id);
         expect(collection, occasion).not.toBeNull();
-        expect(tagged.length, occasion).toBeGreaterThan(0);
         expect([...collection!.productIds].sort(), occasion).toEqual(tagged.sort());
       }
     });
@@ -370,44 +330,33 @@ describe('mockCatalog', () => {
   describe('Search results (#259)', () => {
     it('keeps only the lenses that match every typed word', async () => {
       const all = await mockCatalog.listProducts();
-      const { products, total } = await mockCatalog.searchProducts({ q: 'nau tu nhien' });
+      const { total } = (await mockCatalog.getListing({ q: 'nau tu nhien' }))!;
       expect(total).toBeGreaterThan(0);
       expect(total).toBeLessThan(all.length);
-      expect(products.every((p) => matchesSearch(p, 'nâu tự nhiên'))).toBe(true);
       expect(all.filter((p) => matchesSearch(p, 'nâu tự nhiên'))).toHaveLength(total);
     });
 
-    it('combines with a filter, a Default Rx and Quiz answers', async () => {
+    it('combines with a filter and a Default Rx', async () => {
       const q = 'nâu';
-      const base = (await mockCatalog.searchProducts({ q })).total;
-      const filtered = await mockCatalog.searchProducts({ q, replacement: 'monthly' });
-      expect(filtered.products.every((p) => p.replacement === 'monthly' && matchesSearch(p, q))).toBe(true);
-      const powered = await mockCatalog.searchProducts({ q, rx: '-9,-9' });
-      expect(powered.totalAnyPower).toBe(base);
-      expect(powered.total).toBeLessThanOrEqual(base);
-      const quizzed = await mockCatalog.searchProducts({ q, quiz: 'experience-never,look-natural,duration-allDay' });
-      expect(quizzed.products.every((p) => matchesSearch(p, q))).toBe(true);
-      expect(quizzed.total).toBeLessThanOrEqual(base);
-    });
-
-    it('counts the sidebar options within the matches', async () => {
-      const { counts, total } = await mockCatalog.searchProducts({ q: 'nâu' });
-      expect(Object.values(counts.replacement).reduce((a, b) => a + b, 0)).toBe(total);
+      const base = (await mockCatalog.getListing({ q }))!.total;
+      const filtered = await mockCatalog.listProducts({ q, replacement: 'monthly' });
+      expect(filtered.every((p) => p.replacement === 'monthly' && matchesSearch(p, q))).toBe(true);
+      expect((await mockCatalog.getListing({ q, rx: '-9,-9' }))!.total).toBeLessThanOrEqual(base);
     });
 
     it('never returns an accessory, and nothing for words no lens states', async () => {
-      const ids = new Set(accessories.map((a) => a.id));
-      expect((await mockCatalog.searchProducts({ q: 'lens' })).products.some((p) => ids.has(p.id))).toBe(false);
-      expect((await mockCatalog.searchProducts({ q: 'zzzz' })).total).toBe(0);
+      const accessoryIds = new Set(accessories.map((a) => a.id));
+      expect((await mockCatalog.listProducts({ q: 'lens' })).some((p) => accessoryIds.has(p.id))).toBe(false);
+      expect((await mockCatalog.getListing({ q: 'zzzz' }))!.total).toBe(0);
     });
   });
 
   describe('Search suggestions (#260)', () => {
     it('offers the first three results in best-selling order and the real total', async () => {
-      const full = await mockCatalog.searchProducts({ q: 'lens', sort: 'bestselling' });
+      const full = await mockCatalog.listProducts({ q: 'lens', sort: 'bestselling' });
       const { products, total } = await mockCatalog.searchSuggestions('lens');
-      expect(total).toBe(full.total);
-      expect(products.map((p) => p.id)).toEqual(full.products.slice(0, 3).map((p) => p.id));
+      expect(total).toBe(full.length);
+      expect(products.map((p) => p.id)).toEqual(full.slice(0, 3).map((p) => p.id));
     });
 
     it('suggests at most three categories, each with the size of the listing it opens', async () => {
@@ -415,7 +364,7 @@ describe('mockCatalog', () => {
       expect(categories).toHaveLength(3);
       for (const category of categories) {
         const params = Object.fromEntries(new URLSearchParams(category.query));
-        expect(category.count, category.id).toBe((await mockCatalog.searchProducts(params)).total);
+        expect(category.count, category.id).toBe((await mockCatalog.getListing(params))!.total);
         expect(category.count, category.id).toBeGreaterThan(0);
       }
     });

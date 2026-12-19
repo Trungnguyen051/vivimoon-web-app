@@ -3,7 +3,6 @@ import { EYE_ENLARGEMENT_BANDS } from '@/lib/products/eye-enlargement';
 import { distinctColorVariants } from '@/lib/products/variant-colors';
 import { localizedTextSchema } from './editorial';
 import { defaultRxSchema, type DefaultRx } from './rx';
-import { quiz } from '@/content/quiz';
 
 /**
  * Vivimoon's own three-way category split — trong suốt (clear), có màu
@@ -22,8 +21,8 @@ export const makeupStyleSchema = z.enum(['natural', 'pink', 'orange', 'smoky']);
  * because a Collection is already the curated product list a `/collection/<slug>` shows.
  */
 export const lensSeriesSchema = z.enum(['lenspresso', 'eyeconic', 'clear']);
-/** Dịp sử dụng — occasions a lens is merchandised for. */
-export const occasionSchema = z.enum(['graduation', 'wedding', 'party', 'date', 'travel', 'photoshoot']);
+/** Dịp sử dụng — occasions a lens is merchandised for: the drawn four, Hằng ngày, Kỷ yếu, Dự tiệc, Cô dâu (spec #365). */
+export const occasionSchema = z.enum(['daily', 'graduation', 'party', 'wedding']);
 
 /** The "Xem lens với tone makeup gợi ý" chips — labels live in the dictionary. */
 export const makeupToneSchema = z.enum(['peach', 'terracotta', 'warmNude', 'sunlight', 'indoor']);
@@ -368,24 +367,6 @@ export const lensGallerySchema = z.object({
 const blankToUndefined = <T extends z.ZodTypeAny>(inner: T) =>
   z.preprocess((v) => (v === '' || v === null ? undefined : v), inner.optional());
 
-/**
- * A Lens Facet offers diameter as a bucket — `13.5-13.9` — while a lens states one
- * width. Both ends are millimetres and both are inclusive.
- *
- * The query carries the range rather than a bucket name so the URL says what it
- * filters, and one parser owns the shape so the schema that accepts a query and the
- * catalog that applies it cannot disagree about what `13.5-13.9` means. An inverted
- * range describes no lens, so it is not a bucket.
- */
-export function parseDiameterRange(value: string): { min: number; max: number } | null {
-  const match = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(value);
-  if (!match) return null;
-
-  const min = Number(match[1]);
-  const max = Number(match[2]);
-  return min <= max ? { min, max } : null;
-}
-
 /** The width a lens states, as a number — `'14.2mm'` is 14.2. */
 export function diameterMm(spec: string): number | null {
   const mm = Number.parseFloat(spec);
@@ -393,29 +374,56 @@ export function diameterMm(spec: string): number | null {
 }
 
 /**
- * A comma-separated set whose every member passes `isValid`. The sidebar's checkboxes and
- * chips select several values of one facet at once, and a lens matches when it has any.
+ * The Listing's eight filter groups (spec #365), in the order the column draws them. Each id is
+ * also the address param that holds the group's picked option ids. Which options a group has is
+ * the backend's: the Listing read returns them.
  */
-const csvOf = (isValid: (part: string) => boolean, message: string) =>
-  z.string().refine((v) => v.split(',').every(isValid), { message });
-const csvOfEnum = (schema: z.ZodEnum<[string, ...string[]]>) =>
-  csvOf((part) => schema.safeParse(part).success, `must be a comma-separated set of ${schema.options.join(', ')}`);
-const price = z.coerce.number().int().nonnegative();
-
-/**
- * The sidebar's Khoảng giá presets, in VND as the design draws them. Both ends inclusive,
- * matched against a lens's cheapest variant. `id` is what the facet counts are keyed by.
- */
-export const PRICE_PRESETS = [
-  { id: 'under-200k', min: undefined, max: 199_999 },
-  { id: '200k-300k', min: 200_000, max: 300_000 },
-  { id: 'over-300k', min: 300_001, max: undefined },
+export const FILTER_GROUP_IDS = [
+  'material', 'color', 'replacement', 'diameter', 'makeupStyle', 'series', 'occasion', 'price',
 ] as const;
+export const filterGroupIdSchema = z.enum(FILTER_GROUP_IDS);
 
-/** The collection listing's default order, so its URL only carries a sort the shopper changed. */
-export const DEFAULT_SORT = 'bestselling';
-/** One page of the collection grid; "Xem thêm" asks for this many more through `?show=`. */
-export const COLLECTION_PAGE_SIZE = 8;
+/** The Listing's sorts, `default` first. What each orders by is the backend's (ADR-0036). */
+export const LISTING_SORTS = ['default', 'bestselling', 'newest', 'price-asc', 'price-desc', 'discount'] as const;
+export const listingSortSchema = z.enum(LISTING_SORTS);
+
+/** One page of the Listing: the read serves this many lenses and the pagination counts pages by it. */
+export const LISTING_PAGE_SIZE = 8;
+
+/** One option of a filter group: the API's id and label; Dòng lens adds a description line, Màu sắc a lens picture. */
+export const filterOptionSchema = z.object({
+  id: z.string().min(1).refine((id) => !id.includes(','), 'an option id holds no comma: the address separates ids with one'),
+  label: localizedTextSchema,
+  description: localizedTextSchema.optional(),
+  image: z.string().optional(),
+});
+
+export const filterGroupSchema = z.object({
+  id: filterGroupIdSchema,
+  options: z.array(filterOptionSchema),
+}).superRefine((group, ctx) => {
+  group.options.forEach((option, i) => {
+    // The column draws a description under each Dòng lens and a picture in each colour chip, and nothing elsewhere.
+    if ((group.id === 'material') !== (option.description !== undefined)) {
+      ctx.addIssue({ code: 'custom', message: 'a Dòng lens option, and only one, carries a description', path: ['options', i, 'description'] });
+    }
+    if ((group.id === 'color') !== (option.image !== undefined)) {
+      ctx.addIssue({ code: 'custom', message: 'a Màu sắc option, and only one, carries a lens picture', path: ['options', i, 'image'] });
+    }
+  });
+});
+
+/** The Listing read's answer: one page of lenses, the total, the filter groups and the powers the dropdowns offer. */
+export const listingSchema = z.object({
+  collection: collectionSchema,
+  products: z.array(productSchema).max(LISTING_PAGE_SIZE),
+  total: z.number().int().nonnegative(),
+  /** The page served: a page past the end is answered with the last one. */
+  page: z.number().int().positive(),
+  groups: z.array(filterGroupSchema).length(FILTER_GROUP_IDS.length),
+  /** The myopia powers a Default Rx may be chosen from, as negative sph; 0 is always offered besides. */
+  powers: z.array(z.number().negative()),
+});
 
 /**
  * The "Độ của bạn" filter's `rx=L,R`: a Default Rx, left eye first. One parser owns the
@@ -428,45 +436,27 @@ export function parseRxPair(value: string): DefaultRx | null {
   return parsed.success ? parsed.data : null;
 }
 
+/** Option ids are the API's, so a set param is any comma-separated ids; an id the read does not list matches nothing. */
+const optionIds = z.string();
+
 /** Parses raw URL search params, so pages can hand `searchParams` straight in. */
 export const productQuerySchema = z.object({
-  productLine: blankToUndefined(csvOfEnum(productLineSchema)),
-  replacement: blankToUndefined(csvOfEnum(replacementScheduleSchema)),
-  brandId: blankToUndefined(z.string()),
-  /** One color, or a comma-separated set of them — a Color Family tile sends its whole set (GLOSSARY.md). */
-  color: blankToUndefined(z.string()),
-  /** Inclusive millimetre ranges, as a Lens Facet's diameter bucket or the sidebar's width chips send them. */
-  diameter: blankToUndefined(
-    csvOf((part) => parseDiameterRange(part) !== null, 'diameter must be inclusive millimetre ranges, like 13.5-13.9')
-  ),
-  makeupStyle: blankToUndefined(csvOfEnum(makeupStyleSchema)),
-  series: blankToUndefined(csvOfEnum(lensSeriesSchema)),
-  occasion: blankToUndefined(csvOfEnum(occasionSchema)),
-  /** Inclusive bounds on a lens's cheapest variant, in the catalog's currency. */
-  minPrice: blankToUndefined(price),
-  maxPrice: blankToUndefined(price),
-  /**
-   * What the lens is made of, matched exactly against the catalog's own wording.
-   *
-   * A free string rather than an enum, unlike `productLine` and `replacement`. Those
-   * are taxonomies this schema owns; material is catalog data — `specs.material` is
-   * itself a `z.string()` — so an enum here would hardcode a two-value taxonomy the
-   * product never declared and would reject a third material the day Vivimoon stocks
-   * one. The cost is that `?material=hydrogel` answers 200 with no products rather
-   * than 400, which is exactly what `?color=chartreuse` already does: an unknown
-   * value is a filter nothing matches, not malformed input.
-   */
-  material: blankToUndefined(z.string()),
-  /** A Default Rx as `L,R` (#196): only lenses stocked in both eyes' powers. */
+  /** Dòng lens holds one id. */
+  material: blankToUndefined(z.string().refine((v) => !v.includes(','), 'material holds one Dòng lens id')),
+  color: blankToUndefined(optionIds),
+  replacement: blankToUndefined(optionIds),
+  diameter: blankToUndefined(optionIds),
+  makeupStyle: blankToUndefined(optionIds),
+  series: blankToUndefined(optionIds),
+  occasion: blankToUndefined(optionIds),
+  price: blankToUndefined(optionIds),
+  /** A Default Rx as `L,R` (#196). */
   rx: blankToUndefined(z.string().refine((v) => parseRxPair(v) !== null, 'rx must be a left and a right sph, like -2.5,-3')),
   /** A Search's typed words (#259): only the lenses that match every one of them. */
   q: blankToUndefined(z.string().trim().min(1).max(80)),
-  /** A set of Quiz answers as option ids (#248): only the Quiz Matches for them, best first unless sorted. */
-  quiz: blankToUndefined(csvOf(
-    (part) => quiz.questions.some((q) => q.options.some((o) => o.id === part)),
-    'quiz must be a comma-separated set of Quiz option ids',
-  )),
-  sort: blankToUndefined(z.enum(['newest', 'price-asc', 'price-desc', 'bestselling'])),
+  sort: blankToUndefined(listingSortSchema),
+  /** A page number from 1; written as digits only. */
+  page: blankToUndefined(z.string().regex(/^[1-9]\d*$/, 'page must be a whole number from 1').transform(Number)),
 });
 
 /**
@@ -511,6 +501,11 @@ export type ReviewCreate = z.infer<typeof reviewCreateSchema>;
 export type LineReview = z.infer<typeof lineReviewSchema>;
 export type EligibleLine = z.infer<typeof eligibleLineSchema>;
 export type ProductQuery = z.infer<typeof productQuerySchema>;
+export type FilterGroupId = z.infer<typeof filterGroupIdSchema>;
+export type FilterOption = z.infer<typeof filterOptionSchema>;
+export type FilterGroup = z.infer<typeof filterGroupSchema>;
+export type ListingSort = z.infer<typeof listingSortSchema>;
+export type ListingAnswer = z.infer<typeof listingSchema>;
 export type CompareRequest = z.infer<typeof compareRequestSchema>;
 export type ComparisonRow = z.infer<typeof comparisonRowSchema>;
 export type ComparisonMatrix = z.infer<typeof comparisonMatrixSchema>;
