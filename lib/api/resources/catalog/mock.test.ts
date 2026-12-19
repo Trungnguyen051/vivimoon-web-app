@@ -244,7 +244,7 @@ describe('mockCatalog', () => {
         expect(vi('makeupStyle')).toHaveLength(4);
       });
 
-      // A fact stated once: Search still names makeup styles and Occasions from the dictionary until #375.
+      // A fact stated once: Search's lens words still read the dictionary's makeup styles and Occasions, until the Search spec.
       it.each(['vi', 'en'] as const)('words makeup styles and Occasions as the %s dictionary does', async (locale) => {
         const { groups } = await listing();
         const t = getDictionary(locale).filters.sidebar;

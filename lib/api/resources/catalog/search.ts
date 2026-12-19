@@ -4,7 +4,7 @@ import { vi } from '@/lib/i18n/dictionaries/vi';
 import { en } from '@/lib/i18n/dictionaries/en';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
-import { makeupStyleSchema, occasionSchema, replacementScheduleSchema } from '@/lib/api/schemas/catalog';
+import { replacementScheduleSchema } from '@/lib/api/schemas/catalog';
 import { lensLineOf } from '@/lib/products/lens-line';
 import { listedOptions } from '@/content/mock/filter-groups';
 
@@ -56,21 +56,21 @@ const both = (name: (dict: Dictionary, locale: Locale) => string): LocalizedText
  * it opens; `label` is how each locale names it, group first ("Màu sắc: Nâu").
  */
 const CATEGORIES: { id: string; query: string; label: LocalizedText }[] = [
-  // The Color Families as the Listing read offers them, named by the option's own label.
+  // The Màu sắc options as the Listing read offers them (the Color Families and Trong suốt), named by their own labels.
   ...listedOptions('color').map((option) => ({
     id: `color:${option.id}`,
     query: `color=${option.id}`,
     label: both((dict, locale) => `${dict.nav.facets.color}: ${option.label[locale]}`),
   })),
-  ...makeupStyleSchema.options.map((style) => ({
-    id: `makeupStyle:${style}`,
-    query: `makeupStyle=${style}`,
-    label: both((dict) => `${dict.filters.sidebar.makeupStyle}: ${dict.filters.sidebar.makeupStyles[style]}`),
+  ...listedOptions('makeupStyle').map((option) => ({
+    id: `makeupStyle:${option.id}`,
+    query: `makeupStyle=${option.id}`,
+    label: both((dict, locale) => `${dict.filters.sidebar.makeupStyle}: ${option.label[locale]}`),
   })),
-  ...occasionSchema.options.map((occasion) => ({
-    id: `occasion:${occasion}`,
-    query: `occasion=${occasion}`,
-    label: both((dict) => `${dict.filters.sidebar.occasion}: ${dict.filters.sidebar.occasions[occasion]}`),
+  ...listedOptions('occasion').map((option) => ({
+    id: `occasion:${option.id}`,
+    query: `occasion=${option.id}`,
+    label: both((dict, locale) => `${dict.filters.sidebar.occasion}: ${option.label[locale]}`),
   })),
   ...listedOptions('material').map((option) => ({
     id: `material:${option.id}`,

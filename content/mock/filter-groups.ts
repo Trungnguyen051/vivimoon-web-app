@@ -93,7 +93,7 @@ export const filterGroups: MockFilterGroup[] = [
   {
     id: 'makeupStyle',
     options: ([
-      // Worded as the dictionary's makeup styles, which Search still names them by until #375 moves it behind the mock.
+      // Worded as the dictionary's makeup styles, which Search's lens words still read until the Search spec.
       ['natural', 'Tự nhiên trong trẻo', 'Fresh natural'], ['pink', 'Make up tông hồng', 'Pink tones'],
       ['orange', 'Make up tông cam', 'Orange tones'], ['smoky', 'Tông Tây mắt khói', 'Western / Smoky eye'],
     ] as const).map(([id, vi, en]) => tagged(id, { vi, en }, (lens) => lens.makeupStyles)),

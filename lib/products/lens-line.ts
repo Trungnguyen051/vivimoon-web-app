@@ -1,5 +1,7 @@
-/** A Dòng lens id: the two lines the product list's Dòng lens filter offers. */
-export type LensLine = 'moisture' | 'breathable';
+import type { CartLine } from '@/lib/api/schemas/cart';
+
+/** A Dòng lens id, as a cart line carries it. */
+export type LensLine = NonNullable<CartLine['lensLine']>;
 
 /**
  * A lens's Dòng lens, read off its material; undefined for a material no line covers. Cards,
