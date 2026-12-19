@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { identifierSchema, registerSchema, otpVerifySchema, passwordResetSchema, normalizePhone } from './auth';
+import { identifierSchema, registerSchema, otpVerifySchema, passwordResetSchema, passwordSchema, otpRequestSchema, otpChannelSchema, userSchema, normalizePhone } from './auth';
 
 describe('identifierSchema', () => {
   it('accepts a Vietnamese mobile number', () => {
@@ -38,15 +38,19 @@ describe('normalizePhone', () => {
 });
 
 describe('registerSchema', () => {
-  const ok = { phone: '0912345678', name: 'Mai', password: 'abcdefgh' };
+  const ok = { phone: '0912345678', name: 'Mai', password: 'abcdefg1' };
 
   it('accepts name, phone and a password', () => {
     expect(registerSchema.parse(ok).phone).toBe('0912345678');
   });
 
-  it('requires the password, at least 8 characters', () => {
+  it('requires the password, under the password rule', () => {
     expect(() => registerSchema.parse({ ...ok, password: undefined })).toThrow();
-    expect(() => registerSchema.parse({ ...ok, password: 'short' })).toThrow();
+    expect(() => registerSchema.parse({ ...ok, password: 'abcdefgh' })).toThrow();
+  });
+
+  it('may name the channel the code goes by', () => {
+    expect(registerSchema.parse({ ...ok, channel: 'sms' }).channel).toBe('sms');
   });
 
   it('rejects an empty name and an email in place of the phone', () => {
@@ -71,7 +75,54 @@ describe('otpVerifySchema', () => {
 
 describe('passwordResetSchema', () => {
   it('requires a reset token and a new password', () => {
-    const r = passwordResetSchema.parse({ resetToken: 't', newPassword: 'abcdefgh' });
+    const r = passwordResetSchema.parse({ resetToken: 't', newPassword: 'abcdefg1' });
     expect(r.resetToken).toBe('t');
+  });
+
+  it('holds the new password to the password rule', () => {
+    expect(() => passwordResetSchema.parse({ resetToken: 't', newPassword: '12345678' })).toThrow();
+  });
+});
+
+// The one statement of the rule (ADR-0035): at least 8 characters, at least one letter and one digit.
+describe('passwordSchema', () => {
+  it.each(['abcdefg1', '1234567a', 'vivimoon123', 'Mậtkhẩu9'])('accepts %s', (password) => {
+    expect(passwordSchema.safeParse(password).success).toBe(true);
+  });
+
+  it.each([
+    ['too short', 'abcdef1'],
+    ['no digit', 'abcdefgh'],
+    ['no letter', '12345678'],
+    ['empty', ''],
+  ])('refuses a password with %s', (_reason, password) => {
+    expect(passwordSchema.safeParse(password).success).toBe(false);
+  });
+});
+
+describe('otpRequestSchema', () => {
+  it.each(otpChannelSchema.options)('accepts the %s channel', (channel) => {
+    expect(otpRequestSchema.parse({ identifier: '0912345678', purpose: 'reset', channel }).channel).toBe(channel);
+  });
+
+  it('leaves the channel to the default when none is asked for', () => {
+    expect(otpRequestSchema.parse({ identifier: '0912345678', purpose: 'reset' }).channel).toBeUndefined();
+  });
+
+  it('refuses a channel that is not offered', () => {
+    expect(() => otpRequestSchema.parse({ identifier: '0912345678', purpose: 'reset', channel: 'email' })).toThrow();
+  });
+});
+
+describe('userSchema', () => {
+  const user = { id: 'u', phone: '0912345678', name: 'Phạm Minh Anh', createdAt: '2026-01-01T00:00:00.000Z' };
+
+  it('may carry a short name', () => {
+    expect(userSchema.parse({ ...user, shortName: 'Minh Anh' }).shortName).toBe('Minh Anh');
+    expect(userSchema.parse(user).shortName).toBeUndefined();
+  });
+
+  it('refuses an empty short name', () => {
+    expect(() => userSchema.parse({ ...user, shortName: '' })).toThrow();
   });
 });

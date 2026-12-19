@@ -26,4 +26,14 @@ export const users: MockUser[] = [
     onboardedAt: '2026-03-02T14:35:00.000Z',
     password: 'vivimoon123',
   },
+  {
+    id: 'u-003',
+    phone: '0901234567',
+    name: 'Phạm Minh Anh',
+    // The greeting the design writes ("Minh Anh"); the other members have none and are greeted by full name.
+    shortName: 'Minh Anh',
+    createdAt: '2026-05-20T08:00:00.000Z',
+    onboardedAt: '2026-05-20T08:05:00.000Z',
+    password: 'vivimoon123',
+  },
 ];

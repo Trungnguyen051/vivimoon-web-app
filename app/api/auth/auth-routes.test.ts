@@ -75,11 +75,27 @@ describe('auth routes', () => {
     expect(JSON.stringify(await res.json())).not.toContain('vivimoon123');
   });
 
-  it('401s a wrong password without setting a cookie', async () => {
+  it('401s a wrong password with the tries left, without setting a cookie', async () => {
     const res = await login(post({ identifier: '0912345678', password: 'wrong' }));
     expect(res.status).toBe(401);
-    expect((await res.json()).error.code).toBe('unauthorized');
+    expect((await res.json()).error).toMatchObject({ code: 'wrong_credentials', triesLeft: 4 });
     expect(jar.has(SESSION_COOKIE)).toBe(false);
+  });
+
+  it('429s the fifth wrong password with until when the phone is locked, and keeps it locked', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T10:00:00.000Z'));
+    try {
+      for (let i = 0; i < 4; i++) await login(post({ identifier: '0912345678', password: 'wrong' }));
+      const res = await login(post({ identifier: '0912345678', password: 'wrong' }));
+      expect(res.status).toBe(429);
+      expect((await res.json()).error).toMatchObject({ code: 'rate_limited', lockedUntil: '2026-12-01T10:15:00.000Z' });
+      const right = await login(post({ identifier: '0912345678', password: 'vivimoon123' }));
+      expect((await right.json()).error.code).toBe('rate_limited');
+      expect(jar.has(SESSION_COOKIE)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('400s a malformed identifier', async () => {
@@ -96,22 +112,55 @@ describe('auth routes', () => {
     expect((await res.json()).error.code).toBe('validation_failed');
   });
 
-  it('409s a duplicate registration', async () => {
-    const res = await register(post({ phone: '0912345678', name: 'Dup', password: 'abcdefgh' }));
+  it('409s a registration for a phone that already has an account, with its own code', async () => {
+    const res = await register(post({ phone: '0912345678', name: 'Dup', password: 'abcdefg1' }));
     expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe('phone_registered');
+  });
+
+  it('400s a registration whose password breaks the password rule', async () => {
+    for (const password of ['abcdefgh', '12345678', 'abc1']) {
+      const res = await register(post({ phone: '0900000006', name: 'Mới', password }));
+      expect(res.status, password).toBe(400);
+      expect((await res.json()).error, password).toMatchObject({ code: 'validation_failed', field: 'password' });
+    }
+  });
+
+  it('sends a code by Zalo unless SMS is asked for, and names the channel used', async () => {
+    const zalo = await (await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }))).json();
+    expect(zalo.data.channel).toBe('zalo');
+    const sms = await (await otpRequest(post({ identifier: '0912345678', purpose: 'reset', channel: 'sms' }))).json();
+    expect(sms.data.channel).toBe('sms');
+    const signup = await (await register(post({ phone: '0900000007', name: 'Mới', password: 'abcdefg1', channel: 'sms' }))).json();
+    expect(signup.data.channel).toBe('sms');
+  });
+
+  it('429s a code request past the send limit with until when sending is locked', async () => {
+    for (let i = 0; i < 5; i++) await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }));
+    const res = await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }));
+    expect(res.status).toBe(429);
+    const { error } = await res.json();
+    expect(error.code).toBe('rate_limited');
+    expect(new Date(error.lockedUntil).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('404s a reset code request for a phone with no account, with its own code', async () => {
+    const res = await otpRequest(post({ identifier: '0900000000', purpose: 'reset' }));
+    expect(res.status).toBe(404);
+    expect((await res.json()).error.code).toBe('no_account');
   });
 
   it('register returns a signup challenge and sets no session; login before verify fails', async () => {
-    const res = await register(post({ phone: '0900000001', name: 'Mới', password: 'abcdefgh' }));
+    const res = await register(post({ phone: '0900000001', name: 'Mới', password: 'abcdefg1' }));
     expect(res.status).toBe(200);
     expect((await res.json()).data.otpId).toBeTruthy();
     expect(jar.get(SESSION_COOKIE)).toBeUndefined();
-    const attempt = await login(post({ identifier: '0900000001', password: 'abcdefgh' }));
+    const attempt = await login(post({ identifier: '0900000001', password: 'abcdefg1' }));
     expect(attempt.status).toBe(401);
   });
 
   it('verifying the signup challenge starts a session; a wrong code does not', async () => {
-    const { data } = await (await register(post({ phone: '0900000003', name: 'Mới', password: 'abcdefgh' }))).json();
+    const { data } = await (await register(post({ phone: '0900000003', name: 'Mới', password: 'abcdefg1' }))).json();
     const wrong = data.devCode === '000000' ? '111111' : '000000';
     expect((await otpVerify(post({ otpId: data.otpId, code: wrong }))).status).toBe(401);
     expect(jar.get(SESSION_COOKIE)).toBeUndefined();
@@ -125,7 +174,7 @@ describe('auth routes', () => {
     await loyalty.hold('0900 000 004', order); // typed with spaces at checkout
     await loyalty.hold('0999999999', order); // someone else's number stays held
 
-    const { data } = await (await register(post({ phone: '+84900000004', name: 'Mới', password: 'abcdefgh' }))).json();
+    const { data } = await (await register(post({ phone: '+84900000004', name: 'Mới', password: 'abcdefg1' }))).json();
     const { data: verified } = await (await otpVerify(post({ otpId: data.otpId, code: data.devCode }))).json();
     const userId = verified.user.id;
     expect((await loyalty.get(userId)).balance).toBe(58);
@@ -148,7 +197,7 @@ describe('auth routes', () => {
     const mine = [await guestOrder('0900 000 005'), await guestOrder('0900.000.005'), await guestOrder('+84-900-000-005')];
     const someoneElses = await guestOrder('0999999999');
 
-    const { data } = await (await register(post({ phone: '0900000005', name: 'Mới', password: 'abcdefgh' }))).json();
+    const { data } = await (await register(post({ phone: '0900000005', name: 'Mới', password: 'abcdefg1' }))).json();
     const { data: verified } = await (await otpVerify(post({ otpId: data.otpId, code: data.devCode }))).json();
     const userId = verified.user.id;
     const historyIds = async () => ((await (await listOrders()).json()).data as Order[]).map((o) => o.id).sort();
@@ -243,12 +292,14 @@ describe('auth routes', () => {
     expect(jar.get(SESSION_COOKIE)).toBeTruthy();
   });
 
-  it('401s a wrong OTP code', async () => {
+  it('401s a wrong OTP code with the tries left', async () => {
     const challenge = (
       await (await otpRequest(post({ identifier: '0912345678', purpose: 'login' }))).json()
     ).data;
-    const res = await otpVerify(post({ otpId: challenge.otpId, code: '000000' }));
+    const wrong = challenge.devCode === '000000' ? '111111' : '000000';
+    const res = await otpVerify(post({ otpId: challenge.otpId, code: wrong }));
     expect(res.status).toBe(401);
+    expect((await res.json()).error).toMatchObject({ code: 'wrong_code', triesLeft: 4 });
     expect(jar.has(SESSION_COOKIE)).toBe(false);
   });
 
@@ -264,14 +315,32 @@ describe('auth routes', () => {
     expect(jar.has(SESSION_COOKIE)).toBe(false);
 
     const res = await passwordReset(
-      post({ resetToken: verified.resetToken, newPassword: 'newpassword' }),
+      post({ resetToken: verified.resetToken, newPassword: 'newpassword1' }),
     );
     expect((await res.json()).data.user.id).toBe('u-001');
     expect(jar.get(SESSION_COOKIE)).toBeTruthy();
 
     jar.clear();
-    const relogin = await login(post({ identifier: '0912345678', password: 'newpassword' }));
+    const relogin = await login(post({ identifier: '0912345678', password: 'newpassword1' }));
     expect(relogin.status).toBe(200);
+  });
+
+  it('refuses a new password equal to the old one, or one that breaks the rule, without signing in', async () => {
+    const challenge = (await (await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }))).json()).data;
+    const { resetToken } = (await (await otpVerify(post({ otpId: challenge.otpId, code: challenge.devCode }))).json()).data;
+    const same = await passwordReset(post({ resetToken, newPassword: 'vivimoon123' }));
+    expect(same.status).toBe(409);
+    expect((await same.json()).error).toMatchObject({ code: 'same_password', field: 'newPassword' });
+    const weak = await passwordReset(post({ resetToken, newPassword: 'abcdefgh' }));
+    expect(weak.status).toBe(400);
+    expect((await weak.json()).error).toMatchObject({ code: 'validation_failed', field: 'newPassword' });
+    expect(jar.has(SESSION_COOKIE)).toBe(false);
+  });
+
+  it('answers the account with its short name when it has one', async () => {
+    const res = await login(post({ identifier: '0901234567', password: 'vivimoon123' }));
+    expect((await res.json()).data.user.shortName).toBe('Minh Anh');
+    expect((await (await session()).json()).data.user.shortName).toBe('Minh Anh');
   });
 
   it('strips devCode when any resource is upstream', async () => {

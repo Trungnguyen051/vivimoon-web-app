@@ -4,6 +4,10 @@ export const apiErrorSchema = z.object({
   code: z.string(),
   message: z.string(),
   field: z.string().optional(),
+  /** Tries left before a lock: on `wrong_credentials` and `wrong_code`. */
+  triesLeft: z.number().int().min(0).optional(),
+  /** ISO time a lock ends: on `rate_limited`. */
+  lockedUntil: z.string().optional(),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
@@ -26,6 +30,11 @@ export const ERROR_CODES = [
   'rate_limited',
   'upstream_unavailable',
   'internal',
+  'wrong_credentials',
+  'wrong_code',
+  'phone_registered',
+  'no_account',
+  'same_password',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -37,4 +46,9 @@ export const HTTP_STATUS: Record<ErrorCode, number> = {
   rate_limited: 429,
   upstream_unavailable: 502,
   internal: 500,
+  wrong_credentials: 401,
+  wrong_code: 401,
+  phone_registered: 409,
+  no_account: 404,
+  same_password: 409,
 };
