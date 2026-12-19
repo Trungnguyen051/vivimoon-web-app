@@ -22,7 +22,7 @@ export default async function AccountLayout({
     <AccountShell
       locale={locale}
       name={user?.name}
-      dict={{ rows: dict.accountMenu.rows, signOutFailed: dict.accountMenu.signOutFailed, backToAccount: dict.account.backToAccount }}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, backToAccount: dict.account.backToAccount, close: dict.common.close }}
     >
       {/* Signed out: the empty frame, with the pop-up over it (spec #343). */}
       {user ? children : <AccountSignIn locale={locale} />}

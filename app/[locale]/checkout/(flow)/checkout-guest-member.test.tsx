@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CheckoutView } from './checkout-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { homePath } from '@/lib/i18n/config';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import type { CartLine } from '@/features/cart/cart.types';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push, refresh: vi.fn() }) }));
 
 async function renderCheckoutPage() {
   let utils!: ReturnType<typeof render>;
@@ -261,16 +262,21 @@ describe('Checkout — member', () => {
     expect(screen.queryByRole('radio', { name: /0912345678/ })).not.toBeInTheDocument();
   });
 
-  it('"Not you?" signs out and falls back to the guest form', async () => {
+  it('"Not you?" is the one sign-out: it asks first, and confirming goes Home with the cart kept', async () => {
     const fetchMock = api([HOME]);
     vi.stubGlobal('fetch', fetchMock);
     signIn();
     await renderCheckoutPage();
+    const { signOut } = getDictionary('en').accountMenu;
 
     await userEvent.click(await screen.findByRole('button', { name: 'Not you?' }));
+    const confirm = await screen.findByRole('dialog', { name: signOut.title });
+    expect(fetchMock.mock.calls.some((c) => c[0] === '/api/auth/logout')).toBe(false);
+    await userEvent.click(within(confirm).getByRole('button', { name: signOut.confirm }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(homePath('en')));
     expect(fetchMock.mock.calls.some((c) => c[0] === '/api/auth/logout')).toBe(true);
-    expect(await screen.findByText('Optional - you can still order right away')).toBeInTheDocument();
-    expect(screen.getByLabelText('Full name')).toHaveValue('');
+    expect(useSessionStore.getState().status).toBe('anonymous');
+    expect(useCartStore.getState().lines).toEqual([makeLine()]);
   });
 });
 

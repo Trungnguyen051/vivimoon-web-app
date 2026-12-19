@@ -22,6 +22,7 @@ import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import type { GiftLine } from '@/lib/api/schemas/cart';
 import type { User } from '@/lib/api/schemas/auth';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
+import { useSignOut } from '@/features/account-menu/sign-out';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 import { formatPrice } from '@/lib/utils/format';
 import { POINT_VALUE } from '@/lib/loyalty/rules';
@@ -173,15 +174,8 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
     if (current) fillAddress(current);
   }
 
-  async function signOut() {
-    await apiRequest('/api/auth/logout', { method: 'POST' });
-    useSessionStore.getState().clear();
-    setAddresses(null);
-    setSelectedAddressId(null);
-    setEditing(null);
-    setRemembered(false);
-    fillAddress({});
-  }
+  // "Không phải bạn?" is the one sign-out (spec #343): it asks first, and confirming goes Home.
+  const signOut = useSignOut(locale, dict.accountMenu.signOut, dict.common.close);
 
   // Live price preview (issue #21), gated on an address complete enough to quote.
   const watchedProvince = useWatch({ control, name: 'province' });
@@ -340,9 +334,10 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
                   .filter(Boolean).join(' · ')}
               </p>
             </div>
-            <button type="button" onClick={signOut} className="shrink-0 self-start text-sm underline underline-offset-4 md:self-center">
+            <button type="button" onClick={signOut.ask} className="shrink-0 self-start text-sm underline underline-offset-4 md:self-center">
               {t.member.notYou}
             </button>
+            {signOut.dialog}
           </div>
         ) : (
           <div className="flex flex-col gap-4 border bg-background px-4 py-4 md:flex-row md:items-center md:px-6 md:py-5">

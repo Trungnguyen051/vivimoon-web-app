@@ -520,7 +520,14 @@ export const en = {
     },
     failed: 'We could not load your tier and vouchers.',
     retry: 'Try again',
-    signOutFailed: 'We could not sign you out. Please try again.',
+    signOut: {
+      title: 'Sign out?',
+      body: 'You will need to sign in again to see your orders, voucher wallet and tier benefits',
+      cancel: 'Cancel',
+      confirm: 'Sign out',
+      done: 'Signed out',
+      failed: 'We could not sign you out. Please try again.',
+    },
     tierUp: 'Congratulations, you have reached {tier}',
   },
   orders: {

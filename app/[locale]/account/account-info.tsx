@@ -7,6 +7,8 @@ import { useSessionStore } from '@/features/session/session-store';
 import type { User } from '@/lib/api/schemas/auth';
 import type { AccountPatch } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { Locale } from '@/lib/i18n/config';
+import { useSignOut, type SignOutDict } from '@/features/account-menu/sign-out';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -58,7 +60,15 @@ function Section({ title, editLabel, onEdit, children }: { title: string; editLa
   );
 }
 
-export function AccountInfo({ user, locale, dict, welcome }: { user: User; locale: string; dict: Dictionary['account']; welcome: Dictionary['welcome'] }) {
+export function AccountInfo({ user, locale, dict, welcome, signOutDict, closeLabel }: {
+  user: User;
+  locale: Locale;
+  dict: Dictionary['account'];
+  welcome: Dictionary['welcome'];
+  signOutDict: SignOutDict;
+  /** The sign-out confirm's X: it shows only an icon. */
+  closeLabel: string;
+}) {
   const router = useRouter();
   const setUser = useSessionStore((s) => s.setUser);
   const clear = useSessionStore((s) => s.clear);
@@ -138,7 +148,7 @@ export function AccountInfo({ user, locale, dict, welcome }: { user: User; local
     router.push(`/${locale}`);
     router.refresh();
   }
-  const signOut = () => leave(() => apiRequest('/api/auth/logout', { method: 'POST' }));
+  const signOut = useSignOut(locale, signOutDict, closeLabel);
   const deleteAccount = () => leave(() => apiRequest('/api/account', { method: 'DELETE', body: { currentPassword: delPw } }));
 
   const actions = (save: () => void) => (
@@ -212,7 +222,8 @@ export function AccountInfo({ user, locale, dict, welcome }: { user: User; local
       {editing === null && errorAlert}
       <Button type="button" size="lg" className="w-full" onClick={() => { setPwError(null); setPw({ current: '', next: '' }); setPwOpen(true); }}>{dict.changePassword}</Button>
       <div className="grid grid-cols-2 gap-3">
-        <Button type="button" variant="outline" disabled={busy} onClick={signOut}>{dict.signOut}</Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={signOut.ask}>{dict.signOut}</Button>
+        {signOut.dialog}
         <Button type="button" variant="outline" tone="red" onClick={() => { setDelPw(''); setError(null); setDelOpen(true); }}>{dict.deleteAccount}</Button>
       </div>
 

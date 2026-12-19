@@ -17,7 +17,7 @@ import { LG_UP } from '@/lib/utils/breakpoints';
 import { useSessionStore } from '@/features/session/session-store';
 import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from './rows';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
-import { useSignOut } from './use-sign-out';
+import { useSignOut } from './sign-out';
 
 /** What the menu's two reads gave: the member's tier part and the wallet's size, or a failure of either. */
 export type AccountMenuReads = { member: LoyaltyMember; vouchers: number } | 'loading' | 'failed';
@@ -46,7 +46,7 @@ type PanelProps = {
 export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads, onRetry, locale, dict }: PanelProps) {
   const t = dict.accountMenu;
   const close = () => onOpenChange(false);
-  const signOut = useSignOut(locale, t.signOutFailed);
+  const signOut = useSignOut(locale, t.signOut, dict.common.close);
 
   return (
     <Sheet
@@ -106,6 +106,8 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
         {rowList(ACCOUNT_MENU_ROWS.filter((r) => r.group === 'pages'))}
         <hr className="border-neutral-5" />
         {rowList(ACCOUNT_MENU_ROWS.filter((r) => r.group === 'actions'))}
+        {/* Inside the menu, so it is the menu's nested pop-up: the menu stays open behind it (frame 1357:27663) and Esc closes only it. */}
+        {signOut.dialog}
       </SheetContent>
     </Sheet>
   );
@@ -136,7 +138,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
           return (
             <li key={row.id}>
               {out ? (
-                <button type="button" onClick={() => { close(); void signOut(); }} className={rowClass}>{body}</button>
+                <button type="button" onClick={signOut.ask} className={rowClass}>{body}</button>
               ) : (
                 <Link href={rowHref(locale, row.target)} onClick={close} className={rowClass}>{body}</Link>
               )}

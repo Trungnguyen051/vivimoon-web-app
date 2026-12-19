@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales, homePath, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -26,7 +26,7 @@ function shell(locale: Locale, path = `/${locale}/account`) {
   nav.path = path;
   const dict = getDictionary(locale);
   render(
-    <AccountShell locale={locale} name={USER.name} dict={{ ...dict.accountMenu, backToAccount: dict.account.backToAccount }}>
+    <AccountShell locale={locale} name={USER.name} dict={{ ...dict.accountMenu, backToAccount: dict.account.backToAccount, close: dict.common.close }}>
       <p>content</p>
     </AccountShell>,
   );
@@ -74,12 +74,16 @@ describe('AccountShell', () => {
     expect(screen.getByRole('link', { name: dict.account.backToAccount })).toHaveAttribute('href', '/en/account');
   });
 
-  it.each(locales)('signs out from the sidebar as the app does today, in %s', async (locale) => {
+  it.each(locales)('signs out from the sidebar through the one confirm, in %s', async (locale) => {
     useSessionStore.setState({ user: USER, status: 'authenticated' });
     const fetchMock = vi.fn(async () => json({}));
     vi.stubGlobal('fetch', fetchMock);
-    const { dict, sidebar } = shell(locale);
+    const { dict, sidebar } = shell(locale, `/${locale}/account/orders`);
     await userEvent.click(sidebar.getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    const confirm = within(screen.getByRole('dialog', { name: dict.accountMenu.signOut.title }));
+    await userEvent.click(confirm.getByRole('button', { name: dict.accountMenu.signOut.confirm }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith(homePath(locale)));
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
     expect(useSessionStore.getState().status).toBe('anonymous');
     expect(nav.push).toHaveBeenCalledWith(homePath(locale));

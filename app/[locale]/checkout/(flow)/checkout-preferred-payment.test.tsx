@@ -13,7 +13,7 @@ const COD = /Cash on delivery/;
 const EWALLET = /E-wallet/;
 const REMEMBERED = 'Preselected from your last order';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 async function renderCheckoutPage() {
   let utils!: ReturnType<typeof render>;
