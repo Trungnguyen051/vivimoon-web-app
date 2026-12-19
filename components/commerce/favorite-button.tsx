@@ -10,6 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Heart } from '@/components/ui/heart';
 import { cn } from '@/lib/utils/cn';
 
+/** Sent on `window` after a heart's change is saved, so a page can follow it (the favourites page drops an un-hearted lens). */
+export const FAVORITE_CHANGE = 'favorites:change';
+export type FavoriteChange = { productId: string; favorited: boolean };
+
 /**
  * @summary Saves a product to the member's Favorites, as the kit's Heart or an outlined button; a signed-out press opens the sign-in pop-up. For the bare heart with no saving, use the kit's `Heart`.
  *
@@ -50,7 +54,9 @@ export function FavoriteButton({
       ? await apiRequest(`/api/account/favorites/${productId}`, { method: 'DELETE' })
       : await apiRequest('/api/account/favorites', { method: 'POST', body: { productId } });
     setBusy(false);
-    if (result.ok) setFavorited(!favorited);
+    if (!result.ok) return;
+    setFavorited(!favorited);
+    window.dispatchEvent(new CustomEvent<FavoriteChange>(FAVORITE_CHANGE, { detail: { productId, favorited: !favorited } }));
   }
 
   if (iconOnly) {

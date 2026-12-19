@@ -3,7 +3,7 @@ import { Heart } from '@untitledui/icons';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { ProductGrid } from '@/components/commerce/product-grid';
+import { FavoritesGrid } from './favorites-grid';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
@@ -34,7 +34,7 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
               </EmptyHeader>
             </Empty>
           ) : (
-            <ProductGrid products={products} locale={locale} dict={dict} listId="favorites" className="lg:grid-cols-3" />
+            <FavoritesGrid products={products} locale={locale} dict={dict} listId="favorites" className="lg:grid-cols-3" />
           )}
         </div>
       </>
