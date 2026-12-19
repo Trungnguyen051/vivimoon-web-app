@@ -15,6 +15,10 @@ const tones = {
 } as const
 
 export type ToastTone = keyof typeof tones
+export const toastTones = Object.keys(tones) as ToastTone[]
+
+/** The live-region role each tone speaks with: an error interrupts, the rest wait their turn. */
+export const toastRole: Record<ToastTone, "status" | "alert"> = { success: "status", error: "alert", neutral: "status" }
 
 export function Toast({
   tone = "success",
@@ -32,7 +36,7 @@ export function Toast({
 )) {
   return (
     <div
-      role={tone === "error" ? "alert" : "status"}
+      role={toastRole[tone]}
       className={cn(
         "flex w-[343px] max-w-full items-center gap-2 rounded-2xl border border-l-4 bg-white px-4 py-3 text-body-14 text-neutral-1 shadow-card-1",
         "lg:w-[360px] lg:justify-between lg:border-2 lg:border-l-4 lg:py-4 lg:pr-4 lg:pl-6 lg:text-body-16",

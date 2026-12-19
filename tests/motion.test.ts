@@ -30,6 +30,9 @@ const CONVERTED = [
   'components/layout/footer.tsx',
   'app/[locale]/home/page.tsx',
   'components/layout/page-transition.tsx',
+  // Sign-in pop-up and account menu (spec #343).
+  'features/toast/toast-host.tsx',
+  'features/toast/toast-store.ts',
 ];
 
 const GLOBALS = 'app/globals.css';

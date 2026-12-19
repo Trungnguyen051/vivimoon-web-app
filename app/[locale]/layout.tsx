@@ -3,6 +3,7 @@ import { isLocale, locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { SessionSync } from '@/features/session/session-sync';
 import { WelcomeDialog } from '@/features/session/welcome-dialog';
+import { ToastHost } from '@/features/toast/toast-host';
 import { ComparisonTray } from '@/components/commerce/comparison-tray';
 import { MiniCart } from '@/components/commerce/mini-cart';
 import { SiteShell } from '@/components/layout/site-shell';
@@ -37,6 +38,8 @@ export default async function LocaleLayout({
       >
         {children}
       </SiteShell>
+      {/* Outside the shell, so a toast shows on Home too (spec #343). */}
+      <ToastHost closeLabel={dict.common.close} />
     </>
   );
 }

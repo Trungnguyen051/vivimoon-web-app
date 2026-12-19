@@ -1,6 +1,8 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { locales } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { showToast, useToastStore } from '@/features/toast/toast-store';
 import LocaleLayout from './layout';
 import HomePage from './home/page';
 
@@ -24,7 +26,7 @@ const shell = ['bar', 'header', 'welcome-dialog', 'comparison-tray', 'mini-cart'
 
 async function renderAt(locale: string, pathname: string) {
   nav.pathname = pathname;
-  render(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
+  return render(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
 }
 
 describe('LocaleLayout', () => {
@@ -62,4 +64,22 @@ describe('LocaleLayout', () => {
       for (const id of ['page', 'footer', ...shell]) expect(screen.getByTestId(id)).toBeInTheDocument();
     },
   );
+
+  // The toast host is real here: it sits outside the shell's "not on Home" check (spec #343).
+  it.each(locales)('shows a toast on Home in %s, with its close button named in that locale', async (locale) => {
+    useToastStore.setState({ toast: null, open: false });
+    await renderAt(locale, `/${locale}/home`);
+    act(() => showToast('error', 'Đăng nhập thất bại'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+    expect(screen.getByRole('button', { name: getDictionary(locale).common.close })).toBeInTheDocument();
+  });
+
+  it.each(locales)('keeps a toast set just before a move to another page in %s', async (locale) => {
+    useToastStore.setState({ toast: null, open: false });
+    const { rerender } = await renderAt(locale, `/${locale}/account`);
+    act(() => showToast('error', 'Đăng nhập thất bại'));
+    nav.pathname = `/${locale}/home`;
+    rerender(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+  });
 });
