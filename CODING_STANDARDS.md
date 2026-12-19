@@ -34,6 +34,7 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - A live region is mounted before its text arrives; a confirmation uses `role="status"`. (#143, #147, #149)
 - A decorative image inside an already-named link or heading has `alt=""`. (#33, #52, #141)
 - A submit handler guards against a double submit with a synchronous `useRef(false)`, as sign-up and add-to-cart do. (#18, #143)
+- A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
 
 ## Testing
 

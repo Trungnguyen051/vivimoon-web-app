@@ -6,6 +6,8 @@ description: Implement a piece of work based on a spec or set of tickets. Use wh
 # This copy omits that flag so it's part of this repo's default feature
 # workflow (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/implement/SKILL.md.
+# Local additions to keep on re-sync: the paragraph on Spec and Standards
+# findings after the code-review step.
 ---
 
 Implement the work described by the user in the spec or tickets.

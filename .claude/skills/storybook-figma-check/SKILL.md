@@ -3,7 +3,7 @@ name: storybook-figma-check
 description: Compare Storybook stories against their Figma frames by eye and list what is off. Use when a ticket changes stories that have Figma frames, or when asked whether a story matches Figma.
 ---
 
-Storybook itself goes through the official Storybook skills: `ui-review` starts or reuses the dev server, finds story ids and links a story (`npx storybook tools stories preview`). This skill adds the Figma side.
+Storybook itself goes through the official `ui-review` skill: it starts or reuses the dev server and finds the story ids. This skill adds the Figma side.
 
 For each story and its frame (the file key and node id come from the story or the ticket):
 

@@ -6,6 +6,8 @@ description: Break a plan, spec, or the current conversation into a set of trace
 # This copy omits that flag so it's part of this repo's default feature
 # workflow (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/to-tickets/SKILL.md.
+# Local additions to keep on re-sync: each acceptance criterion traced to its
+# spec line (step 3 and both templates).
 ---
 
 # To Tickets
