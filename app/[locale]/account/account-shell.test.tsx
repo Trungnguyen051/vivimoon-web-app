@@ -22,11 +22,11 @@ vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: selfFetch }));
 const USER = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678', createdAt: '2026-01-15T09:00:00.000Z' };
 const json = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
 
-function shell(locale: Locale, path = `/${locale}/account`) {
+function shell(locale: Locale, path = `/${locale}/account`, name = USER.name) {
   nav.path = path;
   const dict = getDictionary(locale);
   render(
-    <AccountShell locale={locale} name={USER.name} dict={{ ...dict.accountMenu, backToAccount: dict.account.backToAccount, close: dict.common.close }}>
+    <AccountShell locale={locale} name={name} dict={{ ...dict.accountMenu, backToAccount: dict.account.backToAccount, close: dict.common.close }}>
       <p>content</p>
     </AccountShell>,
   );
@@ -96,5 +96,12 @@ describe('AccountLayout', () => {
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
     expect(selfFetch.mock.calls.map(([path]) => path)).toEqual(['/api/account']);
     expect(screen.getByRole('heading', { name: USER.name })).toBeInTheDocument();
+  });
+});
+
+describe('a member with no name on file', () => {
+  it('still has the sign-out row: only the signed-out frame, with no member at all, leaves it out', () => {
+    const { dict, sidebar } = shell('vi', '/vi/account', '');
+    expect(sidebar.getByRole('button', { name: dict.accountMenu.rows['sign-out'] })).toBeInTheDocument();
   });
 });

@@ -82,7 +82,8 @@ export const ReadFailedDesktop: Story = {
     await expect(screen.getByRole('alert')).toHaveTextContent(t.readFailed);
     await expect(screen.getByRole('link', { name: t.wallet })).toHaveAttribute('href', '/vi/account/vouchers');
     await expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: t.shop })).toHaveFocus());
-    screen.getByRole('button', { name: t.shop }).blur();
+    // Fed at opening, the line's link is the step's first control and takes focus; the shot draws no ring.
+    await waitFor(() => expect(screen.getByRole('link', { name: t.wallet })).toHaveFocus());
+    screen.getByRole('link', { name: t.wallet }).blur();
   },
 };

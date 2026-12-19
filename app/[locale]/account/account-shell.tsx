@@ -54,7 +54,7 @@ export function AccountShell({
         <nav>
           <ul className="flex flex-col">
             {/* Signed out, the frame has nobody to sign out. */}
-            {ACCOUNT_MENU_ROWS.filter((row) => name || row.target !== 'sign-out').map((row) => {
+            {ACCOUNT_MENU_ROWS.filter((row) => name !== undefined || row.target !== 'sign-out').map((row) => {
               const Icon = row.icon;
               const content = (
                 <>

@@ -94,6 +94,23 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     expect(nav.push).not.toHaveBeenCalled();
   });
 
+  it('keeps the pop-up over the frame when Back or Forward moves to another account page, as the layout stays', async () => {
+    const { dict, view } = await renderAccount(locale);
+    await screen.findByRole('dialog');
+    nav.path = `/${locale}/account/profile`;
+    // The same layout, rendered again for the new address: its client parts re-render, nothing remounts.
+    view.rerender(
+      <>
+        {await AccountLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) })}
+        <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
+        <ToastHost closeLabel={dict.common.close} />
+      </>,
+    );
+    await waitFor(() => expect(useAuthStore.getState()).toMatchObject({ isOpen: true, step: 'sign-in', leaveTo: homePath(locale) }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(dict.auth.signInTitle);
+    expect(useToastStore.getState().open).toBe(false);
+  });
+
   it('closing sends the visitor to Home, where the red toast shows', async () => {
     const { dict } = await renderAccount(locale);
     await screen.findByRole('dialog');

@@ -21,6 +21,10 @@ export async function readLoyaltyAndAnnounce(dict: TierUpDict) {
   return result;
 }
 
+// shortcut: one notice per tier per tab, so a page restored by Back (or StrictMode's second effect)
+// does not repeat it; a member who falls and rises to the same tier again in one tab is not told twice.
+let announcedHere: Tier | undefined;
+
 /**
  * @summary Shows the tier-up toast for a loyalty read made on the server, which spent the notice; a read in the browser goes through `readLoyaltyAndAnnounce` instead.
  *
@@ -28,7 +32,9 @@ export async function readLoyaltyAndAnnounce(dict: TierUpDict) {
  */
 export function AnnounceTierUp({ dict, tier }: { dict: TierUpDict; /** The read's `member.tierUp`: absent, nothing shows. */ tier?: Tier }) {
   useEffect(() => {
-    if (tier) announce(dict, tier);
+    if (!tier || tier === announcedHere) return;
+    announcedHere = tier;
+    announce(dict, tier);
     // Once per page: the notice is spent with the read that rendered it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

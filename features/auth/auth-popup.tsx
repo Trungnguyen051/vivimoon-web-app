@@ -49,9 +49,11 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
   }, [step]);
 
   // A page change while open (Back, a link) closes quietly: no red toast, no `leaveTo` (story 9, ADR 0030).
+  // Read live: a page's own effect may open the pop-up again in this same commit (the account frame).
   useEffect(() => {
-    if (openedOn.current.openingId !== openingId) openedOn.current = { openingId, pathname };
-    else if (isOpen && openedOn.current.pathname !== pathname) close();
+    const live = useAuthStore.getState();
+    if (openedOn.current.openingId !== live.openingId) openedOn.current = { openingId: live.openingId, pathname };
+    else if (live.isOpen && openedOn.current.pathname !== pathname) close();
   }, [isOpen, openingId, pathname, close]);
 
   function onOpenChange(open: boolean, { reason }: { reason: string }) {
