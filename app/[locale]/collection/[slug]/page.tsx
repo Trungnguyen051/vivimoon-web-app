@@ -3,7 +3,7 @@ import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
 import { DEFAULT_SORT, occasionSchema } from '@/lib/api/schemas/catalog';
-import { SearchX } from 'lucide-react';
+import { SearchLg } from '@untitledui/icons';
 import { ProductGrid } from '@/components/commerce/product-grid';
 import { collectionListId } from '@/lib/analytics/list-id';
 import {
@@ -75,11 +75,10 @@ export default async function CollectionPage({
   // The applied Default Rx as the shopper reads it; null when the listing isn't narrowed by one.
   const rx = rxPairLabel(query.rx, dict);
 
-  // "Xem ảnh": every card shows the chosen view and swaps to the close-up (or, on it, the model) on hover.
-  const hoverView = view === 'closeUp' ? 'face' : 'closeUp';
+  // "Xem ảnh": every card shows the chosen view.
   const images = Object.fromEntries(await Promise.all(products.map(async (p) => {
     const gallery = (await catalog.getGallery(p.id))?.contexts;
-    return [p.id, { image: cardImage(p, gallery, view), hoverImage: cardImage(p, gallery, hoverView) }] as const;
+    return [p.id, cardImage(p, gallery, view)] as const;
   })));
 
   /* The colours this collection contains bound the analytics id's only free-form field. */
@@ -193,7 +192,7 @@ export default async function CollectionPage({
             <Empty className="rounded-xl border py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SearchX />
+                  <SearchLg />
                 </EmptyMedia>
                 {/* Only blame the powers when dropping them would actually show lenses. */}
                 <EmptyTitle>
@@ -242,7 +241,6 @@ export default async function CollectionPage({
               dict={dict}
               listId={collectionListId(collection.slug, query, colors)}
               images={images}
-              rxLine={rx ? fill(dict.collection.card.rxInStock, { rx }) : undefined}
               fourth={showQuizCard(sp, total) ? (
                 <QuizCard
                   locale={l}

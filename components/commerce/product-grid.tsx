@@ -9,15 +9,13 @@ import { toGa4Items } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 
 export function ProductGrid({
-  products, locale, dict, listId, className, images, fourth, rxLine,
+  products, locale, dict, listId, className, images, fourth,
 }: {
   products: Product[]; locale: Locale; dict: Dictionary; listId: string; className?: string;
-  /** Each card's "Xem ảnh" photo and hover photo, by product id (the PLP). */
-  images?: Record<string, { image: string; hoverImage: string }>;
+  /** Each card's picture for the chosen view, by product id (the PLP). */
+  images?: Record<string, string>;
   /** A tile placed at grid position 4 — the PLP's quiz card. */
   fourth?: ReactNode;
-  /** Every card's "✓ Có sẵn" line when a Default Rx narrows the listing. */
-  rxLine?: string;
 }) {
   const { track } = useAnalytics();
   useEffect(() => {
@@ -33,8 +31,7 @@ export function ProductGrid({
             product={p}
             locale={locale}
             dict={dict}
-            {...images?.[p.id]}
-            rxLine={rxLine}
+            image={images?.[p.id]}
             onSelect={() => track({ name: 'select_item', params: { item_list_id: listId, items: toGa4Items([{ product: p }]) } })}
           />
         </Fragment>

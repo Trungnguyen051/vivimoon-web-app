@@ -53,6 +53,8 @@ const CONVERTED = [
   'features/auth/opener.ts',
   'features/auth/auth-opener.tsx',
   'app/[locale]/account/account-sign-in.tsx',
+  // Products home and the product list (spec #365).
+  'components/commerce/product-card.stories.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';
