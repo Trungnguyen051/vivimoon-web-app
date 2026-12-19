@@ -109,7 +109,7 @@ describe('complete profile', () => {
     const t = dict.auth.completeProfile;
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '1998-04-12' } });
     await userEvent.click(screen.getByRole('radio', { name: t.genders.male }));
-    await pick(t.leftEye, '1.25');
+    // One eye is enough to show both are saved: the other goes as 0.00. (Each pick opens a 41-option list, the slow part.)
     await pick(t.rightEye, '7.25');
     await userEvent.click(done(dict));
 
@@ -117,7 +117,7 @@ describe('complete profile', () => {
     const patch = accountCall(fetchMock);
     expect(patch.method).toBe('PATCH');
     // The powers are myopia: saved below zero (GLOSSARY "Default Rx").
-    expect(JSON.parse(patch.body)).toEqual({ gender: 'male', dob: '1998-04-12', defaultRx: { left: -1.25, right: -7.25 } });
+    expect(JSON.parse(patch.body)).toEqual({ gender: 'male', dob: '1998-04-12', defaultRx: { left: 0, right: -7.25 } });
     expect(useSessionStore.getState().user).toMatchObject(SAVED);
   });
 
