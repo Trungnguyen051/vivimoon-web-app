@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, screen, waitFor } from 'storybook/test';
 import type { LoyaltyMember } from '@/lib/api/schemas/loyalty';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { AccountMenuPanel } from './account-menu';
@@ -87,12 +87,14 @@ const notRead = (reads: 'loading' | 'failed'): Story => ({
   play: async ({ args }) => {
     const menu = await screen.findByRole('dialog');
     await expect(screen.getByRole('link', { name: dict.accountMenu.rows.vouchers })).toBeVisible();
+    // As in the drawn states: let go of the X's opening focus, so no ring is in the shot.
+    await waitFor(() => expect(screen.getByRole('button', { name: dict.common.close })).toHaveFocus());
+    screen.getByRole('button', { name: dict.common.close }).blur();
     if (reads === 'failed') {
       await expect(screen.getByRole('alert')).toHaveTextContent(dict.accountMenu.failed);
-      await userEvent.click(screen.getByRole('button', { name: dict.accountMenu.retry }));
+      // A plain click, which moves no focus, so the shot is the same on every run.
+      screen.getByRole('button', { name: dict.accountMenu.retry }).click();
       await expect(args.onRetry).toHaveBeenCalled();
-      // The shot is the failure at rest, not the button's focus ring after the press.
-      screen.getByRole('button', { name: dict.accountMenu.retry }).blur();
     }
     await waitFor(() => expect(menu.getAnimations().length).toBe(0));
   },
