@@ -53,6 +53,8 @@ function memberFor(userId: string): LoyaltyMember {
   };
 }
 
+const balanceOf = (history: LoyaltyEntry[]) => history.reduce((sum, e) => sum + e.points, 0);
+
 function historyFor(userId: string): LoyaltyEntry[] {
   return (store[userId] ??= []);
 }
@@ -69,10 +71,15 @@ function entry(points: number, order: Order): LoyaltyEntry {
 const earnedBy = (order: Order) => order.totals.pointsToEarn ?? pointsEarnedFor(order.totals.total);
 
 export const mockLoyalty = {
+  /** The member's read: it spends a pending tier-up notice, so only the loyalty route calls it. */
   async get(userId: string): Promise<LoyaltyBalance> {
     const history = [...historyFor(userId)].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const balance = history.reduce((sum, e) => sum + e.points, 0);
-    return { balance, history, member: memberFor(userId) };
+    return { balance: balanceOf(history), history, member: memberFor(userId) };
+  },
+
+  /** The points balance alone, for pricing; reading it announces nothing. */
+  async balance(userId: string): Promise<number> {
+    return balanceOf(historyFor(userId));
   },
 
   /**

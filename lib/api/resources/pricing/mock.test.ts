@@ -380,7 +380,7 @@ describe('mockPricing.priceCart — Loyalty', () => {
   });
 
   it('spends nothing for a member who has not switched points on', async () => {
-    vi.spyOn(mockLoyalty, 'get').mockResolvedValue({ ...(await mockLoyalty.get('user-1')), balance: 1_000 });
+    vi.spyOn(mockLoyalty, 'balance').mockResolvedValue(1_000);
     const result = await mockPricing.priceCart(req(BASELINE_LINES), 'user-1');
     expect(result.pointsBalance).toBe(1_000);
     expect(result.pointsUsed).toBe(0);
@@ -389,7 +389,7 @@ describe('mockPricing.priceCart — Loyalty', () => {
   });
 
   it('caps the points spent at 10% of the subtotal and earns on the amount paid', async () => {
-    vi.spyOn(mockLoyalty, 'get').mockResolvedValue({ ...(await mockLoyalty.get('user-1')), balance: 1_000 });
+    vi.spyOn(mockLoyalty, 'balance').mockResolvedValue(1_000);
     const result = await mockPricing.priceCart({ lines: BASELINE_LINES, usePoints: true }, 'user-1');
     expect(result.pointsUsable).toBe(350);
     expect(result.pointsUsed).toBe(350);
@@ -400,7 +400,7 @@ describe('mockPricing.priceCart — Loyalty', () => {
   });
 
   it("caps the points spent at the member's balance", async () => {
-    vi.spyOn(mockLoyalty, 'get').mockResolvedValue({ ...(await mockLoyalty.get('user-1')), balance: 40 });
+    vi.spyOn(mockLoyalty, 'balance').mockResolvedValue(40);
     const result = await mockPricing.priceCart({ lines: BASELINE_LINES, usePoints: true }, 'user-1');
     expect(result.pointsUsable).toBe(40);
     expect(result.pointsUsed).toBe(40);

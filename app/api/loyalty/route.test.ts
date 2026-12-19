@@ -93,6 +93,18 @@ describe('GET /api/loyalty', () => {
     expect((await member()).tierUp).toBeUndefined();
   });
 
+  it('keeps the notice for the member\'s read when the cart is priced after the rise', async () => {
+    const { mockPricing } = await import('@/lib/api/resources/pricing/mock');
+    signIn('u-pricing');
+    await spend('u-pricing', 1_600_000);
+    const priced = await mockPricing.priceCart(
+      { lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'single', rx: { sph: -2.5 } }] },
+      'u-pricing',
+    );
+    expect(priced.pointsBalance).toBeDefined();
+    expect((await member()).tierUp).toBe('vilenser');
+  });
+
   it('announces nothing for a seeded member who has not risen', async () => {
     for (const userId of ['u-001', 'u-002']) {
       signIn(userId);

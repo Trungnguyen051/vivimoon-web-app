@@ -26,9 +26,14 @@ export const loyaltyMemberSchema = z
     // A tier the member has just risen to, sent once: "Chúc mừng bạn đã lên hạng …".
     tierUp: tierSchema.optional(),
   })
-  .refine((m) => m.tiers.includes(m.tier) && (m.next === undefined) === (m.tier === m.tiers.at(-1)), {
-    message: 'tier is one of tiers, and next is absent exactly on the top tier',
-  });
+  .refine(
+    (m) =>
+      new Set(m.tiers).size === m.tiers.length &&
+      m.tiers.includes(m.tier) &&
+      m.next?.tier === m.tiers[m.tiers.indexOf(m.tier) + 1] &&
+      (m.tierUp === undefined || m.tierUp === m.tier),
+    { message: 'tiers are distinct; next is the tier after tier, absent only on the top tier; tierUp is the tier reached' },
+  );
 
 export const loyaltyBalanceSchema = z.object({
   balance: z.number().int(),
