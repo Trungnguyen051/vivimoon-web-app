@@ -2,12 +2,12 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Radio } from '@/components/ui/radio';
 import Image from 'next/image';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   rxFilterCleared,
-  setRxFilterCleared,
   useDefaultRx,
 } from '@/features/session/default-rx';
+import { sessionFlag, useSessionFlag } from '@/features/session/session-flag';
 import { showToast } from '@/features/toast/toast-store';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import {
@@ -56,7 +56,7 @@ const powerIn = (params: URLSearchParams) => parseRxPair(params.get('rx') ?? '')
 function useSaveRx(dict: Dictionary) {
   const { save } = useDefaultRx();
   return (rx: DefaultRx) => {
-    setRxFilterCleared(false);
+    rxFilterCleared.set(false);
     void save(rx).then((ok) => {
       if (!ok) showToast('error', dict.filters.sidebar.yourRx.saveFailed);
     });
@@ -82,15 +82,7 @@ function AddressPowerBox({ dict, powers, onClose }: { dict: Dictionary; powers: 
 }
 
 /** Set by the mobile page box's X: the box stays hidden on the page until the visit ends. */
-const PAGE_BOX_HIDDEN_KEY = 'vivimoon-power-box-hidden';
-const noSubscribe = () => () => {};
-function pageBoxHidden(): boolean {
-  try {
-    return sessionStorage.getItem(PAGE_BOX_HIDDEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
+const pageBoxHidden = sessionFlag('vivimoon-power-box-hidden');
 
 /**
  * The power box on the mobile page, above the toolbar (1253:56250). Its X hides it until the visit
@@ -106,7 +98,7 @@ export function PagePowerBox({ dict, powers }: {
 }) {
   const [closed, setClosed] = useState(false);
   // Drawn on the server, then hidden on arrival if the shopper closed it earlier in this visit.
-  const closedEarlier = useSyncExternalStore(noSubscribe, pageBoxHidden, () => false);
+  const closedEarlier = useSessionFlag(pageBoxHidden);
   if (closed || closedEarlier) return null;
   return (
     <div className="mb-3 lg:hidden">
@@ -114,11 +106,8 @@ export function PagePowerBox({ dict, powers }: {
         dict={dict}
         powers={powers}
         onClose={() => {
-          try {
-            sessionStorage.setItem(PAGE_BOX_HIDDEN_KEY, '1');
-          } catch {
-            // Storage blocked: the box comes back on the next page, which is harmless.
-          }
+          pageBoxHidden.set(true);
+          // Hidden here even when storage is blocked; then it comes back on the next page.
           setClosed(true);
         }}
       />
@@ -138,10 +127,10 @@ export function DefaultRxAutoApply() {
   const hadRx = useRef(hasRx);
 
   useEffect(() => {
-    if (hadRx.current && !hasRx) setRxFilterCleared(true);
+    if (hadRx.current && !hasRx) rxFilterCleared.set(true);
     hadRx.current = hasRx;
     // A saved 0 / 0 is no power: the address would not change.
-    if (!ready || !defaultRx || hasRx || rxFilterCleared() || isNoPower(defaultRx)) return;
+    if (!ready || !defaultRx || hasRx || rxFilterCleared.get() || isNoPower(defaultRx)) return;
     navigate(setRx(params, defaultRx, { keepPage: true }), { replace: true });
     // Not on a Default Rx change: a pick saves it before its own push lands, and putting it back here
     // would replace that push with one that keeps the page. Ready brings the saved one in on arrival.

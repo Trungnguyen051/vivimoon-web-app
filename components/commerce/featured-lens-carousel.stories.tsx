@@ -3,6 +3,7 @@ import { expect, waitFor } from 'storybook/test';
 import { featuredLenses } from '@/content/mock/products-home';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 import { cardImage } from '@/lib/products/plp-card';
 import { FeaturedLensCarousel } from './featured-lens-carousel';
 
@@ -37,7 +38,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
-const dot = (n: number) => `${dict.common.goToSlide} ${n}`;
+const dot = (n: number) => fill(dict.common.goToSlide, { n });
 
 /** Back on the first lens, and its slide done moving, so the shot holds still. */
 const backAtFirst = async (canvasElement: HTMLElement) => {

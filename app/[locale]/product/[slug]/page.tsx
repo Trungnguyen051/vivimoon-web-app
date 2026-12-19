@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Gift, Tag, Truck } from 'lucide-react';
+import { Gift01, Tag01, Truck01 } from '@untitledui/icons';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
@@ -75,9 +75,9 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
     <FavoriteButton productId={product.id} dict={dict.favorites} iconOnly size={size} />
   );
   const promos = [
-    { Icon: Tag, label: t.promos.firstOrder },
-    { Icon: Gift, label: t.promos.gift },
-    { Icon: Truck, label: t.promos.freeship },
+    { Icon: Tag01, label: t.promos.firstOrder },
+    { Icon: Gift01, label: t.promos.gift },
+    { Icon: Truck01, label: t.promos.freeship },
   ];
 
   return (

@@ -9,7 +9,7 @@ import { collectionListId } from '@/lib/analytics/list-id';
 import {
   ActiveFilters, CollectionFilters, CollectionFiltersSheet, DefaultRxAutoApply, PagePowerBox,
 } from '@/components/commerce/collection-filters';
-import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-toolbar';
+import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-frame';
 import Image from 'next/image';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
 import { cardImage } from '@/lib/products/plp-card';

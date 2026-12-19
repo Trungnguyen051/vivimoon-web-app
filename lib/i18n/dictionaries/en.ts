@@ -12,7 +12,7 @@ export const en = {
       color: 'Color', expiry: 'Expiry', diameter: 'Diameter (GDIA)', accessories: 'Accessories',
     },
   },
-  common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide',
+  common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
     mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', outOf: 'of', image: 'Image', close: 'Close' },
   announcement: {
@@ -501,7 +501,7 @@ export const en = {
   },
   favorites: {
     title: 'Favorites', empty: 'You have no favorites yet.',
-    add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites',
+    add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
   viewer: {
     tabs: { eye: 'Lens pattern', face: 'On a model', closeUp: 'Close-up', sunlight: 'In sunlight', video: 'Video' },

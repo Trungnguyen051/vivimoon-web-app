@@ -3,9 +3,9 @@ import { expect, waitFor } from 'storybook/test';
 import { tvItems } from '@/content/mock/products-home';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { cardImage } from '@/lib/products/plp-card';
 import { fill } from '@/lib/i18n/fill';
-import { ContentCarousel } from './content-carousel';
+import { cardImage } from '@/lib/products/plp-card';
+import { TvCarousel } from './tv-carousel';
 
 const dict = getDictionary('vi');
 
@@ -20,8 +20,8 @@ const items = tvItems.map(({ productId, ...item }) => {
 
 /** Products Home's VIVIMOON TV, fed by the mock read: desktop `1094:5897`, mobile `1122:449`. */
 const meta = {
-  title: 'Commerce/ContentCarousel',
-  component: ContentCarousel,
+  title: 'Commerce/TvCarousel',
+  component: TvCarousel,
   /** Full bleed: `-m-6` undoes the preview's padding, so the section spans the frame as it does on the page. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   args: {
@@ -31,13 +31,13 @@ const meta = {
     playLabel: dict.home.tv.play,
     items,
   },
-} satisfies Meta<typeof ContentCarousel>;
+} satisfies Meta<typeof TvCarousel>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
-const dot = (n: number) => `${dict.common.goToSlide} ${n}`;
+const dot = (n: number) => fill(dict.common.goToSlide, { n });
 
 /** @summary Use to check the desktop section against `1094:5897`: four clips in view, the arrows and dots move along. */
 export const DefaultDesktop: Story = {

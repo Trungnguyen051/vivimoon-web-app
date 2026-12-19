@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils/cn';
  * A row of cards that scrolls sideways under a finger, with no scrollbar. `progress` adds the
  * drawn bar under it on a phone (Figma `1157:42065`): a dark thumb as wide as the share of the row
  * in view, sliding as the row scrolls. For a row with arrows and dots use `HeroCarousel` or
- * `ContentCarousel`; for a grid that never scrolls, a plain grid.
+ * `TvCarousel`; for a grid that never scrolls, a plain grid.
  *
  * @summary A sideways-scrolling row of cards, with an optional progress bar on a phone.
  */

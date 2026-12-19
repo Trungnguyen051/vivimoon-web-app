@@ -5,7 +5,7 @@ import Image from 'next/image';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowRight, ChevronLeft, ChevronRight, Play } from '@untitledui/icons';
 import { fill } from '@/lib/i18n/fill';
-import { cn } from '@/lib/utils/cn';
+import { CarouselDots } from './carousel-dots';
 import type { CarouselLabels } from './hero-carousel';
 
 /**
@@ -60,7 +60,7 @@ function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
  *
  * @summary VIVIMOON TV clips that play in their card, each over a link to its product.
  */
-export function ContentCarousel({
+export function TvCarousel({
   title, subtitle, items, labels, playLabel,
 }: {
   title: string;
@@ -131,18 +131,14 @@ export function ContentCarousel({
           <button type="button" aria-label={labels.previous} onClick={() => embla?.scrollPrev()} className={NAV}>
             <ChevronLeft className="size-6" />
           </button>
-          <div className="flex gap-2">
-            {snaps.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={`${labels.goToSlide} ${i + 1}`}
-                aria-current={i === selected}
-                onClick={() => embla?.scrollTo(i)}
-                className={cn('h-2 rounded-full transition-all duration-base ease-out', i === selected ? 'w-10 bg-neutral-1' : 'w-2 bg-neutral-4')}
-              />
-            ))}
-          </div>
+          <CarouselDots
+            count={snaps.length}
+            selected={selected}
+            onSelect={(i) => embla?.scrollTo(i)}
+            label={labels.goToSlide}
+            tone="tv"
+            className="gap-2"
+          />
           <button type="button" aria-label={labels.next} onClick={() => embla?.scrollNext()} className={NAV}>
             <ChevronRight className="size-6" />
           </button>

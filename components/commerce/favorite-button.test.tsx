@@ -8,6 +8,8 @@ import { en } from '@/lib/i18n/dictionaries/en';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
+import { useToastStore } from '@/features/toast/toast-store';
+import { useFavoritesStore } from '@/features/account/favorites-store';
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -30,6 +32,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   useSessionStore.setState({ user: null, status: 'anonymous' });
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
+  useToastStore.setState({ toast: null, open: false });
+  useFavoritesStore.setState({ removed: new Set() });
 });
 
 describe('FavoriteButton', () => {
@@ -60,5 +64,36 @@ describe('FavoriteButton', () => {
     await userEvent.click(heart());
     expect(await authDialog()).toHaveAccessibleName(en.auth.signInTitle);
     expect(heart()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each(locales)('says so in the red toast when the save fails, and leaves the heart as it was, in %s', async (locale) => {
+    useSessionStore.getState().setUser(MEMBER);
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => (init?.method === 'POST'
+      ? Promise.resolve(new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'x' } }), { status: 500 }))
+      : ok([])));
+    renderHeart(locale);
+    await userEvent.click(heart(locale));
+    expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: getDictionary(locale).favorites.saveFailed });
+    expect(heart(locale)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows no toast when the session ended: the sign-in pop-up is the answer', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => (init?.method === 'POST' ? unauthorized() : ok([])));
+    renderHeart();
+    await userEvent.click(heart());
+    await authDialog();
+    expect(useToastStore.getState().toast).toBeNull();
+  });
+
+  it('records a saved removal, and forgets it when the lens is hearted again', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => ok(init?.method ? null : [{ id: 'p-hazel' }]));
+    renderHeart();
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
+    await userEvent.click(heart());
+    expect(useFavoritesStore.getState().removed.has('p-hazel')).toBe(true);
+    await userEvent.click(heart());
+    expect(useFavoritesStore.getState().removed.has('p-hazel')).toBe(false);
   });
 });

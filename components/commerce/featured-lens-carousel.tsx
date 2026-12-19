@@ -6,6 +6,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
+import { CarouselDots } from './carousel-dots';
 import type { CarouselLabels } from './hero-carousel';
 
 /** One featured lens already resolved to one locale. `id` is its identity; every other field is content. */
@@ -65,21 +66,16 @@ export function FeaturedLensCarousel({
 
   /* Drawn inside the copy column, so each slide carries a copy; only the one in view is reachable. */
   const dots = (owner: number) => (
-    <div className="flex gap-1 lg:gap-2" aria-hidden={owner !== selected || undefined} inert={owner !== selected}>
-      {slides.map((s, i) => (
-        <button
-          type="button"
-          key={s.id}
-          aria-label={`${labels.goToSlide} ${i + 1}`}
-          aria-current={selected === i}
-          onClick={() => embla?.scrollTo(i)}
-          className={cn(
-            'h-1.5 rounded-full transition-all duration-base ease-out lg:h-2',
-            selected === i ? 'w-10 bg-neutral-1 lg:w-11' : 'w-1.5 bg-primary-3 lg:w-2',
-          )}
-        />
-      ))}
-    </div>
+    <CarouselDots
+      count={slides.length}
+      selected={selected}
+      onSelect={(i) => embla?.scrollTo(i)}
+      label={labels.goToSlide}
+      tone="featured"
+      className="gap-1 lg:gap-2"
+      aria-hidden={owner !== selected || undefined}
+      inert={owner !== selected}
+    />
   );
 
   return (

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { XClose } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
@@ -8,30 +8,13 @@ import type { QuizQuestion, TileFilter } from '@/lib/api/schemas/discovery';
 import { filtersHref, setFilters } from '@/lib/products/listing-url';
 import { showQuizCard } from '@/lib/products/plp-card';
 import { cn } from '@/lib/utils/cn';
+import { sessionFlag, useSessionFlag } from '@/features/session/session-flag';
 import { fill } from '@/lib/i18n/fill';
 import { useSetParams } from './use-set-params';
 
 /** Present once the quiz was answered or its card closed: both last for the visit (spec #365). */
-const DONE_KEY = 'vivimoon:quiz-done';
-const listeners = new Set<() => void>();
-
-function readDone() {
-  try { return sessionStorage.getItem(DONE_KEY) !== null; } catch { return false; }
-}
-
-/** The quiz was answered or closed: its card on the list stays out for the rest of the visit. */
-export function markQuizDone() {
-  try { sessionStorage.setItem(DONE_KEY, '1'); } catch { /* storage blocked: the card simply comes back next page */ }
-  listeners.forEach((listener) => listener());
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-};
-
-/** Whether the quiz was answered or closed this visit. The server cannot see session storage and says no. */
-const useQuizDone = () => useSyncExternalStore(subscribe, readDone, () => false);
+const quizDone = sessionFlag('vivimoon:quiz-done');
+const markQuizDone = () => quizDone.set(true);
 
 /** The drawn wash behind both looks (Figma `1094:5700`, `1098:71327`). */
 const WASH = 'bg-[radial-gradient(130%_170%_at_33%_-50%,#554434_0%,#5e4335_46%,#7c6142_73%,#997e4f_100%)]';
@@ -198,7 +181,7 @@ export function ListingQuizCard({
   total: number;
 }) {
   const { listing, navigate } = useSetParams();
-  const done = useQuizDone();
+  const done = useSessionFlag(quizDone);
   if (!showQuizCard(listing, total, done)) return null;
   return (
     <div className="max-lg:col-span-2">

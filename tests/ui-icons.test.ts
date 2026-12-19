@@ -28,8 +28,12 @@ const PRODUCTS = [
   'components/commerce/swipe-row.tsx',
   // Products Home: featured lenses, VIVIMOON TV, returns banner (#372).
   'components/commerce/featured-lens-carousel.tsx',
-  'components/commerce/content-carousel.tsx',
+  'components/commerce/tv-carousel.tsx',
   'components/commerce/returns-banner.tsx',
+  // Final review fixes (spec #365).
+  'components/commerce/carousel-dots.tsx',
+  'components/commerce/carousel-nav.tsx',
+  'app/[locale]/product/[slug]/page.tsx',
   // Header product menu read (#375): every file it touches.
   'components/commerce/add-to-cart.tsx',
   'components/commerce/cart-upsell.tsx',
