@@ -1,20 +1,24 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
 import { Heart as HeartIcon } from '@untitledui/icons';
 import { apiRequest } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
-import type { Locale } from '@/lib/i18n/config';
+import { openAuth } from '@/features/auth/auth-store';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { Button } from '@/components/ui/button';
 import { Heart } from '@/components/ui/heart';
 import { cn } from '@/lib/utils/cn';
 
+/**
+ * @summary Saves a product to the member's Favorites, as the kit's Heart or an outlined button; a signed-out press opens the sign-in pop-up. For the bare heart with no saving, use the kit's `Heart`.
+ *
+ * Reads whether the product is saved once signed in, and toggles it through the favorites API.
+ */
 export function FavoriteButton({
-  productId, locale, dict, iconOnly = false, size = 'small', label, className,
+  productId, dict, iconOnly = false, size = 'small', label, className,
 }: {
-  productId: string; locale: Locale; dict: Dictionary['favorites'];
+  productId: string; dict: Dictionary['favorites'];
   /** A heart alone, labelled for assistive tech — the PDP's image and buy-box hearts. */
   iconOnly?: boolean;
   /** The icon-only heart's name where many sit on one page, e.g. "Thêm Sandkiss vào yêu thích". */
@@ -23,8 +27,6 @@ export function FavoriteButton({
   size?: 'small' | 'big';
   className?: string;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
   const status = useSessionStore((s) => s.status);
   const [favorited, setFavorited] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export function FavoriteButton({
 
   async function toggle() {
     if (status !== 'authenticated') {
-      router.push(`/${locale}/sign-in?next=${encodeURIComponent(pathname)}`);
+      openAuth('sign-in');
       return;
     }
     setBusy(true);

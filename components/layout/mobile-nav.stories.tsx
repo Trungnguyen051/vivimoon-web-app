@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { screen } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 import { AnnouncementBar } from './announcement-bar';
 import { Header } from './header';
 import { MobileNav } from './mobile-nav';
@@ -41,6 +41,8 @@ const meta = {
   args: { locale: 'vi', dict },
   // The play opens the menu, which only shows below `lg`, so the frame is 375 wide from the start.
   globals: { viewport: { value: 'mobile' } },
+  // The header's account icon reads the app router (spec #343).
+  parameters: { nextjs: { appDirectory: true } },
   beforeEach: () => { useCartStore.setState({ lines: [line] }); },
   render: () => <Frame />,
 } satisfies Meta<typeof MobileNav>;
@@ -51,6 +53,9 @@ type Story = StoryObj<typeof meta>;
 /** Opens the menu, then Sản phẩm and the given group when one is named. */
 const openTo = (facet?: FacetId): Story['play'] => async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole('button', { name: dict.common.menu }));
+  // The sheet moves focus to its first row a moment after it opens; blurring before that lands
+  // leaves the ring on "Về Vivimoon" in the shot (the flaky Open baseline).
+  await waitFor(() => expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true));
   if (facet) {
     await userEvent.click(await screen.findByRole('button', { name: dict.nav.products }));
     await userEvent.click(screen.getByRole('button', { name: dict.nav.facets[facet] }));

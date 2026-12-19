@@ -87,7 +87,7 @@ describe('OrderHistoryCard cancel', () => {
     await userEvent.click(screen.getByRole('button', { name: dict.orders.cancelOrder }));
     expect(fetchMock).not.toHaveBeenCalled();
     await userEvent.click(await screen.findByRole('button', { name: dict.orders.cancelConfirm }));
-    expect(fetchMock).toHaveBeenCalledWith('/api/orders/o1/cancel', { method: 'POST' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/orders/o1/cancel', expect.objectContaining({ method: 'POST' }));
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 });

@@ -94,6 +94,15 @@ describe('account routes', () => {
     expect((await PATCH(patch({ email: 'mai@example.vn' }))).status).toBe(200);
   });
 
+  it('400s a new password that breaks the password rule', async () => {
+    signIn();
+    for (const password of ['abcdefgh', '12345678']) {
+      const res = await PATCH(patch({ password, currentPassword: 'vivimoon123' }));
+      expect(res.status, password).toBe(400);
+      expect((await res.json()).error.field, password).toBe('password');
+    }
+  });
+
   it('401s a new password sent without the current one', async () => {
     signIn();
     const res = await PATCH(patch({ password: 'brandnew1' }));
@@ -131,9 +140,9 @@ describe('account routes', () => {
     expect((await GET()).status).toBe(401);
   });
 
-  it('round-trips gender, Default Rx and onboardedAt', async () => {
+  it('round-trips gender and Default Rx', async () => {
     signIn();
-    const fields = { gender: 'female', defaultRx: { left: -2.25, right: -3 }, onboardedAt: '2026-01-01T00:00:00.000Z' };
+    const fields = { gender: 'female', defaultRx: { left: -2.25, right: -3 } };
     expect((await (await PATCH(patch(fields))).json()).data).toMatchObject(fields);
     expect((await (await GET()).json()).data).toMatchObject(fields);
   });

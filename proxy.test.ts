@@ -30,4 +30,10 @@ describe('proxy redirects (ADR-0029, ADR-0033)', () => {
     expect(redirectOf(`/${locale}/home`)).toBeNull();
     expect(redirectOf(`/${locale}/products`)).toBeNull();
   });
+
+  // Signed out, an account address renders its empty frame with the pop-up (spec #343, ADR 0030).
+  it.each(locales)('lets a /%s account address through with no session cookie', (locale) => {
+    expect(redirectOf(`/${locale}/account`)).toBeNull();
+    expect(redirectOf(`/${locale}/account/orders/VVM-1`)).toBeNull();
+  });
 });

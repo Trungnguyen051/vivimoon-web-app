@@ -1,13 +1,14 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { ChevronRight, Loader2, PenLine } from 'lucide-react';
 import type { EligibleLine } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { apiRequest } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
+import { openAuth } from '@/features/auth/auth-store';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -22,7 +23,6 @@ import { fill } from '@/lib/i18n/fill';
 export function WriteReviewButton({ productSlug, locale, dict }: { productSlug: string; locale: Locale; dict: Dictionary }) {
   const t = dict.reviewPicker;
   const router = useRouter();
-  const pathname = usePathname();
   const status = useSessionStore((s) => s.status);
   // Dialog from md up, bottom sheet below: the same split as Quick add.
   const desktop = useDesktop();
@@ -34,14 +34,18 @@ export function WriteReviewButton({ productSlug, locale, dict }: { productSlug: 
     `/${locale}/account/orders/${encodeURIComponent(l.orderId)}/review/${encodeURIComponent(l.lineKey)}`;
 
   async function start() {
-    const signIn = () => router.push(`/${locale}/sign-in?next=${encodeURIComponent(pathname)}`);
-    // A still-loading session asks anyway; the server's 401 sends a guest to sign-in all the same.
-    if (status === 'anonymous') return signIn();
+    // A still-loading session asks anyway; the server's 401 opens sign-in for a guest all the same.
+    if (status === 'anonymous') return openAuth('sign-in');
     setBusy(true);
     setMessage(null);
     const result = await apiRequest<EligibleLine[]>(`/api/products/${encodeURIComponent(productSlug)}/reviews/eligibility`);
     setBusy(false);
-    if (!result.ok) return result.error.code === 'unauthorized' ? signIn() : setMessage('failed');
+    if (!result.ok) {
+      // A member whose session ended: `apiRequest` has opened sign-in already.
+      if (result.error.code !== 'unauthorized') setMessage('failed');
+      else if (status !== 'authenticated') openAuth('sign-in');
+      return;
+    }
     if (result.data.length === 0) return setMessage('notYet');
     if (result.data.length === 1) return router.push(formHref(result.data[0]));
     setLines(result.data);

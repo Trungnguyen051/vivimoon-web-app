@@ -22,8 +22,20 @@ const AXIS_STEPS = axisSteps();
 
 const sphSchema = z.number().refine((v) => SPH_STEPS.includes(v), 'sph is not a stocked step');
 
-/** A shopper's saved starting point per eye (GLOSSARY.md "Default Rx"): myopia only, in 0.25 steps. */
-const defaultSphSchema = sphSchema.refine((v) => v <= 0 && Number.isInteger(v * 4), 'Use a value of 0 or below in 0.25 steps');
+/**
+ * "Độ cận của bạn" (spec #343): from 0.00 to 10.00 in 0.25 steps, any step of it, stocked or not
+ * (ADR-0037). The one range the Default Rx schema and the complete-profile dropdowns read.
+ */
+export const DEFAULT_RX_RANGE = { max: 10, step: 0.25 } as const;
+
+/** The range's powers, 0.00 first, as the shopper reads them (positive); a Default Rx saves them below zero. */
+export const defaultRxPowers = (): number[] =>
+  Array.from({ length: DEFAULT_RX_RANGE.max / DEFAULT_RX_RANGE.step + 1 }, (_, i) => i * DEFAULT_RX_RANGE.step);
+
+/** A shopper's saved starting point per eye (GLOSSARY.md "Default Rx"): myopia only, a step of the range, as a negative sph. */
+const defaultSphSchema = z
+  .number()
+  .refine((v) => v <= 0 && v >= -DEFAULT_RX_RANGE.max && Number.isInteger(v / DEFAULT_RX_RANGE.step), 'Use a value of 0 to -10 in 0.25 steps');
 export const defaultRxSchema = z.object({ left: defaultSphSchema, right: defaultSphSchema });
 export type DefaultRx = z.infer<typeof defaultRxSchema>;
 

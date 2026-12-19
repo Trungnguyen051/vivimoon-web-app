@@ -1,28 +1,16 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Gift } from 'lucide-react';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { readSessionUserId } from '@/lib/auth/cookie';
-import { fetchViaSelf } from '@/lib/api/server-fetch';
 import { Card, CardContent } from '@/components/ui/card';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { toIntlLocale } from '@/lib/utils/format';
-import type { ApiResult } from '@/lib/api/client';
 import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/**
- * Goes through the same-origin route handler rather than importing the
- * loyalty resource directly — see app/[locale]/account/page.tsx for why.
- */
-async function fetchLoyalty(locale: string): Promise<LoyaltyBalance> {
-  const response = await fetchViaSelf('/api/loyalty');
-  const result = (await response.json()) as ApiResult<LoyaltyBalance>;
-  if (!result.ok) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/loyalty`)}`);
-  return result.data;
-}
+import { readAccount } from '../read-account';
+import { AnnounceTierUp } from '@/features/loyalty/read-loyalty';
 
 function formatDate(iso: string, locale: Locale): string {
   return new Intl.DateTimeFormat(toIntlLocale(locale), { dateStyle: 'medium' }).format(new Date(iso));
@@ -34,13 +22,15 @@ export default async function LoyaltyPage({ params }: { params: Promise<{ locale
   const locale: Locale = raw;
   const dict = getDictionary(locale);
 
-  const userId = await readSessionUserId();
-  if (!userId) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/loyalty`)}`);
-
-  const { balance, history } = await fetchLoyalty(locale);
+  const loyalty = await readAccount<LoyaltyBalance>('/api/loyalty');
+  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
+  if (!loyalty) return null;
+  const { balance, history, member } = loyalty;
 
   return (
     <PageTransition>
+      {/* This read spent any pending tier-up notice, so the page announces it, as every loyalty read does (#350). */}
+      <AnnounceTierUp dict={{ accountMenu: { tierUp: dict.accountMenu.tierUp }, tiers: dict.tiers }} tier={member.tierUp} />
       <PageContainer>
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-12">
           <h1 className="text-3xl font-semibold tracking-tight">{dict.loyalty.title}</h1>

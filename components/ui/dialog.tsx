@@ -37,7 +37,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-neutral-1/60 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-neutral-1/60 transition-opacity duration-base ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out",
         className
       )}
       {...props}
@@ -62,17 +62,13 @@ function DialogContent({
       <DialogOverlay />
       {/*
         #276 values (frames 1424:103588 mobile, 1219:25983 desktop): see the PR table.
-        The slide-in/out pairs keep the centring. tw-animate-css's `enter`
-        keyframe sets `transform` outright, which would drop the
-        `-translate-x-1/2 -translate-y-1/2` above and start the dialog with its
-        corner at the viewport centre. The registry's base-nova build omits
-        them — harmless there only because these selectors never matched under
-        Radix. Classic shadcn carries the same compensation.
+        Motion is the vocabulary's dialog (#310): fade and scale from 95%, base in, fast out.
+        `scale` and `translate` are separate properties, so the centring holds while it scales.
       */}
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-[24px] bg-white p-6 text-body-14 text-popover-foreground duration-100 outline-none sm:max-w-[343px] lg:max-w-[560px] lg:gap-6 lg:p-10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-open:slide-in-from-left-1/2 data-open:slide-in-from-top-1/2 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:slide-out-to-left-1/2 data-closed:slide-out-to-top-1/2",
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-3 rounded-[24px] bg-white p-6 text-body-14 text-popover-foreground outline-none transition-[opacity,scale] duration-base ease-out sm:max-w-[343px] lg:max-w-[560px] lg:gap-6 lg:p-10 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out",
           className
         )}
         {...props}

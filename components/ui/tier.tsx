@@ -2,6 +2,7 @@ import Image from "next/image"
 import { Diamond01, Moon02, Star04 } from "@untitledui/icons"
 
 import { cn } from "@/lib/utils/cn"
+import { TIERS, type Tier } from "@/lib/api/schemas/loyalty"
 
 /**
  * The kit's loyalty tier displays (UI kit › Feedback & Status, #272): the round badge
@@ -10,9 +11,10 @@ import { cn } from "@/lib/utils/cn"
  * The tag's gradient fills and border colours are as drawn; the Thường border (#9E9E9E)
  * has no kit token.
  */
-export type Tier = "thuong" | "vilenser" | "vip-vilenser" | "svip-vilenser"
+export type { Tier }
 
-export const tiers: readonly Tier[] = ["thuong", "vilenser", "vip-vilenser", "svip-vilenser"]
+/** The four tiers, lowest first: the loyalty schema's one list. */
+export const tiers: readonly Tier[] = TIERS
 
 /**
  * The round loyalty badge ("Bagde hạng thẻ") for a card tier: the designer's medal artwork in a

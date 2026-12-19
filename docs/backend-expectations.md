@@ -50,10 +50,12 @@ The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
 
 - A failed sign-in says how many tries are left and, once locked, until when. Backend decides the number of tries and the length of the lock; the design writes 5 tries and 15 minutes. The mock counts per phone.
 - A code request names its channel, Zalo or SMS. A wrong code says how many tries are left; a send lock says until when. Backend decides both; the design writes 5 tries and 15 minutes.
+- Sign-up's code is asked for again by sending the registration again (name, phone, password and the channel wanted), so the new code carries it; a bare code request for a sign-up creates no account. Forgot password asks again with a plain code request.
 - Backend checks the password rule too (at least 8 characters, letters and digits), and refuses a new password equal to the old one.
 - Sign-up answers "this phone already has an account", and forgot password may answer "no account with this phone". Backend decides whether forgot password reveals that; the mock does, so the drawn state can be reached.
 - The account may carry a short name for greetings ("Minh Anh"); without it the full name is shown.
 - Backend decides which vouchers a new account receives. The welcome step lists what the voucher wallet returns; the mock returns the two the design draws.
+- Complete profile saves the birthday, the gender and the Default Rx through the account update. A Default Rx is any 0.25 step from 0.00 to -10.00, stocked or not (ADR-0037); the account update refuses anything else. Nothing on the account records whether welcome was seen: it is shown once, straight after sign-up.
 - The storefront signs in by phone and password only. The Google and Apple endpoints stay, unused, until the design draws them again.
 
 ## Reviews

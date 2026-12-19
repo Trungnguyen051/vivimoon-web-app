@@ -1,0 +1,89 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen, waitFor } from 'storybook/test';
+import { vouchers, welcomeVoucher } from '@/content/mock/vouchers';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+import { useSessionStore } from '@/features/session/session-store';
+import { useToastStore } from '@/features/toast/toast-store';
+import { useAuthStore } from './auth-store';
+import { AuthPopupFrame } from './auth-popup';
+import { WelcomeStep, type WelcomeReads } from './welcome-step';
+
+/**
+ * The pop-up's welcome step over a page, as its frames draw it: desktop `1196:24876`, mobile
+ * `1430:29436`. The step reads the wallet and the tier over the network and the project has no
+ * network mock, so these stories feed it the reads' answers as props: a harness for the drawn
+ * state, not a way to use the pop-up, hence `!manifest`. The tickets have no "Điều kiện": the
+ * one accepted difference from the frames (spec #343, designer gap 12).
+ */
+const dict = getDictionary('vi');
+const t = dict.auth.welcome;
+
+const DAYS_30 = new Date(Date.now() + 30 * 86_400_000 - 60_000).toISOString();
+
+/** Mock data: the new member the frames greet, and what a new account's wallet and tier reads give. */
+const MOCK = {
+  member: { id: 'u-9', name: 'Phạm Minh Anh', shortName: 'Minh Anh', phone: '0938123123' },
+  reads: {
+    tier: 'thuong',
+    // A new account's wallet, as the voucher mock issues it: VIVI10 and FREESHIP, 30 days from today.
+    vouchers: [welcomeVoucher, vouchers.find((v) => v.code === 'FREESHIP')!].map((v) => ({ ...v, expiresAt: DAYS_30 })),
+  } satisfies WelcomeReads,
+};
+
+const meta = {
+  title: 'Auth/WelcomeStep',
+  component: WelcomeStep,
+  tags: ['!manifest'],
+  args: { locale: 'vi', dict: dict.auth, shared: dict, reads: MOCK.reads },
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
+  beforeEach: () => {
+    useToastStore.setState({ toast: null, open: false });
+    useSessionStore.getState().setUser(MOCK.member);
+    useAuthStore.setState({ isOpen: true, step: 'welcome', from: 'complete-profile', openingId: 1, phone: MOCK.member.phone, next: undefined });
+  },
+  render: (args) => (
+    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+      <WelcomeStep {...args} />
+    </AuthPopupFrame>
+  ),
+  // The page behind is an empty one; only the pop-up is under check.
+  decorators: [(Story) => <div className="h-[760px]"><Story /></div>],
+} satisfies Meta<typeof WelcomeStep>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
+
+// The pop-up portals out of the story's canvas, so it is found on the whole page.
+const defaultState: Story = {
+  play: async () => {
+    await expect(screen.getByRole('heading', { name: fill(t.title, { name: MOCK.member.shortName }) })).toBeVisible();
+    await expect(screen.getAllByRole('listitem')).toHaveLength(MOCK.reads.vouchers.length);
+    await expect(screen.queryByRole('button', { name: dict.voucherTicket.conditions })).not.toBeInTheDocument();
+    await expect(screen.getByText(dict.tiers.thuong)).toBeVisible();
+    // The pop-up focuses "Mua sắm ngay"; a tap leaves no ring there, and the frames draw none.
+    await waitFor(() => expect(screen.getByRole('button', { name: t.shop })).toHaveFocus());
+    screen.getByRole('button', { name: t.shop }).blur();
+  },
+};
+
+/** @summary Check this on desktop to see sign-up's last screen for a new account's wallet and tier: tickets without codes or "Điều kiện". Frame 1196:24876. */
+export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
+/** @summary Check this on a phone, where each ticket gives its code and "Mua sắm ngay" stacks above "Xem quyền lợi". Frame 1430:29436. */
+export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
+
+/** @summary Check this for what a new member sees when the wallet or tier read fails: the greeting and buttons stay, and a red line points to the voucher wallet instead of an empty list. No frame draws it. */
+export const ReadFailedDesktop: Story = {
+  ...at('desktop'),
+  args: { reads: { failed: true } },
+  play: async () => {
+    await expect(screen.getByRole('alert')).toHaveTextContent(t.readFailed);
+    await expect(screen.getByRole('link', { name: t.wallet })).toHaveAttribute('href', '/vi/account/vouchers');
+    await expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    // Fed at opening, the line's link is the step's first control and takes focus; the shot draws no ring.
+    await waitFor(() => expect(screen.getByRole('link', { name: t.wallet })).toHaveFocus());
+    screen.getByRole('link', { name: t.wallet }).blur();
+  },
+};

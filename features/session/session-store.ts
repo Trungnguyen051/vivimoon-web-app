@@ -8,7 +8,10 @@ export interface SessionUser {
   phone: string;
   email?: string;
   avatarUrl?: string;
-  onboardedAt?: string;
+  /** The birthday on file; the Account Menu shows its birthday banner while there is none. */
+  dob?: string;
+  /** What a greeting calls the member, when the API supplies one; the full name otherwise. */
+  shortName?: string;
   defaultRx?: DefaultRx;
 }
 

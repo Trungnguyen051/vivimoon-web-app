@@ -1,26 +1,10 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { readSessionUserId } from '@/lib/auth/cookie';
-import { fetchViaSelf } from '@/lib/api/server-fetch';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
-import type { ApiResult } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/**
- * Goes through the same-origin route handler rather than importing the
- * orders resource directly — see app/[locale]/account/page.tsx for why.
- */
-async function fetchOrder(id: string, locale: string): Promise<Order> {
-  const response = await fetchViaSelf(`/api/orders/${encodeURIComponent(id)}`);
-  const result = (await response.json()) as ApiResult<Order>;
-  if (!result.ok) {
-    if (result.error.code === 'not_found') notFound();
-    redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/orders/${id}`)}`);
-  }
-  return result.data;
-}
+import { readAccount } from '../../read-account';
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: raw, id } = await params;
@@ -28,10 +12,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
   const locale: Locale = raw;
   const dict = getDictionary(locale);
 
-  const userId = await readSessionUserId();
-  if (!userId) redirect(`/${locale}/sign-in?next=${encodeURIComponent(`/${locale}/account/orders/${id}`)}`);
-
-  const order = await fetchOrder(id, locale);
+  const order = await readAccount<Order>(`/api/orders/${encodeURIComponent(id)}`);
+  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
+  if (!order) return null;
 
   return (
     <PageTransition>

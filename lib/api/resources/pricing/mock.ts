@@ -260,7 +260,7 @@ export const mockPricing = {
     const { discount, applied } = chosen && !('error' in chosen) ? chosen : bestVoucher(payable, shippingFee, isMember);
     const beforePoints = Math.max(0, payable + shippingFee - discount - tiers.discount);
     // Points come off last, so they never push the total below zero; a guest's are Held Points and can't be spent.
-    const pointsBalance = userId ? (await loyalty.get(userId)).balance : undefined;
+    const pointsBalance = userId ? await loyalty.balance(userId) : undefined;
     const pointsUsable = spendablePoints(subtotal, pointsBalance);
     const pointsUsed = userId && input.usePoints ? Math.min(pointsUsable, Math.floor(beforePoints / POINT_VALUE)) : 0;
     const pointsValue = pointsUsed * POINT_VALUE;

@@ -1,4 +1,5 @@
 import type { AccessoryCategoryId } from '@/lib/products/accessory-categories';
+import type { Tier } from '@/components/ui/tier';
 
 export const en = {
   nav: {
@@ -382,48 +383,107 @@ export const en = {
     },
   },
   auth: {
-    signInTitle: 'Sign in', signUpTitle: 'Create your account', signOut: 'Sign out',
-    identifier: 'Phone or email', password: 'Password', name: 'Full name',
-    continueWithGoogle: 'Continue with Google', continueWithApple: 'Continue with Apple', or: 'or',
-    signInSubtitle: 'Plenty of member perks and vouchers are waiting once you sign in.',
+    signInTitle: 'Sign in',
+    password: 'Password', name: 'Full name',
+    signInSubtitle: 'Sign in to earn points, track your orders and get offers just for Vivimoon members.',
     phone: 'Phone', phonePlaceholder: 'Enter your phone number', passwordPlaceholder: 'Enter your password',
     forgotPassword: 'Forgot your password?',
-    noAccount: 'New to Vivimoon?', createOne: 'Create an account',
-    hasAccount: 'Already have an account?', signInInstead: 'Sign in now',
-    submitSignIn: 'Sign in', submitSignUp: 'Create account',
-    resetTitle: 'Reset your password',
-    resetIntro: 'Enter your phone or email and we will send you a 6-digit code.',
-    sendCode: 'Send code', otpTitle: 'Enter your code',
-    otpIntro: 'We sent a 6-digit code. It expires in 5 minutes.',
-    otpCode: 'Verification code', verify: 'Verify',
-    newPassword: 'New password', updatePassword: 'Update password',
-    devCodeNotice: 'Development mode — your code is',
-    signUpSubtitle: 'Join Vivimoon with just your name, phone number and a password.',
-    otpHeading: 'OTP verification',
-    otpSent: 'We sent a 6-digit code via Zalo/SMS to {phone}.',
+    noAccount: "Don't have an account?", signUpNow: 'Sign up now',
+    submitSignIn: 'Sign in',
+    otpCode: 'Verification code',
     otpDigit: 'Digit {n}',
-    otpExpires: 'Expires in {n}s',
-    resendCode: 'Resend code',
-    continue: 'Continue',
+    // The password field's eye (#345), named for what a press will do.
+    showPassword: 'Show password', hidePassword: 'Hide password',
+    // The sign-in pop-up (spec #343). The legal line's two links are the Policy pages' (ADR 0032).
+    legal: { before: 'By signing in, you agree to the Vivimoon ', terms: 'Terms of use', between: ' and ', privacy: 'Privacy policy', after: '.' },
+    signedIn: 'Signed in', signInFailed: 'Sign-in failed',
+    signInErrors: {
+      wrongDetails: { one: 'Wrong phone number or password. {count} try left.', other: 'Wrong phone number or password. {count} tries left.' },
+      locked: 'Too many wrong tries. Please try again after {time}.',
+      failed: "We couldn't sign you in. Please try again.",
+    },
+    // The pop-up's sign-up step (frames 1219:27039, 1430:29144). The footer is as each width writes it (designer gap 3).
+    signUp: {
+      title: 'Sign up',
+      subtitle: 'Create a free account for a 50K voucher on your first order, points for life and a birthday gift every year.',
+      namePlaceholder: 'Enter your full name', passwordPlaceholder: 'Create a password',
+      passwordRule: { one: 'At least {count} character, with letters and digits', other: 'At least {count} characters, with letters and digits' },
+      submit: 'Sign up',
+      footer: { desktop: 'No account yet?', mobile: 'Already have an account?' }, signIn: 'Sign in',
+      legalBefore: 'By signing up, you agree to the Vivimoon ',
+      phoneRegistered: 'This phone number already has an account. Please sign in.',
+      failed: "We couldn't sign you up. Please try again.",
+    },
+    // The shared code step (frames 1219:29094, 1430:29308). `channels` names what the API reports.
+    code: {
+      title: 'Verify your phone number',
+      sent: 'Enter the {length}-digit OTP sent by {channel} to {phone}',
+      channels: { zalo: 'Zalo', sms: 'SMS' },
+      changePhone: 'Change phone number',
+      resendAfter: 'Resend code in', seconds: { one: '{count} second', other: '{count} seconds' },
+      notReceived: "Didn't get a code?", resend: 'Resend code', or: 'or', viaSms: 'Get it by SMS',
+      submit: 'Confirm',
+      devCode: 'Test mode: your code is {code}',
+      wrongCode: { one: 'Wrong OTP. {count} try left.', other: 'Wrong OTP. {count} tries left.' },
+      // No frame draws the send lock (designer gap 7): one sentence in the red line, with the API's time.
+      locked: 'Too many codes requested. Please try again after {time}.',
+      failed: "We couldn't confirm the code. Please try again or resend it.",
+      sendFailed: "We couldn't send a code. Please try again.",
+    },
+    // Complete profile, straight after a sign-up code (frames 1196:24767, 1430:29379).
+    completeProfile: {
+      title: 'Welcome to Vivimoon, {name}',
+      subtitle: 'Add a few details to get a birthday gift and power suggestions that fit you. You can skip this and update it later.',
+      dob: 'Birthday', gender: 'Gender', genders: { female: 'Female', male: 'Male', other: 'Other' },
+      rx: 'Your power', leftEye: 'Left eye (L)', rightEye: 'Right eye (R)',
+      skip: 'Skip', submit: 'Done',
+      // No frame draws a failed save: one sentence in the red line.
+      failed: "We couldn't save your details. Please try again or skip.",
+    },
+    // Welcome, the end of sign-up (frames 1196:24876, 1430:29436).
+    welcome: {
+      title: 'Welcome to Vivimoon, {name}!',
+      intro: 'Your account is ready. Your welcome gifts are in your voucher wallet:',
+      tier: 'Current member tier:',
+      benefits: 'See benefits', shop: 'Shop now',
+      // A failed wallet or tier read; no frame draws it.
+      readFailed: 'Your gifts and tier could not be loaded just now.', wallet: 'Open your voucher wallet',
+    },
+    // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
+    // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
+    forgot: {
+      backToSignIn: 'Back to sign in',
+      title: 'Forgot password',
+      intro: 'Enter the phone number you registered with and Vivimoon will send an OTP by Zalo so you can reset your password.',
+      submit: 'Send OTP',
+      helper: 'The OTP will be sent by Zalo to this phone number',
+      noAccount: 'This phone number has no Vivimoon account.',
+    },
+    reset: {
+      title: 'Create a new password',
+      intro: 'Your new password must differ from the old one to keep your account safe.',
+      password: 'New password', passwordPlaceholder: 'Enter a new password',
+      confirm: 'Re-enter the new password', confirmPlaceholder: 'Re-enter the password',
+      submit: 'Update password',
+      mismatch: "The passwords don't match.",
+      samePassword: 'The new password is the same as the old one. Please choose another.',
+      failed: "We couldn't reset your password. Please try again.",
+      done: 'Password reset!',
+    },
     errors: {
-      phone: 'Enter a valid phone number',
-      identifier: 'Enter a valid phone number or email address',
       password: 'Use at least 8 characters',
       passwordRequired: 'Enter your password',
-      name: 'Enter your name',
-      code: 'Enter the 6-digit code',
-      summary: 'Please fix the following before continuing.',
     },
   },
-  welcome: {
-    title: 'Welcome to Vivimoon', subtitle: 'Tell us a little about you so we can start your lens picks closer to right.',
-    dob: 'Birthday', gender: 'Gender', male: 'Male', female: 'Female', other: 'Other',
-    defaultRx: 'Default Rx', leftEye: 'Left eye', rightEye: 'Right eye',
-    increase: 'Increase', decrease: 'Decrease',
-    skip: 'Skip', done: 'Done', error: 'We could not save that. Please try again.',
+  // The account info page's gender and Default Rx words, left from the deleted welcome dialog.
+  // The shared voucher ticket (frames 1196:24876 desktop, 1430:29436 mobile).
+  voucherTicket: {
+    minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
+    expires: { one: 'Expires {count} day from today', other: 'Expires {count} days from today' },
+    conditions: 'Conditions',
   },
   account: {
-    accountInfo: 'Account info', memberSince: 'Member since {date}', backToAccount: 'Account',
+    accountInfo: 'Account info', backToAccount: 'Account',
     title: 'My account',
     phone: 'Phone', email: 'Email', name: 'Full name', dob: 'Birthday', gender: 'Gender',
     personalInfo: 'Personal info', edit: 'Edit', cancel: 'Cancel',
@@ -431,6 +491,8 @@ export const en = {
     changePassword: 'Change password', signOut: 'Sign out', deleteAccount: 'Delete account',
     deleteTitle: 'Delete your account?', deleteBody: 'This permanently removes your account, addresses and favorites. This cannot be undone.',
     save: 'Save changes',
+    // The Default Rx steppers; the gender words are complete profile's (auth.completeProfile.genders).
+    defaultRx: { title: 'Default Rx', leftEye: 'Left eye', rightEye: 'Right eye', increase: 'Increase', decrease: 'Decrease' },
     errors: {
       email: 'Enter a valid email address',
       name: 'Enter your name',
@@ -438,6 +500,34 @@ export const en = {
       currentPassword: 'Enter your current password',
       summary: 'Please fix the following before saving.',
     },
+  },
+  /** The member tiers' settled names (gap list #311); data carries the id. */
+  tiers: {
+    thuong: 'Thường', vilenser: 'Vilenser', 'vip-vilenser': 'Vip Vilenser', 'svip-vilenser': 'SVip Vilenser',
+  } satisfies Record<Tier, string>,
+  accountMenu: {
+    greeting: 'Hello,',
+    toNextTier: 'Spend {amount} more to reach {tier}',
+    topTier: 'You are {tier}',
+    birthdayTitle: 'Birthday treat',
+    birthdayBody: 'Add your birthday to get a birthday gift for your tier – up to 50% off or a free pair of lenses.',
+    addBirthday: 'Add now',
+    // One name per Account Menu row (features/account-menu/rows.ts).
+    rows: {
+      'account-info': 'Account info', orders: 'Order history', vouchers: 'Voucher wallet', addresses: 'Address book',
+      'change-password': 'Change password', 'sign-out': 'Sign out',
+    },
+    failed: 'We could not load your tier and vouchers.',
+    retry: 'Try again',
+    signOut: {
+      title: 'Sign out?',
+      body: 'You will need to sign in again to see your orders, voucher wallet and tier benefits',
+      cancel: 'Cancel',
+      confirm: 'Sign out',
+      done: 'Signed out',
+      failed: 'We could not sign you out. Please try again.',
+    },
+    tierUp: 'Congratulations, you have reached {tier}',
   },
   orders: {
     title: 'Order history', empty: 'You have no orders yet.',
@@ -690,6 +780,8 @@ export const en = {
     complaints: 'Complaints & resolution',
     accessories: 'Accessories',
     loyalty: 'Loyalty lookup',
+    terms: 'Terms of use',
+    privacy: 'Privacy policy',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

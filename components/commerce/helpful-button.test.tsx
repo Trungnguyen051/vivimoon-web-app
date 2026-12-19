@@ -4,10 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { HelpfulButton } from './helpful-button';
 import { useSessionStore } from '@/features/session/session-store';
 import { en } from '@/lib/i18n/dictionaries/en';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
 
 const push = vi.fn();
+const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, refresh }),
   usePathname: () => '/en/product/hazel',
 }));
 
@@ -17,15 +20,19 @@ vi.stubGlobal('fetch', fetchMock);
 const ok = (data: unknown) => Promise.resolve(new Response(JSON.stringify({ ok: true, data })));
 const fail = () => Promise.resolve(new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'x' } }), { status: 500 }));
 
-const signIn = () => useSessionStore.getState().setUser({ id: 'u-002', name: 'Linh', phone: '0987654321' });
+const MEMBER = { id: 'u-002', name: 'Linh', phone: '0987654321' };
+const signIn = () => useSessionStore.getState().setUser(MEMBER);
 const renderButton = (props: Partial<Parameters<typeof HelpfulButton>[0]> = {}) =>
-  render(<HelpfulButton reviewId="r4" marketplaceCount={11} voteCount={2} hasVoted={false} locale="en" dict={en.reviews} {...props} />);
-const button = () => screen.getByRole('button', { name: /Helpful/ });
+  render(<><HelpfulButton reviewId="r4" marketplaceCount={11} voteCount={2} hasVoted={false} locale="en" dict={en.reviews} {...props} /><AuthPopupMount locale="en" /></>);
+// `hidden`: while the pop-up is open, the page under it is hidden from assistive tech.
+const button = () => screen.getByRole('button', { name: /Helpful/, hidden: true });
 
 beforeEach(() => {
   push.mockReset();
+  refresh.mockReset();
   fetchMock.mockReset();
   useSessionStore.setState({ user: null, status: 'anonymous' });
+  useAuthStore.setState({ isOpen: false, step: 'sign-in' });
 });
 
 describe('HelpfulButton', () => {
@@ -35,11 +42,23 @@ describe('HelpfulButton', () => {
     expect(button()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('sends a guest to sign-in and back, without voting', async () => {
+  it('opens sign-in over the page for a guest, without voting', async () => {
     renderButton();
     await userEvent.click(button());
-    expect(push).toHaveBeenCalledWith('/en/sign-in?next=%2Fen%2Fproduct%2Fhazel');
+    expect(await authDialog()).toHaveAccessibleName(en.auth.signInTitle);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('after signing in there, the guest is on the same page, signed in, and has not voted', async () => {
+    fetchMock.mockReturnValue(ok({ user: MEMBER }));
+    renderButton();
+    await userEvent.click(button());
+    await signInThroughPopup('en', MEMBER.phone);
+    expect(useSessionStore.getState().status).toBe('authenticated');
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/auth/login']);
+    expect(button()).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('votes at once, before the request settles, and keeps it when it succeeds', async () => {
@@ -69,13 +88,15 @@ describe('HelpfulButton', () => {
     expect(button()).toHaveTextContent('Helpful (12)');
   });
 
-  it('sends a member whose session has lapsed to sign-in, rolling the vote back', async () => {
+  it('opens sign-in for a member whose session has lapsed, rolling the vote back', async () => {
     signIn();
     fetchMock.mockReturnValue(Promise.resolve(new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'x' } }), { status: 401 })));
     renderButton();
     await userEvent.click(button());
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/en/sign-in?next=%2Fen%2Fproduct%2Fhazel'));
-    expect(button()).toHaveAttribute('aria-pressed', 'false');
+    expect(await authDialog()).toHaveAccessibleName(en.auth.signInTitle);
+    await vi.waitFor(() => expect(button()).toHaveAttribute('aria-pressed', 'false'));
+    expect(button()).toHaveTextContent('Helpful (13)');
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('drops a vote cast by someone who has since signed out', async () => {

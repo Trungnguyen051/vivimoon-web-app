@@ -4,9 +4,16 @@ import { SuccessView, type FirstWearRead } from './success-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { useCartStore } from '@/features/cart/cart-store';
+import { useToastStore } from '@/features/toast/toast-store';
+import { fill } from '@/lib/i18n/fill';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/vi', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const dict = getDictionary('vi');
+const MEMBER = { tier: 'vilenser', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vip-vilenser', remaining: 2_850_000 }, topTierBenefit: 'Giảm 15%' };
 
 function order(overrides: Partial<PaymentOrder> = {}): PaymentOrder {
   return {
@@ -35,7 +42,7 @@ function json(body: unknown) {
 
 async function renderView(o: PaymentOrder | null = order(), etaDays?: number) {
   await act(async () => {
-    render(<SuccessView order={o} etaDays={etaDays} reads={READS} locale="vi" dict={dict} />);
+    render(<><SuccessView order={o} etaDays={etaDays} reads={READS} locale="vi" dict={dict} /><AuthPopupMount locale="vi" /></>);
   });
 }
 
@@ -52,6 +59,8 @@ beforeEach(() => {
   sessionStorage.clear();
   useCartStore.setState({ lines: [], hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
+  useToastStore.setState({ toast: null, open: false });
+  useAuthStore.setState({ isOpen: false, step: 'sign-in' });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -97,26 +106,40 @@ describe('SuccessView (#206)', () => {
     const block = screen.getByTestId('points-guest');
     expect(within(block).getByRole('heading', { name: 'Bạn vừa tích 58 điểm' })).toBeInTheDocument();
     expect(within(block).getByText(/giữ theo SĐT 0912 \*\*\* 678/)).toBeInTheDocument();
-    for (const name of ['Tiếp tục với Zalo', 'Google', 'Dùng SĐT (OTP)']) {
-      expect(within(block).getByRole('link', { name })).toHaveAttribute('href', '/vi/sign-up');
-    }
-    expect(within(block).getByRole('link', { name: 'Dùng SĐT (OTP)' })).not.toHaveAttribute('data-highlighted');
+    for (const name of ['Tiếp tục với Zalo', 'Google', 'Dùng SĐT (OTP)']) expect(within(block).getByRole('button', { name })).toBeInTheDocument();
+    expect(within(block).getByRole('button', { name: 'Dùng SĐT (OTP)' })).not.toHaveAttribute('data-highlighted');
     expect(screen.queryByTestId('points-member')).not.toBeInTheDocument();
   });
 
   it('highlights the OTP path for a guest who ticked "Tạo tài khoản"', async () => {
     seedSnapshot({ createAccount: true });
     await renderView();
-    expect(screen.getByRole('link', { name: 'Dùng SĐT (OTP)' })).toHaveAttribute('data-highlighted', 'true');
+    expect(screen.getByRole('button', { name: 'Dùng SĐT (OTP)' })).toHaveAttribute('data-highlighted', 'true');
+  });
+
+  it.each(['Tiếp tục với Zalo', 'Google', 'Dùng SĐT (OTP)'])('"%s" opens sign-up over the page', async (name) => {
+    await renderView();
+    act(() => within(screen.getByTestId('points-guest')).getByRole('button', { name }).click());
+    expect(await authDialog()).toHaveAccessibleName(dict.auth.signUp.title);
   });
 
   it('a member sees the points earned and their new total instead', async () => {
     useSessionStore.setState({ user: { id: 'u1', name: 'Hà', phone: '0912345678' }, status: 'authenticated' });
-    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { balance: 377, history: [] } })));
+    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { balance: 377, history: [], member: MEMBER } })));
     await renderView(order({ totals: { ...order().totals, pointsToEarn: 57, pointsUsed: 100 } }));
     const block = await screen.findByTestId('points-member');
     expect(await within(block).findByRole('heading', { name: 'Bạn nhận +57 điểm, tổng 377 điểm' })).toBeInTheDocument();
     expect(screen.queryByTestId('points-guest')).not.toBeInTheDocument();
+    expect(useToastStore.getState().toast).toBeNull();
+  });
+
+  // The first read after a rise spends the notice, and this page reads first (#347 hand-over).
+  it('shows the tier-up toast when its loyalty read carries the notice', async () => {
+    useSessionStore.setState({ user: { id: 'u1', name: 'Hà', phone: '0912345678' }, status: 'authenticated' });
+    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { balance: 377, history: [], member: { ...MEMBER, tierUp: 'vilenser' } } })));
+    await renderView();
+    await screen.findByTestId('points-member');
+    expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: fill(dict.accountMenu.tierUp, { tier: dict.tiers.vilenser }) });
   });
 
   it('lists recipient, address, shipping with ETA, payment status and total', async () => {
