@@ -1,46 +1,33 @@
 import { describe, it, expect } from 'vitest';
-import { mockDiscovery, DiscoveryError } from './mock';
-import { quiz } from '@/content/quiz';
+import { mockDiscovery } from './mock';
 import { catalog } from '@/lib/api/resources/catalog';
-import { productsHomeSchema } from '@/lib/api/schemas/discovery';
+import { productsHomeSchema, quizDefinitionSchema } from '@/lib/api/schemas/discovery';
 
 describe('mockDiscovery.getQuizDefinition', () => {
-  it('returns content/quiz.ts as-is', async () => {
-    const definition = await mockDiscovery.getQuizDefinition();
-    expect(definition).toEqual(quiz);
-  });
-});
-
-describe('mockDiscovery.submitQuiz', () => {
-  it('scores real question/option answers against the real catalog', async () => {
-    const q = quiz.questions[0];
-    const recommendations = await mockDiscovery.submitQuiz([
-      { questionId: q.id, optionId: q.options[0].id },
+  it('returns the three drawn questions in the read’s shape', async () => {
+    const quiz = quizDefinitionSchema.parse(await mockDiscovery.getQuizDefinition());
+    expect(quiz.questions.map((q) => q.prompt.vi)).toEqual([
+      'Bạn tìm lens không độ hay lens cận?', 'Bạn tìm lens tông màu gì?', 'Bạn tìm lens có hạn sử dụng bao lâu?',
     ]);
-    expect(recommendations.length).toBeGreaterThan(0);
+    expect(quiz.questions.map((q) => q.options.map((o) => o.label.vi))).toEqual([
+      ['Lens không độ', 'Lens cận'], ['Nâu, đen', 'Xám', 'Nổi bật', 'Không màu'], ['Lens ngày', 'Lens tháng'],
+    ]);
   });
 
-  it('rejects an answer referencing an unknown question id', async () => {
-    await expect(
-      mockDiscovery.submitQuiz([{ questionId: 'not-a-question', optionId: 'not-an-option' }]),
-    ).rejects.toBeInstanceOf(DiscoveryError);
+  it('applies no filter for the power, a Màu sắc for the tone and a Hạn sử dụng for the duration', async () => {
+    const [power, tone, duration] = (await mockDiscovery.getQuizDefinition()).questions;
+    expect(power.options.every((o) => o.filters.length === 0)).toBe(true);
+    expect(tone.options.every((o) => o.filters.length > 0 && o.filters.every((f) => f.group === 'color'))).toBe(true);
+    expect(duration.options.every((o) => o.filters.length > 0 && o.filters.every((f) => f.group === 'replacement'))).toBe(true);
   });
 
-  it('rejects an answer referencing an unknown option id on a real question', async () => {
-    const q = quiz.questions[0];
-    await expect(
-      mockDiscovery.submitQuiz([{ questionId: q.id, optionId: 'not-an-option' }]),
-    ).rejects.toBeInstanceOf(DiscoveryError);
-  });
-
-  it('rejects two answers for the same question rather than double-counting its weight', async () => {
-    const q = quiz.questions[0];
-    await expect(
-      mockDiscovery.submitQuiz([
-        { questionId: q.id, optionId: q.options[0].id },
-        { questionId: q.id, optionId: q.options[1].id },
-      ]),
-    ).rejects.toBeInstanceOf(DiscoveryError);
+  it('carries only filters the Listing read offers', async () => {
+    const { groups } = (await catalog.getListing())!;
+    const offered = new Set(groups.flatMap((g) => g.options.map((o) => `${g.id}=${o.id}`)));
+    const carried = (await mockDiscovery.getQuizDefinition()).questions
+      .flatMap((q) => q.options.flatMap((o) => o.filters.map((f) => `${f.group}=${f.option}`)));
+    expect(carried.length).toBeGreaterThan(0);
+    for (const filter of carried) expect(offered, filter).toContain(filter);
   });
 });
 

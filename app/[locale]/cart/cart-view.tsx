@@ -3,7 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Heart, Lock, RefreshCw, ShoppingBag, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Lock01, RefreshCw01, ShoppingBag01, Stars02 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Accessory, Product } from '@/lib/api/schemas/catalog';
@@ -130,18 +130,15 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
         <Empty className="py-24">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ShoppingBag />
+              <ShoppingBag01 />
             </EmptyMedia>
             <EmptyTitle>{dict.cart.empty}</EmptyTitle>
             <EmptyDescription>{dict.cart.emptyBody}</EmptyDescription>
           </EmptyHeader>
-          {/* Two ways on (Figma 64:708): the lens listing, or a recommendation. */}
+          {/* The way on (Figma 64:708): the lens listing. The frame's second, the scored quiz, is gone (spec #365). */}
           <EmptyContent className="flex-row flex-wrap justify-center">
             <Link href={`/${locale}/collection/${FACET_COLLECTION}`} className={buttonVariants({ size: 'lg' })}>
               {dict.cart.emptyBrowse}
-            </Link>
-            <Link href={`/${locale}/quiz`} className={buttonVariants({ size: 'lg', variant: 'outline' })}>
-              {dict.collection.quizCard.cta}
             </Link>
           </EmptyContent>
         </Empty>
@@ -255,7 +252,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             saved={result?.saved}
             currency={result?.currency ?? currency} locale={locale} dict={dict}
             ctaHref={`/${locale}/checkout`} ctaLabel={dict.cart.proceed}
-            ctaIcon={<Lock aria-hidden className="size-4.5" />}
+            ctaIcon={<Lock01 aria-hidden className="size-4.5" />}
             note={unavailableKeys.size > 0 ? dict.cart.unavailableNote : undefined}
             // Checkout is blocked, not silently partial: order placement
             // refuses an unavailable line anyway (ADR-0012), so sending the
@@ -276,7 +273,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                 </ul>
                 <div className="flex flex-col gap-1.5 rounded-lg bg-background px-4 py-3">
                   <p className="flex items-center gap-2 text-sm font-medium">
-                    <RefreshCw aria-hidden className="size-4.5 shrink-0" />
+                    <RefreshCw01 aria-hidden className="size-4.5 shrink-0" />
                     {dict.returnPolicy.title}
                   </p>
                   <p className="text-xs text-muted-foreground">{dict.returnPolicy.terms}</p>
@@ -301,7 +298,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                 onClick={() => openAuth('sign-in')}
                 className="flex w-full items-center gap-3 rounded-lg bg-background px-4 py-3 text-left text-sm"
               >
-                <Sparkles aria-hidden className="size-4.5 shrink-0" strokeWidth={1.5} />
+                <Stars02 aria-hidden className="size-4.5 shrink-0" />
                 <span className="min-w-0 flex-1">
                   {fill(dict.cart.pointsPrompt, { points: result.pointsUsable, earn: result.pointsToEarn ?? 0 })}
                 </span>

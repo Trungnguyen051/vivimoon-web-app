@@ -26,15 +26,13 @@ const THUMBS = 5;
  * saved Default Rx pre-fills it and adding opens the mini cart, as on the PDP.
  */
 export function QuickAdd({
-  product, locale, dict, onSelect, className, label: text = dict.common.addToCart, children,
+  product, locale, dict, onSelect, className, children,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** The list's `select_item` report, sent as Quick add opens. */
   onSelect?: () => void;
   className?: string;
-  /** The button's wording; the Quiz's top pick says "Chọn nhanh" (#249). */
-  label?: string;
-  /** The button's content in place of the bag and `label`: the product card draws its own. `label` still names the button. */
+  /** The button's content in place of the bag and "Thêm vào giỏ": the product card draws its own. "Thêm vào giỏ" still names the button. */
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,14 +43,14 @@ export function QuickAdd({
     <button
       type="button"
       onClick={onSelect}
-      aria-label={`${text} ${product.name}`}
+      aria-label={`${dict.common.addToCart} ${product.name}`}
       className={cn(buttonVariants({ variant: 'outline' }), className)}
     />
   );
   const label = children ?? (
     <>
       <ShoppingBag01 className="size-4 md:size-5" aria-hidden />
-      {text}
+      {dict.common.addToCart}
     </>
   );
   const body = <QuickAddBody product={product} locale={locale} dict={dict} onClose={() => setOpen(false)} />;

@@ -28,11 +28,8 @@ export const en = {
     card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
     removeFilter: 'Remove filter {name}',
     imageView: 'Picture', views: { closeUp: 'Close-up', eye: 'Lens', face: 'Model' },
-    quizCard: {
-      title: 'Not sure which one to pick?',
-      body: '{count} questions · 30 seconds. Vivimoon suggests lenses that suit your eyes, style and wearing time.',
-      cta: 'Take the lens quiz', revisit: 'See your picks again',
-    },
+    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
+    browseAll: 'See all lenses',
   },
   home: {
     viewAll: 'VIEW ALL',
@@ -40,18 +37,6 @@ export const en = {
     moments: {
       title: 'Lens for every moment',
       body: 'Vivimoon has lenses for whatever you need them for: parties, photo shoots, weddings and more.',
-    },
-    quiz: {
-      eyebrow: 'FIND THE LENS THAT FITS YOU',
-      title: 'Not sure which lens to pick?',
-      subtitle: 'Answer a few quick questions and Vivimoon will suggest the right lens for you',
-      cta: 'Take the 30-second quiz',
-      socialProof: '{count} people have found lenses that fit',
-      steps: [
-        { id: 'experience', prompt: 'Have you worn lenses before?', options: ['Never', 'A few times', 'Often'] },
-        { id: 'look', prompt: 'What look are you going for?', options: ['Natural', 'Bigger eyes', 'Striking'] },
-        { id: 'duration', prompt: 'How long do you wear them each time?', options: ['All day', '4–6 hours', 'Special occasions'] },
-      ],
     },
     makeup: {
       title: 'Lens for every makeup look',
@@ -549,24 +534,17 @@ export const en = {
     popular: 'Popular searches', recent: 'Recent searches', clearRecent: 'Clear',
     categories: 'Suggested categories', products: 'Matching lenses', seeAll: 'See all {n} results for “{q}”',
   },
+  /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {
-    title: 'Lens-Matching Quiz', next: 'Continue', back: 'Previous question', submit: 'See my results',
-    submitCount: 'See {n} lenses that suit you', step: 'Step {n}/{total}', exit: 'Exit quiz',
-    skip: 'Skip, see all lenses', recap: 'Your answers:',
-    unanswered: 'Select an answer to continue.',
-    // One sentence per Quiz option; {line} {material} {dia} {water} {replacement} come from the lens's specs.
-    reasons: {
-      'experience-never': '{line} line – soft and easy for a first-time wearer',
-      'experience-few': '{line} line – easy to get used to',
-      'experience-often': '{material} – suits regular wear',
-      'look-natural': '{dia} – a slight, natural enlargement',
-      'look-bigEyes': '{dia} – big, sparkling eyes',
-      'look-sharp': '{dia} – a defined, sharp edge',
-      'look-western': '{dia} – a bold Western look',
-      'duration-allDay': '{water} water – comfortable all day',
-      'duration-hours': 'A {replacement} lens – good for 4–6 hours at a time',
-      'duration-special': 'A {replacement} lens – handy for special occasions',
+    eyebrow: 'Quick advice',
+    title: 'Can’t pick a lens yet?',
+    intro: {
+      section: 'Just answer the {count} questions below and Vivimoon will suggest lenses that suit you',
+      card: 'Just {count} questions to find your lenses',
+      /** A phone writes one intro for both looks. */
+      mobile: 'Answer {count} questions right here and the list filters itself to suit you',
     },
+    close: 'Close the quiz',
   },
   vouchers: {
     title: 'My vouchers', empty: 'You have no vouchers available right now.',

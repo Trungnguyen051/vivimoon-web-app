@@ -203,12 +203,12 @@ describe('CartPage', () => {
     expect(screen.queryByText('Your cart is empty')).not.toBeInTheDocument();
   });
 
-  it('an empty cart points on to the lens listing and to the Quiz (#261)', async () => {
+  it('an empty cart points on to the lens listing, and no longer to the scored quiz (#261, spec #365)', async () => {
     useCartStore.setState({ lines: [], hydrated: true });
     await renderCartPage();
     expect(await screen.findByText('Your cart is empty')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explore lenses' })).toHaveAttribute('href', '/en/collection/all-lenses');
-    expect(screen.getByRole('link', { name: 'Take the lens quiz' })).toHaveAttribute('href', '/en/quiz');
+    expect(document.querySelectorAll('a[href*="/quiz"]')).toHaveLength(0);
   });
 });
 

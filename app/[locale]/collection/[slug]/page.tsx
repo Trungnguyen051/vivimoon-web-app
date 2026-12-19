@@ -11,10 +11,10 @@ import {
 } from '@/components/commerce/collection-filters';
 import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-toolbar';
 import Image from 'next/image';
-import { QuizCard } from '@/components/commerce/quiz-card';
-import { cardImage, showQuizCard } from '@/lib/products/plp-card';
-import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
-import { quiz, quizSocialProof } from '@/content/quiz';
+import { ListingQuizCard } from '@/components/commerce/quiz-card';
+import { cardImage } from '@/lib/products/plp-card';
+import { clearFilters, listingHref, productListPath, readListing, setPage } from '@/lib/products/listing-url';
+import { discovery } from '@/lib/api/resources/discovery';
 import {
   Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
 } from '@/components/ui/pagination';
@@ -46,6 +46,7 @@ export default async function CollectionPage({
   const { query, view, isFiltered } = listing;
   const answer = await catalog.getListing(query, slug);
   if (!answer) notFound();
+  const quiz = await discovery.getQuizDefinition();
   const { collection, products, total, page, groups, powers } = answer;
   const pageCount = Math.ceil(total / LISTING_PAGE_SIZE);
 
@@ -135,7 +136,7 @@ export default async function CollectionPage({
                       </li>
                     ))}
                   </ul>
-                  <Link href={`/${l}/quiz`} className="text-sm underline underline-offset-4">{dict.collection.quizCard.cta}</Link>
+                  <Link href={productListPath(l)} className="text-sm underline underline-offset-4">{dict.collection.browseAll}</Link>
                 </EmptyContent>
               ) : isFiltered ? (
                 <EmptyContent>
@@ -152,14 +153,7 @@ export default async function CollectionPage({
               dict={dict}
               listId={collectionListId(collection.slug, query, groups)}
               images={images}
-              fourth={showQuizCard(sp, total) ? (
-                <QuizCard
-                  locale={l}
-                  dict={dict}
-                  questionCount={quiz.questions.length}
-                  socialProof={quizSocialProof(dict.home.quiz.socialProof, l)}
-                />
-              ) : null}
+              fourth={<ListingQuizCard questions={quiz.questions} locale={l} labels={dict.quiz} total={total} />}
               className={LISTING_GRID_CLASS}
             />
           )}
