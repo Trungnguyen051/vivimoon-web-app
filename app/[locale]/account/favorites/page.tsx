@@ -8,6 +8,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empt
 import { FavoritesGrid } from './favorites-grid';
 import type { ApiResult } from '@/lib/api/client';
 import type { Product } from '@/lib/api/schemas/catalog';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /**
  * Goes through the same-origin route handler rather than importing the
@@ -32,23 +33,25 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
   const products = await fetchFavorites(locale);
 
   return (
-    <>
-      <div className="flex flex-col gap-8">
-        <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.favorites.title}</h1>
+    <PageTransition>
+      <>
+        <div className="flex flex-col gap-8">
+          <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.favorites.title}</h1>
 
-        {products.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Heart />
-              </EmptyMedia>
-              <EmptyTitle>{dict.favorites.empty}</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <FavoritesGrid initialProducts={products} locale={locale} dict={dict.favorites} />
-        )}
-      </div>
-    </>
+          {products.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Heart />
+                </EmptyMedia>
+                <EmptyTitle>{dict.favorites.empty}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <FavoritesGrid initialProducts={products} locale={locale} dict={dict.favorites} />
+          )}
+        </div>
+      </>
+    </PageTransition>
   );
 }

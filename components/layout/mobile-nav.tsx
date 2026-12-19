@@ -1,123 +1,143 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Menu } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Menu01, XClose } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { getNavItems } from './nav-items';
-import { LENS_FACETS, facetValueHref } from '@/lib/products/lens-facets';
+import { LENS_FACETS, facetHref, facetValueHref, type FacetId } from '@/lib/products/lens-facets';
 import { Swatches, valueLabel } from './facet-value';
-import { LocaleSwitcher } from './locale-switcher';
-import { SearchBox } from './search-box';
-import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetClose, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils/cn';
 
-const ROW_CLASS = 'flex min-h-11 items-center rounded-md px-2 text-base font-medium';
+/** A top-level row (Figma 1157:43408): Body 16 with a 24px chevron, a divider under each. */
+const ROW = 'flex w-full items-center justify-between py-4 text-body-16 text-neutral-1';
+const ROW_TRIGGER = cn(
+  ROW,
+  'rounded-none hover:no-underline **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:text-neutral-1',
+);
+/** A row inside an open Sản phẩm or Tra cứu: Body 14, indented, a 20px chevron, gold while open (1121:66). */
+const SUB_ROW = 'flex w-full items-center justify-between py-3 text-body-14 text-neutral-2';
+const SUB_TRIGGER = cn(
+  SUB_ROW,
+  'rounded-none hover:no-underline aria-expanded:text-primary **:data-[slot=accordion-trigger-icon]:size-5 **:data-[slot=accordion-trigger-icon]:text-current',
+);
+/** The divider sits under an open panel, so the item carries it, not the trigger. */
+const PANEL = 'pb-3 pl-6 [&_a]:no-underline';
 
+/** As drawn: the colour and accessory lists set their rows 12px apart, expiry and diameter 24px (1121:66, 1157:43547, 1157:43827, 1157:43971). */
+const VALUE_GAP: Record<FacetId, string> = { color: 'gap-3', expiry: 'gap-6', diameter: 'gap-6', accessories: 'gap-3' };
+
+/**
+ * The mobile menu (Figma "Menu/ Sản phẩm", 1157:44113): a full-screen panel under the top bar,
+ * opened and closed by the menu icon, which shows an X while it is open. The same five items as
+ * the desktop menu, from the same source; only the disclosure differs: an accordion here.
+ */
 export function MobileNav({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const items = getNavItems(dict, locale);
-  // Controlled, so a link followed from the Search panel can close the menu like any other row does.
   const [open, setOpen] = useState(false);
+  // Where the top bar ends when the menu opens; the page behind is locked, so it stays put.
+  const [top, setTop] = useState(0);
+  const iconRef = useRef<HTMLButtonElement>(null);
+  const close = () => setOpen(false);
+
+  // A page change closes the menu, so a link the top bar keeps live (cart, account) leaves no menu over the new page.
+  const pathname = usePathname();
+  const [openPath, setOpenPath] = useState(pathname);
+  if (openPath !== pathname) {
+    setOpenPath(pathname);
+    setOpen(false);
+  }
+
+  function onOpenChange(next: boolean) {
+    if (next) setTop(iconRef.current?.closest('header')?.getBoundingClientRect().bottom ?? 0);
+    setOpen(next);
+  }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger
+        ref={iconRef}
         aria-label={dict.common.menu}
-        className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted lg:hidden"
+        className="flex size-10 items-center justify-center rounded-full transition-colors duration-fast ease-out hover:bg-muted lg:hidden"
       >
-        <Menu className="h-5 w-5" />
+        {open ? <XClose data-icon="close" className="size-6" /> : <Menu01 data-icon="menu" className="size-6" />}
       </SheetTrigger>
-      <SheetContent side="left" closeLabel={dict.common.close} className="w-80 max-w-[85vw]">
-        <SheetHeader className="border-b">
-          <SheetTitle>Vivimoon</SheetTitle>
-        </SheetHeader>
+      {/* Under the header (z-40) rather than over it: the top bar stays live, and its search opens above the menu. */}
+      <SheetContent
+        side="none"
+        showOverlay={false}
+        showCloseButton={false}
+        aria-label={dict.common.menu}
+        style={{ top }}
+        className="inset-x-0 bottom-0 z-30 gap-0 lg:hidden"
+      >
+        {/* The icon is outside the menu, so a screen reader cannot reach it while the menu is open. */}
+        <SheetClose tabIndex={-1} className="sr-only">
+          {dict.common.close}
+        </SheetClose>
 
-        <div className="px-4">
-          {/* The same Search as the header's (#260); following a link from it closes the menu. */}
-          <SearchBox locale={locale} dict={dict} onNavigate={() => setOpen(false)} />
-        </div>
-
-        {/* The same five items as the desktop nav, from the same source — only the
-            disclosure differs: an accordion here, a dropdown there.
-
-            This scrolls because a facet section can make the drawer taller than the
-            screen: Màu sắc and Đường kính carry five values each, which is ~220px on
-            top of a drawer that already fills most of a small phone. The popup is
-            `h-full` and the dialog locks body scroll, so without a scroll region here
-            the rows below Sản Phẩm — and the locale switcher — simply cannot be
-            reached. `min-h-0` is the half that is easy to miss: a flex child will not
-            shrink below its content without it, so `overflow-y-auto` alone does
-            nothing. Four fixed rows never had this problem. */}
-        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2">
-          {items.map((item) =>
-            /* Sản Phẩm's four Lens Facets, each an expandable section carrying its own
-               values — the same four the desktop panel shows, from the same data. There
-               is no hover on touch, so there is no active facet to mirror: expanding is
-               the whole interaction. One open at a time, which is what the group
-               accordion below already does — the drawer's own idiom (#113). */
-            item.kind === 'facets' ? (
-              <Accordion key={item.id}>
-                {LENS_FACETS.map((facet) => (
-                  <AccordionItem key={facet.id} value={facet.id} className="border-b-0">
-                    <AccordionTrigger className={`${ROW_CLASS} hover:bg-muted hover:no-underline`}>
-                      {dict.nav.facets[facet.id]}
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-0">
-                      {facet.values.map((value) => (
-                        <SheetClose
-                          key={value.id}
-                          render={
-                            <Link
-                              href={facetValueHref(value, locale)}
-                              className={`${ROW_CLASS} gap-2 pl-6 font-normal hover:bg-muted`}
-                            />
-                          }
-                        >
-                          {valueLabel(value, dict)}
-                          {/* Smaller than the desktop panel's: a drawer row is tighter
-                              and indented, so the label keeps the width it needs. A
-                              family carries three shades, Không màu one. */}
-                          {value.kind === 'colour' ? <Swatches value={value} className="size-4" /> : null}
-                        </SheetClose>
+        {/* Scrolls when an open group makes the menu taller than the screen; `min-h-0` lets the flex child shrink so it can. */}
+        <nav aria-label={dict.common.mainNav} className="min-h-0 flex-1 overflow-y-auto px-4 pt-2">
+          {/* One root, so opening Sản phẩm closes Tra cứu and the other way round. */}
+          <Accordion>
+            {items.map((item) =>
+              item.kind === 'facets' ? (
+                <AccordionItem key={item.id} value={item.id} className="border-b">
+                  <AccordionTrigger className={ROW_TRIGGER}>{item.label}</AccordionTrigger>
+                  <AccordionContent className={PANEL}>
+                    <Accordion>
+                      {LENS_FACETS.map((facet) => (
+                        <AccordionItem key={facet.id} value={facet.id} className="not-last:border-b-0">
+                          <AccordionTrigger className={SUB_TRIGGER}>{dict.nav.facets[facet.id]}</AccordionTrigger>
+                          <AccordionContent className="pb-0 [&_a]:no-underline">
+                            <div className={cn('flex flex-col rounded-xl bg-primary-1 p-3', VALUE_GAP[facet.id])}>
+                              {facet.values.map((value) => (
+                                <Link
+                                  key={value.id}
+                                  href={facetValueHref(value, locale)}
+                                  onClick={close}
+                                  className="flex items-center justify-between text-body-14 text-neutral-1"
+                                >
+                                  {valueLabel(value, dict)}
+                                  {value.kind === 'colour' ? <Swatches value={value} /> : null}
+                                </Link>
+                              ))}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
                       ))}
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            ) : item.kind === 'group' ? (
-              <Accordion key={item.id}>
-                <AccordionItem value={item.id} className="border-b-0">
-                  <AccordionTrigger className={`${ROW_CLASS} hover:bg-muted hover:no-underline`}>
-                    {item.label}
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-0">
+                    </Accordion>
+                    <div className="py-3">
+                      <Link href={facetHref(locale)} onClick={close} className={cn(buttonVariants(), 'h-9 w-full text-white')}>
+                        {dict.nav.seeAll}
+                      </Link>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ) : item.kind === 'group' ? (
+                <AccordionItem key={item.id} value={item.id} className="border-b">
+                  <AccordionTrigger className={ROW_TRIGGER}>{item.label}</AccordionTrigger>
+                  {/* No frame draws Tra cứu open; its two links take a group row's look. */}
+                  <AccordionContent className={PANEL}>
                     {item.items.map((child) => (
-                      <SheetClose
-                        key={child.id}
-                        render={
-                          <Link href={child.href} className={`${ROW_CLASS} pl-6 font-normal hover:bg-muted`} />
-                        }
-                      >
+                      <Link key={child.id} href={child.href} onClick={close} className={cn(SUB_ROW, 'text-neutral-1')}>
                         {child.label}
-                      </SheetClose>
+                      </Link>
                     ))}
                   </AccordionContent>
                 </AccordionItem>
-              </Accordion>
-            ) : (
-              <SheetClose
-                key={item.id}
-                render={<Link href={item.href} className={`${ROW_CLASS} hover:bg-muted`} />}
-              >
-                {item.label}
-              </SheetClose>
-            ),
-          )}
+              ) : (
+                <Link key={item.id} href={item.href} onClick={close} className={cn(ROW, 'border-b')}>
+                  {item.label}
+                </Link>
+              ),
+            )}
+          </Accordion>
         </nav>
-
-        <div className="mt-auto border-t p-4">
-          <LocaleSwitcher currentLocale={locale} label={dict.common.language} />
-        </div>
       </SheetContent>
     </Sheet>
   );

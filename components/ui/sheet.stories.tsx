@@ -15,8 +15,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Mobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
   render: () => (
-    <div data-screenshot-width={375} className="h-[600px] bg-white">
+    <div className="h-[600px] bg-white">
       <Sheet open>
         <SheetContent side="bottom" closeLabel="Close">
           <SheetHeader className="pb-1">

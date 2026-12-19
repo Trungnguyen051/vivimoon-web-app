@@ -17,6 +17,7 @@ import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { fill } from '@/lib/i18n/fill';
+import { PageTransition } from '@/components/layout/page-transition';
 
 /** How many lenses a Guide's row shows, as the design draws it. */
 const STRIP_SIZE = 3;
@@ -74,113 +75,115 @@ export default async function GuidePage({
   ).filter((card): card is { href: string; title: string } => card !== null && card !== undefined);
 
   return (
-    <PageContainer>
-      <div className="flex flex-col gap-10 py-12">
-        <Breadcrumb aria-label={dict.common.breadcrumb}>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href={`/${locale}/support`} />}>{dict.nav.support}</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>{guide.title[locale]}</BreadcrumbPage></BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
+    <PageTransition>
+      <PageContainer>
+        <div className="flex flex-col gap-10 py-12">
+          <Breadcrumb aria-label={dict.common.breadcrumb}>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink render={<Link href={`/${locale}/support`} />}>{dict.nav.support}</BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbPage>{guide.title[locale]}</BreadcrumbPage></BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
 
-        <header className="flex max-w-3xl flex-col gap-3">
-          <h1 className="font-heading text-3xl md:text-4xl">{guide.title[locale]}</h1>
-          {/* Computed reading time, authored updated date. A Guide carries both dates
-              because instructions about someone's eyes going stale is a safety problem
-              an opinion piece about lens colour is not. */}
-          <p className="text-sm text-muted-foreground">
-            {fill(dict.articles.readingTime, { count: readingMinutes(body) })}
-            {' · '}
-            {copy.updatedOn} {formatPublishedDate(guide.updatedAt, locale)}
-          </p>
-        </header>
+          <header className="flex max-w-3xl flex-col gap-3">
+            <h1 className="font-heading text-3xl md:text-4xl">{guide.title[locale]}</h1>
+            {/* Computed reading time, authored updated date. A Guide carries both dates
+                because instructions about someone's eyes going stale is a safety problem
+                an opinion piece about lens colour is not. */}
+            <p className="text-sm text-muted-foreground">
+              {fill(dict.articles.readingTime, { count: readingMinutes(body) })}
+              {' · '}
+              {copy.updatedOn} {formatPublishedDate(guide.updatedAt, locale)}
+            </p>
+          </header>
 
-        <section className="flex max-w-3xl flex-col gap-3">
-          <h2 className="font-heading text-xl">{copy.beforeYouStart}</h2>
-          {guide.opening[locale].map((paragraph, i) => (
-            <p key={i} className="text-muted-foreground">{paragraph}</p>
-          ))}
-        </section>
-
-        <section className="flex flex-col gap-8">
-          <h2 className="font-heading text-xl">{copy.stepsLabel}</h2>
-          {/* An ordered list, so the numbering is the document's structure rather than
-              text a reader has to trust. Stacks on a phone. */}
-          <ol className="flex flex-col gap-8">
-            {guide.steps.map((step, i) => (
-              <li key={i} className="grid gap-4 sm:grid-cols-[200px_1fr] sm:items-start">
-                <span className="relative block aspect-[4/3] overflow-hidden rounded-xl">
-                  <Image
-                    src={step.image}
-                    alt=""
-                    fill
-                    className="object-cover"
-                    sizes="(max-width:640px) 100vw, 200px"
-                  />
-                </span>
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-base font-medium">
-                    {i + 1}. {step.title[locale]}
-                  </h3>
-                  <p className="text-muted-foreground">{step.body[locale]}</p>
-                </div>
-              </li>
+          <section className="flex max-w-3xl flex-col gap-3">
+            <h2 className="font-heading text-xl">{copy.beforeYouStart}</h2>
+            {guide.opening[locale].map((paragraph, i) => (
+              <p key={i} className="text-muted-foreground">{paragraph}</p>
             ))}
-          </ol>
-        </section>
-
-        <section className="flex max-w-3xl flex-col gap-3 rounded-xl border p-6">
-          <h2 className="font-heading text-xl">{copy.safety}</h2>
-          {guide.closing[locale].map((paragraph, i) => (
-            <p key={i} className="text-muted-foreground">{paragraph}</p>
-          ))}
-        </section>
-
-        {products.length > 0 ? (
-          <section className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="font-heading text-2xl">{copy.suggested}</h2>
-              {/* The row *is* the Collection, so this opens the real thing. */}
-              <Link
-                href={`/${locale}/collection/${guide.collection}`}
-                className={cn(buttonVariants({ variant: 'outline' }))}
-              >
-                {copy.viewCollection}
-              </Link>
-            </div>
-            {/* Through `ProductGrid`, which fires `view_item_list` and wires
-                `select_item` per card. Hand-rolled cards would make this row invisible
-                to GA4 — and "did the beginner guide sell any lenses" is exactly the
-                question a merchandising row with its own "Xem tất cả" has to answer. */}
-            <ProductGrid
-              products={products}
-              locale={locale}
-              dict={dict}
-              listId={`guide:${guide.slug}`}
-            />
           </section>
-        ) : null}
 
-        <GuideFeedback guideSlug={guide.slug} dict={copy} />
-
-        {related.length > 0 ? (
-          <section className="flex flex-col gap-6">
-            <h2 className="font-heading text-2xl">{copy.related}</h2>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {related.map((card) => (
-                <li key={card.href}>
-                  <Link href={card.href} className="block h-full rounded-xl border p-5 transition-colors hover:bg-muted">
-                    <span className="text-base font-medium">{card.title}</span>
-                  </Link>
+          <section className="flex flex-col gap-8">
+            <h2 className="font-heading text-xl">{copy.stepsLabel}</h2>
+            {/* An ordered list, so the numbering is the document's structure rather than
+                text a reader has to trust. Stacks on a phone. */}
+            <ol className="flex flex-col gap-8">
+              {guide.steps.map((step, i) => (
+                <li key={i} className="grid gap-4 sm:grid-cols-[200px_1fr] sm:items-start">
+                  <span className="relative block aspect-[4/3] overflow-hidden rounded-xl">
+                    <Image
+                      src={step.image}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(max-width:640px) 100vw, 200px"
+                    />
+                  </span>
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-base font-medium">
+                      {i + 1}. {step.title[locale]}
+                    </h3>
+                    <p className="text-muted-foreground">{step.body[locale]}</p>
+                  </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </section>
-        ) : null}
-      </div>
-    </PageContainer>
+
+          <section className="flex max-w-3xl flex-col gap-3 rounded-xl border p-6">
+            <h2 className="font-heading text-xl">{copy.safety}</h2>
+            {guide.closing[locale].map((paragraph, i) => (
+              <p key={i} className="text-muted-foreground">{paragraph}</p>
+            ))}
+          </section>
+
+          {products.length > 0 ? (
+            <section className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h2 className="font-heading text-2xl">{copy.suggested}</h2>
+                {/* The row *is* the Collection, so this opens the real thing. */}
+                <Link
+                  href={`/${locale}/collection/${guide.collection}`}
+                  className={cn(buttonVariants({ variant: 'outline' }))}
+                >
+                  {copy.viewCollection}
+                </Link>
+              </div>
+              {/* Through `ProductGrid`, which fires `view_item_list` and wires
+                  `select_item` per card. Hand-rolled cards would make this row invisible
+                  to GA4 — and "did the beginner guide sell any lenses" is exactly the
+                  question a merchandising row with its own "Xem tất cả" has to answer. */}
+              <ProductGrid
+                products={products}
+                locale={locale}
+                dict={dict}
+                listId={`guide:${guide.slug}`}
+              />
+            </section>
+          ) : null}
+
+          <GuideFeedback guideSlug={guide.slug} dict={copy} />
+
+          {related.length > 0 ? (
+            <section className="flex flex-col gap-6">
+              <h2 className="font-heading text-2xl">{copy.related}</h2>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {related.map((card) => (
+                  <li key={card.href}>
+                    <Link href={card.href} className="block h-full rounded-xl border p-5 transition-colors hover:bg-muted">
+                      <span className="text-base font-medium">{card.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      </PageContainer>
+    </PageTransition>
   );
 }

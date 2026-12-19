@@ -7,6 +7,7 @@ describe('Quiz page', () => {
       params: Promise.resolve({ locale: 'vi' }),
       searchParams: Promise.resolve({ answers: ['a,b', 'c'] }),
     });
-    expect(page.props.children.props.initialAnswers).toEqual(['a', 'b']);
+    // PageTransition › PageContainer › QuizFlow (#338).
+    expect(page.props.children.props.children.props.initialAnswers).toEqual(['a', 'b']);
   });
 });

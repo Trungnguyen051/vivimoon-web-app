@@ -8,8 +8,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
-    <div data-screenshot-width={1440} className="flex max-w-md flex-col gap-4 bg-neutral-6 p-6">
+    <div className="flex max-w-md flex-col gap-4 bg-neutral-6 p-6">
       <Alert>
         <CheckCircle />
         <AlertTitle>Default alert</AlertTitle>

@@ -1,21 +1,39 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ShoppingCart, User, Search } from 'lucide-react';
-import type { Locale } from '@/lib/i18n/config';
+import { SearchMd, ShoppingCart01, User01 } from '@untitledui/icons';
+import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Logo } from './logo';
 import { MegaNav } from './mega-nav';
 import { MobileNav } from './mobile-nav';
-import { LocaleSwitcher } from './locale-switcher';
 import { SearchBox } from './search-box';
 import { useCart } from '@/features/cart/use-cart';
 import { cn } from '@/lib/utils/cn';
 
-/** A 24px glyph as the design draws it, in a 44px target the design does not. */
-const ACTION_CLASS =
-  'flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+/**
+ * The cart's handles, rendered as `data-handle` on the header's one cart icon and its badge.
+ * The fly-to-cart flight aims at the icon and bumps the badge (spec #326); find them with
+ * `[data-handle="…"]`.
+ */
+export const CART_ICON_HANDLE = 'cart-icon';
+export const CART_BADGE_HANDLE = 'cart-badge';
 
+/**
+ * A 24px glyph in a 40px target. The groups' gaps and negative margins put the glyphs where
+ * the frames draw them: 16px apart on mobile, 24px on desktop, flush with the row's padding.
+ */
+const ACTION_CLASS =
+  'relative flex size-10 items-center justify-center rounded-full text-foreground transition-colors duration-fast ease-out hover:bg-muted';
+
+/**
+ * The header as each width draws it (Figma 1094:5676 desktop, 1157:42581 mobile). Desktop:
+ * logo, menu row, search, account, cart. Mobile: menu and search, the logo centred, account
+ * and cart. The logo is the one control drawn in a different place per width, so it is
+ * rendered once per width (the other is `display: none`) and each width is read in its drawn
+ * order. Everything else is one element, so the cart handle resolves to exactly one icon.
+ * Named `site-header` so a page change leaves it still (`app/globals.css`, #338).
+ */
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const { count } = useCart();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -26,77 +44,66 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   }, [searchOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-      <div className="flex items-center gap-4 px-4 py-3.5 md:gap-8 md:px-10">
-        <MobileNav locale={locale} dict={dict} />
-        {/* The design draws the wordmark at 48px tall; it steps down on narrow
-            screens so it does not crowd the drawer trigger (no mobile frame yet). */}
-        <Link href={`/${locale}`} className="shrink-0">
-          <Logo className="h-8 md:h-12" priority />
+    <header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] lg:border-b-0">
+      <div className="relative flex items-center px-2 py-1 lg:px-8 lg:py-4">
+        <Link href={homePath(locale)} className="ml-2 hidden lg:block">
+          <Logo className="h-12" priority />
         </Link>
+        <MobileNav locale={locale} dict={dict} />
 
-        {/* The design's nav is exactly five items, centred between the logo and the
-            actions; the Quiz is reached from the homepage teaser rather than a sixth
-            link in this row (#40). This is also where search opens — over the nav,
-            never shoving it sideways, so one click on the magnifier doesn't slide
-            the whole row (#74). */}
-        <div className="relative hidden flex-1 items-center justify-center lg:flex">
+        {/* Under the top bar on mobile; over the menu row on desktop, which leaves the
+            accessibility tree while the box is open (#74). */}
+        <div
+          className={cn(
+            searchOpen ? 'absolute inset-x-0 top-full bg-background px-4 pb-3' : 'hidden',
+            'lg:relative lg:inset-auto lg:flex lg:flex-1 lg:items-center lg:justify-center lg:bg-transparent lg:p-0',
+          )}
+        >
           <div
-            className={cn('transition-opacity duration-150', searchOpen && 'opacity-0')}
+            className={cn('transition-opacity duration-fast ease-out', searchOpen && 'opacity-0')}
             aria-hidden={searchOpen || undefined}
             inert={searchOpen}
           >
             <MegaNav locale={locale} dict={dict} />
           </div>
-
           {searchOpen ? (
             <SearchBox
               locale={locale}
               dict={dict}
-              floating
               inputRef={inputRef}
               onNavigate={() => setSearchOpen(false)}
               onDismiss={() => setSearchOpen(false)}
-              className="absolute inset-x-0"
+              className="relative lg:absolute lg:inset-x-0"
             />
           ) : null}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0 lg:gap-2">
-          {/* Leftmost, so the design's three shopping glyphs stay contiguous and in
-              its order — language is a site setting, not a shopping action. */}
-          <div className="hidden md:block">
-            <LocaleSwitcher currentLocale={locale} label={dict.common.language} />
-          </div>
-          <button
-            type="button"
-            aria-label={dict.common.search}
-            aria-expanded={searchOpen}
-            onClick={() => setSearchOpen((open) => !open)}
-            className={cn(ACTION_CLASS, 'hidden lg:flex')}
+        <button
+          type="button"
+          aria-label={dict.common.search}
+          aria-expanded={searchOpen}
+          onClick={() => setSearchOpen((open) => !open)}
+          className={cn(ACTION_CLASS, 'lg:mr-2')}
+        >
+          <SearchMd className="size-6" />
+        </button>
+        <Link href={homePath(locale)} className="absolute left-1/2 -translate-x-1/2 lg:hidden">
+          <Logo className="h-8" priority />
+        </Link>
+        <Link href={`/${locale}/account`} aria-label={dict.account.title} className={cn(ACTION_CLASS, 'ml-auto lg:ml-0 lg:mr-2')}>
+          <User01 className="size-6" />
+        </Link>
+        <Link href={`/${locale}/cart`} aria-label={dict.cart.title} data-handle={CART_ICON_HANDLE} className={ACTION_CLASS}>
+          <ShoppingCart01 className="size-6" />
+          {/* Mounted at zero, so its handle resolves before the first add. */}
+          <span
+            data-handle={CART_BADGE_HANDLE}
+            hidden={count === 0}
+            className="absolute top-0 left-[21px] flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs leading-4 text-white lg:-top-2.5 lg:left-[25px] lg:min-h-8 lg:min-w-8 lg:text-base lg:leading-6"
           >
-            <Search className="size-6" />
-          </button>
-          <Link
-            href={`/${locale}/account`}
-            aria-label={dict.account.title}
-            className={ACTION_CLASS}
-          >
-            <User className="size-6" />
-          </Link>
-          <Link
-            href={`/${locale}/cart`}
-            aria-label={dict.cart.title}
-            className={cn(ACTION_CLASS, 'relative')}
-          >
-            <ShoppingCart className="size-6" />
-            {count > 0 ? (
-              <span className="absolute top-1 right-0 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-medium text-primary-foreground">
-                {count}
-              </span>
-            ) : null}
-          </Link>
-        </div>
+            {count}
+          </span>
+        </Link>
       </div>
     </header>
   );

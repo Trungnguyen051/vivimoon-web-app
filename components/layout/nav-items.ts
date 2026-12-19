@@ -1,7 +1,7 @@
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Locale } from '@/lib/i18n/config';
 
-/** A destination inside the nav — a top-level item or one of Sản Phẩm's collections. */
+/** A destination inside the nav: a top-level item or one of a group's links, such as Tra cứu's lookups. */
 export type NavLink = { id: string; label: string; href: string };
 
 /**
@@ -16,12 +16,13 @@ export type NavItem =
   | ({ kind: 'link' } & NavLink)
   | { kind: 'group'; id: string; label: string; items: NavLink[] }
   /**
-   * Sản Phẩm, which browses the catalog by Lens Facet rather than listing collections
-   * (#87). It carries no items of its own: the four facets and their values are owned by
+   * Sản phẩm, which browses the catalog by Lens Facet rather than listing collections
+   * (#87). It carries no items of its own: the four Lens Facets and their values are owned by
    * `LENS_FACETS`, so the desktop panel and the mobile drawer read one source and cannot
-   * offer a shopper different things.
+   * offer a shopper different things. Its own `href` is Products Home, which the desktop item
+   * links to (spec #326); the mobile row only opens and closes.
    */
-  | { kind: 'facets'; id: string; label: string };
+  | { kind: 'facets'; id: string; label: string; href: string };
 
 /** Primary storefront navigation, shared by the desktop MegaNav and the mobile drawer. */
 export function getNavItems(dict: Dictionary, locale: Locale): NavItem[] {
@@ -30,9 +31,15 @@ export function getNavItems(dict: Dictionary, locale: Locale): NavItem[] {
     // The five collections this replaced — new-arrivals, bestsellers, colored-lenses,
     // daily-lenses, sale — keep their routes but lose their only link from the header.
     // Whether they get another one is a merchandising decision for Vivimoon (#114).
-    { kind: 'facets', id: 'products', label: dict.nav.products },
+    { kind: 'facets', id: 'products', label: dict.nav.products, href: `/${locale}/products` },
     { kind: 'link', id: 'knowledge', label: dict.nav.knowledge, href: `/${locale}/articles` },
     { kind: 'link', id: 'support', label: dict.nav.support, href: `/${locale}/support` },
-    { kind: 'link', id: 'order-tracking', label: dict.nav.orderTracking, href: `/${locale}/orders/track` },
+    // A group, not a link: "Tra cứu" itself goes nowhere and offers the two lookups (spec #326).
+    {
+      kind: 'group', id: 'lookup', label: dict.nav.lookup, items: [
+        { id: 'loyalty', label: dict.nav.loyaltyLookup, href: `/${locale}/loyalty` },
+        { id: 'order-tracking', label: dict.nav.orderTracking, href: `/${locale}/orders/track` },
+      ],
+    },
   ];
 }

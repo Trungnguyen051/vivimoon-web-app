@@ -1,17 +1,20 @@
+import type { AccessoryCategoryId } from '@/lib/products/accessory-categories';
+
 export const en = {
   nav: {
     new: 'New', men: 'Men', women: 'Women', sport: 'Sport', accessories: 'Accessories', sale: 'Sale',
     about: 'About Vivimoon', products: 'Products', knowledge: 'Knowledge', support: 'Support', orderTracking: 'Track order',
-    // The four Lens Facets the Sản Phẩm menu browses by. `expiry` says the same word
+    lookup: 'Lookup', loyaltyLookup: 'Check loyalty points', seeAll: 'See all',
+    // The four Lens Facets the Sản phẩm menu browses by. `expiry` says the same word
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
-      color: 'Color', diameter: 'Diameter (DIA)', expiry: 'Expiry', material: 'Material',
+      color: 'Color', expiry: 'Expiry', diameter: 'Diameter (GDIA)', accessories: 'Accessories',
       materials: { moisture: 'Moisture-lock lenses', breathable: 'Breathable lenses' },
     },
   },
   common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
-    language: 'Language', mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', outOf: 'of', image: 'Image', close: 'Close' },
+    mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', outOf: 'of', image: 'Image', close: 'Close' },
   announcement: {
     freeShipping: 'FREE SHIPPING ON ORDERS FROM 300.000₫',
     authentic: 'AUTHENTIC KOREAN LENSES',
@@ -145,7 +148,7 @@ export const en = {
     replacements: { daily: '1 day', monthly: '1 month', threeMonth: '3 months', sixMonth: '6 months' },
     sorts: { newest: 'Newest', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low', bestselling: 'Best selling', match: 'Best match' },
     sidebar: {
-      title: 'Filters', clearAll: 'Clear all', lensLine: 'Lens line', makeupStyle: 'Makeup style',
+      title: 'Filters', clearAll: 'Clear all', lensLine: 'Lens line', diameter: 'Diameter (DIA)', makeupStyle: 'Makeup style',
       series: 'Collection', occasion: 'Occasion', price: 'Price range', priceFrom: 'From ₫', priceTo: 'To ₫',
       compareLines: 'Compare the 2 lens lines',
       materialNotes: {
@@ -334,8 +337,6 @@ export const en = {
     ward: 'Ward', district: 'District', province: 'Province / City',
     phone: 'Phone', placeOrder: 'Place order', placeOrderTotal: 'Place order · {total}',
     success: 'Thank you! Your order is confirmed.', orderId: 'Order ID',
-    steps: { label: 'Checkout steps', cart: 'Cart', info: 'Details & payment', done: 'Done' },
-    secure: 'Secure checkout', support: 'Support: {phone}',
     signInPrompt: {
       title: 'Have an account? Sign in to fill in your address & use your points',
       optional: 'Optional - you can still order right away',
@@ -593,10 +594,12 @@ export const en = {
     errors: { required: 'Required' },
   },
   footer: {
-    policies: 'Policies', about: 'About Vivimoon', customerCare: 'Customer Care',
-    tagline: 'Vivimoon — high-quality contact lenses.',
-    shipping: 'Shipping', returns: 'Returns',
-    hotline: 'Hotline', rights: '© 2026 Vivimoon',
+    support: 'Support', returnsPolicy: 'Returns policy', shippingPolicy: 'Shipping policy',
+    allPolicies: 'See all policies', allStores: 'See all stores',
+    contact: 'Contact', socialTitle: 'Social media',
+    social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
+    licence: 'Licence issued by: {issuer}',
+    badge: 'Registered with the Ministry of Industry and Trade',
   },
   support: {
     hub: {
@@ -673,6 +676,27 @@ export const en = {
       resultsFor: 'Results for',
     },
   },
+  /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */
+  homeSplash: {
+    heading: 'Vivimoon',
+    brandStory: { title: 'Our story', body: 'Vivimoon’s journey to celebrate the beauty in every gaze' },
+    products: { title: 'Products', body: 'A lens collection in every style, so you shine with confidence in every moment' },
+    explore: 'Explore now',
+  },
+  /* The pages the header and footer link to before they are designed (spec #326). */
+  emptyPages: {
+    stores: 'Stores / showroom',
+    promotions: 'Promotions policy',
+    complaints: 'Complaints & resolution',
+    accessories: 'Accessories',
+    loyalty: 'Loyalty lookup',
+  },
+  /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
+  accessoryCategories: {
+    'lens-solution': 'Lens solution',
+    'eye-drops': 'Eye drops',
+    'case-and-tools': 'Cases & tools',
+  } satisfies Record<AccessoryCategoryId, string>,
   notFound: {
     title: 'We cannot find that page',
     body: 'The link may be out of date, or the page may have moved. Everything else is still here.',

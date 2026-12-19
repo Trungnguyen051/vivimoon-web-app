@@ -1,0 +1,145 @@
+import { beforeAll, describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { compile } from '@tailwindcss/node';
+import { sourceFiles, isTest, withoutComments } from './source-files';
+
+/**
+ * The motion vocabulary (#310, spec #326): six names, defined once in the theme. A component
+ * says `duration-base ease-in-out`, never a number, so a later change of timing is one edit.
+ */
+const TOKENS = {
+  'duration-fast': '150ms',
+  'duration-base': '250ms',
+  'duration-slow': '400ms',
+  'duration-fly-to-cart': '600ms',
+  'ease-out': 'cubic-bezier(.22,1,.36,1)',
+  'ease-in-out': 'cubic-bezier(.4,0,.2,1)',
+} as const;
+
+/** Files converted to the vocabulary. A later area adds each file it converts. */
+const CONVERTED = [
+  'components/ui/sheet.tsx',
+  'components/ui/accordion.tsx',
+  'components/ui/navigation-menu.tsx',
+  'components/layout/announcement-bar.tsx',
+  'components/layout/header.tsx',
+  'components/layout/mega-nav.tsx',
+  'components/layout/facet-browser.tsx',
+  'components/layout/facet-value.tsx',
+  'components/layout/mobile-nav.tsx',
+  'components/layout/footer.tsx',
+  'app/[locale]/home/page.tsx',
+  'components/layout/page-transition.tsx',
+];
+
+const GLOBALS = 'app/globals.css';
+
+const TOKEN_DURATION = /\bduration-(?:fast|base|slow|fly-to-cart)\b/;
+const TOKEN_EASE = /\bease-(?:out|in-out)\b/;
+/** `view-transition-name` names an element for the page change (#338); it does not move it. */
+const MOVES = /(?<!-)\btransition(?:-[a-z]+)?\b|\banimate-[a-z[]/;
+
+describe('motion tokens', () => {
+  let compiler: Awaited<ReturnType<typeof compile>>;
+  beforeAll(async () => {
+    compiler = await compile(readFileSync(GLOBALS, 'utf8'), { base: process.cwd(), onDependency: () => {} });
+  });
+
+  it.each(Object.entries(TOKENS))('%s is a utility worth %s', (utility, value) => {
+    const css = compiler.build([utility]).replace(/\s+/g, '');
+    const rule = css.match(new RegExp(`\\.${utility}\\{[^}]*\\}`))?.[0] ?? '';
+    // The theme variable the utility reads is printed in :root, so follow it to its value.
+    const variable = rule.match(/var\((--[a-z-]+)\)/)?.[1];
+    const resolved = variable ? css.match(new RegExp(`${variable}:([^;}]+)`))?.[1] : rule;
+    expect(resolved?.replace(/0\./g, '.')).toContain(value.replace(/\s+/g, ''));
+  });
+});
+
+describe('motion guard', () => {
+  it.each(CONVERTED)('%s names its timing with tokens only', (path) => {
+    const source = withoutComments(readFileSync(path, 'utf8'));
+    const raw = [
+      ...(source.match(/\bduration-(?:\d+|\[[^\]]*\]|\([^)]*\))/g) ?? []),
+      ...(source.match(/\bdelay-(?:\d+|\[[^\]]*\])/g) ?? []),
+      ...(source.match(/\bease-(?:linear|in(?!-out)\b|\[[^\]]*\]|\([^)]*\))/g) ?? []),
+      ...(source.match(/cubic-bezier|\b\d*\.?\d+m?s\b/g) ?? []),
+    ];
+    expect(raw, `raw duration or easing in ${path}`).toEqual([]);
+  });
+
+  /** A class list that moves without naming its timing falls back to Tailwind's default 150ms. */
+  it.each(CONVERTED)('%s gives every moving class list a duration and an easing token', (path) => {
+    const lists = withoutComments(readFileSync(path, 'utf8')).match(/"[^"]*"/g) ?? [];
+    const untimed = lists.filter((list) => MOVES.test(list) && !(TOKEN_DURATION.test(list) && TOKEN_EASE.test(list)));
+    expect(untimed, `class list moves without token timing in ${path}`).toEqual([]);
+  });
+
+  /**
+   * Reduced motion is one rule, in the global stylesheet: nothing moves, an accordion snaps,
+   * only fast fades remain, and the view-transition pseudo-elements (the page change, #338)
+   * inherit it. Read from the stylesheet, since jsdom runs no animation to time.
+   */
+  it('keeps one global reduced-motion rule that covers view transitions', () => {
+    const css = readFileSync(GLOBALS, 'utf8');
+    const blocks = css.split('@media (prefers-reduced-motion: reduce)');
+    expect(blocks, 'exactly one reduced-motion rule in the global stylesheet').toHaveLength(2);
+    const rule = blocks[1];
+    for (const selector of ['::view-transition-group(*)', '::view-transition-old(*)', '::view-transition-new(*)']) {
+      expect(rule, `the rule covers ${selector}`).toContain(selector);
+    }
+    expect(rule, 'keyframe motion (an accordion) snaps').toMatch(/animation-duration:\s*0s\s*!important/);
+    expect(rule, 'only opacity transitions remain').toMatch(/transition-property:\s*opacity\s*!important/);
+    expect(rule, 'what remains runs at fast').toMatch(/transition-duration:\s*var\(--transition-duration-fast\)\s*!important/);
+    expect(rule, 'a closing popup fades in place before its exit translate applies').toMatch(
+      /\[data-ending-style\]\s*\{[^}]*transition-delay:\s*0s,\s*var\(--transition-duration-fast\)/,
+    );
+    // Only transitions are cut above, so a hover zoom would still snap; a picture marked to zoom stays still (#337).
+    expect(rule, 'a hover zoom stays still').toMatch(/\[data-hover-zoom\]\s*\{[^}]*scale:\s*none\s*!important/);
+    for (const name of ['reduced-motion-fade-out', 'reduced-motion-fade-in']) {
+      expect(css, `the page change falls back to the ${name} keyframes`).toContain(`@keyframes ${name}`);
+    }
+  });
+
+  /** The page change (#338): old out over fast with ease-in-out, new in over base with ease-out, by name. */
+  it('times the page change with tokens', () => {
+    const css = readFileSync(GLOBALS, 'utf8').split('@media (prefers-reduced-motion: reduce)')[0];
+    const rule = (selector: string) => css.match(new RegExp(`${selector.replace(/[().]/g, '\\$&')}[^{]*\\{([^}]*)\\}`))?.[1] ?? '';
+    expect(rule('::view-transition-old(.page)')).toMatch(/animation-duration:\s*var\(--transition-duration-fast\);\s*animation-timing-function:\s*var\(--ease-in-out\)/);
+    expect(rule('::view-transition-new(.page)')).toMatch(/animation-duration:\s*var\(--transition-duration-base\);\s*animation-timing-function:\s*var\(--ease-out\)/);
+    const pageChange = css.match(/::view-transition[^{]*\{[^}]*\}/g) ?? [];
+    expect(pageChange.length, 'the page-change rules are found').toBeGreaterThan(0);
+    expect(pageChange.join('\n').match(/cubic-bezier|\b\d*\.?\d+m?s\b/g), 'raw duration or easing in the page change').toBeNull();
+  });
+
+  /**
+   * The header is anchored in every motion mode (#338): on both pages it neither fades nor is covered.
+   * Chromium matches only `:only-child` after a view-transition pseudo-element, never `:not(…)`, so the
+   * anchor sits on the bare name, and its `!important` beats the global rule's less specific `(*)`.
+   */
+  it('keeps the header still under reduced motion too', () => {
+    const css = readFileSync(GLOBALS, 'utf8').split('@media (prefers-reduced-motion: reduce)')[0];
+    /** Every declaration block whose selector ends exactly in `selector` (a bare name skips its `:only-child`). */
+    const rule = (selector: string) =>
+      [...css.matchAll(new RegExp(`(?:^|[},\\s])${selector.replace(/[().]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'g'))]
+        .map((match) => match[1])
+        .join('');
+    expect(css, 'a selector Chromium never matches').not.toMatch(/::view-transition-[a-z-]+\([^)]*\):not\(/);
+    expect(rule('::view-transition-old(site-header)'), 'only the new image shows').toMatch(/display:\s*none/);
+    expect(rule('::view-transition-new(site-header)'), 'the new image does not fade').toMatch(
+      /animation-name:\s*none\s*!important/,
+    );
+    // To and from Home the header is on one side only and fades with the page.
+    expect(rule('::view-transition-old(site-header):only-child'), 'the lone old image shows').toMatch(/display:\s*block/);
+    expect(rule('::view-transition-new(site-header):only-child'), 'the lone new image fades').toMatch(
+      /animation-name:\s*revert\s*!important/,
+    );
+  });
+
+  it('leaves reduced motion to the global rule: no component carries its own', () => {
+    const own = sourceFiles().filter(
+      (path) =>
+        !isTest(path) && /\bmotion-(?:reduce|safe):|prefers-reduced-motion/.test(withoutComments(readFileSync(path, 'utf8'))),
+    );
+    expect(own).toEqual([]);
+  });
+});

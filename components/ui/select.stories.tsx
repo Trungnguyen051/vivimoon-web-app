@@ -6,9 +6,9 @@ import { Select, SelectTrigger, SelectValue, selectItemClass, selectListClass } 
  * Mirrors the kit's Drop down frames (#275): the closed triggers (underline sort, boxed field), then the open list with its
  * first item picked. The list is drawn statically (the real one is a portal) so the shot is stable.
  */
-function Frame({ width }: { width: 375 | 1440 }) {
+function Frame() {
   return (
-    <div data-screenshot-width={width} className="flex items-start gap-6 bg-neutral-6 p-6">
+    <div className="flex items-start gap-6 bg-neutral-6 p-6">
       <div className="flex flex-col gap-4">
         {/* Sort control: the underline look. */}
         <Select defaultValue="default" items={{ default: 'Mặc định' }}>
@@ -52,5 +52,5 @@ const meta = { title: 'UI/Select', component: Select } satisfies Meta<typeof Sel
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Desktop: Story = { render: () => <Frame width={1440} /> };
-export const Mobile: Story = { render: () => <Frame width={375} /> };
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Frame /> };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Frame /> };

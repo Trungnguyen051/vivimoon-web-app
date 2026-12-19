@@ -1,0 +1,67 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { screen } from 'storybook/test';
+import { AnnouncementBar } from './announcement-bar';
+import { Header } from './header';
+import { MobileNav } from './mobile-nav';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { useCartStore } from '@/features/cart/cart-store';
+import type { CartLine } from '@/lib/api/schemas/cart';
+import type { FacetId } from '@/lib/products/lens-facets';
+
+/**
+ * The mobile menu's drawn open states (#335), inside "Menu/ Sản phẩm" (1157:44113): the menu
+ * open (1157:43408), then Sản phẩm with each group open (Màu sắc 1121:66, Hạn sử dụng 1157:43547,
+ * Đường kính 1157:43827, Phụ kiện 1157:43971). The closed top bar is Layout/Header's Mobile story.
+ * Each frame carries one item in the cart and is 812px tall.
+ */
+const dict = getDictionary('vi');
+
+const line: CartLine = {
+  lineKey: 'story', productId: 'p-story', variantId: 'v-story', name: 'Sandkiss', sku: 'SK', unitPrice: 190_000,
+  currency: 'VND', quantity: 1, purchaseUnit: 'pair', lensLine: 'moisture', replacement: 'monthly',
+  rx: { sameBothEyes: true, left: { sph: -1 }, right: { sph: -1 } },
+};
+
+/** `-m-6` cancels the preview's padding, so the bar and header span the frame as they do on the page. */
+function Frame() {
+  return (
+    <div className="-m-6 min-h-[812px] bg-white">
+      <AnnouncementBar claims={dict.announcement} />
+      <Header locale="vi" dict={dict} />
+    </div>
+  );
+}
+
+/** Lets the sheet's fade and the accordion's height transition finish, so the shot is not mid-motion. */
+const settle = () => Promise.all(document.getAnimations().map((animation) => animation.finished));
+
+const meta = {
+  title: 'Layout/Mobile menu',
+  component: MobileNav,
+  args: { locale: 'vi', dict },
+  // The play opens the menu, which only shows below `lg`, so the frame is 375 wide from the start.
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: () => { useCartStore.setState({ lines: [line] }); },
+  render: () => <Frame />,
+} satisfies Meta<typeof MobileNav>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Opens the menu, then Sản phẩm and the given group when one is named. */
+const openTo = (facet?: FacetId): Story['play'] => async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button', { name: dict.common.menu }));
+  if (facet) {
+    await userEvent.click(await screen.findByRole('button', { name: dict.nav.products }));
+    await userEvent.click(screen.getByRole('button', { name: dict.nav.facets[facet] }));
+  }
+  await settle();
+  // Opening and clicking leave a focus ring on a row, which the frames do not draw.
+  (document.activeElement as HTMLElement | null)?.blur();
+};
+
+export const Open: Story = { play: openTo() };
+export const ColourOpen: Story = { play: openTo('color') };
+export const ExpiryOpen: Story = { play: openTo('expiry') };
+export const DiameterOpen: Story = { play: openTo('diameter') };
+export const AccessoriesOpen: Story = { play: openTo('accessories') };

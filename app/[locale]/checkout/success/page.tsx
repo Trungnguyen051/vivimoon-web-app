@@ -11,6 +11,7 @@ import { support } from '@/lib/api/resources/support';
 import { shipping } from '@/lib/api/resources/shipping';
 import { readingMinutes } from '@/lib/editorial/reading-time';
 import { SuccessView, type FirstWearRead } from './success-view';
+import { PageTransition } from '@/components/layout/page-transition';
 
 // The Order Code is the credential (ADR-0022) and sits in this URL: keep it out of Referer headers.
 export const metadata: Metadata = { referrer: 'no-referrer' };
@@ -75,5 +76,9 @@ export default async function SuccessPage({ params, searchParams }: {
   ]);
   const etaDays = order ? await etaDaysOf(order) : undefined;
 
-  return <SuccessView order={order} etaDays={etaDays} reads={reads} locale={locale} dict={getDictionary(locale)} />;
+  return (
+    <PageTransition>
+      <SuccessView order={order} etaDays={etaDays} reads={reads} locale={locale} dict={getDictionary(locale)} />
+    </PageTransition>
+  );
 }

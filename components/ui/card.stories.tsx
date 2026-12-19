@@ -7,8 +7,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
-    <div data-screenshot-width={1440} className="flex items-start gap-6 bg-neutral-6 p-6">
+    <div className="flex items-start gap-6 bg-neutral-6 p-6">
       {(['default', 'sm'] as const).map((size) => (
         <Card key={size} size={size} className="w-72">
           <CardHeader>

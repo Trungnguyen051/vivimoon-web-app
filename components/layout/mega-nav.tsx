@@ -1,104 +1,137 @@
 'use client';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { getNavItems } from './nav-items';
+import { getNavItems, type NavItem } from './nav-items';
 import { FacetBrowser } from './facet-browser';
-import { facetDestinations } from '@/lib/products/lens-facets';
 import {
   NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink,
-  NavigationMenuList, NavigationMenuTrigger, navigationMenuTriggerStyle,
+  NavigationMenuList, NavigationMenuTrigger,
 } from '@/components/ui/navigation-menu';
-import { cn } from '@/lib/utils/cn';
 
 /**
- * Both kinds of entry render on the trigger's box — the Sản Phẩm group and the
- * four plain links alike — so the five items sit flush instead of alternating
- * padding, and all five read muted until one is current.
- *
- * Every item reserves the underline's 2px whether or not it is current, so the
- * row does not shift by two pixels as you navigate.
+ * The five items as the header frame draws them (Figma 1094:5676): Body 18, 48px apart, no
+ * box. Every item reserves the underline's 1px whether or not it is current, so the row does
+ * not shift as you navigate. The underline is drawn from `aria-current` itself, so what is
+ * seen and what is announced cannot disagree.
  */
-const ITEM_CLASS = cn(
-  navigationMenuTriggerStyle(),
-  'rounded-none border-b-2 border-transparent p-0 px-2.5 py-1.5 font-normal text-muted-foreground',
-);
+const ITEM_CLASS =
+  'inline-flex h-auto items-center rounded-none border-b border-transparent p-0 py-1 text-body-18 text-foreground outline-none hover:bg-transparent focus:bg-transparent focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-transparent data-popup-open:hover:bg-transparent [&[aria-current]]:border-foreground [&>svg]:hidden';
 
-/** Where you are. Route-driven, so it moves when you navigate rather than on click. */
-const CURRENT_CLASS = 'border-foreground text-foreground';
+/**
+ * Which item is current where (spec #326): an item owns the paths under its own links, read
+ * from the menu definition, plus the ones below. About is marked nowhere, its own page
+ * included, because no such state is drawn.
+ */
+const MORE_ROOTS: Record<string, string[]> = { products: ['collection', 'product'] };
+const UNMARKED = 'about';
+
+function currentSection(items: NavItem[], pathname: string, locale: Locale): string | undefined {
+  const prefix = `/${locale}/`;
+  const path = pathname.slice(prefix.length);
+  return items.find((item) => {
+    if (item.id === UNMARKED) return false;
+    const hrefs = item.kind === 'group' ? item.items.map((link) => link.href) : [item.href];
+    const roots = [...hrefs.map((href) => href.slice(prefix.length)), ...(MORE_ROOTS[item.id] ?? [])];
+    return roots.some((root) => path === root || path.startsWith(`${root}/`));
+  })?.id;
+}
+
+/**
+ * Where the panel opens: flush under the header, which sits 22px below the items (an 80px
+ * row around a 36px item). Sản phẩm's panel is drawn starting 78px left of the item, Tra cứu's
+ * centred under it.
+ */
+const SIDE_OFFSET = 22;
+const PANEL_ALIGN = {
+  products: { align: 'start', alignOffset: -78 },
+  lookup: { align: 'center', alignOffset: 0 },
+} as const;
 
 export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const items = getNavItems(dict, locale);
-  const pathname = usePathname();
-  const insideFacets = facetDestinations(locale).includes(pathname);
+  // Null outside the app router (a story without `appDirectory`), where nothing is current.
+  const pathname = usePathname() ?? '';
+  const current = currentSection(items, pathname, locale);
+  // Controlled so that focusing Sản phẩm can open its panel, as hovering and clicking do.
+  const [open, setOpenValue] = useState<string | null>(null);
+  // The panel last opened keeps its placement while it fades out, so a closing panel never moves.
+  const [placed, setPlaced] = useState<string | null>(null);
+  const setOpen = (id: string | null) => {
+    setOpenValue(id);
+    if (id) setPlaced(id);
+  };
+  // A press focuses before it clicks, and the click already toggles the panel.
+  const pressing = useRef(false);
+
+  /**
+   * Opens a panel when focus arrives from elsewhere. Not on a press (the click opens it), and
+   * not when Escape hands focus back from inside the panel it has just closed.
+   */
+  const openOnFocus = (id: string) => (event: React.FocusEvent) => {
+    const from = event.relatedTarget;
+    const fromPanel = from instanceof Element && from.closest('[data-slot="navigation-menu-content"]');
+    if (!pressing.current && !fromPanel) setOpen(id);
+    pressing.current = false;
+  };
+
+  /**
+   * `"page"` on the section's own page, `"true"` anywhere else inside it: the item is then the
+   * section containing the page rather than the page. Either way the mark is announced, not
+   * only drawn.
+   */
+  const ariaCurrent = (item: NavItem) =>
+    item.id !== current ? undefined : 'href' in item && item.href === pathname ? 'page' : 'true';
 
   // Radix labelled this landmark "Main" by default and the explicit name overrode it;
   // Base UI gives it no name at all, so the same line is now the only thing naming it.
   return (
-    /* The dropdown opens flush with the left edge of Sản Phẩm (#74), which Radix needed
-       `viewport={false}` for. Base UI anchors to the open trigger instead, and the
-       vendored wrapper defaults `align="start"` over Base UI's own `center`. */
-    <NavigationMenu aria-label={dict.common.mainNav} className="hidden lg:flex">
-      <NavigationMenuList className="gap-4">
+    <NavigationMenu
+      aria-label={dict.common.mainNav}
+      className="hidden lg:flex"
+      value={open}
+      onValueChange={setOpen}
+      {...(placed === 'lookup' ? PANEL_ALIGN.lookup : PANEL_ALIGN.products)}
+      sideOffset={SIDE_OFFSET}
+    >
+      <NavigationMenuList className="gap-12">
         {items.map((item) => (
-          <NavigationMenuItem key={item.id}>
+          <NavigationMenuItem key={item.id} value={item.id}>
             {item.kind === 'facets' ? (
               <>
-                {/* Sản Phẩm still says where you are while you browse anything it offers
-                    — a facet's own page or any value's — which is what it did for the
-                    collections it used to list. `aria-current="true"` rather than
-                    `"page"`: the trigger is the section containing the page, not the
-                    page, and it is announced rather than only underlined. */}
+                {/* A link to Products Home that is also the panel's trigger: hover, focus or
+                    click opens the panel, and following it lands on Products Home. */}
                 <NavigationMenuTrigger
-                  aria-current={insideFacets ? 'true' : undefined}
-                  className={cn(
-                    ITEM_CLASS,
-                    '[&>svg]:hidden',
-                    insideFacets && CURRENT_CLASS,
-                  )}
+                  nativeButton={false}
+                  render={<Link href={item.href} role="link" />}
+                  aria-current={ariaCurrent(item)}
+                  onPointerDown={() => { pressing.current = true; }}
+                  onClick={() => { pressing.current = false; }}
+                  onFocus={openOnFocus(item.id)}
+                  className={ITEM_CLASS}
                 >
                   {item.label}
                 </NavigationMenuTrigger>
-                <NavigationMenuContent>
+                <NavigationMenuContent className="p-4">
                   <FacetBrowser locale={locale} dict={dict} />
                 </NavigationMenuContent>
               </>
             ) : item.kind === 'group' ? (
               <>
-                {/* The collections live inside the dropdown, so the trigger carries the
-                    current one's mark — otherwise nothing in the row says where you are
-                    while you browse a collection.
-
-                    `aria-current="true"`, not `"page"`: the trigger is not itself the
-                    page, it is the section containing it. That also means the state is
-                    announced rather than only drawn, which an underline alone would not
-                    do for anyone not looking at it.
-
-                    The chevron is hidden here rather than removed from the vendored
-                    primitive, which stays close to upstream so it can be regenerated.
-                    It is decorative (`aria-hidden`), so hiding it costs nothing. */}
-                <NavigationMenuTrigger
-                  aria-current={item.items.some((child) => child.href === pathname) ? 'true' : undefined}
-                  className={cn(
-                    ITEM_CLASS,
-                    '[&>svg]:hidden',
-                    item.items.some((child) => child.href === pathname) && CURRENT_CLASS,
-                  )}
-                >
+                {/* Tra cứu goes nowhere itself; it is a button that offers the two lookups. */}
+                <NavigationMenuTrigger aria-current={ariaCurrent(item)} className={ITEM_CLASS}>
                   {item.label}
                 </NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul className="grid w-56 gap-1 p-2">
+                <NavigationMenuContent className="p-4">
+                  <ul className="flex w-[200px] flex-col gap-4">
                     {item.items.map((child) => (
                       <li key={child.id}>
                         <NavigationMenuLink
-                          className={cn(pathname === child.href && 'text-foreground')}
+                          className="rounded-none p-0 text-body-16 hover:bg-transparent focus:bg-transparent"
                           render={
-                            <Link
-                              href={child.href}
-                              aria-current={pathname === child.href ? 'page' : undefined}
-                            />
+                            <Link href={child.href} aria-current={pathname === child.href ? 'page' : undefined} />
                           }
                         >
                           {child.label}
@@ -110,10 +143,8 @@ export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) 
               </>
             ) : (
               <NavigationMenuLink
-                className={cn(ITEM_CLASS, pathname === item.href && CURRENT_CLASS)}
-                render={
-                  <Link href={item.href} aria-current={pathname === item.href ? 'page' : undefined} />
-                }
+                className={ITEM_CLASS}
+                render={<Link href={item.href} aria-current={ariaCurrent(item)} />}
               >
                 {item.label}
               </NavigationMenuLink>

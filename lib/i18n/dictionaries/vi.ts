@@ -3,17 +3,18 @@ import type { Dictionary } from './en';
 export const vi: Dictionary = {
   nav: {
     new: 'Mới', men: 'Nam', women: 'Nữ', sport: 'Thể thao', accessories: 'Phụ kiện', sale: 'Giảm giá',
-    about: 'Về Vivimoon', products: 'Sản Phẩm', knowledge: 'Kiến thức', support: 'Hỗ trợ', orderTracking: 'Tra cứu đơn hàng',
-    // The four Lens Facets the Sản Phẩm menu browses by. `expiry` says the same words
+    about: 'Về Vivimoon', products: 'Sản phẩm', knowledge: 'Kiến thức', support: 'Hỗ trợ', orderTracking: 'Tra cứu đơn hàng',
+    lookup: 'Tra cứu', loyaltyLookup: 'Tra cứu tích điểm', seeAll: 'Xem tất cả',
+    // The four Lens Facets the Sản phẩm menu browses by. `expiry` says the same words
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
-      color: 'Màu sắc', diameter: 'Đường kính (DIA)', expiry: 'Hạn sử dụng', material: 'Chất liệu',
+      color: 'Màu sắc', expiry: 'Hạn sử dụng', diameter: 'Đường kính (GDIA)', accessories: 'Phụ kiện',
       materials: { moisture: 'Lens khoá ẩm', breathable: 'Lens cho mắt thở' },
     },
   },
   common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
-    language: 'Ngôn ngữ', mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', rating: 'Đánh giá', outOf: 'trên', image: 'Ảnh', close: 'Đóng' },
+    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', rating: 'Đánh giá', outOf: 'trên', image: 'Ảnh', close: 'Đóng' },
   announcement: {
     freeShipping: 'MIỄN PHÍ VẬN CHUYỂN ĐƠN TỪ 300.000₫',
     authentic: 'LENS HÀN QUỐC CHÍNH HÃNG',
@@ -149,7 +150,7 @@ export const vi: Dictionary = {
     replacements: { daily: '1 ngày', monthly: '1 tháng', threeMonth: '3 tháng', sixMonth: '6 tháng' },
     sorts: { newest: 'Mới nhất', 'price-asc': 'Giá: thấp đến cao', 'price-desc': 'Giá: cao đến thấp', bestselling: 'Bán chạy', match: 'Phù hợp nhất' },
     sidebar: {
-      title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', makeupStyle: 'Phong cách makeup',
+      title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
       series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá', priceFrom: 'Từ ₫', priceTo: 'Đến ₫',
       compareLines: 'So sánh 2 dòng lens',
       materialNotes: {
@@ -332,8 +333,6 @@ export const vi: Dictionary = {
     ward: 'Phường / Xã', district: 'Quận / Huyện', province: 'Tỉnh / Thành phố',
     phone: 'Số điện thoại', placeOrder: 'Đặt hàng', placeOrderTotal: 'Đặt hàng · {total}',
     success: 'Cảm ơn bạn! Đơn hàng đã được xác nhận.', orderId: 'Mã đơn hàng',
-    steps: { label: 'Các bước đặt hàng', cart: 'Giỏ hàng', info: 'Thông tin & thanh toán', done: 'Hoàn tất' },
-    secure: 'Thanh toán bảo mật', support: 'Hỗ trợ: {phone}',
     signInPrompt: {
       title: 'Đã có tài khoản? Đăng nhập để tự điền địa chỉ & dùng điểm',
       optional: 'Không bắt buộc - bạn vẫn có thể đặt hàng ngay',
@@ -591,10 +590,12 @@ export const vi: Dictionary = {
     errors: { required: 'Bắt buộc' },
   },
   footer: {
-    policies: 'Chính sách', about: 'Về Vivimoon', customerCare: 'Chăm sóc khách hàng',
-    tagline: 'Vivimoon — kính áp tròng chất lượng cao.',
-    shipping: 'Vận chuyển', returns: 'Đổi trả',
-    hotline: 'Đường dây nóng', rights: '© 2026 Vivimoon',
+    support: 'Hỗ trợ', returnsPolicy: 'Chính sách đổi trả', shippingPolicy: 'Chính sách giao hàng',
+    allPolicies: 'Xem tất cả chính sách', allStores: 'Xem tất cả cửa hàng',
+    contact: 'Liên hệ', socialTitle: 'Mạng xã hội',
+    social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
+    licence: 'Nơi cấp giấy phép: {issuer}',
+    badge: 'Đã thông báo Bộ Công Thương',
   },
   support: {
     hub: {
@@ -663,6 +664,27 @@ export const vi: Dictionary = {
       clearSearch: 'Xem tất cả câu hỏi',
       resultsFor: 'Kết quả cho',
     },
+  },
+  /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */
+  homeSplash: {
+    heading: 'Vivimoon',
+    brandStory: { title: 'Câu chuyện thương hiệu', body: 'Hành trình Vivimoon tôn vinh vẻ đẹp riêng biệt trong từng ánh nhìn' },
+    products: { title: 'Sản phẩm', body: 'Bộ sưu tập lens đa phong cách, giúp bạn tự tin tỏa sáng trong mọi khoảnh khắc' },
+    explore: 'Khám phá ngay',
+  },
+  /* The pages the header and footer link to before they are designed (spec #326). */
+  emptyPages: {
+    stores: 'Hệ thống cửa hàng/ showroom',
+    promotions: 'Chính sách khuyến mãi',
+    complaints: 'Tiếp nhận & xử lý khiếu nại',
+    accessories: 'Phụ kiện',
+    loyalty: 'Tra cứu tích điểm',
+  },
+  /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
+  accessoryCategories: {
+    'lens-solution': 'Nước ngâm lens',
+    'eye-drops': 'Nước nhỏ mắt',
+    'case-and-tools': 'Hộp & dụng cụ',
   },
   notFound: {
     title: 'Không tìm thấy trang này',

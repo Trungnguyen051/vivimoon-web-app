@@ -15,6 +15,7 @@ import type { Order, OrderLine } from '@/lib/api/schemas/orders';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { returnsFaqHref } from '@/lib/support/faq-links';
 
 /** An order line plus the catalogue facts the card shows; `product` is null once the variant is gone (ADR-0012). */
 export type HistoryLine = OrderLine & {
@@ -98,7 +99,7 @@ export function OrderHistoryCard({
 
         {order.status === 'delivered' ? (
           <div className="grid grid-cols-3 gap-2">
-            <Link href={`/${locale}/support/faq?category=doi-tra-va-bao-hanh`} className={cn(buttonVariants({ variant: 'outline' }), 'w-full border-border')}>{t.returnItems}</Link>
+            <Link href={returnsFaqHref(locale)} className={cn(buttonVariants({ variant: 'outline' }), 'w-full border-border')}>{t.returnItems}</Link>
             {reviewSlug ? (
               <Link href={`/${locale}/product/${reviewSlug}#reviews`} className={cn(buttonVariants({ variant: 'outline' }), 'w-full border-border')}>{t.review}</Link>
             ) : <span />}

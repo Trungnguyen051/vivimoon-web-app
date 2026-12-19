@@ -7,8 +7,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
   render: () => (
-    <div data-screenshot-width={1440} className="flex flex-wrap gap-4 bg-neutral-6 p-6">
+    <div className="flex flex-wrap gap-4 bg-neutral-6 p-6">
       {(['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'] as const).map((variant) => (
         <Badge key={variant} variant={variant}>
           {variant}
