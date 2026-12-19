@@ -549,10 +549,10 @@ export const en = {
     eyebrow: 'Quick advice',
     title: 'Can’t pick a lens yet?',
     intro: {
-      section: 'Just answer the 3 questions below and Vivimoon will suggest lenses that suit you',
-      sectionMobile: 'Answer 3 questions right here and the list filters itself to suit you',
-      card: 'Just 3 questions to find your lenses',
-      cardMobile: 'Answer 3 questions right here and the list filters itself to suit you',
+      section: 'Just answer the {count} questions below and Vivimoon will suggest lenses that suit you',
+      card: 'Just {count} questions to find your lenses',
+      /** A phone writes one intro for both looks. */
+      mobile: 'Answer {count} questions right here and the list filters itself to suit you',
     },
     close: 'Close the quiz',
   },

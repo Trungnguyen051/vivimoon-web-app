@@ -545,10 +545,10 @@ export const vi: Dictionary = {
     eyebrow: 'Tư vấn nhanh',
     title: 'Chưa chọn được lens?',
     intro: {
-      section: 'Chỉ cần trả lời 3 câu hỏi dưới đây, Vivimoon sẽ gợi ý mẫu lens phù hợp với bạn',
-      sectionMobile: 'Trả lời 3 câu hỏi ngay tại đây, danh sách lens sẽ tự động lọc để phù hợp với bạn',
-      card: 'Chỉ 3 câu hỏi để tìm lens phù hợp',
-      cardMobile: 'Trả lời 3 câu hỏi ngay tại đây, danh sách lens sẽ tự động lọc để phù hợp với bạn',
+      section: 'Chỉ cần trả lời {count} câu hỏi dưới đây, Vivimoon sẽ gợi ý mẫu lens phù hợp với bạn',
+      card: 'Chỉ {count} câu hỏi để tìm lens phù hợp',
+      /** A phone writes one intro for both looks. */
+      mobile: 'Trả lời {count} câu hỏi ngay tại đây, danh sách lens sẽ tự động lọc để phù hợp với bạn',
     },
     close: 'Đóng quiz',
   },

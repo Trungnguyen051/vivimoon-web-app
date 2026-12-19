@@ -30,7 +30,7 @@ export const quizOptionSchema = z.object({
   label: localizedTextSchema,
   filters: z.array(tileFilterSchema),
   /** The colour dots the section look draws beside the label, as CSS colours; the grid card draws none. */
-  swatches: z.array(z.string().min(1)).optional(),
+  swatches: z.array(z.string().regex(/^#[0-9a-f]{6}$/i, 'a swatch is a #rrggbb colour')).optional(),
 });
 
 export const quizQuestionSchema = z.object({
@@ -39,9 +39,12 @@ export const quizQuestionSchema = z.object({
   options: z.array(quizOptionSchema).min(2),
 });
 
+/** How many questions the quiz asks: the card draws one card stacked behind per question still to come. */
+export const QUIZ_LENGTH = 3;
+
 /** The quiz read: three questions, answered on one card. There is no submit call: the answers are filters. */
 export const quizDefinitionSchema = z.object({
-  questions: z.array(quizQuestionSchema).length(3),
+  questions: z.array(quizQuestionSchema).length(QUIZ_LENGTH),
 });
 
 export const heroSlideSchema = z.object({

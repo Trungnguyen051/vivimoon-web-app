@@ -6,6 +6,7 @@ import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { quiz } from '@/content/mock/quiz';
 import { filtersHref } from '@/lib/products/listing-url';
+import { fill } from '@/lib/i18n/fill';
 
 const push = vi.fn();
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -43,11 +44,12 @@ describe('QuizCard (spec #365)', () => {
     it.each(LOOKS)('the %s look writes the intro its frames write, on each width', (look) => {
       render(<QuizCard look={look} questions={quiz.questions} locale={locale} labels={labels} />);
       expect(screen.getByRole('heading', { level: 2, name: labels.title })).toBeInTheDocument();
-      const [mobile, desktop] = look === 'section'
-        ? [labels.intro.sectionMobile, labels.intro.section]
-        : [labels.intro.cardMobile, labels.intro.card];
-      expect(screen.getByText(mobile)).toBeInTheDocument();
+      // The count is the read's: three questions, written as the frames write it ("3 câu hỏi").
+      const count = { count: quiz.questions.length };
+      const desktop = fill(look === 'section' ? labels.intro.section : labels.intro.card, count);
+      expect(screen.getByText(fill(labels.intro.mobile, count))).toBeInTheDocument();
       expect(screen.getByText(desktop)).toBeInTheDocument();
+      if (locale === 'vi') expect(desktop).toContain('3 câu hỏi');
       // The eyebrow is the desktop section's alone.
       expect(screen.queryAllByText(labels.eyebrow)).toHaveLength(look === 'section' ? 1 : 0);
     });

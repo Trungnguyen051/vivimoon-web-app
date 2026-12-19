@@ -8,6 +8,7 @@ import type { QuizQuestion, TileFilter } from '@/lib/api/schemas/discovery';
 import { filtersHref, setFilters } from '@/lib/products/listing-url';
 import { showQuizCard } from '@/lib/products/plp-card';
 import { cn } from '@/lib/utils/cn';
+import { fill } from '@/lib/i18n/fill';
 import { useSetParams } from './use-set-params';
 
 /** Present once the quiz was answered or its card closed: both last for the visit (spec #365). */
@@ -35,7 +36,7 @@ const useQuizDone = () => useSyncExternalStore(subscribe, readDone, () => false)
 /** The drawn wash behind both looks (Figma `1094:5700`, `1098:71327`). */
 const WASH = 'bg-[radial-gradient(130%_170%_at_33%_-50%,#554434_0%,#5e4335_46%,#7c6142_73%,#997e4f_100%)]';
 
-/** The cards stacked behind the question, one per question still to come, as each look draws them. */
+/** The cards stacked behind the question, one per question still to come: `QUIZ_LENGTH` - 1 at most, one tilt each, as each look draws them. */
 const BACK_CARDS = {
   section: ['rotate-3 opacity-80 lg:rotate-5 lg:opacity-100', '-rotate-3 opacity-60 lg:-rotate-4 lg:opacity-50'],
   grid: ['rotate-3 opacity-80', '-rotate-3 opacity-60'],
@@ -93,9 +94,8 @@ export function QuizCard({
 
   const section = look === 'section';
   const twoColumns = question.options.length > 2;
-  const intro = section
-    ? { mobile: labels.intro.sectionMobile, desktop: labels.intro.section }
-    : { mobile: labels.intro.cardMobile, desktop: labels.intro.card };
+  const count = { count: questions.length };
+  const intro = { mobile: fill(labels.intro.mobile, count), desktop: fill(section ? labels.intro.section : labels.intro.card, count) };
 
   const stack = (
     <div className={cn('relative w-full max-w-70', section && 'lg:max-w-none')}>

@@ -180,7 +180,7 @@ describe('the Knowledge list’s quiz block (spec #365, #374)', () => {
     const user = userEvent.setup();
     await renderIndex();
     const card = screen.getByRole('heading', { level: 2, name: viDict.quiz.title }).closest('section')!;
-    expect(within(card).getByText(viDict.quiz.intro.section)).toBeInTheDocument();
+    expect(within(card).getByText(fill(viDict.quiz.intro.section, { count: quiz.questions.length }))).toBeInTheDocument();
     for (const question of quiz.questions) await user.click(within(card).getByRole('button', { name: question.options[0].label.vi }));
     expect(push).toHaveBeenLastCalledWith('/vi/collection/all-lenses?color=brown%2Cblack&replacement=daily');
     expect(document.querySelectorAll('a[href*="/quiz"]')).toHaveLength(0);

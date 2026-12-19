@@ -36,4 +36,14 @@ describe('quizDefinitionSchema (spec #365)', () => {
     delete (bad.questions[0].options[1] as { filters?: unknown }).filters;
     expect(() => quizDefinitionSchema.parse(bad)).toThrow();
   });
+
+  it('takes a swatch only as a #rrggbb colour, the one thing the dot can draw', () => {
+    const withSwatch = (swatch: string) => {
+      const q = structuredClone(valid);
+      (q.questions[0].options[0] as { swatches?: string[] }).swatches = [swatch];
+      return q;
+    };
+    expect(quizDefinitionSchema.parse(withSwatch('#7b553a'))).toBeTruthy();
+    expect(() => quizDefinitionSchema.parse(withSwatch('brown'))).toThrow();
+  });
 });
