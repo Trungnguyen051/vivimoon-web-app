@@ -136,7 +136,7 @@ describe('Header', () => {
       render(
         <>
           <Header locale={locale} dict={dict} />
-          <AuthPopup locale={locale} dict={dict.auth} closeLabel={dict.common.close} />
+          <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
         </>,
       );
       return dict;

@@ -19,7 +19,7 @@ const dict = getDictionary('vi');
 
 const meta = {
   component: AuthPopup,
-  args: { locale: 'vi', dict: dict.auth, closeLabel: dict.common.close },
+  args: { locale: 'vi', dict: dict.auth, shared: dict, closeLabel: dict.common.close },
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useToastStore.setState({ toast: null, open: false });
