@@ -26,13 +26,18 @@ const onMemberPage = (pathname: string, locale: Locale) =>
  * and checkout), so each ends the same way. Confirming ends the session, clears the session
  * store and the cart's picked voucher (the lines stay), shows "Đăng xuất thành công", and goes
  * Home from an account page or checkout, else stays and refreshes. Router moves only, so the
- * toast survives them. A failed request shows the red toast and leaves the confirm open.
+ * toast survives them. A failed request leaves the shopper signed in, with a red line in the confirm
+ * so they can try again.
+ *
+ * @param dict The confirm's copy and its two toasts: `dict.accountMenu.signOut`.
+ * @param closeLabel The confirm's X, which shows only an icon: `dict.common.close`.
  */
 export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string) {
   const router = useRouter();
   const pathname = usePathname();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const inFlight = useRef(false);
 
   async function signOut() {
@@ -42,7 +47,9 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
     const result = await apiRequest('/api/auth/logout', { method: 'POST' });
     inFlight.current = false;
     setBusy(false);
-    if (!result.ok) return showToast('error', dict.failed);
+    // Said inside the confirm: a toast would sit under the pop-up's modal layer, hidden from screen readers.
+    setFailed(!result.ok);
+    if (!result.ok) return;
     setAsking(false);
     useSessionStore.getState().clear();
     useCartStore.getState().setVoucherCode(undefined);
@@ -52,8 +59,8 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
   }
 
   return {
-    ask: () => setAsking(true),
-    dialog: <SignOutConfirm open={asking} onClose={() => setAsking(false)} onConfirm={signOut} busy={busy} dict={dict} closeLabel={closeLabel} />,
+    ask: () => { setFailed(false); setAsking(true); },
+    dialog: <SignOutConfirm open={asking} onClose={() => setAsking(false)} onConfirm={signOut} busy={busy} failed={failed} dict={dict} closeLabel={closeLabel} />,
   };
 }
 
@@ -63,12 +70,14 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
  * The kit Dialog at 480px on desktop and the kit's 343px on mobile. "Bỏ qua", X and Esc (at any
  * width) close it; the backdrop does not, as the rule note `1301:33634` lists only those three.
  */
-function SignOutConfirm({ open, onClose, onConfirm, busy, dict, closeLabel }: {
+function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLabel }: {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
   /** The sign-out request is in flight: "Đăng xuất" is off until it answers. */
   busy: boolean;
+  /** The last sign-out request failed: the red line says so (no frame draws it). */
+  failed: boolean;
   dict: SignOutDict;
   closeLabel: string;
 }) {
@@ -85,6 +94,8 @@ function SignOutConfirm({ open, onClose, onConfirm, busy, dict, closeLabel }: {
         </span>
         <DialogTitle>{dict.title}</DialogTitle>
         <DialogDescription>{dict.body}</DialogDescription>
+        {/* Mounted from the start so its text is announced; takes no room while empty. */}
+        <p role="alert" className="text-body-12 text-red-2 empty:hidden lg:text-body-14">{failed ? dict.failed : ''}</p>
         <div className="flex gap-3">
           <Button variant="outline" tone="gold" size="lg" className="flex-1" onClick={onClose}>{dict.cancel}</Button>
           <Button variant="solid" tone="red" size="lg" className="flex-1" disabled={busy} onClick={onConfirm}>{dict.confirm}</Button>

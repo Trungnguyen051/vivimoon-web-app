@@ -142,6 +142,8 @@ describe('confirming', () => {
       expect(useCartStore.getState().lines).toEqual([LINE]);
       expect(useCartStore.getState().voucherCode).toBeUndefined();
       expect(await screen.findByText(dict.accountMenu.signOut.done)).toBeVisible();
+      // Announced: by the time it shows, no pop-up hides the toast's region from screen readers.
+      expect(screen.getAllByRole('status').some((el) => el.textContent === dict.accountMenu.signOut.done)).toBe(true);
       if (home) expect(nav.push).toHaveBeenCalledWith(homePath(locale));
       else expect(nav.push).not.toHaveBeenCalled();
       expect(nav.refresh).toHaveBeenCalled();
@@ -150,21 +152,28 @@ describe('confirming', () => {
       // The header is signed-out again: its icon opens the sign-in pop-up.
       await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
       expect(useAuthStore.getState()).toMatchObject({ isOpen: true, step: 'sign-in' });
+
+      // Signing in again does not bring the menu back by itself.
+      useSessionStore.setState({ user: USER, status: 'authenticated' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     },
   );
 
   it.each(locales)('a failed sign-out shows the failure and leaves the shopper signed in, in %s', async (locale) => {
     network(fail);
-    const { dict } = await askToSignOut(locale);
-    await userEvent.click(screen.getByRole('button', { name: dict.accountMenu.signOut.confirm }));
+    const { dict, confirm: inConfirm } = await askToSignOut(locale);
+    expect(inConfirm.getByRole('alert')).toBeEmptyDOMElement();
+    await userEvent.click(inConfirm.getByRole('button', { name: dict.accountMenu.signOut.confirm }));
 
-    expect(await screen.findByText(dict.accountMenu.signOut.failed)).toBeVisible();
+    // The red line inside the confirm, which stays so the member can try again.
+    const confirm = screen.getByRole('dialog', { name: dict.accountMenu.signOut.title });
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent(dict.accountMenu.signOut.failed);
+    expect(within(confirm).getByRole('button', { name: dict.accountMenu.signOut.confirm })).toBeEnabled();
     expect(useSessionStore.getState().status).toBe('authenticated');
     expect(useCartStore.getState().voucherCode).toBe('VIVI50');
     expect(nav.push).not.toHaveBeenCalled();
     expect(nav.refresh).not.toHaveBeenCalled();
-    // The confirm stays, so the member can try again.
-    expect(screen.getByRole('button', { name: dict.accountMenu.signOut.confirm })).toBeEnabled();
   });
 
   it('sends one request however fast "Đăng xuất" is tapped', async () => {

@@ -23,6 +23,8 @@ function SignOutControl() {
 }
 
 /**
+ * @summary The sign-out confirm, opened through `useSignOut` as every caller opens it; compare with its frames.
+ *
  * The sign-out confirm, opened the way the app opens it: desktop `1301:33217` (480px), mobile
  * `1357:27663` (343px). The frames draw it over the account info page and over the Account Menu;
  * here the page behind is an empty one, as only the confirm is under check. Nothing here
