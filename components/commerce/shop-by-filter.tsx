@@ -3,7 +3,6 @@ import Image from 'next/image';
 import { ArrowRight } from '@untitledui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { PageContainer } from '@/components/layout/page-container';
-import { cn } from '@/lib/utils/cn';
 
 /** A counted tile already resolved to one locale: `count` is the written count ("14 sản phẩm"). */
 export type CountedTileCard = { id: string; label: string; count: string; images: string[]; href: string };
@@ -85,6 +84,7 @@ export function ShopByFilter({
             <Divider>{byDurationLabel}</Divider>
             <ul className="flex flex-wrap gap-2 lg:flex-nowrap lg:gap-4">
               {durations.map((tile) => {
+                // shortcut: the number is the label's first word, as both locales write it today; have the read carry number and unit if a wording puts it elsewhere.
                 const [number, ...unit] = tile.label.split(' ');
                 return (
                   <li key={tile.id} className={TILE_WIDTH}>
@@ -102,7 +102,7 @@ export function ShopByFilter({
           </div>
         ) : null}
 
-        <Link href={viewAllHref} className={cn(buttonVariants({ size: 'lg' }))}>{viewAllLabel}</Link>
+        <Link href={viewAllHref} className={buttonVariants({ size: 'lg' })}>{viewAllLabel}</Link>
       </PageContainer>
     </section>
   );

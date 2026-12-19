@@ -35,7 +35,7 @@ const base: Story = {
   },
 };
 
-/** @summary The hero across the full 1440 width: 56px arrows at the sides and a long dot for the slide in view. */
+/** @summary Use to check the desktop hero against `1094:5677`, and as the example of a Products Home campaign row at 1440. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...base };
-/** @summary The hero on a phone: the same slides at 2:1, with 32px arrows and small dots under a short shade. */
+/** @summary Use to check the hero on a phone, where the arrows and dots shrink, against the hero in `1122:169`. */
 export const DefaultMobile: Story = { ...at('mobile'), ...base };

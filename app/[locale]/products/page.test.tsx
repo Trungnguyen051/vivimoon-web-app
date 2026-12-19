@@ -87,20 +87,25 @@ describe('Products Home (spec #365, #370)', () => {
     }
   });
 
-  it('labels the fifth colour tile "Không màu", which opens the list with "Trong suốt" on', async () => {
-    const dict = getDictionary('vi');
-    await openHome('vi');
-    const href = tileLink(section(dict.home.shopByFilter.title), 'Không màu').getAttribute('href')!;
-    await follow(href, 'vi');
-    expect(screen.getByRole('button', { name: fill(dict.collection.removeFilter, { name: 'Trong suốt' }) })).toBeInTheDocument();
+  it.each(locales)('labels the clear colour tile as the read does, "Không màu", and it opens the list with "Trong suốt" on (%s)', async (locale) => {
+    const dict = getDictionary(locale);
+    const clear = HOME.colorTiles.find((t) => t.label.vi === 'Không màu')!;
+    const { groups } = (await mockCatalog.getListing())!;
+    const option = groups.find((g) => g.id === 'color')!.options.find((o) => o.id === clear.filter.option)!;
+    expect(option.label.vi).toBe('Trong suốt');
+    await openHome(locale);
+    const href = tileLink(section(dict.home.shopByFilter.title), clear.label[locale]).getAttribute('href')!;
+    await follow(href, locale);
+    expect(screen.getByRole('button', { name: fill(dict.collection.removeFilter, { name: option.label[locale] }) })).toBeInTheDocument();
   });
 
   it.each(locales)('opens the product list unfiltered from every "Xem tất cả" (%s)', async (locale) => {
     const dict = getDictionary(locale);
     await openHome(locale);
     const links = screen.getAllByRole('link', { name: dict.home.viewAll });
-    // Occasions and makeup looks draw theirs per width; "Bạn đang tìm lens..." has one.
-    expect(links).toHaveLength(5);
+    // Occasions and makeup looks draw one per width (one hidden by CSS); "Bạn đang tìm lens..." has one.
+    const pictureSections = [HOME.occasions, HOME.makeupLooks].filter((list) => list.length > 0).length;
+    expect(links).toHaveLength(2 * pictureSections + 1);
     for (const link of links) expect(link).toHaveAttribute('href', `/${locale}/collection/all-lenses`);
   });
 

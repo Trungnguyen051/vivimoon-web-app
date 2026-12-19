@@ -6,8 +6,6 @@ import type { CountedTile, FeaturedLens, HeroSlide, PictureTile, Picture, TvItem
  * carry no count: the mock adapter fills in the products and counts each tile's filter in the
  * catalog, so a count always matches the list its tile opens.
  */
-type Authored<T, Without extends keyof T, With> = Omit<T, Without> & With;
-
 const P = '/images/products-home';
 
 export const heroSlides: HeroSlide[] = [
@@ -67,7 +65,7 @@ export const durationTiles: Omit<CountedTile, 'count'>[] = ([
   ['sixMonth', '6 Tháng', '6 Months'],
 ] as const).map(([id, vi, en]) => ({ id, label: { vi, en }, images: [], filter: { group: 'replacement', option: id } }));
 
-export const featuredLenses: Authored<FeaturedLens, 'product', { productId: string }>[] = [
+export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: string })[] = [
   {
     productId: 'p-aqua-daily',
     eyebrow: { vi: 'Sản phẩm mới', en: 'New in' },
@@ -101,7 +99,7 @@ export const featuredLenses: Authored<FeaturedLens, 'product', { productId: stri
 const tag = (vi: string, en: string) => ({ vi, en });
 
 /** No clip file exists yet, so every item shows its poster (spec #365: a card with no video has no play control). */
-export const tvItems: Authored<TvItem, 'product', { productId: string }>[] = [
+export const tvItems: (Omit<TvItem, 'product'> & { productId: string })[] = [
   { id: 'hazel', productId: 'p-hazel-monthly', poster: '/images/tv-thumb-1.jpg', tags: [tag('1 tháng', '1 month'), tag('Màu nâu', 'Brown')] },
   { id: 'mystic', productId: 'p-mystic-daily', poster: '/images/tv-thumb-2.jpg', tags: [tag('1 ngày', '1 day'), tag('Màu tím', 'Violet')] },
   { id: 'aqua', productId: 'p-aqua-daily', poster: '/images/tv-thumb-3.jpg', tags: [tag('1 ngày', '1 day'), tag('Trong suốt', 'Clear')] },

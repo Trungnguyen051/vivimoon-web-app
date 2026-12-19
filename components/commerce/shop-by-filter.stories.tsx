@@ -53,7 +53,7 @@ const base: Story = {
   },
 };
 
-/** @summary The section on desktop: five colour tiles in one row under their lens pictures, then four duration tiles with a large number. */
+/** @summary Use to check "Bạn đang tìm lens..." on desktop (`1094:5744`): every colour and duration tile in one row each. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...base };
-/** @summary The section on a phone: the colour and duration tiles two to a row, smaller type, "Không màu" alone on the last colour row. */
+/** @summary Use to check the section on a phone (`1122:366`), where the tiles go two to a row. */
 export const DefaultMobile: Story = { ...at('mobile'), ...base };

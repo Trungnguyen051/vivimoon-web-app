@@ -45,11 +45,11 @@ const opensTheList = (first: PictureTile): Story['play'] => async ({ canvas }) =
   await expect(canvas.getByRole('link', { name: dict.home.viewAll })).toHaveAttribute('href', productListPath('vi'));
 };
 
-/** @summary The Occasion row on desktop: 400 by 520 pictures with the label panel and a lens over its corner, scrolling past the fourth. */
+/** @summary Use for Occasion tiles on desktop (`1094:5687`): the row that runs past the frame's edge and scrolls. */
 export const OccasionsDesktop: Story = { ...at('desktop'), play: opensTheList(occasions[0]) };
-/** @summary The Occasion row on a phone: 220 wide tiles to swipe, "Xem tất cả" under the row. */
+/** @summary Use to check the Occasion row on a phone (`1122:195`), where it swipes and "Xem tất cả" moves under it. */
 export const OccasionsMobile: Story = { ...at('mobile'), play: opensTheList(occasions[0]) };
-/** @summary The makeup looks on desktop: four arched pictures across, the label and "Xem lens" under each. */
+/** @summary Use for makeup look tiles on desktop (`1094:5729`): four across with no scroll, the label under each picture. */
 export const MakeupLooksDesktop: Story = { ...at('desktop'), ...looks, play: opensTheList(makeupLooks[0]) };
-/** @summary The makeup looks on a phone: 160 wide arches to swipe, with the drawn progress bar under the row. */
+/** @summary Use to check the makeup row on a phone (`1157:41980`), where it swipes with the progress bar under it. */
 export const MakeupLooksMobile: Story = { ...at('mobile'), ...looks, play: opensTheList(makeupLooks[0]) };
