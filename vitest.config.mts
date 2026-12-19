@@ -39,8 +39,7 @@ export default defineConfig({
             // Bound to localhost, so nothing off this machine can write through it.
             api: { host: '127.0.0.1', allowWrite: true },
             // The outer window must fit the 1440 frame, or Vitest scales the frame down to fit it.
-            // A native date field draws its placeholder from the locale (dd/mm/yyyy here, mm/dd/yyyy on a US CI runner); pin it so every machine shoots the same (#366).
-            provider: playwright({ contextOptions: { viewport: { width: 1600, height: 4000 } , locale: 'en-GB' } }),
+            provider: playwright({ contextOptions: { viewport: { width: 1600, height: 4000 } } }),
             instances: [{ browser: 'chromium', viewport: { width: 1440, height: 900 } }],
           },
         },
