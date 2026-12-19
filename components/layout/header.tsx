@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { SearchMd, ShoppingCart01, User01 } from '@untitledui/icons';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -49,6 +50,13 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Signing out from inside the menu closes it for good, so the next sign-in does not bring it back.
   if (menuOpen && status === 'anonymous') setMenuOpen(false);
+  // A page change (Back, a link) closes it, as it closes the mobile menu.
+  const pathname = usePathname();
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {

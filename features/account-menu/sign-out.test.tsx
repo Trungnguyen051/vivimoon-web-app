@@ -10,6 +10,7 @@ import { useAuthStore } from '@/features/auth/auth-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { useToastStore } from '@/features/toast/toast-store';
+import { atWidth } from '@/tests/at-width';
 
 /**
  * Sign-out, through the confirm (spec #343, "Testing Decisions"): driven from the Account Menu,
@@ -42,11 +43,6 @@ function network(logout: () => Response = () => ok(null)) {
   return fetchMock;
 }
 const signedOut = (fetchMock: ReturnType<typeof network>) => fetchMock.mock.calls.some(([path]) => path === '/api/auth/logout');
-
-/** jsdom's matchMedia matches nothing; this sets which side of the kit's `lg` the window is on. */
-function atWidth(desktop: boolean) {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: desktop, media: query }) as MediaQueryList);
-}
 
 /** Opens the menu on `path` and taps "Đăng xuất"; returns the confirm. */
 async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
