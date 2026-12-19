@@ -139,10 +139,8 @@ export const en = {
       occasions: { daily: 'Every day', graduation: 'Yearbook', party: 'Party', wedding: 'Bride' },
       // The pinned Default Rx block (#196).
       yourRx: {
-        title: 'Your power', subtitle: 'Show only lenses stocked in each eye’s power', enter: 'Enter power', choose: 'Choose power',
-        listTitles: { left: 'Left eye (L) power', right: 'Right eye (R) power' },
-        step: 'Steps of {fine}', stepCoarse: 'Steps of {fine} · {coarse} below {below}',
-        autoNote: 'Updates once both eyes are chosen', guide: 'Not sure of your power? How to read a prescription',
+        title: 'Your power', subtitle: 'Lenses in your power are shown first', close: 'Hide your power',
+        saveFailed: 'We couldn’t save your power. Please try again.',
       },
     },
   },
