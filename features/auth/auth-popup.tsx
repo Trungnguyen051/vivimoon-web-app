@@ -72,7 +72,11 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
  * check: the container with the step the store names. Each opening mounts the step afresh, so
  * nothing typed survives a close.
  */
-export function AuthPopup({ locale, shared, ...props }: Props & { locale: Locale; shared: WelcomeDict }) {
+export function AuthPopup({ locale, shared, ...props }: Props & {
+  locale: Locale;
+  /** The words the welcome step borrows from outside `auth`: tier names, the tier-up toast, the voucher ticket. */
+  shared: WelcomeDict;
+}) {
   const { step, from, phone, openingId } = useAuthStore();
   // The code step belongs to the flow that moved there.
   const flow = step === 'otp' ? from : step;

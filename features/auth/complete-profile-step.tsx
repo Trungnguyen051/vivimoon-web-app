@@ -15,6 +15,7 @@ import { Radio } from '@/components/ui/radio';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from './auth-store';
+import { greetingName } from './step-parts';
 
 type Dict = Dictionary['auth'];
 
@@ -25,7 +26,7 @@ type Gender = (typeof GENDERS)[number];
 /** The dropdowns' options, "0.00" to "10.00", in order. A list, not a record: a record would put "1" before "0.25". */
 const POWERS = defaultRxPowers().map((p) => ({ value: String(p), label: p.toFixed(2) }));
 
-export type ProfileValues = { dob: string; gender: Gender; left: number; right: number };
+type ProfileValues = { dob: string; gender: Gender; left: number; right: number };
 const START: ProfileValues = { dob: '', gender: 'female', left: 0, right: 0 };
 
 /** What "Hoàn tất" saves: the gender on screen, the birthday when given, and the powers once moved off 0.00. */
@@ -38,9 +39,6 @@ function patchOf({ dob, gender, left, right }: ProfileValues): AccountPatch {
   };
 }
 
-/** What a greeting calls the member: the short name the API supplies, the full name otherwise. */
-export const greetingName = (user: { name: string; shortName?: string }) => user.shortName ?? user.name;
-
 /**
  * @summary The pop-up's complete-profile step, shown once straight after a sign-up code; nothing outside the pop-up opens it.
  *
@@ -49,19 +47,13 @@ export const greetingName = (user: { name: string; shortName?: string }) => user
  * is off until a value changes and saves through the account update; "Bỏ qua" saves nothing.
  * Both go on to welcome. X closes quietly (designer gap 9).
  */
-export function CompleteProfileStep({ dict, failed: initialFailed = false, values: initial = START }: {
-  dict: Dict;
-  /** The fields the step starts with. The stories feed the drawn values here. */
-  values?: ProfileValues;
-  /** Whether the step starts showing a failed save. The stories feed a mock API answer here: the project has no network mock. */
-  failed?: boolean;
-}) {
+export function CompleteProfileStep({ dict }: { dict: Dict }) {
   const t = dict.completeProfile;
   const user = useSessionStore((s) => s.user);
   const setUser = useSessionStore((s) => s.setUser);
   const go = useAuthStore((s) => s.go);
-  const [values, setValues] = useState(initial);
-  const [failed, setFailed] = useState(initialFailed);
+  const [values, setValues] = useState(START);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const ids = { rx: useId(), left: useId(), right: useId(), dob: useId(), error: useId() };

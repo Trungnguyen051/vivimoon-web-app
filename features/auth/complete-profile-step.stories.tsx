@@ -48,7 +48,7 @@ const defaultState: Story = {
   },
 };
 
-/** @summary How complete profile first looks on desktop, straight after the sign-up code: greeting by short name, Nữ picked, both powers 0.00, "Hoàn tất" off until something changes. Frame 1196:24767. */
+/** @summary Check this on desktop after any change to the sign-up ending: what a new member meets straight after the code, with Nữ picked and "Hoàn tất" waiting for a change. Frame 1196:24767. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
-/** @summary How complete profile first looks on a phone: the same fields in the mobile sizes, "Bỏ qua" and "Hoàn tất" sharing the row. Frame 1430:29379. */
+/** @summary Check this on a phone for the same moment in the mobile sizes, where "Bỏ qua" and "Hoàn tất" share the row. Frame 1430:29379. */
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };

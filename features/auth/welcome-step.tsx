@@ -15,7 +15,7 @@ import { VoucherTicket } from '@/components/commerce/voucher-ticket';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from './auth-store';
-import { greetingName } from './complete-profile-step';
+import { greetingName } from './step-parts';
 import { useLeave } from './use-signed-in';
 
 /** The words the welcome step borrows from outside the pop-up: tier names, the loyalty read's toast, the ticket. */

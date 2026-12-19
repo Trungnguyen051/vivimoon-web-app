@@ -6,6 +6,9 @@ import { cn } from '@/lib/utils/cn';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuthStore } from './auth-store';
 
+/** What a greeting calls the member: the short name the API supplies, the full name otherwise (spec #343). */
+export const greetingName = (user: { name: string; shortName?: string }) => user.shortName ?? user.name;
+
 /** The kit's small text link, for the pop-up's in-step moves ("Đăng ký ngay", "Đổi số điện thoại"). */
 export const linkClass = cn(buttonVariants({ variant: 'link', size: 'sm' }));
 

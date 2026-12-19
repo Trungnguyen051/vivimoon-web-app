@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, waitFor } from 'storybook/test';
-import type { Voucher } from '@/lib/api/schemas/cart';
+import { vouchers, welcomeVoucher } from '@/content/mock/vouchers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { useSessionStore } from '@/features/session/session-store';
@@ -26,10 +26,8 @@ const MOCK = {
   member: { id: 'u-9', name: 'Phạm Minh Anh', shortName: 'Minh Anh', phone: '0938123123' },
   reads: {
     tier: 'thuong',
-    vouchers: [
-      { code: 'VIVI10', title: 'Giảm 50K cho đơn đầu tiên', description: 'Giảm 50.000₫ cho đơn đầu tiên từ 300.000₫', type: 'fixed', value: 50_000, minSpend: 300_000, expiresAt: DAYS_30, status: 'active' },
-      { code: 'FREESHIP', title: 'Miễn phí vận chuyển', description: 'Miễn phí vận chuyển mọi đơn hàng', type: 'shipping', value: 50_000, expiresAt: DAYS_30, status: 'active' },
-    ] satisfies Voucher[],
+    // A new account's wallet, as the voucher mock issues it: VIVI10 and FREESHIP, 30 days from today.
+    vouchers: [welcomeVoucher, vouchers.find((v) => v.code === 'FREESHIP')!].map((v) => ({ ...v, expiresAt: DAYS_30 })),
   } satisfies WelcomeReads,
 };
 
@@ -70,7 +68,7 @@ const defaultState: Story = {
   },
 };
 
-/** @summary How welcome looks on desktop for a new member: the two welcome vouchers without codes, the Thường tag, "Xem quyền lợi" left of "Mua sắm ngay". Frame 1196:24876. */
+/** @summary Check this on desktop to see sign-up's last screen for a new account's wallet and tier: tickets without codes or "Điều kiện". Frame 1196:24876. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
-/** @summary How welcome looks on a phone: each voucher with its code, "Mua sắm ngay" stacked above "Xem quyền lợi". Frame 1430:29436. */
+/** @summary Check this on a phone, where each ticket gives its code and "Mua sắm ngay" stacks above "Xem quyền lợi". Frame 1430:29436. */
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };
