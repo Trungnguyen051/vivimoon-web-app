@@ -19,6 +19,8 @@ import { catalog } from '@/lib/api/resources/catalog';
 import { discovery } from '@/lib/api/resources/discovery';
 import { returnsBanner } from '@/content/mock/products-home';
 import type { Product } from '@/lib/types';
+import { GET as listProducts } from '@/app/api/products/route';
+import { RECENTLY_VIEWED_KEY, readRecentlyViewed } from '@/features/recently-viewed/recently-viewed';
 
 const push = vi.fn();
 vi.mock('@/lib/auth/cookie', () => ({ readSessionUserId: async () => null }));
@@ -45,6 +47,7 @@ beforeEach(() => {
   useSessionStore.setState({ user: null, status: 'anonymous' });
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
   useToastStore.setState({ toast: null, open: false });
+  localStorage.clear();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -499,5 +502,100 @@ describe('the product page sections', () => {
     await renderProduct(described.slug);
     expect(reads.filter(([, spy]) => spy.mock.calls.length).map(([name]) => name).sort())
       .toEqual(['catalog.getProductBySlug', 'catalog.getRelatedProducts', 'discovery.getReturnsBanner']);
+  });
+});
+
+/** Spec #384, "Recently Viewed" (#392). */
+describe('recently viewed', () => {
+  /** The browser's reads land on the real route handler, so the page's client read goes through `GET /api/products?ids=`. */
+  const routeFetch = () => {
+    const fetchMock = vi.fn(async (url: string) => url.startsWith('/api/products?')
+      ? listProducts(new Request(`http://localhost${url}`))
+      // Any other read the page makes (a member's hearts) is answered with nothing.
+      : new Response(JSON.stringify({ ok: false, error: { code: 'not_found', message: '' } }), { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+  const store = (...slugs: string[]) => localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(slugs.map((slug) => lens(slug).id)));
+  const region = (locale: Locale = 'vi') => screen.findByRole('region', { name: getDictionary(locale).pdp.recentlyViewed });
+  /** The lens names on the row's cards: each card's name link (its picture link is hidden, "Chi tiết" is named otherwise). */
+  const cardNames = (section: HTMLElement) =>
+    within(section).getAllByRole('link').filter((a) => products.some((p) => p.name === a.textContent)).map((a) => a.textContent);
+
+  it('records the lens a product page opens, newest first', async () => {
+    routeFetch();
+    store('sandkiss');
+    await renderProduct(described.slug, 'vi');
+    await waitFor(() => expect(readRecentlyViewed()).toEqual([described.id, lens('sandkiss').id]));
+  });
+
+  it.each(locales)('shows the lenses opened before as product cards, newest first, without the one on screen, in %s', async (locale) => {
+    const fetchMock = routeFetch();
+    store('shadow-end', described.slug, 'sandkiss');
+    await renderProduct(described.slug, locale);
+    const section = await region(locale);
+    expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent(getDictionary(locale).pdp.recentlyViewed);
+    expect(within(section).getAllByRole('link', { name: /^(Shadow End|Sandkiss)$/ }).map((a) => a.textContent)).toEqual(['Shadow End', 'Sandkiss']);
+    expect(within(section).queryByText(described.name)).not.toBeInTheDocument();
+    const reads = fetchMock.mock.calls.map(([url]) => url).filter((url) => url.startsWith('/api/products'));
+    expect(reads).toHaveLength(1);
+    expect(new URL(reads[0], 'http://localhost').searchParams.get('ids')).toBe([lens('shadow-end').id, lens('sandkiss').id].join(','));
+  });
+
+  it('shows the same row to a member as to a guest', async () => {
+    routeFetch();
+    store('sandkiss');
+    useSessionStore.setState({ status: 'authenticated', user: { id: 'u1' } as never });
+    await renderProduct(described.slug, 'vi');
+    expect(within(await region()).getByRole('link', { name: 'Sandkiss' })).toBeInTheDocument();
+  });
+
+  it('skips a stored id the read no longer returns', async () => {
+    routeFetch();
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(['gone-lens', lens('sandkiss').id]));
+    await renderProduct(described.slug, 'vi');
+    const section = await region();
+    expect(within(section).getAllByRole('link', { name: /^Sandkiss$/ })).toHaveLength(1);
+    expect(cardNames(section)).toEqual(['Sandkiss']);
+  });
+
+  it.each(['desktop', 'mobile'] as const)('is the last section of the page, after the related lenses, on %s', async (width) => {
+    routeFetch();
+    store('sandkiss');
+    serve(withEverything);
+    await renderProduct(described.slug, 'vi');
+    const section = await region();
+    expect(shownAt(section, width)).toBe(true);
+    const related = screen.getByRole('heading', { name: getDictionary('vi').pdp.related });
+    expect(related.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(section.parentElement!.lastElementChild).toBe(section);
+  });
+
+  it('leaves the section out when no other lens was opened, and reads nothing', async () => {
+    const fetchMock = routeFetch();
+    store(described.slug);
+    await renderProduct(described.slug, 'vi');
+    await waitFor(() => expect(readRecentlyViewed()).toEqual([described.id]));
+    expect(screen.queryByText(getDictionary('vi').pdp.recentlyViewed)).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/products'))).toEqual([]);
+  });
+
+  it('leaves the section out when the read fails', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'down' } }), { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+    store('sandkiss');
+    await renderProduct(described.slug, 'vi');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText(getDictionary('vi').pdp.recentlyViewed)).not.toBeInTheDocument();
+  });
+
+  it('leaves the section out when every stored lens is gone', async () => {
+    routeFetch();
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(['gone-lens']));
+    await renderProduct(described.slug, 'vi');
+    await act(async () => {});
+    await act(async () => {});
+    expect(screen.queryByText(getDictionary('vi').pdp.recentlyViewed)).not.toBeInTheDocument();
   });
 });

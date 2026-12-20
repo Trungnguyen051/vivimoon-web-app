@@ -135,6 +135,8 @@ export const en = {
     related: 'You might also like',
     quantity: 'Quantity', quantityOf: { single: 'Quantity (lenses)', pair: 'Quantity (pairs)' },
     badges: { new: 'New', bestseller: 'Bestseller', sale: 'Sale' },
+    /** The product page's last section (spec #384, Recently Viewed). */
+    recentlyViewed: 'Recently viewed',
     buyAs: 'Buy as',
     unitOptions: { single: 'Buy single lenses', pair: 'Buy in pairs' },
     perUnit: { single: '/ lens' },

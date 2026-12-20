@@ -111,6 +111,9 @@ const CONVERTED = [
   'components/commerce/beginner-faq.stories.tsx',
   'components/commerce/card-accordion.tsx',
   'components/commerce/card-accordion.stories.tsx',
+  // Recently viewed (#392).
+  'components/commerce/recently-viewed.tsx',
+  'components/commerce/recently-viewed.stories.tsx',
 ];
 
 /**

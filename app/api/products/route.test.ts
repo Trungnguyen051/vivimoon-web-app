@@ -41,7 +41,7 @@ describe.each([
     expect((await json('?rx=-2.5,-7')).data.total).toBe((await mockCatalog.getListing({ rx: '-2.5,-7' }))!.total);
   });
 
-  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable'])(
+  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable', `ids=${Array.from({ length: LISTING_PAGE_SIZE + 1 }, (_, i) => `p${i}`).join(',')}`])(
     'rejects %s with validation_failed and names the field', async (search) => {
       const res = await get(`?${search}`);
       const body = await res.json();
@@ -49,6 +49,13 @@ describe.each([
       expect(body.error.code).toBe('validation_failed');
       expect(body.error.field).toBe(search.split('=')[0]);
     });
+
+  it('takes ids, a comma-separated list of product ids, and answers those lenses', async () => {
+    const ids = (await mockCatalog.listProducts()).slice(0, 3).map((p) => p.id);
+    const { data } = await json(`?ids=${ids.join(',')}`);
+    expect(data.products.map((p: { id: string }) => p.id).sort()).toEqual([...ids].sort());
+    expect(data.total).toBe(3);
+  });
 
   it('ignores blank params rather than rejecting them', async () => {
     expect((await get('?type=&color=')).status).toBe(200);
