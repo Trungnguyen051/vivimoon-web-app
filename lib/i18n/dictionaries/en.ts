@@ -180,11 +180,11 @@ export const en = {
     noPower: 'No power',
     hint: {
       title: 'Choosing your power',
-      lines: [
-        'Under 2 dioptres: wear your own power',
-        '2 to 5 dioptres: take 0.25 dioptre less',
-        'Over 5 dioptres: take 0.5 dioptre less',
-      ],
+      lines: {
+        under2: 'Under 2 dioptres: wear your own power',
+        twoToFive: '2 to 5 dioptres: take 0.25 dioptre less',
+        over5: 'Over 5 dioptres: take 0.5 dioptre less',
+      },
     },
     // The shared line summary (ADR-0023): "1 pair · L −2.50 · R −3.00".
     units: { single: '1 lens', pair: '1 pair' },

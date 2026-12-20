@@ -159,6 +159,14 @@ export const productSchema = z.object({
       path: ['variants'],
     });
   }
+  // One chip per power, keyed on it: a repeat would draw two chips that toggle together (spec #384).
+  if (new Set(p.powers.map((x) => x.sph)).size !== p.powers.length) {
+    ctx.addIssue({ code: 'custom', message: 'powers must not repeat an sph', path: ['powers'] });
+  }
+  // A product that takes no Rx draws no chips, so a list of powers on it would never be seen.
+  if (!p.requiresRx && p.powers.length > 0) {
+    ctx.addIssue({ code: 'custom', message: 'a product that takes no Rx carries no powers', path: ['powers'] });
+  }
   const hasColorlessVariant = p.variants.some((v) => !v.color);
   if (hasColorlessVariant && p.variants.length > 1) {
     ctx.addIssue({

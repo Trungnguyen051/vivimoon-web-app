@@ -1,11 +1,11 @@
 'use client';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Plus } from '@untitledui/icons';
-import { RxSelector, type BuyBoxPlacement } from './rx-selector';
+import { PLACEMENTS, RxSelector, type BuyBoxPlacement } from './rx-selector';
 import { lineRx, useBuyBox, type BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { QuantityStepper } from './quantity-stepper';
@@ -52,6 +52,8 @@ export function AddToCart({
   const own = useBuyBox(product.powers);
   const box = shared ?? own;
   const variant = product.variants[0];
+  const { quantityPerUnit, buttons } = PLACEMENTS[placement];
+  // Only the PDP's own buy box hands its line to the Bundle block.
   const quick = placement === 'quickDesktop' || placement === 'quickMobile';
 
   useEffect(() => {
@@ -101,7 +103,13 @@ export function AddToCart({
     });
   };
 
+  // Synchronous double-submit guard (CODING_STANDARDS): a second activation in the same task, before
+  // React re-renders, adds nothing; it is released once the task is done, so a second tap adds again.
+  const adding = useRef(false);
   const onAdd = () => {
+    if (adding.current) return;
+    adding.current = true;
+    setTimeout(() => { adding.current = false; });
     const line = buildLine();
     add(line);
     trackAddToCart();
@@ -134,6 +142,7 @@ export function AddToCart({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-baseline gap-1.5">
+        {/* "No compare-at price is drawn, so none is shown. The front end multiplies nothing a shopper sees." (spec #384) */}
         <PriceTag price={variant.price} currency={variant.currency} locale={locale} className="text-body-20 text-primary-4 lg:text-body-28" />
         {unit ? <span className="text-body-12 text-neutral-2 lg:text-body-16">{dict.pdp.perUnit.single}</span> : null}
       </div>
@@ -142,7 +151,7 @@ export function AddToCart({
       <hr className="border-neutral-5" />
       <div className="flex items-center justify-between gap-4">
         <span className="text-body-14 text-neutral-1 lg:text-body-16">
-          {quick && unit ? dict.pdp.quantityOf[unit] : dict.pdp.quantity}
+          {quantityPerUnit && unit ? dict.pdp.quantityOf[unit] : dict.pdp.quantity}
         </span>
         <QuantityStepper
           value={box.quantity}
@@ -151,11 +160,11 @@ export function AddToCart({
           increaseLabel={dict.common.increaseQty}
         />
       </div>
-      {placement === 'quickDesktop' ? (
+      {buttons === 'addOnly' ? (
         <div className="mt-4 flex">{addButton}</div>
       ) : (
         // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body.
-        <div className={cn('flex gap-3.5', placement !== 'page' && 'sticky bottom-0 bg-background py-3')}>
+        <div className={cn('flex gap-3.5', buttons === 'pinned' && 'sticky bottom-0 bg-background py-3')}>
           {buyNowButton}
           {addButton}
           {favorite ? <div className="hidden lg:flex">{favorite}</div> : null}

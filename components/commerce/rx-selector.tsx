@@ -17,12 +17,22 @@ export const STEPS = sphSteps().filter((v) => v <= 0).reverse();
  */
 export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
 
-/** Chips per row, and the two grids side by side on desktop or stacked on mobile, as each frame draws them. */
-const GRIDS: Record<BuyBoxPlacement, { eyes: string; chips: string }> = {
-  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid-cols-[repeat(4,44px)] gap-2' },
-  quickMobile: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(7,44px)] gap-x-1.5 gap-y-2' },
-  page: { eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2 lg:gap-2' },
-  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2' },
+/**
+ * What each placement changes, and only that (spec #384): the two grids side by side on desktop or
+ * stacked on mobile, the chips per row, whether the quantity label names the unit, and where the
+ * buttons sit (quick-add desktop: "Thêm vào giỏ" alone; the mobile sheets: both, pinned to the
+ * bottom; the page: both, in the flow).
+ */
+export const PLACEMENTS: Record<BuyBoxPlacement, {
+  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'addOnly' | 'pinned' | 'inline';
+}> = {
+  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'addOnly' },
+  quickMobile: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(7,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: true, buttons: 'pinned' },
+  page: {
+    eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2 lg:gap-2',
+    quantityPerUnit: false, buttons: 'inline',
+  },
+  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned' },
 };
 
 const UNITS = [
@@ -81,7 +91,7 @@ function PowerHint({ dict }: { dict: Dictionary }) {
           className="absolute bottom-full left-0 z-10 mb-2 w-max max-w-[calc(100vw-2rem)] rounded-lg bg-neutral-1 p-2 text-body-12 text-white lg:left-3 lg:-translate-x-1/2 lg:text-body-14"
         >
           <ul className="list-disc pl-5">
-            {dict.rx.hint.lines.map((line) => <li key={line}>{line}</li>)}
+            {Object.entries(dict.rx.hint.lines).map(([key, line]) => <li key={key}>{line}</li>)}
           </ul>
           <span aria-hidden className="absolute -bottom-1 left-1.5 size-2.5 rotate-45 bg-neutral-1 lg:left-1/2 lg:-translate-x-1/2" />
         </div>
@@ -105,7 +115,7 @@ export function RxSelector({ box, powers, placement, dict }: {
   placement: BuyBoxPlacement;
   dict: Dictionary;
 }) {
-  const { eyes, chips } = GRIDS[placement];
+  const { eyes, chips } = PLACEMENTS[placement];
   return (
     <div className="flex flex-col gap-4">
       <div role="group" aria-label={dict.pdp.buyAs} className="flex gap-1.5 rounded-xl bg-neutral-6 p-1">

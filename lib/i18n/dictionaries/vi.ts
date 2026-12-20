@@ -182,11 +182,11 @@ export const vi: Dictionary = {
     noPower: 'Không độ',
     hint: {
       title: 'Lưu ý khi chọn độ cận',
-      lines: [
-        'Độ cận < 2 diop: giữ nguyên độ cận để sử dụng',
-        'Độ cận 2 - 5 diop: Giảm 0.25 diop để sử dụng',
-        'Độ cận >5 diop: Giảm 0.5 diop để sử dụng',
-      ],
+      lines: {
+        under2: 'Độ cận < 2 diop: giữ nguyên độ cận để sử dụng',
+        twoToFive: 'Độ cận 2 - 5 diop: Giảm 0.25 diop để sử dụng',
+        over5: 'Độ cận >5 diop: Giảm 0.5 diop để sử dụng',
+      },
     },
     units: { single: '1 chiếc', pair: '1 đôi' },
     left: 'L', right: 'R',

@@ -32,6 +32,13 @@ describe('productSchema', () => {
     expect(productSchema.safeParse({ ...validProduct, powers: [{ sph: -1 }] }).success).toBe(false);
   });
 
+  it('rejects a power listed twice, and powers on a product that takes no Rx (spec #384)', () => {
+    const twice = [{ sph: -1, available: true }, { sph: -1, available: false }];
+    expect(productSchema.safeParse({ ...validProduct, powers: twice }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, requiresRx: false, powers: [{ sph: 0, available: true }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, requiresRx: false, powers: [] }).success).toBe(true);
+  });
+
   it('accepts a valid product', () => {
     expect(productSchema.parse(validProduct).slug).toBe('aqua');
   });

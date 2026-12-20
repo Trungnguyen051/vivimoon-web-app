@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddToCart } from './add-to-cart';
 import { useBuyBox } from './use-buy-box';
@@ -257,6 +257,22 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(line.lineKey).toBe('v1~single~sph.-1.25');
   });
 
+  it('adds once for two clicks in the same task: the synchronous double-submit guard', () => {
+    renderBox();
+    act(() => {
+      fireEvent.click(addButton());
+      fireEvent.click(addButton());
+    });
+    expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 1 })]);
+  });
+
+  it('adds again for a second, separate tap', async () => {
+    renderBox();
+    await userEvent.click(addButton());
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 2 })]);
+  });
+
   it('opens the mini cart with the added line', async () => {
     renderBox();
     await userEvent.click(addButton());
@@ -307,7 +323,7 @@ describe('AddToCart — the hint (spec #384)', () => {
     renderBox();
     expect(lines()).not.toBeInTheDocument();
     await userEvent.hover(hintButton());
-    expect(within(lines()!).getAllByRole('listitem').map((li) => li.textContent)).toEqual(dict.rx.hint.lines);
+    expect(within(lines()!).getAllByRole('listitem').map((li) => li.textContent)).toEqual(Object.values(dict.rx.hint.lines));
     await userEvent.unhover(hintButton());
     expect(lines()).not.toBeInTheDocument();
   });
@@ -352,12 +368,16 @@ describe('AddToCart — copy in every locale (spec #384)', () => {
   it.each(locales)('%s has its own buy box copy', async (locale) => {
     const t = getDictionary(locale);
     render(<AddToCart product={makeProduct()} locale={locale} dict={t} placement="quickMobile" />);
-    for (const text of [t.pdp.unitOptions.pair, t.pdp.unitOptions.single, t.rx.leftGrid, t.rx.rightGrid, t.pdp.quantityOf.pair, t.rx.hint.title]) {
+    for (const text of [t.pdp.unitOptions.pair, t.pdp.unitOptions.single, t.rx.leftGrid, t.rx.rightGrid, t.pdp.quantityOf.pair, t.pdp.perUnit.single, t.rx.hint.title]) {
       expect(text.trim()).not.toBe('');
       expect(screen.getByText(text)).toBeInTheDocument();
     }
     await userEvent.hover(screen.getByRole('button', { name: t.rx.hint.title }));
-    expect(t.rx.hint.lines).toHaveLength(3);
-    for (const line of t.rx.hint.lines) expect(screen.getByText(line)).toBeInTheDocument();
+    const lines = Object.values(t.rx.hint.lines);
+    expect(lines).toHaveLength(3);
+    for (const line of lines) expect(screen.getByText(line)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.pdp.unitOptions.single }));
+    expect(screen.getByText(t.pdp.quantityOf.single)).toBeInTheDocument();
+    expect(screen.getByText(t.rx.power)).toBeInTheDocument();
   });
 });

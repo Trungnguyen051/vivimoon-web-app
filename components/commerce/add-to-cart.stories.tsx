@@ -89,6 +89,13 @@ const hintOpen: Story = {
     await expect(canvas.getByRole('tooltip')).toBeVisible();
   },
 };
+/** A phone has no hover: the hint opens on a tap. */
+const hintTapped: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.pointer({ keys: '[TouchA]', target: canvas.getByRole('button', { name: dict.rx.hint.title }) });
+    await expect(canvas.getByRole('tooltip')).toBeVisible();
+  },
+};
 const accessoryStory: Story = {
   args: { product: accessory },
   play: async ({ canvas }) => {
@@ -97,61 +104,61 @@ const accessoryStory: Story = {
   },
 };
 
-/** @summary Desktop quick-add on a pair, the state it opens in (1095:20870). */
+/** @summary Desktop quick-add as it opens from a product card: the pair, both eyes on the first power (1095:20870). */
 export const PairQuickDesktop = at('quickDesktop', pair);
-/** @summary Desktop quick-add switched to one lens: one "Độ cận" grid (1095:22102). */
+/** @summary Check desktop quick-add after "Mua theo chiếc": one "Độ cận" grid and the label "Số lượng (chiếc)" (1095:22102). */
 export const SingleQuickDesktop = at('quickDesktop', single);
-/** @summary Desktop quick-add opening on a member's saved powers, one per eye. */
+/** @summary Check desktop quick-add for a shopper with a saved Default Rx: each eye opens on its own power. */
 export const SavedPowerQuickDesktop = at('quickDesktop', savedPower);
-/** @summary Desktop quick-add's chips the read marks not available, drawn disabled. */
+/** @summary Check how desktop quick-add draws powers the read cannot sell now: pale, unpickable chips. */
 export const DisabledChipsQuickDesktop = at('quickDesktop', disabledChips);
-/** @summary Desktop quick-add with "Lưu ý khi chọn độ cận" hovered (1095:28257). */
+/** @summary Check the three power-choice lines a mouse pointer opens over desktop quick-add (1095:28257). */
 export const HintOpenQuickDesktop = at('quickDesktop', hintOpen);
-/** @summary Desktop quick-add for an accessory: no unit switch and no grid. */
+/** @summary Check desktop quick-add for a product with no Rx: price, quantity and "Thêm vào giỏ" only. */
 export const AccessoryQuickDesktop = at('quickDesktop', accessoryStory);
 
-/** @summary Mobile quick-add on a pair, seven chips a row and the grids stacked (1127:1444). */
+/** @summary Mobile quick-add as the bottom sheet opens: seven chips a row, grids stacked, buttons pinned (1127:1444). */
 export const PairQuickMobile = at('quickMobile', pair);
-/** @summary Mobile quick-add switched to one lens (1127:1969). */
+/** @summary Check mobile quick-add after "Mua theo chiếc": one grid and "Số lượng (chiếc)" (1127:1969). */
 export const SingleQuickMobile = at('quickMobile', single);
-/** @summary Mobile quick-add opening on a member's saved powers. */
+/** @summary Check mobile quick-add for a shopper with a saved Default Rx, as the product list's power box sets it. */
 export const SavedPowerQuickMobile = at('quickMobile', savedPower);
-/** @summary Mobile quick-add's chips the read marks not available. */
+/** @summary Check how the seven-a-row mobile grid draws powers the read cannot sell now. */
 export const DisabledChipsQuickMobile = at('quickMobile', disabledChips);
-/** @summary Mobile quick-add with the hint open (1253:59786). */
-export const HintOpenQuickMobile = at('quickMobile', hintOpen);
-/** @summary Mobile quick-add for an accessory: quantity and the buttons only. */
+/** @summary Check the hint a tap opens on a phone, above the link (1253:59786). */
+export const HintOpenQuickMobile = at('quickMobile', hintTapped);
+/** @summary Check mobile quick-add for a product with no Rx: quantity and the pinned buttons only. */
 export const AccessoryQuickMobile = at('quickMobile', accessoryStory);
 
-/** @summary The desktop product page's buy box on a pair, six chips a row side by side (1095:26210). */
+/** @summary The desktop product page's buy box beside the gallery: six chips a row, grids side by side, "Số lượng" (1095:26210). */
 export const PairPageDesktop = at('pageDesktop', pair);
-/** @summary The desktop product page's buy box on one lens. */
+/** @summary Check the desktop page after "Mua theo chiếc": one six-a-row grid under the switch. */
 export const SinglePageDesktop = at('pageDesktop', single);
-/** @summary The desktop product page's buy box on a member's saved powers. */
+/** @summary Check the desktop page for a returning shopper: the saved powers already picked. */
 export const SavedPowerPageDesktop = at('pageDesktop', savedPower);
-/** @summary The desktop product page's disabled chips. */
+/** @summary Check how the desktop page's wider grids draw powers the read cannot sell now. */
 export const DisabledChipsPageDesktop = at('pageDesktop', disabledChips);
-/** @summary The desktop product page's hint, hovered. */
+/** @summary Check the hint centred over its icon on the desktop page, opened by a mouse pointer. */
 export const HintOpenPageDesktop = at('pageDesktop', hintOpen);
 
-/** @summary The mobile product page's buy box on a pair, the grids stacked (1129:2463). */
+/** @summary The mobile product page's buy box under the Gift Box: grids stacked, six a row (1129:2463). */
 export const PairPageMobile = at('pageMobile', pair);
-/** @summary The mobile product page's buy box on one lens. */
+/** @summary Check the mobile page after "Mua theo chiếc": one grid, label stays "Số lượng". */
 export const SinglePageMobile = at('pageMobile', single);
-/** @summary The mobile product page's buy box on a member's saved powers. */
+/** @summary Check the mobile page for a returning shopper: the saved powers already picked. */
 export const SavedPowerPageMobile = at('pageMobile', savedPower);
-/** @summary The mobile product page's disabled chips. */
+/** @summary Check how the mobile page's stacked grids draw powers the read cannot sell now. */
 export const DisabledChipsPageMobile = at('pageMobile', disabledChips);
-/** @summary The mobile product page's hint after a tap. */
-export const HintOpenPageMobile = at('pageMobile', hintOpen);
+/** @summary Check the hint a tap opens on the mobile page, left-aligned to the link. */
+export const HintOpenPageMobile = at('pageMobile', hintTapped);
 
-/** @summary The "Chọn độ cận" sheet's buy box on a pair, buttons pinned at the bottom (1129:4497). */
+/** @summary The "Chọn độ cận" sheet the mobile bar opens: grids stacked, "Mua ngay" and "Thêm vào giỏ" pinned (1129:4497). */
 export const PairSheet = at('sheet', pair);
-/** @summary The sheet's buy box on one lens. */
+/** @summary Check the sheet after "Mua theo chiếc", with the page's choice carried in. */
 export const SingleSheet = at('sheet', single);
-/** @summary The sheet's buy box on a member's saved powers. */
+/** @summary Check the sheet for a returning shopper: the saved powers already picked. */
 export const SavedPowerSheet = at('sheet', savedPower);
-/** @summary The sheet's disabled chips. */
+/** @summary Check how the sheet draws powers the read cannot sell now, above the pinned buttons. */
 export const DisabledChipsSheet = at('sheet', disabledChips);
-/** @summary The sheet's hint, open. */
-export const HintOpenSheet = at('sheet', hintOpen);
+/** @summary Check the hint a tap opens inside the sheet. */
+export const HintOpenSheet = at('sheet', hintTapped);
