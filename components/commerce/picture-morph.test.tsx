@@ -50,6 +50,13 @@ describe('the card picture morph', () => {
     expect(named!.querySelector('img')).not.toBeNull();
   });
 
+  it('leaves the name off on a new-tab click, which opens the lens without leaving the list', () => {
+    render(<ProductCard product={sandkiss} locale="vi" dict={viDict} />);
+    fireEvent.click(screen.getByRole('link', { name: 'Sandkiss' }), { button: 0, metaKey: true });
+    fireEvent.click(screen.getByRole('link', { name: 'Sandkiss' }), { button: 0, ctrlKey: true });
+    expect(names()).toEqual([]);
+  });
+
   it('leaves the name off when the click is not on a link (the heart, quick add)', () => {
     render(<ProductCard product={sandkiss} locale="vi" dict={viDict} />);
     fireEvent.click(screen.getByRole('button', { name: 'Thêm Sandkiss vào yêu thích' }));

@@ -24,7 +24,9 @@ export function CardMorphScope({ className, children }: { className?: string; ch
     <div
       className={className}
       onClickCapture={(event) => {
-        const link = (event.target as Element).closest('a[href]');
+        // A new-tab or modified click leaves this page in place: naming then would leave two cards named.
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
         if (link && event.currentTarget.contains(link)) setClicked(true);
       }}
     >
