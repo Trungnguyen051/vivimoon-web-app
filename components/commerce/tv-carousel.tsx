@@ -5,6 +5,7 @@ import Image from 'next/image';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowRight, ChevronLeft, ChevronRight, Play } from '@untitledui/icons';
 import { fill } from '@/lib/i18n/fill';
+import { LG_UP } from '@/lib/utils/breakpoints';
 import { cn } from '@/lib/utils/cn';
 import { CarouselDots } from './carousel-dots';
 import type { CarouselLabels } from './hero-carousel';
@@ -76,7 +77,7 @@ export function TvCarousel({
   playLabel: string;
 }) {
   // A carousel from the kit's desktop breakpoint; below it the row scrolls natively under a finger.
-  const [ref, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', active: false, breakpoints: { '(min-width: 1024px)': { active: true } } });
+  const [ref, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', active: false, breakpoints: { [LG_UP]: { active: true } } });
   const [selected, setSelected] = useState(0);
   const [, remeasured] = useReducer((n: number) => n + 1, 0);
   // Read at render: `embla` arrives as state once it has measured, and each event below re-renders.

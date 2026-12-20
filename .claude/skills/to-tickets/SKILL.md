@@ -7,7 +7,8 @@ description: Break a plan, spec, or the current conversation into a set of trace
 # workflow (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/to-tickets/SKILL.md.
 # Local additions to keep on re-sync: each acceptance criterion traced to its
-# spec line (step 3 and both templates).
+# spec line (step 3 and both templates); the check that every tool a criterion
+# names exists in the repo.
 ---
 
 # To Tickets
@@ -44,6 +45,8 @@ Break the work into **tracer bullet** tickets.
 Give each ticket its **blocking edges**: the other tickets that must complete before it can start. A ticket with no blockers can start immediately.
 
 Each acceptance criterion carries the spec line it comes from, quoted, or is marked _new in this ticket_; a criterion that reaches past the spec then shows while the tickets are written.
+
+Every tool, check, addon or script an acceptance criterion names exists in the repo now (`package.json`, `.storybook/main.ts`); if not, the spec adds it as its own ticket or drops the words. Done when each named tool has been checked to exist.
 
 A ticket that deletes code has the criterion "no file left with no importer"; criteria.md proves it with a grep for each remaining file beside the deleted ones.
 

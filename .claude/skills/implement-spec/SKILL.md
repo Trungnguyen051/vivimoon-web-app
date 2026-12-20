@@ -63,6 +63,8 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    test-visual <exit code, or "not run: no UI change">
    ```
 
+   Trust that line: open a log only when a code is non-zero. `check-evidence.sh` is the single gate for an evidence folder; do not open the folder instead.
+
    When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
