@@ -10,9 +10,10 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const [accessories, lenses] = await Promise.all([catalog.listAccessories(), catalog.listProducts({ sort: 'bestselling' })]);
+  // Eight cards are plenty for a row that scrolls sideways.
   return (
     <PageTransition>
-      <CartView locale={locale} dict={getDictionary(locale)} accessories={accessories} lenses={lenses} />
+      <CartView locale={locale} dict={getDictionary(locale)} accessories={accessories} lenses={lenses.slice(0, 8)} />
     </PageTransition>
   );
 }
