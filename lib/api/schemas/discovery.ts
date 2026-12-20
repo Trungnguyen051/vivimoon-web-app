@@ -26,14 +26,14 @@ export const tileFilterSchema = z.object({
  * ("Lens không độ" narrows nothing). The section look draws a colour option's dots beside its label.
  */
 /** A colour the read sends for drawing only (ADR-0041). */
-const hexColour = z.string().regex(/^#[0-9a-f]{6}$/i, 'a colour is #rrggbb');
+const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, 'a colour is #rrggbb');
 
 export const quizOptionSchema = z.object({
   id: z.string().min(1),
   label: localizedTextSchema,
   filters: z.array(tileFilterSchema),
   /** The colour dots the section look draws beside the label, as CSS colours; the grid card draws none. */
-  swatches: z.array(hexColour).optional(),
+  swatches: z.array(hexColor).optional(),
 });
 
 export const quizQuestionSchema = z.object({
@@ -88,7 +88,7 @@ export const featuredLensSchema = z.object({
  */
 export const tvTagSchema = z.object({
   label: localizedTextSchema,
-  colour: z.object({ text: hexColour, background: hexColour }).optional(),
+  color: z.object({ text: hexColor, background: hexColor }).optional(),
 });
 
 /** A VIVIMOON TV clip. Without a video the card shows its poster and no play control. */

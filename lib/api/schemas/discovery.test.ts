@@ -56,14 +56,14 @@ describe('tvTagSchema (#380, ADR-0041)', () => {
   });
 
   it('takes the colour its text and fill are drawn in, each a #rrggbb colour', () => {
-    const tinted = { label, colour: { text: '#6a5115', background: '#e8dfcd' } };
+    const tinted = { label, color: { text: '#6a5115', background: '#e8dfcd' } };
     expect(tvTagSchema.parse(tinted)).toEqual(tinted);
-    expect(() => tvTagSchema.parse({ label, colour: { ...tinted.colour, text: 'brown' } })).toThrow();
-    expect(() => tvTagSchema.parse({ label, colour: { ...tinted.colour, background: '#e8dfc' } })).toThrow();
+    expect(() => tvTagSchema.parse({ label, color: { ...tinted.color, text: 'brown' } })).toThrow();
+    expect(() => tvTagSchema.parse({ label, color: { ...tinted.color, background: '#e8dfc' } })).toThrow();
   });
 
   it('refuses one colour without the other: a tinted tag needs both to be drawn', () => {
-    expect(() => tvTagSchema.parse({ label, colour: { text: '#6a5115' } })).toThrow();
-    expect(() => tvTagSchema.parse({ label, colour: { background: '#e8dfcd' } })).toThrow();
+    expect(() => tvTagSchema.parse({ label, color: { text: '#6a5115' } })).toThrow();
+    expect(() => tvTagSchema.parse({ label, color: { background: '#e8dfcd' } })).toThrow();
   });
 });

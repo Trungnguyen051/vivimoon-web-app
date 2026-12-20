@@ -96,7 +96,7 @@ export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: strin
   },
 ];
 
-const tag = (vi: string, en: string, colour?: { text: string; background: string }) => ({ label: { vi, en }, colour });
+const tag = (vi: string, en: string, color?: { text: string; background: string }) => ({ label: { vi, en }, color });
 /** The brown tag's text and fill as `1094:5897` draws them on desktop (the frame's "Màu nâu"). */
 export const brownTag = { text: '#6a5115', background: '#e8dfcd' };
 

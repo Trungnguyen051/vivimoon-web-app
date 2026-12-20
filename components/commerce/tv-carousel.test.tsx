@@ -33,12 +33,12 @@ describe('TvCarousel', () => {
         subtitle="Xem chi tiết lens"
         labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}' }}
         playLabel="Phát video: {name}"
-        items={[{ ...clip, tags: [{ label: '1 tháng' }, { label: 'Màu nâu', colour: { text: '#6a5115', background: '#e8dfcd' } }] }]}
+        items={[{ ...clip, tags: [{ label: '1 tháng' }, { label: 'Màu nâu', color: { text: '#6a5115', background: '#e8dfcd' } }] }]}
       />,
     );
 
     const tinted = screen.getByText('Màu nâu');
-    expect(tinted.style.getPropertyValue('--tag-colour')).toBe('#6a5115');
+    expect(tinted.style.getPropertyValue('--tag-color')).toBe('#6a5115');
     expect(tinted.style.getPropertyValue('--tag-background')).toBe('#e8dfcd');
     expect(screen.getByText('1 tháng').getAttribute('style')).toBeNull();
   });

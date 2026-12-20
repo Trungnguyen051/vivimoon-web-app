@@ -13,7 +13,7 @@ const dict = getDictionary('vi');
 const items = tvItems.map(({ productId, ...item }) => {
   const product = products.find((p) => p.id === productId)!;
   return {
-    id: item.id, video: item.video, poster: item.poster, name: product.name, tags: item.tags.map((tag) => ({ label: tag.label.vi, colour: tag.colour })),
+    id: item.id, video: item.video, poster: item.poster, name: product.name, tags: item.tags.map((tag) => ({ label: tag.label.vi, color: tag.color })),
     lensImage: cardImage(product, 'eye'), href: `/vi/product/${product.slug}`,
   };
 });
@@ -40,8 +40,8 @@ const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: 
 const dot = (n: number) => fill(dict.common.goToSlide, { n });
 
 /** The mock's tinted tag and an untinted one, by their words. */
-const tintedTag = tvItems.flatMap((i) => i.tags).find((t) => t.colour === brownTag)!.label.vi;
-const greyTag = tvItems.flatMap((i) => i.tags).find((t) => !t.colour && t.label.vi.startsWith('Màu'))!.label.vi;
+const tintedTag = tvItems.flatMap((i) => i.tags).find((t) => t.color === brownTag)!.label.vi;
+const greyTag = tvItems.flatMap((i) => i.tags).find((t) => !t.color && t.label.vi.startsWith('Màu'))!.label.vi;
 /** A tag as drawn on screen. */
 const look = (tag: HTMLElement) => {
   const { color, backgroundColor } = getComputedStyle(tag);
