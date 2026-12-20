@@ -221,6 +221,14 @@ describe('mockCatalog', () => {
       expect(await listing({ color: 'chartreuse', page: 3 })).toMatchObject({ products: [], total: 0, page: 1 });
     });
 
+    it('answers only the lenses whose ids it is given, and none it does not hold (spec #384, the read by ids)', async () => {
+      const [a, b] = (await mockCatalog.listProducts()).slice(-2).map((p) => p.id);
+      const { products, total } = await listing({ ids: `${a},ghost,${b}` });
+      expect(products.map((p) => p.id).sort()).toEqual([a, b].sort());
+      expect(total).toBe(2);
+      expect((await listing({ ids: 'ghost' })).products).toEqual([]);
+    });
+
     it('carries no facet counts', async () => {
       expect(Object.keys(await listing()).sort()).toEqual(['collection', 'groups', 'page', 'powers', 'products', 'total']);
     });

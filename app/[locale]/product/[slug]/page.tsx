@@ -17,6 +17,7 @@ import { ReturnsBanner } from '@/components/commerce/returns-banner';
 import { discovery } from '@/lib/api/resources/discovery';
 import { ProductVideos } from '@/components/commerce/product-videos';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
+import { ProductPageRecentlyViewed } from '@/components/commerce/recently-viewed';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -126,7 +127,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           />
 
           <CollectionCarousel title={t.related} products={related} locale={l} dict={dict} seeMoreHref={`/${l}/collection/bestsellers`} seeMoreLabel={dict.common.seeMore} />
-          {/* "Sản phẩm bạn đã xem", the last section (#392). */}
+          {/* "Sản phẩm bạn đã xem", the last section: read on the client, from this device. */}
+          <ProductPageRecentlyViewed key={product.id} productId={product.id} locale={l} dict={dict} />
         </div>
       </PageContainer>
     </PageTransition>

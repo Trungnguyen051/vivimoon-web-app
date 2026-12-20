@@ -137,7 +137,7 @@ The buy box and the product page show what the product read returns. The storefr
 - Each makeup tone carries a title, a text and a picture.
 - "Đánh giá từ người mua" is a list of buyers' photos for the lens. Backend decides which and in what order.
 - Backend decides which lenses are "Có thể bạn cũng thích".
-- Recently Viewed is kept on the device; the storefront reads those lenses by id and shows them in its own order, newest first.
+- Recently Viewed is kept on the device: the last 8 lenses opened, newest first, each once. The storefront reads them through the Listing read with `ids`, the product ids comma-separated (`GET /api/products?ids=a,b`), which answers only those lenses, at most 8, in one page; an id the catalog no longer holds is simply not returned. The storefront shows them in its own order and skips the missing; a failed read leaves the section out. Recently Viewed is the only caller of `ids`.
 - The storefront shows no stock count. A quantity that cannot be supplied is refused by pricing, as an unavailable line.
 
 ## Site shell

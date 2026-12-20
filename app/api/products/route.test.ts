@@ -50,6 +50,13 @@ describe.each([
       expect(body.error.field).toBe(search.split('=')[0]);
     });
 
+  it('takes ids, a comma-separated list of product ids, and answers those lenses', async () => {
+    const ids = (await mockCatalog.listProducts()).slice(0, 3).map((p) => p.id);
+    const { data } = await json(`?ids=${ids.join(',')}`);
+    expect(data.products.map((p: { id: string }) => p.id).sort()).toEqual([...ids].sort());
+    expect(data.total).toBe(3);
+  });
+
   it('ignores blank params rather than rejecting them', async () => {
     expect((await get('?type=&color=')).status).toBe(200);
   });

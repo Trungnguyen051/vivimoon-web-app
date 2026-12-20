@@ -45,6 +45,7 @@ function applies(p: Product, query: ProductQuery): boolean {
     if (picked.length && !picked.some((id) => group.options.find((o) => o.id === id)?.matches(p))) return false;
   }
   if (query.rx !== undefined && !inStockForBothEyes(p, query.rx)) return false;
+  if (query.ids !== undefined && !splitSet(query.ids).includes(p.id)) return false;
   return query.q === undefined || matchesSearch(p, query.q);
 }
 
