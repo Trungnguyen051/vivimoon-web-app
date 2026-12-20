@@ -218,7 +218,7 @@ export const en = {
       },
     },
   },
-  // Spend Tiers (GLOSSARY.md): {amount}, {threshold} and {value} are formatted prices.
+  // {amount} is a formatted price.
   freeship: { remaining: 'Spend {amount} more for free shipping', progress: 'Free shipping progress' },
   signInBanner: {
     title: 'Don’t miss out', body: 'Sign in to earn points and use your vouchers right away', action: 'Sign in',

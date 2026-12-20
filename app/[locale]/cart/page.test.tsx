@@ -869,7 +869,8 @@ describe('CartPage: the product row (#405)', () => {
     expect(screen.queryByRole('region', { name: dict.cart.discover })).not.toBeInTheDocument();
     // The cards are the page's read, in its order.
     const region = screen.getByRole('region', { name: dict.cart.addMoreForFreeship });
-    for (const p of row) expect(within(region).getByRole('link', { name: p.name })).toBeInTheDocument();
+    const names = within(region).getAllByRole('link').map((a) => a.textContent).filter((t) => row.some((p) => p.name === t));
+    expect(names).toEqual(row.map((p) => p.name));
   });
 
   it.each(locales)('is titled "Khám phá sản phẩm" once free shipping is reached, in %s', async (locale) => {
@@ -910,7 +911,7 @@ describe('CartPage: the product row (#405)', () => {
     await userEvent.click(screen.getByRole('button', { name: `${dict.common.addToCart} ${row[0].name}` }));
     const dialog = await screen.findByRole('dialog', { name: dict.quickAdd.title });
     await userEvent.click(within(dialog).getByRole('button', { name: dict.common.addToCart }));
-    await waitFor(() => expect(useCartStore.getState().lines.length).toBeGreaterThan(0));
+    await waitFor(() => expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ productId: row[0].id })]));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

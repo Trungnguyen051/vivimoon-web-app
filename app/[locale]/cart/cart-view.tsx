@@ -156,7 +156,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
   return (
     <>
-      <PageContainer className="flex flex-col gap-10 pb-12 md:pb-20 lg:gap-20">
+      <PageContainer className="pb-12 md:pb-20">
         <h1 className="pb-6 text-3xl font-semibold tracking-tight md:text-5xl">
           {fill(dict.cart.titleCount, { count })}
         </h1>
@@ -244,10 +244,12 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           </div>
         </div>
         {/* The title follows the response: while it carries free-shipping figures the row is the way to reach them. */}
-        <CollectionCarousel
-          title={result?.freeShipping ? dict.cart.addMoreForFreeship : dict.cart.discover}
-          products={lenses} locale={locale} dict={dict}
-        />
+        <div className="mt-10 lg:mt-20">
+          <CollectionCarousel
+            title={result?.freeShipping ? dict.cart.addMoreForFreeship : dict.cart.discover}
+            products={lenses} locale={locale} dict={dict}
+          />
+        </div>
       </PageContainer>
 
       {/* The only way on. Disabled with nothing ticked, with a ticked line no longer sold, and while the total shown is not current (#299, ADR 0038). */}
