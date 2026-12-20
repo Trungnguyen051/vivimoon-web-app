@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { LISTING_PAGE_SIZE } from '@/lib/api/schemas/catalog';
 import { RECENTLY_VIEWED_KEY, RECENTLY_VIEWED_MAX, readRecentlyViewed, recordViewed } from './recently-viewed';
 
 /** Spec #384, "Recently Viewed": the store on the device, newest first, each id once, at most 8. */
@@ -23,6 +24,8 @@ describe('the Recently Viewed store', () => {
 
   it(`keeps at most ${RECENTLY_VIEWED_MAX}, dropping the oldest`, () => {
     expect(RECENTLY_VIEWED_MAX).toBe(8);
+    // The row reads every remembered lens in one page of `GET /api/products?ids=`.
+    expect(RECENTLY_VIEWED_MAX).toBeLessThanOrEqual(LISTING_PAGE_SIZE);
     for (let i = 1; i <= 10; i++) recordViewed(`p${i}`);
     expect(readRecentlyViewed()).toEqual(['p10', 'p9', 'p8', 'p7', 'p6', 'p5', 'p4', 'p3']);
   });

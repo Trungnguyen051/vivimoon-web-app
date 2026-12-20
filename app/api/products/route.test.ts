@@ -41,7 +41,7 @@ describe.each([
     expect((await json('?rx=-2.5,-7')).data.total).toBe((await mockCatalog.getListing({ rx: '-2.5,-7' }))!.total);
   });
 
-  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable'])(
+  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable', `ids=${Array.from({ length: LISTING_PAGE_SIZE + 1 }, (_, i) => `p${i}`).join(',')}`])(
     'rejects %s with validation_failed and names the field', async (search) => {
       const res = await get(`?${search}`);
       const body = await res.json();

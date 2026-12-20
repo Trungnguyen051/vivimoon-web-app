@@ -39,6 +39,8 @@ export function RecentlyViewed({ products, locale, dict }: { products: Product[]
  * `GET /api/products?ids=` and shows them in the device's order (spec #384). A stored id the read
  * does not return is skipped; a failed read shows nothing. Key it by the product so a move to
  * another lens starts afresh.
+ *
+ * @summary The product page's Recently Viewed, read from the device and the API; for a row of lenses already in hand use `RecentlyViewed`.
  */
 export function ProductPageRecentlyViewed({ productId, locale, dict }: { productId: string; locale: Locale; dict: Dictionary }) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -49,6 +51,7 @@ export function ProductPageRecentlyViewed({ productId, locale, dict }: { product
     if (ids.length === 0) return;
     let live = true;
     void apiRequest<ListingAnswer>(`/api/products?${new URLSearchParams({ ids: ids.join(',') })}`).then((result) => {
+      // No failure state: spec #384, "The section is left out when there is nothing to show and when the read fails."
       if (!live || !result.ok) return;
       setProducts(ids.flatMap((id) => result.data.products.find((p) => p.id === id) ?? []));
     });

@@ -457,7 +457,7 @@ export const productQuerySchema = z.object({
   /** A Search's typed words (#259): only the lenses that match every one of them. */
   q: blankToUndefined(z.string().trim().min(1).max(80)),
   /** Only these lenses, as comma-separated product ids (spec #384); Recently Viewed is its only caller. */
-  ids: blankToUndefined(optionIds),
+  ids: blankToUndefined(optionIds.refine((v) => v.split(',').length <= LISTING_PAGE_SIZE, `ids holds at most ${LISTING_PAGE_SIZE}: one page`)),
   sort: blankToUndefined(listingSortSchema),
   /** A page number from 1; written as digits only. */
   page: blankToUndefined(z.string().regex(/^[1-9]\d*$/, 'page must be a whole number from 1').transform(Number)),

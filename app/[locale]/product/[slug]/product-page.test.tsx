@@ -518,8 +518,9 @@ describe('recently viewed', () => {
   };
   const store = (...slugs: string[]) => localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(slugs.map((slug) => lens(slug).id)));
   const region = (locale: Locale = 'vi') => screen.findByRole('region', { name: getDictionary(locale).pdp.recentlyViewed });
+  /** The lens names on the row's cards: each card's name link (its picture link is hidden, "Chi tiết" is named otherwise). */
   const cardNames = (section: HTMLElement) =>
-    within(section).getAllByRole('link').filter((a) => a.getAttribute('aria-hidden') !== 'true' && !a.textContent!.includes(getDictionary('vi').collection.card.details)).map((a) => a.textContent);
+    within(section).getAllByRole('link').filter((a) => products.some((p) => p.name === a.textContent)).map((a) => a.textContent);
 
   it('records the lens a product page opens, newest first', async () => {
     routeFetch();
