@@ -9,7 +9,8 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
-import { AddToCart } from './add-to-cart';
+import { AddToCart, type OnAdded } from './add-to-cart';
+import type { BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { useDesktop } from './use-desktop';
 import { cn } from '@/lib/utils/cn';
@@ -151,8 +152,17 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
   );
 }
 
-/** 1127:1444: a small picture beside the name, price, spec line and "Chi tiết"; then the buy box, its buttons pinned. */
-function MobileBody({ product, locale, dict, onClose }: BodyProps) {
+/**
+ * 1127:1444: a small picture beside the name, price, spec line and "Chi tiết"; then the buy box, its
+ * buttons pinned. The product page's "Chọn độ cận" sheet (1129:4497) is the same body with the page's
+ * shared choice and no "Chi tiết" (spec #384).
+ *
+ * @summary Mobile quick-add's body, and the "Chọn độ cận" sheet's with `sheet`; open it through `QuickAdd` or `ProductBuyBox`.
+ */
+export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps & {
+  /** For the product page's sheet: the page's buy box state and what follows an add there. */
+  sheet?: { box: BuyBoxState; onAdded: OnAdded };
+}) {
   const picture = useRef<HTMLDivElement>(null);
   const variant = product.variants[0];
   return (
@@ -168,19 +178,20 @@ function MobileBody({ product, locale, dict, onClose }: BodyProps) {
             {product.requiresRx ? <span className="text-body-12 text-neutral-3">{dict.pdp.perUnit.single}</span> : null}
           </div>
           <p className="text-body-12 text-neutral-3">{buyBoxSpecLine(product, dict, locale)}</p>
-          <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
+          {sheet ? null : <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
             {dict.collection.card.details}
             <ChevronRight aria-hidden className="size-6" />
-          </Link>
+          </Link>}
         </div>
       </div>
       <AddToCart
         product={product}
         locale={locale}
         dict={dict}
-        placement="quickMobile"
+        placement={sheet ? 'sheet' : 'quickMobile'}
+        box={sheet?.box}
         flyFrom={() => picture.current?.querySelector('img') ?? null}
-        onAdded={onClose}
+        onAdded={sheet?.onAdded ?? onClose}
       />
     </div>
   );

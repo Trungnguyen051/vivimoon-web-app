@@ -30,7 +30,10 @@ beforeEach(() => {
   useCartStore.setState({ lines: [], hydrated: true });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Land what a test left in the air: the flight count is module state, and the next test starts from none.
+  land();
+  await new Promise((r) => setTimeout(r));
   delete (Element.prototype as Partial<Element>).animate;
   vi.restoreAllMocks();
   document.body.innerHTML = '';
@@ -81,6 +84,37 @@ describe('flyToCart', () => {
     document.documentElement.style.setProperty('--transition-duration-base', '.25s');
     flyToCart(picture(), vi.fn());
     expect(animate.mock.calls[1][1]).toMatchObject({ duration: 600 });
+  });
+
+  it('settles what it returns when the badge shows the new number: at the landing, not at the tap (#390)', async () => {
+    let shown = false;
+    void flyToCart(picture(), vi.fn()).then(() => { shown = true; });
+    await Promise.resolve();
+    expect(shown).toBe(false);
+    land();
+    await vi.waitFor(() => expect(shown).toBe(true));
+    expect(useCartBadgeHold.getState().held).toBeNull();
+  });
+
+  it('settles with two flights in the air only when the badge is released, at the last landing (#390)', async () => {
+    let landSecond = () => {};
+    const second = new Promise<void>((resolve) => { landSecond = resolve; });
+    let shown = false;
+    void flyToCart(picture(), vi.fn()).then(() => { shown = true; });
+    animate.mockImplementation(() => ({ finished: second }));
+    void flyToCart(picture(), vi.fn());
+    land();
+    await new Promise((r) => setTimeout(r));
+    expect(useCartBadgeHold.getState().held).not.toBeNull();
+    expect(shown).toBe(false);
+    landSecond();
+    await vi.waitFor(() => expect(shown).toBe(true));
+    expect(useCartBadgeHold.getState().held).toBeNull();
+  });
+
+  it('settles what it returns at once when nothing flies (#390)', async () => {
+    reduced = true;
+    await expect(flyToCart(picture(), vi.fn())).resolves.toBeUndefined();
   });
 
   it('adds at once with no picture to fly from', () => {
