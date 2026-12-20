@@ -39,7 +39,8 @@ export const Mobile: Story = {
   decorators: [(Story) => <div className="-m-6 px-4"><Story /></div>],
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText(`1/${SEVEN.length}`)).toBeVisible();
-    await expect(canvas.getByRole('button', { name: dict.common.next })).not.toBeVisible();
+    // `hidden: true`: the arrows are `display: none` here, so out of the accessibility tree.
+    await expect(canvas.getByRole('button', { name: dict.common.next, hidden: true })).not.toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Ảnh 3: Honey Choco' }));
     await expect(canvas.getByText(`3/${SEVEN.length}`)).toBeVisible();
   },
