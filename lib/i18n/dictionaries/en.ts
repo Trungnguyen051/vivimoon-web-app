@@ -202,8 +202,8 @@ export const en = {
     subtotalCount: 'Subtotal ({count})', voucherRow: 'Voucher {code}',
     saved: 'You save {amount} · VAT included', vatIncluded: 'VAT included',
     orderButton: 'Place order', savedBar: 'You save {amount}', retry: 'Try again',
-    subtotalItems: 'Subtotal ({count} items)', productDiscount: 'Product discount', voucherCode: 'Voucher ({code})',
-    paymentDetails: 'Payment details', closeDetails: 'Close', showDetails: 'Show payment details',
+    subtotalItems: { one: 'Subtotal ({count} item)', other: 'Subtotal ({count} items)' }, productDiscount: 'Product discount', voucherCode: 'Voucher ({code})',
+    paymentDetails: 'Payment details', showDetails: 'Show payment details',
     voucher: {
       title: 'Vouchers', viewAll: 'View all',
       label: 'Voucher', placeholder: 'Enter a voucher code', apply: 'Apply', list: 'Available vouchers',

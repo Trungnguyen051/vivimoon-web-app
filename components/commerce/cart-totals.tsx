@@ -1,7 +1,7 @@
 import type { Currency } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 
@@ -29,8 +29,8 @@ export function CartTotals({
   subtotal: number | null;
   /** Units ticked: the default form's "Tạm tính ({count})", the split form's "({count} sản phẩm)". */
   subtotalCount: number;
-  /** The response's total saving, "Giảm giá" of the default form. */
-  saved: number | null;
+  /** The response's total saving, "Giảm giá" of the default form; the split form does not read it. */
+  saved?: number | null;
   /** `0` is "Miễn phí". */
   shipping: number | null;
   total: number | null;
@@ -43,14 +43,15 @@ export function CartTotals({
   const t = dict.cart;
   const sheet = split !== undefined;
   const rows: { key: string; label: string; value: string }[] = [
-    { key: 'subtotal', label: fill(sheet ? t.subtotalItems : t.subtotalCount, { count: subtotalCount }), value: figure(subtotal) },
+    { key: 'subtotal', label: sheet ? fillCount(t.subtotalItems, subtotalCount, locale) : fill(t.subtotalCount, { count: subtotalCount }), value: figure(subtotal) },
   ];
   if (!sheet) {
-    rows.push({ key: 'discount', label: t.discount, value: saved === null ? '—' : saved === 0 ? money(0) : `-${money(saved)}` });
+    rows.push({ key: 'discount', label: t.discount, value: saved == null ? '—' : saved === 0 ? money(0) : `-${money(saved)}` });
   } else {
     if (split.productDiscount) rows.push({ key: 'product', label: t.productDiscount, value: `-${money(split.productDiscount)}` });
     if (split.voucherDiscount) {
-      rows.push({ key: 'voucher', label: fill(t.voucherCode, { code: split.voucherCode ?? '' }), value: `-${money(split.voucherDiscount)}` });
+      // A discount that arrives with no code is still shown, under the plain label.
+      rows.push({ key: 'voucher', label: split.voucherCode ? fill(t.voucherCode, { code: split.voucherCode }) : t.discount, value: `-${money(split.voucherDiscount)}` });
     }
   }
   rows.push({ key: 'shipping', label: t.shipping, value: shipping === null ? '—' : shipping === 0 ? t.free : money(shipping) });

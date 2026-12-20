@@ -204,8 +204,8 @@ export const vi: Dictionary = {
     subtotalCount: 'Tạm tính ({count})', voucherRow: 'Voucher {code}',
     saved: 'Tiết kiệm {amount} · Đã gồm VAT', vatIncluded: 'Đã gồm VAT',
     orderButton: 'Đặt hàng', savedBar: 'Tiết kiệm {amount}', retry: 'Thử lại',
-    subtotalItems: 'Tạm tính ({count} sản phẩm)', productDiscount: 'Giảm giá sản phẩm', voucherCode: 'Mã giảm giá ({code})',
-    paymentDetails: 'Chi tiết thanh toán', closeDetails: 'Đóng', showDetails: 'Xem chi tiết thanh toán',
+    subtotalItems: { one: 'Tạm tính ({count} sản phẩm)', other: 'Tạm tính ({count} sản phẩm)' }, productDiscount: 'Giảm giá sản phẩm', voucherCode: 'Mã giảm giá ({code})',
+    paymentDetails: 'Chi tiết thanh toán', showDetails: 'Xem chi tiết thanh toán',
     voucher: {
       title: 'Mã giảm giá', viewAll: 'Xem tất cả',
       label: 'Mã ưu đãi', placeholder: 'Nhập mã giảm giá', apply: 'Áp dụng', list: 'Voucher khả dụng',

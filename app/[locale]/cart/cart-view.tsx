@@ -123,7 +123,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
         <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{fill(dict.cart.titleCount, { count: 0 })}</h1>
         {/* As 1131:7777 and 1098:69992 draw it. The way on opens the product list (ADR 0033). */}
         <div className="flex flex-col items-center gap-3 py-10 lg:gap-6 lg:pb-20 lg:pt-6">
-          <div className="flex size-18 items-center justify-center rounded-full bg-primary-1 lg:size-24 lg:rounded-full">
+          <div className="flex size-18 items-center justify-center rounded-full bg-primary-1 lg:size-24">
             <div className="flex items-center justify-center lg:size-16 lg:rounded-full lg:bg-primary-2">
               <ShoppingCart01 aria-hidden className="size-8 text-neutral-1" />
             </div>
@@ -238,7 +238,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
         details={(
           <CartTotals
             split={{ productDiscount: result?.productDiscount, voucherDiscount: result?.discount, voucherCode: appliedVoucher?.code }}
-            subtotal={result?.subtotal ?? null} subtotalCount={tickedCount} saved={null}
+            subtotal={result?.subtotal ?? null} subtotalCount={tickedCount}
             shipping={result?.shipping ?? null} total={result?.total ?? null}
             currency={result?.currency ?? currency} locale={locale} dict={dict}
           />

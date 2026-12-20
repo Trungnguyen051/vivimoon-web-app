@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { CartTotals } from './cart-totals';
 
 const dict = getDictionary('vi');
@@ -29,14 +29,14 @@ export const Desktop: Story = {
 };
 
 /** @summary The same rows on a phone, in the smaller type. Frame 1131:8517. */
-export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, args: { total: 578_000 } };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } } };
 
 /** @summary Use it in "Chi tiết thanh toán": the discount split into the product discount and the Voucher's, each left out at 0. Frame 1135:9698. */
 export const Split: Story = {
   args: { split: { productDiscount: 20_000, voucherDiscount: 10_000, voucherCode: 'VIVI10' } },
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(fill(dict.cart.subtotalItems, { count: 3 }))).toBeVisible();
+    await expect(canvas.getByText(fillCount(dict.cart.subtotalItems, 3, 'vi'))).toBeVisible();
     await expect(canvas.getByText(dict.cart.productDiscount)).toBeVisible();
     await expect(canvas.getByText(fill(dict.cart.voucherCode, { code: 'VIVI10' }))).toBeVisible();
   },

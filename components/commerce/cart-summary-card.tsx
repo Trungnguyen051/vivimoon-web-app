@@ -24,19 +24,22 @@ export function CartSummaryCard({
   return (
     <section
       aria-label={dict.cart.orderSummary}
-      className="flex flex-col gap-2.5 rounded-2xl border border-neutral-5 bg-white p-4 lg:gap-5 lg:rounded-[40px] lg:p-8 lg:shadow-[0_0_6px_#00000014]"
+      className="relative flex flex-col gap-2.5 rounded-2xl border border-neutral-5 bg-white p-4 lg:gap-5 lg:rounded-[40px] lg:p-8 lg:shadow-[0_0_6px_#00000014]"
     >
       <h2 className="text-body-18 text-neutral-1 lg:text-title-28">{dict.cart.orderSummary}</h2>
       <CartTotals
         subtotal={subtotal} subtotalCount={subtotalCount} saved={saved} shipping={shipping} total={total}
         currency={currency} locale={locale} dict={dict}
       />
-      {failed ? (
-        <div role="alert" className="flex items-center justify-between gap-3 text-body-14 text-red-2">
-          <p>{dict.cart.priceError}</p>
-          <Button variant="outline" tone="red" size="sm" onClick={onRetry}>{dict.cart.retry}</Button>
-        </div>
-      ) : null}
+      {/* Mounted before its text arrives, so a failed price is announced. Empty, it leaves the flow (`absolute`), so it adds no gap to the card. */}
+      <div role="status" className="flex items-center justify-between gap-3 text-body-14 text-red-2 empty:absolute">
+        {failed ? (
+          <>
+            <p>{dict.cart.priceError}</p>
+            <Button variant="outline" tone="red" size="sm" onClick={onRetry}>{dict.cart.retry}</Button>
+          </>
+        ) : null}
+      </div>
       {unavailableNote ? <p className="text-body-12 text-neutral-2 lg:text-body-14">{dict.cart.unavailableNote}</p> : null}
     </section>
   );

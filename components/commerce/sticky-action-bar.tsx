@@ -89,7 +89,7 @@ export function StickyActionBar({ details, ...face }: Omit<BarFaceProps, 'detail
       </div>
       {phone ? (
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" closeLabel={face.dict.cart.closeDetails} className="gap-0">
+          <SheetContent side="bottom" closeLabel={face.dict.common.close} className="gap-0">
             <SheetHeader className="px-4 py-3"><SheetTitle>{face.dict.cart.paymentDetails}</SheetTitle></SheetHeader>
             <div className="px-4 pt-1 pb-4">{details}</div>
             {/* The bar again, as 1135:9715 draws it inside the sheet: the page's own is dimmed and inert behind the open dialog. */}

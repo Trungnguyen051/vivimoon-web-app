@@ -13,7 +13,7 @@ import type { PriceCartRequest, PricedCart } from '@/lib/api/schemas/cart';
 import { mockPricing } from '@/lib/api/resources/pricing/mock';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { formatPrice } from '@/lib/utils/format';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
@@ -652,8 +652,9 @@ describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh to
   const open = async (data: PricedCart, locale: Locale = 'en') => {
     mockedApiRequest.mockResolvedValue({ ok: true, data });
     useCartStore.setState({ lines: [line], hydrated: true });
-    await renderCartPage(locale);
+    const view = await renderCartPage(locale);
     await waitFor(() => expect(bar().getAllByText(/578\.000₫/).length).toBeGreaterThan(0), { timeout: 2000 });
+    return view;
   };
 
   it.each(locales)('the card shows the title, four rows and the total from the response, and the bar its total and saving, in %s', async (locale) => {
@@ -688,44 +689,59 @@ describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh to
   });
 
   describe('the sheet, on a phone', () => {
-    it('opens from the chevron with the split rows, shows the chevron down while open, and the bar stays', async () => {
-      await open(priced());
-      const dict = getDictionary('en');
+    it.each(locales)('opens from the chevron with the split rows, shows the chevron down while open, and the bar stays, in %s', async (locale) => {
+      await open(priced(), locale);
+      const dict = getDictionary(locale);
       const chevron = bar().getByRole('button', { name: dict.cart.showDetails });
       expect(chevron).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(chevron);
       const sheet = await screen.findByRole('dialog', { name: dict.cart.paymentDetails });
       const row = (label: string) => within(sheet).getAllByText(label)[0].parentElement!.lastElementChild!.textContent;
-      expect(row(fill(dict.cart.subtotalItems, { count: 3 }))).toBe('608.000₫');
+      expect(row(fillCount(dict.cart.subtotalItems, 3, locale))).toBe('608.000₫');
       expect(row(dict.cart.productDiscount)).toBe('-20.000₫');
       expect(row(fill(dict.cart.voucherCode, { code: 'VIVI10' }))).toBe('-10.000₫');
       expect(row(dict.cart.shipping)).toBe(dict.cart.free);
       expect(row(dict.cart.total)).toBe('578.000₫');
       // The bar is drawn under the sheet's rows, chevron down.
       expect(within(sheet).getByRole('button', { name: dict.cart.showDetails })).toHaveAttribute('aria-expanded', 'true');
-      expect(within(sheet).getByRole('link', { name: dict.cart.orderButton })).toHaveAttribute('href', '/en/checkout');
+      expect(within(sheet).getByRole('link', { name: dict.cart.orderButton })).toHaveAttribute('href', `/${locale}/checkout`);
     });
 
-    it.each([
-      ['the chevron', async (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole('button', { name: 'Show payment details' }))],
-      ['the close button', async (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))],
-      ['Escape', async () => { await userEvent.keyboard('{Escape}'); }],
-      ['a tap outside', async () => { await userEvent.click(document.querySelector('[data-slot="sheet-overlay"]')!); }],
-    ])('closes with %s', async (_name, close) => {
-      await open(priced());
-      fireEvent.click(bar().getByRole('button', { name: 'Show payment details' }));
-      const sheet = await screen.findByRole('dialog', { name: 'Payment details' });
-      await close(sheet);
-      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Payment details' })).not.toBeInTheDocument());
+    it.each(locales)('closes with the chevron, the close button, Escape and a tap outside, in %s', async (locale) => {
+      const dict = getDictionary(locale);
+      const closers: [string, (sheet: HTMLElement) => Promise<void> | void][] = [
+        ['the chevron', (sheet) => { fireEvent.click(within(sheet).getByRole('button', { name: dict.cart.showDetails })); }],
+        ['the close button', (sheet) => { fireEvent.click(within(sheet).getByRole('button', { name: dict.common.close })); }],
+        ['Escape', async () => { await userEvent.keyboard('{Escape}'); }],
+        ['a tap outside', async () => { await userEvent.click(document.querySelector('[data-slot="sheet-overlay"]')!); }],
+      ];
+      for (const [, close] of closers) {
+        const view = await open(priced(), locale);
+        fireEvent.click(bar().getByRole('button', { name: dict.cart.showDetails }));
+        const sheet = await screen.findByRole('dialog', { name: dict.cart.paymentDetails });
+        await close(sheet);
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: dict.cart.paymentDetails })).not.toBeInTheDocument());
+        view.unmount();
+      }
     });
 
-    it('leaves out the product discount and the voucher row when each is 0 or absent', async () => {
-      await open(priced({ productDiscount: undefined, discount: 0, appliedVouchers: [] }));
+    it('counts one unit in the singular', async () => {
+      mockedApiRequest.mockResolvedValue({ ok: true, data: priced({ lines: [{ lineKey: 'k1', variantId: 'v1', quantity: 1, unitPrice: 125_000, lineTotal: 125_000, currency: 'VND' }] }) });
+      useCartStore.setState({ lines: [makeLine({ quantity: 1 })], hydrated: true });
+      await renderCartPage('en');
+      await waitFor(() => expect(bar().getAllByText(/578\.000₫/).length).toBeGreaterThan(0), { timeout: 2000 });
       fireEvent.click(bar().getByRole('button', { name: 'Show payment details' }));
-      const sheet = await screen.findByRole('dialog', { name: 'Payment details' });
-      expect(within(sheet).queryByText('Product discount')).not.toBeInTheDocument();
-      expect(within(sheet).queryByText(/^Voucher \(/)).not.toBeInTheDocument();
-      expect(within(sheet).getByText('Shipping')).toBeInTheDocument();
+      expect(within(await screen.findByRole('dialog')).getByText('Subtotal (1 item)')).toBeInTheDocument();
+    });
+
+    it.each(locales)('leaves out the product discount and the voucher row when each is 0 or absent, in %s', async (locale) => {
+      const dict = getDictionary(locale);
+      await open(priced({ productDiscount: undefined, discount: 0, appliedVouchers: [] }), locale);
+      fireEvent.click(bar().getByRole('button', { name: dict.cart.showDetails }));
+      const sheet = await screen.findByRole('dialog', { name: dict.cart.paymentDetails });
+      expect(within(sheet).queryByText(dict.cart.productDiscount)).not.toBeInTheDocument();
+      expect(within(sheet).queryByText(fill(dict.cart.voucherCode, { code: 'VIVI10' }))).not.toBeInTheDocument();
+      expect(within(sheet).getByText(dict.cart.shipping)).toBeInTheDocument();
     });
   });
 
