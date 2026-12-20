@@ -387,6 +387,14 @@ describe('CartPage — the list (spec #399)', () => {
     expect(track.mock.calls.filter(([e]) => e.name === 'remove_from_cart')).toHaveLength(1);
   });
 
+  it('minus at quantity 1 removes the line, through the stepper', async () => {
+    realPricing();
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30'), lens('Hazel', 'p-hazel-monthly-brown-30')], hydrated: true });
+    await renderCartPage();
+    fireEvent.click(screen.getAllByRole('button', { name: dict.common.decreaseQty })[0]);
+    expect(useCartStore.getState().lines.map((l) => l.lineKey)).toEqual(['Hazel']);
+  });
+
   it('shows the pill and the line total from the response, and "—" for an unticked line', async () => {
     realPricing();
     const sand = makeLine({ lineKey: 'sand', productId: 'p-sandkiss', variantId: 'p-sandkiss-brown', name: 'Sandkiss', purchaseUnit: 'single', rx: { sph: -2.5 } });

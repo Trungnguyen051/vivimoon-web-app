@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CartLineItem } from './cart-line-item';
+import { lineTitle } from './line-summary';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { lineKey } from '@/lib/cart/line-key';
 import type { CartLine } from '@/features/cart/cart.types';
@@ -39,6 +40,11 @@ describe('CartLineItem', () => {
     expect(onRemove).toHaveBeenCalledWith(line.lineKey);
     await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
     expect(onQty).toHaveBeenCalledWith(line.lineKey, 3);
+  });
+
+  it('names the line with lineTitle', () => {
+    render(<CartLineItem line={line} locale="en" dict={dict} onQty={vi.fn()} onRemove={vi.fn()} />);
+    expect(screen.getByText(lineTitle(line, dict))).toBeInTheDocument();
   });
 
   it('renders the line summary when the line has a prescription, so two lines of the same variant are distinguishable', () => {
