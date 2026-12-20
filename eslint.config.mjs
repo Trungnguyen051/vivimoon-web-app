@@ -16,6 +16,37 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Cross-component signals go through a zustand store or `sessionFlag`; #367 and #373
+  // each added an ad-hoc one that was caught only at the final review of #365.
+  {
+    files: ["components/**", "features/**", "app/**"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      // The order handoff from checkout to its success page, not a flag.
+      "app/[[]locale]/checkout/(flow)/checkout-view.tsx",
+      "app/[[]locale]/checkout/success/success-view.tsx",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "NewExpression[callee.name='CustomEvent']", message: "Use a zustand store, not a window CustomEvent." },
+        { selector: "CallExpression[callee.object.name='window'][callee.property.name='dispatchEvent']", message: "Use a zustand store, not window.dispatchEvent." },
+      ],
+    },
+  },
+  {
+    files: ["components/**", "features/**", "app/**"],
+    ignores: [
+      "features/session/**",
+      "**/*.test.{ts,tsx}",
+      "app/[[]locale]/checkout/(flow)/checkout-view.tsx",
+      "app/[[]locale]/checkout/success/success-view.tsx",
+    ],
+    rules: {
+      "no-restricted-globals": ["error", { name: "sessionStorage", message: "Use sessionFlag from features/session." }],
+      "no-restricted-properties": ["error", { object: "window", property: "sessionStorage", message: "Use sessionFlag from features/session." }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

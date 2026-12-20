@@ -35,6 +35,7 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - A live region is mounted before its text arrives; a confirmation uses `role="status"`. (#143, #147, #149)
 - A decorative image inside an already-named link or heading has `alt=""`. (#33, #52, #141)
 - A submit handler guards against a double submit with a synchronous `useRef(false)`, as sign-up and add-to-cart do. (#18, #143)
+- A string or constant a Server Component uses lives in a module without `'use client'`; a server file passes a client module's export through unchanged, never computes with it. (#374)
 
 ## Stories
 
@@ -47,6 +48,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - A story agents should not copy (an anti-pattern, a deprecated use, a test-only fixture) carries `tags: ['!manifest']`.
 - An MDX docs page states its values in the file itself; values rendered from an import are invisible to agents.
 - A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
+- A play function that scrolls inside a dialog or sheet first waits for focus to land inside it. (#379)
 - Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Auth, Account); `tests/story-titles.test.ts` enforces it.
 
 ## Testing

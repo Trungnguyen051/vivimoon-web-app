@@ -10,7 +10,8 @@ You build one ticket, N, of a spec. Your prompt names the ticket, the spec, your
 5. Changing anything the spec writes out (a function's arguments, a store's shape, a route, a file's place) is a front-end architecture choice, as is any choice the spec, ADRs and `CODING_STANDARDS.md` leave open. Write these, and any acceptance criterion you cannot meet, to `QUESTION.md` in your evidence folder, stop, and report back.
 6. Merge the local integration branch into yours, resolve conflicts, read `notes/index.md` again so rules added mid-run apply, then run the checks and save the evidence listed in step 4 of [SKILL.md](SKILL.md). A test that times out is a slow test: name it in `slow-tests.md` in your evidence folder, and never fix it by a re-run alone. Update visual baselines only for screens the ticket changes on purpose.
 7. Keep your work as commits on your branch; the orchestrator pushes. Set work aside with a WIP commit.
-8. Report in 3 lines: done or blocked, your evidence folder, your last commit sha.
+8. Before reporting, run `.claude/skills/implement-spec/check-evidence.sh <evidence-folder> <worktree> <ticket>` (with `BASE=<integration branch>`) and fix every FAIL it prints.
+9. Report in 3 lines: done or blocked, your evidence folder, your last commit sha.
 
 ## Your own ports
 
