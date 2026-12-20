@@ -62,6 +62,19 @@ async function resizeAndSettle(width: number, height: number) {
   }, `the frame settling at ${width}×${height} (it is ${window.innerWidth}×${window.innerHeight})`);
 }
 
+/**
+ * Every loaded picture decoded. Chrome paints a large picture whose decode has not landed with a
+ * rougher scaling for a frame; under a busy suite the shot caught Products Home's 2881px hero that
+ * way. Loaded ones only: a lazy picture in a slide out of view never loads, so its decode never ends.
+ */
+async function picturesDecoded() {
+  const loaded = [...document.images].filter((img) => img.complete && img.naturalWidth > 0);
+  const decoded = Promise.all(loaded.map((img) => img.decode().catch(() => undefined)));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error('Screenshot setup: the pictures decoding never happened')), BUDGET_MS); });
+  await Promise.race([decoded, late]).finally(() => clearTimeout(timer));
+}
+
 afterEach(async ({ task }) => {
   // The preview's decorator writes the selected viewport; a story named for a frame must select it (#336).
   const frame = document.querySelector('[data-viewport]')?.getAttribute('data-viewport');
@@ -75,5 +88,7 @@ afterEach(async ({ task }) => {
   // Reflow at the story's width first; only then is its height the one to grow the frame to.
   await resizeAndSettle(width, FRAME_HEIGHT);
   await resizeAndSettle(width, Math.ceil(pageHeight()));
+  // After the last resize: a `sizes` picture may pick a new source at the final width.
+  await picturesDecoded();
   await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
 });

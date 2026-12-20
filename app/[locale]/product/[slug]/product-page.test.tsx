@@ -243,24 +243,40 @@ describe('buying from the product page', () => {
       expect(body.queryByRole('link', { name: dict.collection.card.details })).not.toBeInTheDocument();
     });
 
-    it('shares one choice: a unit, power or quantity picked on the page shows in the sheet, and back', async () => {
+    // One choice, two tests (page to sheet, sheet to page and back), their queries kept in the page's
+    // buy box (the bar's parent) or the sheet: as one test of whole-page queries it ran near the 5s limit.
+    const pageBuyBox = () => document.querySelector<HTMLElement>('[data-buy-bar]')!.parentElement!;
+    const openFrom = async (page: HTMLElement) => {
+      gridOnScreen(false);
+      await userEvent.click(within(page).getByRole('button', { name: en.common.addToCart }));
+      return sheet();
+    };
+
+    it('shares one choice: a power or quantity picked on the page shows in the sheet', async () => {
       await renderProduct(sixMonth.slug);
+      const page = pageBuyBox();
       gridOnScreen(true);
-      await userEvent.click(chipIn(document.body, en.rx.leftGrid, p1));
-      await userEvent.click(screen.getAllByRole('button', { name: en.common.increaseQty })[0]);
-      let body = await openSheet();
+      await userEvent.click(chipIn(page, en.rx.leftGrid, p1));
+      await userEvent.click(within(page).getByRole('button', { name: en.common.increaseQty }));
+      const body = await openFrom(page);
       expect(chipIn(body, en.rx.leftGrid, p1)).toHaveAttribute('aria-pressed', 'true');
       expect(within(body).getByRole('button', { name: en.common.increaseQty }).previousElementSibling).toHaveTextContent('2');
+    });
 
+    it('shares one choice: a unit or power picked in the sheet shows on the page, and back', async () => {
+      await renderProduct(sixMonth.slug);
+      const page = pageBuyBox();
+      let body = await openFrom(page);
+      await userEvent.click(chipIn(body, en.rx.leftGrid, p1));
       await userEvent.click(chipIn(body, en.rx.rightGrid, p2));
       await userEvent.click(within(body).getByRole('button', { name: en.pdp.unitOptions.single }));
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(screen.getByRole('button', { name: en.pdp.unitOptions.single })).toHaveAttribute('aria-pressed', 'true');
-      expect(chipIn(document.body, en.rx.power, p1)).toHaveAttribute('aria-pressed', 'true');
+      expect(within(page).getByRole('button', { name: en.pdp.unitOptions.single })).toHaveAttribute('aria-pressed', 'true');
+      expect(chipIn(page, en.rx.power, p1)).toHaveAttribute('aria-pressed', 'true');
 
-      await userEvent.click(screen.getByRole('button', { name: en.pdp.unitOptions.pair }));
-      body = await openSheet();
+      await userEvent.click(within(page).getByRole('button', { name: en.pdp.unitOptions.pair }));
+      body = await openFrom(page);
       expect(chipIn(body, en.rx.rightGrid, p2)).toHaveAttribute('aria-pressed', 'true');
     });
 
