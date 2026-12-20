@@ -123,9 +123,12 @@ const CONVERTED = [
   // Recently viewed (#392).
   'components/commerce/recently-viewed.tsx',
   'components/commerce/recently-viewed.stories.tsx',
+  'features/recently-viewed/recently-viewed.ts',
   // The card picture morph (#393).
   'components/commerce/picture-morph.tsx',
   'components/commerce/product-card.tsx',
+  // The whole product page (#394).
+  'stories/product-page.stories.tsx',
 ];
 
 /**
