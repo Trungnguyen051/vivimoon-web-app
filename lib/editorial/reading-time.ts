@@ -3,8 +3,7 @@
  *
  * The design states the figure twice — on every card and in an article's dateline — and a
  * stored number is a second source of truth that goes stale the moment a paragraph is
- * edited, with nothing to catch it. Deriving costs a word count and cannot drift. Same
- * discipline as Eye Enlargement (ADR-0005).
+ * edited, with nothing to catch it. Deriving costs a word count and cannot drift.
  *
  * Takes a body rather than an Article because the figure is per locale: Vietnamese writes
  * syllables as separate words, so the same article counts higher there and reads as a

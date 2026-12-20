@@ -50,9 +50,9 @@ export const productSpecsSchema = z.object({
   waterContent: z.string(),
   baseCurve: z.string(),
   diameter: z.string(),
-  // The colored/graphic-zone diameter, distinct from total `diameter` — what
-  // actually drives the visual enlargement effect (ADR-0011). Absent for any
-  // lens with no colored zone, i.e. a `trongSuot` product.
+  // The colored/graphic-zone diameter, distinct from total `diameter`; the product
+  // card shows it as GDIA. Absent for any lens with no colored zone, i.e. a
+  // `trongSuot` product.
   graphicDiameter: z.string().optional(),
   origin: z.string(),
 });
@@ -172,9 +172,6 @@ export const productSchema = z.object({
   if (hasColoredZone && !p.specs.graphicDiameter) {
     ctx.addIssue({
       code: 'custom',
-      // eyeEnlargementBand(undefined) bands 'natural', which is correct for a
-      // colorless lens (ADR-0011) but wrong for a colored product that's
-      // simply missing data.
       message: 'a colored product must specify specs.graphicDiameter',
       path: ['specs', 'graphicDiameter'],
     });
