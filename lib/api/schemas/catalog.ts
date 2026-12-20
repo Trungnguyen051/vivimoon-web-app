@@ -51,8 +51,8 @@ export const productSpecsSchema = z.object({
   baseCurve: z.string(),
   diameter: z.string(),
   // The colored/graphic-zone diameter, distinct from total `diameter`; the product
-  // card shows it as GDIA. Absent for any
-  // lens with no colored zone, i.e. a `trongSuot` product.
+  // card shows it as GDIA. Absent for any lens with no colored zone, i.e. a
+  // `trongSuot` product.
   graphicDiameter: z.string().optional(),
   origin: z.string(),
 });
