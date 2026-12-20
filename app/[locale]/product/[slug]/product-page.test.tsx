@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProductPage from './page';
 import { products, reviews } from '@/content/mock';
@@ -10,6 +10,11 @@ import { formatPrice } from '@/lib/utils/format';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
+import { useToastStore } from '@/features/toast/toast-store';
+import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
+import { chipPower } from '@/lib/products/rx-ranges';
+import { fill } from '@/lib/i18n/fill';
+import { atWidth } from '@/tests/at-width';
 import { catalog } from '@/lib/api/resources/catalog';
 import { discovery } from '@/lib/api/resources/discovery';
 import { returnsBanner } from '@/content/mock/products-home';
@@ -39,6 +44,11 @@ beforeEach(() => {
   useCartStore.setState({ lines: [] });
   useSessionStore.setState({ user: null, status: 'anonymous' });
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
+  useToastStore.setState({ toast: null, open: false });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 /** Spec #384, "The product page: top" (#388). */
@@ -117,20 +127,232 @@ describe('the product page top', () => {
   });
 
   it('takes "Mua ngay" to checkout', async () => {
+    atWidth(true);
     await renderProduct(sixMonth.slug);
     await userEvent.click(screen.getByRole('button', { name: getDictionary('en').common.buyNow }));
     expect(push).toHaveBeenCalledWith('/en/checkout');
   });
 
   it('puts the lens in the cart with "Thêm vào giỏ"', async () => {
+    atWidth(true);
     await renderProduct(sixMonth.slug);
     await userEvent.click(screen.getByRole('button', { name: getDictionary('en').common.addToCart }));
     expect(useCartStore.getState().lines).toMatchObject([{ productId: sixMonth.id, variantId: sixMonth.variants[0].id, purchaseUnit: 'pair', quantity: 1 }]);
   });
 
-  it('keeps the buttons off a phone\'s page, where the sticky bar carries them', async () => {
-    await renderProduct(sixMonth.slug);
-    expect(screen.getByRole('button', { name: getDictionary('en').common.buyNow }).parentElement).toHaveClass('max-lg:hidden');
+});
+
+/**
+ * Spec #384, "The product page on mobile: bar, sheet and toast" and "After Thêm vào giỏ: the
+ * flight" (#390), with the owner's ruling of 20 Dec: the line is in the cart at the tap, and the
+ * toast shows when the badge shows the new number (the flight lands; at once when nothing flies).
+ */
+describe('buying from the product page', () => {
+  const en = getDictionary('en');
+  /** The page's buy box watches its power grid; the test says whether it is on screen. */
+  let observers: { callback: IntersectionObserverCallback; targets: Element[] }[];
+  beforeEach(() => {
+    observers = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      entry: (typeof observers)[number];
+      constructor(callback: IntersectionObserverCallback) { this.entry = { callback, targets: [] }; observers.push(this.entry); }
+      observe(target: Element) { this.entry.targets.push(target); }
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    });
+  });
+  const pageGrid = (dict = en) => screen.getAllByRole('group', { name: dict.rx.leftGrid })[0];
+  const gridOnScreen = (shown: boolean, dict = en) => act(() => {
+    const grid = pageGrid(dict);
+    for (const o of observers) {
+      for (const target of o.targets.filter((t) => t.contains(grid))) {
+        o.callback([{ isIntersecting: shown, target } as IntersectionObserverEntry], {} as IntersectionObserver);
+      }
+    }
+  });
+  const sheet = (dict = en) => screen.getByRole('dialog', { name: dict.pdp.chooseRx });
+  const chipIn = (scope: HTMLElement, grid: string, label: string) =>
+    within(within(scope).getByRole('group', { name: grid })).getByRole('button', { name: label });
+  const toast = () => (useToastStore.getState().open ? useToastStore.getState().toast : null);
+  /** Two available powers past the first, so a pick differs from the start. */
+  const [p1, p2] = sixMonth.powers.filter((p) => p.available).slice(1, 3).map((p) => chipPower(p.sph));
+  const openSheet = async (dict = en) => {
+    gridOnScreen(false, dict);
+    await userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
+    return sheet(dict);
+  };
+
+  describe('on a phone', () => {
+    beforeEach(() => atWidth(false));
+
+    it('carries "Mua ngay" and "Thêm vào giỏ" in a bar fixed to the bottom, which a desktop lays inline', async () => {
+      await renderProduct(sixMonth.slug);
+      const bar = screen.getByRole('button', { name: en.common.buyNow }).parentElement!;
+      expect(bar).toContainElement(screen.getByRole('button', { name: en.common.addToCart }));
+      expect(bar).toHaveClass('max-lg:fixed', 'max-lg:bottom-0', 'max-lg:inset-x-0');
+      // The page keeps room for it under the footer (app/globals.css, measured in a browser).
+      expect(bar).toHaveAttribute('data-buy-bar');
+    });
+
+    it('acts on the page\'s buy box while its power grid is on screen', async () => {
+      await renderProduct(sixMonth.slug);
+      gridOnScreen(true);
+      await userEvent.click(chipIn(document.body, en.rx.leftGrid, p1));
+      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(useCartStore.getState().lines).toMatchObject([{ productId: sixMonth.id, purchaseUnit: 'pair', rx: { left: { sph: -Number(p1) } } }]);
+
+      await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
+      expect(push).toHaveBeenCalledWith('/en/checkout');
+    });
+
+    it.each([['Thêm vào giỏ', en.common.addToCart], ['Mua ngay', en.common.buyNow]])(
+      'opens the "Chọn độ cận" sheet from %s once the grid is scrolled past, adding nothing', async (_, name) => {
+        await renderProduct(sixMonth.slug);
+        gridOnScreen(true);
+        gridOnScreen(false);
+        await userEvent.click(screen.getByRole('button', { name }));
+        expect(sheet()).toBeInTheDocument();
+        expect(useCartStore.getState().lines).toEqual([]);
+        expect(push).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(locales)('draws the sheet with the picture, name, price, spec line and buy box, its buttons pinned, and no "Chi tiết", in %s', async (locale) => {
+      const dict = getDictionary(locale);
+      expect(dict.pdp.chooseRx.trim()).not.toBe('');
+      await renderProduct(sixMonth.slug, locale);
+      const body = within(await openSheet(dict));
+      expect(body.getByRole('heading', { name: dict.pdp.chooseRx })).toBeInTheDocument();
+      expect(body.getByText(sixMonth.name)).toBeInTheDocument();
+      const variant = sixMonth.variants[0];
+      expect(body.getByText(formatPrice(variant.price, variant.currency, locale))).toBeInTheDocument();
+      expect(body.getByText(dict.pdp.perUnit.single)).toBeInTheDocument();
+      expect(body.getByText(buyBoxSpecLine(sixMonth, dict, locale))).toBeInTheDocument();
+      expect(body.getByRole('group', { name: dict.pdp.buyAs })).toBeInTheDocument();
+      expect(body.getByRole('group', { name: dict.rx.leftGrid })).toBeInTheDocument();
+      expect(body.getByRole('group', { name: dict.rx.rightGrid })).toBeInTheDocument();
+      expect(body.getByText(dict.pdp.quantity)).toBeInTheDocument();
+      const buyNow = body.getByRole('button', { name: dict.common.buyNow });
+      expect(buyNow.parentElement).toContainElement(body.getByRole('button', { name: dict.common.addToCart }));
+      expect(buyNow.parentElement).toHaveClass('sticky', 'bottom-0');
+      expect(body.queryByRole('link', { name: dict.collection.card.details })).not.toBeInTheDocument();
+    });
+
+    it('shares one choice: a unit, power or quantity picked on the page shows in the sheet, and back', async () => {
+      await renderProduct(sixMonth.slug);
+      gridOnScreen(true);
+      await userEvent.click(chipIn(document.body, en.rx.leftGrid, p1));
+      await userEvent.click(screen.getAllByRole('button', { name: en.common.increaseQty })[0]);
+      let body = await openSheet();
+      expect(chipIn(body, en.rx.leftGrid, p1)).toHaveAttribute('aria-pressed', 'true');
+      expect(within(body).getByRole('button', { name: en.common.increaseQty }).previousElementSibling).toHaveTextContent('2');
+
+      await userEvent.click(chipIn(body, en.rx.rightGrid, p2));
+      await userEvent.click(within(body).getByRole('button', { name: en.pdp.unitOptions.single }));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.getByRole('button', { name: en.pdp.unitOptions.single })).toHaveAttribute('aria-pressed', 'true');
+      expect(chipIn(document.body, en.rx.power, p1)).toHaveAttribute('aria-pressed', 'true');
+
+      await userEvent.click(screen.getByRole('button', { name: en.pdp.unitOptions.pair }));
+      body = await openSheet();
+      expect(chipIn(body, en.rx.rightGrid, p2)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it.each(locales)('closes the sheet after "Thêm vào giỏ", puts the line in the cart and toasts the pair, in %s', async (locale) => {
+      const dict = getDictionary(locale);
+      await renderProduct(sixMonth.slug, locale);
+      const body = await openSheet(dict);
+      await userEvent.click(chipIn(body, dict.rx.leftGrid, p1));
+      await userEvent.click(chipIn(body, dict.rx.rightGrid, p2));
+      await userEvent.click(within(body).getByRole('button', { name: dict.common.addToCart }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(useCartStore.getState().lines).toMatchObject([{ purchaseUnit: 'pair', rx: { left: { sph: -Number(p1) }, right: { sph: -Number(p2) } } }]);
+      expect(toast()).toMatchObject({ tone: 'success', message: fill(dict.pdp.added.pair, { name: sixMonth.name, left: p1, right: p2 }) });
+    });
+
+    it.each(locales)('toasts one lens with its one power, from the bar, in %s', async (locale) => {
+      const dict = getDictionary(locale);
+      await renderProduct(sixMonth.slug, locale);
+      gridOnScreen(true, dict);
+      await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
+      await userEvent.click(chipIn(document.body, dict.rx.power, p2));
+      await userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
+      expect(toast()).toMatchObject({ tone: 'success', message: fill(dict.pdp.added.single, { name: sixMonth.name, power: p2 }) });
+    });
+
+    it('follows "Mua ngay" from the sheet to checkout, with no toast', async () => {
+      await renderProduct(sixMonth.slug);
+      const body = await openSheet();
+      await userEvent.click(within(body).getByRole('button', { name: en.common.buyNow }));
+      expect(push).toHaveBeenCalledWith('/en/checkout');
+      expect(useCartStore.getState().lines).toEqual([]);
+      expect(toast()).toBeNull();
+    });
+  });
+
+  describe('with a flight', () => {
+    let land: () => void;
+    let animate: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      const finished = new Promise<void>((resolve) => { land = resolve; });
+      animate = vi.fn(() => ({ finished }));
+      Element.prototype.animate = animate as unknown as Element['animate'];
+      document.body.insertAdjacentHTML('beforeend', `<a data-handle="${CART_ICON_HANDLE}"></a>`);
+    });
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).animate;
+      document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`)?.remove();
+      useCartBadgeHold.setState({ held: null });
+    });
+    /** The picture the flight copied: the copy keeps the source's `sizes`. */
+    const flewFrom = () => (animate.mock.contexts[1] as HTMLElement).getAttribute('sizes');
+    const gallerySizes = () => within(screen.getByTestId('lens-viewer-main')).getByRole('img').getAttribute('sizes');
+
+    it('flies from the gallery\'s main picture on a phone, and toasts when it lands', async () => {
+      atWidth(false);
+      await renderProduct(sixMonth.slug);
+      gridOnScreen(true);
+      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
+      expect(flewFrom()).toBe(gallerySizes());
+      expect(useCartStore.getState().lines).toHaveLength(1);
+      expect(toast()).toBeNull();
+      land();
+      await waitFor(() => expect(toast()).not.toBeNull());
+    });
+
+    it('flies from the sheet\'s picture when the add came from the sheet', async () => {
+      atWidth(false);
+      await renderProduct(sixMonth.slug);
+      const body = await openSheet();
+      // The sheet's picture is decorative (alt=""), beside the name: the only 88px picture in it.
+      expect(body.querySelector('img[sizes="88px"]')).not.toBeNull();
+      await userEvent.click(within(body).getByRole('button', { name: en.common.addToCart }));
+      expect(flewFrom()).toBe('88px');
+      land();
+      await waitFor(() => expect(toast()).not.toBeNull());
+    });
+
+    it('flies from the gallery\'s main picture on a desktop, and shows no toast', async () => {
+      atWidth(true);
+      await renderProduct(sixMonth.slug);
+      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
+      expect(flewFrom()).toBe(gallerySizes());
+      land();
+      await waitFor(() => expect(useCartBadgeHold.getState().held).toBeNull());
+      expect(toast()).toBeNull();
+    });
+
+    it('plays no flight on "Mua ngay"', async () => {
+      atWidth(false);
+      await renderProduct(sixMonth.slug);
+      gridOnScreen(true);
+      await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
+      expect(animate).not.toHaveBeenCalled();
+      expect(toast()).toBeNull();
+    });
   });
 });
 

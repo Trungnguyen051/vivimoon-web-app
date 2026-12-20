@@ -98,6 +98,9 @@ const CONVERTED = [
   // Quick-add and the flight (#387).
   'components/commerce/quick-add.tsx',
   'components/commerce/quick-add.stories.tsx',
+  // The phone's bar, sheet and toast (#390).
+  'components/commerce/product-buy-box.tsx',
+  'components/commerce/product-buy-box.stories.tsx',
   'components/commerce/price-tag.tsx',
   'components/commerce/price-tag.stories.tsx',
   'features/cart/fly-to-cart.ts',

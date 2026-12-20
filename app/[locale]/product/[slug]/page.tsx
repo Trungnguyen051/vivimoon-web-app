@@ -9,7 +9,7 @@ import { productListPath } from '@/lib/products/listing-url';
 import { formatCount, formatPrice } from '@/lib/utils/format';
 import { LensViewer } from '@/components/commerce/lens-viewer';
 import { GiftBox } from '@/components/commerce/gift-box';
-import { AddToCart } from '@/components/commerce/add-to-cart';
+import { ProductBuyBox } from '@/components/commerce/product-buy-box';
 import { FavoriteButton } from '@/components/commerce/favorite-button';
 import { BeginnerFaq } from '@/components/commerce/beginner-faq';
 import { ProductDescription, descriptionFromRead } from '@/components/commerce/product-description';
@@ -79,7 +79,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
             <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,624px)_minmax(0,1fr)] lg:gap-14 lg:pt-2">
               <div className="flex min-w-0 flex-col gap-4">
-                {/* Keyed by product.id for the same reason as AddToCart below: a client-side
+                {/* Keyed by product.id for the same reason as the buy box below: a client-side
                     nav between two PDPs must remount it, not carry over the active picture. */}
                 <LensViewer key={product.id} images={product.images} alt={product.name} common={dict.common} />
                 {renderGiftBox('max-lg:hidden')}
@@ -93,13 +93,13 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                 <p className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{buyBoxSpecLine(product, dict, l)}</p>
 
                 {/* Keyed by product.id so a client-side nav between two PDPs (e.g. a
-                    related-product link) remounts AddToCart instead of reusing its
+                    related-product link) remounts the buy box instead of reusing its
                     instance — its local state (power, qty) is per-product and has no
                     other way to reset without a full page reload. */}
                 <div className="lg:mt-3">
-                  <AddToCart key={product.id} product={product} locale={l} dict={dict} placement="page">
+                  <ProductBuyBox key={product.id} product={product} locale={l} dict={dict}>
                     {renderGiftBox('lg:hidden')}
-                  </AddToCart>
+                  </ProductBuyBox>
                 </div>
               </div>
             </div>
