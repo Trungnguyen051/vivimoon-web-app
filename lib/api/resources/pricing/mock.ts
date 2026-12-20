@@ -2,13 +2,16 @@ import { catalog } from '@/lib/api/resources/catalog';
 import { shipping } from '@/lib/api/resources/shipping';
 import { loyalty } from '@/lib/api/resources/loyalty';
 import { POINT_VALUE, pointsEarnedFor, spendablePoints } from '@/lib/loyalty/rules';
-import { vouchers as voucherFixtures } from '@/content/mock';
+import { vouchers as walletVouchers, cartVoucher } from '@/content/mock';
 import type { Currency } from '@/lib/api/schemas/catalog';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 import type {
   GiftLine, PriceCartRequest, PricedCart, PricedLine, SpendTier, UnavailableLine, Voucher, VoucherError,
 } from '@/lib/api/schemas/cart';
 import { spendTiersFor, TIER_GIFT_VARIANT_ID } from './spend-tiers';
+
+/** Every voucher pricing knows: the wallet's list and the cart frames' VIVI10. */
+const voucherFixtures = [...walletVouchers, cartVoucher];
 
 /** PROVISIONAL: a 6-month lens comes with this Gift (GLOSSARY.md "Gift"). */
 const SIX_MONTH_GIFT_VARIANT_ID = 'a-kits-yeu-mat-1';

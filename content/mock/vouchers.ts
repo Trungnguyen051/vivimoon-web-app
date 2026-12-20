@@ -26,17 +26,6 @@ export const vouchers: Voucher[] = [
     expiresAt: '2099-10-30T00:00:00.000Z',
     status: 'active',
   },
-  // The cart frames' voucher (1097:65807). shortcut: its "tối đa 10k" cap is not modelled, so it takes a flat 10%; upgrade when the schema has a maximum discount.
-  {
-    code: 'VIVI10',
-    title: 'Giảm 10%, tối đa 10k',
-    description: 'Giảm 10% tối đa 10.000₫ cho đơn hàng từ 300.000₫. Mỗi đơn hàng chỉ dùng được một mã giảm giá.',
-    type: 'percent',
-    value: 10,
-    minSpend: 300_000,
-    expiresAt: '2099-12-19T00:00:00.000Z',
-    status: 'active',
-  },
   {
     code: 'SUMMER10',
     title: 'Giảm 10% đơn từ 250K',
@@ -115,6 +104,19 @@ export const vouchers: Voucher[] = [
     memberOnly: true,
   },
 ];
+
+// The cart frames' voucher (1097:65807), priced by the pricing mock beside `vouchers` and in no member's wallet.
+// shortcut: its "tối đa 10k" cap is not modelled, so it takes a flat 10%; upgrade when the schema has a maximum discount.
+export const cartVoucher: Voucher = {
+  code: 'VIVI10',
+  title: 'Giảm 10%, tối đa 10k',
+  description: 'Giảm 10% tối đa 10.000₫ cho đơn hàng từ 300.000₫. Mỗi đơn hàng chỉ dùng được một mã giảm giá.',
+  type: 'percent',
+  value: 10,
+  minSpend: 300_000,
+  expiresAt: '2099-12-19T00:00:00.000Z',
+  status: 'active',
+};
 
 /**
  * The voucher a new account's wallet is given beside `FREESHIP` (the welcome frame, Figma

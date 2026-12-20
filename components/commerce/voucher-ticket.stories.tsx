@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn, screen, waitFor } from 'storybook/test';
-import { vouchers, welcomeVoucher } from '@/content/mock/vouchers';
+import { cartVoucher, welcomeVoucher } from '@/content/mock/vouchers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { VoucherTicket } from './voucher-ticket';
 
@@ -25,7 +25,7 @@ type Story = StoryObj<typeof meta>;
 /** Mock data: the welcome voucher a new account gets, 30 days from today as the frames write it. */
 const WELCOME = { ...welcomeVoucher, expiresAt: new Date(Date.now() + 30 * 86_400_000 - 60_000).toISOString() };
 /** Mock data: the cart frames' voucher, code VIVI10, with the terms text the backend supplies. */
-const CART_VOUCHER = vouchers.find((v) => v.code === 'VIVI10')!;
+const CART_VOUCHER = cartVoucher;
 const GREYED = { ...CART_VOUCHER, usable: false, missing: 40_000 };
 
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });

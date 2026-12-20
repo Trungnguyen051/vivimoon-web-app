@@ -75,7 +75,7 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
         ref={popupRef}
         closeLabel={closeLabel}
         // The step's first field takes focus with its keypad, even when the pop-up was opened by touch.
-        initialFocus={() => popupRef.current?.querySelector('input') ?? true}
+        initialFocus={() => popupRef.current?.querySelector('input') ?? popupRef.current?.querySelector<HTMLElement>('[data-initial-focus]') ?? true}
         className="flex max-h-[90dvh] flex-col p-0 lg:p-0"
       >
         <div ref={stepRef} className="min-h-0 overflow-y-auto p-6 lg:p-10">{children}</div>

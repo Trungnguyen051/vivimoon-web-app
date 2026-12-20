@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn } from 'storybook/test';
-import { vouchers } from '@/content/mock/vouchers';
+import { cartVoucher, vouchers } from '@/content/mock/vouchers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { VoucherCard } from './voucher-card';
@@ -28,7 +28,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Mock data: what the pricing mock lists to a guest at a 190.000₫ cart, and what is left of the free-shipping threshold. */
-const SHOWN = vouchers.filter((v) => ['VIVI10', 'NEW30', 'FREESHIP'].includes(v.code)).map((v) => (v.minSpend && v.minSpend > 190_000 ? { ...v, usable: false, missing: v.minSpend - 190_000 } : v));
+const SHOWN = [
+  vouchers.find((v) => v.code === 'NEW30')!,
+  vouchers.find((v) => v.code === 'FREESHIP')!,
+  { ...cartVoucher, usable: false, missing: cartVoucher.minSpend! - 190_000 },
+];
 const MOCK = { vouchers: SHOWN, freeShipping: { threshold: 300_000, missing: 110_000 }, applied: 'NEW30' };
 
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
@@ -40,10 +44,10 @@ const guest: Story = {
     await expect(canvas.getByText(dict.signInBanner.title)).toBeVisible();
     // A voucher below its minimum spend is not drawn in the row.
     await expect(canvas.getAllByRole('radio')).toHaveLength(2);
-    await expect(canvas.getByRole('radio', { name: SHOWN[1].title })).toBeChecked();
-    await userEvent.click(canvas.getByRole('radio', { name: SHOWN[2].title }));
+    await expect(canvas.getByRole('radio', { name: SHOWN[0].title })).toBeChecked();
+    await userEvent.click(canvas.getByRole('radio', { name: SHOWN[1].title }));
     await expect(args.onPick).toHaveBeenCalledWith('FREESHIP');
-    await expect(canvas.getByRole('radio', { name: SHOWN[2].title })).toBeChecked();
+    await expect(canvas.getByRole('radio', { name: SHOWN[1].title })).toBeChecked();
     await expect(canvas.getByRole('button', { name: dict.cart.voucher.apply })).toBeDisabled();
   },
 };

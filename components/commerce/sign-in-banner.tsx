@@ -19,7 +19,7 @@ export function SignInBanner({ dict, onSignIn, className }: { dict: Dictionary['
         </p>
         <p className="text-body-12 text-neutral-2 lg:text-body-14">{dict.body}</p>
       </div>
-      <Button type="button" tone="black" size="sm" className="h-10 self-start px-4 text-body-16 lg:self-auto" onClick={onSignIn}>
+      <Button type="button" tone="black" size="lg" className="self-start lg:self-auto" onClick={onSignIn}>
         {dict.action}
       </Button>
     </div>
