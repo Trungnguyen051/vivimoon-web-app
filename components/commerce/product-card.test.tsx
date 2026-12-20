@@ -95,7 +95,7 @@ describe('ProductCard', () => {
 
   it('shows no rating, sold count, swatches, "So sánh" button, "/ chiếc", hover photo or power line', () => {
     const { container } = render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
-    expect(screen.queryByRole('img', { name: new RegExp(vi.common.rating) })).toBeNull();
+    expect(screen.queryByRole('img', { name: /Đánh giá/ })).toBeNull();
     expect(screen.queryByText('4.9')).toBeNull();
     expect(screen.queryByText(/Đã bán/)).toBeNull();
     expect(container.querySelectorAll('span[title]')).toHaveLength(0);

@@ -86,7 +86,7 @@ describe.each([
     // The card's spec line, then "Đã bán {n}".
     expect(body.getByText(`${specLine(product, dict)} • 3.2k sold`)).toBeInTheDocument();
     expect(body.queryByText('4.9')).not.toBeInTheDocument();
-    expect(body.queryByRole('img', { name: new RegExp(dict.common.rating) })).not.toBeInTheDocument();
+    expect(body.queryByRole('img', { name: /Rating|Đánh giá/ })).not.toBeInTheDocument();
     expect(body.queryByText(/12h/)).not.toBeInTheDocument();
     expect(body.queryByText(dict.returnPolicy.terms, { exact: false })).not.toBeInTheDocument();
     expect(body.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');

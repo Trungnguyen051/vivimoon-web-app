@@ -30,12 +30,14 @@ const PICTURES = [1, 2, 3, 4, 5, 6, 7].map((n) => `/images/products-home/lens-${
  * shows. Seven pictures, as the gallery frame draws, and a real one in the description's box.
  */
 const sixMonth = lens('sweetie-black');
+const { details, giftBox } = sixMonth;
+if (!details || !giftBox) throw new Error('the mock 6-month lens lost its description or Gift Box');
 const withEverything: Product = {
   ...sixMonth,
   faq: lens('aqua-daily-clear').faq,
   videos: lens('aqua-daily-clear').videos,
   images: PICTURES,
-  details: { ...sixMonth.details!, image: '/images/products-home/lens-8.png' },
+  details: { ...details, image: '/images/products-home/lens-8.png' },
 };
 
 /** A lens with only what the product read requires: no Gift Box, sold count, figures beyond its specs, or any section's data. */
@@ -44,7 +46,9 @@ const required = (({ id, slug, name, brandId, brandName, productLine, replacemen
 
 /**
  * The page as the server renders it, fed this lens. The page's reads are answered for the one
- * render and put back, so no other story sees them. `bare` also answers no related lenses and no
+ * render and put back, so no other story sees them. They are spied on in the loader, not mocked in
+ * `beforeEach`: Storybook runs loaders first, and every read happens inside this one awaited call.
+ * `catalog` and `discovery` are the in-memory mock resources here, so no network call is faked. `bare` also answers no related lenses and no
  * returns banner, so every optional section is absent.
  */
 const pageFor = (product: Product, bare = false): Story => ({
@@ -83,30 +87,32 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Each optional section by its name; the banner is a picture, named by its alt. */
 const SECTIONS = {
-  description: () => t.description.title,
-  banner: () => returnsBanner.alt.vi,
-  faq: () => t.faq.title,
-  tones: () => t.tones.title,
-  photos: () => t.photos.title,
-  videos: () => t.videos.title,
-  related: () => t.related,
+  description: t.description.title,
+  banner: returnsBanner.alt.vi,
+  faq: t.faq.title,
+  tones: t.tones.title,
+  photos: t.photos.title,
+  videos: t.videos.title,
+  related: t.related,
 };
 type Section = keyof typeof SECTIONS;
 /** The drawn order per width (spec #384, "The product page: sections"). */
-const ORDER: Record<'desktop' | 'mobile', Section[]> = {
+type Width = 'desktop' | 'mobile';
+const ORDER: Record<Width, Section[]> = {
   desktop: ['description', 'banner', 'faq', 'tones', 'photos', 'videos', 'related'],
   mobile: ['tones', 'description', 'banner', 'faq', 'photos', 'videos', 'related'],
 };
 
-const everything = (width: 'desktop' | 'mobile'): Story => ({
+const everything = (width: Width): Story => ({
   ...pageFor(withEverything),
   globals: { viewport: { value: width } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: withEverything.name })).toBeVisible();
-    await expect(shown(canvas.getAllByRole('region', { name: withEverything.giftBox!.title.vi }))).toHaveLength(1);
+    await expect(shown(canvas.getAllByRole('region', { name: giftBox.title.vi }))).toHaveLength(1);
     const marks = ORDER[width].map((key) => {
-      const name = SECTIONS[key]();
+      const name = SECTIONS[key];
       const [mark] = shown(key === 'banner' ? canvas.getAllByRole('img', { name }) : canvas.getAllByRole('region', { name }));
       return mark;
     });
@@ -116,17 +122,16 @@ const everything = (width: 'desktop' | 'mobile'): Story => ({
   },
 });
 
-const onlyRequired = (width: 'desktop' | 'mobile'): Story => ({
+const onlyRequired = (width: Width): Story => ({
   ...pageFor(required, true),
   globals: { viewport: { value: width } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: required.name })).toBeVisible();
     // Left out whole, heading included: no title of any optional section is in the page.
-    for (const title of [t.description.title, t.faq.title, t.tones.title, t.photos.title, t.videos.title, t.related, t.recentlyViewed]) {
-      await expect(canvas.queryByText(title)).toBeNull();
-    }
-    await expect(canvas.queryByRole('img', { name: returnsBanner.alt.vi })).toBeNull();
-    await expect(canvas.queryByRole('region', { name: sixMonth.giftBox!.title.vi })).toBeNull();
+    const { banner, ...titles } = SECTIONS;
+    for (const title of [...Object.values(titles), t.recentlyViewed]) await expect(canvas.queryByText(title)).toBeNull();
+    await expect(canvas.queryByRole('img', { name: banner })).toBeNull();
+    await expect(canvas.queryByRole('region', { name: giftBox.title.vi })).toBeNull();
   },
 });
 

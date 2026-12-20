@@ -10,8 +10,10 @@ import { pathSegments, resolveRoute } from './route-tree';
 const DELETED_NAMES = [
   'ReviewsList', 'ReviewsSummary', 'HelpfulButton', 'WriteReviewButton', 'ReviewSourceBadge', 'BundleOffer',
   'reviews-list', 'helpful-button', 'write-review-button', 'review-source-badge', 'bundle-offer',
-  // The reads only they made: the product's reviews, which lines may review it, and the helpful vote.
-  'getReviews', 'reviewableLines', 'setHelpfulVote', 'helpfulVoteCount',
+  // The reads only they made: the product's reviews, which lines may review it, and the helpful vote,
+  // with the schemas and helpful counts that went with them.
+  'getReviews', 'reviewFilterSchema', 'ReviewFilter', 'reviewableLines', 'eligibleLineSchema', 'EligibleLine',
+  'setHelpfulVote', 'HelpfulVoteResult', 'helpfulVoteCount', 'marketplaceHelpfulCount',
   'useBuyBoxStore', 'buy-box-store',
   // The buy box (#385): the colour selector.
   'VariantSelector', 'variant-selector',
