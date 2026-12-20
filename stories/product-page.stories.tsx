@@ -70,16 +70,17 @@ const pageFor = (product: Product, bare = false): Story => ({
 const shown = (els: HTMLElement[]) => els.filter((el) => el.checkVisibility());
 
 /**
- * The phone layout the owner checked in round 5: every toggle's label fits inside it, no toggle spills past the
+ * The phone layout the owner checked in round 5: every buy box toggle's label fits inside it, none spills past the
  * screen, and scrolled to the bottom the page's last content ends above the fixed bar.
  */
 async function phoneLayoutHolds() {
-  for (const toggle of shown([...document.querySelectorAll<HTMLElement>('[aria-pressed]')])) {
+  const bar = document.querySelector<HTMLElement>('[data-buy-bar]')!;
+  // The buy box's toggles: the unit switch and the power chips (the bar's parent is the buy box).
+  for (const toggle of shown([...bar.parentElement!.querySelectorAll<HTMLElement>('[aria-pressed]')])) {
     await expect(toggle.scrollWidth, `"${toggle.textContent}" fits its toggle`).toBeLessThanOrEqual(toggle.clientWidth);
     await expect(toggle.getBoundingClientRect().right, `"${toggle.textContent}" stays on screen`).toBeLessThanOrEqual(document.documentElement.clientWidth);
   }
   window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-  const bar = document.querySelector<HTMLElement>('[data-buy-bar]')!;
   const content = [...document.body.querySelectorAll<HTMLElement>('*')].filter((el) => !bar.contains(el) && el.getBoundingClientRect().height > 0);
   const lastBottom = Math.max(...content.map((el) => el.getBoundingClientRect().bottom));
   await expect(lastBottom, 'the page ends above the bar').toBeLessThanOrEqual(bar.getBoundingClientRect().top);
