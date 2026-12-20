@@ -9,6 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { ProductTag } from '@/components/ui/product-tag';
 import { FavoriteButton } from './favorite-button';
 import { QuickAdd } from './quick-add';
+import { CardMorphScope, CardPictureMorph } from './picture-morph';
 import { formatPrice } from '@/lib/utils/format';
 import { specLine } from '@/lib/products/plp-card';
 import { fill } from '@/lib/i18n/fill';
@@ -39,12 +40,15 @@ export function ProductCard({
   const href = `/${locale}/product/${product.slug}`;
 
   return (
-    <div className="flex flex-col gap-2 overflow-hidden rounded-2xl bg-white p-1 shadow-card-1 lg:gap-3 lg:border lg:border-neutral-5 lg:p-2">
+    <CardMorphScope className="flex flex-col gap-2 overflow-hidden rounded-2xl bg-white p-1 shadow-card-1 lg:gap-3 lg:border lg:border-neutral-5 lg:p-2">
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
         {/* The name link carries the same destination for assistive tech and the keyboard. */}
-        <Link href={href} onClick={onSelect} aria-hidden="true" tabIndex={-1} className="absolute inset-0">
-          {picture ? <Image src={picture} alt="" fill className="object-cover" sizes="(max-width:1023px) 50vw, 25vw" /> : null}
-        </Link>
+        {/* Rounded itself, so the morph's snapshot keeps the card's corners. */}
+        <CardPictureMorph productId={product.id}>
+          <Link href={href} onClick={onSelect} aria-hidden="true" tabIndex={-1} className="absolute inset-0 overflow-hidden rounded-2xl">
+            {picture ? <Image src={picture} alt="" fill className="object-cover" sizes="(max-width:1023px) 50vw, 25vw" /> : null}
+          </Link>
+        </CardPictureMorph>
         <div className="absolute right-2 top-2 flex items-start gap-2.5 lg:right-3 lg:top-3">
           {product.cardBadge ? (
             <ProductTag tone={BADGE_TONE[product.cardBadge]}>{dict.pdp.badges[product.cardBadge]}</ProductTag>
@@ -96,6 +100,6 @@ export function ProductCard({
           </Link>
         </div>
       </div>
-    </div>
+    </CardMorphScope>
   );
 }
