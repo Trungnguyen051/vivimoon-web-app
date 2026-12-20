@@ -136,7 +136,8 @@ export const productSchema = z.object({
   giftBox: z.object({
     title: localizedTextSchema,
     image: z.string(),
-    items: z.array(localizedTextSchema).min(1),
+    items: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1)
+      .refine((items) => new Set(items.map((item) => item.id)).size === items.length, 'Gift Box item ids repeat'),
   }).optional(),
   /** "Trả lời nhanh cho người mới". */
   faq: z.array(z.object({ question: localizedTextSchema, answer: localizedTextSchema })).optional(),

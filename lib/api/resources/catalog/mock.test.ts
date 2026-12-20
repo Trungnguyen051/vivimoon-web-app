@@ -21,7 +21,7 @@ describe('mockCatalog: the Gift Box (spec #384)', () => {
     for (const p of lenses) {
       if (p.replacement !== 'sixMonth') { expect(p.giftBox, p.name).toBeUndefined(); continue; }
       expect(p.giftBox?.title.vi, p.name).toBe('Mua lens 6 tháng, tặng Kits yêu mắt');
-      expect(p.giftBox?.items.map((item) => item.vi)).toEqual([
+      expect(p.giftBox?.items.map((item) => item.text.vi)).toEqual([
         'Khay & bộ dụng cụ đeo lens', 'Sticker ghi hạn sử dụng', 'Hướng dẫn sử dụng', 'Khăn ướt làm sạch da',
       ]);
       expect(existsSync(join('public', p.giftBox!.image)), p.giftBox!.image).toBe(true);

@@ -91,7 +91,7 @@ describe('the product page top', () => {
     expect(boxes).toHaveLength(2);
     expect(boxes[0].parentElement).toHaveClass('max-lg:hidden');
     expect(boxes[1].parentElement).toHaveClass('lg:hidden');
-    for (const item of gift.items) expect(within(boxes[0]).getByText(item[locale])).toBeInTheDocument();
+    for (const item of gift.items) expect(within(boxes[0]).getByText(item.text[locale])).toBeInTheDocument();
   });
 
   it('shows no Gift Box for a lens that carries none', async () => {

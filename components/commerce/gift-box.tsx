@@ -10,7 +10,7 @@ import { Gift01, Moon02 } from '@untitledui/icons';
  */
 export function GiftBox({ title, image, items }: {
   /** The title and items, already in the page's language. */
-  title: string; image: string; items: string[];
+  title: string; image: string; items: { id: string; text: string }[];
 }) {
   return (
     <section aria-label={title} className="flex flex-col overflow-hidden rounded-sm border border-neutral-1">
@@ -24,9 +24,9 @@ export function GiftBox({ title, image, items }: {
         </div>
         <ul className="flex min-w-0 flex-1 flex-col gap-1 self-center lg:block lg:columns-2 lg:gap-6">
           {items.map((item) => (
-            <li key={item} className="flex break-inside-avoid items-center gap-1 text-body-12 text-neutral-1 lg:pb-1 lg:text-body-16 lg:text-neutral-2">
+            <li key={item.id} className="flex break-inside-avoid items-center gap-1 text-body-12 text-neutral-1 lg:pb-1 lg:text-body-16 lg:text-neutral-2">
               <Moon02 className="size-3 shrink-0" aria-hidden />
-              {item}
+              {item.text}
             </li>
           ))}
         </ul>

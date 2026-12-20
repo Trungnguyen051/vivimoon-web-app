@@ -46,14 +46,16 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
     id: v.id, title: v.title[l], poster: v.poster, url: v.url, views: formatCount(v.views, l),
   }));
   const gift = product.giftBox;
-  const giftBox = (className: string) => gift ? (
+  /** The Gift Box sits in a different place per width (spec #384), so it is drawn twice and each hidden at the other width. */
+  const renderGiftBox = (className: string) => gift ? (
     <div className={className}>
-      <GiftBox title={gift.title[l]} image={gift.image} items={gift.items.map((item) => item[l])} />
+      <GiftBox title={gift.title[l]} image={gift.image} items={gift.items.map((item) => ({ id: item.id, text: item.text[l] }))} />
     </div>
   ) : null;
 
   return (
     <PageTransition>
+      {/* The crumb's own padding is the gap under the header, as both frames draw it. */}
       <PageContainer className="pt-0 md:pt-0">
         <div className="space-y-16 md:space-y-24">
           <div>
@@ -79,7 +81,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                 {/* Keyed by product.id for the same reason as AddToCart below: a client-side
                     nav between two PDPs must remount it, not carry over the active picture. */}
                 <LensViewer key={product.id} images={product.images} alt={product.name} common={dict.common} />
-                {giftBox('max-lg:hidden')}
+                {renderGiftBox('max-lg:hidden')}
               </div>
 
               <div className="flex min-w-0 flex-col gap-1.5 lg:gap-3">
@@ -95,7 +97,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                     other way to reset without a full page reload. */}
                 <div className="lg:mt-3">
                   <AddToCart key={product.id} product={product} locale={l} dict={dict} placement="page">
-                    {giftBox('lg:hidden')}
+                    {renderGiftBox('lg:hidden')}
                   </AddToCart>
                 </div>
               </div>

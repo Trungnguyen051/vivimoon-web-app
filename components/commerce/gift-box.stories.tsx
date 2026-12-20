@@ -13,10 +13,10 @@ const gift = products.find((p) => p.giftBox)!.giftBox!;
 const meta = {
   title: 'Commerce/GiftBox',
   component: GiftBox,
-  args: { title: gift.title.vi, image: gift.image, items: gift.items.map((item) => item.vi) },
+  args: { title: gift.title.vi, image: gift.image, items: gift.items.map((item) => ({ id: item.id, text: item.text.vi })) },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('region', { name: gift.title.vi })).toBeVisible();
-    for (const item of gift.items) await expect(canvas.getByText(item.vi)).toBeVisible();
+    for (const item of gift.items) await expect(canvas.getByText(item.text.vi)).toBeVisible();
   },
 } satisfies Meta<typeof GiftBox>;
 

@@ -25,10 +25,10 @@ const KITS_YEU_MAT: NonNullable<Product['giftBox']> = {
   title: { vi: 'Mua lens 6 tháng, tặng Kits yêu mắt', en: 'Buy 6-month lenses, get the Eye Love Kit free' },
   image: '/images/products/gift-box-kit.png',
   items: [
-    { vi: 'Khay & bộ dụng cụ đeo lens', en: 'Lens case & fitting tools' },
-    { vi: 'Sticker ghi hạn sử dụng', en: 'Expiry date sticker' },
-    { vi: 'Hướng dẫn sử dụng', en: 'How-to guide' },
-    { vi: 'Khăn ướt làm sạch da', en: 'Cleansing wet wipes' },
+    { id: 'case', text: { vi: 'Khay & bộ dụng cụ đeo lens', en: 'Lens case & fitting tools' } },
+    { id: 'sticker', text: { vi: 'Sticker ghi hạn sử dụng', en: 'Expiry date sticker' } },
+    { id: 'guide', text: { vi: 'Hướng dẫn sử dụng', en: 'How-to guide' } },
+    { id: 'wipes', text: { vi: 'Khăn ướt làm sạch da', en: 'Cleansing wet wipes' } },
   ],
 };
 
