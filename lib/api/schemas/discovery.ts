@@ -25,12 +25,15 @@ export const tileFilterSchema = z.object({
  * One answer of the quiz (spec #365): the filters it applies on the product list, which may be none
  * ("Lens không độ" narrows nothing). The section look draws a colour option's dots beside its label.
  */
+/** A colour the read sends for drawing only (ADR-0041). */
+const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i, 'a colour is #rrggbb');
+
 export const quizOptionSchema = z.object({
   id: z.string().min(1),
   label: localizedTextSchema,
   filters: z.array(tileFilterSchema),
   /** The colour dots the section look draws beside the label, as CSS colours; the grid card draws none. */
-  swatches: z.array(z.string().regex(/^#[0-9a-f]{6}$/i, 'a swatch is a #rrggbb colour')).optional(),
+  swatches: z.array(hexColor).optional(),
 });
 
 export const quizQuestionSchema = z.object({
@@ -79,13 +82,22 @@ export const featuredLensSchema = z.object({
   specs: z.array(z.object({ label: localizedTextSchema, value: z.string().min(1) })).length(3),
 });
 
+/**
+ * A tag under a VIVIMOON TV clip. The desktop frame (`1094:5897`) draws a colour tag in its own
+ * text colour on its own fill; the read sends the pair (ADR-0041), or none for a grey tag.
+ */
+export const tvTagSchema = z.object({
+  label: localizedTextSchema,
+  color: z.object({ text: hexColor, background: hexColor }).optional(),
+});
+
 /** A VIVIMOON TV clip. Without a video the card shows its poster and no play control. */
 export const tvItemSchema = z.object({
   id: z.string().min(1),
   video: z.string().min(1).optional(),
   poster: z.string().min(1),
   product: productSchema,
-  tags: z.array(localizedTextSchema),
+  tags: z.array(tvTagSchema),
 });
 
 export const productsHomeSchema = z.object({
