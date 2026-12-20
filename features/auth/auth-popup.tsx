@@ -42,10 +42,10 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
   const stepRef = useRef<HTMLDivElement>(null);
 
   // A move to another step inside the open pop-up hands focus to its first field, as opening does;
-  // a step with no field (welcome) gives it to its first control, so focus never drops out of the pop-up.
+  // a step with no field (welcome) gives it to the control marked `data-initial-focus`, else its first, so focus never drops out of the pop-up.
   useEffect(() => {
     const box = stepRef.current;
-    (box?.querySelector('input') ?? box?.querySelector<HTMLElement>('button, a[href]'))?.focus();
+    (box?.querySelector('input') ?? box?.querySelector<HTMLElement>('[data-initial-focus]') ?? box?.querySelector<HTMLElement>('button, a[href]'))?.focus();
   }, [step]);
 
   // A page change while open (Back, a link) closes quietly: no red toast, no `leaveTo` (story 9, ADR 0030).

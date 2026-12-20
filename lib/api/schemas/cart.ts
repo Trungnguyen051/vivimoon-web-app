@@ -79,6 +79,10 @@ export const voucherSchema = z
     status: voucherStatusSchema,
     /** Eligible only for a signed-in shopper (spec §9 guest→member merge). Omitted/false means open to guests too. */
     memberOnly: z.boolean().optional(),
+    /** Whether the cart can use it now; absent reads as usable. */
+    usable: z.boolean().optional(),
+    /** When only spend is missing, the amount still needed to use it. */
+    missing: z.number().int().positive().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.type === 'percent' && v.value > 100) {
@@ -157,6 +161,12 @@ export const unavailableLineSchema = z.object({
   variantId: z.string(),
 });
 
+/** What the Freeship bar draws: the threshold and the amount still missing, both positive. */
+export const freeShippingSchema = z.object({
+  threshold: z.number().int().positive(),
+  missing: z.number().int().positive(),
+});
+
 /** A Spend Tier (GLOSSARY.md): a threshold in the cart's currency and what reaching it unlocks. */
 export const spendTierSchema = z.object({
   threshold: z.number().int().positive(),
@@ -215,6 +225,8 @@ export const pricedCartSchema = z.object({
   voucherError: voucherErrorSchema.optional(),
   // Bundle saving + voucher discount + tier discount: "Tiết kiệm X". Absent reads as 0.
   saved: z.number().int().nonnegative().optional(),
+  // The free-shipping threshold and what the cart still needs to reach it. Present only while not reached.
+  freeShipping: freeShippingSchema.optional(),
   // Spend Tiers, counted from `bundledSubtotal`. All absent read as "no tiers".
   spendTiers: z.array(spendTierSchema).optional(),
   // Absent once every tier is reached.
@@ -257,4 +269,5 @@ export type PricedCart = z.infer<typeof pricedCartSchema>;
 export type SpendTier = z.infer<typeof spendTierSchema>;
 export type NextSpendTier = z.infer<typeof nextSpendTierSchema>;
 export type GiftLine = z.infer<typeof giftLineSchema>;
+export type FreeShipping = z.infer<typeof freeShippingSchema>;
 export type VoucherError = z.infer<typeof voucherErrorSchema>;

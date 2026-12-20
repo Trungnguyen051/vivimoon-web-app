@@ -208,6 +208,7 @@ export const vi: Dictionary = {
     proceed: 'Tiến hành thanh toán', paymentMethods: 'Phương thức thanh toán chấp nhận',
     payments: { cod: 'COD', transfer: 'Chuyển khoản / QR', ewallet: 'Ví điện tử' },
     voucher: {
+      title: 'Mã giảm giá', viewAll: 'Xem tất cả',
       label: 'Mã ưu đãi', placeholder: 'Nhập mã giảm giá', apply: 'Áp dụng', list: 'Voucher khả dụng',
       minSpend: 'Đơn từ {amount}', expires: 'HSD {date}',
       errors: {
@@ -217,6 +218,11 @@ export const vi: Dictionary = {
         minSpend: 'Đơn hàng chưa đủ giá trị tối thiểu để dùng mã {code}.',
       },
     },
+  },
+  // The cart's Freeship bar and sign-in banner (frames 1097:65896 / 1097:65897, 1131:8457 / 1131:8468).
+  freeship: { remaining: 'Mua thêm {amount} để được Freeship', progress: 'Tiến độ Freeship' },
+  signInBanner: {
+    title: 'Đừng bỏ lỡ ưu đãi', body: 'Đăng nhập để tích điểm và dùng mã giảm giá của bạn ngay', action: 'Đăng nhập',
   },
   spendTier: {
     remaining: {
@@ -430,7 +436,7 @@ export const vi: Dictionary = {
   voucherTicket: {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
     expires: { one: 'HSD: {count} ngày kể từ hôm nay', other: 'HSD: {count} ngày kể từ hôm nay' },
-    conditions: 'Điều kiện',
+    conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng',
   },
   account: {
     accountInfo: 'Thông tin tài khoản', backToAccount: 'Tài khoản',

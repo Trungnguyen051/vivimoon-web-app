@@ -13,8 +13,8 @@ import { WelcomeStep, type WelcomeReads } from './welcome-step';
  * The pop-up's welcome step over a page, as its frames draw it: desktop `1196:24876`, mobile
  * `1430:29436`. The step reads the wallet and the tier over the network and the project has no
  * network mock, so these stories feed it the reads' answers as props: a harness for the drawn
- * state, not a way to use the pop-up, hence `!manifest`. The tickets have no "Điều kiện": the
- * one accepted difference from the frames (spec #343, designer gap 12).
+ * state, not a way to use the pop-up, hence `!manifest`. Each ticket has its "Điều kiện" (spec #399,
+ * designer question 24), which the frames also draw.
  */
 const dict = getDictionary('vi');
 const t = dict.auth.welcome;
@@ -61,7 +61,7 @@ const defaultState: Story = {
   play: async () => {
     await expect(screen.getByRole('heading', { name: fill(t.title, { name: MOCK.member.shortName }) })).toBeVisible();
     await expect(screen.getAllByRole('listitem')).toHaveLength(MOCK.reads.vouchers.length);
-    await expect(screen.queryByRole('button', { name: dict.voucherTicket.conditions })).not.toBeInTheDocument();
+    await expect(screen.getAllByRole('button', { name: dict.voucherTicket.conditions })).toHaveLength(MOCK.reads.vouchers.length);
     await expect(screen.getByText(dict.tiers.thuong)).toBeVisible();
     // The pop-up focuses "Mua sắm ngay"; a tap leaves no ring there, and the frames draw none.
     await waitFor(() => expect(screen.getByRole('button', { name: t.shop })).toHaveFocus());
@@ -69,7 +69,7 @@ const defaultState: Story = {
   },
 };
 
-/** @summary Check this on desktop to see sign-up's last screen for a new account's wallet and tier: tickets without codes or "Điều kiện". Frame 1196:24876. */
+/** @summary Check this on desktop to see sign-up's last screen for a new account's wallet and tier: tickets without codes, each with its "Điều kiện". Frame 1196:24876. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...defaultState };
 /** @summary Check this on a phone, where each ticket gives its code and "Mua sắm ngay" stacks above "Xem quyền lợi". Frame 1430:29436. */
 export const DefaultMobile: Story = { ...at('mobile'), ...defaultState };

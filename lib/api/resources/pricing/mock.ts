@@ -6,7 +6,7 @@ import { vouchers as voucherFixtures } from '@/content/mock';
 import type { Currency } from '@/lib/api/schemas/catalog';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 import type {
-  GiftLine, PriceCartRequest, PricedCart, PricedLine, UnavailableLine, Voucher, VoucherError,
+  GiftLine, PriceCartRequest, PricedCart, PricedLine, SpendTier, UnavailableLine, Voucher, VoucherError,
 } from '@/lib/api/schemas/cart';
 import { spendTiersFor, TIER_GIFT_VARIANT_ID } from './spend-tiers';
 
@@ -56,10 +56,15 @@ const voucherApplies = (v: Voucher, subtotal: number, isMember: boolean) => vouc
 
 /**
  * The Vouchers listed to every shopper (GLOSSARY.md "Voucher"): filtered by status,
- * expiry and, for member-only ones, sign-in — not by minSpend, which picking one reports.
+ * expiry and, for member-only ones, sign-in. One below its minSpend stays listed, marked not usable with what is missing.
  */
-function validVouchers(isMember: boolean): Voucher[] {
-  return voucherFixtures.filter((v) => voucherRefusal(v, Infinity, isMember) === null);
+function validVouchers(isMember: boolean, subtotal: number): Voucher[] {
+  const listed = voucherFixtures
+    .filter((v) => voucherRefusal(v, Infinity, isMember) === null)
+    .map((v): Voucher =>
+      v.minSpend !== undefined && subtotal < v.minSpend ? { ...v, usable: false, missing: v.minSpend - subtotal } : v);
+  // Usable ones first, each group in the fixtures' order (the sort is stable).
+  return listed.sort((a, b) => Number(b.usable !== false) - Number(a.usable !== false));
 }
 
 /** A code the shopper picked or typed: applied, or refused with a typed reason. */
@@ -111,6 +116,12 @@ function bestVoucher(
 
   const best = candidates.reduce((a, b) => (b.discount > a.discount ? b : a));
   return { discount: best.discount, applied: [best.voucher] };
+}
+
+/** The Freeship bar's figures: only while the free-shipping tier is not reached. */
+function freeShippingFor(tiers: SpendTier[], payable: number): Pick<PricedCart, 'freeShipping'> {
+  const open = tiers.find((t) => t.reward === 'freeShipping' && !t.reached);
+  return open ? { freeShipping: { threshold: open.threshold, missing: open.threshold - payable } } : {};
 }
 
 export const mockPricing = {
@@ -274,9 +285,10 @@ export const mockPricing = {
       bundledSubtotal: payable,
       discount,
       appliedVouchers: applied,
-      vouchers: validVouchers(isMember),
+      vouchers: validVouchers(isMember, payable),
       ...(chosen && 'error' in chosen ? { voucherError: chosen.error } : {}),
       saved: bundleSaving + discount + tiers.discount,
+      ...freeShippingFor(tiers.tiers, payable),
       spendTiers: tiers.tiers,
       ...(tiers.next ? { nextSpendTier: tiers.next } : {}),
       tierDiscount: tiers.discount,

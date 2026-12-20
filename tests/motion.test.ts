@@ -124,6 +124,14 @@ const CONVERTED = [
   'components/commerce/recently-viewed.tsx',
   'components/commerce/recently-viewed.stories.tsx',
   'features/recently-viewed/recently-viewed.ts',
+  // The cart's "Mã giảm giá" card (#402).
+  'components/commerce/voucher-card.tsx',
+  'components/commerce/voucher-card.stories.tsx',
+  'components/commerce/voucher-ticket.stories.tsx',
+  'components/commerce/freeship-progress.tsx',
+  'components/commerce/freeship-progress.stories.tsx',
+  'components/commerce/sign-in-banner.tsx',
+  'components/commerce/sign-in-banner.stories.tsx',
   // The card picture morph (#393).
   'components/commerce/picture-morph.tsx',
   'components/commerce/product-card.tsx',

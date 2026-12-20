@@ -11,6 +11,7 @@ import type { PriceCartRequest, PricedCart } from '@/lib/api/schemas/cart';
 import { mockPricing } from '@/lib/api/resources/pricing/mock';
 import { formatPrice } from '@/lib/utils/format';
 import { fill } from '@/lib/i18n/fill';
+import { locales, type Locale } from '@/lib/i18n/config';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
 
@@ -35,13 +36,13 @@ function makeLine(overrides: Partial<CartLine> = {}): CartLine {
 // promise (even one already resolved) has not settled its microtask yet.
 // Rendering inside `act` and flushing a microtask lets the resolved value
 // land before assertions run.
-async function renderCartPage() {
+async function renderCartPage(locale: Locale = 'en') {
   let utils!: ReturnType<typeof render>;
   await act(async () => {
     utils = render(
       <Suspense fallback={null}>
-        <CartView locale="en" dict={getDictionary('en')} />
-        <AuthPopupMount locale="en" />
+        <CartView locale={locale} dict={getDictionary(locale)} />
+        <AuthPopupMount locale={locale} />
       </Suspense>,
     );
     await Promise.resolve();
@@ -291,31 +292,168 @@ describe('CartPage — ticked lines (#202)', () => {
   });
 });
 
-describe('CartPage — vouchers (#202)', () => {
-  it('pre-selects the best Voucher, and switching the radio re-prices with that code', async () => {
+const AQUA_AND_HAZEL = () => [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')];
+const pricedFor = (lines: CartLine[]) =>
+  mockPricing.priceCart({ lines: lines.map((l) => ({ lineKey: l.lineKey, variantId: l.variantId, purchaseUnit: l.purchaseUnit, rx: l.rx, quantity: l.quantity })) });
+
+describe('CartPage — the "Mã giảm giá" card (#402)', () => {
+  it.each(locales)('is titled, lists the usable vouchers as one radio group in the response\'s order, and offers a sideways row, in %s', async (locale) => {
+    realPricing();
+    const lines = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines, hydrated: true });
+    await renderCartPage(locale);
+    const dict = getDictionary(locale);
+    const priced = await pricedFor(lines);
+    const usable = priced.vouchers!.filter((v) => v.usable !== false);
+    // A voucher below its minimum is in the response but not drawn in the row.
+    expect(usable.length).toBeLessThan(priced.vouchers!.length);
+    const group = await screen.findByRole('radiogroup', { name: dict.cart.voucher.list }, { timeout: 2000 });
+    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('aria-labelledby')).map((id) => document.getElementById(id!)!.textContent))
+      .toEqual(usable.map((v) => v.title));
+    expect(screen.getByRole('heading', { name: dict.cart.voucher.title })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: dict.cart.voucher.viewAll })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: priced.appliedVouchers[0].title })).toBeChecked();
+  });
+
+  it('picks a ticket and prices with its code; the best voucher is checked until then, and there is no "no voucher" choice', async () => {
     const bodies = realPricing();
-    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')], hydrated: true });
+    const lines = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines, hydrated: true });
     await renderCartPage();
-    const best = await screen.findByRole('radio', { name: /SAVE15/ }, { timeout: 2000 });
+    const priced = await pricedFor(lines);
+    const best = await screen.findByRole('radio', { name: priced.appliedVouchers[0].title }, { timeout: 2000 });
     expect(best).toBeChecked();
     expect(bodies[0].voucherCode).toBeUndefined();
+    const other = priced.vouchers!.find((v) => v.code === 'NEW30')!;
 
-    fireEvent.click(screen.getByRole('radio', { name: /NEW30/ }));
-    await waitFor(() => expect(screen.getByRole('radio', { name: /NEW30/ })).toBeChecked(), { timeout: 2000 });
+    fireEvent.click(screen.getByRole('radio', { name: other.title }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: other.title })).toBeChecked(), { timeout: 2000 });
     expect(bodies.at(-1)!.voucherCode).toBe('NEW30');
+    expect(useCartStore.getState().voucherCode).toBe('NEW30');
     expect(screen.getByText('Voucher NEW30').parentElement!.lastElementChild!.textContent).toBe('-30.000₫');
   });
 
-  it('applies a typed code, and names why a bad one was refused', async () => {
-    realPricing();
-    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')], hydrated: true });
+  it('prices with a pick kept on the device, and its radio is the filled one', async () => {
+    const bodies = realPricing();
+    const lines = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines, hydrated: true, voucherCode: 'NEW30' });
     await renderCartPage();
+    expect(await screen.findByRole('radio', { name: 'Giảm 30K đơn đầu tiên' }, { timeout: 2000 })).toBeChecked();
+    expect(bodies[0].voucherCode).toBe('NEW30');
+  });
+
+  it('keeps "Áp dụng" off while the box is empty, applies a typed code, and a refused one shows its reason and is cleared from the pick', async () => {
+    const bodies = realPricing();
+    const lines = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines, hydrated: true });
+    await renderCartPage();
+    const priced = await pricedFor(lines);
     const field = await screen.findByPlaceholderText('Enter a voucher code');
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+
     fireEvent.change(field, { target: { value: 'MEMBER20' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(await screen.findByRole('alert', {}, { timeout: 2000 })).toHaveTextContent('Code MEMBER20 is for members. Sign in to use it.');
-    // The rest of the price still stands, with the best Voucher.
-    expect(screen.getByRole('radio', { name: /SAVE15/ })).toBeChecked();
+    // The slot is cleared, so the best voucher applies from then on; the reason stays until the shopper types or picks.
+    await waitFor(() => expect(useCartStore.getState().voucherCode).toBeUndefined());
+    await waitFor(() => expect(bodies.at(-1)!.voucherCode).toBeUndefined(), { timeout: 2000 });
+    expect(screen.getByRole('radio', { name: priced.appliedVouchers[0].title })).toBeChecked();
+    expect(screen.getByRole('alert')).toHaveTextContent('MEMBER20');
+
+    fireEvent.change(field, { target: { value: 'MEMBER2' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('clears a stored pick the backend refuses (outgrown or expired)', async () => {
+    realPricing();
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30')], hydrated: true, voucherCode: 'BIGSPEND' });
+    await renderCartPage();
+    expect(await screen.findByRole('alert', {}, { timeout: 2000 })).toBeInTheDocument();
+    await waitFor(() => expect(useCartStore.getState().voucherCode).toBeUndefined());
+  });
+
+  it('shows "Điều kiện" with the voucher\'s title and terms, and closes', async () => {
+    realPricing();
+    const lines = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines, hydrated: true });
+    await renderCartPage();
+    const priced = await pricedFor(lines);
+    const first = priced.vouchers!.find((v) => v.usable !== false)!;
+    const [button] = await screen.findAllByRole('button', { name: 'Conditions' }, { timeout: 2000 });
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(first.title)).toBeInTheDocument();
+    expect(within(dialog).getByText(first.description)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it.each(locales)('draws the Freeship bar from the response\'s figures while free shipping is not reached, and not once it is, in %s', async (locale) => {
+    realPricing();
+    const dict = getDictionary(locale);
+    const small = [lens('Aqua', 'p-aqua-daily-30')];
+    useCartStore.setState({ lines: small, hydrated: true });
+    const { unmount } = await renderCartPage(locale);
+    const priced = await pricedFor(small);
+    const { threshold, missing } = priced.freeShipping!;
+    const bar = await screen.findByRole('progressbar', { name: dict.freeship.progress }, { timeout: 2000 });
+    expect(bar).toHaveAttribute('aria-valuenow', String(Math.round(((threshold - missing) / threshold) * 100)));
+    expect(screen.getByText(fill(dict.freeship.remaining, { amount: formatPrice(missing, 'VND', locale) }))).toBeInTheDocument();
+    expect(screen.getByText(formatPrice(threshold, 'VND', locale))).toBeInTheDocument();
+    unmount();
+
+    const big = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines: big, hydrated: true });
+    await renderCartPage(locale);
+    await screen.findByRole('radiogroup', {}, { timeout: 2000 });
+    expect(screen.queryByRole('progressbar', { name: dict.freeship.progress })).not.toBeInTheDocument();
+  });
+
+  it('leaves out the multi-tier Spend Tier bar', async () => {
+    realPricing();
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage();
+    await screen.findByRole('radiogroup', {}, { timeout: 2000 });
+    expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
+  });
+
+  it('leaves the row out with no voucher, and the code box stays', async () => {
+    mockedApiRequest.mockResolvedValue({
+      ok: true,
+      data: { lines: [], unavailableLines: [], subtotal: 0, discount: 0, appliedVouchers: [], vouchers: [], shipping: 0, total: 0 } satisfies PricedCart,
+    });
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30')], hydrated: true });
+    await renderCartPage();
+    expect(await screen.findByPlaceholderText('Enter a voucher code')).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('offers a guest the sign-in banner, opens the pop-up over the cart and shows a member none, in %s', async (locale) => {
+    realPricing();
+    const dict = getDictionary(locale);
+    useSessionStore.setState({ status: 'anonymous' });
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    const { unmount } = await renderCartPage(locale);
+    expect(screen.getByText(dict.signInBanner.title)).toBeInTheDocument();
+    expect(screen.getByText(dict.signInBanner.body)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: dict.signInBanner.action }));
+    expect(await authDialog()).toHaveAccessibleName(dict.auth.signInTitle);
+    unmount();
+
+    useAuthStore.setState({ isOpen: false, step: 'sign-in' });
+    useSessionStore.setState({ status: 'authenticated' });
+    await renderCartPage(locale);
+    expect(screen.queryByText(dict.signInBanner.title)).not.toBeInTheDocument();
+  });
+
+  it('prices again after signing in', async () => {
+    const bodies = realPricing();
+    useSessionStore.setState({ status: 'anonymous' });
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage();
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    act(() => useSessionStore.setState({ status: 'authenticated' }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
   });
 });
 

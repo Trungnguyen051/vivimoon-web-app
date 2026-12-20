@@ -20,16 +20,27 @@ export const vouchers: Voucher[] = [
   {
     code: 'NEW30',
     title: 'Giảm 30K đơn đầu tiên',
-    description: 'Giảm 30.000₫ cho đơn đầu tiên',
+    description: 'Giảm 30.000₫ cho đơn hàng đầu tiên của bạn. Áp dụng cho mọi sản phẩm, không cần giá trị đơn tối thiểu.',
     type: 'fixed',
     value: 30_000,
     expiresAt: '2099-10-30T00:00:00.000Z',
     status: 'active',
   },
+  // The cart frames' voucher (1097:65807). shortcut: its "tối đa 10k" cap is not modelled, so it takes a flat 10%; upgrade when the schema has a maximum discount.
+  {
+    code: 'VIVI10',
+    title: 'Giảm 10%, tối đa 10k',
+    description: 'Giảm 10% tối đa 10.000₫ cho đơn hàng từ 300.000₫. Mỗi đơn hàng chỉ dùng được một mã giảm giá.',
+    type: 'percent',
+    value: 10,
+    minSpend: 300_000,
+    expiresAt: '2099-12-19T00:00:00.000Z',
+    status: 'active',
+  },
   {
     code: 'SUMMER10',
     title: 'Giảm 10% đơn từ 250K',
-    description: '10% off orders over 250.000₫',
+    description: 'Giảm 10% cho đơn hàng từ 250.000₫. Mỗi đơn hàng chỉ dùng được một mã giảm giá.',
     type: 'percent',
     value: 10,
     minSpend: 250_000,
@@ -39,7 +50,7 @@ export const vouchers: Voucher[] = [
   {
     code: 'SAVE15',
     title: 'Giảm 75K đơn từ 250K',
-    description: '75.000₫ off orders over 250.000₫',
+    description: 'Giảm 75.000₫ cho đơn hàng từ 250.000₫. Mỗi đơn hàng chỉ dùng được một mã giảm giá.',
     type: 'fixed',
     value: 75_000,
     minSpend: 250_000,
@@ -49,7 +60,7 @@ export const vouchers: Voucher[] = [
   {
     code: 'BIGSPEND',
     title: 'Giảm 150K đơn từ 1 triệu',
-    description: '150.000₫ off orders over 1.000.000₫',
+    description: 'Giảm 150.000₫ cho đơn hàng từ 1.000.000₫. Mỗi đơn hàng chỉ dùng được một mã giảm giá.',
     type: 'fixed',
     value: 150_000,
     minSpend: 1_000_000,
@@ -59,7 +70,7 @@ export const vouchers: Voucher[] = [
   {
     code: 'USED5OFF',
     title: '250.000₫ off (used)',
-    description: 'Already redeemed — must never apply again',
+    description: 'Mã đã được sử dụng, không thể dùng lại.',
     type: 'fixed',
     value: 250_000,
     expiresAt: '2099-01-01T00:00:00.000Z',
@@ -68,7 +79,7 @@ export const vouchers: Voucher[] = [
   {
     code: 'EXPIRED50',
     title: '90% off (expired)',
-    description: 'Expired last cycle — excluded by status',
+    description: 'Mã đã hết hạn sử dụng.',
     type: 'percent',
     value: 90,
     expiresAt: '2020-01-01T00:00:00.000Z',
@@ -77,8 +88,7 @@ export const vouchers: Voucher[] = [
   {
     code: 'STALE-ACTIVE60',
     title: '300.000₫ off (stale)',
-    description:
-      'Still flagged active — the backend has not swept it past expiry yet. Excluded by the expiresAt check, not status.',
+    description: 'Mã đã hết hạn sử dụng.',
     type: 'fixed',
     value: 300_000,
     expiresAt: '2020-01-01T00:00:00.000Z',
@@ -87,7 +97,7 @@ export const vouchers: Voucher[] = [
   {
     code: 'FREESHIP',
     title: 'Miễn phí vận chuyển',
-    description: 'No minimum. Worth 0₫ until shipping is quoted (Task 8).',
+    description: 'Miễn phí vận chuyển, không cần giá trị đơn tối thiểu. Áp dụng khi đã có địa chỉ giao hàng.',
     type: 'shipping',
     value: 50_000,
     expiresAt: '2099-01-01T00:00:00.000Z',
@@ -96,7 +106,7 @@ export const vouchers: Voucher[] = [
   {
     code: 'MEMBER20',
     title: 'Giảm 100K cho thành viên',
-    description: '100.000₫ off orders over 250.000₫ — signed-in shoppers only',
+    description: 'Giảm 100.000₫ cho đơn hàng từ 250.000₫. Chỉ dành cho thành viên đã đăng nhập.',
     type: 'fixed',
     value: 100_000,
     minSpend: 250_000,

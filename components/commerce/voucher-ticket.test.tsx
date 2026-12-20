@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
-import { formatPrice } from '@/lib/utils/format';
+import { formatDate, formatPrice } from '@/lib/utils/format';
 import type { Voucher } from '@/lib/api/schemas/cart';
 import { VoucherTicket } from './voucher-ticket';
 
@@ -35,16 +35,59 @@ describe('VoucherTicket', () => {
     expect(screen.getByText(fillCount(dict.expires, 1, locale))).toBeInTheDocument();
   });
 
-  it('has no "Điều kiện" unless the caller gives it something to open', async () => {
-    const dict = getDictionary('vi').voucherTicket;
-    const { rerender } = render(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} />);
-    expect(screen.queryByRole('button', { name: dict.conditions })).not.toBeInTheDocument();
+  it.each(locales)('opens the voucher\'s title and terms from "Điều kiện" and closes, in every placement, in %s', async (locale) => {
+    const dict = getDictionary(locale).voucherTicket;
+    const voucher = { ...WELCOME, description: 'Terms: the backend\'s text.' };
+    for (const placement of ['welcome', 'cart'] as const) {
+      const { unmount } = render(<VoucherTicket voucher={voucher} locale={locale} dict={dict} placement={placement} />);
+      const button = screen.getByRole('button', { name: dict.conditions });
+      expect(button).toHaveAccessibleDescription(WELCOME.title);
+      await userEvent.click(button);
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText(voucher.title)).toBeInTheDocument();
+      expect(within(dialog).getByText(voucher.description)).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole('button', { name: dict.close }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      unmount();
+    }
+  });
 
-    const onShowConditions = vi.fn();
-    rerender(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} onShowConditions={onShowConditions} />);
-    const button = screen.getByRole('button', { name: dict.conditions });
-    expect(button).toHaveAccessibleDescription(WELCOME.title);
-    await userEvent.click(button);
-    expect(onShowConditions).toHaveBeenCalledOnce();
+  describe('as a cart row', () => {
+    it.each(locales)('writes the condition and the code, the date as HSD{date}, and a radio at the right, in %s', (locale) => {
+      const dict = getDictionary(locale).voucherTicket;
+      render(<VoucherTicket voucher={WELCOME} locale={locale} dict={dict} placement="cart" name="v" />);
+      const second = screen.getByText(fill(dict.minSpend, { amount: formatPrice(300_000, 'VND', locale) }), { exact: false });
+      expect(second).toHaveTextContent(`· ${fill(dict.code, { code: 'VIVI10' })}`);
+      // Unlike the welcome step, the code is not hidden from desktop.
+      expect(screen.getByText(`· ${fill(dict.code, { code: 'VIVI10' })}`, { exact: false })).not.toHaveClass('lg:hidden');
+      expect(screen.getByText(fill(dict.expiresOn, { date: formatDate(WELCOME.expiresAt) }))).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: WELCOME.title })).not.toBeChecked();
+    });
+
+    it('fills the radio of the picked voucher and reports a pick', async () => {
+      const dict = getDictionary('vi').voucherTicket;
+      const onPick = vi.fn();
+      const { rerender } = render(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} placement="cart" name="v" onPick={onPick} />);
+      await userEvent.click(screen.getByRole('radio'));
+      expect(onPick).toHaveBeenCalledWith('VIVI10');
+      rerender(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} placement="cart" name="v" picked onPick={onPick} />);
+      expect(screen.getByRole('radio')).toBeChecked();
+    });
+
+    it('greys a voucher that is not usable: disabled radio, and "Điều kiện" still opens', async () => {
+      const dict = getDictionary('vi').voucherTicket;
+      const onPick = vi.fn();
+      render(<VoucherTicket voucher={{ ...WELCOME, usable: false, missing: 5_000 }} locale="vi" dict={dict} placement="cart" name="v" onPick={onPick} />);
+      expect(screen.getByRole('radio')).toBeDisabled();
+      await userEvent.click(screen.getByRole('radio'));
+      expect(onPick).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+  });
+
+  it('shows no radio in the welcome step', () => {
+    render(<VoucherTicket voucher={WELCOME} locale="vi" dict={getDictionary('vi').voucherTicket} />);
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 });

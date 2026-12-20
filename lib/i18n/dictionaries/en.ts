@@ -206,6 +206,7 @@ export const en = {
     proceed: 'Proceed to checkout', paymentMethods: 'Accepted payment methods',
     payments: { cod: 'Cash on delivery', transfer: 'Bank transfer / QR', ewallet: 'E-wallet' },
     voucher: {
+      title: 'Vouchers', viewAll: 'View all',
       label: 'Voucher', placeholder: 'Enter a voucher code', apply: 'Apply', list: 'Available vouchers',
       minSpend: 'Orders from {amount}', expires: 'Valid until {date}',
       errors: {
@@ -217,6 +218,10 @@ export const en = {
     },
   },
   // Spend Tiers (GLOSSARY.md): {amount}, {threshold} and {value} are formatted prices.
+  freeship: { remaining: 'Spend {amount} more for free shipping', progress: 'Free shipping progress' },
+  signInBanner: {
+    title: 'Don’t miss out', body: 'Sign in to earn points and use your vouchers right away', action: 'Sign in',
+  },
   spendTier: {
     remaining: {
       freeShipping: 'Spend {amount} more for free shipping',
@@ -431,7 +436,7 @@ export const en = {
   voucherTicket: {
     minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
     expires: { one: 'Expires {count} day from today', other: 'Expires {count} days from today' },
-    conditions: 'Conditions',
+    conditions: 'Conditions', expiresOn: 'Valid until {date}', close: 'Close',
   },
   account: {
     accountInfo: 'Account info', backToAccount: 'Account',

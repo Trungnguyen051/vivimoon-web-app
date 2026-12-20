@@ -20,8 +20,7 @@ import { productListPath } from '@/lib/products/listing-url';
 import { CartLineItem } from '@/components/commerce/cart-line-item';
 import { CartUpsell } from '@/components/commerce/cart-upsell';
 import { OrderSummary } from '@/components/commerce/order-summary';
-import { SpendTierProgress } from '@/components/commerce/spend-tier-progress';
-import { VoucherPicker } from '@/components/commerce/voucher-picker';
+import { VoucherCard } from '@/components/commerce/voucher-card';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { formatPrice } from '@/lib/utils/format';
@@ -72,6 +71,12 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
+
+  // A refused pick is cleared, so the best voucher applies from then on; the card keeps showing its reason.
+  const refusedCode = result?.voucherError?.code;
+  useEffect(() => {
+    if (refusedCode && voucherCode?.toUpperCase() === refusedCode.toUpperCase()) setVoucherCode(undefined);
+  }, [refusedCode, voucherCode, setVoucherCode]);
 
   const handleRemove = (key: string) => {
     const line = lines.find((l) => l.lineKey === key);
@@ -174,13 +179,6 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
         <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
           <div className="min-w-0">
-            {result ? (
-              <SpendTierProgress
-                next={result.nextSpendTier} tiers={result.spendTiers} currency={result.currency ?? currency} locale={locale} dict={dict}
-                className="gap-3 rounded-lg p-4 md:p-5"
-              />
-            ) : null}
-
             <label className="flex cursor-pointer items-center gap-3 border-b py-5 text-sm md:text-base">
               <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
               {fill(dict.cart.selectAll, { count: lines.length })}
@@ -232,6 +230,17 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             </div>
           </div>
 
+          <div className="flex min-w-0 flex-col gap-6">
+          <VoucherCard
+            vouchers={result?.vouchers ?? []}
+            applied={appliedVoucher?.code}
+            error={result?.voucherError}
+            freeShipping={result?.freeShipping}
+            guest={sessionStatus !== 'authenticated'}
+            onPick={setVoucherCode}
+            onSignIn={() => openAuth('sign-in')}
+            currency={result?.currency ?? currency} locale={locale} dict={dict}
+          />
           <OrderSummary
             className="gap-5 rounded-lg bg-muted/60 py-6 ring-0 max-lg:bg-transparent max-lg:[--card-spacing:0px] md:py-8 lg:[--card-spacing:--spacing(8)] [&_[data-slot=card-footer]]:border-0 [&_[data-slot=card-footer]]:bg-transparent [&_[data-slot=card-footer]]:pt-0 [&_[data-slot=card-title]]:text-2xl"
             subtotal={result?.subtotal ?? null}
@@ -284,14 +293,6 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               </>
             )}
           >
-            <p className="text-sm font-medium">{dict.cart.voucher.label}</p>
-            <VoucherPicker
-              vouchers={result?.vouchers ?? []}
-              applied={appliedVoucher?.code}
-              error={result?.voucherError}
-              onChoose={setVoucherCode}
-              currency={result?.currency ?? currency} locale={locale} dict={dict}
-            />
             {sessionStatus === 'anonymous' && result?.pointsUsable ? (
               <button
                 type="button"
@@ -306,6 +307,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               </button>
             ) : null}
           </OrderSummary>
+          </div>
         </div>
       </PageContainer>
 
