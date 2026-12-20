@@ -16,7 +16,7 @@ const dict = getDictionary('vi');
 const meta = {
   title: 'Commerce/VoucherCard',
   component: VoucherCard,
-  args: { currency: 'VND', locale: 'vi', dict, onPick: fn(), onSignIn: fn() },
+  args: { currency: 'VND', locale: 'vi', dict, onPick: fn(), onSignIn: fn(), onClearError: fn() },
   render: function Render(args) {
     const [applied, setApplied] = useState(args.applied);
     return <VoucherCard {...args} applied={applied} onPick={(code) => { args.onPick(code); setApplied(code); }} />;

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
-import { formatDate, formatPrice } from '@/lib/utils/format';
+import { formatDate, formatPrice, formatTime } from '@/lib/utils/format';
 import type { Voucher } from '@/lib/api/schemas/cart';
 import { VoucherTicket } from './voucher-ticket';
 
@@ -81,6 +81,25 @@ describe('VoucherTicket', () => {
       expect(screen.getByRole('radio')).toBeDisabled();
       await userEvent.click(screen.getByRole('radio'));
       expect(onPick).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    });
+  });
+
+  describe('in the mobile pop-up', () => {
+    it.each(locales)('writes the condition alone, "Hết hạn lúc {time} {date}" through the formatters, and a radio at the right, in %s', (locale) => {
+      const dict = getDictionary(locale).voucherTicket;
+      render(<VoucherTicket voucher={WELCOME} locale={locale} dict={dict} placement="popup" name="v" />);
+      const second = screen.getByText(fill(dict.minSpend, { amount: formatPrice(300_000, 'VND', locale) }), { exact: false });
+      expect(second).not.toHaveTextContent(fill(dict.code, { code: 'VIVI10' }));
+      expect(screen.getByText(fill(dict.expiresAt, { time: formatTime(WELCOME.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(WELCOME.expiresAt) }))).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: WELCOME.title })).not.toBeChecked();
+    });
+
+    it('greys a voucher that is not usable and still opens "Điều kiện"', async () => {
+      const dict = getDictionary('vi').voucherTicket;
+      render(<VoucherTicket voucher={{ ...WELCOME, usable: false, missing: 5_000 }} locale="vi" dict={dict} placement="popup" name="v" />);
+      expect(screen.getByRole('radio')).toBeDisabled();
       await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
       expect(await screen.findByRole('dialog')).toBeInTheDocument();
     });

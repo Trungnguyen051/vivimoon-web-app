@@ -1,6 +1,6 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ShoppingCart01, Trash01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
@@ -20,6 +20,9 @@ import { CartSummaryCard } from '@/components/commerce/cart-summary-card';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { StickyActionBar } from '@/components/commerce/sticky-action-bar';
 import { VoucherCard } from '@/components/commerce/voucher-card';
+import { useShownError } from '@/components/commerce/voucher-code-box';
+import { VoucherPopup } from '@/components/commerce/voucher-popup';
+import { useDesktop } from '@/components/commerce/use-desktop';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { PageContainer } from '@/components/layout/page-container';
@@ -48,6 +51,10 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   const unavailableKeys = new Set(result?.unavailableLines?.map((l) => l.lineKey) ?? []);
   const tickedKeys = new Set(tickedLines.map((l) => l.lineKey));
   const { track } = useAnalytics();
+  const [popupOpen, setPopupOpen] = useState(false);
+  const desktop = useDesktop();
+  // One refusal reason for the card and the pop-up, so typing or picking in either clears both.
+  const [shownError, clearShownError] = useShownError(result?.voucherError);
   const powers = useLinePowers(lines.filter((l) => l.rx).map((l) => l.productId));
 
   // `view_cart` fires exactly once per cart view, the moment the first server
@@ -206,8 +213,21 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           <VoucherCard
             vouchers={result?.vouchers ?? []}
             applied={appliedVoucher?.code}
-            error={result?.voucherError}
+            error={shownError}
+            onClearError={clearShownError}
             freeShipping={result?.freeShipping}
+            guest={sessionStatus === 'anonymous'}
+            onPick={setVoucherCode}
+            onSignIn={() => openAuth('sign-in')}
+            onViewAll={() => setPopupOpen(true)}
+            currency={result?.currency ?? currency} locale={locale} dict={dict}
+          />
+          <VoucherPopup
+            open={popupOpen && !desktop} onOpenChange={setPopupOpen}
+            vouchers={result?.vouchers ?? []}
+            applied={appliedVoucher?.code}
+            error={shownError}
+            onClearError={clearShownError}
             guest={sessionStatus === 'anonymous'}
             onPick={setVoucherCode}
             onSignIn={() => openAuth('sign-in')}

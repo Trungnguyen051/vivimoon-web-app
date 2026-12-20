@@ -6,15 +6,15 @@ import type { Voucher } from '@/lib/api/schemas/cart';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
-import { formatDate, formatPrice } from '@/lib/utils/format';
+import { formatDate, formatPrice, formatTime } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { Radio } from '@/components/ui/radio';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const DAY_MS = 86_400_000;
 
-/** Where a ticket is drawn: the sign-up welcome step, or a row of the cart's "Mã giảm giá" card. */
-export type VoucherTicketPlacement = 'welcome' | 'cart';
+/** Where a ticket is drawn: the sign-up welcome step, a row of the cart's "Mã giảm giá" card, or the mobile voucher pop-up. */
+export type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup';
 
 /**
  * @summary One voucher drawn as a ticket, with its "Điều kiện" dialog; in the cart row it is also a radio to pick it.
@@ -22,7 +22,8 @@ export type VoucherTicketPlacement = 'welcome' | 'cart';
  * The shared ticket (spec #343, #399), as the frames draw it: the welcome step (desktop 1196:24876
  * has no code, mobile 1430:29436 adds it to its second line) and the cart's row (1097:65807
  * desktop, 1131:8492 mobile: the code on both, "HSD{date}", a radio at the right). `placement`
- * changes only the second line, the expiry line and the radio. A voucher the response marks
+ * changes only the second line, the expiry line and the radio. The pop-up's ticket (1135:9015)
+ * writes the condition alone and "Hết hạn lúc {time} {date}"; its radio is the cart row's. A voucher the response marks
  * `usable: false` is greyed and its radio disabled; its "Điều kiện" still opens. The stubs are
  * the frames' own artwork. To show a voucher with nothing to open, there is no other component.
  */
@@ -49,6 +50,7 @@ export function VoucherTicket({
   const titleId = useId();
   const [open, setOpen] = useState(false);
   const inCart = placement === 'cart';
+  const popup = placement === 'popup';
   const greyed = voucher.usable === false;
   // Vouchers carry no currency: the shop sells in đồng.
   const condition = voucher.minSpend ? fill(dict.minSpend, { amount: formatPrice(voucher.minSpend, 'VND', locale) }) : dict.anyOrder;
@@ -63,31 +65,35 @@ export function VoucherTicket({
         <Image src="/voucher/ticket-stub-desktop.svg" alt="" width={56.02} height={110.09} className="absolute inset-0 hidden size-full lg:block" />
         <Tag01 aria-hidden className="absolute top-1/2 left-1/2 hidden size-5 -translate-x-1/2 -translate-y-1/2 text-primary-3 lg:block" />
       </div>
-      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-r-[16px] border-y border-r border-primary-2 bg-white p-3 lg:border-primary-4">
+      <div className={cn('flex min-w-0 flex-1 items-center gap-2 rounded-r-[16px] border-y border-r border-primary-2 bg-white p-3 lg:border-primary-4', popup && 'relative')}>
         <div className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-3">
           <div className="flex flex-col lg:gap-1">
-            <p id={titleId} className="text-body-14 text-neutral-1 lg:text-body-16">{voucher.title}</p>
+            <p id={titleId} className={cn('text-body-14 text-neutral-1 lg:text-body-16', popup && 'pr-8')}>{voucher.title}</p>
             <p className="text-body-12 text-neutral-2 lg:text-body-16">
               {condition}
               {/* The welcome frames write the code on mobile only; the cart's row writes it on both. */}
-              <span className={inCart ? undefined : 'lg:hidden'}> · {fill(dict.code, { code: voucher.code })}</span>
+              {popup ? null : <span className={inCart ? undefined : 'lg:hidden'}> · {fill(dict.code, { code: voucher.code })}</span>}
             </p>
           </div>
-          <div className="flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14">
+          <div className={cn('flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14', popup && 'justify-between')}>
             <p className="text-neutral-3">
-              {inCart ? fill(dict.expiresOn, { date: formatDate(voucher.expiresAt) }) : fillCount(dict.expires, daysLeft, locale)}
+              {popup
+                ? fill(dict.expiresAt, { time: formatTime(voucher.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(voucher.expiresAt) })
+                : inCart ? fill(dict.expiresOn, { date: formatDate(voucher.expiresAt) }) : fillCount(dict.expires, daysLeft, locale)}
             </p>
-            <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="text-blue hover:underline">
+            <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="shrink-0 whitespace-nowrap text-blue hover:underline">
               {dict.conditions}
             </button>
           </div>
         </div>
-        {inCart ? (
+        {inCart || popup ? (
           <Radio
             name={name}
             value={voucher.code}
             checked={picked}
             disabled={greyed}
+            // The pop-up's radio sits at the top right, so "Điều kiện" can take the row's right end.
+            className={popup ? 'absolute top-3 right-3' : undefined}
             onChange={() => onPick?.(voucher.code)}
             aria-labelledby={titleId}
           />

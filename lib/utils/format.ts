@@ -48,9 +48,9 @@ export function formatPublishedDate(date: string, locale: 'en' | 'vi'): string {
   return format.format(new Date(date));
 }
 
-/** A time of day in the shopper's own zone, as "14:05": when a lock ends (spec #343). */
-export function formatTime(date: string, locale: 'en' | 'vi'): string {
-  return new Intl.DateTimeFormat(toIntlLocale(locale), { hour: '2-digit', minute: '2-digit' }).format(new Date(date));
+/** A time of day in the shopper's own zone (or `timeZone`), as "14:05": when a lock ends (spec #343). */
+export function formatTime(date: string, locale: 'en' | 'vi', timeZone?: string): string {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), { hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(date));
 }
 
 /** A date as the shop writes it, "19/12/2026", on the shop's calendar and the same in both locales: a voucher's last day. */

@@ -8,7 +8,7 @@ const dict = getDictionary('vi');
 
 /**
  * The shared voucher ticket: in the welcome step (desktop `1196:24876`, mobile `1430:29436`) and as
- * a row of the cart's "Mã giảm giá" card (desktop `1097:65807`, mobile `1131:8492`). Every placement
+ * a row of the cart's "Mã giảm giá" card (desktop `1097:65807`, mobile `1131:8492`) and in the mobile pop-up (`1135:9015`). Every placement
  * has its "Điều kiện", which opens the voucher's terms.
  */
 const meta = {
@@ -62,6 +62,25 @@ const greyed: Story = {
   },
 };
 
+const popup: Story = {
+  args: { voucher: CART_VOUCHER, placement: 'popup', name: 'voucher', onPick: fn() },
+  play: async ({ canvas, userEvent, args }) => {
+    // The pop-up writes the condition alone: no code.
+    await expect(canvas.queryByText(/VIVI10/)).not.toBeInTheDocument();
+    await expect(canvas.getByText(/Hết hạn lúc/)).toBeVisible();
+    await userEvent.click(canvas.getByRole('radio', { name: CART_VOUCHER.title }));
+    await expect(args.onPick).toHaveBeenCalledWith('VIVI10');
+  },
+};
+
+const popupGreyed: Story = {
+  args: { voucher: GREYED, placement: 'popup', name: 'voucher', onPick: fn() },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('radio')).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: dict.voucherTicket.conditions })).toBeEnabled();
+  },
+};
+
 const conditionsOpen: Story = {
   args: { voucher: CART_VOUCHER, placement: 'cart', name: 'voucher' },
   play: async ({ canvas, userEvent }) => {
@@ -92,3 +111,7 @@ export const GreyedMobile: Story = { ...at('mobile'), ...greyed };
 export const ConditionsOpenDesktop: Story = { ...at('desktop'), ...conditionsOpen };
 /** @summary The "Điều kiện" dialog on a phone. */
 export const ConditionsOpenMobile: Story = { ...at('mobile'), ...conditionsOpen };
+/** @summary Use `placement="popup"` inside the mobile voucher pop-up: the condition alone, "Hết hạn lúc {time} {date}", "Điều kiện" and the radio at the right. Phone only. Frame 1135:9015. */
+export const PopupMobile: Story = { ...at('mobile'), ...popup };
+/** @summary The pop-up ticket for a voucher that cannot be used yet: faded, radio disabled, "Điều kiện" still opens. Frame 1135:9015 (last ticket). */
+export const PopupGreyedMobile: Story = { ...at('mobile'), ...popupGreyed };

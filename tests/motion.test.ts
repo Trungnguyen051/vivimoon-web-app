@@ -145,6 +145,11 @@ const CONVERTED = [
   'components/commerce/cart-line-item.stories.tsx',
   'features/cart/use-line-powers.ts',
   'app/[locale]/cart/cart-view.tsx',
+  // The mobile voucher pop-up (#404).
+  'components/commerce/voucher-popup.tsx',
+  'components/commerce/voucher-popup.stories.tsx',
+  'components/commerce/voucher-code-box.tsx',
+  'components/commerce/voucher-code-box.stories.tsx',
 ];
 
 /**
