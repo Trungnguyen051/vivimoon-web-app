@@ -292,6 +292,7 @@ export const mockPricing = {
       appliedVouchers: applied,
       vouchers: validVouchers(isMember, payable),
       ...(chosen && 'error' in chosen ? { voucherError: chosen.error } : {}),
+      productDiscount: bundleSaving + tiers.discount,
       saved: bundleSaving + discount + tiers.discount,
       ...freeShippingFor(tiers.tiers, payable),
       spendTiers: tiers.tiers,

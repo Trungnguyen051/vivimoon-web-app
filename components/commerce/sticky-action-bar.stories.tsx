@@ -1,0 +1,75 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen, waitFor, within } from 'storybook/test';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { CartTotals } from './cart-totals';
+import { StickyActionBar } from './sticky-action-bar';
+
+const dict = getDictionary('vi');
+
+/** The cart's bar. Mock data: a 578.000₫ total with 30.000₫ saved. */
+const meta = {
+  title: 'Commerce/StickyActionBar',
+  component: StickyActionBar,
+  parameters: { layout: 'fullscreen' },
+  args: { total: 578_000, saved: 30_000, label: dict.cart.orderButton, href: '/vi/checkout', disabled: false, currency: 'VND', locale: 'vi', dict },
+  decorators: [(Story) => <div className="h-[600px] bg-neutral-6"><Story /></div>],
+} satisfies Meta<typeof StickyActionBar>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const details = (
+  <CartTotals
+    split={{ productDiscount: 20_000, voucherDiscount: 10_000, voucherCode: 'VIVI10' }}
+    subtotal={608_000} subtotalCount={3} saved={null} shipping={0} total={578_000} currency="VND" locale="vi" dict={dict}
+  />
+);
+
+/** @summary Use it fixed to the bottom of a page whose one action it is: total, saving and a block the bar's full height. Frame 1097:66572. */
+export const EnabledDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: dict.cart.orderButton })).toHaveAttribute('href', '/vi/checkout');
+    await expect(canvas.queryByRole('button', { name: dict.cart.showDetails })).toBeNull();
+  },
+};
+
+/** @summary The bar on a phone with the details chevron at the total. Frame 1131:8672. */
+export const EnabledMobile: Story = {
+  args: { details },
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: dict.cart.showDetails })).toHaveAttribute('aria-expanded', 'false');
+  },
+};
+
+/** @summary Nothing ticked, a ticked line no longer sold, or a price not current: the kit's disabled button and "—". */
+export const DisabledDesktop: Story = {
+  args: { total: null, saved: 0, disabled: true },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: dict.cart.orderButton })).toBeDisabled();
+  },
+};
+
+/** @summary The disabled bar on a phone. */
+export const DisabledMobile: Story = {
+  args: { total: null, saved: 0, disabled: true, details },
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: dict.cart.orderButton })).toBeDisabled();
+  },
+};
+
+/** @summary "Chi tiết thanh toán" open: the sheet with the split rows over the page, the bar kept under it with its chevron down. Frame 1135:9156. */
+export const SheetOpen: Story = {
+  args: { details },
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: dict.cart.showDetails }));
+    const sheet = await screen.findByRole('dialog', { name: dict.cart.paymentDetails });
+    // The sheet fades in; it is visible once it has settled.
+    await waitFor(() => expect(within(sheet).getByText(dict.cart.productDiscount)).toBeVisible());
+    await expect(within(sheet).getByRole('button', { name: dict.cart.showDetails })).toHaveAttribute('aria-expanded', 'true');
+  },
+};

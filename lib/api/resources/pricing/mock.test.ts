@@ -470,6 +470,12 @@ describe('mockPricing.priceCart — Bundles', () => {
     expect(result.total).toBe(330_000 - result.discount);
   });
 
+  it('splits `saved` into the product discount (Bundle saving) and the Voucher discount', async () => {
+    const result = await mockPricing.priceCart(req([lens(via), drops(via), tray(via)]));
+    expect(result.productDiscount).toBe(24_000);
+    expect(result.productDiscount! + result.discount).toBe(result.saved);
+  });
+
   it('saves the same with a single lens: the combo less one lens', async () => {
     const result = await mockPricing.priceCart(req([lens({ ...SINGLE, ...via }), drops(via), tray(via)]));
     expect(result.subtotal).toBe(229_000);

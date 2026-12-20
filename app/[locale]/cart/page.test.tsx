@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { atWidth } from '@/tests/at-width';
 import { Suspense } from 'react';
 import userEvent from '@testing-library/user-event';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -53,6 +54,7 @@ async function renderCartPage(locale: Locale = 'en') {
 }
 
 beforeEach(() => {
+  atWidth(false);
   mockedApiRequest.mockReset();
   track.mockReset();
   push.mockReset();
@@ -138,8 +140,7 @@ describe('CartPage', () => {
 
     it('blocks checkout, naming what has to happen first', async () => {
       await renderWithStaleLine();
-      expect(screen.getByRole('button', { name: 'Proceed to checkout' })).toBeDisabled();
-      expect(screen.getByText('Remove unavailable items to continue.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
       expect(screen.getByText('Unavailable items are not included in the total.')).toBeInTheDocument();
     });
 
@@ -150,7 +151,7 @@ describe('CartPage', () => {
       });
       useCartStore.setState({ lines: [kept], hydrated: true });
       await renderCartPage();
-      await waitFor(() => expect(screen.getByRole('link', { name: 'Proceed to checkout' })).toBeInTheDocument(), { timeout: 2000 });
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Place order' })).toBeInTheDocument(), { timeout: 2000 });
       expect(screen.queryByText('No longer available')).not.toBeInTheDocument();
     });
   });
@@ -163,7 +164,21 @@ describe('CartPage', () => {
       () => expect(screen.getByText('We couldn’t update your total. Please try again.')).toBeInTheDocument(),
       { timeout: 2000 },
     );
-    expect(screen.getByRole('button', { name: 'Proceed to checkout' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+  });
+
+  it('"Thử lại" prices again at once, and the bar is live again when the answer comes', async () => {
+    mockedApiRequest.mockResolvedValue({ ok: false, error: { code: 'internal', message: 'boom' } });
+    useCartStore.setState({ lines: [makeLine()], hydrated: true });
+    await renderCartPage();
+    await screen.findByText('We couldn’t update your total. Please try again.', {}, { timeout: 2000 });
+    const calls = mockedApiRequest.mock.calls.length;
+    mockedApiRequest.mockResolvedValue({ ok: true, data: { lines: [{ lineKey: 'k1', variantId: 'v1', quantity: 1, unitPrice: 125_000, lineTotal: 125_000, currency: 'VND' }], unavailableLines: [], subtotal: 125_000, discount: 0, appliedVouchers: [], shipping: 0, total: 125_000, currency: 'VND' } satisfies PricedCart });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    // At once: well inside the 300ms debounce.
+    await waitFor(() => expect(mockedApiRequest.mock.calls.length).toBe(calls + 1), { timeout: 200 });
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Place order' })).toBeInTheDocument(), { timeout: 2000 });
+    expect(screen.queryByText('We couldn’t update your total. Please try again.')).not.toBeInTheDocument();
   });
 
   it('fires view_cart exactly once per cart view, even through a later re-price', async () => {
@@ -207,12 +222,17 @@ describe('CartPage', () => {
     expect(document.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
 
-  it('an empty cart points on to the lens listing, and no longer to the scored quiz (#261, spec #365)', async () => {
+  it.each(locales)('an empty cart is the title, the icon, the line and "Mua sắm ngay" to the product list; no card, summary or bar (ADR 0033, spec #399), in %s', async (locale) => {
     useCartStore.setState({ lines: [], hydrated: true });
-    await renderCartPage();
-    expect(await screen.findByText('Your cart is empty')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Explore lenses' })).toHaveAttribute('href', '/en/collection/all-lenses');
+    await renderCartPage(locale);
+    const dict = getDictionary(locale);
+    expect(await screen.findByRole('heading', { level: 1, name: fill(dict.cart.titleCount, { count: 0 }) })).toBeInTheDocument();
+    expect(screen.getByText(dict.cart.empty)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: dict.cart.emptyBrowse })).toHaveAttribute('href', `/${locale}/collection/all-lenses`);
     expect(document.querySelectorAll('a[href*="/quiz"]')).toHaveLength(0);
+    expect(screen.queryByRole('heading', { name: dict.cart.voucher.title })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: dict.cart.orderSummary })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-action-bar]')).toBeNull();
   });
 });
 
@@ -227,16 +247,17 @@ describe('CartPage — Spend Tier discount (#198)', () => {
     await renderCartPage();
     const dict = getDictionary('en');
     const vnd = (n: number) => formatPrice(n, 'VND', 'en');
-    const row = (label: string) => screen.getByText(label).parentElement!.lastElementChild!.textContent;
+    const card = () => within(screen.getByRole('region', { name: dict.cart.orderSummary }));
+    const row = (label: string) => card().getByText(label).parentElement!.lastElementChild!.textContent;
 
     const priced = await mockPricing.priceCart({ lines: [{ lineKey: 'k', variantId: 'p-aqua-daily-30', quantity: 7, purchaseUnit: 'single', rx: { sph: -2.5 } }] });
-    const voucherRow = fill(dict.cart.voucherRow, { code: priced.appliedVouchers[0].code });
-    await waitFor(() => expect(screen.getByText(voucherRow)).toBeInTheDocument());
+    await waitFor(() => expect(card().getByText(vnd(875_000))).toBeInTheDocument());
+    // "Giảm giá" is the response's `saved`: the Voucher and the tier together.
+    expect(priced.saved).toBe(priced.discount + 50_000);
     expect(row(fill(dict.cart.subtotalCount, { count: '7' }))).toBe(vnd(875_000));
-    expect(row(voucherRow)).toBe(`-${vnd(priced.discount)}`);
-    expect(row(fill(dict.cart.tierDiscount, { threshold: vnd(800_000) }))).toBe(`-${vnd(50_000)}`);
+    expect(row(dict.cart.discount)).toBe(`-${vnd(priced.saved!)}`);
     expect(row(dict.cart.shipping)).toBe(dict.cart.free);
-    expect(row(dict.cart.total)).toBe(vnd(875_000 - priced.discount - 50_000));
+    expect(row(dict.cart.total)).toBe(vnd(875_000 - priced.saved!));
   });
 });
 
@@ -278,8 +299,11 @@ describe('CartPage — ticked lines (#202)', () => {
     useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30')], hydrated: true });
     await renderCartPage();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all (1)' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Proceed to checkout' })).toBeDisabled());
-    expect(screen.getByText('Select at least one item to check out.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled());
+    // Nothing ticked: every figure is "—", in the card and in the bar.
+    const card = within(screen.getByRole('region', { name: 'Order summary' }));
+    expect(card.getAllByText('—')).toHaveLength(4);
+    expect(within(document.querySelector<HTMLElement>('[data-action-bar]')!).getByText('—')).toBeInTheDocument();
   });
 
   it('draws a Gift under the line it comes with, and one tied to no line as its own row (spec #399)', async () => {
@@ -338,7 +362,7 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: other.title })).toBeChecked(), { timeout: 2000 });
     expect(bodies.at(-1)!.voucherCode).toBe('NEW30');
     expect(useCartStore.getState().voucherCode).toBe('NEW30');
-    expect(screen.getByText('Voucher NEW30').parentElement!.lastElementChild!.textContent).toBe('-30.000₫');
+    expect(within(screen.getByRole('region', { name: 'Order summary' })).getByText('Discount').parentElement!.lastElementChild!.textContent).toBe('-30.000₫');
   });
 
   it('prices with a pick kept on the device, and its radio is the filled one', async () => {
@@ -464,17 +488,8 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
   });
 });
 
-describe('CartPage — Loyalty (#204)', () => {
-  it('tells a guest what signing in would let them spend and earn, and opens sign-in over the cart', async () => {
-    realPricing();
-    useSessionStore.setState({ status: 'anonymous' });
-    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')], hydrated: true });
-    await renderCartPage();
-    // 350.000 subtotal: 10% = 350 points; 275.000 paid after SAVE15 earns 27.
-    const prompt = await screen.findByRole('button', { name: 'Sign in to use 350 points & earn 27 more' }, { timeout: 2000 });
-    fireEvent.click(prompt);
-    expect(await authDialog()).toHaveAccessibleName(getDictionary('en').auth.signInTitle);
-  });
+describe('CartPage — sign-in (#204)', () => {
+  const signIn = () => screen.findByRole('button', { name: getDictionary('en').signInBanner.action }, { timeout: 2000 });
 
   it('leaves the cart as it was when the pop-up closes', async () => {
     realPricing();
@@ -482,12 +497,30 @@ describe('CartPage — Loyalty (#204)', () => {
     const lines = [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')];
     useCartStore.setState({ lines, unticked: ['Hazel'], hydrated: true });
     await renderCartPage();
-    fireEvent.click(await screen.findByRole('button', { name: /^Sign in to use/ }, { timeout: 2000 }));
+    fireEvent.click(await signIn());
     fireEvent.click(within(await authDialog()).getByRole('button', { name: getDictionary('en').common.close }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(push).not.toHaveBeenCalled();
     expect(useCartStore.getState()).toMatchObject({ lines, unticked: ['Hazel'] });
     expect(screen.getByRole('checkbox', { name: /Hazel/ })).not.toBeChecked();
+  });
+
+  it('draws none of the removed blocks: points prompt, payment chips, returns box, VAT line, in-card button (spec #399)', async () => {
+    realPricing();
+    useSessionStore.setState({ status: 'anonymous' });
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2)], hydrated: true });
+    await renderCartPage();
+    await signIn();
+    await screen.findByText('Subtotal (2)');
+    expect(screen.queryByText(/Sign in to use .* points/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Cash on delivery')).not.toBeInTheDocument();
+    expect(screen.queryByText(getDictionary('en').returnPolicy.terms)).not.toBeInTheDocument();
+    expect(screen.queryByText(/VAT included/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Proceed to checkout')).not.toBeInTheDocument();
+    // "Đặt hàng" is the only way to checkout.
+    const checkoutLinks = [...document.querySelectorAll('a[href="/en/checkout"]')];
+    expect(checkoutLinks.filter((a) => !a.closest('[data-action-bar]'))).toHaveLength(0);
+    expect(document.querySelector('[data-action-bar]')!.querySelectorAll('a, button:not([aria-expanded])')).toHaveLength(1);
   });
 });
 
@@ -604,5 +637,102 @@ describe('CartPage — the list (spec #399)', () => {
       expect(screen.getByRole('combobox', { name: dict.rx.power })).toBeDisabled();
       expect(screen.queryByText(dict.cart.powersFailed)).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh toán" (#403)', () => {
+  const line = makeLine({ quantity: 3 });
+  const priced = (extra: Partial<PricedCart> = {}): PricedCart => ({
+    lines: [{ lineKey: line.lineKey, variantId: line.variantId, quantity: 3, unitPrice: 125_000, lineTotal: 375_000, currency: 'VND' }],
+    unavailableLines: [], subtotal: 608_000, discount: 10_000, appliedVouchers: [{ code: 'VIVI10', title: 'Giảm 10K', description: 'd', type: 'fixed', value: 10_000, expiresAt: '2099-01-01T00:00:00.000Z', status: 'active' }],
+    productDiscount: 20_000, saved: 30_000, shipping: 0, total: 578_000, currency: 'VND', ...extra,
+  });
+  const bar = () => within(document.querySelector<HTMLElement>('[data-action-bar]')!);
+  const summary = (dict: ReturnType<typeof getDictionary>) => within(screen.getByRole('region', { name: dict.cart.orderSummary }));
+  const open = async (data: PricedCart, locale: Locale = 'en') => {
+    mockedApiRequest.mockResolvedValue({ ok: true, data });
+    useCartStore.setState({ lines: [line], hydrated: true });
+    await renderCartPage(locale);
+    await waitFor(() => expect(bar().getAllByText(/578\.000₫/).length).toBeGreaterThan(0), { timeout: 2000 });
+  };
+
+  it.each(locales)('the card shows the title, four rows and the total from the response, and the bar its total and saving, in %s', async (locale) => {
+    await open(priced(), locale);
+    const dict = getDictionary(locale);
+    const card = summary(dict);
+    expect(card.getByRole('heading', { name: dict.cart.orderSummary })).toBeInTheDocument();
+    const row = (label: string) => card.getByText(label).parentElement!.lastElementChild!.textContent;
+    expect(row(fill(dict.cart.subtotalCount, { count: 3 }))).toBe('608.000₫');
+    expect(row(dict.cart.discount)).toBe('-30.000₫');
+    expect(row(dict.cart.shipping)).toBe(dict.cart.free);
+    expect(row(dict.cart.total)).toBe('578.000₫');
+    expect(bar().getByText(fill(dict.cart.savedBar, { amount: '30.000₫' }))).toBeInTheDocument();
+    expect(bar().getByRole('link', { name: dict.cart.orderButton })).toHaveAttribute('href', `/${locale}/checkout`);
+  });
+
+  it('writes "Giảm giá" as 0₫ and leaves "Tiết kiệm" out when nothing is saved, and charges a shipping fee', async () => {
+    await open(priced({ saved: 0, discount: 0, appliedVouchers: [], productDiscount: 0, shipping: 25_000 }));
+    const card = summary(getDictionary('en'));
+    expect(card.getByText('Discount').parentElement!.lastElementChild!.textContent).toBe('0₫');
+    expect(card.getByText('Shipping').parentElement!.lastElementChild!.textContent).toBe('25.000₫');
+    expect(bar().queryByText(/You save/)).not.toBeInTheDocument();
+  });
+
+  it('is "—" until the response answers, and the bar is disabled while the price is pending', async () => {
+    mockedApiRequest.mockImplementation(() => new Promise(() => {}));
+    useCartStore.setState({ lines: [line], hydrated: true });
+    await renderCartPage();
+    expect(summary(getDictionary('en')).getAllByText('—')).toHaveLength(4);
+    expect(bar().getByText('—')).toBeInTheDocument();
+    expect(bar().getByRole('button', { name: 'Place order' })).toBeDisabled();
+  });
+
+  describe('the sheet, on a phone', () => {
+    it('opens from the chevron with the split rows, shows the chevron down while open, and the bar stays', async () => {
+      await open(priced());
+      const dict = getDictionary('en');
+      const chevron = bar().getByRole('button', { name: dict.cart.showDetails });
+      expect(chevron).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(chevron);
+      const sheet = await screen.findByRole('dialog', { name: dict.cart.paymentDetails });
+      const row = (label: string) => within(sheet).getAllByText(label)[0].parentElement!.lastElementChild!.textContent;
+      expect(row(fill(dict.cart.subtotalItems, { count: 3 }))).toBe('608.000₫');
+      expect(row(dict.cart.productDiscount)).toBe('-20.000₫');
+      expect(row(fill(dict.cart.voucherCode, { code: 'VIVI10' }))).toBe('-10.000₫');
+      expect(row(dict.cart.shipping)).toBe(dict.cart.free);
+      expect(row(dict.cart.total)).toBe('578.000₫');
+      // The bar is drawn under the sheet's rows, chevron down.
+      expect(within(sheet).getByRole('button', { name: dict.cart.showDetails })).toHaveAttribute('aria-expanded', 'true');
+      expect(within(sheet).getByRole('link', { name: dict.cart.orderButton })).toHaveAttribute('href', '/en/checkout');
+    });
+
+    it.each([
+      ['the chevron', async (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole('button', { name: 'Show payment details' }))],
+      ['the close button', async (sheet: HTMLElement) => fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))],
+      ['Escape', async () => { await userEvent.keyboard('{Escape}'); }],
+      ['a tap outside', async () => { await userEvent.click(document.querySelector('[data-slot="sheet-overlay"]')!); }],
+    ])('closes with %s', async (_name, close) => {
+      await open(priced());
+      fireEvent.click(bar().getByRole('button', { name: 'Show payment details' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Payment details' });
+      await close(sheet);
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Payment details' })).not.toBeInTheDocument());
+    });
+
+    it('leaves out the product discount and the voucher row when each is 0 or absent', async () => {
+      await open(priced({ productDiscount: undefined, discount: 0, appliedVouchers: [] }));
+      fireEvent.click(bar().getByRole('button', { name: 'Show payment details' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Payment details' });
+      expect(within(sheet).queryByText('Product discount')).not.toBeInTheDocument();
+      expect(within(sheet).queryByText(/^Voucher \(/)).not.toBeInTheDocument();
+      expect(within(sheet).getByText('Shipping')).toBeInTheDocument();
+    });
+  });
+
+  it('has neither a chevron nor a sheet on desktop', async () => {
+    atWidth(true);
+    await open(priced());
+    expect(bar().queryByRole('button', { name: 'Show payment details' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -150,6 +150,13 @@ body:has([data-buy-bar]) {
   @apply max-lg:pb-(--buy-bar-height)!;
 }
 
+/* The cart's bar (#403) is fixed to the bottom on both widths: the page keeps room under its footer equal to the bar,
+   88px as 1131:8645 draws the spacer, plus the safe area. `StickyActionBar` takes its height from the same variable. */
+body:has([data-action-bar]) {
+  --action-bar-height: calc(88px + env(safe-area-inset-bottom));
+  @apply pb-(--action-bar-height)!;
+}
+
 /* The page change (#310, #338): `PageTransition` gives each page the `page` class as it enters and
    leaves. Both start together: the old page fades out over fast, the new one in over base, with the
    browser's own fade keyframes. A tap falls through the overlay to the live page, but the browser

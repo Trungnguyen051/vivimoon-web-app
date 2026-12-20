@@ -225,6 +225,8 @@ export const pricedCartSchema = z.object({
   vouchers: z.array(voucherSchema).optional(),
   // Present when the request's `voucherCode` was refused; the best Voucher applies instead.
   voucherError: voucherErrorSchema.optional(),
+  // What comes off `subtotal` that is not the Voucher (Bundle saving + Spend Tier discount): the sheet's "Giảm giá sản phẩm". Absent reads as 0.
+  productDiscount: z.number().int().nonnegative().optional(),
   // Bundle saving + voucher discount + tier discount: "Tiết kiệm X". Absent reads as 0.
   saved: z.number().int().nonnegative().optional(),
   // The free-shipping threshold and what the cart still needs to reach it. Present only while not reached.

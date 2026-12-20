@@ -186,7 +186,7 @@ export const vi: Dictionary = {
   },
   cart: {
     title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống', subtotal: 'Tạm tính',
-    emptyBody: 'Khám phá các mẫu lens Hàn Quốc êm, tự nhiên - hoặc để Vivimoon gợi ý cho bạn.', emptyBrowse: 'Khám phá mẫu lens',
+    emptyBrowse: 'Mua sắm ngay',
     checkout: 'Thanh toán', remove: 'Xoá', removeAll: 'Xoá tất cả',
     giftLabel: 'Quà tặng', powersFailed: 'Không tải được các độ cận của sản phẩm. Bạn vẫn có thể chọn, xoá hoặc đặt hàng.',
     accessoryOptions: { volume: 'Dung tích', type: 'Loại' },
@@ -197,14 +197,15 @@ export const vi: Dictionary = {
     unavailableBlocksCheckout: 'Vui lòng xóa sản phẩm không còn bán để tiếp tục.',
     priceError: 'Không cập nhật được tổng tiền. Vui lòng thử lại.',
     tierDiscount: 'Ưu đãi đơn từ {threshold}',
-    pointsRow: 'Điểm thưởng', pointsPrompt: 'Đăng nhập để dùng {points} điểm & tích thêm {earn} điểm',
+    pointsRow: 'Điểm thưởng',
     titleCount: 'Giỏ hàng ({count})', 
-    selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}', nothingSelected: 'Chọn ít nhất một sản phẩm để thanh toán.',
+    selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}',
     giftRows: { product: 'Quà tặng lens 6 tháng', spendTier: 'Quà tặng đơn từ {threshold}' },
     subtotalCount: 'Tạm tính ({count})', voucherRow: 'Voucher {code}',
     saved: 'Tiết kiệm {amount} · Đã gồm VAT', vatIncluded: 'Đã gồm VAT',
-    proceed: 'Tiến hành thanh toán', paymentMethods: 'Phương thức thanh toán chấp nhận',
-    payments: { cod: 'COD', transfer: 'Chuyển khoản / QR', ewallet: 'Ví điện tử' },
+    orderButton: 'Đặt hàng', savedBar: 'Tiết kiệm {amount}', retry: 'Thử lại',
+    subtotalItems: 'Tạm tính ({count} sản phẩm)', productDiscount: 'Giảm giá sản phẩm', voucherCode: 'Mã giảm giá ({code})',
+    paymentDetails: 'Chi tiết thanh toán', closeDetails: 'Đóng', showDetails: 'Xem chi tiết thanh toán',
     voucher: {
       title: 'Mã giảm giá', viewAll: 'Xem tất cả',
       label: 'Mã ưu đãi', placeholder: 'Nhập mã giảm giá', apply: 'Áp dụng', list: 'Voucher khả dụng',
@@ -503,11 +504,10 @@ export const vi: Dictionary = {
   quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
   /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
   returnPolicy: {
-    title: 'Không thích đổi luôn · Không êm hoàn tiền',
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Không êm hoàn tiền trong 15 ngày',
-    details: 'Xem chi tiết chính sách', link: 'Chính sách đổi trả',
+    link: 'Chính sách đổi trả',
   },
   search: {
     resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',
