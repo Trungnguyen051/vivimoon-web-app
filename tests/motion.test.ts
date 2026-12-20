@@ -89,7 +89,18 @@ const CONVERTED = [
   'components/commerce/rx-selector.tsx',
   'components/commerce/add-to-cart.tsx',
   'components/commerce/add-to-cart.stories.tsx',
+  // Quick-add and the flight (#387).
+  'components/commerce/quick-add.tsx',
+  'components/commerce/quick-add.stories.tsx',
+  'components/commerce/price-tag.tsx',
+  'features/cart/fly-to-cart.ts',
 ];
+
+/**
+ * The flight moves with `Element.animate()`, which the global CSS rule cannot reach, so it is the
+ * one file that asks for reduced motion itself (spec #384, "Reduced motion: no flight and no bump").
+ */
+const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts'];
 
 const GLOBALS = 'app/globals.css';
 
@@ -197,7 +208,8 @@ describe('motion guard', () => {
   it('leaves reduced motion to the global rule: no component carries its own', () => {
     const own = sourceFiles().filter(
       (path) =>
-        !isTest(path) && /\bmotion-(?:reduce|safe):|prefers-reduced-motion/.test(withoutComments(readFileSync(path, 'utf8'))),
+        !isTest(path) && !OWN_REDUCED_MOTION.includes(path)
+        && /\bmotion-(?:reduce|safe):|prefers-reduced-motion/.test(withoutComments(readFileSync(path, 'utf8'))),
     );
     expect(own).toEqual([]);
   });

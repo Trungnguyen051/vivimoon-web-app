@@ -12,6 +12,8 @@ const DELETED_NAMES = [
   'useBuyBoxStore', 'buy-box-store',
   // The buy box (#385): the colour selector.
   'VariantSelector', 'variant-selector',
+  // Quick-add (#387): its rating went, and with it the last use of the stars.
+  'RatingStars', 'rating-stars',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

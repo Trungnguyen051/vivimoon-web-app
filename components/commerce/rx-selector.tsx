@@ -19,20 +19,23 @@ export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
 
 /**
  * What each placement changes, and only that (spec #384): the two grids side by side on desktop or
- * stacked on mobile, the chips per row, whether the quantity label names the unit, and where the
- * buttons sit (quick-add desktop: "Thêm vào giỏ" alone; the mobile sheets: both, pinned to the
- * bottom; the page: both, in the flow).
+ * stacked on mobile, the chips per row, whether the quantity label names the unit, where the
+ * buttons sit (quick-add desktop: "Xem chi tiết" and "Thêm vào giỏ"; the mobile sheets: both,
+ * pinned to the bottom; the page: both, in the flow), and whether the price heads the buy box
+ * (mobile quick-add draws it beside the picture instead, 1127:1444).
  */
 export const PLACEMENTS: Record<BuyBoxPlacement, {
-  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'addOnly' | 'pinned' | 'inline';
+  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; price: boolean;
 }> = {
-  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'addOnly' },
-  quickMobile: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(7,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: true, buttons: 'pinned' },
+  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', price: true },
+  quickMobile: {
+    eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(7,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: true, buttons: 'pinned', price: false,
+  },
   page: {
     eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2 lg:gap-2',
-    quantityPerUnit: false, buttons: 'inline',
+    quantityPerUnit: false, buttons: 'inline', price: true,
   },
-  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned' },
+  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned', price: true },
 };
 
 const UNITS = [

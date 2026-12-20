@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import { vi } from '@/lib/i18n/dictionaries/vi';
-import { CARD_VIEWS, cardImage, showQuizCard, specLine } from './plp-card';
+import { CARD_VIEWS, buyBoxSpecLine, cardImage, showQuizCard, specLine } from './plp-card';
+import { en } from '@/lib/i18n/dictionaries/en';
 import { readListing } from './listing-url';
 
 const product = {
@@ -17,6 +18,19 @@ describe('specLine', () => {
   it('writes "Trong suốt" in place of GDIA for a clear lens', () => {
     expect(specLine({ ...product, productLine: 'trongSuot', specs: { ...product.specs, graphicDiameter: undefined } }, vi))
       .toBe('Khoá ẩm • 1 tháng • Trong suốt');
+  });
+});
+
+describe('buyBoxSpecLine (spec #384)', () => {
+  const lens = { ...product, productLine: 'coMau', soldCount: 3200 } as Product;
+
+  it('is the card\'s spec line, then "Đã bán {n}" when the lens has a sold count, in every locale', () => {
+    expect(buyBoxSpecLine(lens, vi, 'vi')).toBe('Khoá ẩm • 1 tháng • GDIA 13.3 • Đã bán 3,2k');
+    expect(buyBoxSpecLine(lens, en, 'en')).toBe(`${specLine(lens, en)} • 3.2k sold`);
+  });
+
+  it('stops at the card\'s line when the lens has no sold count', () => {
+    expect(buyBoxSpecLine({ ...lens, soldCount: undefined }, vi, 'vi')).toBe('Khoá ẩm • 1 tháng • GDIA 13.3');
   });
 });
 
