@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QuickAdd } from './quick-add';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -18,6 +18,7 @@ const product: Product = {
   productLine: 'trongSuot', replacement: 'monthly', description: '', images: ['/a.jpg', '/b.jpg'], badges: [],
   specs: { material: '', waterContent: '', baseCurve: '', diameter: '', origin: '' },
   requiresRx: true,
+  powers: [0, -0.5, -1, -2.5, -3].map((sph) => ({ sph, available: true })),
   variants: [{ id: 'v1', sku: 'H-BR-10', price: 110_000, currency: 'VND', stock: 9 }],
   rating: 4.9, reviewCount: 3, soldCount: 3200,
 };
@@ -37,17 +38,19 @@ describe('QuickAdd (#197)', () => {
     render(<QuickAdd product={product} locale="en" dict={dict} />);
     await open();
     expect(dialog()).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(dict.returnPolicy.terms, { exact: false })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: dict.quickAdd.details })).toHaveAttribute('href', '/en/product/hazel');
-    // Mua ngay belongs to the PDP only.
-    expect(screen.queryByRole('button', { name: dict.common.buyNow })).not.toBeInTheDocument();
+    // The mobile sheet's frame (1127:1444) draws Mua ngay; the desktop dialog's does not.
+    expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeInTheDocument();
+    expect(screen.getByText(dict.pdp.quantityOf.pair)).toBeInTheDocument();
   });
 
   it('submits a single lens at the chosen power, opens the mini cart and closes', async () => {
     render(<QuickAdd product={product} locale="en" dict={dict} />);
     await open();
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: dict.rx.power }), '-2.5');
+    await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
+    await userEvent.click(within(screen.getByRole('group', { name: dict.rx.power })).getByRole('button', { name: '2.5' }));
     await addInDialog();
 
     const lines = useCartStore.getState().lines;
@@ -61,9 +64,8 @@ describe('QuickAdd (#197)', () => {
   it('submits a pair with each eye and the quantity', async () => {
     render(<QuickAdd product={product} locale="en" dict={dict} />);
     await open();
-    await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.pair }));
-    await userEvent.selectOptions(screen.getByLabelText(dict.rx.leftEye), '-2.5');
-    await userEvent.selectOptions(screen.getByLabelText(dict.rx.rightEye), '-3');
+    await userEvent.click(within(screen.getByRole('group', { name: dict.rx.leftGrid })).getByRole('button', { name: '2.5' }));
+    await userEvent.click(within(screen.getByRole('group', { name: dict.rx.rightGrid })).getByRole('button', { name: '3' }));
     await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
     await addInDialog();
 
@@ -82,8 +84,12 @@ describe('QuickAdd (#197)', () => {
       render(<QuickAdd product={product} locale="en" dict={dict} />);
       await open();
       expect(dialog()).toHaveAttribute('data-slot', 'dialog-content');
+      // The desktop frame (1095:20870) draws no Mua ngay.
+      expect(screen.queryByRole('button', { name: dict.common.buyNow })).not.toBeInTheDocument();
       await addInDialog();
-      expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ purchaseUnit: 'single', rx: { sph: 0 } })]);
+      expect(useCartStore.getState().lines).toEqual([
+        expect.objectContaining({ purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: 0 }, right: { sph: 0 } } }),
+      ]);
     } finally {
       window.matchMedia = matchMedia;
     }

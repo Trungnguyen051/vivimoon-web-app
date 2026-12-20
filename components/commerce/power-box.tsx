@@ -6,9 +6,7 @@ import type { DefaultRx } from '@/lib/api/schemas/rx';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils/cn';
-
-/** A power as the box draws it (spec #365): the magnitude, with no minus sign and no trailing zeros. */
-const shown = (sph: number) => String(Math.abs(sph));
+import { chipPower } from '@/lib/products/rx-ranges';
 
 /**
  * "Độ cận của bạn": one kit Select per eye, listing 0 (no power for that eye) and then the powers
@@ -34,7 +32,7 @@ export function PowerBox({ dict, powers, rx, onPick, onClose }: {
   const onPage = onClose !== undefined;
   const steps = [0, ...powers];
   // The chosen powers are named too, so one the read does not offer (a saved -6.25) still shows as drawn.
-  const items = Object.fromEntries([...steps, rx.left, rx.right].map((s) => [String(s), shown(s)]));
+  const items = Object.fromEntries([...steps, rx.left, rx.right].map((s) => [String(s), chipPower(s)]));
 
   return (
     <section

@@ -41,6 +41,15 @@ const PRODUCTS = [
   'app/[locale]/checkout/(flow)/qr/[code]/page.tsx',
   'lib/products/lens-line.ts',
   'content/mock/product-menu.ts',
+  // Quick-add and the product page (spec #384): every file the buy box (#385) touches.
+  'components/commerce/rx-selector.tsx',
+  'components/commerce/use-buy-box.ts',
+  'components/commerce/power-box.tsx',
+  'components/commerce/power-chip.tsx',
+  'lib/api/schemas/catalog.ts',
+  'lib/api/schemas/rx.ts',
+  'lib/products/rx-ranges.ts',
+  'content/mock/products.ts',
 ];
 
 /**

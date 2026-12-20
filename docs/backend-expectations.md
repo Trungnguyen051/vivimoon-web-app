@@ -128,7 +128,7 @@ Products Home and the product list show what they are given. The storefront hold
 
 The buy box and the product page show what the product read returns. The storefront holds no stock, power or selection rule of its own. (ADR-0037; GLOSSARY "Quick Add", "Gift Box", "Recently Viewed")
 
-- A lens carries the powers it can be bought in right now, so a power that cannot is a disabled chip. Backend decides. The mock offers every power in the lens's range, minus a few so the drawn frames render.
+- A lens carries `powers`: the list of powers its chips show, in order, one list for both eyes, each `{ sph, available }`. `sph` is a stocked step in its stored form, 0 or below (the chip writes its magnitude, `-1.25` shows as "1.25"); `available` says whether it can be bought now, and a power that cannot is a disabled chip. A lens with none available is sold out: every chip and both buttons are disabled. Backend decides which powers a lens lists and which can be bought. The mock offers the drawn powers (0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8) as far as the lens's range reaches, and marks 3.5, 4.75, 5.5, 6, 6.5, 7 and 7.5 not available so the drawn frames render.
 - A lens may carry a Gift Box: title, picture, list of items. Backend decides which lenses. The mock gives one to the 6-month lenses.
 - A lens carries its description: four figures (water content, hours a day, GDIA, DIA), the table rows (name, power range, material, expiry, colour, product line, origin) and three texts (features, choosing a power, use and care).
 - Each makeup tone carries a title, a text and a picture.

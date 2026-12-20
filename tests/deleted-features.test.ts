@@ -10,6 +10,8 @@ import { pathSegments, resolveRoute } from './route-tree';
 const DELETED_NAMES = [
   'ReviewsList', 'ReviewsSummary', 'HelpfulButton', 'WriteReviewButton', 'ReviewSourceBadge', 'BundleOffer',
   'useBuyBoxStore', 'buy-box-store',
+  // The buy box (#385): the colour selector.
+  'VariantSelector', 'variant-selector',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
