@@ -40,6 +40,8 @@ describe('productSchema', () => {
     expect(productSchema.safeParse({ ...validProduct, makeupTones: [tone('a'), tone('a')] }).success).toBe(false);
     expect(productSchema.safeParse({ ...validProduct, buyerPhotos: [photo('a'), photo('a')] }).success).toBe(false);
     expect(productSchema.safeParse({ ...validProduct, makeupTones: [{ tone: 'peach', image: '/t.png' }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, buyerPhotos: [{ id: 'a', image: '' }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, makeupTones: [{ ...tone('a'), image: '' }] }).success).toBe(false);
   });
 
   it('reads powers in order, each an sph of 0 or below and whether it can be bought now (spec #384)', () => {

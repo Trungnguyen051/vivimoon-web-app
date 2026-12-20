@@ -162,10 +162,10 @@ export const productSchema = z.object({
   comfort: comfortSchema.optional(),
   videos: z.array(productVideoSchema).optional(),
   /** "Tông make up gợi ý" (spec #384): each tone a card with its title, text and picture; absent or empty leaves the section out. */
-  makeupTones: z.array(z.object({ id: z.string(), title: localizedTextSchema, text: localizedTextSchema, image: z.string() }))
+  makeupTones: z.array(z.object({ id: z.string().min(1), title: localizedTextSchema, text: localizedTextSchema, image: z.string().min(1) }))
     .refine(uniqueIds, 'makeup tone ids repeat').optional(),
   /** "Đánh giá từ người mua" (spec #384): buyers' photos of the lens, in the backend's order; absent or empty leaves the section out. */
-  buyerPhotos: z.array(z.object({ id: z.string(), image: z.string() })).refine(uniqueIds, 'buyer photo ids repeat').optional(),
+  buyerPhotos: z.array(z.object({ id: z.string().min(1), image: z.string().min(1) })).refine(uniqueIds, 'buyer photo ids repeat').optional(),
   /** The Gift Box (spec #384): what comes free with the lens, as a title, a picture and its items; absent shows none. */
   giftBox: z.object({
     title: localizedTextSchema,

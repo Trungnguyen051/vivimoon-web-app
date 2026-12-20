@@ -351,11 +351,11 @@ describe('the product page: tones, buyers\' photos, videos and related lenses', 
     expect(section.queryByRole('link', { name: dict.common.seeMore })).not.toBeInTheDocument();
   });
 
-  it('leaves out the tones, the photos, the videos and the related lenses whole when the lens has none', async () => {
-    const dict = getDictionary('vi');
+  it.each(locales)('leaves out the tones, the photos, the videos and the related lenses whole when the lens has none, in %s', async (locale) => {
+    const dict = getDictionary(locale);
     serve({ ...described, makeupTones: undefined, buyerPhotos: undefined, videos: undefined });
     vi.spyOn(catalog, 'getRelatedProducts').mockResolvedValue([]);
-    await renderProduct(described.slug, 'vi');
+    await renderProduct(described.slug, locale);
     for (const title of [dict.pdp.tones.title, dict.pdp.photos.title, dict.pdp.photos.subtitle, dict.pdp.videos.title, dict.pdp.videos.subtitle, dict.pdp.related]) {
       expect(screen.queryByText(title)).not.toBeInTheDocument();
     }
