@@ -30,6 +30,7 @@ export function pathSegments(href: string, { stripLocale }: { stripLocale: boole
 
 /**
  * Resolve one path, reporting whether a `[param]` directory did any of the matching.
+ * `leaf` is the file that ends a match: a page, or `route.ts` for an API route.
  * Three conventions matter: a segment may be matched by a literal directory or a
  * dynamic one, and a `(group)` directory is transparent to the URL, so a route can
  * live a level deeper on disk than its path.
@@ -38,8 +39,9 @@ export function resolveRoute(
   dir: string,
   segments: string[],
   viaDynamic = false,
+  leaf = 'page.tsx',
 ): { viaDynamic: boolean } | null {
-  if (segments.length === 0) return existsSync(join(dir, 'page.tsx')) ? { viaDynamic } : null;
+  if (segments.length === 0) return existsSync(join(dir, leaf)) ? { viaDynamic } : null;
   if (!existsSync(dir)) return null;
 
   const [head, ...rest] = segments;
@@ -51,7 +53,7 @@ export function resolveRoute(
   // a dynamic one. Taking whichever `readdir` happened to yield first would let
   // `/en/about` match `[...rest]` and report the About page as dynamic.
   if (dirs.includes(head)) {
-    const hit = resolveRoute(join(dir, head), rest, viaDynamic);
+    const hit = resolveRoute(join(dir, head), rest, viaDynamic, leaf);
     if (hit) return hit;
   }
 
@@ -60,14 +62,14 @@ export function resolveRoute(
   // the dead link this exists to catch. Resolving through it would make the whole
   // guard vacuous.
   for (const name of dirs.filter((n) => /^\[[^.]+\]$/.test(n))) {
-    const hit = resolveRoute(join(dir, name), rest, true);
+    const hit = resolveRoute(join(dir, name), rest, true, leaf);
     if (hit) return hit;
   }
 
   // A route group adds a directory level but no URL segment, so the whole
   // remaining path is retried inside it.
   for (const name of dirs.filter((n) => /^\(.+\)$/.test(n))) {
-    const hit = resolveRoute(join(dir, name), segments, viaDynamic);
+    const hit = resolveRoute(join(dir, name), segments, viaDynamic, leaf);
     if (hit) return hit;
   }
 

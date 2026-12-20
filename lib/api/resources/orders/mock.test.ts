@@ -320,19 +320,3 @@ describe('mockOrders.writeReview', () => {
     }
   });
 });
-
-describe('mockOrders.reviewableLines', () => {
-  beforeEach(() => { resetMockOrdersState(); resetMockReviewsState(); });
-
-  it("lists the member's reviewable lines of the product, until one is reviewed", async () => {
-    const before = await mockOrders.reviewableLines('u-001', 'breeze-daily-clear');
-    expect(before).toContainEqual(expect.objectContaining({ orderId: 'order-seed-10', lineKey: 'l2' }));
-    await mockOrders.writeReview('u-001', 'order-seed-10', REVIEW);
-    const after = await mockOrders.reviewableLines('u-001', 'breeze-daily-clear');
-    expect(after).toHaveLength(before.length - 1);
-  });
-
-  it('refuses an unknown product', async () => {
-    await expect(mockOrders.reviewableLines('u-001', 'no-such-lens')).rejects.toMatchObject({ code: 'not_found' });
-  });
-});

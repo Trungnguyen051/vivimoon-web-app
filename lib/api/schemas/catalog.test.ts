@@ -164,8 +164,6 @@ describe('reviewSchema', () => {
     expect(r.source).toBe('vivimoon');
     expect(r.tags).toEqual([]);
     expect(r.media).toEqual([]);
-    expect(r.marketplaceHelpfulCount).toBe(0);
-    expect(r.helpfulVoteCount).toBe(0);
   });
 
   it('is pending until moderated, so an unlabelled review never goes public', () => {

@@ -255,9 +255,6 @@ export const reviewSchema = z.object({
     colorMatch: subRatingSchema.optional(),
     easeOfWear: subRatingSchema.optional(),
   }).optional(),
-  // Shown as their sum. The marketplace's own count is a Mirrored Review's only; votes are Vivimoon's Helpful Votes.
-  marketplaceHelpfulCount: z.number().int().nonnegative().default(0),
-  helpfulVoteCount: z.number().int().nonnegative().default(0),
   // Review Moderation: only approved Reviews are public. Defaults to pending so an unlabelled Review never shows.
   status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
   reason: z.string().optional(),
@@ -269,15 +266,6 @@ export const reviewSchema = z.object({
   sourceUrl: z.string().url().optional(),
   // The writer's account, for a Review written on Vivimoon. Server-only: public reads strip it.
   authorUserId: z.string().optional(),
-  // Per-viewer flags, present only when the reader is signed in.
-  isOwn: z.boolean().optional(),
-  hasVoted: z.boolean().optional(),
-});
-
-/** `GET /api/products/:slug/reviews` query — both filters optional, and they combine. */
-export const reviewFilterSchema = z.object({
-  tag: reviewTagSchema.optional(),
-  hasMedia: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });
 
 const MB = 1024 * 1024;
@@ -311,15 +299,6 @@ export const lineReviewSchema = z.object({
   reviewId: z.string().optional(),
   reason: z.string().optional(),
   productSlug: z.string(),
-});
-
-/** `GET /api/products/:slug/reviews/eligibility`: one order line the member may review, as the product page's picker shows it. */
-export const eligibleLineSchema = z.object({
-  orderId: z.string(),
-  orderCode: z.string(),
-  placedAt: z.string(),
-  lineKey: z.string(),
-  variantLabel: z.string(),
 });
 
 // Lens Viewer (spec §10, §11). Image = a URL string, same shape as
@@ -493,10 +472,8 @@ export type CatalogItem = Product | Accessory;
 export type Collection = z.infer<typeof collectionSchema>;
 export type Review = z.infer<typeof reviewSchema>;
 export type ReviewTag = z.infer<typeof reviewTagSchema>;
-export type ReviewFilter = z.infer<typeof reviewFilterSchema>;
 export type ReviewCreate = z.infer<typeof reviewCreateSchema>;
 export type LineReview = z.infer<typeof lineReviewSchema>;
-export type EligibleLine = z.infer<typeof eligibleLineSchema>;
 export type ProductQuery = z.infer<typeof productQuerySchema>;
 export type FilterGroupId = z.infer<typeof filterGroupIdSchema>;
 export type FilterOption = z.infer<typeof filterOptionSchema>;

@@ -4,9 +4,6 @@ import { Gift01, Tag01, Truck01 } from '@untitledui/icons';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
-import { fetchViaSelf } from '@/lib/api/server-fetch';
-import type { ApiResult } from '@/lib/api/client';
-import type { Review } from '@/lib/api/schemas/catalog';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { formatCount, formatPrice } from '@/lib/utils/format';
 import { LensViewer } from '@/components/commerce/lens-viewer';
@@ -17,8 +14,6 @@ import { ProductReassurance } from '@/components/commerce/product-reassurance';
 import { BeginnerFaq } from '@/components/commerce/beginner-faq';
 import { SpecTable } from '@/components/commerce/spec-table';
 import { ProductVideos } from '@/components/commerce/product-videos';
-import { BundleOffer } from '@/components/commerce/bundle-offer';
-import { ReviewsList, ReviewsSummary } from '@/components/commerce/reviews-list';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -33,20 +28,8 @@ const WHY_COMFORTABLE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
 const WEAR_GUIDE = 'cach-deo-va-thao-lens';
 
 /**
- * Through the route rather than the catalog directly: a member's Review is written and moderated in the
- * route handlers' module instance, which this page doesn't share (ADR-0002). The list and the summary
- * above it both read this, so an approved Review reaches both.
- */
-async function approvedReviews(slug: string): Promise<Review[]> {
-  const result = (await (await fetchViaSelf(`/api/products/${encodeURIComponent(slug)}/reviews`)).json()) as ApiResult<Review[]>;
-  if (!result.ok) throw new Error(`reviews read failed: ${result.error.message}`);
-  return result.data;
-}
-
-/**
  * Section order follows the PDP frames (Figma 56:2 desktop, 195:431 mobile): gallery,
- * product info and buy box, reassurance, FAQ beside specs, VIVIMOON TV, Bundle,
- * reviews, related. Every optional section hides when the product lacks its data.
+ * product info and buy box, reassurance, FAQ beside specs, VIVIMOON TV, related. Every optional section hides when the product lacks its data.
  */
 export default async function ProductPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
@@ -58,13 +41,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   if (!product) notFound();
 
   const related = await catalog.getRelatedProducts(product, 8);
-  const reviews = await approvedReviews(product.slug);
   const gallery = await catalog.getGallery(product.id);
-  const bundleIds = product.bundle?.accessoryIds ?? [];
-  // In the Bundle's own order; the block hides unless every accessory still exists.
-  const allAccessories = bundleIds.length ? await catalog.listAccessories() : [];
-  const found = bundleIds.map((id) => allAccessories.find((a) => a.id === id));
-  const bundleAccessories = found.every(Boolean) ? found.filter((a) => a !== undefined) : [];
 
   const t = dict.pdp;
   const cheapest = cheapestVariant(product);
@@ -134,15 +111,9 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                   ) : null}
                   <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{product.name}</h1>
                   {product.subtitle ? <p className="text-sm text-muted-foreground md:text-base">{product.subtitle}</p> : null}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                    <ReviewsSummary reviews={reviews} dict={dict} />
-                    {product.soldCount ? (
-                      <>
-                        {reviews.length > 0 ? <span aria-hidden className="text-border">|</span> : null}
-                        <span>{fill(t.sold, { n: formatCount(product.soldCount, l) })}</span>
-                      </>
-                    ) : null}
-                  </div>
+                  {product.soldCount ? (
+                    <p className="text-sm text-muted-foreground">{fill(t.sold, { n: formatCount(product.soldCount, l) })}</p>
+                  ) : null}
                 </div>
 
                 {/* Keyed by product.id so a client-side nav between two PDPs (e.g. a
@@ -197,12 +168,6 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             moreHref={`/${l}#vivimoon-tv`}
             dict={t.videos}
           />
-
-          {bundleAccessories.length > 0 ? (
-            <BundleOffer product={product} accessories={bundleAccessories} locale={l} dict={dict} />
-          ) : null}
-
-          <ReviewsList reviews={reviews} dict={dict} locale={l} productSlug={product.slug} />
 
           <CollectionCarousel title={t.related} products={related} locale={l} dict={dict} seeMoreHref={`/${l}/collection/bestsellers`} seeMoreLabel={dict.common.seeMore} />
         </div>

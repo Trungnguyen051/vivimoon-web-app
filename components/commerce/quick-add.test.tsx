@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { QuickAdd } from './quick-add';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useMiniCartStore } from '@/features/cart/mini-cart-store';
-import { useBuyBoxStore } from '@/features/cart/buy-box-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { Product } from '@/lib/types';
 
@@ -31,7 +30,6 @@ beforeEach(() => {
   localStorage.clear();
   useCartStore.setState({ lines: [], hydrated: false, buyNowLine: null });
   useMiniCartStore.setState({ open: false, added: [] });
-  useBuyBoxStore.setState({ line: null });
 });
 
 describe('QuickAdd (#197)', () => {
@@ -75,12 +73,6 @@ describe('QuickAdd (#197)', () => {
         quantity: 2, unitPrice: 220_000,
       }),
     ]);
-  });
-
-  it('leaves the PDP buy box line alone (it may sit in the related carousel)', async () => {
-    render(<QuickAdd product={product} locale="en" dict={dict} />);
-    await open();
-    expect(useBuyBoxStore.getState().line).toBeNull();
   });
 
   it('renders as the centred dialog from md up and submits from there too', async () => {

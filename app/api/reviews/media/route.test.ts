@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { Review } from '@/lib/types';
 
 const jar = new Map<string, string>();
 vi.mock('next/headers', () => ({
@@ -13,10 +12,9 @@ process.env.AUTH_COOKIE_SECRET = 'test-secret';
 const { POST: upload } = await import('./route');
 const { GET: serve } = await import('./[id]/route');
 const { POST: createReview } = await import('@/app/api/orders/[id]/reviews/route');
-const { GET: getProductReviews } = await import('@/app/api/products/[slug]/reviews/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
-const { resetMockReviewsState, moderateReview } = await import('@/lib/api/resources/catalog/mock');
+const { resetMockReviewsState, moderateReview, mockCatalog } = await import('@/lib/api/resources/catalog/mock');
 
 const MB = 1024 * 1024;
 const signIn = (userId = 'u-001') => jar.set('vivimoon_session', signSession(userId));
@@ -158,22 +156,16 @@ describe('media on a Review', () => {
     );
     return { res, body: await res.json() };
   }
-  async function publicReviews(query = ''): Promise<Review[]> {
-    const res = await getProductReviews(
-      new Request(`http://x/api/products/breeze-daily-clear/reviews${query}`), { params: Promise.resolve({ slug: 'breeze-daily-clear' }) },
-    );
-    return (await res.json()).data;
-  }
   const fetchMedia = (id: string) => serve(new Request(`http://x/api/reviews/media/${id}`), { params: Promise.resolve({ id }) });
   const ids = async (...files: Upload[]) => Promise.all(files.map(async (f) => (await send(f)).body.data.id as string));
 
-  it('attaches uploaded photos and a video, shown once approved and found by the media filter', async () => {
+  it('attaches uploaded photos and a video to the Review', async () => {
     const [photo, video] = await ids(file(JPEG(), 'a.jpg', 'image/jpeg'), file(MP4(10), 'b.mp4', 'video/mp4'));
     const { res, body } = await create({ media: [photo, video] });
     expect(res.status).toBe(201);
     moderateReview(body.data.id, 'approved');
 
-    const shown = (await publicReviews('?hasMedia=true')).find((r) => r.id === body.data.id);
+    const shown = await mockCatalog.getLineReview('order-seed-10', 'l2');
     jar.clear();
     expect((await fetchMedia(photo)).status).toBe(200);
     expect(shown?.media).toEqual([

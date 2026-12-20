@@ -126,31 +126,16 @@ export const en = {
       },
     },
   },
+  // The review form's sub-ratings and tags, written from an order in the account.
   reviews: {
-    title: 'Customer reviews', summary: '{n} reviews · {p}% with real photos', outOf5: 'out of 5',
     subRatings: { comfort: 'Comfort', colorMatch: 'Color true to photos', easeOfWear: 'Easy to wear' },
-    write: 'Write a review', filters: 'Filter reviews', all: 'All', withMedia: 'Photos/videos ({n})',
     tags: { sensitiveEyes: 'Sensitive eyes', allDay: 'All-day wear', beginner: 'First-time wearers', myopic: 'Short-sighted' },
-    bought: 'Bought {variant}', helpful: 'Helpful ({n})', seeAll: 'See all {n} reviews',
-    noMatch: 'No reviews here yet.', photo: 'Review photo {n}', video: 'Review video',
-    helpfulFailed: 'Couldn’t save your vote. Please try again.',
-  },
-  // "Write a review" on the product page: which order to review, or why there's none.
-  reviewPicker: {
-    title: 'Which order are you reviewing?',
-    subtitle: 'You’ve received this lens more than once. Pick the order this review is about.',
-    order: 'Order {code}',
-    notYet: 'You need to buy and receive this product to review it.',
-    myOrders: 'View my orders',
-    failed: 'Couldn’t check your orders. Please try again.',
   },
   pdp: {
-    specs: 'Specifications', related: 'You might also like', reviews: 'Reviews',
+    specs: 'Specifications', related: 'You might also like',
     material: 'Material', waterContent: 'Water content', baseCurve: 'Base curve',
     diameter: 'Diameter', graphicDiameter: 'Graphic diameter', origin: 'Origin',
     color: 'Color', quantity: 'Quantity',
-    noReviews: 'No reviews yet.',
-    reviewSource: { shopee: 'Shopee', tiktok: 'TikTok', vivimoon: 'Vivimoon' },
     badges: { new: 'New', bestseller: 'Bestseller', sale: 'Sale' },
     buyAs: 'Buy as',
     unitOptions: { single: '1 lens (one eye)', pair: '1 pair (both eyes)' },
@@ -169,10 +154,6 @@ export const en = {
     videos: {
       title: 'Lenses on real eyes', subtitle: 'Makeup and review videos from customers', more: 'See Vivimoon TV',
       views: '@vivimoon.official · {n} views', play: 'Play video: {title}',
-    },
-    bundle: {
-      title: 'Buy together and save', subtitle: 'Shoppers who buy this lens often add',
-      total: 'Bundle total', totalSome: 'Total', add: 'Add the whole bundle to cart', addSome: 'Add to cart',
     },
   },
   rx: {
