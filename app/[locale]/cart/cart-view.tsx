@@ -236,7 +236,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             applied={appliedVoucher?.code}
             error={result?.voucherError}
             freeShipping={result?.freeShipping}
-            guest={sessionStatus !== 'authenticated'}
+            guest={sessionStatus === 'anonymous'}
             onPick={setVoucherCode}
             onSignIn={() => openAuth('sign-in')}
             currency={result?.currency ?? currency} locale={locale} dict={dict}

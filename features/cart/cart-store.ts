@@ -49,6 +49,9 @@ function mergeLines(persisted: CartState, currentLines: CartLine[]): CartState {
   return currentLines.reduce<CartState>((state, line) => cartReducer(state, { type: 'ADD', line }), persisted);
 }
 
+/** Emptying the cart ends the picked voucher with it, as `clear` does (#402). */
+const emptied = (s: CartState): CartState & { voucherCode?: undefined } => (s.lines.length === 0 ? { ...s, voucherCode: undefined } : s);
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set) => ({
@@ -56,11 +59,11 @@ export const useCartStore = create<CartStore>()(
       hydrated: false,
       add: (line) => set((s) => cartReducer(s, { type: 'ADD', line })),
       updateQty: (lineKey, quantity) => set((s) => cartReducer(s, { type: 'UPDATE_QTY', lineKey, quantity })),
-      remove: (lineKey) => set((s) => cartReducer(s, { type: 'REMOVE', lineKey })),
+      remove: (lineKey) => set((s) => emptied(cartReducer(s, { type: 'REMOVE', lineKey }))),
       edit: (lineKey, line) => set((s) => cartReducer(s, { type: 'EDIT', lineKey, line })),
       tick: (lineKey, ticked) => set((s) => cartReducer(s, { type: 'TICK', lineKey, ticked })),
       tickAll: (ticked) => set((s) => cartReducer(s, { type: 'TICK_ALL', ticked })),
-      removeLines: (lineKeys) => set((s) => cartReducer(s, { type: 'REMOVE_LINES', lineKeys })),
+      removeLines: (lineKeys) => set((s) => emptied(cartReducer(s, { type: 'REMOVE_LINES', lineKeys }))),
       clear: () => set((s) => ({ ...cartReducer(s, { type: 'CLEAR' }), voucherCode: undefined })),
       voucherCode: undefined,
       setVoucherCode: (voucherCode) => set({ voucherCode }),
