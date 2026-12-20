@@ -9,7 +9,6 @@ import { PLACEMENTS, RxSelector, type BuyBoxPlacement } from './rx-selector';
 import { lineRx, useBuyBox, type BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { QuantityStepper } from './quantity-stepper';
-import { useDesktop } from './use-desktop';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { useCart } from '@/features/cart/use-cart';
@@ -50,7 +49,8 @@ export function AddToCart({
   onAdded?: OnAdded;
   /**
    * The phone's product page: what the sticky bar's buttons do while the power grid is not on
-   * screen (open the "Chọn độ cận" sheet, #390). Absent, the buttons always act on this buy box.
+   * screen (open the "Chọn độ cận" sheet, #390). Absent (desktop, quick-add, the sheet), the
+   * buttons always act on this buy box.
    */
   offGrid?: () => void;
 }) {
@@ -62,25 +62,26 @@ export function AddToCart({
   const box = shared ?? own;
   const variant = product.variants[0];
   const { quantityPerUnit, buttons, showsPrice } = PLACEMENTS[placement];
-  const desktop = useDesktop();
   const grid = useRef<HTMLDivElement>(null);
   const [gridOnScreen, setGridOnScreen] = useState(false);
 
   useEffect(() => {
     if (!offGrid || !grid.current) return;
-    // Any part of the grid on screen counts (spec #384).
-    const observer = new IntersectionObserver(([entry]) => setGridOnScreen(entry.isIntersecting));
+    // Any part of the grid on screen counts (spec #384); the bottom 84px are the bar's (1129:4487).
+    const observer = new IntersectionObserver(([entry]) => setGridOnScreen(entry.isIntersecting), { rootMargin: '0px 0px -84px 0px' });
     observer.observe(grid.current);
     return () => observer.disconnect();
   }, [offGrid]);
-  /** On a phone, a bar button with the grid off screen opens the sheet instead of acting. */
+  /** A bar button with the grid off screen opens the sheet instead of acting. */
   const toSheet = () => {
-    if (!offGrid || desktop || gridOnScreen || !product.requiresRx) return false;
+    if (!offGrid || gridOnScreen || !product.requiresRx) return false;
     offGrid();
     return true;
   };
 
   useEffect(() => {
+    // The sheet shows the page's lens again: the page's buy box has already reported the view.
+    if (placement === 'sheet') return;
     track({ name: 'view_item', params: { items: toGa4Items([{ product, variant: product.variants[0] }]) } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id]);
@@ -186,8 +187,9 @@ export function AddToCart({
         <div className="mt-7 flex gap-3.5">{details}{addButton}</div>
       ) : (
         // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; on the
-        // phone's product page they are the bar fixed to the bottom (1129:4487), which the page keeps
-        // room for under its footer (`data-buy-bar`, app/globals.css).
+        // phone's product page (the one `inline` placement) they are the bar fixed to the bottom,
+        // 84px tall as 1129:4487 draws it, which the page keeps room for under its footer
+        // (`data-buy-bar`, app/globals.css) and the grid observer above takes off the screen.
         <div
           data-buy-bar={buttons === 'inline' ? '' : undefined}
           className={cn(

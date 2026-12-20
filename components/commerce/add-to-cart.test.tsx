@@ -337,6 +337,11 @@ describe('AddToCart — the line (spec #384)', () => {
       params: { currency: 'VND', value: 220_000, items: [expect.objectContaining({ item_id: 'H-BR-10', quantity: 1 })] },
     });
   });
+
+  it('sends no second view_item from the product page\'s sheet, whose page already sent one (#390)', () => {
+    renderBox(makeProduct(), 'sheet');
+    expect(track).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'view_item' }));
+  });
 });
 
 describe('AddToCart — an accessory (spec #384)', () => {

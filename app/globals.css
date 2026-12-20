@@ -139,7 +139,7 @@
 }
 
 /* The phone's product page keeps room under its footer for the bar fixed to the bottom (#390): 84px,
-   as 1129:4487 draws it. Outside the base layer, so no unlayered body padding can override it. */
+   as 1129:4487 draws it (the bar in AddToCart, whose grid observer takes the same 84px). Outside the base layer, so no unlayered body padding can override it. */
 body:has([data-buy-bar]) {
   @apply max-lg:pb-[84px];
 }

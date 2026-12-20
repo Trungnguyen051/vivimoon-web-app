@@ -38,7 +38,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** @summary The phone's buy box with "Mua ngay" and "Thêm vào giỏ" in the bar fixed to the bottom (1129:4487). */
+/** @summary Check how a phone reaches the buttons from anywhere on the product page: the bar fixed to the bottom (1129:4487). */
 export const StickyBarMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
@@ -48,7 +48,7 @@ export const StickyBarMobile: Story = {
   },
 };
 
-/** @summary The desktop buy box: the buttons sit under the quantity and there is no bar (1095:26210). */
+/** @summary Check that a desktop needs no bar: the buttons stay under the quantity, beside the gallery (1095:26210). */
 export const NoBarDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   decorators: [(Story) => <div className="ml-[700px] w-[680px]"><Story /></div>],
@@ -63,7 +63,7 @@ function OpenSheet() {
   return <PowerSheet open onOpenChange={fn()} product={lens} locale="vi" dict={dict} box={box} onAdded={fn()} />;
 }
 
-/** @summary The "Chọn độ cận" sheet the bar opens once the power grid is scrolled past: picture, name, price, spec line, the buy box, buttons pinned, no "Chi tiết" (1129:4497). */
+/** @summary Use when a phone shopper taps the bar with the power grid off screen: the "Chọn độ cận" sheet with the page's choice, no "Chi tiết" (1129:4497). */
 export const ChooseRxSheetMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => <OpenSheet />,
@@ -86,8 +86,10 @@ const withGalleryAndToast: Story['decorators'] = [
   ),
 ];
 
-/** @summary The phone's page after "Thêm vào giỏ" from the bar: the success toast names the lens and both powers (1129:4827). */
+/** @summary Check what a phone confirms after "Thêm vào giỏ" from the bar: the toast names the lens and both powers (1129:4827). */
 export const AddedToastMobile: Story = {
+  // Scrolls and waits for the grid observer to show the toast: a test harness, not a use to copy.
+  tags: ['!manifest'],
   globals: { viewport: { value: 'mobile' } },
   decorators: withGalleryAndToast,
   play: async ({ canvas, userEvent }) => {
@@ -101,7 +103,7 @@ export const AddedToastMobile: Story = {
   },
 };
 
-/** @summary The desktop page after "Thêm vào giỏ": the line goes in the cart and no toast shows. */
+/** @summary Check that a desktop confirms an add by the flight and the badge alone: no toast (spec #384). */
 export const NoToastDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   decorators: withGalleryAndToast,

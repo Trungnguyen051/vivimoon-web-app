@@ -57,7 +57,8 @@ export function ProductBuyBox({ product, locale, dict, children }: {
         box={box}
         flyFrom={() => document.querySelector(`[data-handle="${GALLERY_PICTURE_HANDLE}"] img`)}
         onAdded={onAdded}
-        offGrid={() => setOpen(true)}
+        // Desktop has no bar: its buttons always act on the buy box beside them.
+        offGrid={desktop ? undefined : () => setOpen(true)}
       >
         {children}
       </AddToCart>

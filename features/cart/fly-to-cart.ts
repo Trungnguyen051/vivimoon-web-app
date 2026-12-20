@@ -24,6 +24,8 @@ const duration = (name: string) => {
 };
 
 let flights = 0;
+/** What waits for the badge to show its new number: settled when the last flight in the air lands. */
+const released: (() => void)[] = [];
 
 /**
  * "Thêm vào giỏ"'s flight (spec #384): a copy of `from` flies along an arc to the header's cart
@@ -37,8 +39,9 @@ let flights = 0;
  * document, a browser without `Element.animate()`) the badge shows its new number at once and
  * nothing moves.
  *
- * It settles when the badge shows the new number (at the landing, or at once when nothing flies),
- * so what waits on the badge, the product page's toast (#390), waits on this and on nothing else.
+ * It settles when the badge shows the new number (when the last flight in the air lands, or at once
+ * when nothing flies), so what waits on the badge, the product page's toast (#390), waits on this
+ * and on nothing else.
  */
 export function flyToCart(from: Element | null, add: () => void): Promise<void> {
   const icon = document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`);
@@ -53,6 +56,7 @@ export function flyToCart(from: Element | null, add: () => void): Promise<void> 
   const end = icon.getBoundingClientRect();
   if (flights++ === 0) useCartBadgeHold.setState({ held: selectCartCount(useCartStore.getState()) });
   add();
+  const shown = new Promise<void>((resolve) => released.push(resolve));
 
   // Two layers make the arc: the outer one rises with ease-in-out while the copy inside moves
   // across and shrinks with ease-out, so it leaves sideways and lands from above.
@@ -79,11 +83,15 @@ export function flyToCart(from: Element | null, add: () => void): Promise<void> 
 
   const landed = () => {
     rise.remove();
-    if (--flights === 0) useCartBadgeHold.setState({ held: null });
+    if (--flights === 0) {
+      useCartBadgeHold.setState({ held: null });
+      for (const resolve of released.splice(0)) resolve();
+    }
     document.querySelector(`[data-handle="${CART_BADGE_HANDLE}"]`)?.animate(
       [{ scale: '1' }, { scale: '1.3' }, { scale: '1' }],
       { duration: duration('base'), easing: token('--ease-out') },
     );
   };
-  return across.finished.then(landed, landed);
+  across.finished.then(landed, landed);
+  return shown;
 }
