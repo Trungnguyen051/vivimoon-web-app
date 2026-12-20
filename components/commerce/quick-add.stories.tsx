@@ -36,6 +36,8 @@ const opened = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userE
   const quickAdd = await screen.findByRole('dialog', { name: dict.quickAdd.title });
   // Base UI focuses inside a frame after opening; wait for it, so nothing scrolls after the shot.
   await waitFor(async () => expect(quickAdd).toContainElement(document.activeElement as HTMLElement));
+  // It fades in (#310); assert on what it shows only once it is fully shown.
+  await waitFor(async () => expect(quickAdd).toBeVisible());
   return quickAdd;
 };
 
