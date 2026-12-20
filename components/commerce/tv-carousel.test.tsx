@@ -8,7 +8,7 @@ describe('TvCarousel', () => {
 
   it('keys clips by identity when two show the same product', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const clip = { video: '/videos/tv-1.webm', poster: '/images/products-home/tv-1.jpg', lensImage: '/l.png', name: 'Aqua Daily', tags: ['1 ngày'], href: '/vi/product/aqua' };
+    const clip = { video: '/videos/tv-1.webm', poster: '/images/products-home/tv-1.jpg', lensImage: '/l.png', name: 'Aqua Daily', tags: [{ label: '1 ngày' }], href: '/vi/product/aqua' };
 
     render(
       <TvCarousel
@@ -22,5 +22,24 @@ describe('TvCarousel', () => {
 
     expect(consoleError.mock.calls.flat().join(' ')).not.toMatch(/same key/i);
     expect(screen.getAllByRole('button', { name: 'Phát video: Aqua Daily' })).toHaveLength(2);
+  });
+
+  // The tint itself (desktop only) is measured in the browser by the stories; here, that the read's colours reach the tag.
+  it('hands a tag the colours the read sends, and a tag without them none (#380)', () => {
+    const clip = { id: 'a', poster: '/p.jpg', lensImage: '/l.png', name: 'Hazel', href: '/vi/product/hazel' };
+    render(
+      <TvCarousel
+        title="VIVIMOON TV"
+        subtitle="Xem chi tiết lens"
+        labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}' }}
+        playLabel="Phát video: {name}"
+        items={[{ ...clip, tags: [{ label: '1 tháng' }, { label: 'Màu nâu', color: { text: '#6a5115', background: '#e8dfcd' } }] }]}
+      />,
+    );
+
+    const tinted = screen.getByText('Màu nâu');
+    expect(tinted.style.getPropertyValue('--tag-color')).toBe('#6a5115');
+    expect(tinted.style.getPropertyValue('--tag-background')).toBe('#e8dfcd');
+    expect(screen.getByText('1 tháng').getAttribute('style')).toBeNull();
   });
 });

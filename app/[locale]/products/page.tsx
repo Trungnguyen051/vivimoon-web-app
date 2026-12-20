@@ -119,7 +119,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
               poster: item.poster,
               lensImage: cardImage(item.product, 'eye'),
               name: item.product.name,
-              tags: item.tags.map((tag) => tag[l]),
+              tags: item.tags.map((tag) => ({ label: tag.label[l], color: tag.color })),
               href: productHref(item.product),
             }))}
           />
