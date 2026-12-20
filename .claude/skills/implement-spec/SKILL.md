@@ -9,7 +9,7 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # Local additions to keep on re-sync: step 3 (integration worktree, evidence
 # repo), steps 4-5 (per-ticket code review, evidence folder with criteria.md,
 # evidence reviewer gate before merge, merger commits the evidence) and the
-# sibling IMPLEMENTER.md.
+# sibling IMPLEMENTER.md, check-evidence.sh (with its self-check) and the merger report form.
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
@@ -39,18 +39,31 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - calls the Skill tool with `implement` to build the ticket (TDD, commit, `code-review`, commit the fixes);
    - merges the integration branch tip into its own branch;
    - then runs `npm run typecheck`, `npm run lint`, `npm test` and, if UI changed, `npm run test:visual`, and saves **evidence** to a per-ticket folder in a shared directory outside the repo:
-     - `typecheck.txt`, `lint.txt`, `test.txt`, `test-visual.txt`: each command's full output;
+     - `typecheck.txt`, `lint.txt`, `test.txt`, `test-visual.txt`: each command's full output, under a first line `HEAD <sha>` from `git rev-parse HEAD` when it ran;
      - `code-review.md`: the code review's report;
      - `decisions.md`: choices the spec leaves open;
      - `criteria.md`: each acceptance criterion quoted word for word, beside the test, recording or measurement that proves it. Behaviour in a browser (CSS, motion, transitions) is proven by a measurement in a browser;
      - a PNG of each changed screen or story, at 1440 and 375 where both apply, and for a ticket that changes stories, `stories.md`: every story added or changed, its Storybook path, and the Figma frame (node id and link) the owner compares it with. Storybook work goes through the official Storybook skills (`component-docs`, `write-stories`, `test-stories`, `ui-review`);
+   - runs `.claude/skills/implement-spec/check-evidence.sh <evidence-folder> <worktree> <ticket>` until it prints `evidence OK`;
    - reports done with a pointer to that folder, not a summary of it.
+
+   An implementer stopped by a usage limit is resumed with SendMessage, not restarted.
 
    Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents.
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
 
-5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first checks that `criteria.md` has one row per criterion in the ticket. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo and runs the suites as IMPLEMENTER.md "Your own ports" says. When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
+5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo and runs the suites as IMPLEMENTER.md "Your own ports" says. The merger reports in this form and no other:
+
+   ```
+   merge <sha>
+   typecheck <exit code>
+   lint <exit code>
+   test <exit code>
+   test-visual <exit code, or "not run: no UI change">
+   ```
+
+   When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 

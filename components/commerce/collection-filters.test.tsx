@@ -45,8 +45,15 @@ const option = (id: string, i = 0) => optionsOf(id)[i];
 
 /** The control an option is picked with, as its group's description says. */
 const ROLE = { one: 'radio', chips: 'button', checks: 'checkbox' } as const;
-const control = (scope: HTMLElement, groupId: string, o: Option, locale: Locale = 'vi') =>
-  within(scope).getByRole(ROLE[FILTER_GROUPS.find((g) => g.id === groupId)!.control], { name: o.label[locale] });
+// Found by its label, then held to its role. A named `getByRole` recomputes styles for the accessible
+// name after every DOM change in jsdom (~300 ms a query here, ~30 ms by label), which took the sheet
+// tests past 5 s on CI (#383).
+const control = (scope: HTMLElement, groupId: string, o: Option, locale: Locale = 'vi') => {
+  const role = ROLE[FILTER_GROUPS.find((g) => g.id === groupId)!.control];
+  const el = role === 'button' ? within(scope).getByText(o.label[locale], { selector: 'button' }) : within(scope).getByLabelText(o.label[locale]);
+  expect(el).toHaveRole(role);
+  return el;
+};
 
 const column = () => screen.getByRole('complementary');
 const lastUrl = () => decodeURIComponent(push.mock.lastCall![0] as string);
@@ -199,7 +206,7 @@ describe('the chips and "Xoá lọc" (#371)', () => {
 describe('the mobile filter sheet (#371)', () => {
   const dict = getDictionary('vi');
   const openSheet = async () => {
-    await userEvent.click(screen.getByRole('button', { name: dict.filters.sidebar.title }));
+    await userEvent.click(screen.getByText(dict.filters.sidebar.title, { selector: 'button' })); // by text: see `control`
     return screen.findByRole('dialog', { name: dict.filters.sidebar.title });
   };
 
@@ -267,7 +274,7 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
     await userEvent.click(await screen.findByRole('option', { name: shown(sph) }));
   };
   const openSheet = async () => {
-    await userEvent.click(screen.getByRole('button', { name: dict.filters.sidebar.title }));
+    await userEvent.click(screen.getByText(dict.filters.sidebar.title, { selector: 'button' })); // by text: see `control`
     return screen.findByRole('dialog', { name: dict.filters.sidebar.title });
   };
 

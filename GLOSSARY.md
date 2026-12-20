@@ -128,7 +128,7 @@ The check every Review written on Vivimoon passes before it is published. It is 
 _Avoid_: Approval (on its own), review queue
 
 **Eye Enlargement**:
-A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived from a lens's graphic diameter — the colored/graphic-zone diameter, distinct from its total diameter — never a stored product attribute (see ADR-0011). It was shown only in the comparison view, retired by ADR-0037, so nothing shows it now.
+A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived from a lens's graphic diameter — the colored/graphic-zone diameter, distinct from its total diameter — never a stored product attribute (see ADR-0011). It was shown only in the comparison view, retired by ADR-0037; its computation was deleted in #381, and ADR-0005 and ADR-0011 are retired with it.
 _Avoid_: Enlargement factor, magnification
 
 **Lens Viewer**:
@@ -180,7 +180,7 @@ The Article given the large treatment at the top of the Knowledge index, under t
 _Avoid_: Hero article
 
 **Reading Time**:
-How long an Article takes to read, counted from its body at the point of display and never stored — the same discipline as Eye Enlargement (ADR-0005). It is computed per locale, so the same Article reads slightly longer in Vietnamese, which writes syllables as separate words.
+How long an Article takes to read, counted from its body at the point of display and never stored. It is computed per locale, so the same Article reads slightly longer in Vietnamese, which writes syllables as separate words.
 _Avoid_: Read length, duration
 
 **Makeup Look**:
