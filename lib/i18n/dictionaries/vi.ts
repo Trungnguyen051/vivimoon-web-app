@@ -13,7 +13,7 @@ export const vi: Dictionary = {
   },
   common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
-    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', rating: 'Đánh giá', image: 'Ảnh', close: 'Đóng' },
+    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', image: 'Ảnh', close: 'Đóng' },
   announcement: {
     freeShipping: 'MIỄN PHÍ VẬN CHUYỂN ĐƠN TỪ 300.000₫',
     authentic: 'LENS HÀN QUỐC CHÍNH HÃNG',

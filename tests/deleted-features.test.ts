@@ -9,6 +9,11 @@ import { pathSegments, resolveRoute } from './route-tree';
  */
 const DELETED_NAMES = [
   'ReviewsList', 'ReviewsSummary', 'HelpfulButton', 'WriteReviewButton', 'ReviewSourceBadge', 'BundleOffer',
+  'reviews-list', 'helpful-button', 'write-review-button', 'review-source-badge', 'bundle-offer',
+  // The reads only they made: the product's reviews, which lines may review it, and the helpful vote,
+  // with the schemas and helpful counts that went with them.
+  'getReviews', 'reviewFilterSchema', 'ReviewFilter', 'reviewableLines', 'eligibleLineSchema', 'EligibleLine',
+  'setHelpfulVote', 'HelpfulVoteResult', 'helpfulVoteCount', 'marketplaceHelpfulCount',
   'useBuyBoxStore', 'buy-box-store',
   // The buy box (#385): the colour selector.
   'VariantSelector', 'variant-selector',
@@ -17,6 +22,8 @@ const DELETED_NAMES = [
   'getGallery', 'lensGallerySchema', 'LensGallery',
   // Quick-add (#387): its rating went, and with it the last use of the stars.
   'RatingStars', 'rating-stars',
+  // The sections (#391): the old carousel arrows, replaced by the shared section carousel.
+  'CarouselNav', 'carousel-nav',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

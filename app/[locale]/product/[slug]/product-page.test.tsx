@@ -124,7 +124,7 @@ describe('the product page top', () => {
     const vi = getDictionary('vi');
     for (const badge of daily.badges) expect(screen.queryByText(vi.pdp.badges[badge])).not.toBeInTheDocument();
     expect(screen.queryByText(daily.subtitle!)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(new RegExp(vi.common.rating))).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Đánh giá/)).not.toBeInTheDocument();
     for (const gone of ['Giảm 30K đơn đầu tiên', 'Freeship từ 300K', 'Độ thoải mái khi đeo', 'Chính hãng Hàn Quốc', 'Giấy phép Bộ Y tế', 'Thông số']) {
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
     }
