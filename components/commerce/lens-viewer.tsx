@@ -5,6 +5,9 @@ import { ChevronLeft, ChevronRight } from '@untitledui/icons';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
 
+/** The gallery's main picture, rendered as `data-handle`: the product page's flight starts there (spec #384). */
+export const GALLERY_PICTURE_HANDLE = 'gallery-picture';
+
 /**
  * The product page's gallery (Lens Viewer, GLOSSARY.md; spec #384): the lens's `images`, in order,
  * and nothing else. Desktop (1095:26210) draws a column of thumbnails beside the main picture with
@@ -29,6 +32,7 @@ export function LensViewer({
     <div className="flex min-w-0 flex-col gap-2 lg:grid lg:grid-cols-[88px_minmax(0,1fr)] lg:gap-4">
       <div
         data-testid="lens-viewer-main"
+        data-handle={GALLERY_PICTURE_HANDLE}
         className="relative -mx-4 aspect-square overflow-hidden bg-neutral-6 md:-mx-10 lg:col-start-2 lg:mx-0 lg:rounded-3xl"
       >
         <Image key={images[index]} src={images[index]} alt={alt} fill className="object-cover" sizes="(min-width: 1024px) 520px, 100vw" loading="eager" />

@@ -141,6 +141,9 @@ export const vi: Dictionary = {
     buyAs: 'Mua theo',
     unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
     perUnit: { single: '/ chiếc' },
+    // Sheet "Chọn độ cận" trên điện thoại và toast sau khi thêm vào giỏ ở trang sản phẩm (#390); độ cận viết như chip.
+    chooseRx: 'Chọn độ cận',
+    added: { pair: 'Đã thêm {name} (L {left} · R {right}) vào giỏ', single: 'Đã thêm {name} ({power}) vào giỏ' },
     sold: 'Đã bán {n}', allLenses: 'Tất cả mẫu lens',
     faq: { title: 'Trả lời nhanh cho người mới', guide: 'Xem hướng dẫn đeo – tháo – bảo quản' },
     videos: {

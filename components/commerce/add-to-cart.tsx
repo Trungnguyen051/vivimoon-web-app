@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
@@ -9,6 +9,7 @@ import { PLACEMENTS, RxSelector, type BuyBoxPlacement } from './rx-selector';
 import { lineRx, useBuyBox, type BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { QuantityStepper } from './quantity-stepper';
+import { useDesktop } from './use-desktop';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { useCart } from '@/features/cart/use-cart';
@@ -21,6 +22,9 @@ import { toGa4Items } from '@/lib/analytics/events';
 import type { CartLine } from '@/features/cart/cart.types';
 import { lensLineOf } from '@/lib/products/lens-line';
 
+/** What follows "Thêm vào giỏ": the line put in the cart, and `flyToCart`'s promise that settles when the badge shows it. */
+export type OnAdded = (line: CartLine, landed: Promise<void>) => void;
+
 /**
  * The buy box (spec #384): price, "Mua theo đôi" / "Mua theo chiếc", the power chips, the hint,
  * quantity and the buttons, drawn as `placement`'s frame draws them. The line always uses the
@@ -29,7 +33,7 @@ import { lensLineOf } from '@/lib/products/lens-line';
  * @summary The one purchase block of quick-add, the product page and its sheet; for the cart's own line edits use `CartLineItem`.
  */
 export function AddToCart({
-  product, locale, dict, placement, box: shared, children, details, flyFrom, onAdded,
+  product, locale, dict, placement, box: shared, children, details, flyFrom, onAdded, offGrid,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** Which frame it follows: the quantity label, the chips per row and where the buttons sit. */
@@ -43,7 +47,12 @@ export function AddToCart({
   /** The picture "Thêm vào giỏ" flies to the cart from, read at the tap (spec #384); without one nothing flies. */
   flyFrom?: () => Element | null;
   /** Called after Thêm vào giỏ, once the line is in the cart (and its picture, when one flies, has taken off). */
-  onAdded?: () => void;
+  onAdded?: OnAdded;
+  /**
+   * The phone's product page: what the sticky bar's buttons do while the power grid is not on
+   * screen (open the "Chọn độ cận" sheet, #390). Absent, the buttons always act on this buy box.
+   */
+  offGrid?: () => void;
 }) {
   const { add } = useCart();
   const { setBuyNowLine } = useBuyNow();
@@ -53,6 +62,23 @@ export function AddToCart({
   const box = shared ?? own;
   const variant = product.variants[0];
   const { quantityPerUnit, buttons, showsPrice } = PLACEMENTS[placement];
+  const desktop = useDesktop();
+  const grid = useRef<HTMLDivElement>(null);
+  const [gridOnScreen, setGridOnScreen] = useState(false);
+
+  useEffect(() => {
+    if (!offGrid || !grid.current) return;
+    // Any part of the grid on screen counts (spec #384).
+    const observer = new IntersectionObserver(([entry]) => setGridOnScreen(entry.isIntersecting));
+    observer.observe(grid.current);
+    return () => observer.disconnect();
+  }, [offGrid]);
+  /** On a phone, a bar button with the grid off screen opens the sheet instead of acting. */
+  const toSheet = () => {
+    if (!offGrid || desktop || gridOnScreen || !product.requiresRx) return false;
+    offGrid();
+    return true;
+  };
 
   useEffect(() => {
     track({ name: 'view_item', params: { items: toGa4Items([{ product, variant: product.variants[0] }]) } });
@@ -96,14 +122,14 @@ export function AddToCart({
   // React re-renders, adds nothing; it is released once the task is done, so a second tap adds again.
   const adding = useRef(false);
   const onAdd = () => {
-    if (adding.current) return;
+    if (adding.current || toSheet()) return;
     adding.current = true;
     setTimeout(() => { adding.current = false; });
     const line = buildLine();
     // No mini cart opens (spec #384): the picture flies to the header's cart, before quick-add closes.
-    flyToCart(flyFrom?.() ?? null, () => add(line));
+    const landed = flyToCart(flyFrom?.() ?? null, () => add(line));
     trackAddToCart();
-    onAdded?.();
+    onAdded?.(line, landed);
   };
 
   // Buy Now (spec §10): same line as Add to Cart, but it goes into the store's
@@ -111,6 +137,7 @@ export function AddToCart({
   // touched, so it survives an abandoned or completed buy-now checkout
   // unchanged (app/[locale]/checkout/page.tsx). Nothing flies.
   const onBuyNow = () => {
+    if (toSheet()) return;
     setBuyNowLine(buildLine());
     trackAddToCart();
     router.push(`/${locale}/checkout`);
@@ -138,7 +165,11 @@ export function AddToCart({
         </div>
       ) : null}
       {children}
-      {product.requiresRx ? <RxSelector box={box} powers={product.powers} placement={placement} dict={dict} /> : null}
+      {product.requiresRx ? (
+        <div ref={grid}>
+          <RxSelector box={box} powers={product.powers} placement={placement} dict={dict} />
+        </div>
+      ) : null}
       <hr className="border-neutral-5" />
       <div className="flex items-center justify-between gap-4">
         <span className="text-body-14 text-neutral-1 lg:text-body-16">
@@ -154,9 +185,18 @@ export function AddToCart({
       {buttons === 'withDetails' ? (
         <div className="mt-7 flex gap-3.5">{details}{addButton}</div>
       ) : (
-        // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; the
-        // phone's product page has none here, its sticky bar carries them (spec #384).
-        <div className={cn('flex gap-3.5', buttons === 'pinned' ? 'sticky bottom-0 bg-background py-3' : 'max-lg:hidden')}>
+        // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; on the
+        // phone's product page they are the bar fixed to the bottom (1129:4487), which the page keeps
+        // room for under its footer (`data-buy-bar`, app/globals.css).
+        <div
+          data-buy-bar={buttons === 'inline' ? '' : undefined}
+          className={cn(
+            'flex gap-3.5',
+            buttons === 'pinned'
+              ? 'sticky bottom-0 bg-background py-3'
+              : 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:gap-[11px] max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:pb-6 max-lg:shadow-[0_-2px_6px_#00000014]',
+          )}
+        >
           {buyNowButton}
           {addButton}
         </div>

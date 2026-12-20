@@ -83,6 +83,21 @@ describe('flyToCart', () => {
     expect(animate.mock.calls[1][1]).toMatchObject({ duration: 600 });
   });
 
+  it('settles what it returns when the badge shows the new number: at the landing, not at the tap (#390)', async () => {
+    let shown = false;
+    void flyToCart(picture(), vi.fn()).then(() => { shown = true; });
+    await Promise.resolve();
+    expect(shown).toBe(false);
+    land();
+    await vi.waitFor(() => expect(shown).toBe(true));
+    expect(useCartBadgeHold.getState().held).toBeNull();
+  });
+
+  it('settles what it returns at once when nothing flies (#390)', async () => {
+    reduced = true;
+    await expect(flyToCart(picture(), vi.fn())).resolves.toBeUndefined();
+  });
+
   it('adds at once with no picture to fly from', () => {
     const add = vi.fn();
     flyToCart(null, add);

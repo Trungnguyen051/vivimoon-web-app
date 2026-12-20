@@ -36,14 +36,17 @@ let flights = 0;
  * that delay lives. When nothing can fly (no picture, reduced motion, no cart icon in the
  * document, a browser without `Element.animate()`) the badge shows its new number at once and
  * nothing moves.
+ *
+ * It settles when the badge shows the new number (at the landing, or at once when nothing flies),
+ * so what waits on the badge, the product page's toast (#390), waits on this and on nothing else.
  */
-export function flyToCart(from: Element | null, add: () => void): void {
+export function flyToCart(from: Element | null, add: () => void): Promise<void> {
   const icon = document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`);
   // JS-driven motion is beyond the global CSS rule, so the flight asks for itself.
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!from || !icon || typeof from.animate !== 'function' || still) {
     add();
-    return;
+    return Promise.resolve();
   }
 
   const start = from.getBoundingClientRect();
@@ -82,5 +85,5 @@ export function flyToCart(from: Element | null, add: () => void): void {
       { duration: duration('base'), easing: token('--ease-out') },
     );
   };
-  across.finished.then(landed, landed);
+  return across.finished.then(landed, landed);
 }

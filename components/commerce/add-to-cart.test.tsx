@@ -222,8 +222,8 @@ describe('AddToCart — price, quantity and placement (spec #384)', () => {
     expect(screen.getByText(dict.pdp.quantity)).toBeInTheDocument();
   });
 
-  it.each([['quickDesktop', true], ['quickMobile', false], ['page', true], ['sheet', true]] as const)(
-    'in %s heads the buy box with the price: %s (mobile quick-add draws it beside the picture)',
+  it.each([['quickDesktop', true], ['quickMobile', false], ['page', true], ['sheet', false]] as const)(
+    'in %s heads the buy box with the price: %s (mobile quick-add and the sheet draw it beside the picture)',
     (placement, shown) => {
       renderBox(makeProduct(), placement);
       expect(screen.queryByText('110.000₫') !== null).toBe(shown);

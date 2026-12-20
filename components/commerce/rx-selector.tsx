@@ -21,8 +21,9 @@ export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
  * What each placement changes, and only that (spec #384): the two grids side by side on desktop or
  * stacked on mobile, the chips per row, whether the quantity label names the unit, where the
  * buttons sit (quick-add desktop: "Xem chi tiết" and "Thêm vào giỏ"; the mobile sheets: both,
- * pinned to the bottom; the page: both, in the flow), and whether the price heads the buy box
- * (mobile quick-add draws it beside the picture instead, 1127:1444).
+ * pinned to the bottom; the page: both, in the flow on desktop and in the sticky bar on a phone),
+ * and whether the price heads the buy box (mobile quick-add and the sheet draw it beside the
+ * picture instead, 1127:1444, 1129:4686).
  */
 export const PLACEMENTS: Record<BuyBoxPlacement, {
   eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; showsPrice: boolean;
@@ -35,7 +36,7 @@ export const PLACEMENTS: Record<BuyBoxPlacement, {
     eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2 lg:gap-2',
     quantityPerUnit: false, buttons: 'inline', showsPrice: true,
   },
-  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned', showsPrice: true },
+  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned', showsPrice: false },
 };
 
 const UNITS = [

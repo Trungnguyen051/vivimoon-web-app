@@ -138,6 +138,9 @@ export const en = {
     buyAs: 'Buy as',
     unitOptions: { single: 'Buy single lenses', pair: 'Buy in pairs' },
     perUnit: { single: '/ lens' },
+    // The phone's "Chọn độ cận" sheet and the toast after an add on the product page (#390); powers as the chips write them.
+    chooseRx: 'Choose your power',
+    added: { pair: 'Added {name} (L {left} · R {right}) to your cart', single: 'Added {name} ({power}) to your cart' },
     sold: '{n} sold', allLenses: 'All lenses',
     faq: { title: 'Quick answers for first-timers', guide: 'See the put-in, take-out and care guide' },
     videos: {
