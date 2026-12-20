@@ -183,6 +183,14 @@ body:has([data-buy-bar]) {
   animation-name: revert !important;
 }
 
+/* The card picture morph (#393, spec #384): the clicked card's picture moves and resizes into the
+   product page's main picture over slow; its old and new images inherit the group's timing. Under
+   reduced motion the rule below stops the group, so the pair only crossfades in place. */
+::view-transition-group(.picture-morph) {
+  animation-duration: var(--transition-duration-slow);
+  animation-timing-function: var(--ease-out);
+}
+
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.
    No component carries its own. The view-transition pseudo-elements are included, so the page
    change and every transition a later area adds inherit it: named elements stop morphing
