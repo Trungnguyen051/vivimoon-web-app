@@ -17,8 +17,8 @@ import { editLens, powersOf, type Eye } from '@/lib/cart/edit-line';
 import { purchaseUnitOf, type PurchaseUnit } from '@/lib/api/schemas/rx';
 import { fill } from '@/lib/i18n/fill';
 
-/** The boxed select the line frames draw: 28 tall on a phone (14px text), 48 from `lg` (16px text). */
-const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 text-body-14 lg:h-12 lg:px-4 lg:text-body-16 [&_svg]:size-5 lg:[&_svg]:size-6';
+/** The boxed select the line frames draw: the kit's field look, 28 tall on a phone (the kit gives 48 from `lg`). */
+const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 lg:px-4';
 
 /**
  * One line of the cart page as the Finalize frames draw it (`1097:65109`, `1131:8099`): checkbox, picture, name and
