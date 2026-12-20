@@ -15,7 +15,6 @@ import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils/cn';
 import { useCart } from '@/features/cart/use-cart';
 import { useBuyNow } from '@/features/cart/use-buy-now';
-import { useBuyBoxStore } from '@/features/cart/buy-box-store';
 import { useMiniCartStore } from '@/features/cart/mini-cart-store';
 import { lineKey } from '@/lib/cart/line-key';
 import { lensesIn } from '@/lib/api/schemas/rx';
@@ -35,8 +34,7 @@ export function AddToCart({
   /** The favourite toggle, beside the buttons from md up. */
   favorite?: ReactNode;
   /**
-   * Quick add (#197): the stepper sits beside Thêm vào giỏ with no Mua ngay, and the line
-   * isn't handed to the PDP's Bundle (the card may sit in the PDP's related carousel).
+   * Quick add (#197): the stepper sits beside Thêm vào giỏ with no Mua ngay.
    */
   quick?: boolean;
   /** Called after Thêm vào giỏ, once the line is in the cart. */
@@ -87,13 +85,6 @@ export function AddToCart({
       ...(unit ? { purchaseUnit: unit, rx } : {}),
     };
   };
-
-  // Hands the Bundle block the lens as set up here, one unit of it.
-  const setBuyBoxLine = useBuyBoxStore((s) => s.setLine);
-  useEffect(() => {
-    if (!quick) setBuyBoxLine({ ...buildLine(), quantity: 1 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, rxDraft]);
 
   const trackAddToCart = () => {
     track({

@@ -120,11 +120,11 @@ A shopper's rating and write-up of a product. It either comes from a marketplace
 _Avoid_: Rating (that's one field of a Review), comment
 
 **Mirrored Review**:
-A Review copied from a Shopee or TikTok listing, shown with its source badge. It keeps the marketplace's own helpful count.
+A Review copied from a Shopee or TikTok listing, keeping its source.
 _Avoid_: Imported review, external review
 
 **Review Moderation**:
-The check every Review written on Vivimoon passes before it shows on the product page. It is pending until approved or rejected, and the writer sees which. A rejected Review can be written again.
+The check every Review written on Vivimoon passes before it is published. It is pending until approved or rejected, and the writer sees which. A rejected Review can be written again.
 _Avoid_: Approval (on its own), review queue
 
 **Eye Enlargement**:

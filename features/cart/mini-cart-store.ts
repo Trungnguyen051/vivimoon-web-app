@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { CartLine } from './cart.types';
 
 /**
- * The cart-UI signal: any "Thêm vào giỏ" (PDP buy box, Bundle, Quick add,
+ * The cart-UI signal: any "Thêm vào giỏ" (PDP buy box, Quick add,
  * product cards) calls `show` with what it just added, and the mini cart
  * drawer opens confirming it. Mua ngay never calls it. Not persisted.
  */

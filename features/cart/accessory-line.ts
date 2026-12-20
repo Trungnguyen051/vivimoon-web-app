@@ -2,7 +2,7 @@ import { lineKey } from '@/lib/cart/line-key';
 import type { Accessory } from '@/lib/api/schemas/catalog';
 import type { CartLine } from './cart.types';
 
-/** One unit of an accessory's first variant, as the Bundle block and the mini cart's suggestions add it. */
+/** One unit of an accessory's first variant, as the mini cart's suggestions add it. */
 export function accessoryLine(a: Accessory): CartLine {
   const v = a.variants[0];
   return {

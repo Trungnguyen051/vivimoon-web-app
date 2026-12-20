@@ -3,7 +3,7 @@ import { mockCatalog, minPrice, inStockForBothEyes } from './mock';
 import {
   FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema, occasionSchema, productMenuSchema, type ListingSort, type Product,
 } from '@/lib/api/schemas/catalog';
-import { accessories, collections, reviews } from '@/content/mock';
+import { accessories, collections } from '@/content/mock';
 import { filterGroups } from '@/content/mock/filter-groups';
 import { matchesSearch } from './search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -112,17 +112,6 @@ describe('mockCatalog', () => {
     if (unlimited.length <= 2) throw new Error('fixtures have no product with more than 2 related products');
     const limited = await mockCatalog.getRelatedProducts(p, 2);
     expect(limited.length).toBe(2);
-  });
-
-  it('returns only reviews for the requested product', async () => {
-    const all = await mockCatalog.listProducts();
-    const withReviews = await Promise.all(
-      all.map(async (p) => ({ product: p, reviews: await mockCatalog.getReviews(p.id) })),
-    );
-    const target = withReviews.find((x) => x.reviews.length > 0);
-    if (!target) throw new Error('fixtures have no product with reviews');
-    expect(target.reviews.every((r) => r.productId === target.product.id)).toBe(true);
-    expect(target.reviews.length).toBeLessThan(reviews.length);
   });
 
   it('lists collections', async () => {

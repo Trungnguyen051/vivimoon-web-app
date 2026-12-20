@@ -62,10 +62,9 @@ The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
 
 - A member may review a line of their own order only when the order is delivered and paid and the line is a lens; a Gift is not a line and cannot be reviewed. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses an undelivered line, and a delivered but unpaid one")
 - One live (pending or approved) Review per order line; a rejected or deleted one can be written again. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses a second live Review of the same line")
-- A new Review is pending until Review Moderation approves or rejects it, stays off the product page until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
+- A new Review is pending until Review Moderation approves or rejects it, is not published until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
 - A Review carries at most 5 photos (JPEG, PNG or WebP, 5 MB each) and 1 video (MP4, 50 MB, 30 seconds), each a file its writer uploaded. (`REVIEW_MEDIA_LIMITS` in `lib/api/schemas/catalog.ts`; `orders/mock.test.ts`, "refuses one image over the limit")
-- "Which lines can this member review" answers with the same rules, so the account never offers a line the write would refuse.
-- The storefront no longer sends Helpful Votes and no longer shows review text or ratings on the product page. (ADR-0037)
+- The storefront no longer sends Helpful Votes and no longer shows review text or ratings on the product page, so it reads neither a product's Reviews nor which lines a member may review of it. (ADR-0037)
 
 ## Search
 

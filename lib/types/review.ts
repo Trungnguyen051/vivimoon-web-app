@@ -1,1 +1,1 @@
-export type { Review, ReviewSource, ReviewTag, ReviewFilter } from '@/lib/api/schemas/catalog';
+export type { Review, ReviewTag } from '@/lib/api/schemas/catalog';
