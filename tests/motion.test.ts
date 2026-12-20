@@ -120,6 +120,12 @@ const CONVERTED = [
   'components/commerce/product-videos.tsx',
   'components/commerce/product-videos.stories.tsx',
   'components/commerce/collection-carousel.tsx',
+  // Recently viewed (#392).
+  'components/commerce/recently-viewed.tsx',
+  'components/commerce/recently-viewed.stories.tsx',
+  // The card picture morph (#393).
+  'components/commerce/picture-morph.tsx',
+  'components/commerce/product-card.tsx',
 ];
 
 /**
@@ -205,6 +211,14 @@ describe('motion guard', () => {
     const pageChange = css.match(/::view-transition[^{]*\{[^}]*\}/g) ?? [];
     expect(pageChange.length, 'the page-change rules are found').toBeGreaterThan(0);
     expect(pageChange.join('\n').match(/cubic-bezier|\b\d*\.?\d+m?s\b/g), 'raw duration or easing in the page change').toBeNull();
+  });
+
+  /** The card picture morph (#393, spec #384): the pair moves over slow, arriving. */
+  it('times the card picture morph with slow', () => {
+    const css = readFileSync(GLOBALS, 'utf8').split('@media (prefers-reduced-motion: reduce)')[0];
+    expect(css.match(/::view-transition-group\(\.picture-morph\)\s*\{([^}]*)\}/)?.[1]).toMatch(
+      /animation-duration:\s*var\(--transition-duration-slow\);\s*animation-timing-function:\s*var\(--ease-out\)/,
+    );
   });
 
   /**

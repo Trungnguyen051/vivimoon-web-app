@@ -17,6 +17,7 @@ import { ProductVideos } from '@/components/commerce/product-videos';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import { MakeupTones } from '@/components/commerce/makeup-tones';
 import { BuyerPhotos } from '@/components/commerce/buyer-photos';
+import { ProductPageRecentlyViewed } from '@/components/commerce/recently-viewed';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -86,7 +87,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
               <div className="flex min-w-0 flex-col gap-4">
                 {/* Keyed by product.id for the same reason as the buy box below: a client-side
                     nav between two PDPs must remount it, not carry over the active picture. */}
-                <LensViewer key={product.id} images={product.images} alt={product.name} common={dict.common} />
+                <LensViewer key={product.id} productId={product.id} images={product.images} alt={product.name} common={dict.common} />
                 {renderGiftBox('max-lg:hidden')}
               </div>
 
@@ -124,7 +125,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           <BuyerPhotos photos={product.buyerPhotos ?? []} title={t.photos.title} subtitle={t.photos.subtitle} photoLabel={t.photos.photo} labels={carouselLabels} />
           <ProductVideos videos={videos} lensName={product.name} labels={carouselLabels} dict={t.videos} />
           <CollectionCarousel title={t.related} products={related} locale={l} dict={dict} />
-          {/* "Sản phẩm bạn đã xem", the last section (#392). */}
+          {/* "Sản phẩm bạn đã xem", the last section: read on the client, from this device. */}
+          <ProductPageRecentlyViewed key={product.id} productId={product.id} locale={l} dict={dict} />
         </div>
       </PageContainer>
     </PageTransition>

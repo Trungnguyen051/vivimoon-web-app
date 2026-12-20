@@ -138,6 +138,8 @@ export const vi: Dictionary = {
     related: 'Có thể bạn cũng thích',
     quantity: 'Số lượng', quantityOf: { single: 'Số lượng (chiếc)', pair: 'Số lượng (đôi)' },
     badges: { new: 'Mới', bestseller: 'Bán chạy', sale: 'Giảm giá' },
+    /** The product page's last section (spec #384, Recently Viewed). */
+    recentlyViewed: 'Sản phẩm bạn đã xem',
     buyAs: 'Mua theo',
     unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
     perUnit: { single: '/ chiếc' },

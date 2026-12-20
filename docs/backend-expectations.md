@@ -138,7 +138,7 @@ The buy box and the product page show what the product read returns. The storefr
 - A lens may carry `buyerPhotos`, "Đánh giá từ người mua": a list of pictures, each `{ id, image }`, ids not repeating. Backend decides which and in what order. A photo opens nothing. Absent or empty, the page leaves the section out.
 - "Video cận chất" is the lens's `videos`. Each clip may carry `video`, the file its card plays in place (ADR-0041); without it the card shows its poster and no play control. The storefront shows neither the clip's `url` nor its `views`. None leaves the section out.
 - Backend decides which lenses are "Có thể bạn cũng thích"; none leaves the section out.
-- Recently Viewed is kept on the device; the storefront reads those lenses by id and shows them in its own order, newest first.
+- Recently Viewed is kept on the device: the last 8 lenses opened, newest first, each once. The storefront reads them through the Listing read with `ids`, the product ids comma-separated (`GET /api/products?ids=a,b`), which answers only those lenses, at most 8, in one page; an id the catalog no longer holds is simply not returned. The storefront shows them in its own order and skips the missing; a failed read leaves the section out. Recently Viewed is the only caller of `ids`.
 - The storefront shows no stock count. A quantity that cannot be supplied is refused by pricing, as an unavailable line.
 
 ## Site shell
