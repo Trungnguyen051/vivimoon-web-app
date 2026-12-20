@@ -142,7 +142,7 @@ export function AddToCart({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-baseline gap-1.5">
-        {/* "No compare-at price is drawn, so none is shown. The front end multiplies nothing a shopper sees." (spec #384) */}
+        {/* Spec #384, "Price": the frames draw no was-price, so none is shown, and nothing shown is multiplied. */}
         <PriceTag price={variant.price} currency={variant.currency} locale={locale} className="text-body-20 text-primary-4 lg:text-body-28" />
         {unit ? <span className="text-body-12 text-neutral-2 lg:text-body-16">{dict.pdp.perUnit.single}</span> : null}
       </div>
