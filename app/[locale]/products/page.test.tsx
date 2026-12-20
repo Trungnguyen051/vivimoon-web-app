@@ -275,7 +275,7 @@ describe('Products Home (spec #365, #372)', () => {
       const card = within(tv).getByRole('group', { name: item.product.name });
       const strip = within(card).getByRole('link', { name: new RegExp(item.product.name) });
       expect(imgSrcs(strip)).toContain(cardImage(item.product, 'eye'));
-      for (const tag of item.tags) expect(strip).toHaveTextContent(tag[locale]);
+      for (const tag of item.tags) expect(strip).toHaveTextContent(tag.label[locale]);
       await expectProductPage(strip.getAttribute('href'), locale, item.product.id);
     }
   });

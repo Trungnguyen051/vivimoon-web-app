@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { quizDefinitionSchema } from './discovery';
+import { quizDefinitionSchema, tvTagSchema } from './discovery';
 
 const question = (id: string) => ({
   id,
@@ -45,5 +45,25 @@ describe('quizDefinitionSchema (spec #365)', () => {
     };
     expect(quizDefinitionSchema.parse(withSwatch('#7b553a'))).toBeTruthy();
     expect(() => quizDefinitionSchema.parse(withSwatch('brown'))).toThrow();
+  });
+});
+
+describe('tvTagSchema (#380, ADR-0041)', () => {
+  const label = { vi: 'Màu nâu', en: 'Brown' };
+
+  it('takes a tag with no colour: the card draws it grey', () => {
+    expect(tvTagSchema.parse({ label })).toEqual({ label });
+  });
+
+  it('takes the colour its text and fill are drawn in, each a #rrggbb colour', () => {
+    const tinted = { label, colour: '#6a5115', background: '#e8dfcd' };
+    expect(tvTagSchema.parse(tinted)).toEqual(tinted);
+    expect(() => tvTagSchema.parse({ ...tinted, colour: 'brown' })).toThrow();
+    expect(() => tvTagSchema.parse({ ...tinted, background: '#e8dfc' })).toThrow();
+  });
+
+  it('refuses one colour without the other: a tinted tag needs both to be drawn', () => {
+    expect(() => tvTagSchema.parse({ label, colour: '#6a5115' })).toThrow();
+    expect(() => tvTagSchema.parse({ label, background: '#e8dfcd' })).toThrow();
   });
 });

@@ -13,7 +13,7 @@ const dict = getDictionary('vi');
 const items = tvItems.map(({ productId, ...item }) => {
   const product = products.find((p) => p.id === productId)!;
   return {
-    id: item.id, video: item.video, poster: item.poster, name: product.name, tags: item.tags.map((t) => t.vi),
+    id: item.id, video: item.video, poster: item.poster, name: product.name, tags: item.tags.map(({ label, ...tint }) => ({ label: label.vi, ...tint })),
     lensImage: cardImage(product, 'eye'), href: `/vi/product/${product.slug}`,
   };
 });
@@ -39,10 +39,22 @@ type Story = StoryObj<typeof meta>;
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
 const dot = (n: number) => fill(dict.common.goToSlide, { n });
 
-/** @summary Use to check the desktop section against `1094:5897`: four clips in view, the arrows and dots move along. */
+/** The mock's one tinted tag (Hazel's "Màu nâu") and a grey one beside it, as drawn on screen. */
+const tagLook = (canvas: Parameters<NonNullable<Story['play']>>[0]['canvas'], label: string) => {
+  const { color, backgroundColor } = getComputedStyle(canvas.getByText(label));
+  return { color, backgroundColor };
+};
+const grey = { color: 'rgb(26, 26, 26)', backgroundColor: 'rgb(230, 230, 230)' };
+
+/**
+ * @summary Use to check the desktop section against `1094:5897`: four clips in view, the arrows and dots move along, a colour tag tinted.
+ */
 export const DefaultDesktop: Story = {
   ...at('desktop'),
   play: async ({ canvas, userEvent }) => {
+    // The read's colours for Hazel's brown tag (#380); a tag without colours stays grey.
+    await expect(tagLook(canvas, 'Màu nâu')).toEqual({ color: 'rgb(106, 81, 21)', backgroundColor: 'rgb(232, 223, 205)' });
+    await expect(tagLook(canvas, 'Màu tím')).toEqual(grey);
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dict.common.nextSlide }));
     await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
@@ -51,10 +63,12 @@ export const DefaultDesktop: Story = {
   },
 };
 
-/** @summary Use to check the phone section against `1122:449`: no arrows or dots, the row scrolls sideways under a finger. */
+/** @summary Use to check the phone section against `1122:449`: no arrows or dots, every tag grey, the row scrolls sideways under a finger. */
 export const DefaultMobile: Story = {
   ...at('mobile'),
   play: async ({ canvas }) => {
+    // The phone frame draws the colour tag grey too, though the read sends its colours (#380).
+    await expect(tagLook(canvas, 'Màu nâu')).toEqual(grey);
     await expect(canvas.queryByRole('button', { name: dict.common.nextSlide })).toBeNull();
     const row = canvas.getByRole('group', { name: items[0].name }).parentElement!.parentElement!;
     await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);

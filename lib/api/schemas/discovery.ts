@@ -79,13 +79,23 @@ export const featuredLensSchema = z.object({
   specs: z.array(z.object({ label: localizedTextSchema, value: z.string().min(1) })).length(3),
 });
 
+const hexColour = z.string().regex(/^#[0-9a-f]{6}$/i, 'a colour is #rrggbb');
+
+/**
+ * A tag under a VIVIMOON TV clip. The desktop frame (`1094:5897`) draws a colour tag in its own
+ * text colour on its own fill; the read sends both (ADR-0041), or neither for a grey tag.
+ */
+export const tvTagSchema = z
+  .object({ label: localizedTextSchema, colour: hexColour.optional(), background: hexColour.optional() })
+  .refine((t) => (t.colour === undefined) === (t.background === undefined), 'a tinted tag has both colour and background');
+
 /** A VIVIMOON TV clip. Without a video the card shows its poster and no play control. */
 export const tvItemSchema = z.object({
   id: z.string().min(1),
   video: z.string().min(1).optional(),
   poster: z.string().min(1),
   product: productSchema,
-  tags: z.array(localizedTextSchema),
+  tags: z.array(tvTagSchema),
 });
 
 export const productsHomeSchema = z.object({

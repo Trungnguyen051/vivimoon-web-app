@@ -1,10 +1,11 @@
 'use client';
-import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowRight, ChevronLeft, ChevronRight, Play } from '@untitledui/icons';
 import { fill } from '@/lib/i18n/fill';
+import { cn } from '@/lib/utils/cn';
 import { CarouselDots } from './carousel-dots';
 import type { CarouselLabels } from './hero-carousel';
 
@@ -20,7 +21,11 @@ export type TvCard = {
   lensImage: string;
   /** The product's name. */
   name: string;
-  tags: string[];
+  /**
+   * Each tag's words; a colour tag also carries the text colour and fill the read sends for it
+   * (both `#rrggbb`), drawn from desktop width up. Without them, and on a phone, a tag is grey.
+   */
+  tags: { label: string; colour?: string; background?: string }[];
   /** The product's page. */
   href: string;
 };
@@ -117,7 +122,17 @@ export function TvCarousel({
                 <span className="col-span-3 line-clamp-2 text-body-14 text-white lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:min-h-14 lg:text-body-18">{item.name}</span>
                 <span className="col-span-3 flex flex-wrap gap-1 lg:col-span-1 lg:col-start-2">
                   {item.tags.map((tag, i) => (
-                    <span key={`${item.id}-${i}`} className="rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14">{tag}</span>
+                    <span
+                      key={`${item.id}-${i}`}
+                      // Tinted on desktop only: the phone frame `1122:449` draws every tag grey.
+                      style={tag.colour ? ({ '--tag-colour': tag.colour, '--tag-background': tag.background } as CSSProperties) : undefined}
+                      className={cn(
+                        'rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14',
+                        tag.colour && 'lg:bg-(--tag-background) lg:text-(--tag-colour)',
+                      )}
+                    >
+                      {tag.label}
+                    </span>
                   ))}
                 </span>
               </Link>
