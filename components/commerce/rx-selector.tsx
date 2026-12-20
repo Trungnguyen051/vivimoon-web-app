@@ -28,6 +28,8 @@ export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
  */
 export const PLACEMENTS: Record<BuyBoxPlacement, {
   eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; showsPrice: boolean;
+  /** Classes for the rule over the quantity: the phone's product page draws none (1129:2463); the sheets and desktop do. */
+  quantityRule?: string;
 }> = {
   quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', showsPrice: true },
   // On a phone the chips wrap with the drawn gap (4px in 1127:1444, 6px in 1129:2463 and 1129:4497), so the
@@ -37,7 +39,7 @@ export const PLACEMENTS: Record<BuyBoxPlacement, {
   },
   page: {
     eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'flex flex-wrap gap-1.5 lg:grid lg:grid-cols-[repeat(6,44px)] lg:gap-2',
-    quantityPerUnit: false, buttons: 'inline', showsPrice: true,
+    quantityPerUnit: false, buttons: 'inline', showsPrice: true, quantityRule: 'max-lg:hidden',
   },
   sheet: { eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1.5', quantityPerUnit: false, buttons: 'pinned', showsPrice: false },
 };

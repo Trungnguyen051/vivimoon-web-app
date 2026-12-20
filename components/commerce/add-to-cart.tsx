@@ -62,12 +62,13 @@ export function AddToCart({
   const own = useBuyBox(product.powers);
   const box = shared ?? own;
   const variant = product.variants[0];
-  const { quantityPerUnit, buttons, showsPrice } = PLACEMENTS[placement];
+  const { quantityPerUnit, buttons, showsPrice, quantityRule } = PLACEMENTS[placement];
   const grid = useRef<HTMLDivElement>(null);
-  /** Any part of the grid on screen counts (spec #384); the bottom 84px are the bar's (1129:4487). Measured at the tap. */
+  const bar = useRef<HTMLDivElement>(null);
+  /** Any part of the grid on screen counts (spec #384), above the bar fixed to the bottom (1129:4487). Measured at the tap. */
   const gridOnScreen = () => {
     const rect = grid.current?.getBoundingClientRect();
-    return !!rect && rect.bottom > 0 && rect.top < window.innerHeight - 84;
+    return !!rect && rect.bottom > 0 && rect.top < window.innerHeight - (bar.current?.offsetHeight ?? 0);
   };
   /** A bar button with the grid off screen opens the sheet instead of acting. */
   const toSheet = () => {
@@ -168,8 +169,7 @@ export function AddToCart({
           <RxSelector box={box} powers={product.powers} placement={placement} dict={dict} />
         </div>
       ) : null}
-      {/* The phone's product page draws no rule over the quantity (1129:2463); the sheets and desktop do. */}
-      <Separator className={cn('bg-neutral-5', placement === 'page' && 'max-lg:hidden')} />
+      <Separator className={cn('bg-neutral-5', quantityRule)} />
       <div className="flex items-center justify-between gap-4">
         <span className="text-body-14 text-neutral-1 lg:text-body-16">
           {quantityPerUnit && unit ? dict.pdp.quantityOf[unit] : dict.pdp.quantity}
@@ -187,8 +187,9 @@ export function AddToCart({
         // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; on the
         // phone's product page (the one `inline` placement) they are the bar fixed to the bottom,
         // 84px tall as 1129:4487 draws it plus the phone's safe area (`--buy-bar-height`), which the page
-        // keeps free under its footer (`data-buy-bar`, app/globals.css) and `gridOnScreen` takes off the screen.
+        // keeps free under its footer (`data-buy-bar`, app/globals.css) and `gridOnScreen` measures off the screen.
         <div
+          ref={bar}
           data-buy-bar={buttons === 'inline' ? '' : undefined}
           className={cn(
             'flex gap-3.5',

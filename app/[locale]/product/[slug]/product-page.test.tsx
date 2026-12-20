@@ -156,9 +156,12 @@ describe('buying from the product page', () => {
   const en = getDictionary('en');
   /** The page's buy box measures its power grid at the tap; the test says whether it is on screen. */
   let shown = false;
+  /** Where the grid's top sits when on screen: by default well above the bar. */
+  let shownTop = 100;
   let gridDict = en;
   beforeEach(() => {
     shown = false;
+    shownTop = 100;
     gridDict = en;
     const real = HTMLElement.prototype.getBoundingClientRect;
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
@@ -166,7 +169,7 @@ describe('buying from the product page', () => {
       // The page's first power grid: the left eye's for a pair, the one grid for a single lens.
       const grid = screen.queryAllByRole('group', { name: (name) => name === gridDict.rx.leftGrid || name === gridDict.rx.power })[0];
       if (!grid || !this.contains(grid)) return real.call(this);
-      return shown ? new DOMRect(0, 100, 375, 300) : new DOMRect(0, -400, 375, 300);
+      return shown ? new DOMRect(0, shownTop, 375, 300) : new DOMRect(0, -400, 375, 300);
     });
   });
   const gridOnScreen = (on: boolean, dict = en) => { shown = on; gridDict = dict; };
@@ -212,6 +215,17 @@ describe('buying from the product page', () => {
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(useCartStore.getState().lines).toHaveLength(1);
+    });
+
+    it('opens the sheet when the grid\'s top shows only behind the bar, as tall as the bar measures', async () => {
+      await renderProduct(sixMonth.slug);
+      const bar = document.querySelector<HTMLElement>('[data-buy-bar]')!;
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this === bar ? 100 : 0; });
+      gridOnScreen(true);
+      shownTop = window.innerHeight - 90;
+      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
+      expect(sheet()).toBeInTheDocument();
+      expect(useCartStore.getState().lines).toEqual([]);
     });
 
     it.each([['Thêm vào giỏ', en.common.addToCart], ['Mua ngay', en.common.buyNow]])(
