@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { useCart } from '@/features/cart/use-cart';
 import { useBuyNow } from '@/features/cart/use-buy-now';
-import { useMiniCartStore } from '@/features/cart/mini-cart-store';
+import { flyToCart } from '@/features/cart/fly-to-cart';
 import { lineKey } from '@/lib/cart/line-key';
 import { lensesIn } from '@/lib/api/schemas/rx';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
@@ -29,29 +29,32 @@ import { lensLineOf } from '@/lib/products/lens-line';
  * @summary The one purchase block of quick-add, the product page and its sheet; for the cart's own line edits use `CartLineItem`.
  */
 export function AddToCart({
-  product, locale, dict, placement, box: shared, children, favorite, onAdded,
+  product, locale, dict, placement, box: shared, children, favorite, details, flyFrom, onAdded,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** Which frame it follows: the quantity label, the chips per row and where the buttons sit. */
   placement: BuyBoxPlacement;
   /** The state from `useBuyBox`, for a host that shares one choice (the product page with its sheet); absent, the buy box keeps its own. */
   box?: BuyBoxState;
-  /** The PDP's promo chips and comfort block, which the frame draws between the price and the options. */
+  /** What the frame draws between the price and the unit switch: desktop quick-add's spec line (1095:20870). */
   children?: ReactNode;
   /** The favourite toggle, beside the page's buttons. */
   favorite?: ReactNode;
-  /** Called after Thêm vào giỏ, once the line is in the cart. */
+  /** Desktop quick-add's "Xem chi tiết", drawn before "Thêm vào giỏ" (1095:20870). */
+  details?: ReactNode;
+  /** The picture "Thêm vào giỏ" flies to the cart from, read at the tap (spec #384); without one nothing flies. */
+  flyFrom?: () => Element | null;
+  /** Called after Thêm vào giỏ, once the line is in the cart (and its picture, when one flies, has taken off). */
   onAdded?: () => void;
 }) {
   const { add } = useCart();
   const { setBuyNowLine } = useBuyNow();
-  const showMiniCart = useMiniCartStore((s) => s.show);
   const router = useRouter();
   const { track } = useAnalytics();
   const own = useBuyBox(product.powers);
   const box = shared ?? own;
   const variant = product.variants[0];
-  const { quantityPerUnit, buttons } = PLACEMENTS[placement];
+  const { quantityPerUnit, buttons, showsPrice } = PLACEMENTS[placement];
 
   useEffect(() => {
     track({ name: 'view_item', params: { items: toGa4Items([{ product, variant: product.variants[0] }]) } });
@@ -99,16 +102,16 @@ export function AddToCart({
     adding.current = true;
     setTimeout(() => { adding.current = false; });
     const line = buildLine();
-    add(line);
+    // No mini cart opens (spec #384): the picture flies to the header's cart, before quick-add closes.
+    flyToCart(flyFrom?.() ?? null, () => add(line));
     trackAddToCart();
-    showMiniCart([line]);
     onAdded?.();
   };
 
   // Buy Now (spec §10): same line as Add to Cart, but it goes into the store's
   // short-lived `buyNowLine` slice instead of `lines` — the real cart is never
   // touched, so it survives an abandoned or completed buy-now checkout
-  // unchanged (app/[locale]/checkout/page.tsx). It opens no mini cart.
+  // unchanged (app/[locale]/checkout/page.tsx). Nothing flies.
   const onBuyNow = () => {
     setBuyNowLine(buildLine());
     trackAddToCart();
@@ -129,11 +132,13 @@ export function AddToCart({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-baseline gap-1.5">
-        {/* Spec #384, "Price": the frames draw no was-price, so none is shown, and nothing shown is multiplied. */}
-        <PriceTag price={variant.price} currency={variant.currency} locale={locale} className="text-body-20 text-primary-4 lg:text-body-28" />
-        {unit ? <span className="text-body-12 text-neutral-2 lg:text-body-16">{dict.pdp.perUnit.single}</span> : null}
-      </div>
+      {showsPrice ? (
+        <div className="flex items-baseline gap-1.5">
+          {/* Spec #384, "Price": the frames draw no was-price, so none is shown, and nothing shown is multiplied. */}
+          <PriceTag price={variant.price} currency={variant.currency} locale={locale} weight="regular" className="text-body-20 text-primary-4 lg:text-body-28" />
+          {unit ? <span className="text-body-12 text-neutral-2 lg:text-body-16">{dict.pdp.perUnit.single}</span> : null}
+        </div>
+      ) : null}
       {children}
       {product.requiresRx ? <RxSelector box={box} powers={product.powers} placement={placement} dict={dict} /> : null}
       <hr className="border-neutral-5" />
@@ -148,8 +153,8 @@ export function AddToCart({
           increaseLabel={dict.common.increaseQty}
         />
       </div>
-      {buttons === 'addOnly' ? (
-        <div className="mt-4 flex">{addButton}</div>
+      {buttons === 'withDetails' ? (
+        <div className="mt-7 flex gap-3.5">{details}{addButton}</div>
       ) : (
         // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body.
         <div className={cn('flex gap-3.5', buttons === 'pinned' && 'sticky bottom-0 bg-background py-3')}>

@@ -2,6 +2,9 @@ import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { lensLineOf } from './lens-line';
 import type { Listing } from './listing-url';
+import type { Locale } from '@/lib/i18n/config';
+import { fill } from '@/lib/i18n/fill';
+import { formatCount } from '@/lib/utils/format';
 
 /**
  * The product list's three views, in the order the tabs draw them: Cận mắt, Lens, Ảnh mẫu
@@ -33,6 +36,17 @@ export function specLine(product: Product, dict: Dictionary): string {
     product.productLine === 'trongSuot'
       ? dict.filters.productLines.trongSuot
       : product.specs.graphicDiameter && `GDIA ${mm(product.specs.graphicDiameter)}`,
+  ].filter(Boolean).join(' • ');
+}
+
+/**
+ * The spec line under the name in quick-add, the product page and its sheet (spec #384): the card's
+ * spec line, then "Đã bán {n}" when the lens has a sold count.
+ */
+export function buyBoxSpecLine(product: Product, dict: Dictionary, locale: Locale): string {
+  return [
+    specLine(product, dict),
+    product.soldCount ? fill(dict.pdp.sold, { n: formatCount(product.soldCount, locale) }) : undefined,
   ].filter(Boolean).join(' • ');
 }
 

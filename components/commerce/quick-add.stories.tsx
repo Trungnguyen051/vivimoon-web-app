@@ -1,0 +1,87 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fn, screen, waitFor } from 'storybook/test';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { useSessionStore } from '@/features/session/session-store';
+import { useGuestRxStore } from '@/features/session/default-rx';
+import { QuickAdd } from './quick-add';
+
+const dict = getDictionary('vi');
+/** A 6-month coloured lens with a sold count, as the frames draw Mocha Brown. */
+const lens = (await mockCatalog.getProductBySlug('savage-gray'))!;
+
+/**
+ * Quick-add, fed by the mock read: the kit's Dialog on desktop (`1095:20870`, `1095:22102`) and its
+ * bottom Sheet on mobile (`1127:1444`, `1127:1969`). Each story taps the card's "Thêm vào giỏ";
+ * quick-add renders in a portal, outside the story's canvas.
+ */
+const meta = {
+  title: 'Commerce/QuickAdd',
+  component: QuickAdd,
+  args: { product: lens, locale: 'vi', dict, onSelect: fn() },
+  parameters: { layout: 'padded', nextjs: { appDirectory: true } },
+  beforeEach: () => {
+    useSessionStore.setState({ user: null, status: 'anonymous' });
+    useGuestRxStore.setState({ rx: null, loaded: true });
+  },
+} satisfies Meta<typeof QuickAdd>;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+type PlayContext = Parameters<NonNullable<Story['play']>>[0];
+
+const opened = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userEvent'>) => {
+  await userEvent.click(canvas.getByRole('button', { name: `${dict.common.addToCart} ${lens.name}` }));
+  const quickAdd = await screen.findByRole('dialog', { name: dict.quickAdd.title });
+  // Base UI focuses inside a frame after opening; wait for it, so nothing scrolls after the shot.
+  await waitFor(async () => expect(quickAdd).toContainElement(document.activeElement as HTMLElement));
+  // It fades in (#310); assert on what it shows only once it is fully shown.
+  await waitFor(async () => expect(quickAdd).toBeVisible());
+  return quickAdd;
+};
+
+/** @summary Desktop quick-add as it opens: the gallery beside the buy box, a pair first, "Xem chi tiết" and "Thêm vào giỏ" (1095:20870). */
+export const DesktopPair: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent, args }) => {
+    await opened({ canvas, userEvent });
+    await expect(args.onSelect).toHaveBeenCalled();
+    await expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
+    await expect(screen.getByRole('link', { name: dict.quickAdd.details })).toBeVisible();
+    await expect(screen.queryByRole('button', { name: dict.common.buyNow })).not.toBeInTheDocument();
+  },
+};
+
+/** @summary Desktop quick-add after "Mua theo chiếc": one "Độ cận" grid and "Số lượng (chiếc)" (1095:22102). */
+export const DesktopSingle: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await opened({ canvas, userEvent });
+    await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
+    await expect(screen.getByRole('group', { name: dict.rx.power })).toBeVisible();
+    await expect(screen.getByText(dict.pdp.quantityOf.single)).toBeVisible();
+  },
+};
+
+/** @summary Mobile quick-add as it opens: the small picture, "Chi tiết", a pair first, "Mua ngay" and "Thêm vào giỏ" pinned (1127:1444). */
+export const MobilePair: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas, userEvent }) => {
+    const quickAdd = await opened({ canvas, userEvent });
+    await expect(quickAdd).toHaveAttribute('data-side', 'bottom');
+    await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
+    await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeVisible());
+  },
+};
+
+/** @summary Mobile quick-add after "Mua theo chiếc": one "Độ cận" grid, the buttons still pinned (1127:1969). */
+export const MobileSingle: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas, userEvent }) => {
+    await opened({ canvas, userEvent });
+    await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
+    await expect(screen.getByRole('group', { name: dict.rx.power })).toBeVisible();
+    await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.addToCart })).toBeVisible());
+  },
+};

@@ -114,7 +114,7 @@ describe('ProductCard', () => {
   it('"Thêm vào giỏ" opens Quick add for the lens', async () => {
     render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
     await userEvent.click(screen.getByRole('button', { name: 'Thêm vào giỏ Sandkiss' }));
-    expect(screen.getByRole('dialog', { name: 'Sandkiss' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: vi.quickAdd.title })).toHaveTextContent('Sandkiss');
   });
 
   it('"Chi tiết", the picture and the name each lead to the product page', () => {

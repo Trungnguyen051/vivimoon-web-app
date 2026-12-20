@@ -50,6 +50,12 @@ const PRODUCTS = [
   'lib/api/schemas/rx.ts',
   'lib/products/rx-ranges.ts',
   'content/mock/products.ts',
+  // Quick-add and the flight (#387): every file it touches.
+  'components/commerce/price-tag.tsx',
+  'components/commerce/use-desktop.ts',
+  'features/cart/fly-to-cart.ts',
+  'lib/products/plp-card.ts',
+  'lib/utils/breakpoints.ts',
 ];
 
 /**

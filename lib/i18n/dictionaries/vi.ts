@@ -13,7 +13,7 @@ export const vi: Dictionary = {
   },
   common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
-    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', rating: 'Đánh giá', outOf: 'trên', image: 'Ảnh', close: 'Đóng' },
+    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', rating: 'Đánh giá', image: 'Ảnh', close: 'Đóng' },
   announcement: {
     freeShipping: 'MIỄN PHÍ VẬN CHUYỂN ĐƠN TỪ 300.000₫',
     authentic: 'LENS HÀN QUỐC CHÍNH HÃNG',
@@ -493,10 +493,8 @@ export const vi: Dictionary = {
     views: 'Kiểu ảnh', tones: 'Xem lens với tone makeup gợi ý',
     toneLabels: { peach: 'Hồng đào', terracotta: 'Cam đất', warmNude: 'Nude ấm', sunlight: 'Dưới nắng', indoor: 'Trong nhà' },
   },
-  quickAdd: {
-    details: 'Xem chi tiết sản phẩm',
-    wearUpTo: 'Đeo tới {n}h', sensitiveOk: 'Hợp mắt nhạy cảm',
-  },
+  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
+  quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
   /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
   returnPolicy: {
     title: 'Không thích đổi luôn · Không êm hoàn tiền',
