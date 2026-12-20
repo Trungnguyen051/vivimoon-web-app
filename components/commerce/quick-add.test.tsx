@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProductCard } from './product-card';
+import { CartUpsell } from './cart-upsell';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useMiniCartStore } from '@/features/cart/mini-cart-store';
 import { useSessionStore } from '@/features/session/session-store';
@@ -178,5 +179,23 @@ describe('quick-add on mobile (1127:1444)', () => {
     expect(push).toHaveBeenCalledWith('/en/checkout');
     expect(useCartStore.getState().buyNowLine).toMatchObject({ variantId: 'v1', purchaseUnit: 'pair' });
     expect(useCartStore.getState().lines).toEqual([]);
+  });
+});
+
+describe.each([
+  ['mobile', false, 'data-side', 'bottom'],
+  ['desktop', true, 'data-slot', 'dialog-content'],
+] as const)('quick-add on %s, opened from the cart\'s product rows (spec #384)', (_width, desktop, attr, value) => {
+  beforeEach(() => atWidth(desktop));
+  const dict = getDictionary('en');
+
+  it('is the same quick-add as the product card opens', async () => {
+    render(
+      <CartUpsell accessories={[]} lenses={[product]} inCart={[]} next={undefined} onAdd={vi.fn()} locale="en" dict={dict} />,
+    );
+    await open();
+    expect(quickAdd()).toHaveAttribute(attr, value);
+    expect(within(quickAdd()).getByText(`${specLine(product, dict)} • 3.2k sold`)).toBeInTheDocument();
+    expect(within(quickAdd()).getByRole('button', { name: dict.common.addToCart })).toBeInTheDocument();
   });
 });
