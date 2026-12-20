@@ -171,6 +171,7 @@ export const en = {
     noPower: 'No power',
     hint: {
       title: 'Choosing your power',
+      // Design fidelity: the frame draws these three lines word for word, thresholds in the text (Figma 1096:28776 in 1095:28257); kept as drawn, not split into {count} values.
       lines: {
         under2: 'Under 2 dioptres: wear your own power',
         twoToFive: '2 to 5 dioptres: take 0.25 dioptre less',

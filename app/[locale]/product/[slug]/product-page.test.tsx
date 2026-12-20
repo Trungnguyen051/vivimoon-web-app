@@ -154,28 +154,22 @@ describe('the product page top', () => {
  */
 describe('buying from the product page', () => {
   const en = getDictionary('en');
-  /** The page's buy box watches its power grid; the test says whether it is on screen. */
-  let observers: { callback: IntersectionObserverCallback; targets: Element[] }[];
+  /** The page's buy box measures its power grid at the tap; the test says whether it is on screen. */
+  let shown = false;
+  let gridDict = en;
   beforeEach(() => {
-    observers = [];
-    vi.stubGlobal('IntersectionObserver', class {
-      entry: (typeof observers)[number];
-      constructor(callback: IntersectionObserverCallback) { this.entry = { callback, targets: [] }; observers.push(this.entry); }
-      observe(target: Element) { this.entry.targets.push(target); }
-      unobserve() {}
-      disconnect() {}
-      takeRecords() { return []; }
+    shown = false;
+    gridDict = en;
+    const real = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      // On screen: the grid's box sits in the window above the bar; off: it ends above the window.
+      // The page's first power grid: the left eye's for a pair, the one grid for a single lens.
+      const grid = screen.queryAllByRole('group', { name: (name) => name === gridDict.rx.leftGrid || name === gridDict.rx.power })[0];
+      if (!grid || !this.contains(grid)) return real.call(this);
+      return shown ? new DOMRect(0, 100, 375, 300) : new DOMRect(0, -400, 375, 300);
     });
   });
-  const pageGrid = (dict = en) => screen.getAllByRole('group', { name: dict.rx.leftGrid })[0];
-  const gridOnScreen = (shown: boolean, dict = en) => act(() => {
-    const grid = pageGrid(dict);
-    for (const o of observers) {
-      for (const target of o.targets.filter((t) => t.contains(grid))) {
-        o.callback([{ isIntersecting: shown, target } as IntersectionObserverEntry], {} as IntersectionObserver);
-      }
-    }
-  });
+  const gridOnScreen = (on: boolean, dict = en) => { shown = on; gridDict = dict; };
   const sheet = (dict = en) => screen.getByRole('dialog', { name: dict.pdp.chooseRx });
   const chipIn = (scope: HTMLElement, grid: string, label: string) =>
     within(within(scope).getByRole('group', { name: grid })).getByRole('button', { name: label });
@@ -210,6 +204,14 @@ describe('buying from the product page', () => {
 
       await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
       expect(push).toHaveBeenCalledWith('/en/checkout');
+    });
+
+    it('acts on the page\'s buy box when tapped with the grid on screen before any scroll', async () => {
+      await renderProduct(sixMonth.slug);
+      gridOnScreen(true);
+      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(useCartStore.getState().lines).toHaveLength(1);
     });
 
     it.each([['Thêm vào giỏ', en.common.addToCart], ['Mua ngay', en.common.buyNow]])(

@@ -6,7 +6,7 @@ import { SwipeRow } from './swipe-row';
 
 /**
  * A titled row of lens cards that scrolls sideways, with no arrows and no "see more" link: the
- * product page's "Có thể bạn cũng thích" (Figma `1097:30041`, mobile `1129:4170`). Which lenses it
+ * product page's "Có thể bạn cũng thích" (Figma `1097:30041`, mobile `1129:4170`) and its Recently Viewed. Which lenses it
  * shows is the read's. Renders nothing for an empty list. For a grid that pages use `ProductGrid`.
  *
  * @summary A titled, sideways-scrolling row of lens cards.

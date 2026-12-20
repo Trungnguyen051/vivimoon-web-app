@@ -5,6 +5,7 @@ import type { LensPower, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { sphSteps, chipPower } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
+import { Separator } from '@/components/ui/separator';
 import { PowerChip } from './power-chip';
 import type { BuyBoxState } from './use-buy-box';
 
@@ -139,7 +140,7 @@ export function RxSelector({ box, powers, placement, dict }: {
           </button>
         ))}
       </div>
-      <hr className="border-neutral-5" />
+      <Separator className="bg-neutral-5" />
       {box.unit === 'pair' ? (
         <div className={eyes}>
           <PowerGrid title={dict.rx.leftGrid} powers={powers} value={box.left} onPick={(sph) => box.pick('left', sph)} chips={chips} />

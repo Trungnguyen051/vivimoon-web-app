@@ -52,8 +52,7 @@ const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((i
 /** One of the description's three texts: an optional opening paragraph, then at least one line. */
 const detailTextSchema = z.object({
   intro: localizedTextSchema.optional(),
-  lines: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1)
-    .refine((lines) => new Set(lines.map((line) => line.id)).size === lines.length, 'description line ids repeat'),
+  lines: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1).refine(uniqueIds, 'description line ids repeat'),
 });
 
 /**
@@ -72,7 +71,7 @@ export const productDetailsSchema = z.object({
     origin: localizedTextSchema,
   }),
   texts: z.object({ features: detailTextSchema, choosingPower: detailTextSchema, useAndCare: detailTextSchema }),
-  image: z.string().optional(),
+  image: z.string().min(1).optional(),
 });
 
 export const productSpecsSchema = z.object({
@@ -128,7 +127,8 @@ export const productSchema = z.object({
   productLine: productLineSchema,
   replacement: replacementScheduleSchema,
   description: z.string(),
-  images: z.array(z.string()).min(1),
+  /** The gallery, in order; a picture appears once, as its thumbnail keys on it. */
+  images: z.array(z.string()).min(1).refine((images) => new Set(images).size === images.length, 'gallery pictures repeat'),
   badges: z.array(productBadgeSchema),
   /** The one badge the product card shows, chosen by the backend; absent shows none (spec #365). */
   cardBadge: productBadgeSchema.optional(),
@@ -169,14 +169,14 @@ export const productSchema = z.object({
   /** The Gift Box (spec #384): what comes free with the lens, as a title, a picture and its items; absent shows none. */
   giftBox: z.object({
     title: localizedTextSchema,
-    image: z.string(),
-    items: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1)
-      .refine((items) => new Set(items.map((item) => item.id)).size === items.length, 'Gift Box item ids repeat'),
+    image: z.string().min(1),
+    items: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1).refine(uniqueIds, 'Gift Box item ids repeat'),
   }).optional(),
   /** "Mô tả sản phẩm"; absent leaves the section out. */
   details: productDetailsSchema.optional(),
   /** "Lens này có êm không?": the lens's questions, the first shown open. */
-  faq: z.array(z.object({ question: localizedTextSchema, answer: localizedTextSchema })).optional(),
+  faq: z.array(z.object({ id: z.string().min(1), question: localizedTextSchema, answer: localizedTextSchema }))
+    .refine(uniqueIds, 'FAQ entry ids repeat').optional(),
   /**
    * "Mua kèm tiết kiệm hơn" (GLOSSARY.md "Bundle"): accessory product ids and the
    * combo price, which counts the lens as a pair (1 đôi). Provisional numbers.
@@ -464,7 +464,7 @@ export const productQuerySchema = z.object({
   rx: blankToUndefined(z.string().refine((v) => parseRxPair(v) !== null, 'rx must be a left and a right sph, like -2.5,-3')),
   /** A Search's typed words (#259): only the lenses that match every one of them. */
   q: blankToUndefined(z.string().trim().min(1).max(80)),
-  /** Only these lenses, as comma-separated product ids (spec #384); Recently Viewed is its only caller. */
+  /** Only these lenses, as comma-separated product ids (spec #384). The collection and product list reads accept it too; Recently Viewed is its only caller. */
   ids: blankToUndefined(optionIds.refine((v) => v.split(',').length <= LISTING_PAGE_SIZE, `ids holds at most ${LISTING_PAGE_SIZE}: one page`)),
   sort: blankToUndefined(listingSortSchema),
   /** A page number from 1; written as digits only. */

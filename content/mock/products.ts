@@ -239,6 +239,7 @@ export const products: Product[] = ([
     ],
     faq: [
       {
+        id: 'faq-1',
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },
         answer: {
           vi: 'Chất liệu ngậm nước cao giữ ẩm suốt ngày, viền lens mỏng nên gần như không cảm giác cộm. Nếu khô, nhỏ 1–2 giọt nước nhỏ mắt dành cho lens.',
@@ -246,6 +247,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-2',
         question: { vi: 'Đeo được bao lâu mỗi ngày?', en: 'How many hours a day can I wear it?' },
         answer: {
           vi: 'Khuyến nghị tối đa 12 giờ mỗi ngày. Tháo lens trước khi ngủ và cho mắt nghỉ ít nhất 6 tiếng.',
@@ -253,6 +255,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-3',
         question: { vi: 'Mắt nhạy cảm có dùng được không?', en: 'Can I wear it with sensitive eyes?' },
         answer: {
           vi: 'Được. Bắt đầu với 4–6 tiếng trong vài ngày đầu rồi tăng dần. Nếu đỏ hoặc rát, tháo lens ngay và nghỉ đeo.',
@@ -260,6 +263,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-4',
         question: { vi: 'Người mới có khó đeo không?', en: 'Is it hard for a first-timer?' },
         answer: {
           vi: 'Không khó. Lần đầu thường mất 5–10 phút; sau vài ngày bạn sẽ đeo được trong chưa đầy một phút.',
@@ -267,6 +271,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-5',
         question: { vi: 'Mặt trong/mặt ngoài phân biệt thế nào?', en: 'How do I tell the inside from the outside?' },
         answer: {
           vi: 'Đặt lens lên đầu ngón tay: mặt đúng có dạng hình chén với viền cong lên đều; mặt ngược có viền loe ra ngoài.',
@@ -400,6 +405,7 @@ export const products: Product[] = ([
     buyerPhotos: DRAWN_BUYER_PHOTOS,
     faq: [
       {
+        id: 'faq-1',
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },
         answer: {
           vi: 'Chất liệu ngậm nước cao giữ ẩm suốt ngày, viền lens mỏng nên gần như không cảm giác cộm. Nếu khô, nhỏ 1–2 giọt nước nhỏ mắt dành cho lens.',
@@ -407,6 +413,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-2',
         question: { vi: 'Đeo được bao lâu mỗi ngày?', en: 'How many hours a day can I wear it?' },
         answer: {
           vi: 'Khuyến nghị tối đa 10 giờ mỗi ngày. Tháo lens trước khi ngủ và cho mắt nghỉ ít nhất 6 tiếng.',
@@ -414,6 +421,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-3',
         question: { vi: 'Mắt nhạy cảm có dùng được không?', en: 'Can I wear it with sensitive eyes?' },
         answer: {
           vi: 'Được. Bắt đầu với 4–6 tiếng trong vài ngày đầu rồi tăng dần. Nếu đỏ hoặc rát, tháo lens ngay và nghỉ đeo.',
@@ -421,6 +429,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-4',
         question: { vi: 'Người mới có khó đeo không?', en: 'Is it hard for a first-timer?' },
         answer: {
           vi: 'Không khó. Lần đầu thường mất 5–10 phút; sau vài ngày bạn sẽ đeo được trong chưa đầy một phút.',
@@ -428,6 +437,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-5',
         question: { vi: 'Mặt trong/mặt ngoài phân biệt thế nào?', en: 'How do I tell the inside from the outside?' },
         answer: {
           vi: 'Đặt lens lên đầu ngón tay: mặt đúng có dạng hình chén với viền cong lên đều; mặt ngược có viền loe ra ngoài.',
@@ -566,6 +576,7 @@ export const products: Product[] = ([
     buyerPhotos: DRAWN_BUYER_PHOTOS,
     faq: [
       {
+        id: 'faq-1',
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },
         answer: {
           vi: 'Chất liệu ngậm nước cao giữ ẩm suốt ngày, viền lens mỏng nên gần như không cảm giác cộm. Nếu khô, nhỏ 1–2 giọt nước nhỏ mắt dành cho lens.',
@@ -573,6 +584,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-2',
         question: { vi: 'Đeo được bao lâu mỗi ngày?', en: 'How many hours a day can I wear it?' },
         answer: {
           vi: 'Khuyến nghị tối đa 8 giờ mỗi ngày. Tháo lens trước khi ngủ và cho mắt nghỉ ít nhất 6 tiếng.',
@@ -580,6 +592,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-3',
         question: { vi: 'Mắt nhạy cảm có dùng được không?', en: 'Can I wear it with sensitive eyes?' },
         answer: {
           vi: 'Được. Bắt đầu với 4–6 tiếng trong vài ngày đầu rồi tăng dần. Nếu đỏ hoặc rát, tháo lens ngay và nghỉ đeo.',
@@ -587,6 +600,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-4',
         question: { vi: 'Người mới có khó đeo không?', en: 'Is it hard for a first-timer?' },
         answer: {
           vi: 'Không khó. Lần đầu thường mất 5–10 phút; sau vài ngày bạn sẽ đeo được trong chưa đầy một phút.',
@@ -594,6 +608,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-5',
         question: { vi: 'Mặt trong/mặt ngoài phân biệt thế nào?', en: 'How do I tell the inside from the outside?' },
         answer: {
           vi: 'Đặt lens lên đầu ngón tay: mặt đúng có dạng hình chén với viền cong lên đều; mặt ngược có viền loe ra ngoài.',

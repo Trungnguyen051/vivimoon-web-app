@@ -119,6 +119,9 @@
 @utility text-body-12 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; }
 @utility text-body-9 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 9px; line-height: 12px; font-weight: 400; letter-spacing: 0; }
 
+/* The product page's warm band (spec #384): the makeup tones, the description panel and the videos on desktop. */
+@utility bg-section-gradient { background-image: linear-gradient(90deg, #fff7f4 2%, #e6d3af 169%); }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

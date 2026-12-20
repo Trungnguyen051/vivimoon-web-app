@@ -117,7 +117,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             <div className="flex flex-col gap-4 lg:gap-10">
               {returnsBanner ? <ReturnsBanner placement="page" src={returnsBanner.src} alt={returnsBanner.alt[l]} /> : null}
               {product.faq?.length ? (
-                <BeginnerFaq title={t.faq.title} entries={product.faq.map((e) => ({ question: e.question[l], answer: e.answer[l] }))} />
+                <BeginnerFaq title={t.faq.title} entries={product.faq.map((e) => ({ id: e.id, question: e.question[l], answer: e.answer[l] }))} />
               ) : null}
             </div>
           ) : null}

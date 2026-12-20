@@ -32,6 +32,24 @@ describe('productSchema', () => {
     expect(() => productSchema.parse({ ...validProduct, giftBox: { ...giftBox, items: [] } })).toThrow();
   });
 
+  it('takes FAQ entries that each carry an id, and refuses ids that repeat', () => {
+    const entry = (id: string) => ({ id, question: { vi: 'Hỏi', en: 'Q' }, answer: { vi: 'Đáp', en: 'A' } });
+    expect(productSchema.parse({ ...validProduct, faq: [entry('a'), entry('b')] }).faq?.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(productSchema.safeParse({ ...validProduct, faq: [entry('a'), entry('a')] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, faq: [{ question: { vi: 'Hỏi', en: 'Q' }, answer: { vi: 'Đáp', en: 'A' } }] }).success).toBe(false);
+  });
+
+  it('refuses a gallery that repeats a picture: its thumbnails key on the picture', () => {
+    expect(productSchema.safeParse({ ...validProduct, images: ['/a.jpg', '/a.jpg'] }).success).toBe(false);
+  });
+
+  it('refuses a Gift Box or a description whose picture is empty', () => {
+    const giftBox = { title: { vi: 'Quà', en: 'Gift' }, image: '', items: [{ id: 'a', text: { vi: 'Khay', en: 'Case' } }] };
+    expect(productSchema.safeParse({ ...validProduct, giftBox }).success).toBe(false);
+    const details = products.find((p) => p.details)!.details!;
+    expect(productDetailsSchema.safeParse({ ...details, image: '' }).success).toBe(false);
+  });
+
   it('takes makeup tones and buyers\' photos that each carry an id, and refuses ids that repeat (#391)', () => {
     const tone = (id: string) => ({ id, title: { vi: 'Tự nhiên', en: 'Natural' }, text: { vi: 'Lens', en: 'Lens' }, image: '/t.png' });
     const photo = (id: string) => ({ id, image: '/p.jpg' });

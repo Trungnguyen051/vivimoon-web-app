@@ -6,7 +6,7 @@ import { BeginnerFaq } from './beginner-faq';
 
 /** A lens from the mock read that carries questions. */
 const faq = products.find((p) => p.faq?.length)!.faq!;
-const entries = faq.map((e) => ({ question: e.question.vi, answer: e.answer.vi }));
+const entries = faq.map((e) => ({ id: e.id, question: e.question.vi, answer: e.answer.vi }));
 
 /** "Lens này có êm không?" (spec #384): desktop `1095:27938` (under the returns banner), mobile `1129:4077`. */
 const meta = {
