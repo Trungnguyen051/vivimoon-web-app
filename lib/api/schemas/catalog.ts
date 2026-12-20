@@ -255,16 +255,16 @@ export const reviewSchema = z.object({
     colorMatch: subRatingSchema.optional(),
     easeOfWear: subRatingSchema.optional(),
   }).optional(),
-  // Review Moderation: only approved Reviews are public. Defaults to pending so an unlabelled Review never shows.
+  // Review Moderation: only approved Reviews count. Defaults to pending so an unlabelled Review never counts.
   status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
   reason: z.string().optional(),
   // The order line a Review written on Vivimoon is about. Server-only, like `authorUserId`.
   orderId: z.string().optional(),
   lineKey: z.string().optional(),
-  // Reviews are mirrored from marketplace listings; provenance drives the badge.
+  // Reviews are mirrored from marketplace listings; where each came from.
   source: reviewSourceSchema.default('vivimoon'),
   sourceUrl: z.string().url().optional(),
-  // The writer's account, for a Review written on Vivimoon. Server-only: public reads strip it.
+  // The writer's account, for a Review written on Vivimoon. Server-only.
   authorUserId: z.string().optional(),
 });
 

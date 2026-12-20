@@ -564,13 +564,12 @@ export const vi: Dictionary = {
     },
     submit: 'Gửi đánh giá', sending: 'Đang gửi…',
     errors: { rating: 'Hãy chọn số sao', bodyShort: 'Viết tối thiểu 20 ký tự (còn {n})', bodyLong: 'Tối đa 1000 ký tự' },
-    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá đang được duyệt và sẽ hiện trên trang sản phẩm sau khi được duyệt.',
+    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá sẽ được đăng sau khi được duyệt.',
     backToOrder: 'Về đơn hàng', viewProduct: 'Xem sản phẩm',
     line: {
       write: 'Viết đánh giá', pending: 'Đang duyệt', approved: 'Đã đăng', rejected: 'Không được duyệt', rewrite: 'Viết lại',
       reason: 'Lý do: {reason}', delete: 'Xóa đánh giá', confirmDelete: 'Xóa đánh giá này?', confirm: 'Xóa', cancel: 'Hủy',
     },
-    verifiedPurchase: 'Đã mua hàng',
   },
   tracking: {
     title: 'Tra cứu đơn hàng', subtitle: 'Nhập mã đơn hàng của bạn để xem trạng thái giao hàng và thông tin chi tiết.',

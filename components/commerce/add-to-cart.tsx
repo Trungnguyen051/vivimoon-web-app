@@ -34,8 +34,7 @@ export function AddToCart({
   /** The favourite toggle, beside the buttons from md up. */
   favorite?: ReactNode;
   /**
-   * Quick add (#197): the stepper sits beside Thêm vào giỏ with no Mua ngay, and the line
-   * isn't handed to the PDP's Bundle (the card may sit in the PDP's related carousel).
+   * Quick add (#197): the stepper sits beside Thêm vào giỏ with no Mua ngay.
    */
   quick?: boolean;
   /** Called after Thêm vào giỏ, once the line is in the cart. */

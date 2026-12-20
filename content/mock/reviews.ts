@@ -167,7 +167,7 @@ export const reviews: Review[] = [
     subRatings: { comfort: 4, colorMatch: 4, easeOfWear: 4 },
     status: 'approved',
   },
-  // Review Moderation states on u-001's delivered order-seed-10, kept off the product page and out of its rating summary.
+  // Review Moderation states on u-001's delivered order-seed-10, not counted in the lens's rating until approved.
   {
     id: 'r11',
     productId: 'p-hazel-monthly',

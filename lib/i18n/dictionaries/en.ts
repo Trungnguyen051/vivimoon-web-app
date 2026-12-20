@@ -567,13 +567,12 @@ export const en = {
     },
     submit: 'Send review', sending: 'Sending…',
     errors: { rating: 'Choose a star rating', bodyShort: 'Write at least 20 characters ({n} more)', bodyLong: 'Keep it to 1000 characters' },
-    sentTitle: 'Review sent', sentBody: 'Thank you! We check every review first; it shows on the product page once approved.',
+    sentTitle: 'Review sent', sentBody: 'Thank you! We check every review before it is published.',
     backToOrder: 'Back to the order', viewProduct: 'View product',
     line: {
       write: 'Write a review', pending: 'Under review', approved: 'Published', rejected: 'Not approved', rewrite: 'Write again',
       reason: 'Reason: {reason}', delete: 'Delete review', confirmDelete: 'Delete this review?', confirm: 'Delete', cancel: 'Cancel',
     },
-    verifiedPurchase: 'Verified purchase',
   },
   tracking: {
     title: 'Track your order', subtitle: 'Enter your order code to see its delivery status and details.',
