@@ -14,7 +14,7 @@ export const en = {
   },
   common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
-    mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', outOf: 'of', image: 'Image', close: 'Close' },
+    mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', image: 'Image', close: 'Close' },
   announcement: {
     freeShipping: 'FREE SHIPPING ON ORDERS FROM 300.000₫',
     authentic: 'AUTHENTIC KOREAN LENSES',
@@ -478,10 +478,8 @@ export const en = {
     title: 'Favorites', empty: 'You have no favorites yet.',
     add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
-  quickAdd: {
-    details: 'View product details',
-    wearUpTo: 'Wear up to {n}h', sensitiveOk: 'Suits sensitive eyes',
-  },
+  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
+  quickAdd: { title: 'Quick add to cart', details: 'View details' },
   /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
   returnPolicy: {
     title: 'Exchange if you don’t love it · Refund if it isn’t comfortable',

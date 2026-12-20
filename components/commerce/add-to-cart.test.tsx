@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddToCart } from './add-to-cart';
@@ -8,6 +8,7 @@ import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { useMiniCartStore } from '@/features/cart/mini-cart-store';
+import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales } from '@/lib/i18n/config';
 import { track } from '@/lib/analytics/analytics';
@@ -221,6 +222,14 @@ describe('AddToCart — price, quantity and placement (spec #384)', () => {
     expect(screen.getByText(dict.pdp.quantity)).toBeInTheDocument();
   });
 
+  it.each([['quickDesktop', true], ['quickMobile', false], ['page', true], ['sheet', true]] as const)(
+    'in %s heads the buy box with the price: %s (mobile quick-add draws it beside the picture)',
+    (placement, shown) => {
+      renderBox(makeProduct(), placement);
+      expect(screen.queryByText('110.000₫') !== null).toBe(shown);
+    },
+  );
+
   it.each([
     ['quickDesktop', false],
     ['quickMobile', true],
@@ -273,10 +282,40 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 2 })]);
   });
 
-  it('opens the mini cart with the added line', async () => {
+  it('opens no mini cart: the line is in the cart at the tap (spec #384, owner ruling of 20 Dec)', async () => {
     renderBox();
     await userEvent.click(addButton());
-    expect(useMiniCartStore.getState()).toMatchObject({ open: true, added: useCartStore.getState().lines });
+    expect(useCartStore.getState().lines).toHaveLength(1);
+    expect(useMiniCartStore.getState().open).toBe(false);
+  });
+
+  describe('the flight (spec #384)', () => {
+    let animate: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      animate = vi.fn(() => ({ finished: new Promise(() => {}) }));
+      Element.prototype.animate = animate as unknown as Element['animate'];
+      document.body.insertAdjacentHTML('beforeend', `<a data-handle="${CART_ICON_HANDLE}"></a><img id="from" src="/a.jpg" />`);
+    });
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).animate;
+      document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`)?.remove();
+      document.getElementById('from')?.remove();
+      useCartBadgeHold.setState({ held: null });
+    });
+    const flyFrom = () => document.getElementById('from');
+
+    it('plays on "Thêm vào giỏ" from the picture it is given, with the line already in the cart', async () => {
+      render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await userEvent.click(addButton());
+      expect(animate).toHaveBeenCalled();
+      expect(useCartStore.getState().lines).toHaveLength(1);
+    });
+
+    it('never plays on "Mua ngay"', async () => {
+      render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await userEvent.click(buyNowButton());
+      expect(animate).not.toHaveBeenCalled();
+    });
   });
 
   it('sets the buy-now line on Mua ngay and goes to checkout, leaving the cart alone', async () => {
@@ -367,7 +406,7 @@ describe('AddToCart — a shared state (spec #384)', () => {
 describe('AddToCart — copy in every locale (spec #384)', () => {
   it.each(locales)('%s has its own buy box copy', async (locale) => {
     const t = getDictionary(locale);
-    render(<AddToCart product={makeProduct()} locale={locale} dict={t} placement="quickMobile" />);
+    render(<AddToCart product={makeProduct()} locale={locale} dict={t} placement="quickDesktop" />);
     for (const text of [t.pdp.unitOptions.pair, t.pdp.unitOptions.single, t.rx.leftGrid, t.rx.rightGrid, t.pdp.quantityOf.pair, t.pdp.perUnit.single, t.rx.hint.title]) {
       expect(text.trim()).not.toBe('');
       expect(screen.getByText(text)).toBeInTheDocument();

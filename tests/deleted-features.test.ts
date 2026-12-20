@@ -15,6 +15,8 @@ const DELETED_NAMES = [
   // The product page top (#388): the comfort, reassurance and spec table blocks, and the gallery read.
   'ComfortHighlight', 'comfort-highlight', 'ProductReassurance', 'product-reassurance', 'SpecTable', 'spec-table',
   'getGallery', 'lensGallerySchema', 'LensGallery',
+  // Quick-add (#387): its rating went, and with it the last use of the stars.
+  'RatingStars', 'rating-stars',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

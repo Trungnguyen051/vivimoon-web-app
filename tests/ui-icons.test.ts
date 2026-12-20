@@ -53,7 +53,12 @@ const PRODUCTS = [
   // The product page top (#388).
   'components/commerce/lens-viewer.tsx',
   'components/commerce/gift-box.tsx',
+  // Quick-add and the flight (#387): every file it touches.
+  'components/commerce/price-tag.tsx',
+  'components/commerce/use-desktop.ts',
+  'features/cart/fly-to-cart.ts',
   'lib/products/plp-card.ts',
+  'lib/utils/breakpoints.ts',
 ];
 
 /**

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CART_BADGE_HANDLE, CART_ICON_HANDLE, Header } from './header';
+import { Header } from './header';
 import { useCartStore } from '@/features/cart/cart-store';
+import { CART_BADGE_HANDLE, CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { useSessionStore, type SessionStatus } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopup } from '@/features/auth/auth-popup';
@@ -213,5 +214,16 @@ describe('Header', () => {
         expect(badge).toHaveTextContent(String(count));
       }
     });
+  });
+
+  /** Owner's ruling of 20 Dec (spec #384): the line is in the cart at the tap; the badge's number waits for the flight. */
+  it("keeps the badge on its number while a picture is in the air, and shows the cart's count once it lands", () => {
+    useCartStore.setState({ lines: [line('a', 2), line('b', 1)], hydrated: true });
+    useCartBadgeHold.setState({ held: 2 });
+    const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} />);
+    const badge = () => container.querySelector(`[data-handle="${CART_BADGE_HANDLE}"]`);
+    expect(badge()).toHaveTextContent('2');
+    act(() => useCartBadgeHold.setState({ held: null }));
+    expect(badge()).toHaveTextContent('3');
   });
 });

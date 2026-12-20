@@ -1,112 +1,201 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QuickAdd } from './quick-add';
+import { ProductCard } from './product-card';
+import { CartUpsell } from './cart-upsell';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useMiniCartStore } from '@/features/cart/mini-cart-store';
+import { useSessionStore } from '@/features/session/session-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { locales, type Locale } from '@/lib/i18n/config';
+import { specLine } from '@/lib/products/plp-card';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { atWidth } from '@/tests/at-width';
 import type { Product } from '@/lib/types';
 
+const push = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push, refresh: vi.fn() }),
+  usePathname: () => '/en/collection/all-lenses',
 }));
 
-const dict = getDictionary('en');
-
+/** Mocha Brown as the frames draw it: Cho mắt thở, 6 tháng, GDIA 13.1, Đã bán 3,2k, 95.000₫. */
 const product: Product = {
-  id: 'p1', slug: 'hazel', name: 'Hazel', brandId: 'v', brandName: 'Vivimoon',
-  productLine: 'trongSuot', replacement: 'monthly', description: '', images: ['/a.jpg', '/b.jpg'], badges: [],
-  specs: { material: '', waterContent: '', baseCurve: '', diameter: '', origin: '' },
+  id: 'p1', slug: 'mocha-brown', name: 'Mocha Brown', brandId: 'v', brandName: 'Vivimoon',
+  productLine: 'coMau', replacement: 'sixMonth', description: '', images: ['/a.jpg', '/b.jpg', '/c.jpg'], badges: [],
+  cardPrice: { price: 95_000, currency: 'VND' },
+  specs: { material: 'Silicone Hydrogel', waterContent: '', baseCurve: '', diameter: '14.2mm', graphicDiameter: '13.1mm', origin: '' },
   requiresRx: true,
   powers: [0, -0.5, -1, -2.5, -3].map((sph) => ({ sph, available: true })),
-  variants: [{ id: 'v1', sku: 'H-BR-10', price: 110_000, currency: 'VND', stock: 9 }],
+  variants: [{ id: 'v1', sku: 'MB-1', price: 95_000, currency: 'VND', stock: 9 }],
   rating: 4.9, reviewCount: 3, soldCount: 3200,
-};
+  comfort: { wearHours: 12, sensitiveEyes: true },
+} as Product;
 
-const open = () => userEvent.click(screen.getByRole('button', { name: `${dict.common.addToCart} Hazel` }));
-const dialog = () => screen.getByRole('dialog', { name: 'Hazel' });
-const addInDialog = () => userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
+const onSelect = vi.fn();
+const renderCard = (locale: Locale = 'en') =>
+  render(<ProductCard product={product} locale={locale} dict={getDictionary(locale)} onSelect={onSelect} />);
+const open = (locale: Locale = 'en') =>
+  userEvent.click(screen.getByRole('button', { name: `${getDictionary(locale).common.addToCart} ${product.name}` }));
+const quickAdd = (locale: Locale = 'en') => screen.getByRole('dialog', { name: getDictionary(locale).quickAdd.title });
+const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
 beforeEach(() => {
   localStorage.clear();
-  useCartStore.setState({ lines: [], hydrated: false, buyNowLine: null });
+  push.mockClear();
+  onSelect.mockClear();
+  useCartStore.setState({ lines: [], hydrated: true, buyNowLine: null });
   useMiniCartStore.setState({ open: false, added: [] });
+  useSessionStore.setState({ user: null, status: 'anonymous' });
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
-describe('QuickAdd (#197)', () => {
-  it('opens a labelled dialog with the buy box, the policy line and a link to the PDP', async () => {
-    render(<QuickAdd product={product} locale="en" dict={dict} />);
-    await open();
-    expect(dialog()).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText(dict.returnPolicy.terms, { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: dict.quickAdd.details })).toHaveAttribute('href', '/en/product/hazel');
-    // The mobile sheet's frame (1127:1444) draws Mua ngay; the desktop dialog's does not.
-    expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeInTheDocument();
-    expect(screen.getByText(dict.pdp.quantityOf.pair)).toBeInTheDocument();
+describe.each([
+  ['mobile', false],
+  ['desktop', true],
+] as const)('quick-add on %s, opened from a product card (spec #384)', (width, desktop) => {
+  beforeEach(() => atWidth(desktop));
+  const dict = getDictionary('en');
+
+  it.each(locales)('is titled "Thêm nhanh vào giỏ" in %s', async (locale) => {
+    renderCard(locale);
+    await open(locale);
+    const title = getDictionary(locale).quickAdd.title;
+    expect(title.trim()).not.toBe('');
+    expect(quickAdd(locale)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
   });
 
-  it('submits a single lens at the chosen power, opens the mini cart and closes', async () => {
-    render(<QuickAdd product={product} locale="en" dict={dict} />);
+  it("sends the list's select_item as it opens", async () => {
+    renderCard();
     await open();
-    await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
-    await userEvent.click(within(screen.getByRole('group', { name: dict.rx.power })).getByRole('button', { name: '2.5' }));
-    await addInDialog();
-
-    const lines = useCartStore.getState().lines;
-    expect(lines).toEqual([
-      expect.objectContaining({ variantId: 'v1', purchaseUnit: 'single', rx: { sph: -2.5 }, quantity: 1, unitPrice: 110_000 }),
-    ]);
-    expect(useMiniCartStore.getState()).toMatchObject({ open: true, added: lines });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hazel' })).not.toBeInTheDocument());
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it('submits a pair with each eye and the quantity', async () => {
-    render(<QuickAdd product={product} locale="en" dict={dict} />);
+  it('shows the name, the price per lens and the spec line, and no rating, comfort tag or returns line', async () => {
+    renderCard();
+    await open();
+    const body = within(quickAdd());
+    expect(body.getByText(product.name)).toBeInTheDocument();
+    expect(body.getByText('95.000₫')).toBeInTheDocument();
+    expect(body.getByText(dict.pdp.perUnit.single)).toBeInTheDocument();
+    // The card's spec line, then "Đã bán {n}".
+    expect(body.getByText(`${specLine(product, dict)} • 3.2k sold`)).toBeInTheDocument();
+    expect(body.queryByText('4.9')).not.toBeInTheDocument();
+    expect(body.queryByRole('img', { name: new RegExp(dict.common.rating) })).not.toBeInTheDocument();
+    expect(body.queryByText(/12h/)).not.toBeInTheDocument();
+    expect(body.queryByText(dict.returnPolicy.terms, { exact: false })).not.toBeInTheDocument();
+    expect(body.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
+    expect(body.getByText(dict.pdp.quantityOf.pair)).toBeInTheDocument();
+  });
+
+  it('adds the line at the tap, closes, and opens no mini cart and no toast', async () => {
+    renderCard();
     await open();
     await userEvent.click(within(screen.getByRole('group', { name: dict.rx.leftGrid })).getByRole('button', { name: '2.5' }));
-    await userEvent.click(within(screen.getByRole('group', { name: dict.rx.rightGrid })).getByRole('button', { name: '3' }));
-    await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
-    await addInDialog();
-
+    await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.addToCart }));
     expect(useCartStore.getState().lines).toEqual([
-      expect.objectContaining({
-        variantId: 'v1', purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: -3 } },
-        quantity: 2, unitPrice: 220_000,
-      }),
+      expect.objectContaining({ variantId: 'v1', purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: 0 } } }),
     ]);
+    await gone();
+    expect(useMiniCartStore.getState().open).toBe(false);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('renders as the centred dialog from md up and submits from there too', async () => {
-    const matchMedia = window.matchMedia;
-    window.matchMedia = (query: string) => ({ ...matchMedia(query), matches: true });
-    try {
-      render(<QuickAdd product={product} locale="en" dict={dict} />);
-      await open();
-      expect(dialog()).toHaveAttribute('data-slot', 'dialog-content');
-      // The desktop frame (1095:20870) draws no Mua ngay.
-      expect(screen.queryByRole('button', { name: dict.common.buyNow })).not.toBeInTheDocument();
-      await addInDialog();
-      expect(useCartStore.getState().lines).toEqual([
-        expect.objectContaining({ purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: 0 }, right: { sph: 0 } } }),
-      ]);
-    } finally {
-      window.matchMedia = matchMedia;
-    }
-  });
-
-  it('is a bottom sheet below md', async () => {
-    render(<QuickAdd product={product} locale="en" dict={dict} />);
+  const detailsName = desktop ? dict.quickAdd.details : dict.collection.card.details;
+  it(`follows "${detailsName}" to the product page and closes`, async () => {
+    renderCard();
     await open();
-    expect(dialog()).toHaveAttribute('data-side', 'bottom');
+    const link = within(quickAdd()).getByRole('link', { name: detailsName });
+    const href = link.getAttribute('href')!;
+    expect(href).toBe(`/en/product/${product.slug}`);
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
+    await userEvent.click(link);
+    await gone();
   });
 
-  it('closes on Escape and gives focus back to the card button', async () => {
-    render(<QuickAdd product={product} locale="en" dict={dict} />);
+  it('closes on Escape, adds nothing and gives focus back to the card button', async () => {
+    renderCard();
     await open();
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hazel' })).not.toBeInTheDocument());
+    await gone();
     expect(useCartStore.getState().lines).toEqual([]);
-    await waitFor(() => expect(screen.getByRole('button', { name: `${dict.common.addToCart} Hazel` })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('button', { name: `${dict.common.addToCart} ${product.name}` })).toHaveFocus());
+  });
+});
+
+describe('quick-add on desktop (1095:20870)', () => {
+  beforeEach(() => atWidth(true));
+  const dict = getDictionary('en');
+
+  it('is the kit Dialog, with "Xem chi tiết" and "Thêm vào giỏ" and no "Mua ngay", and a labelled close button', async () => {
+    renderCard();
+    await open();
+    expect(quickAdd()).toHaveAttribute('data-slot', 'dialog-content');
+    expect(screen.queryByRole('button', { name: dict.common.buyNow })).not.toBeInTheDocument();
+    expect(within(quickAdd()).getByRole('link', { name: dict.quickAdd.details })).toBeInTheDocument();
+    await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.close }));
+    await gone();
+  });
+
+  it('pages the gallery with the arrows and the thumbnails', async () => {
+    renderCard();
+    await open();
+    const main = () => within(quickAdd()).getByRole('img', { name: product.name }).getAttribute('src');
+    const thumbs = within(quickAdd()).getAllByRole('button', { name: new RegExp(`^${dict.common.image} `) });
+    expect(thumbs).toHaveLength(product.images.length);
+    expect(main()).toContain(encodeURIComponent('/a.jpg'));
+    await userEvent.click(screen.getByRole('button', { name: dict.common.next }));
+    expect(main()).toContain(encodeURIComponent('/b.jpg'));
+    await userEvent.click(screen.getByRole('button', { name: dict.common.previous }));
+    await userEvent.click(screen.getByRole('button', { name: dict.common.previous }));
+    expect(main()).toContain(encodeURIComponent('/c.jpg'));
+    await userEvent.click(thumbs[1]);
+    expect(main()).toContain(encodeURIComponent('/b.jpg'));
+    expect(thumbs[1]).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('quick-add on mobile (1127:1444)', () => {
+  beforeEach(() => atWidth(false));
+  const dict = getDictionary('en');
+
+  it('is the kit bottom Sheet with "Mua ngay" and "Thêm vào giỏ"', async () => {
+    renderCard();
+    await open();
+    expect(quickAdd()).toHaveAttribute('data-side', 'bottom');
+    expect(within(quickAdd()).getByRole('button', { name: dict.common.buyNow })).toBeInTheDocument();
+    expect(within(quickAdd()).getByRole('button', { name: dict.common.addToCart })).toBeInTheDocument();
+  });
+
+  it('follows "Mua ngay" to checkout with that line only, leaving the cart alone', async () => {
+    renderCard();
+    await open();
+    await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.buyNow }));
+    expect(push).toHaveBeenCalledWith('/en/checkout');
+    expect(useCartStore.getState().buyNowLine).toMatchObject({ variantId: 'v1', purchaseUnit: 'pair' });
+    expect(useCartStore.getState().lines).toEqual([]);
+  });
+});
+
+describe.each([
+  ['mobile', false, 'data-side', 'bottom'],
+  ['desktop', true, 'data-slot', 'dialog-content'],
+] as const)('quick-add on %s, opened from the cart\'s product rows (spec #384)', (_width, desktop, attr, value) => {
+  beforeEach(() => atWidth(desktop));
+  const dict = getDictionary('en');
+
+  it('is the same quick-add as the product card opens', async () => {
+    render(
+      <CartUpsell accessories={[]} lenses={[product]} inCart={[]} next={undefined} onAdd={vi.fn()} locale="en" dict={dict} />,
+    );
+    await open();
+    expect(quickAdd()).toHaveAttribute(attr, value);
+    expect(within(quickAdd()).getByText(`${specLine(product, dict)} • 3.2k sold`)).toBeInTheDocument();
+    expect(within(quickAdd()).getByRole('button', { name: dict.common.addToCart })).toBeInTheDocument();
   });
 });
