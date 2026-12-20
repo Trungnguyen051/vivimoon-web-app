@@ -10,21 +10,18 @@ import { BoundaryStringsProvider } from './boundary-strings';
 /**
  * The Site Shell around every page under the locale segment: the bar, the header, the page and
  * the footer. The locale layout and the Shell/Site shell stories both render this, so the stories
- * show the shell the site mounts. Home shows the page and the footer only (ADR-0034); `overlays`
- * (the pop-ups the layout loads) are left off there too.
+ * show the shell the site mounts. Home shows the page and the footer only (ADR-0034).
  * Not for a page to mount itself: the locale layout already wraps every page in it.
  *
  * @summary The bar, header, page and footer around every page under the locale segment.
  */
 export function SiteShell({
-  locale, dict, menu, overlays, children,
+  locale, dict, menu, children,
 }: {
   locale: Locale;
   dict: Dictionary;
   /** The catalog's product-menu read, read on the server by the locale layout and handed to the header's two menus. */
   menu: ProductMenu;
-  /** Pop-ups the layout loads (welcome dialog, mini cart); not drawn on Home. */
-  overlays?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -43,7 +40,6 @@ export function SiteShell({
         <div aria-hidden data-footer-gap className="mt-24" />
       </SiteChrome>
       <Footer locale={locale} dict={dict} />
-      {overlays && <SiteChrome>{overlays}</SiteChrome>}
     </>
   );
 }

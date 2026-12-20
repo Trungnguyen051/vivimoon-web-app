@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { productListPath } from '@/lib/products/listing-url';
 import { CartGiftRow, CartLineItem } from '@/components/commerce/cart-line-item';
 import { useLinePowers } from '@/features/cart/use-line-powers';
-import { CartUpsell } from '@/components/commerce/cart-upsell';
+import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import { CartSummaryCard } from '@/components/commerce/cart-summary-card';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { StickyActionBar } from '@/components/commerce/sticky-action-bar';
@@ -30,11 +30,11 @@ import { fill } from '@/lib/i18n/fill';
 
 export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   locale: Locale; dict: Dictionary; accessories?: Accessory[];
-  /** Lenses the "Mua thêm" row may offer. */
+  /** The product row under the cart: the page's server read of best-selling lenses. */
   lenses?: Product[];
 }) {
   const {
-    lines, tickedLines, hydrated, count, currency, add, updateQty, remove, clear, edit, tick, tickAll,
+    lines, tickedLines, hydrated, count, currency, updateQty, remove, clear, edit, tick, tickAll,
     voucherCode, setVoucherCode,
   } = useCart();
   const sessionStatus = useSessionStore((s) => s.status);
@@ -140,6 +140,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             {dict.cart.emptyBrowse}
           </Link>
         </div>
+        <CollectionCarousel title={dict.cart.discover} products={lenses} locale={locale} dict={dict} />
       </PageContainer>
     );
   }
@@ -242,12 +243,14 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           />
           </div>
         </div>
+        {/* The title follows the response: while it carries free-shipping figures the row is the way to reach them. */}
+        <div className="mt-10 lg:mt-20">
+          <CollectionCarousel
+            title={result?.freeShipping ? dict.cart.addMoreForFreeship : dict.cart.discover}
+            products={lenses} locale={locale} dict={dict}
+          />
+        </div>
       </PageContainer>
-
-      <CartUpsell
-        accessories={accessories} lenses={lenses} inCart={lines.map((l) => l.productId)}
-        next={result?.nextSpendTier} onAdd={add} locale={locale} dict={dict}
-      />
 
       {/* The only way on. Disabled with nothing ticked, with a ticked line no longer sold, and while the total shown is not current (#299, ADR 0038). */}
       <StickyActionBar

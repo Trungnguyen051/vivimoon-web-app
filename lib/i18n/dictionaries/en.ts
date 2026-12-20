@@ -185,7 +185,8 @@ export const en = {
   cart: {
     title: 'Your Cart', empty: 'Your cart is empty', subtotal: 'Subtotal',
     emptyBrowse: 'Shop now',
-    checkout: 'Checkout', remove: 'Remove', removeAll: 'Remove all',
+    addMoreForFreeship: 'Add more for free shipping', discover: 'Discover products',
+    remove: 'Remove', removeAll: 'Remove all',
     giftLabel: 'Gift', powersFailed: 'We couldn’t load the lens powers. You can still tick, remove or order.',
     accessoryOptions: { volume: 'Volume', type: 'Type' },
     orderSummary: 'Order summary', shipping: 'Shipping', free: 'Free', total: 'Total',
@@ -217,36 +218,10 @@ export const en = {
       },
     },
   },
-  // Spend Tiers (GLOSSARY.md): {amount}, {threshold} and {value} are formatted prices.
+  // {amount} is a formatted price.
   freeship: { remaining: 'Spend {amount} more for free shipping', progress: 'Free shipping progress' },
   signInBanner: {
     title: 'Don’t miss out', body: 'Sign in to earn points and use your vouchers right away', action: 'Sign in',
-  },
-  spendTier: {
-    remaining: {
-      freeShipping: 'Spend {amount} more for free shipping',
-      gift: 'Spend {amount} more for a free lens case',
-      discount: 'Spend {amount} more to get {value} off',
-    },
-    caption: {
-      freeShipping: 'Free shipping on orders from {threshold}',
-      gift: 'A free lens case on orders from {threshold}',
-      discount: '{value} off orders from {threshold}',
-    },
-    allReached: 'You have every reward: free shipping, a free lens case and money off',
-    // "You've got free shipping & a free lens case!" before what is left to the next tier.
-    reached: 'You’ve got {rewards}!', and: ' & ',
-    rewards: { freeShipping: 'free shipping', gift: 'a free lens case', discount: '{value} off' },
-    // Under the bar: each tier's threshold and reward, "300K · Freeship".
-    marks: { freeShipping: 'Free shipping', gift: 'Free case', discount: '{value} off' },
-    upsell: { freeShipping: 'Add more for free shipping', gift: 'Add more for a free lens case', discount: 'Add more to get {value} off' },
-    upsellDone: 'You may also need',
-  },
-  miniCart: {
-    title: 'Cart ({count})', close: 'Close cart',
-    added: 'Added {item} to your cart', addedMany: 'Added {count} items to your cart',
-    upsell: 'Add these for free shipping', addItem: 'Add {name} to cart',
-    note: 'Shipping and vouchers are applied at checkout', viewCart: 'View cart',
   },
   /** The order success page (#206). */
   orderSuccess: {

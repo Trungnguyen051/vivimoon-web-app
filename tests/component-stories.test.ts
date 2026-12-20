@@ -11,7 +11,6 @@ import { sourceFiles, isStory, isTest } from './source-files';
 const WHEN = 'predates the check; no stories yet';
 const NO_STORIES: Record<string, string> = {
   'components/commerce/article-cards.tsx': WHEN,
-  'components/commerce/cart-upsell.tsx': WHEN,
   'components/commerce/copy-button.tsx': WHEN,
   'components/commerce/favorite-button.tsx': WHEN,
   'components/commerce/guide-feedback.tsx': WHEN,
@@ -19,7 +18,6 @@ const NO_STORIES: Record<string, string> = {
   'components/commerce/line-summary.tsx': WHEN,
   'components/commerce/listing-frame.tsx': WHEN,
   'components/commerce/makeup-looks.tsx': WHEN,
-  'components/commerce/mini-cart.tsx': WHEN,
   'components/commerce/newsletter-signup.tsx': WHEN,
   'components/commerce/order-actions.tsx': WHEN,
   'components/commerce/order-detail-view.tsx': WHEN,
@@ -38,7 +36,6 @@ const NO_STORIES: Record<string, string> = {
   'components/commerce/rx-selector.tsx': WHEN,
   'components/commerce/search-form.tsx': WHEN,
   'components/commerce/shipping-block.tsx': WHEN,
-  'components/commerce/spend-tier-progress.tsx': WHEN,
   'components/commerce/step-heading.tsx': WHEN,
   'components/commerce/swipe-row.tsx': WHEN,
   'components/commerce/voucher-picker.tsx': WHEN,

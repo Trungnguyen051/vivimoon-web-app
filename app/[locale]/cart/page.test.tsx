@@ -18,6 +18,8 @@ import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
 import { atWidth } from '@/tests/at-width';
 import { formatDate, formatTime } from '@/lib/utils/format';
+import { products } from '@/content/mock';
+import type { Product } from '@/lib/types';
 
 vi.mock('@/lib/api/client', () => ({ apiRequest: vi.fn() }));
 const mockedApiRequest = vi.mocked(apiRequest);
@@ -40,12 +42,12 @@ function makeLine(overrides: Partial<CartLine> = {}): CartLine {
 // promise (even one already resolved) has not settled its microtask yet.
 // Rendering inside `act` and flushing a microtask lets the resolved value
 // land before assertions run.
-async function renderCartPage(locale: Locale = 'en') {
+async function renderCartPage(locale: Locale = 'en', lenses: Product[] = []) {
   let utils!: ReturnType<typeof render>;
   await act(async () => {
     utils = render(
       <Suspense fallback={null}>
-        <CartView locale={locale} dict={getDictionary(locale)} />
+        <CartView locale={locale} dict={getDictionary(locale)} lenses={lenses} />
         <AuthPopupMount locale={locale} />
       </Suspense>,
     );
@@ -849,6 +851,67 @@ describe('CartPage — the mobile voucher pop-up (#404)', () => {
     atWidth(true);
     // jsdom fires no media-query change event: a re-render reads the new width.
     rerender(<Suspense fallback={null}><CartView locale="en" dict={getDictionary('en')} /><AuthPopupMount locale="en" /></Suspense>);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+});
+
+describe('CartPage: the product row (#405)', () => {
+  const row = products.slice(0, 3);
+
+  it.each(locales)('is titled "Mua thêm để được freeship" while the response carries free-shipping figures, in %s', async (locale) => {
+    realPricing();
+    const dict = getDictionary(locale);
+    const small = [lens('Aqua', 'p-aqua-daily-30')];
+    useCartStore.setState({ lines: small, hydrated: true });
+    await renderCartPage(locale, row);
+    expect((await pricedFor(small)).freeShipping).toBeDefined();
+    expect(await screen.findByRole('region', { name: dict.cart.addMoreForFreeship })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: dict.cart.discover })).not.toBeInTheDocument();
+    // The cards are the page's read, in its order.
+    const region = screen.getByRole('region', { name: dict.cart.addMoreForFreeship });
+    const names = within(region).getAllByRole('link').map((a) => a.textContent).filter((t) => row.some((p) => p.name === t));
+    expect(names).toEqual(row.map((p) => p.name));
+  });
+
+  it.each(locales)('is titled "Khám phá sản phẩm" once free shipping is reached, in %s', async (locale) => {
+    realPricing();
+    const dict = getDictionary(locale);
+    const big = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines: big, hydrated: true });
+    await renderCartPage(locale, row);
+    expect((await pricedFor(big)).freeShipping).toBeUndefined();
+    expect(await screen.findByRole('region', { name: dict.cart.discover })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: dict.cart.addMoreForFreeship })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('is titled "Khám phá sản phẩm" in the empty cart, in %s', async (locale) => {
+    useCartStore.setState({ lines: [], hydrated: true });
+    await renderCartPage(locale, row);
+    expect(await screen.findByRole('region', { name: getDictionary(locale).cart.discover })).toBeInTheDocument();
+  });
+
+  it('is left out when the read has no products, with lines and without', async () => {
+    realPricing();
+    useCartStore.setState({ lines: [], hydrated: true });
+    const { unmount } = await renderCartPage('en', []);
+    expect(screen.queryByRole('region', { name: 'Discover products' })).not.toBeInTheDocument();
+    unmount();
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage('en', []);
+    await screen.findByRole('radiogroup', {}, { timeout: 2000 });
+    expect(screen.queryByRole('region', { name: /Discover products|Add more for free shipping/ })).not.toBeInTheDocument();
+  });
+
+  it('adds from a card through quick-add: the line is in the cart and no drawer opens', async () => {
+    atWidth(true);
+    realPricing();
+    useCartStore.setState({ lines: [], hydrated: true });
+    await renderCartPage('en', row);
+    const dict = getDictionary('en');
+    await userEvent.click(screen.getByRole('button', { name: `${dict.common.addToCart} ${row[0].name}` }));
+    const dialog = await screen.findByRole('dialog', { name: dict.quickAdd.title });
+    await userEvent.click(within(dialog).getByRole('button', { name: dict.common.addToCart }));
+    await waitFor(() => expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ productId: row[0].id })]));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

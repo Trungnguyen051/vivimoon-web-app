@@ -26,10 +26,10 @@ const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 lg:px-4';
  * with the line's Gift under it. A lens line edits its unit and powers in place (`onEdit`); `powers` is what the
  * product read offers, `null` while it is pending or failed. For a Gift tied to no line use `CartGiftRow`.
  *
- * @summary A cart line with its selects, stepper, "Xoá", discount pill, price and Gift; the mini cart still passes `compact`.
+ * @summary A cart line with its selects, stepper, "Xoá", discount pill, price and Gift.
  */
 export function CartLineItem({
-  line, locale, dict, lineTotal = null, discountPercent, gift, powers = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, compact = false, ticked, onTick,
+  line, locale, dict, lineTotal = null, discountPercent, gift, powers = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, ticked, onTick,
 }: {
   line: CartLine; locale: Locale; dict: Dictionary;
   /** The cart page's checkbox (GLOSSARY.md "Cart Line"): set both to render it beside the line. */
@@ -43,8 +43,6 @@ export function CartLineItem({
   discountPercent?: number;
   /** The Gift tied to this line's product, drawn under it. */
   gift?: GiftLine;
-  /** The mini cart's tighter picture; the mini cart is deleted by #405. */
-  compact?: boolean;
   /** Set for an accessory line: its variants feed the line's option picker. */
   accessory?: Accessory;
   onVariant?: (lineKey: string, variant: Variant) => void;
@@ -59,14 +57,13 @@ export function CartLineItem({
   onQty: (lineKey: string, qty: number) => void;
   onRemove: (lineKey: string) => void;
 }) {
-  // The mini cart (compact) edits nothing: it goes with its own ticket, #405.
-  const editable = Boolean(onEdit && line.rx && !unavailable && !accessory && !compact);
+  const editable = Boolean(onEdit && line.rx && !unavailable && !accessory);
   const title = lineTitle(line, dict);
   const price = unavailable || lineTotal === null ? '—' : formatPrice(lineTotal, line.currency, locale);
   const item = (
     <div className={cn('flex min-w-0 flex-1 flex-col gap-3 border-b border-neutral-6 py-4', unavailable && 'opacity-60')}>
       <div className="flex min-w-0 gap-3 lg:gap-4">
-        <div className={cn('relative shrink-0 overflow-hidden rounded-lg bg-muted', compact ? 'h-[72px] w-[72px]' : 'h-22 w-20 lg:h-auto lg:w-31 lg:self-stretch')}>
+        <div className={cn('relative shrink-0 overflow-hidden rounded-lg bg-muted', 'h-22 w-20 lg:h-auto lg:w-31 lg:self-stretch')}>
           {line.image ? <Image src={line.image} alt={line.name} fill className="object-cover" sizes="124px" /> : null}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-3">

@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils/cn';
  *
  * Frames 1097:65896 (desktop), 1131:8457 (mobile). Draws the response's `freeShipping` figures only;
  * the fill is their ratio, for drawing, never an amount shown. Leave it out when the response
- * carries none (free shipping reached). For the multi-tier bar the mini cart used, there is no equivalent.
+ * carries none (free shipping reached).
  */
 export function FreeshipProgress({ freeShipping, currency, locale, dict, className }: {
   freeShipping: FreeShipping; currency: Currency; locale: Locale; dict: Dictionary['freeship']; className?: string;
