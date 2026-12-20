@@ -6,8 +6,9 @@ import { Menu01, XClose } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { getNavItems } from './nav-items';
-import { LENS_FACETS, facetHref, facetValueHref, type FacetId } from '@/lib/products/lens-facets';
-import { Swatches, valueLabel } from './facet-value';
+import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
+import { productListPath } from '@/lib/products/listing-url';
+import { Swatch, menuValueHref, menuValueId, swatchOf } from './facet-value';
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { buttonVariants } from '@/components/ui/button';
@@ -29,17 +30,18 @@ const SUB_TRIGGER = cn(
 const PANEL = 'pb-3 pl-6 [&_a]:no-underline';
 
 /** As drawn: the colour and accessory lists set their rows 12px apart, expiry and diameter 24px (1121:66, 1157:43547, 1157:43827, 1157:43971). */
-const VALUE_GAP: Record<FacetId, string> = { color: 'gap-3', expiry: 'gap-6', diameter: 'gap-6', accessories: 'gap-3' };
+const VALUE_GAP: Record<ProductMenuGroup['id'], string> = { color: 'gap-3', expiry: 'gap-6', diameter: 'gap-6', accessories: 'gap-3' };
 
 /**
  * The mobile menu (Figma "Menu/ Sản phẩm", 1157:44113): a full-screen panel under the top bar,
  * opened and closed by the menu icon, which shows an X while it is open. The same five items as
  * the desktop menu, from the same source; only the disclosure differs: an accordion here.
+ * Sản phẩm's groups and values are the catalog's product-menu read, as the desktop panel's are.
  * It lives inside `Header`; for the desktop menu use the mega nav, not this panel.
  *
  * @summary The full-screen mobile menu with an accordion for Sản phẩm's facet groups.
  */
-export function MobileNav({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+export function MobileNav({ locale, dict, menu }: { locale: Locale; dict: Dictionary; menu: ProductMenu }) {
   const items = getNavItems(dict, locale);
   const [open, setOpen] = useState(false);
   // Where the top bar ends when the menu opens; the page behind is locked, so it stays put.
@@ -93,29 +95,32 @@ export function MobileNav({ locale, dict }: { locale: Locale; dict: Dictionary }
                   <AccordionTrigger className={ROW_TRIGGER}>{item.label}</AccordionTrigger>
                   <AccordionContent className={PANEL}>
                     <Accordion>
-                      {LENS_FACETS.map((facet) => (
+                      {menu.groups.map((facet) => (
                         <AccordionItem key={facet.id} value={facet.id} className="not-last:border-b-0">
                           <AccordionTrigger className={SUB_TRIGGER}>{dict.nav.facets[facet.id]}</AccordionTrigger>
                           <AccordionContent className="pb-0 [&_a]:no-underline">
                             <div className={cn('flex flex-col rounded-xl bg-primary-1 p-3', VALUE_GAP[facet.id])}>
-                              {facet.values.map((value) => (
-                                <Link
-                                  key={value.id}
-                                  href={facetValueHref(value, locale)}
-                                  onClick={close}
-                                  className="flex items-center justify-between text-body-14 text-neutral-1"
-                                >
-                                  {valueLabel(value, dict)}
-                                  {value.kind === 'colour' ? <Swatches value={value} /> : null}
-                                </Link>
-                              ))}
+                              {facet.values.map((value) => {
+                                const swatch = swatchOf(value);
+                                return (
+                                  <Link
+                                    key={menuValueId(value)}
+                                    href={menuValueHref(value, locale)}
+                                    onClick={close}
+                                    className="flex items-center justify-between text-body-14 text-neutral-1"
+                                  >
+                                    {value.label[locale]}
+                                    {swatch ? <Swatch src={swatch} /> : null}
+                                  </Link>
+                                );
+                              })}
                             </div>
                           </AccordionContent>
                         </AccordionItem>
                       ))}
                     </Accordion>
                     <div className="py-3">
-                      <Link href={facetHref(locale)} onClick={close} className={cn(buttonVariants(), 'h-9 w-full text-white')}>
+                      <Link href={productListPath(locale)} onClick={close} className={cn(buttonVariants(), 'h-9 w-full text-white')}>
                         {dict.nav.seeAll}
                       </Link>
                     </div>

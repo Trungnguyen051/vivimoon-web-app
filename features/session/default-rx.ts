@@ -5,11 +5,10 @@ import { apiRequest } from '@/lib/api/client';
 import { defaultRxSchema, type DefaultRx } from '@/lib/api/schemas/rx';
 import type { User } from '@/lib/api/schemas/auth';
 import { useSessionStore } from './session-store';
+import { sessionFlag } from './session-flag';
 
 /** A guest's Default Rx lives on the device (GLOSSARY.md "Default Rx"). */
 export const GUEST_RX_KEY = 'vivimoon-default-rx';
-/** Set by "Xoá tất cả" so the collection doesn't put a cleared Default Rx straight back this session. */
-const CLEARED_KEY = 'vivimoon-default-rx-cleared';
 
 /** Shared so the sidebar, the mobile sheet and the buy box see one guest value. */
 export const useGuestRxStore = create<{ rx: DefaultRx | null; loaded: boolean }>(() => ({ rx: null, loaded: false }));
@@ -60,19 +59,5 @@ export function useDefaultRx() {
   return { defaultRx, ready, save };
 }
 
-export function rxFilterCleared(): boolean {
-  try {
-    return sessionStorage.getItem(CLEARED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function setRxFilterCleared(cleared: boolean) {
-  try {
-    if (cleared) sessionStorage.setItem(CLEARED_KEY, '1');
-    else sessionStorage.removeItem(CLEARED_KEY);
-  } catch {
-    // Storage blocked: the saved Default Rx may come back on the next visit, which is harmless.
-  }
-}
+/** Set by "Xoá tất cả" so the collection doesn't put a cleared Default Rx straight back this session. */
+export const rxFilterCleared = sessionFlag('vivimoon-default-rx-cleared');

@@ -5,6 +5,7 @@ import { support } from '@/lib/api/resources/support';
 import { faqEntries } from '@/content/mock/support';
 import { topicSchema } from '@/lib/api/schemas/support';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
+import { DELETED_COLLECTION_SLUGS } from './deleted-collections';
 
 /**
  * The same guarantee `nav-destinations.test.ts` holds over the nav, held over links
@@ -26,6 +27,9 @@ import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
 /** Authored hrefs carry no locale prefix — the page renders them under the reader's. */
 const segmentsOf = (href: string) => pathSegments(href, { stripLocale: false });
 
+/** The hrefs that reach no route: only the catch-all 404 matches them. */
+const routeless = (hrefs: string[]) => hrefs.filter((href) => !resolveRoute(SEGMENT_ROOT, segmentsOf(href)));
+
 function authoredHrefs(): string[] {
   return faqEntries.flatMap((entry) => entry.links.map((link) => link.href));
 }
@@ -37,40 +41,23 @@ describe('authored content links', () => {
   });
 
   it('points every authored link at a route that exists', () => {
-    const dangling = authoredHrefs().filter((href) => !resolveRoute(SEGMENT_ROOT, segmentsOf(href)));
+    const dangling = routeless(authoredHrefs());
 
     expect(dangling, `authored links with no route:\n${dangling.join('\n')}`).toEqual([]);
   });
 
   it('backs every dynamic destination with a resource that exists', async () => {
-    const dynamic = authoredHrefs().filter(
-      (href) => resolveRoute(SEGMENT_ROOT, segmentsOf(href))?.viaDynamic,
-    );
-    const collections = new Set((await catalog.listCollections()).map((c) => c.slug));
-    const articles = new Set((await editorial.listArticles()).map((a) => a.slug));
-    const guides = new Set((await support.listGuides()).map((g) => g.slug));
+    await expectBacked(authoredHrefs());
+  });
 
-    /* Keyed on the path *above* the dynamic segment, not on the first segment: a
-       nested destination like `support/guides/[slug]` has three parts, and reading
-       the first two as `[segment, slug]` would have asked whether a collection named
-       "guides" exists. */
-    const backing: Record<string, Set<string>> = {
-      collection: collections,
-      articles,
-      'support/guides': guides,
-    };
+  // The guard goes red for the scored quiz's page, which spec #365 deleted.
+  it('fails an authored link to /quiz', () => {
+    expect(routeless(['/quiz'])).toEqual(['/quiz']);
+  });
 
-    for (const href of dynamic) {
-      const segments = segmentsOf(href);
-      const slug = segments[segments.length - 1];
-      const segment = segments.slice(0, -1).join('/');
-
-      // A new kind of dynamic destination resolves through `[param]` and lands here
-      // unguarded, so it fails loudly until someone adds its resource rather than
-      // passing by default. `support/guides/[slug]` arrived this way with #123.
-      expect(backing[segment], `unguarded dynamic authored destination: ${href}`).toBeDefined();
-      expect(backing[segment], `authored link to a ${segment} that does not exist: ${href}`).toContain(slug);
-    }
+  // The guard goes red for the Collections spec #365 deleted, walked from their list.
+  it.each(DELETED_COLLECTION_SLUGS)('fails an authored link to the deleted Collection %s', async (slug) => {
+    await expect(expectBacked([`/collection/${slug}`])).rejects.toThrow(/does not exist/);
   });
 
   it('backs every Guide related reference with content that exists', async () => {
@@ -124,3 +111,33 @@ describe('authored content links', () => {
     }
   });
 });
+
+/** The dynamic-destination check: each href that resolves through a dynamic segment names a resource that exists. */
+async function expectBacked(hrefs: string[]) {
+  const dynamic = hrefs.filter((href) => resolveRoute(SEGMENT_ROOT, segmentsOf(href))?.viaDynamic);
+  const collections = new Set((await catalog.listCollections()).map((c) => c.slug));
+  const articles = new Set((await editorial.listArticles()).map((a) => a.slug));
+  const guides = new Set((await support.listGuides()).map((g) => g.slug));
+
+  /* Keyed on the path *above* the dynamic segment, not on the first segment: a
+     nested destination like `support/guides/[slug]` has three parts, and reading
+     the first two as `[segment, slug]` would have asked whether a collection named
+     "guides" exists. */
+  const backing: Record<string, Set<string>> = {
+    collection: collections,
+    articles,
+    'support/guides': guides,
+  };
+
+  for (const href of dynamic) {
+    const segments = segmentsOf(href);
+    const slug = segments[segments.length - 1];
+    const segment = segments.slice(0, -1).join('/');
+
+    // A new kind of dynamic destination resolves through `[param]` and lands here
+    // unguarded, so it fails loudly until someone adds its resource rather than
+    // passing by default. `support/guides/[slug]` arrived this way with #123.
+    expect(backing[segment], `unguarded dynamic authored destination: ${href}`).toBeDefined();
+    expect(backing[segment], `authored link to a ${segment} that does not exist: ${href}`).toContain(slug);
+  }
+}

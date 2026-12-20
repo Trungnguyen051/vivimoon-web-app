@@ -13,6 +13,36 @@ const SHELL = [
   'components/layout/facet-value.tsx',
 ];
 
+/** Files the tickets of spec #365 touched (#367, #370); a later ticket of the spec adds each file it touches. */
+const PRODUCTS = [
+  'components/commerce/product-card.tsx',
+  'components/commerce/product-grid.tsx',
+  'components/commerce/quick-add.tsx',
+  'app/[locale]/collection/[slug]/page.tsx',
+  'app/[locale]/account/favorites/page.tsx',
+  // Products Home read (#370).
+  'app/[locale]/products/page.tsx',
+  'components/commerce/hero-carousel.tsx',
+  'components/commerce/category-grid.tsx',
+  'components/commerce/shop-by-filter.tsx',
+  'components/commerce/swipe-row.tsx',
+  // Products Home: featured lenses, VIVIMOON TV, returns banner (#372).
+  'components/commerce/featured-lens-carousel.tsx',
+  'components/commerce/tv-carousel.tsx',
+  'components/commerce/returns-banner.tsx',
+  // Final review fixes (spec #365).
+  'components/commerce/carousel-dots.tsx',
+  'components/commerce/carousel-nav.tsx',
+  'app/[locale]/product/[slug]/page.tsx',
+  // Header product menu read (#375): every file it touches.
+  'components/commerce/add-to-cart.tsx',
+  'components/commerce/cart-upsell.tsx',
+  'components/layout/search-box.tsx',
+  'app/[locale]/checkout/(flow)/qr/[code]/page.tsx',
+  'lib/products/lens-line.ts',
+  'content/mock/product-menu.ts',
+];
+
 /**
  * The kit draws its icons from `@untitledui/icons`, so a `lucide-react` import in the basic
  * components would be a second icon set nobody designed (#279). shadcn pastes lucide back in
@@ -32,7 +62,7 @@ describe('component icons', () => {
   });
 
   /** The site shell draws the designer's icons too (spec #326); a shell ticket adds each file it converts. */
-  it.each(SHELL)('imports no lucide-react in %s', (path) => {
+  it.each([...SHELL, ...PRODUCTS])('imports no lucide-react in %s', (path) => {
     expect(withoutComments(readFileSync(path, 'utf8'))).not.toMatch(LUCIDE);
   });
 });

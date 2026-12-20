@@ -6,7 +6,11 @@ import { MobileNav } from './mobile-nav';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
-import type { FacetId } from '@/lib/products/lens-facets';
+import type { ProductMenuGroup } from '@/lib/api/schemas/catalog';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 /**
  * The mobile menu's drawn open states (#335), inside "Menu/ Sản phẩm" (1157:44113): the menu
@@ -27,7 +31,7 @@ function Frame() {
   return (
     <div className="-m-6 min-h-[812px] bg-white">
       <AnnouncementBar claims={dict.announcement} />
-      <Header locale="vi" dict={dict} />
+      <Header locale="vi" dict={dict} menu={MENU} />
     </div>
   );
 }
@@ -38,7 +42,7 @@ const settle = () => Promise.all(document.getAnimations().map((animation) => ani
 const meta = {
   title: 'Layout/Mobile menu',
   component: MobileNav,
-  args: { locale: 'vi', dict },
+  args: { locale: 'vi', dict, menu: MENU },
   // The play opens the menu, which only shows below `lg`, so the frame is 375 wide from the start.
   globals: { viewport: { value: 'mobile' } },
   // The header's account icon reads the app router (spec #343).
@@ -51,7 +55,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Opens the menu, then Sản phẩm and the given group when one is named. */
-const openTo = (facet?: FacetId): Story['play'] => async ({ canvas, userEvent }) => {
+const openTo = (facet?: ProductMenuGroup['id']): Story['play'] => async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole('button', { name: dict.common.menu }));
   // The sheet moves focus to its first row a moment after it opens; blurring before that lands
   // leaves the ring on "Về Vivimoon" in the shot (the flaky Open baseline).

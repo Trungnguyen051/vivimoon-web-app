@@ -2,6 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { GET as listProducts } from './route';
 import { GET as getProduct } from './[slug]/route';
 import { GET as getReviews } from './[slug]/reviews/route';
+import { GET as getCollection } from '../collections/[slug]/route';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
+import { FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema } from '@/lib/api/schemas/catalog';
 
 // A guest: the reviews route reads the session for per-viewer flags.
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
@@ -10,46 +14,68 @@ function req(url: string): Request {
   return new Request(`http://localhost${url}`);
 }
 
-describe('GET /api/products', () => {
-  it('returns a success envelope with a product array', async () => {
-    const body = await (await listProducts(req('/api/products'))).json();
+describe.each([
+  ['GET /api/products', (search: string) => listProducts(req(`/api/products${search}`))],
+  ['GET /api/collections/all-lenses', (search: string) =>
+    getCollection(req(`/api/collections/all-lenses${search}`), { params: Promise.resolve({ slug: 'all-lenses' }) })],
+] as const)('%s, the Listing read', (_name, get) => {
+  const json = async (search: string) => (await get(search)).json();
+
+  it('answers one page of lenses, the total, the filter groups and the powers', async () => {
+    const body = await json('');
     expect(body.ok).toBe(true);
-    expect(Array.isArray(body.data)).toBe(true);
-    expect(body.data.length).toBeGreaterThan(0);
+    expect(listingSchema.safeParse(body.data).success).toBe(true);
+    expect(body.data.products).toHaveLength(LISTING_PAGE_SIZE);
+    expect(body.data.total).toBeGreaterThan(LISTING_PAGE_SIZE);
+    expect(body.data.groups.map((g: { id: string }) => g.id)).toEqual([...FILTER_GROUP_IDS]);
   });
 
-  it('applies the productLine filter from search params', async () => {
-    const body = await (await listProducts(req('/api/products?productLine=coMau'))).json();
-    expect(body.data.length).toBeGreaterThan(0);
-    expect(body.data.every((p: { productLine: string }) => p.productLine === 'coMau')).toBe(true);
+  it('takes each filter group, the sort, the page and the Default Rx', async () => {
+    const { data: all } = await json('');
+    for (const group of all.groups as { id: string; options: { id: string }[] }[]) {
+      const { data } = await json(`?${group.id}=${group.options[0].id}`);
+      expect(data.total, group.id).toBe((await mockCatalog.getListing({ [group.id]: group.options[0].id }))!.total);
+    }
+    for (const sort of LISTING_SORTS) {
+      const { data } = await json(`?sort=${sort}`);
+      expect(data.products.map((p: { id: string }) => p.id), sort)
+        .toEqual((await mockCatalog.getListing({ sort }))!.products.map((p) => p.id));
+    }
+    expect((await json('?page=2')).data.page).toBe(2);
+    expect((await json('?rx=-2.5,-7')).data.total).toBe((await mockCatalog.getListing({ rx: '-2.5,-7' }))!.total);
   });
 
-  it('rejects an invalid sort with validation_failed', async () => {
-    const res = await listProducts(req('/api/products?sort=cheapest'));
-    const body = await res.json();
-    expect(res.status).toBe(400);
-    expect(body.ok).toBe(false);
-    expect(body.error.code).toBe('validation_failed');
-  });
+  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable'])(
+    'rejects %s with validation_failed and names the field', async (search) => {
+      const res = await get(`?${search}`);
+      const body = await res.json();
+      expect(res.status).toBe(400);
+      expect(body.error.code).toBe('validation_failed');
+      expect(body.error.field).toBe(search.split('=')[0]);
+    });
 
   it('ignores blank params rather than rejecting them', async () => {
-    const res = await listProducts(req('/api/products?type=&color='));
-    expect(res.status).toBe(200);
+    expect((await get('?type=&color=')).status).toBe(200);
   });
+});
 
-  it('applies the material filter from search params', async () => {
-    const body = await (await listProducts(req('/api/products?material=Hydrogel'))).json();
-    expect(body.data.length).toBeGreaterThan(0);
-    expect(body.data.every((p: { specs: { material: string } }) => p.specs.material === 'Hydrogel')).toBe(true);
-  });
-
-  // A route rejects and names the field; only a page degrades per-field (#109).
-  it('rejects a malformed diameter and names the field', async () => {
-    const res = await listProducts(req('/api/products?diameter=14.2mm'));
+describe('GET /api/collections/:slug', () => {
+  it('scopes the Listing to the Collection', async () => {
+    const res = await getCollection(req('/api/collections/sale'), { params: Promise.resolve({ slug: 'sale' }) });
     const body = await res.json();
-    expect(res.status).toBe(400);
-    expect(body.error.code).toBe('validation_failed');
-    expect(body.error.field).toBe('diameter');
+    expect(body.data.collection.slug).toBe('sale');
+    expect(body.data.total).toBe((await mockCatalog.getListing({}, 'sale'))!.total);
+  });
+
+  it('404s an unknown slug', async () => {
+    const res = await getCollection(req('/api/collections/ghost'), { params: Promise.resolve({ slug: 'ghost' }) });
+    expect(res.status).toBe(404);
+    expect((await res.json()).error.code).toBe('not_found');
+  });
+
+  it.each(DELETED_COLLECTION_SLUGS)('404s the deleted Collection %s', async (slug) => {
+    const res = await getCollection(req(`/api/collections/${slug}`), { params: Promise.resolve({ slug }) });
+    expect(res.status).toBe(404);
   });
 });
 

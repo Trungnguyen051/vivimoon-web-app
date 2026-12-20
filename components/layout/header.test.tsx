@@ -11,6 +11,10 @@ import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { homePath, locales } from '@/lib/i18n/config';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 const nav = vi.hoisted(() => ({ pathname: '/vi', search: '', push: vi.fn() }));
 
@@ -42,7 +46,7 @@ describe('Header', () => {
   });
 
   it('opens the search field focused, and closes it on Escape', async () => {
-    render(<Header locale="vi" dict={viDict} />);
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
 
     expect(screen.queryByRole('searchbox', { name: viDict.common.search })).not.toBeInTheDocument();
 
@@ -56,7 +60,7 @@ describe('Header', () => {
   });
 
   it('takes the nav out of the accessibility tree while search is open', async () => {
-    render(<Header locale="vi" dict={viDict} />);
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
 
     expect(screen.getByRole('link', { name: viDict.nav.about })).toBeInTheDocument();
 
@@ -67,7 +71,7 @@ describe('Header', () => {
   });
 
   it('submits the typed words to the Search results listing (#259)', async () => {
-    render(<Header locale="vi" dict={viDict} />);
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
     await userEvent.click(screen.getByRole('button', { name: viDict.common.search }));
 
     const input = await screen.findByRole('searchbox', { name: viDict.common.search });
@@ -77,7 +81,7 @@ describe('Header', () => {
   });
 
   it.each(locales)('takes the logo to Home in %s (ADR-0033)', (locale) => {
-    render(<Header locale={locale} dict={getDictionary(locale)} />);
+    render(<Header locale={locale} dict={getDictionary(locale)} menu={MENU} />);
 
     // One logo per width.
     const logos = screen.getAllByRole('link', { name: 'Vivimoon' });
@@ -96,7 +100,7 @@ describe('Header', () => {
    * logo, account, cart, so keyboard and screen reader follow the drawn order at both widths.
    */
   it('lists the header controls so each width reads in its drawn order', () => {
-    render(<Header locale="vi" dict={viDict} />);
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
 
     const [desktopLogo, mobileLogo] = screen.getAllByRole('link', { name: 'Vivimoon' });
     const items = [
@@ -115,7 +119,7 @@ describe('Header', () => {
   });
 
   it('holds no language switch and no favourites heart', () => {
-    render(<Header locale="vi" dict={viDict} />);
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
 
     for (const locale of locales) expect(screen.queryByRole('link', { name: locale })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: viDict.favorites.title })).not.toBeInTheDocument();
@@ -135,7 +139,7 @@ describe('Header', () => {
       const dict = getDictionary(locale);
       render(
         <>
-          <Header locale={locale} dict={dict} />
+          <Header locale={locale} dict={dict} menu={MENU} />
           <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
         </>,
       );
@@ -172,7 +176,7 @@ describe('Header', () => {
   });
 
   it.each(locales)('opens the cart page from the cart icon in %s', (locale) => {
-    render(<Header locale={locale} dict={getDictionary(locale)} />);
+    render(<Header locale={locale} dict={getDictionary(locale)} menu={MENU} />);
 
     const href = screen.getByRole('link', { name: getDictionary(locale).cart.title }).getAttribute('href');
     expect(href).toBe(`/${locale}/cart`);
@@ -187,7 +191,7 @@ describe('Header', () => {
     beforeEach(() => useCartStore.setState({ lines, hydrated: true }));
 
     it('resolves each cart handle to exactly one element, the icon being the cart link', () => {
-      const { container } = render(<Header locale="vi" dict={viDict} />);
+      const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} />);
 
       const icon = container.querySelectorAll(`[data-handle="${CART_ICON_HANDLE}"]`);
       const badge = container.querySelectorAll(`[data-handle="${CART_BADGE_HANDLE}"]`);
@@ -198,7 +202,7 @@ describe('Header', () => {
     });
 
     it("shows the cart's count on the badge, and hides it at zero while it stays in the document", () => {
-      const { container } = render(<Header locale="vi" dict={viDict} />);
+      const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} />);
 
       const badge = container.querySelector(`[data-handle="${CART_BADGE_HANDLE}"]`);
       const count = lines.reduce((sum, l) => sum + l.quantity, 0);

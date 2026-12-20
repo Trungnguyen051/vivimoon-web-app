@@ -1,12 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import ArticlePage from './page';
-import { articles, collections, products } from '@/content/mock';
-import { countReadingTheme, readingThemeDestination, readingThemeIncludes } from '@/lib/editorial/reading-themes';
+import { articles } from '@/content/mock';
+import { readingThemeDestination, readingThemeQuery } from '@/lib/editorial/reading-themes';
 import { readingMinutes } from '@/lib/editorial/reading-time';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { en as enDict } from '@/lib/i18n/dictionaries/en';
 import { catalog } from '@/lib/api/resources/catalog';
+import { parseProductQueryLoose } from '@/lib/api/schemas/catalog';
 import { fill } from '@/lib/i18n/fill';
 
 vi.mock('next/navigation', async (orig) => ({
@@ -16,19 +17,21 @@ vi.mock('next/navigation', async (orig) => ({
 
 const STRIP_SIZE = 3;
 
-/** How many lenses a theme leads to, counted the way the page counts them. */
-function matchCount(readingTheme: (typeof articles)[number]['readingTheme']): number {
+/** The list a theme's banner opens, as the Listing read answers it; null for a theme that leads nowhere. */
+async function listingOf(readingTheme: (typeof articles)[number]['readingTheme']) {
   const entry = readingThemeDestination(readingTheme);
-  if (!entry) return 0;
-  const collection = collections.find((c) => c.slug === entry.collection)!;
-  return countReadingTheme(entry, products.filter((p) => collection.productIds.includes(p.id)));
+  return entry ? catalog.getListing(readingThemeQuery(entry), entry.collection) : null;
 }
 
+/** How many lenses each article's theme leads to. */
+const counts = new Map(await Promise.all(articles.map(async (a) => [a.slug, (await listingOf(a.readingTheme))?.total ?? 0] as const)));
+const matchCount = (article: (typeof articles)[number]) => counts.get(article.slug)!;
+
 /** One with a destination, and the one without — `care` is the partial half of the table. */
-const merchandised = articles.find((a) => matchCount(a.readingTheme) > 0)!;
+const merchandised = articles.find((a) => matchCount(a) > 0)!;
 /* A theme with more lenses than the strip shows, so the count in the banner is visibly
    not just "what you can already see". */
-const bannered = articles.find((a) => matchCount(a.readingTheme) > STRIP_SIZE)!;
+const bannered = articles.find((a) => matchCount(a) > STRIP_SIZE)!;
 /* And one whose collection is narrowed to exactly one lens below. These had no banner at
    all until #160, which is also what made the singular copy unreachable (#153). `occasion`
    opens Bán chạy unnarrowed, which the grown catalog (#194) no longer holds to one lens. */
@@ -96,12 +99,7 @@ describe('an article page', () => {
   it('shows three real lenses with their real prices', async () => {
     await renderArticle(merchandised.slug);
     const strip = screen.getByRole('heading', { name: viDict.articles.inThisArticle }).closest('section')!;
-    const entry = readingThemeDestination(merchandised.readingTheme)!;
-
-    const collection = collections.find((c) => c.slug === entry.collection)!;
-    const expected = products
-      .filter((p) => collection.productIds.includes(p.id) && readingThemeIncludes(entry, p))
-      .slice(0, 3);
+    const expected = (await listingOf(merchandised.readingTheme))!.products.slice(0, 3);
 
     expect(expected.length).toBeGreaterThan(0);
     for (const product of expected) {
@@ -110,25 +108,21 @@ describe('an article page', () => {
   });
 
   /**
-   * The design's "18" is invented, and #36 is the regression that says so. Counted
-   * from the fixtures rather than compared to a literal, so a fixture edit moves the
-   * banner instead of breaking it.
+   * The design's "18" is invented, and #36 is the regression that says so. The banner's link
+   * is followed to the list it opens, and the count is that list's total as the read answers it.
    */
-  it('states a count read from the collection it opens', async () => {
+  it('states the count of the list its link opens', async () => {
     await renderArticle(bannered.slug);
-    const entry = readingThemeDestination(bannered.readingTheme)!;
+    const link = screen.getByRole('link', { name: viDict.articles.collectionBannerCta });
+    const url = new URL(link.getAttribute('href')!, 'https://vivimoon.test');
+    const listing = await catalog.getListing(parseProductQueryLoose(Object.fromEntries(url.searchParams)), url.pathname.split('/collection/')[1]);
+    const count = listing!.total;
 
-    const collection = collections.find((c) => c.slug === entry.collection)!;
-    const inCollection = products.filter((p) => collection.productIds.includes(p.id));
-    const count = countReadingTheme(entry, inCollection);
-
-    expect(count).toBeGreaterThan(0);
+    expect(count).toBeGreaterThan(STRIP_SIZE);
     const line = fill(count === 1
       ? viDict.articles.collectionBannerCount.one
       : viDict.articles.collectionBannerCount.other, { count: count });
     expect(screen.getByText(line)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: viDict.articles.collectionBannerCta }))
-      .toHaveAttribute('href', expect.stringContaining(`/vi/collection/${entry.collection}`));
   });
 
   /**
@@ -137,8 +131,11 @@ describe('an article page', () => {
    * the singular string — dead copy in both locales until this landed — finally renders.
    */
   it('banners a collection holding a single lens, in the singular', async () => {
-    const getProductsByIds = catalog.getProductsByIds;
-    const spy = vi.spyOn(catalog, 'getProductsByIds').mockImplementation(async (ids) => (await getProductsByIds(ids)).slice(0, 1));
+    const getListing = catalog.getListing.bind(catalog);
+    const spy = vi.spyOn(catalog, 'getListing').mockImplementation(async (query, slug) => {
+      const answer = (await getListing(query, slug))!;
+      return { ...answer, products: answer.products.slice(0, 1), total: 1 };
+    });
     await renderArticle(singular.slug);
     spy.mockRestore();
     const entry = readingThemeDestination(singular.readingTheme)!;
@@ -165,14 +162,14 @@ describe('an article page', () => {
     expect(screen.getByText(careArticle.body.vi[0])).toBeInTheDocument();
   });
 
-  it('always ends with a way to the Quiz, with or without a collection banner (#262)', async () => {
+  it('always ends with a way to the product list, with or without a collection banner (#262, spec #365)', async () => {
     const { unmount } = await renderArticle(merchandised.slug);
     expect(screen.getByText(viDict.articles.collectionBannerTitle)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: viDict.collection.quizCard.cta })).toHaveAttribute('href', '/vi/quiz');
+    expect(screen.getByRole('link', { name: viDict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
     unmount();
 
     await renderArticle(careArticle.slug);
-    expect(screen.getByRole('link', { name: viDict.collection.quizCard.cta })).toHaveAttribute('href', '/vi/quiz');
+    expect(screen.getByRole('link', { name: viDict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
   });
 
   it('404s on a slug nobody authored', async () => {
@@ -187,7 +184,7 @@ describe('an article page', () => {
    */
   it('banners a collection the strip already showed in full', async () => {
     const whole = articles.find((a) => {
-      const n = matchCount(a.readingTheme);
+      const n = matchCount(a);
       return n > 0 && n <= STRIP_SIZE;
     });
     if (!whole) return; // No such fixture today; the rule is still the rule.
@@ -200,7 +197,8 @@ describe('an article page', () => {
 
   /** A destination that holds nothing is not a destination: no "0 products" banner. */
   it('drops the banner when the collection matches no lens', async () => {
-    const spy = vi.spyOn(catalog, 'getProductsByIds').mockResolvedValue([]);
+    const getListing = catalog.getListing.bind(catalog);
+    const spy = vi.spyOn(catalog, 'getListing').mockImplementation(async (query, slug) => ({ ...(await getListing(query, slug))!, products: [], total: 0 }));
     try {
       await renderArticle(merchandised.slug);
     } finally {

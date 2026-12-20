@@ -9,10 +9,9 @@ export const vi: Dictionary = {
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
       color: 'Màu sắc', expiry: 'Hạn sử dụng', diameter: 'Đường kính (GDIA)', accessories: 'Phụ kiện',
-      materials: { moisture: 'Lens khoá ẩm', breathable: 'Lens cho mắt thở' },
     },
   },
-  common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide',
+  common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
     mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', rating: 'Đánh giá', outOf: 'trên', image: 'Ảnh', close: 'Đóng' },
   announcement: {
@@ -21,75 +20,45 @@ export const vi: Dictionary = {
     licensed: 'BỘ Y TẾ CẤP PHÉP',
   },
   collection: {
-    newArrivals: 'Hàng mới về', bestsellers: 'Bán chạy', sale: 'Giảm giá',
-    colored: 'Lens màu', daily: 'Lens hằng ngày', allLenses: 'Tất cả lens',
-    beginnerFriendly: 'Lens cho người mới',
-    productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.', showAll: 'Xem tất cả sản phẩm',
-    card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, moreColors: '+{n} màu', rxInStock: '✓ Có sẵn {rx}' },
-    rx: {
-      pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Độ: {rx}',
-      count: '{n} / {total} mẫu có sẵn cả 2 độ của bạn',
-      noResults: 'Chưa có mẫu nào có sẵn đúng cặp độ {rx} của bạn.', clear: 'Bỏ lọc theo độ',
-    },
-    filtering: 'Đang lọc:', removeFilter: 'Bỏ lọc {name}',
-    imageView: 'Xem ảnh:',
-    quizCard: {
-      title: 'Chưa biết chọn mẫu nào?',
-      body: '{count} câu hỏi · 30 giây. Vivimoon gợi ý lens hợp với mắt, phong cách và thời gian đeo của bạn.',
-      cta: 'Làm quiz chọn lens', revisit: 'Xem lại gợi ý cho bạn',
-    },
+    pagination: { label: 'Phân trang', previous: 'Trang trước', next: 'Trang sau' },
+    productsLabel: 'sản phẩm', noResults: 'Không có sản phẩm phù hợp với bộ lọc.',
+    card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
+    removeFilter: 'Bỏ lọc {name}',
+    imageView: 'Kiểu ảnh', views: { closeUp: 'Cận mắt', eye: 'Lens', face: 'Ảnh mẫu' },
+    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
+    browseAll: 'Xem tất cả mẫu lens',
   },
   home: {
+    /** Every "Xem tất cả" on Products Home: the product list with no filter on. */
+    viewAll: 'XEM TẤT CẢ',
+    /** Under an Occasion or makeup look tile: it opens the product list with that one filter on. */
+    seeLenses: 'Xem lens',
     moments: {
       title: 'Lens cho từng khoảnh khắc',
-      viewAll: 'XEM TẤT CẢ SẢN PHẨM',
-      party: 'Dự tiệc', gradPhotos: 'Chụp ảnh kỷ yếu', wedding: 'Đám cưới/ Cô Dâu',
-    },
-    quiz: {
-      eyebrow: 'TÌM LENS HỢP VỚI BẠN',
-      title: 'Chưa biết chọn lens nào?',
-      subtitle: 'Trả lời vài câu hỏi nhanh, Vivimoon sẽ gợi ý mẫu lens phù hợp với bạn',
-      cta: 'Làm quiz 30 giây',
-      socialProof: '{count} người đã tìm được lens hợp mắt',
-      steps: [
-        { id: 'experience', prompt: 'Bạn đã từng đeo lens chưa?', options: ['Chưa bao giờ', 'Vài lần', 'Thường xuyên'] },
-        { id: 'look', prompt: 'Bạn muốn look như thế nào?', options: ['Tự nhiên', 'Mắt to', 'Sắc sảo'] },
-        { id: 'duration', prompt: 'Đeo lens bao lâu mỗi lần?', options: ['Cả ngày', '4–6 tiếng', 'Dịp đặc biệt'] },
-      ],
+      body: 'Vivimoon có nhiều mẫu lens phù hợp cho mọi nhu cầu của bạn như: dự tiệc, chụp ảnh, đám cưới,...',
     },
     makeup: {
-      title: 'Lens cho mọi makeup look',
-      viewAll: 'XEM TẤT CẢ SẢN PHẨM',
-      natural: 'Tự nhiên trong trẻo', pink: 'Make up tone Hồng', orange: 'Make up tone Cam', smoky: 'Make up tone Tây/ Mắt khói',
+      title: 'Lens cho mọi make-up look',
+      body: 'Tìm lens theo nhu cầu make up của bạn',
     },
     shopByFilter: {
-      title: 'Bạn đang tìm lens gì?',
-      viewAll: 'XEM TẤT CẢ SẢN PHẨM',
-      colors: { brown: 'Nâu', black: 'Đen', gray: 'Xám', vivid: 'Sặc sỡ', clear: 'Không màu' },
-      durations: { daily: 'Lens 1 ngày', threeMonth: 'Lens 3 tháng', sixMonth: 'Lens 6 tháng' },
-    },
-    knowledge: {
-      title: 'Kiến thức',
-      viewAll: 'Xem Tất cả',
-    },
-    /* Mock copy, like the catalog fixtures: the design's bodies were truncated in the
-       wireframe metadata, so these say what each badge promises without inventing a
-       policy specific. Vivimoon's final strings replace them here (#53). */
-    trust: {
-      authentic: { title: 'Hàng Chính Hãng 100%', body: 'Lens nhập khẩu chính ngạch, có giấy tờ chứng minh nguồn gốc.' },
-      consult: { title: 'Tư vấn miễn phí', body: 'Đội ngũ Vivimoon giúp bạn chọn độ cận và màu lens phù hợp.' },
-      returns: { title: 'Đổi trả trong 30 ngày', body: 'Chưa ưng ý? Đổi trả nhanh chóng, không rườm rà.' },
-      express: { title: 'Giao hàng hoả tốc', body: 'Đơn hàng được đóng gói và gửi đi ngay trong ngày.' },
+      title: 'Bạn đang tìm lens...',
+      byColor: 'theo màu sắc?',
+      byDuration: 'hay theo thời hạn',
+      /** How many lenses a colour or duration tile opens. */
+      count: { one: '{count} sản phẩm', other: '{count} sản phẩm' },
     },
     tv: {
       title: 'VIVIMOON TV',
-      more: 'KHÁM PHÁ THÊM',
-      items: [
-        { id: 'hazel', title: 'Lens cận khóa ẩm màu nâu mật ong 1 tháng', tags: ['1 tháng', 'Lens cận'], href: '/product/hazel-monthly-colored' },
-        { id: 'mystic', title: 'Lens 1 ngày màu tím khói Mystic Violet', tags: ['1 ngày', 'Lens cận'], href: '/product/mystic-daily-colored' },
-        { id: 'aqua', title: 'Lens trong suốt Aqua Daily cấp ẩm cả ngày', tags: ['1 ngày', 'Lens cận'], href: '/product/aqua-daily-clear' },
-        { id: 'torica', title: 'Lens cận Torica 6 tháng cho mắt khô', tags: ['6 tháng', 'Lens cận'], href: '/product/torica-6month-clear' },
-      ],
+      subtitle: 'Xem chi tiết lens qua các video make up và đánh giá từ người dùng',
+      /** The play control over a clip's poster; the product's name follows. */
+      play: 'Phát video: {name}',
+    },
+    /** "Sản phẩm mới", the featured lens carousel; `cta` opens the lens's product page. */
+    featured: {
+      /** The section's name for assistive technology: the frame draws no heading over it. */
+      title: 'Sản phẩm mới',
+      cta: 'XEM CHI TIẾT LENS',
     },
   },
   newsletter: {
@@ -141,32 +110,22 @@ export const vi: Dictionary = {
     headingLine1: 'Sinh ra tại Hàn Quốc',
     headingLine2: 'Được yêu tại Việt Nam',
     body: 'Vivimoon tin rằng lens không chỉ là thiết bị y tế — đó là phụ kiện thời trang, là biểu đạt cá tính. Chúng tôi mang công nghệ Silicone Hydrogel Hàn Quốc đến với phụ nữ Việt, kết hợp giữa vẻ đẹp và sức khỏe đôi mắt',
-    cta: 'Tìm hiểu về Vivimoon',
   },
   filters: {
     productLine: 'Loại lens', replacement: 'Hạn sử dụng', color: 'Màu', sort: 'Sắp xếp', clear: 'Xóa bộ lọc',
     colors: { brown: 'Nâu', black: 'Đen', gray: 'Xám', violet: 'Tím' },
     productLines: { trongSuot: 'Trong suốt', coMau: 'Có màu', vanNhu: 'Vân nhũ' },
     replacements: { daily: '1 ngày', monthly: '1 tháng', threeMonth: '3 tháng', sixMonth: '6 tháng' },
-    sorts: { newest: 'Mới nhất', 'price-asc': 'Giá: thấp đến cao', 'price-desc': 'Giá: cao đến thấp', bestselling: 'Bán chạy', match: 'Phù hợp nhất' },
+    sorts: { default: 'Mặc định', bestselling: 'Bán chạy', newest: 'Mới nhất', 'price-asc': 'Giá thấp đến cao', 'price-desc': 'Giá cao đến thấp', discount: '% Giảm giá nhiều' },
+    hide: 'Ẩn bộ lọc', show: 'Hiện bộ lọc', clearFilters: 'Xoá lọc', apply: 'Áp dụng',
     sidebar: {
-      title: 'Bộ lọc', clearAll: 'Xoá tất cả', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
-      series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá', priceFrom: 'Từ ₫', priceTo: 'Đến ₫',
-      compareLines: 'So sánh 2 dòng lens',
-      materialNotes: {
-        moisture: 'Water Grip giữ ẩm · hợp mắt nhạy cảm, dễ khô · 1 ngày / 1 tháng / 6 tháng',
-        breathable: '100% Silicone Hydrogel · oxy gấp 5 lần · hợp đeo nhiều giờ · 3 / 6 tháng',
-      },
-      makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Tone hồng', orange: 'Tone cam', smoky: 'Tây / Mắt khói' },
-      seriesNames: { lenspresso: 'Lenspresso - mắt thở phun màu', eyeconic: 'Eyeconic - giãn to baby', clear: 'Lens trong suốt' },
-      occasions: { graduation: 'Kỷ yếu', wedding: 'Đám cưới', party: 'Tiệc', date: 'Hẹn hò', travel: 'Du lịch', photoshoot: 'Chụp ảnh' },
-      pricePresets: { 'under-200k': 'Dưới 200K', '200k-300k': '200K – 300K', 'over-300k': 'Trên 300K' },
-      sortBy: 'Sắp xếp: {sort}', showing: 'Đang xem {shown} / {total} sản phẩm', loadMore: 'Xem thêm sản phẩm',
+      title: 'Bộ lọc', lensLine: 'Dòng lens', diameter: 'Đường kính (DIA)', makeupStyle: 'Phong cách makeup',
+      series: 'Bộ sưu tập', occasion: 'Dịp sử dụng', price: 'Khoảng giá',
+      makeupStyles: { natural: 'Tự nhiên trong trẻo', pink: 'Make up tông hồng', orange: 'Make up tông cam', smoky: 'Tông Tây mắt khói' },
+      occasions: { daily: 'Hằng ngày', graduation: 'Kỷ yếu', party: 'Dự tiệc', wedding: 'Cô dâu' },
       yourRx: {
-        title: 'Độ của bạn', subtitle: 'Chỉ hiện mẫu có sẵn đúng độ từng mắt', enter: 'Nhập độ', choose: 'Chọn độ',
-        listTitles: { left: 'Độ mắt trái (L)', right: 'Độ mắt phải (R)' },
-        step: 'Bước {fine}', stepCoarse: 'Bước {fine} · {coarse} dưới {below}',
-        autoNote: 'Tự cập nhật khi chọn xong 2 mắt', guide: 'Chưa biết độ? Cách đọc đơn kính',
+        title: 'Độ cận của bạn', subtitle: 'Ưu tiên hiển thị lens có độ cận của bạn', close: 'Ẩn độ cận',
+        saveFailed: 'Chưa lưu được độ cận của bạn. Vui lòng thử lại.',
       },
     },
   },
@@ -538,16 +497,7 @@ export const vi: Dictionary = {
   },
   favorites: {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
-    add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích',
-    addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', added: 'Đã thêm vào giỏ',
-  },
-  compare: {
-    add: 'Thêm vào so sánh', remove: 'Bỏ khỏi so sánh', full: 'Danh sách so sánh đã đầy (tối đa 4)',
-    tray: 'So sánh', clearAll: 'Xóa tất cả',
-    title: 'So sánh sản phẩm', empty: 'Chưa chọn sản phẩm nào',
-    eyeEnlargement: 'Hiệu ứng giãn tròng', expiry: 'Hạn sử dụng', price: 'Giá',
-    bands: { natural: 'Tự nhiên', subtle: 'Nhẹ', noticeable: 'Rõ', dramatic: 'Mạnh' },
-    error: 'Không thể tải bảng so sánh. Vui lòng thử lại.',
+    add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích', saveFailed: 'Chưa lưu được yêu thích. Vui lòng thử lại.',
   },
   viewer: {
     tabs: { eye: 'Vân lens', face: 'Người mẫu', closeUp: 'Cận mắt', sunlight: 'Dưới nắng', video: 'Video' },
@@ -577,35 +527,17 @@ export const vi: Dictionary = {
     popular: 'Tìm kiếm phổ biến', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá',
     categories: 'Danh mục gợi ý', products: 'Sản phẩm phù hợp', seeAll: 'Xem tất cả {n} kết quả cho “{q}”',
   },
+  /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {
-    title: 'Trắc nghiệm chọn lens', next: 'Tiếp tục', back: 'Câu trước', submit: 'Xem kết quả',
-    submitCount: 'Xem {n} mẫu lens hợp với bạn', step: 'Bước {n}/{total}', exit: 'Thoát quiz',
-    skip: 'Bỏ qua, xem tất cả lens', recap: 'Câu trả lời của bạn:',
-    unanswered: 'Chọn một câu trả lời để tiếp tục.',
-    results: {
-      breadcrumb: 'Gợi ý cho bạn', title: 'Lens hợp với bạn', summary: '{n} mẫu chọn theo câu trả lời: {answers}',
-      redo: 'Làm lại quiz', edit: 'Sửa câu trả lời',
+    eyebrow: 'Tư vấn nhanh',
+    title: 'Chưa chọn được lens?',
+    intro: {
+      section: 'Chỉ cần trả lời {count} câu hỏi dưới đây, Vivimoon sẽ gợi ý mẫu lens phù hợp với bạn',
+      card: 'Chỉ {count} câu hỏi để tìm lens phù hợp',
+      /** A phone writes one intro for both looks. */
+      mobile: 'Trả lời {count} câu hỏi ngay tại đây, danh sách lens sẽ tự động lọc để phù hợp với bạn',
     },
-    topPick: {
-      badge: 'Phù hợp nhất · {percent}%', eyebrow: 'Gợi ý số 1 cho bạn', quickAdd: 'Chọn nhanh', details: 'Xem chi tiết',
-    },
-    // One sentence per Quiz option; {line} {material} {dia} {water} {replacement} come from the lens's specs.
-    reasons: {
-      'experience-never': 'Dòng {line} – êm, dễ đeo cho người mới',
-      'experience-few': 'Dòng {line} – dễ làm quen khi mới đeo vài lần',
-      'experience-often': 'Chất liệu {material} – hợp với người đeo thường xuyên',
-      'look-natural': '{dia} – giãn nhẹ, tự nhiên',
-      'look-bigEyes': '{dia} – mắt to, long lanh',
-      'look-sharp': '{dia} – viền rõ, sắc sảo',
-      'look-western': '{dia} – rõ nét, chuẩn look Tây',
-      'duration-allDay': 'Nước {water} – đeo êm cả ngày',
-      'duration-hours': 'Thay {replacement} – hợp đeo 4–6 tiếng mỗi lần',
-      'duration-special': 'Thay {replacement} – tiện cho dịp đặc biệt',
-    },
-    beginner: {
-      title: 'Lần đầu đeo lens?', guide: 'Xem cách đeo – tháo trong 1 phút trước khi mua',
-      all: 'Xem tất cả hướng dẫn cho người mới',
-    },
+    close: 'Đóng quiz',
   },
   vouchers: {
     title: 'Voucher của tôi', empty: 'Hiện chưa có voucher nào khả dụng.',

@@ -4,7 +4,11 @@ import { Header } from './header';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
-import type { FacetId } from '@/lib/products/lens-facets';
+import type { ProductMenuGroup } from '@/lib/api/schemas/catalog';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 /**
  * Mirrors the header's frames (#331): 1094:5676 at 1440, 1157:42581 at 375, each with an
@@ -27,7 +31,7 @@ const line: CartLine = {
 function Frame() {
   return (
     <div className="-m-6">
-      <Header locale="vi" dict={dict} />
+      <Header locale="vi" dict={dict} menu={MENU} />
     </div>
   );
 }
@@ -38,7 +42,7 @@ const at = (pathname: string) => ({ nextjs: { appDirectory: true, navigation: { 
 const meta = {
   title: 'Layout/Header',
   component: Header,
-  args: { locale: 'vi', dict },
+  args: { locale: 'vi', dict, menu: MENU },
   parameters: at('/vi/home'),
 } satisfies Meta<typeof Header>;
 
@@ -74,7 +78,7 @@ export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, befor
 export const MobileWithCount: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: oneInCart, render: () => <Frame /> };
 
 /** Sản phẩm open on a product list, showing one Lens Facet: hovers the item, then the Lens Facet. */
-const productsOpenAt = (id: FacetId): Story => ({
+const productsOpenAt = (id: ProductMenuGroup['id']): Story => ({
   beforeEach: oneInCart,
   parameters: at('/vi/collection/all-lenses'),
   globals: { viewport: { value: 'desktop' } },

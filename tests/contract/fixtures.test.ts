@@ -8,12 +8,17 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
 import { products, accessories, collections, reviews, users, vouchers, orders, galleries, articles } from '@/content/mock';
-import { quiz } from '@/content/quiz';
-import { productSchema, accessorySchema, collectionSchema, reviewSchema, lensGallerySchema, productLineSchema } from '@/lib/api/schemas/catalog';
-import { quizDefinitionSchema } from '@/lib/api/schemas/discovery';
+import { quiz } from '@/content/mock/quiz';
+import {
+  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema, lensGallerySchema,
+} from '@/lib/api/schemas/catalog';
+import { filterGroups } from '@/content/mock/filter-groups';
+import { quizDefinitionSchema, productsHomeSchema } from '@/lib/api/schemas/discovery';
+import { mockDiscovery } from '@/lib/api/resources/discovery/mock';
 import { articleSchema } from '@/lib/api/schemas/editorial';
 import { userSchema } from '@/lib/api/schemas/auth';
 import { voucherSchema } from '@/lib/api/schemas/cart';
+import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { orderSchema, orderStatusSchema } from '@/lib/api/schemas/orders';
 
 function expectAllValid<T extends z.ZodTypeAny>(schema: T, rows: unknown[], label: string) {
@@ -51,6 +56,12 @@ describe('fixture conformance', () => {
 
   it('every collection satisfies collectionSchema', () => {
     expectAllValid(collectionSchema, collections, 'collection');
+  });
+
+  it('the mock filter groups satisfy filterGroupSchema, one per group id, in order, with unique option ids', () => {
+    expectAllValid(filterGroupSchema, filterGroups.map((g) => ({ ...g, options: g.options.map(({ matches: _m, ...o }) => o) })), 'filterGroup');
+    expect(filterGroups.map((g) => g.id)).toEqual([...FILTER_GROUP_IDS]);
+    for (const g of filterGroups) expect(new Set(g.options.map((o) => o.id)).size, g.id).toBe(g.options.length);
   });
 
   it('every review satisfies reviewSchema', () => {
@@ -159,40 +170,24 @@ describe('fixture conformance', () => {
     }
   });
 
-  it('every quiz question has a helper line and every option a sub-label, in both locales (#263)', () => {
-    for (const q of quiz.questions) {
-      expect(q.helper?.vi.trim(), q.id).toBeTruthy();
-      expect(q.helper?.en.trim(), q.id).toBeTruthy();
-      for (const o of q.options) {
-        expect(o.sublabel?.vi.trim(), o.id).toBeTruthy();
-        expect(o.sublabel?.en.trim(), o.id).toBeTruthy();
-      }
+  it('the mock Products Home read satisfies productsHomeSchema, tile and lens ids unique', async () => {
+    const home = await mockDiscovery.getProductsHome();
+    expect(productsHomeSchema.safeParse(home).success).toBe(true);
+    for (const list of [home.heroSlides, home.occasions, home.makeupLooks, home.colorTiles, home.durationTiles, home.tvItems]) {
+      expect(new Set(list.map((item) => item.id)).size).toBe(list.length);
     }
+    expect(new Set(home.featuredLenses.map((f) => f.product.id)).size).toBe(home.featuredLenses.length);
   });
 
-  it('content/quiz.ts satisfies quizDefinitionSchema', () => {
+  it('content/mock/quiz.ts satisfies quizDefinitionSchema', () => {
     const result = quizDefinitionSchema.safeParse(quiz);
     expect(result.success, result.success ? '' : result.error.issues.map((x) => `${x.path.join('.')} ${x.message}`).join('; ')).toBe(true);
   });
 
-  it('every productLine is reachable from at least one quiz option tag', () => {
-    // scoreQuiz derives `productLine:<value>` per product (lib/products/quiz-scoring.ts);
-    // a line no option weights can never be recommended to anyone.
-    const tagged = new Set(
-      quiz.questions.flatMap((q) => q.options.flatMap((o) => Object.keys(o.tags))),
-    );
-    for (const line of productLineSchema.options) {
-      expect(tagged.has(`productLine:${line}`), `no quiz option weights productLine:${line}`).toBe(true);
-    }
-  });
-
-  it('the colored-lenses collection holds every colored product', () => {
-    // Both coMau and vanNhu are colored lines — only trongSuot has no colored
-    // zone — so neither may silently fall out of the collection.
-    const colored = products.filter((p) => p.productLine !== 'trongSuot').map((p) => p.id);
-    const collected = collections.find((c) => c.slug === 'colored-lenses')?.productIds ?? [];
-    expect(colored.length).toBeGreaterThan(1);
-    expect([...collected].sort()).toEqual([...colored].sort());
+  it('holds the five Collections spec #365 keeps, and none it deleted', () => {
+    expect(collections.map((c) => c.slug).sort())
+      .toEqual(['all-lenses', 'beginner-friendly', 'bestsellers', 'new-arrivals', 'sale']);
+    for (const slug of DELETED_COLLECTION_SLUGS) expect(collections.map((c) => c.slug)).not.toContain(slug);
   });
 
   it('quiz question and option ids are unique', () => {

@@ -3,18 +3,11 @@ import {
   READING_THEME_ENTRIES,
   readingThemeDestination,
   readingThemeHref,
-  readingThemeIncludes,
-  countReadingTheme,
+  readingThemeQuery,
 } from './reading-themes';
-import { readingThemeSchema } from '@/lib/api/schemas/editorial';
+import { readingThemeSchema, type ReadingTheme } from '@/lib/api/schemas/editorial';
 import { catalog } from '@/lib/api/resources/catalog';
-import type { Product } from '@/lib/api/schemas/catalog';
-
-/** The products of the collection an entry's own link opens — what its count is taken within. */
-async function productsBehind(collection: string): Promise<Product[]> {
-  const found = await catalog.getCollection(collection);
-  return found ? catalog.getProductsByIds(found.productIds) : [];
-}
+import { parseProductQueryLoose } from '@/lib/api/schemas/catalog';
 
 describe('Reading Theme destinations', () => {
   it('has exactly one entry per Reading Theme', () => {
@@ -41,7 +34,7 @@ describe('Reading Theme destinations', () => {
     const natural = readingThemeDestination('natural')!;
     const beginner = readingThemeDestination('beginner')!;
 
-    expect(readingThemeHref(natural, 'vi')).toBe('/vi/collection/colored-lenses?color=brown,gray');
+    expect(readingThemeHref(natural, 'vi')).toBe('/vi/collection/all-lenses?color=brown,gray');
     // An unfiltered destination carries no query at all rather than a trailing "?".
     expect(readingThemeHref(beginner, 'en')).toBe('/en/collection/beginner-friendly');
   });
@@ -54,7 +47,7 @@ describe('Reading Theme destinations', () => {
   it('escapes a free-form filter value without touching the delimiters', () => {
     const comfort = readingThemeDestination('comfort')!;
 
-    expect(readingThemeHref(comfort, 'vi')).toBe('/vi/collection/all-lenses?material=Silicone%20Hydrogel');
+    expect(readingThemeHref(comfort, 'vi')).toBe('/vi/collection/all-lenses?material=breathable');
     expect(new URL(readingThemeHref(comfort, 'vi'), 'https://x').searchParams.get('material'))
       .toBe(comfort.material);
 
@@ -65,46 +58,32 @@ describe('Reading Theme destinations', () => {
   });
 
   /**
-   * The banner states "Xem {n} mẫu…", so a destination that resolves to nothing is a
-   * link promising products it will not show. `#116` added `material`, which the catalog
-   * matches as exact wording rather than a taxonomy — a near-miss like "silicone hydrogel"
-   * answers 200 with an empty collection, and only a count catches that.
+   * The banner states "Xem {n} mẫu…", so a destination that resolves to nothing is a link
+   * promising products it will not show. Each link is followed to the list it opens.
    */
-  it('never points a shopper at an empty collection', async () => {
-    for (const entry of READING_THEME_ENTRIES) {
-      if (entry.kind !== 'collection') continue;
-
-      const count = countReadingTheme(entry, await productsBehind(entry.collection));
-      expect(count, `${entry.readingTheme} → ${entry.collection}`).toBeGreaterThan(0);
-    }
+  it.each(READING_THEME_ENTRIES.filter((e) => e.kind === 'collection'))('never points a shopper at an empty list ($readingTheme)', async (entry) => {
+    expect((await follow(entry.readingTheme)).total).toBeGreaterThan(0);
   });
 
-  /**
-   * The count has to be taken inside the collection the entry's own link opens, and
-   * narrowed the same way — the lesson `lens-entries` records, where counting a tile
-   * against the wrong collection reported zero for a tile holding two.
-   *
-   * Fourteen of the twenty-four catalog products are Silicone Hydrogel, counted from the fixtures.
-   */
-  it('counts within its own filter, not across the whole collection', async () => {
-    const comfort = readingThemeDestination('comfort')!;
-
-    const all = await productsBehind(comfort.collection);
-
-    expect(countReadingTheme(comfort, all)).toBe(14);
-    expect(countReadingTheme(comfort, all)).toBeLessThan(all.length);
+  /** The page counts with the query its link carries, so the number and the list cannot disagree. */
+  it.each(READING_THEME_ENTRIES.filter((e) => e.kind === 'collection'))('counts with the query its link carries ($readingTheme)', async (entry) => {
+    const destination = readingThemeDestination(entry.readingTheme)!;
+    const counted = await catalog.getListing(readingThemeQuery(destination), destination.collection);
+    expect(counted!.total).toBe((await follow(entry.readingTheme)).total);
   });
 
-  /** The predicate and the href must agree, or the count describes a different page than the link opens. */
-  it('includes exactly the products its filter selects', async () => {
-    const natural = readingThemeDestination('natural')!;
-
-    const all = await productsBehind(natural.collection);
-    const matched = all.filter((p) => readingThemeIncludes(natural, p));
-
-    expect(matched.length).toBeGreaterThan(0);
-    for (const product of matched) {
-      expect(product.variants.some((v) => v.color === 'brown' || v.color === 'gray'), product.slug).toBe(true);
-    }
+  /** Fourteen of the twenty-four catalog products are Silicone Hydrogel, counted from the fixtures: the Dòng lens "Lens cho mắt thở". */
+  it('narrows comfort to the breathable Dòng lens, not the whole collection', async () => {
+    const { total } = await follow('comfort');
+    expect(total).toBe(14);
+    expect(total).toBeLessThan((await catalog.getListing({}, 'all-lenses'))!.total);
   });
 });
+
+/** The list a theme's banner link opens, by the product list's own path: its address read and answered by the Listing read. */
+async function follow(readingTheme: ReadingTheme) {
+  const url = new URL(readingThemeHref(readingThemeDestination(readingTheme)!, 'vi'), 'https://x');
+  const listing = await catalog.getListing(parseProductQueryLoose(Object.fromEntries(url.searchParams)), url.pathname.split('/collection/')[1]);
+  if (!listing) throw new Error(`${readingTheme} opens a Collection that does not exist`);
+  return listing;
+}

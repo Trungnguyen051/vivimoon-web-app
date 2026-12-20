@@ -15,7 +15,22 @@ export async function parseBody<T extends z.ZodTypeAny>(
   } catch {
     return { ok: false, response: apiFail('validation_failed', 'Expected a JSON body') };
   }
-  const parsed = schema.safeParse(json);
+  return parseWith(schema, json);
+}
+
+/** Parses a request's query string against a schema, returning a 400 envelope on failure. */
+export function parseQuery<T extends z.ZodTypeAny>(
+  request: Request,
+  schema: T,
+): { ok: true; data: z.infer<T> } | { ok: false; response: Response } {
+  return parseWith(schema, Object.fromEntries(new URL(request.url).searchParams));
+}
+
+function parseWith<T extends z.ZodTypeAny>(
+  schema: T,
+  input: unknown,
+): { ok: true; data: z.infer<T> } | { ok: false; response: Response } {
+  const parsed = schema.safeParse(input);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
     return {

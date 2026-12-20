@@ -1,35 +1,59 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MegaNav } from './mega-nav';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { locales } from '@/lib/i18n/config';
-import { LENS_FACETS, facetHref, facetValueHref } from '@/lib/products/lens-facets';
+import { locales, type Locale } from '@/lib/i18n/config';
+import { productListPath } from '@/lib/products/listing-url';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { fill } from '@/lib/i18n/fill';
+import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import { getNavItems } from './nav-items';
-import { valueLabel } from './facet-value';
+import { menuValueHref, swatchOf } from './facet-value';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const FACETS = viDict.nav.facets;
 const NAV = getNavItems(viDict, 'vi');
 
-const pathname = vi.hoisted(() => ({ current: '/vi/home' }));
-vi.mock('next/navigation', () => ({ usePathname: () => pathname.current }));
+const pathname = vi.hoisted(() => ({ current: '/vi/home', search: '' }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => pathname.current,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(pathname.search),
+}));
+
+/** The menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
+/** Màu sắc's first value, which the panel shows on open. */
+const FIRST_COLOUR = MENU.groups[0].values[0].label.vi;
 
 const productsLink = () => screen.getByRole('link', { name: viDict.nav.products });
 
 /** Opens Sản phẩm by hovering it and hands back Màu sắc's first value. */
-async function openProducts() {
-  render(<MegaNav locale="vi" dict={viDict} />);
-  await userEvent.hover(productsLink());
-  return screen.findByRole('link', { name: viDict.home.shopByFilter.colors.brown });
+async function openProducts(locale: Locale = 'vi') {
+  render(<MegaNav locale={locale} dict={getDictionary(locale)} menu={MENU} />);
+  await userEvent.hover(screen.getByRole('link', { name: getDictionary(locale).nav.products }));
+  return screen.findByRole('link', { name: MENU.groups[0].values[0].label[locale] });
+}
+
+/** Follows a link through the product list's own page, as a shopper landing on it would. */
+async function follow(href: string, locale: Locale) {
+  cleanup();
+  const url = new URL(href, 'https://vivimoon.test');
+  pathname.search = url.search;
+  render(await CollectionPage({
+    params: Promise.resolve({ locale, slug: url.pathname.split('/collection/')[1] }),
+    searchParams: Promise.resolve(Object.fromEntries(url.searchParams)),
+  }));
 }
 
 describe('MegaNav', () => {
   it('shows the five entries of the menu definition, in order', () => {
-    render(<MegaNav locale="vi" dict={viDict} />);
+    render(<MegaNav locale="vi" dict={viDict} menu={MENU} />);
 
     const shown = [...document.querySelectorAll('a, button')].map((el) => el.textContent?.trim());
     expect(shown).toEqual(NAV.map((item) => item.label));
@@ -37,7 +61,7 @@ describe('MegaNav', () => {
   });
 
   it('leads each plain entry to its page', () => {
-    render(<MegaNav locale="vi" dict={viDict} />);
+    render(<MegaNav locale="vi" dict={viDict} menu={MENU} />);
 
     for (const item of NAV) {
       if (item.kind === 'link') expect(screen.getByRole('link', { name: item.label })).toHaveAttribute('href', item.href);
@@ -47,7 +71,7 @@ describe('MegaNav', () => {
   describe('Sản phẩm', () => {
     it.each(locales)('is a link to Products Home, a page that exists, in %s', (locale) => {
       const dict = getDictionary(locale);
-      render(<MegaNav locale={locale} dict={dict} />);
+      render(<MegaNav locale={locale} dict={dict} menu={MENU} />);
 
       const href = screen.getByRole('link', { name: dict.nav.products }).getAttribute('href');
       expect(href).toBe(`/${locale}/products`);
@@ -59,24 +83,24 @@ describe('MegaNav', () => {
     });
 
     it('opens its panel on focus', async () => {
-      render(<MegaNav locale="vi" dict={viDict} />);
+      render(<MegaNav locale="vi" dict={viDict} menu={MENU} />);
 
       await userEvent.tab();
       expect(productsLink()).not.toHaveFocus();
       await userEvent.tab();
 
       expect(productsLink()).toHaveFocus();
-      expect(await screen.findByRole('link', { name: viDict.home.shopByFilter.colors.brown })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: FIRST_COLOUR })).toBeInTheDocument();
     });
 
     it('opens its panel on click', async () => {
-      render(<MegaNav locale="vi" dict={viDict} />);
+      render(<MegaNav locale="vi" dict={viDict} menu={MENU} />);
 
       // A click is also a navigation to Products Home; the panel shows while the page changes.
       productsLink().addEventListener('click', (event) => event.preventDefault());
       await userEvent.click(productsLink());
 
-      expect(await screen.findByRole('link', { name: viDict.home.shopByFilter.colors.brown })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: FIRST_COLOUR })).toBeInTheDocument();
       expect(productsLink()).toHaveAttribute('aria-expanded', 'true');
     });
   });
@@ -85,7 +109,7 @@ describe('MegaNav', () => {
     it('offers the four groups in the drawn order, with Màu sắc showing on open', async () => {
       await openProducts();
 
-      const names = LENS_FACETS.map((facet) => FACETS[facet.id]);
+      const names = MENU.groups.map((group) => FACETS[group.id]);
       const offered = screen.getAllByRole('link').map((link) => link.textContent).filter((text) => names.includes(text!));
       expect(offered).toEqual(names);
       expect(names).toEqual(['Màu sắc', 'Hạn sử dụng', 'Đường kính (GDIA)', 'Phụ kiện']);
@@ -98,34 +122,63 @@ describe('MegaNav', () => {
       expect(screen.queryByText('Chất liệu')).not.toBeInTheDocument();
     });
 
-    it('offers every value of every group, each opening the list with its one filter, colours with their swatches', async () => {
-      await openProducts();
+    it.each(locales)('offers every value of the read, each opening its page, colours with their swatch picture (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      await openProducts(locale);
 
-      for (const facet of LENS_FACETS) {
-        await userEvent.hover(screen.getByRole('link', { name: FACETS[facet.id] }));
-        const values = await screen.findByRole('list', { name: FACETS[facet.id] });
-        expect(within(values).getAllByRole('link')).toHaveLength(facet.values.length);
+      for (const group of MENU.groups) {
+        await userEvent.hover(screen.getByRole('link', { name: dict.nav.facets[group.id] }));
+        const values = await screen.findByRole('list', { name: dict.nav.facets[group.id] });
+        expect(within(values).getAllByRole('link')).toHaveLength(group.values.length);
 
-        for (const value of facet.values) {
-          const link = within(values).getByRole('link', { name: valueLabel(value, viDict) });
-          expect(link, `${facet.id}/${value.id}`).toHaveAttribute('href', facetValueHref(value, 'vi'));
-          const swatches = link.querySelectorAll('[aria-hidden="true"] > span');
-          expect(swatches, `${facet.id}/${value.id} swatches`).toHaveLength(value.kind === 'colour' ? value.entry.swatches.length : 0);
+        for (const value of group.values) {
+          const link = within(values).getByRole('link', { name: value.label[locale] });
+          expect(link, `${group.id}/${value.label.vi}`).toHaveAttribute('href', menuValueHref(value, locale));
+          const swatch = swatchOf(value);
+          const pictures = [...link.querySelectorAll('img')].map((img) => decodeURIComponent(img.getAttribute('src')!));
+          expect(pictures, `${group.id}/${value.label.vi} swatch`).toEqual(swatch ? [expect.stringContaining(swatch)] : []);
         }
       }
+    });
+
+    /** Walked from the read: each lens value lands on the list with its one option on and its chip showing. */
+    describe.each(locales)('in %s', (locale) => {
+      const dict = getDictionary(locale);
+      const lensValues = MENU.groups.slice(0, 3).flatMap((group) => group.values.map((value) => [group.id, value] as const));
+
+      afterEach(() => { pathname.search = ''; });
+
+      it.each(lensValues.map(([group, value]) => [group, value.label[locale], value] as const))(
+        'a %s value, %s, opens the product list with that one option on and its chip showing',
+        async (group, label, value) => {
+          await openProducts(locale);
+          await userEvent.hover(screen.getByRole('link', { name: dict.nav.facets[group] }));
+          const href = within(await screen.findByRole('list', { name: dict.nav.facets[group] }))
+            .getByRole('link', { name: label }).getAttribute('href')!;
+          if (!('filter' in value)) throw new Error('a lens value carries its filter');
+
+          await follow(href, locale);
+          const { groups } = (await mockCatalog.getListing())!;
+          const option = groups.find((g) => g.id === value.filter.group)!.options.find((o) => o.id === value.filter.option)!;
+          expect(screen.getByRole('button', { name: fill(dict.collection.removeFilter, { name: option.label[locale] }) })).toBeInTheDocument();
+          // That one option and no other: one chip in all.
+          const chip = fill(dict.collection.removeFilter, { name: '' });
+          expect(screen.getAllByRole('button').filter((button) => button.getAttribute('aria-label')?.startsWith(chip) || button.textContent?.startsWith(chip))).toHaveLength(1);
+        },
+      );
     });
 
     it("points every group's name at the unfiltered product list", async () => {
       await openProducts();
 
-      for (const facet of LENS_FACETS) {
-        expect(screen.getByRole('link', { name: FACETS[facet.id] })).toHaveAttribute('href', facetHref('vi'));
+      for (const group of MENU.groups) {
+        expect(screen.getByRole('link', { name: FACETS[group.id] })).toHaveAttribute('href', productListPath('vi'));
       }
-      expect(facetHref('vi')).toBe('/vi/collection/all-lenses');
+      expect(productListPath('vi')).toBe('/vi/collection/all-lenses');
     });
 
     /** Phụ kiện's opens the accessories list (kit variant 1095:10773); every other group's the unfiltered lens list. */
-    it.each(LENS_FACETS.map((facet) => [facet.id, facet.id === 'accessories' ? '/vi/collection/accessories' : facetHref('vi')] as const))(
+    it.each(MENU.groups.map((group) => [group.id, group.id === 'accessories' ? '/vi/collection/accessories' : productListPath('vi')] as const))(
       'offers "Xem tất cả" under %s, to %s',
       async (id, href) => {
         await openProducts();
@@ -166,7 +219,7 @@ describe('MegaNav', () => {
       // One stop for the whole column: Tab leaves it for the values, not the other three groups.
       await userEvent.tab();
 
-      expect(screen.getByRole('link', { name: viDict.home.shopByFilter.colors.brown })).toHaveFocus();
+      expect(screen.getByRole('link', { name: FIRST_COLOUR })).toHaveFocus();
     });
 
     /** A group change crossfades, so the old values stay drawn for a moment; nobody may reach them. */
@@ -175,7 +228,7 @@ describe('MegaNav', () => {
 
       screen.getByRole('link', { name: FACETS.color }).focus();
       await userEvent.keyboard('{ArrowDown}');
-      expect(screen.queryByRole('link', { name: viDict.home.shopByFilter.colors.brown })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: FIRST_COLOUR })).not.toBeInTheDocument();
 
       await userEvent.tab();
       expect(screen.getByRole('link', { name: viDict.filters.replacements.daily })).toHaveFocus();
@@ -188,7 +241,7 @@ describe('MegaNav', () => {
       await userEvent.keyboard('{Escape}');
 
       await vi.waitFor(() =>
-        expect(screen.queryByRole('link', { name: viDict.home.shopByFilter.colors.brown })).not.toBeInTheDocument(),
+        expect(screen.queryByRole('link', { name: FIRST_COLOUR })).not.toBeInTheDocument(),
       );
       expect(productsLink()).toHaveAttribute('aria-expanded', 'false');
     });
@@ -199,7 +252,7 @@ describe('MegaNav', () => {
       const dict = getDictionary(locale);
       const lookup = getNavItems(dict, locale).find((item) => item.id === 'lookup');
       if (lookup?.kind !== 'group') throw new Error('Tra cứu is not a group');
-      render(<MegaNav locale={locale} dict={dict} />);
+      render(<MegaNav locale={locale} dict={dict} menu={MENU} />);
 
       expect(screen.queryByRole('link', { name: dict.nav.lookup })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: dict.nav.lookup }));
@@ -211,7 +264,7 @@ describe('MegaNav', () => {
     });
 
     it('closes on Escape', async () => {
-      render(<MegaNav locale="vi" dict={viDict} />);
+      render(<MegaNav locale="vi" dict={viDict} menu={MENU} />);
       await userEvent.click(screen.getByRole('button', { name: viDict.nav.lookup }));
       await screen.findByRole('link', { name: viDict.nav.loyaltyLookup });
 
@@ -254,7 +307,6 @@ describe('MegaNav', () => {
       'home': null,
       'about': null,
       'stores': null,
-      'quiz': null,
       'cart': null,
       'checkout': null,
       'checkout/qr/[code]': null,
@@ -298,7 +350,7 @@ describe('MegaNav', () => {
     it.each(cases)('on %s marks %s', (url, section, locale) => {
       pathname.current = url;
       const dict = getDictionary(locale);
-      render(<MegaNav locale={locale} dict={dict} />);
+      render(<MegaNav locale={locale} dict={dict} menu={MENU} />);
 
       for (const item of getNavItems(dict, locale)) {
         const element = screen.getByRole(item.kind === 'group' ? 'button' : 'link', { name: item.label });
@@ -314,14 +366,14 @@ describe('MegaNav', () => {
 
     it('marks Sản phẩm on a filtered product list too', () => {
       pathname.current = '/vi/collection/all-lenses';
-      render(<MegaNav locale="vi" dict={viDict} />);
+      render(<MegaNav locale="vi" dict={viDict} menu={MENU} />);
 
       expect(productsLink()).toHaveAttribute('aria-current', 'true');
     });
 
     it('marks no section on a path that only starts like one', () => {
       pathname.current = '/vi/productsale';
-      render(<MegaNav locale="vi" dict={viDict} />);
+      render(<MegaNav locale="vi" dict={viDict} menu={MENU} />);
 
       for (const element of [...screen.getAllByRole('link'), screen.getByRole('button', { name: viDict.nav.lookup })]) {
         expect(element).not.toHaveAttribute('aria-current');

@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '@untitledui/icons';
 import type { EmblaCarouselType } from 'embla-carousel';
 
-/** Shared prev/next controls for the embla-backed homepage carousels (CollectionCarousel, ContentCarousel). */
+/** Shared prev/next controls for CollectionCarousel's header; the Products Home carousels draw their own arrows. */
 export function CarouselNav({ embla, previousLabel, nextLabel }: { embla: EmblaCarouselType | undefined; previousLabel: string; nextLabel: string }) {
   return (
     <div className="flex items-center gap-1.5">

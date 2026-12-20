@@ -1,30 +1,34 @@
 import { describe, it, expect } from 'vitest';
-import { COLLECTION_PAGE_SIZE as PAGE_SIZE, productQuerySchema } from '@/lib/api/schemas/catalog';
-import { quiz } from '@/content/quiz';
+import { FILTER_GROUP_IDS, LISTING_SORTS } from '@/lib/api/schemas/catalog';
 import {
-  SET_KEYS, clearFilters, clearRx, listingHref, loadMore, readListing, setPriceRange, setRx, setSort, setView,
-  splitSet, toggleValue,
+  FILTER_KEYS, clearFilters, clearRx, filtersHref, listingHref, oneFilterHref, productListPath, readListing, setFilters, setPage, setRx, setSort, setView, splitSet, toggleValue,
 } from './listing-url';
 
 const params = (search: string) => new URLSearchParams(search);
 const text = (next: URLSearchParams) => decodeURIComponent(next.toString());
-const [optionA, optionB] = quiz.questions.map((q) => q.options[0].id);
+/** One picked id per filter param, as the address writes it. */
+const everyFilter = FILTER_KEYS.map((key) => `${key}=some-${key}`).join('&');
 
 describe('readListing', () => {
   it('reads each param', () => {
     const listing = readListing(params(
-      `color=brown,gray&replacement=daily&minPrice=200000&maxPrice=300000&rx=-2.5,-3&q=nâu&quiz=${optionA},${optionB}&sort=newest&view=closeUp&show=16`,
+      'color=brown,clear&replacement=daily&price=100k-300k&rx=-2.5,-3&q=nâu&sort=newest&view=face&page=3',
     ));
     expect(listing.query).toEqual({
-      color: 'brown,gray', replacement: 'daily', minPrice: 200000, maxPrice: 300000, rx: '-2.5,-3',
-      q: 'nâu', quiz: `${optionA},${optionB}`, sort: 'newest',
+      color: 'brown,clear', replacement: 'daily', price: '100k-300k', rx: '-2.5,-3', q: 'nâu', sort: 'newest', page: 3,
     });
-    expect(listing.picked.color).toEqual(['brown', 'gray']);
-    expect(listing.picked.replacement).toEqual(['daily']);
+    expect(listing.picked.color).toEqual(['brown', 'clear']);
+    expect(listing.picked.price).toEqual(['100k-300k']);
     expect(listing.picked.series).toEqual([]);
-    expect(listing.view).toBe('closeUp');
-    expect(listing.shown).toBe(16);
+    expect(listing.page).toBe(3);
+    expect(listing.view).toBe('face');
     expect(listing.isFiltered).toBe(true);
+  });
+
+  it('has one filter param per filter group, under the group’s id', () => {
+    expect(FILTER_KEYS).toEqual(FILTER_GROUP_IDS);
+    expect(Object.keys(readListing(params(everyFilter)).picked)).toEqual([...FILTER_GROUP_IDS]);
+    for (const key of FILTER_KEYS) expect(readListing(params(`${key}=x`)).picked[key], key).toEqual(['x']);
   });
 
   it('reads the page’s own searchParams record the same way', () => {
@@ -36,49 +40,46 @@ describe('readListing', () => {
     expect(readListing({ color: ['brown', 'gray'] }).picked.color).toEqual(['brown']);
   });
 
-  it('opens on one page of Người mẫu photos with nothing in the URL', () => {
-    expect(readListing({})).toMatchObject({ query: {}, shown: PAGE_SIZE, view: 'face', isFiltered: false });
+  it('opens on page 1 of Cận mắt pictures with nothing in the URL', () => {
+    expect(readListing({})).toMatchObject({ query: {}, page: 1, view: 'closeUp', isFiltered: false });
   });
 
-  it.each([
-    ['', PAGE_SIZE], ['abc', PAGE_SIZE], ['-8', PAGE_SIZE], ['1', PAGE_SIZE],
-    [String(PAGE_SIZE + 1), PAGE_SIZE * 2], [String(PAGE_SIZE * 3), PAGE_SIZE * 3],
-  ])('rounds ?show=%s up to whole pages', (show, shown) => {
-    expect(readListing({ show }).shown).toBe(shown);
+  it('takes any option id the API might list: the page checks none against a list of its own', () => {
+    expect(readListing(params('occasion=a-new-occasion&price=under-50k')).picked)
+      .toMatchObject({ occasion: ['a-new-occasion'], price: ['under-50k'] });
   });
 
-  it('holds a set key for every catalog filter that is not a price or the Rx', () => {
-    const others = ['minPrice', 'maxPrice', 'rx', 'sort', 'quiz', 'q'];
-    expect([...SET_KEYS].sort()).toEqual(Object.keys(productQuerySchema.shape).filter((k) => !others.includes(k)).sort());
+  it.each(['', 'abc', '0', '-2', '1.5', '2abc', '02'])('counts the malformed page=%s as absent', (page) => {
+    const listing = readListing({ page });
+    expect(listing.page).toBe(1);
+    expect(listing.query.page).toBeUndefined();
+  });
+
+  it.each(['show=16', 'minPrice=100000', 'maxPrice=300000', 'quiz=experience-never', 'productLine=coMau'])(
+    'reads the old %s as nothing', (search) => {
+      const listing = readListing(params(search));
+      expect(listing.query).toEqual({});
+      expect(listing.isFiltered).toBe(false);
+      expect(listing.page).toBe(1);
+    });
+
+  it('reads a Dòng lens holding two ids as no Dòng lens', () => {
+    expect(readListing(params('material=moisture,breathable')).picked.material).toEqual([]);
+  });
+
+  it('reads each of the six sorts, and nothing else', () => {
+    for (const sort of LISTING_SORTS) expect(readListing({ sort }).query.sort).toBe(sort);
+    expect(readListing({ sort: 'match' }).query.sort).toBeUndefined();
   });
 
   describe('isFiltered', () => {
-    it.each(['sort=newest', 'q=nâu', `quiz=${optionA}`, 'view=eye&show=16', 'utm_source=zalo'])(
-      'is not filtered by %s: that is what the Listing is, or not the catalog’s at all', (search) => {
+    it.each(['sort=newest', 'q=nâu', 'view=eye&page=2', 'rx=-1,-1', 'utm_source=zalo'])(
+      'is not filtered by %s: only the eight filter params filter', (search) => {
         expect(readListing(params(search)).isFiltered).toBe(false);
       });
 
-    it.each(['minPrice=abc', 'rx=abc', 'replacement=daily,weekly', 'diameter=wide'])(
-      'does not count the malformed %s, which narrows nothing', (search) => {
-        const listing = readListing(params(search));
-        expect(listing.isFiltered).toBe(false);
-        expect(listing.query).toEqual({});
-      });
-
-    it.each(['color=brown', 'maxPrice=199999', 'rx=-1,-1', 'brandId=vivimoon'])('is filtered by %s', (search) => {
-      expect(readListing(params(search)).isFiltered).toBe(true);
-    });
-  });
-
-  describe('showAll', () => {
-    it('keeps the Quiz answers or the Search words, and drops the sort and every filter', () => {
-      expect(text(readListing(params(`color=brown&sort=newest&quiz=${optionA}&show=16`)).showAll)).toBe(`quiz=${optionA}`);
-      expect(text(readListing(params('rx=-1,-1&q=nâu&sort=price-asc')).showAll)).toBe('q=nâu');
-    });
-
-    it('is the bare Collection otherwise', () => {
-      expect(listingHref('/vi/collection/all-lenses', readListing(params('color=brown&sort=newest')).showAll))
-        .toBe('/vi/collection/all-lenses');
+    it.each(FILTER_KEYS)('is filtered by %s', (key) => {
+      expect(readListing(params(`${key}=x`)).isFiltered).toBe(true);
     });
   });
 });
@@ -93,75 +94,112 @@ describe('splitSet', () => {
 });
 
 describe('editing a Listing', () => {
-  it('toggles a value into a filter’s set', () => {
+  it('toggles an option into a group’s set', () => {
     expect(text(toggleValue(params('replacement=daily'), 'replacement', 'monthly'))).toBe('replacement=daily,monthly');
-    expect(text(toggleValue(params('sort=newest'), 'color', 'brown'))).toBe('sort=newest&color=brown');
+    expect(text(toggleValue(params('sort=newest'), 'price', '0-100k'))).toBe('sort=newest&price=0-100k');
   });
 
-  it('toggles a value out, and drops the param with its last value', () => {
+  it('toggles an option out, and drops the param with its last value', () => {
     expect(text(toggleValue(params('makeupStyle=pink,orange'), 'makeupStyle', 'pink'))).toBe('makeupStyle=orange');
     expect(text(toggleValue(params('makeupStyle=pink&color=brown'), 'makeupStyle', 'pink'))).toBe('color=brown');
   });
 
-  it('adds a second Product Line to one a link arrived with', () => {
-    const next = toggleValue(params('productLine=coMau'), 'productLine', 'trongSuot');
-    expect(text(next)).toBe('productLine=coMau,trongSuot');
-    expect(readListing(next).picked.productLine).toEqual(['coMau', 'trongSuot']);
-  });
-
-  it('starts a set over from a malformed one, which was narrowing nothing', () => {
-    expect(text(toggleValue(params('replacement=daily,weekly'), 'replacement', 'monthly'))).toBe('replacement=monthly');
-  });
-
-  it('sets the price range, either end alone, or neither', () => {
-    expect(text(setPriceRange(params('color=brown'), '200000', '300000'))).toBe('color=brown&minPrice=200000&maxPrice=300000');
-    expect(text(setPriceRange(params('minPrice=200000&maxPrice=300000'), undefined, '199999'))).toBe('maxPrice=199999');
-    expect(text(setPriceRange(params('minPrice=200000&maxPrice=300000'), undefined, undefined))).toBe('');
+  it('holds one Dòng lens: picking another replaces it, picking it again takes it out', () => {
+    expect(text(toggleValue(params('material=moisture'), 'material', 'breathable'))).toBe('material=breathable');
+    expect(text(toggleValue(params('material=moisture'), 'material', 'moisture'))).toBe('');
   });
 
   it('sets and clears the Rx, leaving the other filters', () => {
     expect(text(setRx(params('color=brown'), { left: -2.5, right: -3 }))).toBe('color=brown&rx=-2.5,-3');
+    expect(text(setRx(params('color=brown'), { left: 0, right: -3 }))).toBe('color=brown&rx=0,-3');
     expect(text(clearRx(params('rx=-2.5,-3&occasion=party')))).toBe('occasion=party');
   });
 
-  it('clears every filter, malformed ones too, and keeps the sort, the Quiz answers and the Search words', () => {
-    const filters = 'color=brown&series=eyeconic&minPrice=abc&maxPrice=5&rx=-1,-1&material=Hydrogel&brandId=x'
-      + '&productLine=coMau&replacement=daily&diameter=14-14&makeupStyle=pink&occasion=date';
-    expect(text(clearFilters(params(`${filters}&sort=price-asc&quiz=${optionA}&q=nâu&view=eye`))))
-      .toBe(`sort=price-asc&quiz=${optionA}&q=nâu&view=eye`);
+  it('writes no rx when both eyes are 0', () => {
+    expect(text(setRx(params('rx=-1,-1&color=brown'), { left: 0, right: 0 }))).toBe('color=brown');
+  });
+
+  it('"Xoá lọc" removes the eight filter params and keeps the power, the sort, the view and the Search words', () => {
+    expect(text(clearFilters(params(`${everyFilter}&rx=-1,-1&sort=price-asc&view=eye&q=nâu`))))
+      .toBe('rx=-1,-1&sort=price-asc&view=eye&q=nâu');
   });
 
   it('writes a chosen sort, and nothing for the default order', () => {
-    expect(text(setSort(params('color=brown'), 'newest'))).toBe('color=brown&sort=newest');
-    expect(text(setSort(params('color=brown&sort=newest'), undefined))).toBe('color=brown');
+    for (const sort of LISTING_SORTS.filter((s) => s !== 'default')) {
+      expect(text(setSort(params('color=brown'), sort))).toBe(`color=brown&sort=${sort}`);
+    }
+    expect(text(setSort(params('color=brown&sort=newest'), 'default'))).toBe('color=brown');
   });
 
-  it('writes a chosen card view, and nothing for Người mẫu', () => {
-    expect(text(setView(params('color=brown'), 'closeUp'))).toBe('color=brown&view=closeUp');
-    expect(text(setView(params('view=eye'), 'face'))).toBe('');
+  it('writes a chosen card view, and nothing for Cận mắt', () => {
+    expect(text(setView(params('color=brown'), 'face'))).toBe('color=brown&view=face');
+    expect(text(setView(params('view=eye'), 'closeUp'))).toBe('');
   });
 
-  it('restarts the paging on a filter or sort edit', () => {
-    const at = params('replacement=daily&minPrice=1&rx=-1,-1&show=16');
+  it('writes a page number, and never page 1', () => {
+    expect(text(setPage(params('color=brown'), 3))).toBe('color=brown&page=3');
+    expect(text(setPage(params('color=brown&page=3'), 1))).toBe('color=brown');
+  });
+
+  it('returns to page 1 on every edit except the view', () => {
+    const at = params('replacement=daily&rx=-1,-1&page=3');
     for (const next of [
-      toggleValue(at, 'replacement', 'monthly'), setPriceRange(at, '2', undefined), setRx(at, { left: -2, right: -2 }),
-      clearRx(at), clearFilters(at), setSort(at, 'newest'),
-    ]) expect(next.has('show'), text(next)).toBe(false);
+      toggleValue(at, 'replacement', 'monthly'), setRx(at, { left: -2, right: -2 }), clearRx(at), clearFilters(at),
+      setSort(at, 'newest'),
+    ]) expect(next.has('page'), text(next)).toBe(false);
+    expect(text(setView(at, 'eye'))).toBe('replacement=daily&rx=-1,-1&page=3&view=eye');
   });
 
-  it('keeps the paging through a photo switch and an auto-applied Default Rx', () => {
-    expect(text(setView(params('show=16'), 'eye'))).toBe('show=16&view=eye');
-    expect(text(setRx(params('show=16'), { left: -1, right: -2 }, { keepPaging: true }))).toBe('show=16&rx=-1,-2');
-  });
-
-  it('loads one more page on top of what is shown, keeping everything else', () => {
-    expect(text(loadMore(params('color=brown'), PAGE_SIZE))).toBe(`color=brown&show=${PAGE_SIZE * 2}`);
-    expect(text(loadMore(params('color=brown&show=16&view=eye'), 16))).toBe(`color=brown&show=${16 + PAGE_SIZE}&view=eye`);
+  it('keeps the page through an auto-applied Default Rx', () => {
+    expect(text(setRx(params('page=2'), { left: -1, right: -2 }, { keepPage: true }))).toBe('page=2&rx=-1,-2');
   });
 
   it('never changes the params it was given', () => {
-    const at = params('color=brown&show=16');
+    const at = params('color=brown&page=2');
     clearFilters(at);
-    expect(at.toString()).toBe('color=brown&show=16');
+    expect(at.toString()).toBe('color=brown&page=2');
+  });
+
+  it('builds the address from the path and the params', () => {
+    expect(listingHref('/vi/collection/all-lenses', params(''))).toBe('/vi/collection/all-lenses');
+    expect(listingHref('/vi/collection/all-lenses', setPage(params(''), 2))).toBe('/vi/collection/all-lenses?page=2');
+  });
+});
+
+describe('oneFilterHref', () => {
+  it.each(FILTER_KEYS)('opens the product list with one %s option on, and nothing else', (group) => {
+    const url = new URL(oneFilterHref('vi', { group, option: 'some-id' }), 'https://vivimoon.test');
+    expect(url.pathname).toBe(productListPath('vi'));
+    const listing = readListing(url.searchParams);
+    expect(listing.picked[group]).toEqual(['some-id']);
+    expect([...url.searchParams.keys()]).toEqual([group]);
+  });
+});
+
+describe('setFilters (the quiz’s answers)', () => {
+  const answers = [
+    { group: 'color', option: 'brown' }, { group: 'color', option: 'black' }, { group: 'replacement', option: 'daily' },
+  ] as const;
+
+  it('replaces the filters on with the ones given, keeping the power, sort, view and words, on page 1', () => {
+    const at = params('material=moisture&color=gray&occasion=party&rx=-1,-1&sort=price-asc&view=eye&q=nâu&page=3');
+    const listing = readListing(setFilters(at, [...answers]));
+    expect(listing.picked).toEqual({ ...Object.fromEntries(FILTER_KEYS.map((key) => [key, []])), color: ['brown', 'black'], replacement: ['daily'] });
+    expect(listing.query).toMatchObject({ rx: '-1,-1', sort: 'price-asc', q: 'nâu' });
+    expect(listing.view).toBe('eye');
+    expect(listing.page).toBe(1);
+  });
+
+  it('with no filters given is "Xoá lọc", and an option given twice is on once', () => {
+    const at = params('color=gray&sort=newest');
+    expect(setFilters(at, []).toString()).toBe(clearFilters(at).toString());
+    expect(readListing(setFilters(at, [answers[0], answers[0]])).picked.color).toEqual(['brown']);
+  });
+
+  it('opens the product list with exactly those filters from elsewhere', () => {
+    const url = new URL(filtersHref('en', [...answers]), 'https://vivimoon.test');
+    expect(url.pathname).toBe(productListPath('en'));
+    expect(url.search).toBe('?color=brown%2Cblack&replacement=daily');
+    expect(filtersHref('vi', [])).toBe(productListPath('vi'));
   });
 });

@@ -4,13 +4,17 @@ import { SiteShell } from './site-shell';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 /**
  * The finished Site Shell (#336), for the owner's by-eye check against Figma: the bar, header
  * and footer around an empty page, and Home with its two panels and the footer only. The pieces
- * is the locale layout's own `SiteShell`. The layout's pop-ups (its `overlays`:
- * comparison tray, mini cart) are left out: none shows on a first, empty visit to a page, and no
- * shell frame draws them.
+ * is the locale layout's own `SiteShell`. The layout's pop-up (its `overlays`,
+ * the mini cart) is left out: it does not show on a first, empty visit to a page, and no
+ * shell frame draws it.
  * The pieces' own states are in Layout/AnnouncementBar, Layout/Header, Layout/Mobile menu and Shell/Footer.
  */
 const dict = getDictionary('vi');
@@ -29,7 +33,7 @@ const line: CartLine = {
 function Shell({ children }: { children?: React.ReactNode }) {
   return (
     <div className="-m-6 lg:[&_[data-home-panel]]:h-[834px]">
-      <SiteShell locale="vi" dict={dict}>{children}</SiteShell>
+      <SiteShell locale="vi" dict={dict} menu={MENU}>{children}</SiteShell>
     </div>
   );
 }

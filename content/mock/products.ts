@@ -1,6 +1,13 @@
 import type { Product } from '@/lib/types';
+import { cheapestVariant } from '@/lib/products/cheapest-variant';
 
-export const products: Product[] = [
+/** The card's price as the backend would choose it: the mock takes the cheapest variant (spec #365). */
+const withCardPrice = (p: Product): Product => {
+  const { price, currency } = cheapestVariant(p);
+  return { ...p, cardPrice: { price, currency } };
+};
+
+export const products: Product[] = ([
   {
     id: 'p-aqua-daily',
     slug: 'aqua-daily-clear',
@@ -9,11 +16,12 @@ export const products: Product[] = [
     brandName: 'Vivimoon',
     productLine: 'trongSuot',
     replacement: 'daily',
-    makeupStyles: ['natural'], series: ['clear'], occasions: ['travel'],
+    makeupStyles: ['natural'], series: ['clear'], occasions: ['daily'],
     description:
       'Ultra-breathable daily disposable lenses with high moisture retention for all-day comfort.',
     images: ['/images/products/aqua-daily-1.jpg', '/images/products/aqua-daily-2.jpg'],
     badges: ['bestseller'],
+    cardBadge: 'bestseller',
     specs: {
       material: 'Silicone Hydrogel',
       waterContent: '55%',
@@ -116,11 +124,12 @@ export const products: Product[] = [
     productLine: 'trongSuot',
     replacement: 'daily',
     subtitle: 'Trong suốt khoá ẩm · mắt nhạy cảm', soldCount: 640,
-    makeupStyles: ['natural'], series: ['clear'], occasions: ['travel', 'date'],
+    makeupStyles: ['natural'], series: ['clear'], occasions: ['daily'],
     description:
       'Lightweight daily lenses engineered for sensitive eyes, with a smooth, low-profile edge design.',
     images: ['/images/products/breeze-daily-1.jpg', '/images/products/breeze-daily-2.jpg'],
     badges: ['new'],
+    cardBadge: 'new',
     specs: {
       material: 'Hydrogel',
       waterContent: '58%',
@@ -185,7 +194,7 @@ export const products: Product[] = [
     brandName: 'Vivimoon',
     productLine: 'coMau',
     replacement: 'monthly',
-    makeupStyles: ['natural', 'orange'], series: ['eyeconic'], occasions: ['graduation', 'date', 'photoshoot'],
+    makeupStyles: ['natural', 'orange'], series: ['eyeconic'], occasions: ['daily', 'graduation'],
     description:
       'Monthly colored lenses with a natural gradient pattern for a subtle, everyday enhancement.',
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
@@ -325,11 +334,13 @@ export const products: Product[] = [
     // real Vivimoon line alongside trong suốt and có màu.
     productLine: 'vanNhu',
     replacement: 'daily',
-    makeupStyles: ['pink', 'smoky'], series: ['eyeconic'], occasions: ['party', 'photoshoot'],
+    makeupStyles: ['pink', 'smoky'], series: ['eyeconic'], occasions: ['graduation', 'party'],
     description:
       'Daily colored lenses with vivid pigmentation, currently on sale for a limited time.',
     images: ['/images/products/mystic-daily-1.jpg', '/images/products/mystic-daily-2.jpg'],
     badges: ['sale'],
+    cardBadge: 'sale',
+    discountPercent: 25,
     specs: {
       material: 'Hydrogel',
       waterContent: '50%',
@@ -481,7 +492,7 @@ export const products: Product[] = [
     productLine: 'trongSuot',
     replacement: 'sixMonth',
     subtitle: 'Trong suốt mắt thở · 6 tháng', soldCount: 210,
-    makeupStyles: ['natural'], series: ['clear'], occasions: ['travel'],
+    makeupStyles: ['natural'], series: ['clear'], occasions: ['daily'],
     description:
       '6-month clear lenses offering precise vision and consistent all-day comfort.',
     images: [
@@ -557,7 +568,7 @@ export const products: Product[] = [
     productLine: 'trongSuot',
     replacement: 'daily',
     subtitle: 'Trong suốt khoá ẩm · 1 ngày', soldCount: 330,
-    makeupStyles: ['natural'], series: ['clear'], occasions: ['travel'],
+    makeupStyles: ['natural'], series: ['clear'], occasions: ['daily'],
     description:
       'Daily disposable clear lenses for effortless vision correction without the upkeep.',
     images: ['/images/products/focalpro-daily-1.jpg', '/images/products/focalpro-daily-2.jpg'],
@@ -592,10 +603,12 @@ export const products: Product[] = [
     id: 'p-sandkiss', slug: 'sandkiss', name: 'Sandkiss', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'monthly',
     subtitle: 'Nâu cát tự nhiên · giãn nhẹ', soldCount: 3200,
-    makeupStyles: ['natural', 'orange'], series: ['eyeconic'], occasions: ['graduation', 'date', 'photoshoot'],
+    makeupStyles: ['natural', 'orange'], series: ['eyeconic'], occasions: ['daily', 'graduation'],
     description: 'A sandy brown monthly lens with a soft outer ring for a natural, slightly brighter eye.',
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
     badges: ['bestseller'],
+    cardBadge: 'bestseller',
+    discountPercent: 28,
     specs: { material: 'Hydrogel', waterContent: '50%', baseCurve: '8.6mm', diameter: '14.2mm', graphicDiameter: '13.3mm', origin: 'South Korea' },
     requiresRx: true,
     sphRange: { min: -5, max: 0 },
@@ -610,10 +623,11 @@ export const products: Product[] = [
     id: 'p-shadow-end', slug: 'shadow-end', name: 'Shadow End', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'monthly',
     subtitle: 'Viền khói sâu · mắt thở', soldCount: 860,
-    makeupStyles: ['smoky'], series: ['lenspresso'], occasions: ['party', 'photoshoot'],
+    makeupStyles: ['smoky'], series: ['lenspresso'], occasions: ['graduation', 'party'],
     description: 'A smoky black-gray monthly lens with a deep limbal ring, in breathable silicone hydrogel.',
     images: ['/images/products/hazel-monthly-2.jpg', '/images/products/hazel-monthly-1.jpg'],
     badges: ['new'],
+    cardBadge: 'new',
     specs: { material: 'Silicone Hydrogel', waterContent: '46%', baseCurve: '8.6mm', diameter: '14.2mm', graphicDiameter: '13.0mm', origin: 'South Korea' },
     requiresRx: true,
     sphRange: { min: -8, max: 0 },
@@ -627,7 +641,7 @@ export const products: Product[] = [
     id: 'p-golden-hour', slug: 'golden-hour', name: 'Golden Hour', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'monthly',
     subtitle: 'Nâu mật ong ấm · tone cam', soldCount: 1240,
-    makeupStyles: ['orange', 'natural'], series: ['eyeconic'], occasions: ['wedding', 'date', 'travel'],
+    makeupStyles: ['orange', 'natural'], series: ['eyeconic'], occasions: ['daily', 'wedding'],
     description: 'A warm honey-brown monthly lens that catches the light like late afternoon sun.',
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
     badges: [],
@@ -643,7 +657,7 @@ export const products: Product[] = [
     id: 'p-olive-air', slug: 'olive-air', name: 'Olive Air', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'monthly',
     subtitle: 'Xám rêu nhẹ · mắt thở', soldCount: 540,
-    makeupStyles: ['natural'], series: ['lenspresso'], occasions: ['travel', 'date'],
+    makeupStyles: ['natural'], series: ['lenspresso'], occasions: ['daily'],
     description: 'A soft olive-gray monthly lens in breathable silicone hydrogel for long days out.',
     images: ['/images/products/hazel-monthly-2.jpg', '/images/products/hazel-monthly-1.jpg'],
     badges: [],
@@ -660,7 +674,7 @@ export const products: Product[] = [
     id: 'p-moisture-clear', slug: 'moisture-clear', name: 'Moisture Clear', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'trongSuot', replacement: 'monthly',
     subtitle: 'Trong suốt khoá ẩm · mắt nhạy cảm', soldCount: 980,
-    makeupStyles: ['natural'], series: ['clear'], occasions: ['travel'],
+    makeupStyles: ['natural'], series: ['clear'], occasions: ['daily'],
     description: 'A clear monthly lens with Water Grip moisture lock, for eyes that dry out easily.',
     images: ['/images/products/breeze-daily-1.jpg', '/images/products/breeze-daily-2.jpg'],
     badges: [],
@@ -674,10 +688,11 @@ export const products: Product[] = [
     id: 'p-savage-gray', slug: 'savage-gray', name: 'Savage Gray', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'sixMonth',
     subtitle: 'Xám khói sắc nét · giãn to', soldCount: 2700,
-    makeupStyles: ['smoky'], series: ['lenspresso'], occasions: ['party', 'wedding', 'photoshoot'],
+    makeupStyles: ['smoky'], series: ['lenspresso'], occasions: ['graduation', 'party', 'wedding'],
     description: 'A striking smoke-gray six-month lens with a wide graphic zone for a bold, enlarged eye.',
     images: ['/images/products/hazel-monthly-2.jpg', '/images/products/hazel-monthly-1.jpg'],
     badges: ['bestseller'],
+    cardBadge: 'bestseller',
     specs: { material: 'Silicone Hydrogel', waterContent: '44%', baseCurve: '8.7mm', diameter: '14.5mm', graphicDiameter: '14.1mm', origin: 'South Korea' },
     requiresRx: true,
     sphRange: { min: -10, max: 0 },
@@ -708,7 +723,7 @@ export const products: Product[] = [
     id: 'p-sweetie-black', slug: 'sweetie-black', name: 'Sweetie Black', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'sixMonth',
     subtitle: 'Đen baby · giãn tròn', soldCount: 1850,
-    makeupStyles: ['natural', 'pink'], series: ['eyeconic'], occasions: ['graduation', 'date'],
+    makeupStyles: ['natural', 'pink'], series: ['eyeconic'], occasions: ['daily', 'graduation'],
     description: 'A soft black six-month lens with a round, doll-like enlargement.',
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
     badges: [],
@@ -725,10 +740,11 @@ export const products: Product[] = [
     id: 'p-peach-bloom', slug: 'peach-bloom', name: 'Peach Bloom', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'daily',
     subtitle: 'Nâu hồng đào · 1 ngày', soldCount: 410,
-    makeupStyles: ['pink'], series: ['eyeconic'], occasions: ['date', 'photoshoot'],
+    makeupStyles: ['pink'], series: ['eyeconic'], occasions: ['daily', 'graduation'],
     description: 'A peachy brown daily lens — fresh out of the box, nothing to clean.',
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
     badges: ['new'],
+    cardBadge: 'new',
     specs: { material: 'Hydrogel', waterContent: '55%', baseCurve: '8.6mm', diameter: '14.0mm', graphicDiameter: '13.2mm', origin: 'South Korea' },
     requiresRx: true,
     sphRange: { min: -10, max: 0 },
@@ -741,10 +757,12 @@ export const products: Product[] = [
     id: 'p-rosy-mocha', slug: 'rosy-mocha', name: 'Rosy Mocha', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'monthly',
     subtitle: 'Nâu mocha ửng hồng', soldCount: 1320,
-    makeupStyles: ['pink', 'orange'], series: ['eyeconic'], occasions: ['wedding', 'graduation'],
+    makeupStyles: ['pink', 'orange'], series: ['eyeconic'], occasions: ['graduation', 'wedding'],
     description: 'A mocha-brown monthly lens with a rosy undertone that pairs with pink and coral makeup.',
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
     badges: ['sale'],
+    cardBadge: 'sale',
+    discountPercent: 20,
     specs: { material: 'Hydrogel', waterContent: '50%', baseCurve: '8.6mm', diameter: '14.0mm', graphicDiameter: '13.4mm', origin: 'South Korea' },
     requiresRx: true,
     sphRange: { min: -8, max: 0 },
@@ -773,10 +791,11 @@ export const products: Product[] = [
     id: 'p-midnight-glow', slug: 'midnight-glow', name: 'Midnight Glow', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'vanNhu', replacement: 'monthly',
     subtitle: 'Vân nhũ tím đêm · lấp lánh', soldCount: 350,
-    makeupStyles: ['smoky', 'pink'], occasions: ['party', 'photoshoot'],
+    makeupStyles: ['smoky', 'pink'], occasions: ['graduation', 'party'],
     description: 'A glitter-flecked violet monthly lens that shimmers under party lights.',
     images: ['/images/products/mystic-daily-1.jpg', '/images/products/mystic-daily-2.jpg'],
     badges: ['new'],
+    cardBadge: 'new',
     specs: { material: 'Hydrogel', waterContent: '48%', baseCurve: '8.6mm', diameter: '14.3mm', graphicDiameter: '13.8mm', origin: 'South Korea' },
     requiresRx: true,
     sphRange: { min: -10, max: 0 },
@@ -790,7 +809,7 @@ export const products: Product[] = [
     id: 'p-pure-air-clear', slug: 'pure-air-clear', name: 'Pure Air Clear', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'trongSuot', replacement: 'threeMonth',
     subtitle: 'Trong suốt mắt thở · đeo nhiều giờ', soldCount: 470,
-    makeupStyles: ['natural'], series: ['clear'], occasions: ['travel'],
+    makeupStyles: ['natural'], series: ['clear'], occasions: ['daily'],
     description: 'A clear three-month lens in 100% silicone hydrogel, for long wear without dryness.',
     images: ['/images/products/ocean-biweekly-1.jpg', '/images/products/ocean-biweekly-2.jpg'],
     badges: [],
@@ -804,7 +823,7 @@ export const products: Product[] = [
     id: 'p-honey-latte', slug: 'honey-latte', name: 'Honey Latte', brandId: 'vivimoon', brandName: 'Vivimoon',
     productLine: 'coMau', replacement: 'threeMonth',
     subtitle: 'Nâu latte · mắt thở phun màu', soldCount: 690,
-    makeupStyles: ['natural', 'orange'], series: ['lenspresso'], occasions: ['travel', 'graduation'],
+    makeupStyles: ['natural', 'orange'], series: ['lenspresso'], occasions: ['daily', 'graduation'],
     description: 'A creamy latte-brown three-month lens with the colour sealed inside breathable silicone hydrogel.',
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
     badges: [],
@@ -816,4 +835,4 @@ export const products: Product[] = [
     ],
     rating: 4.7, reviewCount: 0,
   },
-];
+] satisfies Product[]).map(withCardPrice);

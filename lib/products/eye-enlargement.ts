@@ -1,7 +1,6 @@
 /**
  * `eyeEnlargement` is computed here, not stored on `ProductSpecs` — see
- * ADR-0005 for why the band is a pure function of a spec, called only where
- * it's needed (the comparison matrix), rather than a stored field that could
+ * ADR-0005 for why the band is a pure function of a spec, rather than a stored field that could
  * drift from its own derivation.
  *
  * ADR-0011: the band derives from `graphicDiameter` (the colored/graphic-zone

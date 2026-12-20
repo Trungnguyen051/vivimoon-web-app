@@ -1,8 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronRight, Droplet, ShieldCheck, ShoppingBag, X } from 'lucide-react';
+import { ChevronRight, Droplets01, ShieldTick, ShoppingBag01, XClose } from '@untitledui/icons';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -26,14 +26,14 @@ const THUMBS = 5;
  * saved Default Rx pre-fills it and adding opens the mini cart, as on the PDP.
  */
 export function QuickAdd({
-  product, locale, dict, onSelect, className, label: text = dict.common.addToCart,
+  product, locale, dict, onSelect, className, children,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** The list's `select_item` report, sent as Quick add opens. */
   onSelect?: () => void;
   className?: string;
-  /** The button's wording; the Quiz's top pick says "Chọn nhanh" (#249). */
-  label?: string;
+  /** The button's content in place of the bag and "Thêm vào giỏ": the product card draws its own. "Thêm vào giỏ" still names the button. */
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   // The server can't know the width; it renders the closed Dialog trigger, which is the same
@@ -43,14 +43,14 @@ export function QuickAdd({
     <button
       type="button"
       onClick={onSelect}
-      aria-label={`${text} ${product.name}`}
+      aria-label={`${dict.common.addToCart} ${product.name}`}
       className={cn(buttonVariants({ variant: 'outline' }), className)}
     />
   );
-  const label = (
+  const label = children ?? (
     <>
-      <ShoppingBag className="size-4 md:size-5" aria-hidden />
-      {text}
+      <ShoppingBag01 className="size-4 md:size-5" aria-hidden />
+      {dict.common.addToCart}
     </>
   );
   const body = <QuickAddBody product={product} locale={locale} dict={dict} onClose={() => setOpen(false)} />;
@@ -143,7 +143,7 @@ function QuickAddBody({
             ) : null}
           </div>
           <DialogClose className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted">
-            <X className="size-6" aria-hidden />
+            <XClose className="size-6" aria-hidden />
             <span className="sr-only">{dict.common.close}</span>
           </DialogClose>
         </div>
@@ -151,14 +151,14 @@ function QuickAddBody({
         <AddToCart product={product} locale={locale} dict={dict} quick onAdded={onClose}>
           {tag ? (
             <p className="flex items-center gap-2 self-start rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-              <Droplet className="size-4 shrink-0" aria-hidden />
+              <Droplets01 className="size-4 shrink-0" aria-hidden />
               {tag}
             </p>
           ) : null}
         </AddToCart>
 
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
-          <ShieldCheck className="size-4 shrink-0" aria-hidden />
+          <ShieldTick className="size-4 shrink-0" aria-hidden />
           <span>
             {dict.returnPolicy.terms} ·{' '}
             <Link href={returnsFaqHref(locale, 'dieu-kien-doi-tra')} className="text-foreground underline underline-offset-2">

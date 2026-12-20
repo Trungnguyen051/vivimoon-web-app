@@ -1,76 +1,150 @@
-import { describe, it, expect, vi as vitest } from 'vitest';
+import { describe, it, expect, vi as vitest, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProductCard } from './product-card';
 import type { Product } from '@/lib/types';
-import { en } from '@/lib/i18n/dictionaries/en';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { locales } from '@/lib/i18n/config';
 import { vi } from '@/lib/i18n/dictionaries/vi';
+import { useSessionStore } from '@/features/session/session-store';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 vitest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vitest.fn() }),
+  useRouter: () => ({ push: vitest.fn(), refresh: vitest.fn() }),
   usePathname: () => '/vi/collection/all-lenses',
 }));
 
-const product: Product = {
-  id: 'p1', slug: 'aqua', name: 'Aqua Daily', brandId: 'v', brandName: 'Vivimoon',
-  productLine: 'trongSuot', replacement: 'daily', description: '', images: ['/a.jpg', '/b.jpg'], badges: ['sale'],
-  specs: { material: 'Silicone Hydrogel', waterContent: '', baseCurve: '', diameter: '14.2mm', origin: '' },
+const fetchMock = vitest.fn();
+vitest.stubGlobal('fetch', fetchMock);
+const ok = (data: unknown) => Promise.resolve(new Response(JSON.stringify({ ok: true, data })));
+
+/** Sandkiss as the frame draws it: "Mới", Khoá ẩm, 1 tháng, GDIA 13.3, 95.000₫ and -28%. */
+const sandkiss: Product = {
+  id: 'p-sandkiss', slug: 'sandkiss', name: 'Sandkiss', brandId: 'v', brandName: 'Vivimoon',
+  productLine: 'coMau', replacement: 'monthly', description: '',
+  images: ['/a.jpg', '/b.jpg'], badges: ['bestseller', 'sale'], cardBadge: 'new', discountPercent: 28,
+  cardPrice: { price: 95_000, currency: 'VND' },
+  specs: { material: 'Hydrogel', waterContent: '', baseCurve: '', diameter: '14.2mm', graphicDiameter: '13.3mm', origin: '' },
   requiresRx: true,
-  variants: [{ id: 'v1', sku: 'S1', price: 100_000, compareAtPrice: 125_000, currency: 'VND', stock: 5 }],
+  variants: [
+    { id: 'v1', sku: 'S1', color: 'brown', colorLabel: 'Brown', price: 95_000, currency: 'VND', stock: 5 },
+    { id: 'v2', sku: 'S2', color: 'gray', colorLabel: 'Gray', price: 95_000, currency: 'VND', stock: 5 },
+  ],
   rating: 4.9, reviewCount: 3, soldCount: 3200,
 };
 
-const colorVariant = (color: string) =>
-  ({ id: color, sku: color, color, colorLabel: color, price: 100_000, currency: 'VND' as const, stock: 5 });
+const clear: Product = {
+  ...sandkiss, id: 'p-aqua', slug: 'aqua', name: 'Aqua Daily', productLine: 'trongSuot', replacement: 'daily',
+  specs: { ...sandkiss.specs, material: 'Silicone Hydrogel', graphicDiameter: undefined },
+};
+
+/** A lens the API gives no badge and no discount, though it has merchandising badges and a "was" price. */
+const plain: Product = {
+  ...sandkiss, cardBadge: undefined, discountPercent: undefined,
+  variants: [{ id: 'v1', sku: 'S1', price: 95_000, compareAtPrice: 125_000, currency: 'VND', stock: 5 }],
+};
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  useSessionStore.setState({ user: null, status: 'anonymous' });
+  useAuthStore.setState({ isOpen: false, step: 'sign-in' });
+});
 
 describe('ProductCard', () => {
-  it('renders name, sale badge, discounted price, and a link to the PDP', () => {
-    render(<ProductCard product={product} locale="en" dict={en} />);
-    expect(screen.getByText('100.000₫')).toBeInTheDocument();
-    // The sale shows as a boxed discount beside "/ chiếc", as the frame draws it.
-    expect(screen.getByText('-20%')).toBeInTheDocument();
-    expect(screen.queryByText('125.000₫')).not.toBeInTheDocument();
-    const link = screen.getByRole('link', { name: 'Aqua Daily' });
-    expect(link).toHaveAttribute('href', '/en/product/aqua');
+  it('shows the picture, heart, badge, name, spec line, price with its discount pill, and both buttons', () => {
+    const { container } = render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Thêm Sandkiss vào yêu thích' })).toBeInTheDocument();
+    expect(screen.getByText('Mới')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sandkiss' })).toBeInTheDocument();
+    expect(screen.getByText('Khoá ẩm • 1 tháng • GDIA 13.3')).toBeInTheDocument();
+    expect(screen.getByText('-28%')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thêm vào giỏ Sandkiss' })).toHaveTextContent('Thêm vào giỏ');
+    expect(screen.getByRole('link', { name: 'Chi tiết Sandkiss' })).toHaveTextContent('Chi tiết');
   });
 
-  it("prints the badge in the shopper's language, not its code", () => {
-    render(<ProductCard product={product} locale="vi" dict={vi} />);
-    expect(screen.getByText(vi.pdp.badges.sale)).toBeInTheDocument();
-    expect(vi.pdp.badges.sale).toBe('Giảm giá');
-    expect(screen.queryByText('sale')).not.toBeInTheDocument();
+  it.each(locales)('writes the price through the shared formatter with "₫" in %s', (locale) => {
+    render(<ProductCard product={sandkiss} locale={locale} dict={getDictionary(locale)} />);
+    expect(screen.getByText('95.000₫')).toBeInTheDocument();
   });
 
-  it('shows the spec line, rating with sold count, and the price per lens', () => {
-    render(<ProductCard product={product} locale="vi" dict={vi} />);
-    expect(screen.getByText('Mắt thở · 1 ngày · DIA 14.2')).toBeInTheDocument();
-    expect(screen.getByText('4.9')).toBeInTheDocument();
-    expect(screen.getByText('Đã bán 3,2k')).toBeInTheDocument();
-    expect(screen.getByText('/ chiếc')).toBeInTheDocument();
+  it.each([
+    ['vi', 'Khoá ẩm • 1 tháng • GDIA 13.3', 'Mắt thở • 1 ngày • Trong suốt'],
+    ['en', 'Moisture-lock • 1 month • GDIA 13.3', 'Breathable • 1 day • Clear'],
+  ] as const)('writes the spec line as drawn, with the clear word in place of GDIA for a clear lens, in %s', (locale, colored, clearLine) => {
+    const dict = getDictionary(locale);
+    render(<><ProductCard product={sandkiss} locale={locale} dict={dict} /><ProductCard product={clear} locale={locale} dict={dict} /></>);
+    expect(screen.getByText(colored)).toBeInTheDocument();
+    expect(screen.getByText(clearLine)).toBeInTheDocument();
   });
 
-  it('caps the swatches at three and counts the rest', () => {
-    const variants = ['brown', 'black', 'gray', 'violet', 'green'].map((c) => colorVariant(c));
-    const { container } = render(<ProductCard product={{ ...product, variants }} locale="vi" dict={vi} />);
-    expect(container.querySelectorAll('span[title]')).toHaveLength(3);
-    expect(screen.getByText('+2 màu')).toBeInTheDocument();
+  it('shows the price the lens carries, not one it picks from the variants', () => {
+    render(<ProductCard product={{ ...sandkiss, cardPrice: { price: 89_000, currency: 'VND' } }} locale="vi" dict={vi} />);
+    expect(screen.getByText('89.000₫')).toBeInTheDocument();
+    expect(screen.queryByText('95.000₫')).toBeNull();
   });
 
-  it('has a favourite heart and an add-to-cart that opens Quick add for the product', async () => {
-    render(<ProductCard product={product} locale="vi" dict={vi} />);
-    expect(screen.getByRole('button', { name: 'Thêm Aqua Daily vào yêu thích' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm vào giỏ Aqua Daily' }));
-    expect(screen.getByRole('dialog', { name: 'Aqua Daily' })).toBeInTheDocument();
+  it('shows the badge and discount the lens carries, and none when it carries none', () => {
+    render(<ProductCard product={plain} locale="vi" dict={vi} />);
+    for (const label of Object.values(vi.pdp.badges)) expect(screen.queryByText(label)).toBeNull();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.queryByText('125.000₫')).toBeNull();
   });
 
-  it("shows the chosen view's image", () => {
-    const { container } = render(<ProductCard product={product} locale="vi" dict={vi} image="/view.jpg" />);
+  it('shows no rating, sold count, swatches, "So sánh" button, "/ chiếc", hover photo or power line', () => {
+    const { container } = render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
+    expect(screen.queryByRole('img', { name: new RegExp(vi.common.rating) })).toBeNull();
+    expect(screen.queryByText('4.9')).toBeNull();
+    expect(screen.queryByText(/Đã bán/)).toBeNull();
+    expect(container.querySelectorAll('span[title]')).toHaveLength(0);
+    expect(screen.queryByText(/\+\d+ màu/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /so sánh/i })).toBeNull();
+    expect(screen.queryByText('/ chiếc')).toBeNull();
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(screen.queryByText(/Có sẵn/)).toBeNull();
+  });
+
+  it('shows the picture its caller chooses for a view', () => {
+    const { container } = render(<ProductCard product={sandkiss} locale="vi" dict={vi} image="/view.jpg" />);
     expect(container.querySelector('img')?.getAttribute('src')).toContain('view.jpg');
   });
-  it('carries the "Có sẵn" line only on a listing narrowed by a Default Rx (#246)', () => {
-    const { rerender } = render(<ProductCard product={product} locale="vi" dict={vi} />);
-    expect(screen.queryByText(/Có sẵn/)).toBeNull();
-    rerender(<ProductCard product={product} locale="vi" dict={vi} rxLine="✓ Có sẵn L -2.50 / R -3.00" />);
-    expect(screen.getByText('✓ Có sẵn L -2.50 / R -3.00')).toBeInTheDocument();
+
+  it('"Thêm vào giỏ" opens Quick add for the lens', async () => {
+    render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm vào giỏ Sandkiss' }));
+    expect(screen.getByRole('dialog', { name: 'Sandkiss' })).toBeInTheDocument();
   });
+
+  it('"Chi tiết", the picture and the name each lead to the product page', () => {
+    const { container } = render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
+    const picture = container.querySelector('img')!.closest('a')!;
+    const links = [screen.getByRole('link', { name: 'Chi tiết Sandkiss' }), picture, screen.getByRole('link', { name: 'Sandkiss' })];
+    for (const link of links) {
+      const href = link.getAttribute('href')!;
+      expect(href).toBe('/vi/product/sandkiss');
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true })), href).toEqual({ viaDynamic: true });
+    }
+  });
+
+  it('signed out, the heart opens the sign-in pop-up over the page', async () => {
+    render(<><ProductCard product={sandkiss} locale="vi" dict={vi} /><AuthPopupMount locale="vi" /></>);
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm Sandkiss vào yêu thích' }));
+    expect(await authDialog()).toHaveAccessibleName(vi.auth.signInTitle);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('signed in, the heart saves the favourite', async () => {
+    useSessionStore.getState().setUser({ id: 'u-1', name: 'Mai', phone: '0912345678' });
+    fetchMock.mockImplementation(() => ok([]));
+    render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
+    const heart = screen.getByRole('button', { name: 'Thêm Sandkiss vào yêu thích' });
+    await userEvent.click(heart);
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+    expect(post?.[0]).toBe('/api/account/favorites');
+    expect(JSON.parse(post?.[1].body)).toEqual({ productId: 'p-sandkiss' });
+    expect(heart).toHaveAttribute('aria-pressed', 'true');
+  });
+
 });

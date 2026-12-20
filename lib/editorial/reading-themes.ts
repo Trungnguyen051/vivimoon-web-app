@@ -1,5 +1,5 @@
 import type { Locale } from '@/lib/i18n/config';
-import type { Product } from '@/lib/api/schemas/catalog';
+import type { ProductQuery } from '@/lib/api/schemas/catalog';
 import type { ReadingTheme } from '@/lib/api/schemas/editorial';
 
 /**
@@ -12,8 +12,7 @@ import type { ReadingTheme } from '@/lib/api/schemas/editorial';
  *
  * Two kinds, because the table is partial and says so in the type rather than through a
  * runtime `undefined`: `care` covers solution, cases and hygiene, and the catalog sells
- * lenses. Same union shape as `LensEntry`, and for the same reason — a `none` entry has
- * no collection and should not have to carry an empty one.
+ * lenses. A union so that a `none` entry has no collection and need not carry an empty one.
  */
 export type ReadingThemeEntry =
   | { kind: 'none'; readingTheme: ReadingTheme }
@@ -21,9 +20,9 @@ export type ReadingThemeEntry =
       kind: 'collection';
       readingTheme: ReadingTheme;
       collection: string;
-      /** A comma-separated set reaches the catalog as one filter, as a Color Family does. */
+      /** Màu sắc option ids (Color Families); the set reaches the Listing as one `color=` filter. */
       colors?: string[];
-      /** Matched as exact catalog wording, not a taxonomy — see `productQuerySchema`. */
+      /** A Dòng lens option id, as the Listing's `material=` holds one. */
       material?: string;
     };
 
@@ -42,9 +41,11 @@ export const READING_THEME_ENTRIES: ReadingThemeEntry[] = [
      different "for beginners" destinations is a recommendation a shopper cannot act
      on, because neither says which one it is. */
   { kind: 'collection', readingTheme: 'beginner', collection: 'beginner-friendly' },
-  { kind: 'collection', readingTheme: 'comfort', collection: 'all-lenses', material: 'Silicone Hydrogel' },
-  { kind: 'collection', readingTheme: 'natural', collection: 'colored-lenses', colors: ['brown', 'gray'] },
-  { kind: 'collection', readingTheme: 'makeup', collection: 'colored-lenses' },
+  { kind: 'collection', readingTheme: 'comfort', collection: 'all-lenses', material: 'breathable' },
+  // The coloured-lens Collection is gone (spec #365): the whole catalog, narrowed to the colour families.
+  { kind: 'collection', readingTheme: 'natural', collection: 'all-lenses', colors: ['brown', 'gray'] },
+  // The coloured Color Families, Trong suốt aside: option ids, as `natural` names its two.
+  { kind: 'collection', readingTheme: 'makeup', collection: 'all-lenses', colors: ['brown', 'black', 'gray', 'vivid'] },
   { kind: 'collection', readingTheme: 'occasion', collection: 'bestsellers' },
   // Solution, cases and hygiene. Vivimoon sells no such thing, so this one leads nowhere
   // and the article ends on its last paragraph.
@@ -79,7 +80,7 @@ export function readingThemeDestination(readingTheme: ReadingTheme): ReadingThem
 /**
  * The collection this theme opens, narrowed to what it names.
  *
- * Built by hand rather than through `URLSearchParams`, as `lensEntryHref` is: round-tripping
+ * Built by hand rather than through `URLSearchParams`: round-tripping
  * through `toString()` and decoding the result would decode the delimiters too, so the first
  * filter value containing `&`, `=` or `#` would turn its own escape back into a live
  * separator and silently open the collection with a different filter than the one counted.
@@ -96,20 +97,7 @@ export function readingThemeHref(entry: ReadingThemeDestination, locale: Locale)
   return `/${locale}/collection/${entry.collection}${suffix}`;
 }
 
-/** Whether a product is one of the ones this theme leads to — the twin of its filter. */
-export function readingThemeIncludes(entry: ReadingThemeDestination, product: Product): boolean {
-  if (entry.colors && !product.variants.some((v) => v.color !== undefined && entry.colors!.includes(v.color))) {
-    return false;
-  }
-  if (entry.material && product.specs.material !== entry.material) return false;
-  return true;
-}
-
-/**
- * How many products the banner will actually show. Pass the products of
- * `entry.collection` — the count has to be taken inside the collection the entry's own
- * link opens, which is the mistake `countLensEntry` exists to prevent.
- */
-export function countReadingTheme(entry: ReadingThemeDestination, productsInCollection: Product[]): number {
-  return productsInCollection.filter((product) => readingThemeIncludes(entry, product)).length;
+/** The Listing query a theme's link carries, so the page counts with the read that list answers (ADR-0028). */
+export function readingThemeQuery(entry: ReadingThemeDestination): ProductQuery {
+  return { color: entry.colors?.join(','), material: entry.material };
 }

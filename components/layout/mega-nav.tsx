@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { ProductMenu } from '@/lib/api/schemas/catalog';
 import { getNavItems, type NavItem } from './nav-items';
 import { FacetBrowser } from './facet-browser';
 import {
@@ -50,7 +51,7 @@ const PANEL_ALIGN = {
   lookup: { align: 'center', alignOffset: 0 },
 } as const;
 
-export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+export function MegaNav({ locale, dict, menu }: { locale: Locale; dict: Dictionary; menu: ProductMenu }) {
   const items = getNavItems(dict, locale);
   // Null outside the app router (a story without `appDirectory`), where nothing is current.
   const pathname = usePathname() ?? '';
@@ -115,7 +116,7 @@ export function MegaNav({ locale, dict }: { locale: Locale; dict: Dictionary }) 
                   {item.label}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent className="p-4">
-                  <FacetBrowser locale={locale} dict={dict} />
+                  <FacetBrowser locale={locale} dict={dict} menu={menu} />
                 </NavigationMenuContent>
               </>
             ) : item.kind === 'group' ? (

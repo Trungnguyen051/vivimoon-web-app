@@ -4,7 +4,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 
 /**
  * How long a lens lasts had collected five names: `replacement` on the catalog,
- * `lifespan` on the Comparison Matrix, "duration" on the homepage tiles, `Thời gian
+ * `lifespan` on the retired compare table, "duration" on the homepage tiles, `Thời gian
  * dùng` in the collection filter and `Hạn sử dụng` in the design. A shopper could meet
  * three of them in one session and have no way to know they were one axis.
  *
@@ -36,22 +36,24 @@ function copyOf(value: unknown): string[] {
   return [];
 }
 
+/**
+ * A dictionary's copy without the Occasion labels: "Hằng ngày" is also the drawn Occasion
+ * (filter frame `1095:10530`, spec #365), an everyday wearing moment rather than an Expiry.
+ */
+const copyBesidesOccasions = (locale: (typeof locales)[number]) => {
+  const dict = getDictionary(locale);
+  return copyOf({ ...dict, filters: { ...dict.filters, sidebar: { ...dict.filters.sidebar, occasions: {} } } });
+};
+
 describe('the Expiry vocabulary', () => {
   it('has retired every earlier name for the axis', () => {
     const survivors = locales.flatMap((locale) =>
-      copyOf(getDictionary(locale))
+      copyBesidesOccasions(locale)
         .filter((copy) => RETIRED.some((retired) => copy.includes(retired)))
         .map((copy) => `${locale}: ${JSON.stringify(copy)}`)
     );
 
     expect(survivors, `retired Expiry wording still shipping:\n${survivors.join('\n')}`).toEqual([]);
-  });
-
-  it('names the axis the same way in the filter and the Comparison Matrix', () => {
-    for (const locale of locales) {
-      const dict = getDictionary(locale);
-      expect(dict.compare.expiry, locale).toBe(dict.filters.replacement);
-    }
   });
 
   it('states every value as a span a lens lasts, in both languages', () => {

@@ -10,10 +10,9 @@ export const en = {
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
       color: 'Color', expiry: 'Expiry', diameter: 'Diameter (GDIA)', accessories: 'Accessories',
-      materials: { moisture: 'Moisture-lock lenses', breathable: 'Breathable lenses' },
     },
   },
-  common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide',
+  common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
     mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', outOf: 'of', image: 'Image', close: 'Close' },
   announcement: {
@@ -22,75 +21,42 @@ export const en = {
     licensed: 'LICENSED BY THE MINISTRY OF HEALTH',
   },
   collection: {
-    newArrivals: 'New Arrivals', bestsellers: 'Bestsellers', sale: 'Sale',
-    colored: 'Colored Lenses', daily: 'Daily Lenses', allLenses: 'All Lenses',
-    beginnerFriendly: 'Beginner-Friendly Lenses',
-    productsLabel: 'products', noResults: 'No products match your filters.', showAll: 'Show all products',
-    card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, moreColors: '+{n} colors', rxInStock: '✓ In stock {rx}' },
-    rx: {
-      pair: 'L {left} / R {right}', same: 'L & R {power}', chip: 'Power: {rx}',
-      count: '{n} / {total} lenses in stock in both your powers',
-      noResults: 'No lens is in stock in your pair of powers ({rx}).', clear: 'Remove the power filter',
-    },
-    filtering: 'Filtering:', removeFilter: 'Remove filter {name}',
-    imageView: 'View:',
-    quizCard: {
-      title: 'Not sure which one to pick?',
-      body: '{count} questions · 30 seconds. Vivimoon suggests lenses that suit your eyes, style and wearing time.',
-      cta: 'Take the lens quiz', revisit: 'See your picks again',
-    },
+    pagination: { label: 'Pages', previous: 'Previous page', next: 'Next page' },
+    productsLabel: 'products', noResults: 'No products match your filters.',
+    card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
+    removeFilter: 'Remove filter {name}',
+    imageView: 'Picture', views: { closeUp: 'Close-up', eye: 'Lens', face: 'Model' },
+    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
+    browseAll: 'See all lenses',
   },
   home: {
+    viewAll: 'VIEW ALL',
+    seeLenses: 'See lenses',
     moments: {
       title: 'Lens for every moment',
-      viewAll: 'VIEW ALL PRODUCTS',
-      party: 'Parties', gradPhotos: 'Grad photos', wedding: 'Wedding / Bride',
-    },
-    quiz: {
-      eyebrow: 'FIND THE LENS THAT FITS YOU',
-      title: 'Not sure which lens to pick?',
-      subtitle: 'Answer a few quick questions and Vivimoon will suggest the right lens for you',
-      cta: 'Take the 30-second quiz',
-      socialProof: '{count} people have found lenses that fit',
-      steps: [
-        { id: 'experience', prompt: 'Have you worn lenses before?', options: ['Never', 'A few times', 'Often'] },
-        { id: 'look', prompt: 'What look are you going for?', options: ['Natural', 'Bigger eyes', 'Striking'] },
-        { id: 'duration', prompt: 'How long do you wear them each time?', options: ['All day', '4–6 hours', 'Special occasions'] },
-      ],
+      body: 'Vivimoon has lenses for whatever you need them for: parties, photo shoots, weddings and more.',
     },
     makeup: {
       title: 'Lens for every makeup look',
-      viewAll: 'VIEW ALL PRODUCTS',
-      natural: 'Fresh & natural', pink: 'Pink-tone makeup', orange: 'Orange-tone makeup', smoky: 'Western tone / Smoky eyes',
+      body: 'Find lenses that suit your makeup',
     },
     shopByFilter: {
-      title: 'What lens are you looking for?',
-      viewAll: 'VIEW ALL PRODUCTS',
-      colors: { brown: 'Brown', black: 'Black', gray: 'Gray', vivid: 'Standout colors', clear: 'Clear' },
-      durations: { daily: '1-day lenses', threeMonth: '3-month lenses', sixMonth: '6-month lenses' },
-    },
-    knowledge: {
-      title: 'Knowledge',
-      viewAll: 'View all',
-    },
-    /* Mock copy, like the catalog fixtures: the design's bodies were truncated in the
-       wireframe metadata, so these say what each badge promises without inventing a
-       policy specific. Vivimoon's final strings replace them here (#53). */
-    trust: {
-      authentic: { title: 'Guaranteed 100% authentic', body: 'Imported through official channels, with documentation of origin.' },
-      consult: { title: 'Free consultation', body: 'Our team helps you pick the right power and colour.' },
-      returns: { title: '30-day returns', body: 'Not quite right? Returns are quick and simple.' },
-      express: { title: 'Express delivery', body: 'Orders are packed and dispatched the same day.' },
+      title: 'Looking for lenses...',
+      byColor: 'by colour?',
+      byDuration: 'or by how long they last',
+      count: { one: '{count} product', other: '{count} products' },
     },
     tv: {
       title: 'VIVIMOON TV',
-      more: 'EXPLORE MORE',
-      items: [
-        { id: 'hazel', title: 'Moisture-lock prescription lens, honey brown, 1 month', tags: ['1 month', 'Prescription'], href: '/product/hazel-monthly-colored' },
-        { id: 'mystic', title: 'Mystic Violet daily lens, smoky purple', tags: ['1 day', 'Prescription'], href: '/product/mystic-daily-colored' },
-        { id: 'aqua', title: 'Aqua Daily clear lens, all-day moisture', tags: ['1 day', 'Prescription'], href: '/product/aqua-daily-clear' },
-        { id: 'torica', title: 'Torica 6-month prescription lens for dry eyes', tags: ['6 months', 'Prescription'], href: '/product/torica-6month-clear' },
-      ],
+      subtitle: 'See each lens up close in makeup videos and reviews from wearers',
+      /** The play control over a clip's poster; the product's name follows. */
+      play: 'Play video: {name}',
+    },
+    /** "Sản phẩm mới", the featured lens carousel; `cta` opens the lens's product page. */
+    featured: {
+      /** The section's name for assistive technology: the frame draws no heading over it. */
+      title: 'New in',
+      cta: 'SEE LENS DETAILS',
     },
   },
   newsletter: {
@@ -140,33 +106,23 @@ export const en = {
     headingLine1: 'Born in Korea',
     headingLine2: 'Loved in Vietnam',
     body: 'Vivimoon believes a lens is not just a medical device — it is a fashion accessory, a way to express who you are. We bring Korean Silicone Hydrogel technology to Vietnamese women, pairing beauty with eye health',
-    cta: 'About Vivimoon',
   },
   filters: {
     productLine: 'Lens type', replacement: 'Expiry', color: 'Color', sort: 'Sort', clear: 'Clear filters',
     colors: { brown: 'Brown', black: 'Black', gray: 'Gray', violet: 'Violet' },
     productLines: { trongSuot: 'Clear', coMau: 'Colored', vanNhu: 'Glitter' },
     replacements: { daily: '1 day', monthly: '1 month', threeMonth: '3 months', sixMonth: '6 months' },
-    sorts: { newest: 'Newest', 'price-asc': 'Price: low to high', 'price-desc': 'Price: high to low', bestselling: 'Best selling', match: 'Best match' },
+    sorts: { default: 'Default', bestselling: 'Best selling', newest: 'Newest', 'price-asc': 'Price low to high', 'price-desc': 'Price high to low', discount: '% Biggest discount' },
+    hide: 'Hide filters', show: 'Show filters', clearFilters: 'Clear filters', apply: 'Apply',
     sidebar: {
-      title: 'Filters', clearAll: 'Clear all', lensLine: 'Lens line', diameter: 'Diameter (DIA)', makeupStyle: 'Makeup style',
-      series: 'Collection', occasion: 'Occasion', price: 'Price range', priceFrom: 'From ₫', priceTo: 'To ₫',
-      compareLines: 'Compare the 2 lens lines',
-      materialNotes: {
-        moisture: 'Water Grip moisture lock · suits sensitive, dry eyes · 1 day / 1 month / 6 months',
-        breathable: '100% Silicone Hydrogel · 5× the oxygen · suits long wear · 3 / 6 months',
-      },
+      title: 'Filters', lensLine: 'Lens line', diameter: 'Diameter (DIA)', makeupStyle: 'Makeup style',
+      series: 'Collection', occasion: 'Occasion', price: 'Price range',
       makeupStyles: { natural: 'Fresh natural', pink: 'Pink tones', orange: 'Orange tones', smoky: 'Western / Smoky eye' },
-      seriesNames: { lenspresso: 'Lenspresso - breathable tinted', eyeconic: 'Eyeconic - big baby eyes', clear: 'Clear lenses' },
-      occasions: { graduation: 'Yearbook', wedding: 'Wedding', party: 'Party', date: 'Date', travel: 'Travel', photoshoot: 'Photoshoot' },
-      pricePresets: { 'under-200k': 'Under 200K', '200k-300k': '200K – 300K', 'over-300k': 'Over 300K' },
-      sortBy: 'Sort: {sort}', showing: 'Showing {shown} / {total} products', loadMore: 'See more products',
-      // The pinned Default Rx block (#196).
+      occasions: { daily: 'Every day', graduation: 'Yearbook', party: 'Party', wedding: 'Bride' },
+      // The power box "Độ cận của bạn" (#373).
       yourRx: {
-        title: 'Your power', subtitle: 'Show only lenses stocked in each eye’s power', enter: 'Enter power', choose: 'Choose power',
-        listTitles: { left: 'Left eye (L) power', right: 'Right eye (R) power' },
-        step: 'Steps of {fine}', stepCoarse: 'Steps of {fine} · {coarse} below {below}',
-        autoNote: 'Updates once both eyes are chosen', guide: 'Not sure of your power? How to read a prescription',
+        title: 'Your power', subtitle: 'Lenses in your power are shown first', close: 'Hide your power',
+        saveFailed: 'We couldn’t save your power. Please try again.',
       },
     },
   },
@@ -545,16 +501,7 @@ export const en = {
   },
   favorites: {
     title: 'Favorites', empty: 'You have no favorites yet.',
-    add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites',
-    addToCart: 'Add to cart', buyNow: 'Buy now', added: 'Added to cart',
-  },
-  compare: {
-    add: 'Add to compare', remove: 'Remove from compare', full: 'Compare list is full (max 4)',
-    tray: 'Compare', clearAll: 'Clear all',
-    title: 'Compare products', empty: 'No products selected',
-    eyeEnlargement: 'Eye enlargement', expiry: 'Expiry', price: 'Price',
-    bands: { natural: 'Natural', subtle: 'Subtle', noticeable: 'Noticeable', dramatic: 'Dramatic' },
-    error: 'Could not load the comparison. Please try again.',
+    add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
   viewer: {
     tabs: { eye: 'Lens pattern', face: 'On a model', closeUp: 'Close-up', sunlight: 'In sunlight', video: 'Video' },
@@ -584,35 +531,17 @@ export const en = {
     popular: 'Popular searches', recent: 'Recent searches', clearRecent: 'Clear',
     categories: 'Suggested categories', products: 'Matching lenses', seeAll: 'See all {n} results for “{q}”',
   },
+  /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {
-    title: 'Lens-Matching Quiz', next: 'Continue', back: 'Previous question', submit: 'See my results',
-    submitCount: 'See {n} lenses that suit you', step: 'Step {n}/{total}', exit: 'Exit quiz',
-    skip: 'Skip, see all lenses', recap: 'Your answers:',
-    unanswered: 'Select an answer to continue.',
-    results: {
-      breadcrumb: 'Recommended for you', title: 'Lenses that suit you', summary: '{n} lenses picked from your answers: {answers}',
-      redo: 'Retake the quiz', edit: 'Change my answers',
+    eyebrow: 'Quick advice',
+    title: 'Can’t pick a lens yet?',
+    intro: {
+      section: 'Just answer the {count} questions below and Vivimoon will suggest lenses that suit you',
+      card: 'Just {count} questions to find your lenses',
+      /** A phone writes one intro for both looks. */
+      mobile: 'Answer {count} questions right here and the list filters itself to suit you',
     },
-    topPick: {
-      badge: 'Best match · {percent}%', eyebrow: 'Your no. 1 pick', quickAdd: 'Quick add', details: 'See details',
-    },
-    // One sentence per Quiz option; {line} {material} {dia} {water} {replacement} come from the lens's specs.
-    reasons: {
-      'experience-never': '{line} line – soft and easy for a first-time wearer',
-      'experience-few': '{line} line – easy to get used to',
-      'experience-often': '{material} – suits regular wear',
-      'look-natural': '{dia} – a slight, natural enlargement',
-      'look-bigEyes': '{dia} – big, sparkling eyes',
-      'look-sharp': '{dia} – a defined, sharp edge',
-      'look-western': '{dia} – a bold Western look',
-      'duration-allDay': '{water} water – comfortable all day',
-      'duration-hours': 'A {replacement} lens – good for 4–6 hours at a time',
-      'duration-special': 'A {replacement} lens – handy for special occasions',
-    },
-    beginner: {
-      title: 'First time wearing lenses?', guide: 'See how to put them in and take them out in 1 minute before you buy',
-      all: 'See all guides for beginners',
-    },
+    close: 'Close the quiz',
   },
   vouchers: {
     title: 'My vouchers', empty: 'You have no vouchers available right now.',

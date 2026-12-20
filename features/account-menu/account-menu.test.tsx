@@ -14,6 +14,10 @@ import { useToastStore } from '@/features/toast/toast-store';
 import { atWidth } from '@/tests/at-width';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { ACCOUNT_MENU_ROWS } from './rows';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+
+/** The product menu as the shell hands it over: the catalog's product-menu read. */
+const MENU = await mockCatalog.getProductMenu();
 
 /**
  * The Account Menu, rendered (spec #343, "Testing Decisions"): opened from the header's button
@@ -61,7 +65,7 @@ function Page({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   return (
     <>
-      <Header locale={locale} dict={dict} />
+      <Header locale={locale} dict={dict} menu={MENU} />
       <ToastHost closeLabel={dict.common.close} />
     </>
   );

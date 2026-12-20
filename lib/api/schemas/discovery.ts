@@ -1,47 +1,113 @@
 import { z } from 'zod';
-import { productSchema } from './catalog';
+import { filterGroupIdSchema, filterOptionSchema, productSchema } from './catalog';
 import { localizedTextSchema } from './editorial';
 
-// Quiz (spec §4, §11). Lands under `discovery` per spec §5's Group C, same
-// split as the comparison matrix: schemas here, resource key `discovery`.
+// Products Home (spec #365): one read returns the whole page. Every list may be empty, and the
+// page then leaves that section out whole.
+
+/** A picture whose words are part of the picture (a hero slide, the returns banner): `alt` says them for a screen reader. */
+export const pictureSchema = z.object({
+  src: z.string().min(1),
+  alt: localizedTextSchema,
+});
+
+/**
+ * The filter a tile applies: one option of one filter group, as the Listing read lists them. The quiz
+ * options and the header menu carry the same shape; the page turns it into an address through the
+ * Listing URL module.
+ */
+export const tileFilterSchema = z.object({
+  group: filterGroupIdSchema,
+  option: filterOptionSchema.shape.id,
+});
+
+/**
+ * One answer of the quiz (spec #365): the filters it applies on the product list, which may be none
+ * ("Lens không độ" narrows nothing). The section look draws a colour option's dots beside its label.
+ */
 export const quizOptionSchema = z.object({
-  id: z.string(),
+  id: z.string().min(1),
   label: localizedTextSchema,
-  /** A short line under the label saying who the option is for ("Đi học, đi làm"). */
-  sublabel: localizedTextSchema.optional(),
-  // Tag weights drawn from real product fields (type/replacement/badges) —
-  // e.g. "type:colored": 2. Keys are free-form so content stays a data edit.
-  tags: z.record(z.string(), z.number()),
+  filters: z.array(tileFilterSchema),
+  /** The colour dots the section look draws beside the label, as CSS colours; the grid card draws none. */
+  swatches: z.array(z.string().regex(/^#[0-9a-f]{6}$/i, 'a swatch is a #rrggbb colour')).optional(),
 });
 
 export const quizQuestionSchema = z.object({
-  id: z.string(),
+  id: z.string().min(1),
   prompt: localizedTextSchema,
-  /** What the answer will be used for, shown under the prompt. */
-  helper: localizedTextSchema.optional(),
   options: z.array(quizOptionSchema).min(2),
 });
 
+/** How many questions the quiz asks: the card draws one card stacked behind per question still to come. */
+export const QUIZ_LENGTH = 3;
+
+/** The quiz read: three questions, answered on one card. There is no submit call: the answers are filters. */
 export const quizDefinitionSchema = z.object({
-  questions: z.array(quizQuestionSchema).min(1),
+  questions: z.array(quizQuestionSchema).length(QUIZ_LENGTH),
 });
 
-export const quizAnswerSchema = z.object({
-  questionId: z.string(),
-  optionId: z.string(),
+export const heroSlideSchema = z.object({
+  id: z.string().min(1),
+  picture: pictureSchema,
+  /** The page the slide advertises, as a path without the locale. */
+  href: z.string().startsWith('/'),
 });
 
-export const quizSubmitRequestSchema = z.object({
-  answers: z.array(quizAnswerSchema).min(1),
+/** An Occasion or a makeup look: a picture that opens the product list with one filter on. */
+export const pictureTileSchema = z.object({
+  id: z.string().min(1),
+  label: localizedTextSchema,
+  image: z.string().min(1),
+  filter: tileFilterSchema,
 });
 
-export const quizSubmitResponseSchema = z.object({
-  recommendations: z.array(productSchema),
+/** A colour or duration tile: how many lenses its filter holds, and the lens pictures it shows (none for a duration). */
+export const countedTileSchema = z.object({
+  id: z.string().min(1),
+  label: localizedTextSchema,
+  count: z.number().int().nonnegative(),
+  images: z.array(z.string().min(1)),
+  filter: tileFilterSchema,
+});
+
+export const featuredLensSchema = z.object({
+  product: productSchema,
+  eyebrow: localizedTextSchema,
+  text: localizedTextSchema,
+  image: z.string().min(1),
+  specs: z.array(z.object({ label: localizedTextSchema, value: z.string().min(1) })).length(3),
+});
+
+/** A VIVIMOON TV clip. Without a video the card shows its poster and no play control. */
+export const tvItemSchema = z.object({
+  id: z.string().min(1),
+  video: z.string().min(1).optional(),
+  poster: z.string().min(1),
+  product: productSchema,
+  tags: z.array(localizedTextSchema),
+});
+
+export const productsHomeSchema = z.object({
+  heroSlides: z.array(heroSlideSchema),
+  occasions: z.array(pictureTileSchema),
+  makeupLooks: z.array(pictureTileSchema),
+  featuredLenses: z.array(featuredLensSchema),
+  colorTiles: z.array(countedTileSchema),
+  durationTiles: z.array(countedTileSchema),
+  tvItems: z.array(tvItemSchema),
+  /** Absent leaves the section out, as an empty list does. */
+  returnsBanner: pictureSchema.optional(),
 });
 
 export type QuizOption = z.infer<typeof quizOptionSchema>;
 export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
 export type QuizDefinition = z.infer<typeof quizDefinitionSchema>;
-export type QuizAnswer = z.infer<typeof quizAnswerSchema>;
-export type QuizSubmitRequest = z.infer<typeof quizSubmitRequestSchema>;
-export type QuizSubmitResponse = z.infer<typeof quizSubmitResponseSchema>;
+export type Picture = z.infer<typeof pictureSchema>;
+export type TileFilter = z.infer<typeof tileFilterSchema>;
+export type HeroSlide = z.infer<typeof heroSlideSchema>;
+export type PictureTile = z.infer<typeof pictureTileSchema>;
+export type CountedTile = z.infer<typeof countedTileSchema>;
+export type FeaturedLens = z.infer<typeof featuredLensSchema>;
+export type TvItem = z.infer<typeof tvItemSchema>;
+export type ProductsHome = z.infer<typeof productsHomeSchema>;

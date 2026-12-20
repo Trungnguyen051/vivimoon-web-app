@@ -1,15 +1,14 @@
 'use client';
 import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import Link from 'next/link';
-import { Search } from 'lucide-react';
+import { SearchMd } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { SearchSuggestions } from '@/lib/api/resources/catalog';
 import { apiRequest } from '@/lib/api/client';
 import { popularSearches } from '@/content/search';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
-import { FACET_COLLECTION } from '@/lib/products/lens-facets';
-import { categoryLabel } from '@/lib/products/search';
+import { productListPath } from '@/lib/products/listing-url';
 import { formatPrice } from '@/lib/utils/format';
 import { fill } from '@/lib/i18n/fill';
 
@@ -84,7 +83,7 @@ export function SearchBox({
     };
   }, [q]);
 
-  const resultsHref = (words: string) => `/${locale}/collection/${FACET_COLLECTION}?q=${encodeURIComponent(words)}`;
+  const resultsHref = (words: string) => `${productListPath(locale)}?q=${encodeURIComponent(words)}`;
 
   /** Opening a Search's results is what makes it a recent one. */
   function remember(words: string) {
@@ -111,12 +110,12 @@ export function SearchBox({
       }}
     >
       <form
-        action={`/${locale}/collection/${FACET_COLLECTION}`}
+        action={productListPath(locale)}
         role="search"
         onSubmit={() => remember(q)}
         className="flex items-center gap-2 rounded-full border bg-background px-4 focus-within:border-ring"
       >
-        <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        <SearchMd aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <input
           ref={inputRef}
           name="q"
@@ -186,11 +185,11 @@ export function SearchBox({
                   {current.categories.map((category) => (
                     <li key={category.id}>
                       <Link
-                        href={`/${locale}/collection/${FACET_COLLECTION}?${category.query}`}
+                        href={`${productListPath(locale)}?${category.query}`}
                         onClick={onNavigate}
                         className={chip}
                       >
-                        {categoryLabel(category.id, dict)} ({category.count})
+                        {category.label[locale]} ({category.count})
                       </Link>
                     </li>
                   ))}

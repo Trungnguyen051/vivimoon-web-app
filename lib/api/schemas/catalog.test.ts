@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { productSchema, variantSchema, reviewSchema, productQuerySchema, parseProductQueryLoose, lensGallerySchema } from './catalog';
+import {
+  FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, lensGallerySchema, parseProductQueryLoose, productQuerySchema,
+  productSchema, reviewSchema, variantSchema,
+} from './catalog';
 
 // productLine: 'trongSuot' as the baseline so most tests don't have to think
 // about the colored-requires-graphicDiameter invariant; tests that care set
@@ -60,9 +63,8 @@ describe('productSchema', () => {
   });
 
   // The converse of the colored-lines invariant below: a clear lens has no
-  // colored zone, so a stray value would band it as enlarging in the
-  // comparison matrix and render a graphic-diameter spec row for a lens
-  // that has none.
+  // colored zone, so a stray value would band it as enlarging and render a
+  // graphic-diameter spec row for a lens that has none.
   it('rejects a trongSuot product that carries a graphicDiameter', () => {
     const bad = { ...validProduct, specs: { ...validProduct.specs, graphicDiameter: '13.3mm' } };
     expect(() => productSchema.parse(bad)).toThrow();
@@ -193,48 +195,47 @@ describe('reviewSchema', () => {
 
 describe('productQuerySchema', () => {
   it('parses URL search params, ignoring blanks', () => {
-    const q = productQuerySchema.parse({ productLine: 'coMau', color: '', sort: 'price-asc' });
-    expect(q).toEqual({ productLine: 'coMau', sort: 'price-asc' });
+    const q = productQuerySchema.parse({ color: 'brown,clear', replacement: '', sort: 'price-asc', page: '2' });
+    expect(q).toEqual({ color: 'brown,clear', sort: 'price-asc', page: 2 });
   });
 
-  it('rejects an unknown sort', () => {
-    expect(() => productQuerySchema.parse({ sort: 'cheapest' })).toThrow();
+  it('takes one param per filter group, holding any option ids the API lists', () => {
+    const input = Object.fromEntries(FILTER_GROUP_IDS.map((id) => [id, id === 'material' ? 'moisture' : 'a,b']));
+    expect(productQuerySchema.parse(input)).toEqual(input);
   });
 
-  it('parses a diameter bucket and a material', () => {
-    const q = productQuerySchema.parse({ diameter: '13.5-13.9', material: 'Hydrogel' });
-    expect(q).toEqual({ diameter: '13.5-13.9', material: 'Hydrogel' });
+  it('holds one Dòng lens id', () => {
+    expect(productQuerySchema.safeParse({ material: 'moisture,breathable' }).success).toBe(false);
   });
 
-  // A bucket is a range because a facet is drawn as one and a lens states a single
-  // width. Anything that isn't two millimetre figures is not a bucket, and an
-  // inverted one describes no lens at all.
-  it.each(['14.2mm', '13.5', '13.5-', '-13.9', '13.5-13.9mm', 'wide', '14.5-13.5'])(
-    'rejects %s as a diameter bucket',
-    (diameter) => {
-      expect(() => productQuerySchema.parse({ diameter })).toThrow();
-    }
-  );
+  it('takes each of the six sorts and rejects any other, the old "match" included', () => {
+    for (const sort of LISTING_SORTS) expect(productQuerySchema.parse({ sort }), sort).toEqual({ sort });
+    expect(LISTING_SORTS[0]).toBe('default');
+    for (const sort of ['match', 'cheapest']) expect(productQuerySchema.safeParse({ sort }).success, sort).toBe(false);
+  });
+
+  it.each(['0', '-1', '1.5', 'abc', '02'])('rejects page=%s', (page) => {
+    expect(productQuerySchema.safeParse({ page }).success).toBe(false);
+  });
+
+  it('knows nothing of the old show, minPrice, maxPrice, productLine, brandId and quiz params', () => {
+    expect(productQuerySchema.parse({ show: '16', minPrice: '1', maxPrice: '2', productLine: 'coMau', brandId: 'x', quiz: 'a' }))
+      .toEqual({});
+  });
 });
 
-describe('productQuerySchema — sidebar facets (#194)', () => {
-  it('parses the new facets as comma-separated sets and the price bounds as numbers', () => {
-    const q = productQuerySchema.parse({
-      makeupStyle: 'natural,pink', series: 'eyeconic', occasion: 'wedding', minPrice: '200000', maxPrice: '300000',
-    });
-    expect(q).toEqual({ makeupStyle: 'natural,pink', series: 'eyeconic', occasion: 'wedding', minPrice: 200000, maxPrice: 300000 });
+describe('filterGroupSchema', () => {
+  const label = { vi: 'x', en: 'x' };
+  it('wants a description on each Dòng lens option and a picture on each Màu sắc option, and on no other', () => {
+    expect(filterGroupSchema.safeParse({ id: 'material', options: [{ id: 'a', label, description: label }] }).success).toBe(true);
+    expect(filterGroupSchema.safeParse({ id: 'material', options: [{ id: 'a', label }] }).success).toBe(false);
+    expect(filterGroupSchema.safeParse({ id: 'color', options: [{ id: 'a', label, image: '/a.jpg' }] }).success).toBe(true);
+    expect(filterGroupSchema.safeParse({ id: 'color', options: [{ id: 'a', label }] }).success).toBe(false);
+    expect(filterGroupSchema.safeParse({ id: 'price', options: [{ id: 'a', label, image: '/a.jpg' }] }).success).toBe(false);
   });
 
-  it('accepts a set of expiries and a set of diameter ranges, as the sidebar checkboxes send them', () => {
-    const q = productQuerySchema.parse({ replacement: 'daily,monthly', diameter: '14.2-14.2,14.5-14.5' });
-    expect(q).toEqual({ replacement: 'daily,monthly', diameter: '14.2-14.2,14.5-14.5' });
-  });
-
-  it.each([
-    { makeupStyle: 'natural,goth' }, { series: 'nope' }, { occasion: 'funeral' },
-    { replacement: 'daily,weekly' }, { diameter: '14.2-14.2,wide' }, { minPrice: '-1' }, { maxPrice: 'cheap' },
-  ])('rejects %o', (input) => {
-    expect(() => productQuerySchema.parse(input)).toThrow();
+  it('rejects an option id with a comma, which the address could not hold', () => {
+    expect(filterGroupSchema.safeParse({ id: 'price', options: [{ id: 'a,b', label }] }).success).toBe(false);
   });
 });
 
@@ -270,33 +271,16 @@ describe('lensGallerySchema', () => {
 
 describe('parseProductQueryLoose', () => {
   it('keeps a valid field and drops an invalid one from a mixed query', () => {
-    const q = parseProductQueryLoose({ productLine: 'coMau', sort: 'banana' });
-    expect(q).toEqual({ productLine: 'coMau' });
+    expect(parseProductQueryLoose({ color: 'brown', sort: 'banana', page: 'abc' })).toEqual({ color: 'brown' });
   });
 
   it('behaves the same as productQuerySchema.parse for an all-valid query', () => {
-    const input = { productLine: 'coMau', sort: 'price-asc' };
+    const input = { color: 'brown', sort: 'price-asc', page: '3' };
     expect(parseProductQueryLoose(input)).toEqual(productQuerySchema.parse(input));
   });
 
   it('still drops blank-string params', () => {
-    const q = parseProductQueryLoose({ productLine: 'coMau', color: '' });
-    expect(q).toEqual({ productLine: 'coMau' });
-  });
-
-  it('drops a malformed diameter while its siblings survive', () => {
-    const q = parseProductQueryLoose({ diameter: '14.2mm', material: 'Hydrogel', sort: 'price-asc' });
-    expect(q).toEqual({ material: 'Hydrogel', sort: 'price-asc' });
-  });
-});
-
-describe('productQuerySchema — quiz (#248)', () => {
-  it('accepts known Quiz option ids', () => {
-    expect(productQuerySchema.safeParse({ quiz: 'experience-never,look-natural,duration-allDay' }).success).toBe(true);
-  });
-  it('rejects an unknown option id, which the loose parser drops instead', () => {
-    expect(productQuerySchema.safeParse({ quiz: 'experience-never,nope' }).success).toBe(false);
-    expect(parseProductQueryLoose({ quiz: 'experience-never,nope', replacement: 'daily' })).toEqual({ replacement: 'daily' });
+    expect(parseProductQueryLoose({ color: 'brown', price: '' })).toEqual({ color: 'brown' });
   });
 });
 

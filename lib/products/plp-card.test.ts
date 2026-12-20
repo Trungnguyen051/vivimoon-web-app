@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Product } from '@/lib/api/schemas/catalog';
+import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import { vi } from '@/lib/i18n/dictionaries/vi';
-import { activeFilterGroups, cardImage, rxPairLabel, showQuizCard, specLine } from './plp-card';
+import { CARD_VIEWS, cardImage, showQuizCard, specLine } from './plp-card';
+import { readListing } from './listing-url';
 
 const product = {
   images: ['/a.jpg', '/b.jpg'], replacement: 'monthly',
@@ -9,75 +10,69 @@ const product = {
 } as Product;
 
 describe('specLine', () => {
-  it('reads Dòng lens · replacement · DIA · GDIA', () => {
-    expect(specLine(product, vi)).toBe('Khoá ẩm · 1 tháng · DIA 14.2 · GDIA 13.3');
+  it('reads Dòng lens • replacement • GDIA, as drawn', () => {
+    expect(specLine({ ...product, productLine: 'coMau' }, vi)).toBe('Khoá ẩm • 1 tháng • GDIA 13.3');
   });
 
-  it('drops what a clear lens has no value for', () => {
-    expect(specLine({ ...product, specs: { ...product.specs, graphicDiameter: undefined } }, vi)).toBe('Khoá ẩm · 1 tháng · DIA 14.2');
+  it('writes "Trong suốt" in place of GDIA for a clear lens', () => {
+    expect(specLine({ ...product, productLine: 'trongSuot', specs: { ...product.specs, graphicDiameter: undefined } }, vi))
+      .toBe('Khoá ẩm • 1 tháng • Trong suốt');
   });
 });
 
 describe('cardImage', () => {
-  const gallery = { eye: ['/e.jpg'], face: ['/f.jpg'], withMakeup: [], withoutMakeup: [], byEyeColor: {}, closeUp: ['/c.jpg'] };
-
-  it('takes each view from the gallery', () => {
-    expect([cardImage(product, gallery, 'eye'), cardImage(product, gallery, 'face'), cardImage(product, gallery, 'closeUp')])
-      .toEqual(['/e.jpg', '/f.jpg', '/c.jpg']);
+  it('takes each view from the pictures the lens carries', () => {
+    const carried = { ...product, cardImages: { closeUp: '/c.jpg', eye: '/e.jpg', face: '/f.jpg' } };
+    expect(CARD_VIEWS.map((view) => cardImage(carried, view))).toEqual(['/c.jpg', '/e.jpg', '/f.jpg']);
   });
 
-  it("falls back to the product's own images", () => {
-    expect([cardImage(product, undefined, 'eye'), cardImage(product, undefined, 'face'), cardImage(product, undefined, 'closeUp')])
-      .toEqual(['/a.jpg', '/b.jpg', '/a.jpg']);
+  it("falls back to the lens's own first picture for a view it has none for", () => {
+    expect(CARD_VIEWS.map((view) => cardImage(product, view))).toEqual(['/a.jpg', '/a.jpg', '/a.jpg']);
+    expect(cardImage({ ...product, cardImages: { eye: '/e.jpg' } }, 'face')).toBe('/a.jpg');
   });
 });
 
-describe('quiz card rules', () => {
-  it('shows on a plain listing of 6 or more', () => {
-    expect(showQuizCard({}, 6)).toBe(true);
-    expect(showQuizCard({ sort: 'newest', show: '16', view: 'eye', replacement: 'daily' }, 20)).toBe(true);
+describe('showQuizCard, the quiz card’s hide rule on the list (spec #365)', () => {
+  const at = (query: string) => readListing(new URLSearchParams(query));
+  const shown = (query: string, total = 20, dismissed = false) => showQuizCard(at(query), total, dismissed);
+
+  it('shows on a list of six or more, with at most one filter group on', () => {
+    expect(shown('', 6)).toBe(true);
+    expect(shown('color=brown,black&sort=newest&view=eye&page=2')).toBe(true);
   });
 
-  it('hides for a shopper arriving from quiz results', () => {
-    expect(showQuizCard({ from: 'quiz' }, 20)).toBe(false);
-    expect(showQuizCard({ quiz: 'experience-never' }, 20)).toBe(false);
+  it.each(FILTER_GROUP_IDS.flatMap((a, i) => FILTER_GROUP_IDS.slice(i + 1).map((b) => [a, b])))(
+    'leaves the card out with two groups on: %s and %s', (a, b) => {
+      expect(shown(`${a}=x&${b}=y`)).toBe(false);
+    },
+  );
+
+  it('counts the power as no filter group, and a malformed value as none', () => {
+    expect(shown('color=brown&rx=-2.5,-3')).toBe(true);
+    expect(shown('color=brown&page=abc&show=24&quiz=a')).toBe(true);
   });
 
-  it('hides at two filter groups', () => {
-    expect(showQuizCard({ replacement: 'daily', color: 'brown' }, 20)).toBe(false);
+  it('leaves the card out with a total under six', () => {
+    expect(shown('', 5)).toBe(false);
+    expect(shown('', 0)).toBe(false);
   });
 
-  it('counts min and max price, colour and clear line, and Độ each as one group', () => {
-    expect(activeFilterGroups({ minPrice: '1', maxPrice: '2' })).toBe(1);
-    expect(activeFilterGroups({ color: 'brown', productLine: 'trongSuot' })).toBe(1);
-    expect(activeFilterGroups({ rx: '-2.50,-3.00' })).toBe(1);
-    expect(showQuizCard({ rx: '-2.50,-3.00', minPrice: '1', maxPrice: '2' }, 20)).toBe(false);
+  it('leaves the card out with q=, but not with blank words', () => {
+    expect(shown('q=nâu')).toBe(false);
+    expect(shown('q=%20')).toBe(true);
   });
 
-  it('does not count a malformed Độ, which filters nothing', () => {
-    expect(activeFilterGroups({ rx: 'abc' })).toBe(0);
-    expect(activeFilterGroups({ rx: '-2.50' })).toBe(0);
-    expect(showQuizCard({ rx: 'abc', minPrice: '1' }, 20)).toBe(true);
+  it('leaves the card out once answered or closed', () => {
+    expect(shown('', 20, true)).toBe(false);
   });
 
-  it('reads a repeated param as its first value rather than throwing', () => {
-    expect(showQuizCard({ q: ['lens', 'lens'] }, 20)).toBe(false);
-    expect(showQuizCard({ q: [' ', 'lens'], rx: ['abc', '-2.50,-3.00'] }, 20)).toBe(true);
-    expect(activeFilterGroups({ rx: ['-2.50,-3.00', 'abc'] })).toBe(1);
-  });
-
-  it('hides under 6 results', () => {
-    expect(showQuizCard({}, 5)).toBe(false);
-  });
-});
-
-describe('rxPairLabel (#246)', () => {
-  it('names each eye, or the pair once when both powers match', () => {
-    expect(rxPairLabel('-2.5,-3', vi)).toBe('L -2.50 / R -3.00');
-    expect(rxPairLabel('-2.5,-2.5', vi)).toBe('L & R -2.50');
-  });
-  it('is null without a valid Default Rx', () => {
-    expect(rxPairLabel(undefined, vi)).toBeNull();
-    expect(rxPairLabel('abc', vi)).toBeNull();
+  it('leaves it out for every condition together, and for any one of them alone', () => {
+    const conditions = { groups: 'color=a&replacement=b', q: 'q=lens' } as const;
+    expect(showQuizCard(at(`${conditions.groups}&${conditions.q}`), 3, true)).toBe(false);
+    expect(shown(conditions.groups)).toBe(false);
+    expect(shown(conditions.q)).toBe(false);
+    expect(shown('', 3)).toBe(false);
+    expect(shown('', 20, true)).toBe(false);
+    expect(shown('')).toBe(true);
   });
 });

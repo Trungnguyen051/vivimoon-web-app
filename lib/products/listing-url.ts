@@ -1,30 +1,26 @@
 import {
-  COLLECTION_PAGE_SIZE as PAGE_SIZE,
+  FILTER_GROUP_IDS,
   parseProductQueryLoose,
-  productQuerySchema,
+  type FilterGroupId,
+  type ListingSort,
   type ProductQuery,
 } from '@/lib/api/schemas/catalog';
 import type { DefaultRx } from '@/lib/api/schemas/rx';
+import type { TileFilter } from '@/lib/api/schemas/discovery';
+import type { Locale } from '@/lib/i18n/config';
 import { firstParam } from '@/lib/utils/search-params';
-import { parseCardView, type CardView } from './plp-card';
+import { DEFAULT_CARD_VIEW, parseCardView, type CardView } from './plp-card';
 
 /**
  * A Listing's URL state (GLOSSARY.md): the one place that knows what a Collection page's
  * search params mean. Reading is `readListing`; every edit is a function from the current
- * params to the next ones, which the UI pushes.
+ * params to the next ones, which the UI pushes. Option ids are the API's: nothing here checks
+ * an id against a list of its own.
  */
 
-/** What a Listing is, not how it is narrowed: "Xoá tất cả" leaves these, and "show all" leaves all but the sort. */
-const IDENTITY_KEYS = ['sort', 'quiz', 'q'] as const;
-/** Every other catalog query field, so "Xoá tất cả" cannot fall behind a new one. */
-const FILTER_KEYS = Object.keys(productQuerySchema.shape)
-  .filter((key) => !(IDENTITY_KEYS as readonly string[]).includes(key)) as (keyof ProductQuery)[];
-
-/** The filters that hold a comma-separated set, in the order their chips read. */
-export const SET_KEYS = [
-  'material', 'color', 'productLine', 'replacement', 'diameter', 'makeupStyle', 'series', 'occasion', 'brandId',
-] as const satisfies readonly (keyof ProductQuery)[];
-export type SetKey = (typeof SET_KEYS)[number];
+/** The eight filter params, one per filter group, in the order their chips read. "Xoá lọc" removes these and nothing else. */
+export const FILTER_KEYS = FILTER_GROUP_IDS;
+export type FilterKey = FilterGroupId;
 
 /** The members of a comma-separated set; none when the param is absent. */
 export const splitSet = (value: string | null | undefined): string[] => value?.split(',').filter(Boolean) ?? [];
@@ -34,31 +30,32 @@ type RawParams = URLSearchParams | Record<string, string | string[] | undefined>
 export type Listing = {
   /** Only the validly parsed fields: a malformed value filters nothing, so nowhere counts it as a filter. */
   query: ProductQuery;
-  picked: Record<SetKey, string[]>;
-  /** How many lenses to show: `?show=`, in whole pages, so a shared link opens on as many as it showed. */
-  shown: number;
-  /** The "Xem ảnh" card view. */
+  /** The params as read, one value each: what every edit starts from. */
+  params: URLSearchParams;
+  picked: Record<FilterKey, string[]>;
+  /** The page asked for, from 1; a malformed or absent `page` is 1. */
+  page: number;
+  /** The card view the tabs choose. */
   view: CardView;
   isFiltered: boolean;
-  /** The params of the same Listing with nothing narrowing it: the Quiz answers or Search words, no sort. */
-  showAll: URLSearchParams;
 };
 
 export function readListing(raw: RawParams): Listing {
   // A repeated param reads as its first value, in the browser and on the server alike.
-  const params: Record<string, string | undefined> = {};
-  for (const [key, value] of raw instanceof URLSearchParams ? raw : Object.entries(raw)) params[key] ??= firstParam(value);
-  const query = parseProductQueryLoose(params);
-  const showAll = new URLSearchParams();
-  if (query.quiz) showAll.set('quiz', query.quiz);
-  if (query.q) showAll.set('q', query.q);
+  const record: Record<string, string> = {};
+  for (const [key, value] of raw instanceof URLSearchParams ? raw : Object.entries(raw)) {
+    const first = firstParam(value);
+    if (first !== undefined) record[key] ??= first;
+  }
+  const query = parseProductQueryLoose(record);
+  const picked = Object.fromEntries(FILTER_KEYS.map((key) => [key, splitSet(query[key])])) as Record<FilterKey, string[]>;
   return {
     query,
-    picked: Object.fromEntries(SET_KEYS.map((key) => [key, splitSet(query[key])])) as Record<SetKey, string[]>,
-    shown: Math.max(PAGE_SIZE, Math.ceil((Number.parseInt(params.show ?? '', 10) || 0) / PAGE_SIZE) * PAGE_SIZE),
-    view: parseCardView(params.view),
-    isFiltered: FILTER_KEYS.some((key) => query[key] !== undefined),
-    showAll,
+    params: new URLSearchParams(record),
+    picked,
+    page: query.page ?? 1,
+    view: parseCardView(record.view),
+    isFiltered: FILTER_KEYS.some((key) => picked[key].length > 0),
   };
 }
 
@@ -68,10 +65,10 @@ export function listingHref(pathname: string, params: URLSearchParams): string {
   return query ? `${pathname}?${query}` : pathname;
 }
 
-/** An edit restarts the paging unless it says otherwise: the result `show` counted is gone. */
-function edited(params: URLSearchParams, edit: (next: URLSearchParams) => void, keepPaging = false): URLSearchParams {
+/** Every edit returns to page 1 unless it says otherwise (spec #365: all but the view). */
+function edited(params: URLSearchParams, edit: (next: URLSearchParams) => void, keepPage = false): URLSearchParams {
   const next = new URLSearchParams(params);
-  if (!keepPaging) next.delete('show');
+  if (!keepPage) next.delete('page');
   edit(next);
   return next;
 }
@@ -81,37 +78,58 @@ function put(next: URLSearchParams, key: string, value: string | undefined) {
   else next.delete(key);
 }
 
-/** Adds a value to a filter's set, or takes it out when it is there. */
-export const toggleValue = (params: URLSearchParams, key: SetKey, value: string) =>
+/**
+ * Picks an option of a group, or takes it out when it is picked. Dòng lens holds one id, so
+ * picking another replaces it; every other group adds to its set.
+ */
+export const toggleValue = (params: URLSearchParams, key: FilterKey, value: string) =>
   edited(params, (next) => {
     const current = readListing(params).picked[key];
-    put(next, key, (current.includes(value) ? current.filter((v) => v !== value) : [...current, value]).join(','));
+    if (current.includes(value)) put(next, key, current.filter((v) => v !== value).join(','));
+    else put(next, key, key === 'material' ? value : [...current, value].join(','));
   });
 
-export const setPriceRange = (params: URLSearchParams, min: string | undefined, max: string | undefined) =>
-  edited(params, (next) => {
-    put(next, 'minPrice', min);
-    put(next, 'maxPrice', max);
-  });
-
-/** Narrows to a Default Rx. The auto-apply keeps the paging: the shopper did not ask for it. */
-export const setRx = (params: URLSearchParams, rx: DefaultRx, { keepPaging = false } = {}) =>
-  edited(params, (next) => next.set('rx', `${rx.left},${rx.right}`), keepPaging);
+/**
+ * Narrows to a Default Rx; both eyes at 0 is no power, so nothing is written. The auto-apply
+ * keeps the page: the shopper did not ask for it.
+ */
+export const setRx = (params: URLSearchParams, rx: DefaultRx, { keepPage = false } = {}) =>
+  edited(params, (next) => put(next, 'rx', rx.left === 0 && rx.right === 0 ? undefined : `${rx.left},${rx.right}`), keepPage);
 
 export const clearRx = (params: URLSearchParams) => edited(params, (next) => next.delete('rx'));
 
-/** "Xoá tất cả": every filter goes; what the Listing is, and its sort, stay. */
+/** "Xoá lọc": the eight filter params go; the power, the sort, the view and the Search words stay. */
 export const clearFilters = (params: URLSearchParams) =>
   edited(params, (next) => FILTER_KEYS.forEach((key) => next.delete(key)));
 
-/** `undefined` is the Listing's default order, which the URL never carries. */
-export const setSort = (params: URLSearchParams, sort: string | undefined) =>
-  edited(params, (next) => put(next, 'sort', sort));
+/**
+ * Puts exactly these filters on, in place of the ones on: the quiz's answers (spec #365). The power,
+ * the sort, the view and the Search words stay, as with "Xoá lọc". An option given twice is on once.
+ */
+export const setFilters = (params: URLSearchParams, filters: TileFilter[]) =>
+  filters.reduce(
+    (next, { group, option }) => (readListing(next).picked[group].includes(option) ? next : toggleValue(next, group, option)),
+    clearFilters(params),
+  );
 
-/** Người mẫu is the default view and never written. Switching photos keeps the paging. */
+/** `default` is the Listing's own order, which the URL never carries. */
+export const setSort = (params: URLSearchParams, sort: ListingSort) =>
+  edited(params, (next) => put(next, 'sort', sort === 'default' ? undefined : sort));
+
+/** Cận mắt is the default view and never written. Switching pictures keeps the page. */
 export const setView = (params: URLSearchParams, view: CardView) =>
-  edited(params, (next) => put(next, 'view', view === 'face' ? undefined : view), true);
+  edited(params, (next) => put(next, 'view', view === DEFAULT_CARD_VIEW ? undefined : view), true);
 
-/** "Xem thêm": one more page on top of the `shown` lenses, everything else as it is. */
-export const loadMore = (params: URLSearchParams, shown: number) =>
-  edited(params, (next) => next.set('show', String(shown + PAGE_SIZE)), true);
+/** A numbered page; page 1 is never written. */
+export const setPage = (params: URLSearchParams, page: number) =>
+  edited(params, (next) => put(next, 'page', page > 1 ? String(page) : undefined));
+
+/** The product list, "Tất cả mẫu lens": the Listing of the `all-lenses` Collection, unfiltered. */
+export const productListPath = (locale: Locale) => `/${locale}/collection/all-lenses`;
+
+/** The product list with these filters on and nothing else: where the quiz leads from outside the list. */
+export const filtersHref = (locale: Locale, filters: TileFilter[]) =>
+  listingHref(productListPath(locale), setFilters(new URLSearchParams(), filters));
+
+/** The product list with one filter on: where a Products Home tile leads. */
+export const oneFilterHref = (locale: Locale, filter: TileFilter) => filtersHref(locale, [filter]);
