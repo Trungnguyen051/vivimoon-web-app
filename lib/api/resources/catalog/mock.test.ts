@@ -14,6 +14,21 @@ import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+describe('mockCatalog: the Gift Box (spec #384)', () => {
+  it('gives the 6-month lenses the drawn Gift Box, with its picture and four items, and no other lens one', async () => {
+    const lenses = await mockCatalog.listProducts();
+    expect(lenses.some((p) => p.replacement === 'sixMonth')).toBe(true);
+    for (const p of lenses) {
+      if (p.replacement !== 'sixMonth') { expect(p.giftBox, p.name).toBeUndefined(); continue; }
+      expect(p.giftBox?.title.vi, p.name).toBe('Mua lens 6 tháng, tặng Kits yêu mắt');
+      expect(p.giftBox?.items.map((item) => item.text.vi)).toEqual([
+        'Khay & bộ dụng cụ đeo lens', 'Sticker ghi hạn sử dụng', 'Hướng dẫn sử dụng', 'Khăn ướt làm sạch da',
+      ]);
+      expect(existsSync(join('public', p.giftBox!.image)), p.giftBox!.image).toBe(true);
+    }
+  });
+});
+
 describe('mockCatalog: the power chips (spec #384)', () => {
   /** 0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8, as the frames draw them. */
   const DRAWN = [0, 0.5, ...Array.from({ length: 17 }, (_, i) => 1 + i * 0.25), ...Array.from({ length: 6 }, (_, i) => 5.5 + i * 0.5)];
@@ -135,15 +150,6 @@ describe('mockCatalog', () => {
 
   it('lists collections', async () => {
     expect((await mockCatalog.listCollections()).length).toBeGreaterThan(0);
-  });
-
-  it('finds a gallery for a product that has one', async () => {
-    const g = await mockCatalog.getGallery('p-aqua-daily');
-    expect(g?.productId).toBe('p-aqua-daily');
-  });
-
-  it('returns null for a product with no gallery entry', async () => {
-    expect(await mockCatalog.getGallery('p-torica-monthly')).toBeNull();
   });
 
   describe('the Listing read (spec #365)', () => {
@@ -414,13 +420,11 @@ describe('mockCatalog', () => {
       }
     });
 
-    it('serves each lens with its card picture per view, from its gallery', async () => {
+    it('serves each lens with its card picture per view, one of its own pictures', async () => {
       const { products } = (await mockCatalog.getListing())!;
+      expect(products.some((p) => p.cardImages)).toBe(true);
       for (const p of products) {
-        const gallery = (await mockCatalog.getGallery(p.id))?.contexts;
-        expect(p.cardImages, p.name).toEqual(gallery
-          ? { closeUp: gallery.closeUp?.[0], eye: gallery.eye[0], face: gallery.face[0] }
-          : undefined);
+        for (const image of Object.values(p.cardImages ?? {})) expect(p.images, p.name).toContain(image);
       }
     });
   });

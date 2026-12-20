@@ -29,17 +29,15 @@ import { lensLineOf } from '@/lib/products/lens-line';
  * @summary The one purchase block of quick-add, the product page and its sheet; for the cart's own line edits use `CartLineItem`.
  */
 export function AddToCart({
-  product, locale, dict, placement, box: shared, children, favorite, details, flyFrom, onAdded,
+  product, locale, dict, placement, box: shared, children, details, flyFrom, onAdded,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** Which frame it follows: the quantity label, the chips per row and where the buttons sit. */
   placement: BuyBoxPlacement;
   /** The state from `useBuyBox`, for a host that shares one choice (the product page with its sheet); absent, the buy box keeps its own. */
   box?: BuyBoxState;
-  /** What the frame draws between the price and the unit switch: desktop quick-add's spec line (1095:20870). */
+  /** What the frame draws between the price and the unit switch: desktop quick-add's spec line (1095:20870), the mobile product page's Gift Box. */
   children?: ReactNode;
-  /** The favourite toggle, beside the page's buttons. */
-  favorite?: ReactNode;
   /** Desktop quick-add's "Xem chi tiết", drawn before "Thêm vào giỏ" (1095:20870). */
   details?: ReactNode;
   /** The picture "Thêm vào giỏ" flies to the cart from, read at the tap (spec #384); without one nothing flies. */
@@ -156,11 +154,11 @@ export function AddToCart({
       {buttons === 'withDetails' ? (
         <div className="mt-7 flex gap-3.5">{details}{addButton}</div>
       ) : (
-        // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body.
-        <div className={cn('flex gap-3.5', buttons === 'pinned' && 'sticky bottom-0 bg-background py-3')}>
+        // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; the
+        // phone's product page has none here, its sticky bar carries them (spec #384).
+        <div className={cn('flex gap-3.5', buttons === 'pinned' ? 'sticky bottom-0 bg-background py-3' : 'max-lg:hidden')}>
           {buyNowButton}
           {addButton}
-          {favorite ? <div className="hidden lg:flex">{favorite}</div> : null}
         </div>
       )}
     </div>

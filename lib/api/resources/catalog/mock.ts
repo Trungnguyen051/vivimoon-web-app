@@ -1,7 +1,7 @@
-import { products, accessories, collections, reviews, galleries } from '@/content/mock';
+import { products, accessories, collections, reviews } from '@/content/mock';
 import { LISTING_PAGE_SIZE, parseProductQueryLoose, parseRxPair } from '@/lib/api/schemas/catalog';
 import type {
-  Accessory, CatalogItem, Collection, LensGallery, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Review,
+  Accessory, CatalogItem, Collection, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Review,
   ReviewMediaRef, Variant,
 } from '@/lib/api/schemas/catalog';
 import type { LocalizedText } from '@/lib/api/schemas/editorial';
@@ -81,13 +81,6 @@ export type SearchSuggestions = {
   total: number;
 };
 
-/** The card's picture per Listing view, the first of each from the lens's gallery: the mock's stand-in for the backend's choice. */
-function withCardImages(product: Product): Product {
-  const gallery = galleries.find((g) => g.productId === product.id)?.contexts;
-  if (!gallery) return product;
-  return { ...product, cardImages: { closeUp: gallery.closeUp?.[0], eye: gallery.eye[0], face: gallery.face[0] } };
-}
-
 export const mockCatalog = {
   async getProductBySlug(slug: string): Promise<Product | null> {
     const product = products.find((p) => p.slug === slug);
@@ -116,7 +109,7 @@ export const mockCatalog = {
     const page = Math.min(query.page ?? 1, Math.max(1, Math.ceil(result.length / LISTING_PAGE_SIZE)));
     return {
       collection,
-      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE).map(withWrittenReviews).map(withCardImages),
+      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE).map(withWrittenReviews),
       total: result.length,
       page,
       groups: filterGroups.map((group) => ({ id: group.id, options: listedOptions(group.id) })),
@@ -175,11 +168,6 @@ export const mockCatalog = {
       )
       .slice(0, limit)
       .map(withWrittenReviews);
-  },
-
-  /** `null` when the product has no gallery entry — the fallback signal the PDP branches on to render the plain `ProductGallery` instead. */
-  async getGallery(productId: string): Promise<LensGallery | null> {
-    return galleries.find((g) => g.productId === productId) ?? null;
   },
 
   /** The Review written about one order line, as its writer sees it: the latest that wasn't deleted. Server-only: it carries the writer and order line. */

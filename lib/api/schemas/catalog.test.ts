@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, lensGallerySchema, parseProductQueryLoose, productQuerySchema,
+  FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, parseProductQueryLoose, productQuerySchema,
   productSchema, reviewSchema, variantSchema,
 } from './catalog';
 
@@ -23,6 +23,14 @@ const validProduct = {
 };
 
 describe('productSchema', () => {
+  it('takes a Gift Box whose items each carry their own id, and refuses one whose ids repeat (#388)', () => {
+    const item = (id: string) => ({ id, text: { vi: 'Khay', en: 'Case' } });
+    const giftBox = { title: { vi: 'Quà', en: 'Gift' }, image: '/g.png', items: [item('a'), item('b')] };
+    expect(productSchema.parse({ ...validProduct, giftBox }).giftBox?.items.map((i) => i.id)).toEqual(['a', 'b']);
+    expect(() => productSchema.parse({ ...validProduct, giftBox: { ...giftBox, items: [item('a'), item('a')] } })).toThrow();
+    expect(() => productSchema.parse({ ...validProduct, giftBox: { ...giftBox, items: [] } })).toThrow();
+  });
+
   it('reads powers in order, each an sph of 0 or below and whether it can be bought now (spec #384)', () => {
     const powers = [{ sph: 0, available: true }, { sph: -0.5, available: false }, { sph: -6.5, available: true }];
     expect(productSchema.parse({ ...validProduct, powers }).powers).toEqual(powers);
@@ -250,36 +258,6 @@ describe('filterGroupSchema', () => {
 
   it('rejects an option id with a comma, which the address could not hold', () => {
     expect(filterGroupSchema.safeParse({ id: 'price', options: [{ id: 'a,b', label }] }).success).toBe(false);
-  });
-});
-
-describe('lensGallerySchema', () => {
-  const validGallery = {
-    productId: 'p1',
-    contexts: {
-      eye: ['/a.jpg', '/b.jpg'],
-      face: ['/a.jpg'],
-      withMakeup: ['/b.jpg'],
-      withoutMakeup: ['/a.jpg'],
-      byEyeColor: { brown: ['/a.jpg'], blue: ['/b.jpg'] },
-    },
-  };
-
-  it('accepts a gallery with all five context keys populated', () => {
-    expect(lensGallerySchema.parse(validGallery).contexts.eye).toEqual(['/a.jpg', '/b.jpg']);
-  });
-
-  it('accepts an arbitrary string-keyed byEyeColor record', () => {
-    const g = lensGallerySchema.parse({
-      ...validGallery,
-      contexts: { ...validGallery.contexts, byEyeColor: { hazel: ['/a.jpg'], green: ['/b.jpg'] } },
-    });
-    expect(Object.keys(g.contexts.byEyeColor)).toEqual(['hazel', 'green']);
-  });
-
-  it('rejects a gallery missing a context key', () => {
-    const { face: _face, ...rest } = validGallery.contexts;
-    expect(() => lensGallerySchema.parse({ ...validGallery, contexts: rest })).toThrow();
   });
 });
 

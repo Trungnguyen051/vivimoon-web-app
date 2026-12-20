@@ -132,22 +132,13 @@ export const en = {
     tags: { sensitiveEyes: 'Sensitive eyes', allDay: 'All-day wear', beginner: 'First-time wearers', myopic: 'Short-sighted' },
   },
   pdp: {
-    specs: 'Specifications', related: 'You might also like',
-    material: 'Material', waterContent: 'Water content', baseCurve: 'Base curve',
-    diameter: 'Diameter', graphicDiameter: 'Graphic diameter', origin: 'Origin',
+    related: 'You might also like',
     quantity: 'Quantity', quantityOf: { single: 'Quantity (lenses)', pair: 'Quantity (pairs)' },
     badges: { new: 'New', bestseller: 'Bestseller', sale: 'Sale' },
     buyAs: 'Buy as',
     unitOptions: { single: 'Buy single lenses', pair: 'Buy in pairs' },
     perUnit: { single: '/ lens' },
-    sold: '{n} sold', allLenses: 'Lenses', lensesOf: '{r} lenses',
-    promos: { firstOrder: '30K off your first order', gift: 'Free Kits Yêu Mắt with any 6-month lens', freeship: 'Free shipping from 300K' },
-    comfort: {
-      title: 'Comfort when worn', why: 'Why does it feel soft?',
-      waterContent: 'Water content', wearHours: 'Wear up to', wearHoursValue: '{n} hrs/day',
-      sensitiveEyes: 'Sensitive eyes', suitable: 'Suitable', notSuitable: 'Not ideal',
-    },
-    trust: { authentic: 'Genuine Korean lenses', license: 'Licensed by the Ministry of Health', refund: 'Refund if it is not comfortable' },
+    sold: '{n} sold', allLenses: 'All lenses',
     faq: { title: 'Quick answers for first-timers', guide: 'See the put-in, take-out and care guide' },
     videos: {
       title: 'Lenses on real eyes', subtitle: 'Makeup and review videos from customers', more: 'See Vivimoon TV',
@@ -487,26 +478,15 @@ export const en = {
     title: 'Favorites', empty: 'You have no favorites yet.',
     add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
-  viewer: {
-    tabs: { eye: 'Lens pattern', face: 'On a model', closeUp: 'Close-up', sunlight: 'In sunlight', video: 'Video' },
-    captions: {
-      eye: 'Lens pattern', face: 'Model photo', closeUp: 'Real close-up · no filter',
-      sunlight: 'In natural sunlight', video: 'Customer video',
-    },
-    views: 'Photo views', tones: 'See the lens with suggested makeup tones',
-    toneLabels: { peach: 'Peach', terracotta: 'Terracotta', warmNude: 'Warm nude', sunlight: 'In sunlight', indoor: 'Indoors' },
-  },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
   quickAdd: { title: 'Quick add to cart', details: 'View details' },
   /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
   returnPolicy: {
     title: 'Exchange if you don’t love it · Refund if it isn’t comfortable',
     terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
-    refund: 'Gritty, itchy or uncomfortable → 100% refund',
-    swap: 'Not happy with the colour or style → swap for another',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Uncomfortable? Refund within 15 days',
-    details: 'See the full policy', howTo: 'How to request a return', link: 'Return policy',
+    details: 'See the full policy', link: 'Return policy',
   },
   search: {
     resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',

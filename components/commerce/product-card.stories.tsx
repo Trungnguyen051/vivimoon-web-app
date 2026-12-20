@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
-import { galleries, products } from '@/content/mock';
+import { products } from '@/content/mock';
 import { cardImage, type CardView } from '@/lib/products/plp-card';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { Product } from '@/lib/types';
@@ -18,13 +18,8 @@ const plain = { ...lens('golden-hour'), cardBadge: undefined, discountPercent: u
 const withBadge = { ...lens('shadow-end'), discountPercent: undefined };
 const withDiscount = { ...lens('sandkiss'), cardBadge: undefined };
 const clear = { ...lens('moisture-clear'), cardBadge: undefined, discountPercent: undefined };
-/** A lens with a picture for each list view, as the Listing read serves it (its gallery stands in). */
-const mystic = lens('mystic-daily-colored');
-const mysticGallery = galleries.find((g) => g.productId === mystic.id)?.contexts;
-const viewed = {
-  ...mystic, cardBadge: undefined, discountPercent: undefined,
-  cardImages: mysticGallery && { closeUp: mysticGallery.closeUp?.[0], eye: mysticGallery.eye[0], face: mysticGallery.face[0] },
-};
+/** A lens with a picture for each list view, as the Listing read serves it. */
+const viewed = { ...lens('mystic-daily-colored'), cardBadge: undefined, discountPercent: undefined };
 
 /**
  * The product card as the product list draws it: desktop cards in `1098:70787` (328 wide),

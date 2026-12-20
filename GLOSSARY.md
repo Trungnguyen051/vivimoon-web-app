@@ -132,8 +132,8 @@ A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived
 _Avoid_: Enlargement factor, magnification
 
 **Lens Viewer**:
-The PDP gallery: one strip of slides across the views Vân lens (eye), Người mẫu (face), Cận mắt (close-up), Dưới nắng (sunlight) and Video, with a tab per view that has content and "Xem lens với tone makeup gợi ý" chips beneath (#199). A product with no gallery entry shows its own images as the only view. The gallery data still carries with/without makeup and by-eye-color contexts, which the viewer no longer shows.
-_Avoid_: Gallery alone (ambiguous with the standard gallery it falls back to), Multi-Context Viewer (same concept — Lens Viewer is the shorter canonical form used in §10 of the client-scope spec)
+The product page's gallery: the lens's pictures (its `images`, in order) and nothing else (spec #384). Desktop draws a column of thumbnails beside the main picture, with previous and next arrows on it; a phone draws the picture full width with the counter "{current}/{total}" and a row of thumbnails under it. The view tabs, the video slide, the tone chips and the separate gallery read are gone.
+_Avoid_: Multi-Context Viewer (the old tabbed viewer)
 
 **Quiz**:
 Three questions answered on a card (lens không độ or cận, colour tone, lens ngày or lens tháng), each answer a filter on the product list. The card sits on Products Home, in the product list's grid and on the Knowledge list. It scores nothing and recommends nothing: the questions, their options and the filter each option applies arrive from the API (ADR-0036).

@@ -20,6 +20,21 @@ const withPowers = (p: Product): Product => {
   return { ...p, powers };
 };
 
+/** "Kits yêu mắt", as the page top frames (1095:26210, 1129:2463) draw it. */
+const KITS_YEU_MAT: NonNullable<Product['giftBox']> = {
+  title: { vi: 'Mua lens 6 tháng, tặng Kits yêu mắt', en: 'Buy 6-month lenses, get the Eye Love Kit free' },
+  image: '/images/products/gift-box-kit.png',
+  items: [
+    { id: 'case', text: { vi: 'Khay & bộ dụng cụ đeo lens', en: 'Lens case & fitting tools' } },
+    { id: 'sticker', text: { vi: 'Sticker ghi hạn sử dụng', en: 'Expiry date sticker' } },
+    { id: 'guide', text: { vi: 'Hướng dẫn sử dụng', en: 'How-to guide' } },
+    { id: 'wipes', text: { vi: 'Khăn ướt làm sạch da', en: 'Cleansing wet wipes' } },
+  ],
+};
+
+/** The backend's choice of Gift Box: the mock gives the kit to every 6-month lens (spec #384). */
+const withGiftBox = (p: Product): Product => (p.replacement === 'sixMonth' ? { ...p, giftBox: KITS_YEU_MAT } : p);
+
 export const products: Product[] = ([
   {
     id: 'p-aqua-daily',
@@ -33,6 +48,7 @@ export const products: Product[] = ([
     description:
       'Ultra-breathable daily disposable lenses with high moisture retention for all-day comfort.',
     images: ['/images/products/aqua-daily-1.jpg', '/images/products/aqua-daily-2.jpg'],
+    cardImages: { closeUp: '/images/products/aqua-daily-1.jpg', eye: '/images/products/aqua-daily-1.jpg', face: '/images/products/aqua-daily-2.jpg' },
     badges: ['bestseller'],
     cardBadge: 'bestseller',
     specs: {
@@ -351,6 +367,7 @@ export const products: Product[] = ([
     description:
       'Daily colored lenses with vivid pigmentation, currently on sale for a limited time.',
     images: ['/images/products/mystic-daily-1.jpg', '/images/products/mystic-daily-2.jpg'],
+    cardImages: { closeUp: '/images/products/mystic-daily-2.jpg', eye: '/images/products/mystic-daily-1.jpg', face: '/images/products/mystic-daily-2.jpg' },
     badges: ['sale'],
     cardBadge: 'sale',
     discountPercent: 25,
@@ -848,4 +865,4 @@ export const products: Product[] = ([
     ],
     rating: 4.7, reviewCount: 0,
   },
-] satisfies Omit<Product, 'powers'>[]).map((p) => withCardPrice(withPowers({ ...p, powers: [] })));
+] satisfies Omit<Product, 'powers'>[]).map((p) => withGiftBox(withCardPrice(withPowers({ ...p, powers: [] }))));

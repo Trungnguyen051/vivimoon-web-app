@@ -12,6 +12,9 @@ const DELETED_NAMES = [
   'useBuyBoxStore', 'buy-box-store',
   // The buy box (#385): the colour selector.
   'VariantSelector', 'variant-selector',
+  // The product page top (#388): the comfort, reassurance and spec table blocks, and the gallery read.
+  'ComfortHighlight', 'comfort-highlight', 'ProductReassurance', 'product-reassurance', 'SpecTable', 'spec-table',
+  'getGallery', 'lensGallerySchema', 'LensGallery',
   // Quick-add (#387): its rating went, and with it the last use of the stars.
   'RatingStars', 'rating-stars',
 ];
@@ -21,6 +24,7 @@ const DELETED_ROUTES = [
   '/api/reviews/r1/helpful',
   '/api/products/aqua-daily-clear/reviews',
   '/api/products/aqua-daily-clear/reviews/eligibility',
+  '/api/products/aqua-daily-clear/gallery',
 ];
 
 const THIS_FILE = 'tests/deleted-features.test.ts';

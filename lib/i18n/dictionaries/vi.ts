@@ -135,22 +135,13 @@ export const vi: Dictionary = {
     tags: { sensitiveEyes: 'Mắt nhạy cảm', allDay: 'Đeo cả ngày', beginner: 'Người mới đeo', myopic: 'Người cận' },
   },
   pdp: {
-    specs: 'Thông số', related: 'Có thể bạn cũng thích',
-    material: 'Chất liệu', waterContent: 'Độ ẩm', baseCurve: 'Độ cong',
-    diameter: 'Đường kính', graphicDiameter: 'Đường kính vùng màu', origin: 'Xuất xứ',
+    related: 'Có thể bạn cũng thích',
     quantity: 'Số lượng', quantityOf: { single: 'Số lượng (chiếc)', pair: 'Số lượng (đôi)' },
     badges: { new: 'Mới', bestseller: 'Bán chạy', sale: 'Giảm giá' },
     buyAs: 'Mua theo',
     unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
     perUnit: { single: '/ chiếc' },
-    sold: 'Đã bán {n}', allLenses: 'Mẫu lens', lensesOf: 'Lens {r}',
-    promos: { firstOrder: 'Giảm 30K đơn đầu tiên', gift: 'Mua lens 6 tháng tặng Kits Yêu Mắt', freeship: 'Freeship từ 300K' },
-    comfort: {
-      title: 'Độ thoải mái khi đeo', why: 'Vì sao lens êm?',
-      waterContent: 'Độ ngậm nước', wearHours: 'Đeo tới', wearHoursValue: '{n} giờ/ngày',
-      sensitiveEyes: 'Mắt nhạy cảm', suitable: 'Phù hợp', notSuitable: 'Hạn chế',
-    },
-    trust: { authentic: 'Chính hãng Hàn Quốc', license: 'Giấy phép Bộ Y tế', refund: 'Không êm hoàn tiền' },
+    sold: 'Đã bán {n}', allLenses: 'Tất cả mẫu lens',
     faq: { title: 'Trả lời nhanh cho người mới', guide: 'Xem hướng dẫn đeo – tháo – bảo quản' },
     videos: {
       title: 'Lens trên mắt thật', subtitle: 'Video makeup & review từ khách', more: 'Xem Vivimoon TV',
@@ -484,26 +475,15 @@ export const vi: Dictionary = {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
     add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích', saveFailed: 'Chưa lưu được yêu thích. Vui lòng thử lại.',
   },
-  viewer: {
-    tabs: { eye: 'Vân lens', face: 'Người mẫu', closeUp: 'Cận mắt', sunlight: 'Dưới nắng', video: 'Video' },
-    captions: {
-      eye: 'Ảnh vân lens', face: 'Ảnh người mẫu', closeUp: 'Ảnh cận mắt thật · không filter',
-      sunlight: 'Dưới nắng tự nhiên', video: 'Video từ khách',
-    },
-    views: 'Kiểu ảnh', tones: 'Xem lens với tone makeup gợi ý',
-    toneLabels: { peach: 'Hồng đào', terracotta: 'Cam đất', warmNude: 'Nude ấm', sunlight: 'Dưới nắng', indoor: 'Trong nhà' },
-  },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
   quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
   /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
   returnPolicy: {
     title: 'Không thích đổi luôn · Không êm hoàn tiền',
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
-    refund: 'Đeo cộm, ngứa, không êm → hoàn tiền 100%',
-    swap: 'Không ưng màu/mẫu → đổi sang mẫu khác',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Không êm hoàn tiền trong 15 ngày',
-    details: 'Xem chi tiết chính sách', howTo: 'Cách gửi yêu cầu đổi trả', link: 'Chính sách đổi trả',
+    details: 'Xem chi tiết chính sách', link: 'Chính sách đổi trả',
   },
   search: {
     resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',

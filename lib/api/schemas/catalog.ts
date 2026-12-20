@@ -132,6 +132,13 @@ export const productSchema = z.object({
   comfort: comfortSchema.optional(),
   videos: z.array(productVideoSchema).optional(),
   makeupTones: z.array(z.object({ tone: makeupToneSchema, image: z.string() })).optional(),
+  /** The Gift Box (spec #384): what comes free with the lens, as a title, a picture and its items; absent shows none. */
+  giftBox: z.object({
+    title: localizedTextSchema,
+    image: z.string(),
+    items: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1)
+      .refine((items) => new Set(items.map((item) => item.id)).size === items.length, 'Gift Box item ids repeat'),
+  }).optional(),
   /** "Trả lời nhanh cho người mới". */
   faq: z.array(z.object({ question: localizedTextSchema, answer: localizedTextSchema })).optional(),
   /**
@@ -311,25 +318,6 @@ export const lineReviewSchema = z.object({
   productSlug: z.string(),
 });
 
-// Lens Viewer (spec §10, §11). Image = a URL string, same shape as
-// `Product.images`. `byEyeColor` is keyed by the model's natural eye color
-// in the demo photo (e.g. "brown"), not the lens's own color variant.
-export const lensGalleryContextsSchema = z.object({
-  eye: z.array(z.string()),
-  face: z.array(z.string()),
-  withMakeup: z.array(z.string()),
-  withoutMakeup: z.array(z.string()),
-  byEyeColor: z.record(z.string(), z.array(z.string())),
-  // "Cận mắt" and "Dưới nắng" (#199). Optional so an older gallery entry stays valid.
-  closeUp: z.array(z.string()).optional(),
-  sunlight: z.array(z.string()).optional(),
-});
-
-export const lensGallerySchema = z.object({
-  productId: z.string(),
-  contexts: lensGalleryContextsSchema,
-});
-
 const blankToUndefined = <T extends z.ZodTypeAny>(inner: T) =>
   z.preprocess((v) => (v === '' || v === null ? undefined : v), inner.optional());
 
@@ -492,7 +480,5 @@ export type ListingSort = z.infer<typeof listingSortSchema>;
 export type ListingAnswer = z.infer<typeof listingSchema>;
 export type ProductMenu = z.infer<typeof productMenuSchema>;
 export type ProductMenuGroup = ProductMenu['groups'][number];
-export type LensGalleryContexts = z.infer<typeof lensGalleryContextsSchema>;
-export type LensGallery = z.infer<typeof lensGallerySchema>;
 export type MakeupTone = z.infer<typeof makeupToneSchema>;
 export type ProductVideo = z.infer<typeof productVideoSchema>;

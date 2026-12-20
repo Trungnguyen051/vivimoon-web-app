@@ -10,5 +10,4 @@ export type {
   ProductSpecs,
   Variant,
   Product,
-  LensGallery,
 } from '@/lib/api/schemas/catalog';
