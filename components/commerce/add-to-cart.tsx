@@ -168,7 +168,8 @@ export function AddToCart({
           <RxSelector box={box} powers={product.powers} placement={placement} dict={dict} />
         </div>
       ) : null}
-      <Separator className="bg-neutral-5" />
+      {/* The phone's product page draws no rule over the quantity (1129:2463); the sheets and desktop do. */}
+      <Separator className={cn('bg-neutral-5', placement === 'page' && 'max-lg:hidden')} />
       <div className="flex items-center justify-between gap-4">
         <span className="text-body-14 text-neutral-1 lg:text-body-16">
           {quantityPerUnit && unit ? dict.pdp.quantityOf[unit] : dict.pdp.quantity}
@@ -185,15 +186,15 @@ export function AddToCart({
       ) : (
         // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; on the
         // phone's product page (the one `inline` placement) they are the bar fixed to the bottom,
-        // 84px tall as 1129:4487 draws it, which the page keeps room for under its footer
-        // (`data-buy-bar`, app/globals.css) and the grid observer above takes off the screen.
+        // 84px tall as 1129:4487 draws it plus the phone's safe area (`--buy-bar-height`), which the page
+        // keeps free under its footer (`data-buy-bar`, app/globals.css) and `gridOnScreen` takes off the screen.
         <div
           data-buy-bar={buttons === 'inline' ? '' : undefined}
           className={cn(
             'flex gap-3.5',
             buttons === 'pinned'
               ? 'sticky bottom-0 bg-background py-3'
-              : 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:gap-[11px] max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:pb-6 max-lg:shadow-[0_-2px_6px_#00000014]',
+              : 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:h-(--buy-bar-height) max-lg:items-start max-lg:gap-[11px] max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:shadow-[0_-2px_6px_#00000014]',
           )}
         >
           {buyNowButton}

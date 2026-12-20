@@ -70,6 +70,23 @@ const pageFor = (product: Product, bare = false): Story => ({
 const shown = (els: HTMLElement[]) => els.filter((el) => el.checkVisibility());
 
 /**
+ * The phone layout the owner checked in round 5: every toggle's label fits inside it, no toggle spills past the
+ * screen, and scrolled to the bottom the page's last content ends above the fixed bar.
+ */
+async function phoneLayoutHolds() {
+  for (const toggle of shown([...document.querySelectorAll<HTMLElement>('[aria-pressed]')])) {
+    await expect(toggle.scrollWidth, `"${toggle.textContent}" fits its toggle`).toBeLessThanOrEqual(toggle.clientWidth);
+    await expect(toggle.getBoundingClientRect().right, `"${toggle.textContent}" stays on screen`).toBeLessThanOrEqual(document.documentElement.clientWidth);
+  }
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+  const bar = document.querySelector<HTMLElement>('[data-buy-bar]')!;
+  const content = [...document.body.querySelectorAll<HTMLElement>('*')].filter((el) => !bar.contains(el) && el.getBoundingClientRect().height > 0);
+  const lastBottom = Math.max(...content.map((el) => el.getBoundingClientRect().bottom));
+  await expect(lastBottom, 'the page ends above the bar').toBeLessThanOrEqual(bar.getBoundingClientRect().top);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/**
  * The whole product page, the crumb to "Sản phẩm bạn đã xem", from the mock read. Desktop
  * `1095:25675`, mobile `1129:2424`. "Sản phẩm bạn đã xem" reads `GET /api/products?ids=` on the
  * client, which a story cannot answer, so it starts from an empty device and is left out here;
@@ -80,6 +97,8 @@ const shown = (els: HTMLElement[]) => els.filter((el) => el.checkVisibility());
 const meta = {
   title: 'Products/ProductPage',
   parameters: { layout: 'fullscreen' },
+  /** `-m-6` undoes the preview's padding, so the page has the screen's full width as on the route, its own gutter only. */
+  decorators: [(Story) => <div className="-m-6"><Story /></div>],
   beforeEach: () => localStorage.removeItem(RECENTLY_VIEWED_KEY),
   render: (_, { loaded }) => <div>{loaded.page}</div>,
 } satisfies Meta;
@@ -119,6 +138,7 @@ const everything = (width: Width): Story => ({
     for (let i = 1; i < marks.length; i++) {
       await expect(marks[i - 1].compareDocumentPosition(marks[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${ORDER[width][i - 1]} before ${ORDER[width][i]}`).toBeTruthy();
     }
+    if (width === 'mobile') await phoneLayoutHolds();
   },
 });
 
@@ -132,6 +152,7 @@ const onlyRequired = (width: Width): Story => ({
     for (const title of [...Object.values(titles), t.recentlyViewed]) await expect(canvas.queryByText(title)).toBeNull();
     await expect(canvas.queryByRole('img', { name: banner })).toBeNull();
     await expect(canvas.queryByRole('region', { name: giftBox.title.vi })).toBeNull();
+    if (width === 'mobile') await phoneLayoutHolds();
   },
 });
 

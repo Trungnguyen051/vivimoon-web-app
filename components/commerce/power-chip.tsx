@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils/cn';
 
 /**
- * One value of the kit's "Độ cận" picker (#274): 44x32, Off / On / Disabled. Presentational;
+ * One value of the kit's "Độ cận" picker (#274): 44x32, Off / On / Disabled; 12px text on a phone (1129:2513), so "1.25" stays inside its chip. Presentational;
  * the buy box's grids (`RxSelector`) lay these out from the read's powers (spec #384).
  * For a whole power grid with its unit switch, use `RxSelector`.
  *
@@ -20,7 +20,7 @@ export function PowerChip({
       type="button"
       aria-pressed={selected}
       className={cn(
-        'flex h-8 w-11 items-center justify-center rounded-lg border px-4 pt-2 pb-2.5 text-body-14 tabular-nums transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+        'flex h-8 w-11 shrink-0 items-center justify-center rounded-lg border pt-2 pb-2.5 text-body-12 tabular-nums lg:text-body-14 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
         selected ? 'border-neutral-1 bg-neutral-1 text-white' : 'border-transparent bg-neutral-5 text-neutral-1',
         'disabled:cursor-not-allowed disabled:bg-white disabled:text-neutral-3',
         className,
