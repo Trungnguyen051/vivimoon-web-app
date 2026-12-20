@@ -1,14 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { GET as listProducts } from './route';
 import { GET as getProduct } from './[slug]/route';
-import { GET as getReviews } from './[slug]/reviews/route';
 import { GET as getCollection } from '../collections/[slug]/route';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema } from '@/lib/api/schemas/catalog';
-
-// A guest: the reviews route reads the session for per-viewer flags.
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 function req(url: string): Request {
   return new Request(`http://localhost${url}`);
@@ -95,23 +91,5 @@ describe('GET /api/products/:slug', () => {
     });
     expect(res.status).toBe(404);
     expect((await res.json()).error.code).toBe('not_found');
-  });
-});
-
-describe('GET /api/products/:slug/reviews', () => {
-  it('returns reviews for a known product', async () => {
-    const res = await getReviews(req('/api/products/aqua-daily-clear/reviews'), {
-      params: Promise.resolve({ slug: 'aqua-daily-clear' }),
-    });
-    const body = await res.json();
-    expect(body.ok).toBe(true);
-    expect(Array.isArray(body.data)).toBe(true);
-  });
-
-  it('404s reviews for an unknown product', async () => {
-    const res = await getReviews(req('/api/products/ghost/reviews'), {
-      params: Promise.resolve({ slug: 'ghost' }),
-    });
-    expect(res.status).toBe(404);
   });
 });

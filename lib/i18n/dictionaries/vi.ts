@@ -129,30 +129,16 @@ export const vi: Dictionary = {
       },
     },
   },
+  // The review form's sub-ratings and tags, written from an order in the account.
   reviews: {
-    title: 'Đánh giá từ khách hàng', summary: '{n} đánh giá · {p}% có ảnh thật', outOf5: 'trên 5',
     subRatings: { comfort: 'Độ êm', colorMatch: 'Màu giống ảnh', easeOfWear: 'Dễ đeo' },
-    write: 'Viết đánh giá', filters: 'Lọc đánh giá', all: 'Tất cả', withMedia: 'Có ảnh/video ({n})',
     tags: { sensitiveEyes: 'Mắt nhạy cảm', allDay: 'Đeo cả ngày', beginner: 'Người mới đeo', myopic: 'Người cận' },
-    bought: 'Đã mua {variant}', helpful: 'Hữu ích ({n})', seeAll: 'Xem tất cả {n} đánh giá',
-    noMatch: 'Chưa có đánh giá nào ở mục này.', photo: 'Ảnh đánh giá {n}', video: 'Video đánh giá',
-    helpfulFailed: 'Chưa lưu được lượt bình chọn. Vui lòng thử lại.',
-  },
-  reviewPicker: {
-    title: 'Bạn muốn đánh giá đơn nào?',
-    subtitle: 'Bạn đã nhận sản phẩm này ở nhiều đơn. Chọn đơn hàng bạn muốn đánh giá.',
-    order: 'Đơn {code}',
-    notYet: 'Bạn cần mua và nhận sản phẩm này để đánh giá.',
-    myOrders: 'Xem đơn hàng của tôi',
-    failed: 'Chưa kiểm tra được đơn hàng. Vui lòng thử lại.',
   },
   pdp: {
-    specs: 'Thông số', related: 'Có thể bạn cũng thích', reviews: 'Đánh giá',
+    specs: 'Thông số', related: 'Có thể bạn cũng thích',
     material: 'Chất liệu', waterContent: 'Độ ẩm', baseCurve: 'Độ cong',
     diameter: 'Đường kính', graphicDiameter: 'Đường kính vùng màu', origin: 'Xuất xứ',
     quantity: 'Số lượng', quantityOf: { single: 'Số lượng (chiếc)', pair: 'Số lượng (đôi)' },
-    noReviews: 'Chưa có đánh giá.',
-    reviewSource: { shopee: 'Shopee', tiktok: 'TikTok', vivimoon: 'Vivimoon' },
     badges: { new: 'Mới', bestseller: 'Bán chạy', sale: 'Giảm giá' },
     buyAs: 'Mua theo',
     unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
@@ -169,10 +155,6 @@ export const vi: Dictionary = {
     videos: {
       title: 'Lens trên mắt thật', subtitle: 'Video makeup & review từ khách', more: 'Xem Vivimoon TV',
       views: '@vivimoon.official · {n} lượt xem', play: 'Xem video: {title}',
-    },
-    bundle: {
-      title: 'Mua kèm tiết kiệm hơn', subtitle: 'Người mua lens này thường mua thêm',
-      total: 'Tổng combo', totalSome: 'Tổng', add: 'Thêm cả combo vào giỏ', addSome: 'Thêm vào giỏ',
     },
   },
   rx: {
@@ -585,13 +567,12 @@ export const vi: Dictionary = {
     },
     submit: 'Gửi đánh giá', sending: 'Đang gửi…',
     errors: { rating: 'Hãy chọn số sao', bodyShort: 'Viết tối thiểu 20 ký tự (còn {n})', bodyLong: 'Tối đa 1000 ký tự' },
-    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá đang được duyệt và sẽ hiện trên trang sản phẩm sau khi được duyệt.',
+    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá sẽ được đăng sau khi được duyệt.',
     backToOrder: 'Về đơn hàng', viewProduct: 'Xem sản phẩm',
     line: {
       write: 'Viết đánh giá', pending: 'Đang duyệt', approved: 'Đã đăng', rejected: 'Không được duyệt', rewrite: 'Viết lại',
       reason: 'Lý do: {reason}', delete: 'Xóa đánh giá', confirmDelete: 'Xóa đánh giá này?', confirm: 'Xóa', cancel: 'Hủy',
     },
-    verifiedPurchase: 'Đã mua hàng',
   },
   tracking: {
     title: 'Tra cứu đơn hàng', subtitle: 'Nhập mã đơn hàng của bạn để xem trạng thái giao hàng và thông tin chi tiết.',

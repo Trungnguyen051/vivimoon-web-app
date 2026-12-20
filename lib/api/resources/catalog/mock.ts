@@ -1,12 +1,11 @@
 import { products, accessories, collections, reviews, galleries } from '@/content/mock';
 import { LISTING_PAGE_SIZE, parseProductQueryLoose, parseRxPair } from '@/lib/api/schemas/catalog';
 import type {
-  Accessory, CatalogItem, Collection, LensGallery, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Review, ReviewFilter,
+  Accessory, CatalogItem, Collection, LensGallery, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Review,
   ReviewMediaRef, Variant,
 } from '@/lib/api/schemas/catalog';
 import type { LocalizedText } from '@/lib/api/schemas/editorial';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
-import { filterReviews } from '@/lib/products/reviews';
 import { matchesSearch, suggestedCategories } from './search';
 import { sphSteps } from '@/lib/products/rx-ranges';
 import { filterGroups, listedOptions } from '@/content/mock/filter-groups';
@@ -15,27 +14,6 @@ import { splitSet } from '@/lib/products/listing-url';
 
 /** The Collection that holds every lens: the Listing read's default. */
 const ALL_LENSES = 'all-lenses';
-
-/** Helpful Votes cast here, per Review id: the voting members. Seeded `helpfulVoteCount` is the base they add to. */
-let helpfulVotes = new Map<string, Set<string>>();
-
-export function resetMockHelpfulVotes(): void {
-  helpfulVotes = new Map();
-}
-
-export type HelpfulVoteResult = 'not_found' | 'own_review' | { hasVoted: boolean; helpfulVoteCount: number };
-
-/**
- * What a shopper may see: never the writer's account or the order line it's about, whatever the store
- * hands back; with a viewer, their per-Review flags.
- */
-function toPublicReview({ authorUserId, orderId: _orderId, lineKey: _lineKey, ...review }: Review, viewerId?: string | null): Review {
-  const voters = helpfulVotes.get(review.id);
-  const counted = { ...review, helpfulVoteCount: review.helpfulVoteCount + (voters?.size ?? 0) };
-  return viewerId
-    ? { ...counted, isOwn: authorUserId === viewerId, hasVoted: voters?.has(viewerId) ?? false }
-    : counted;
-}
 
 /** Lowest variant price, used for sorting. */
 export function minPrice(product: Product): number {
@@ -199,38 +177,21 @@ export const mockCatalog = {
       .map(withWrittenReviews);
   },
 
-  /** Approved Reviews only. With `viewerId`, each carries whether it's theirs and whether they voted. */
-  async getReviews(productId: string, filter: ReviewFilter = {}, viewerId?: string | null): Promise<Review[]> {
-    return filterReviews(reviews.filter((r) => r.productId === productId && r.status === 'approved'), filter)
-      .map((r) => toPublicReview(r, viewerId));
-  },
-
-  /** Casts (`on`) or takes back a Helpful Vote. Idempotent, so a repeat never counts twice. */
-  async setHelpfulVote(reviewId: string, userId: string, on: boolean): Promise<HelpfulVoteResult> {
-    const review = reviews.find((r) => r.id === reviewId && r.status === 'approved');
-    if (!review) return 'not_found';
-    if (review.authorUserId === userId) return 'own_review';
-    const voters = helpfulVotes.get(reviewId) ?? new Set<string>();
-    if (on) voters.add(userId); else voters.delete(userId);
-    helpfulVotes.set(reviewId, voters);
-    return { hasVoted: on, helpfulVoteCount: review.helpfulVoteCount + voters.size };
-  },
-
   /** `null` when the product has no gallery entry — the fallback signal the PDP branches on to render the plain `ProductGallery` instead. */
   async getGallery(productId: string): Promise<LensGallery | null> {
     return galleries.find((g) => g.productId === productId) ?? null;
   },
 
-  /** The Review written about one order line, as its writer sees it: the latest that wasn't deleted. Server-only: it carries the writer and order line, so pass it through toPublicReview before it reaches anyone else. */
+  /** The Review written about one order line, as its writer sees it: the latest that wasn't deleted. Server-only: it carries the writer and order line. */
   async getLineReview(orderId: string, lineKey: string): Promise<Review | null> {
     return reviews.findLast((r) => r.orderId === orderId && r.lineKey === lineKey) ?? null;
   },
 
   /** A member's new Review, pending Review Moderation. The caller has checked the line may be reviewed. */
-  async createReview(input: Omit<Review, 'id' | 'createdAt' | 'status' | 'source' | 'marketplaceHelpfulCount' | 'helpfulVoteCount' | 'reason'>): Promise<Review> {
+  async createReview(input: Omit<Review, 'id' | 'createdAt' | 'status' | 'source' | 'reason'>): Promise<Review> {
     const review: Review = {
       ...input, id: `r-${crypto.randomUUID()}`, createdAt: new Date().toISOString(),
-      status: 'pending', source: 'vivimoon', marketplaceHelpfulCount: 0, helpfulVoteCount: 0,
+      status: 'pending', source: 'vivimoon',
     };
     reviews.push(pendingUntil(review, Date.now() + AUTO_APPROVE_MS));
     return review;

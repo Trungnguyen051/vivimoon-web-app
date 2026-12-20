@@ -13,7 +13,6 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { useCart } from '@/features/cart/use-cart';
 import { useBuyNow } from '@/features/cart/use-buy-now';
-import { useBuyBoxStore } from '@/features/cart/buy-box-store';
 import { useMiniCartStore } from '@/features/cart/mini-cart-store';
 import { lineKey } from '@/lib/cart/line-key';
 import { lensesIn } from '@/lib/api/schemas/rx';
@@ -53,8 +52,6 @@ export function AddToCart({
   const box = shared ?? own;
   const variant = product.variants[0];
   const { quantityPerUnit, buttons } = PLACEMENTS[placement];
-  // Only the PDP's own buy box hands its line to the Bundle block.
-  const quick = placement === 'quickDesktop' || placement === 'quickMobile';
 
   useEffect(() => {
     track({ name: 'view_item', params: { items: toGa4Items([{ product, variant: product.variants[0] }]) } });
@@ -79,15 +76,6 @@ export function AddToCart({
       ...(unit ? { purchaseUnit: unit, rx } : {}),
     };
   };
-
-  // The Bundle block's hand-off, left as it was for the removals ticket (#386) to delete.
-  const rxDraft = `${box.unit}${box.left}${box.right}`;
-  // Hands the Bundle block the lens as set up here, one unit of it.
-  const setBuyBoxLine = useBuyBoxStore((s) => s.setLine);
-  useEffect(() => {
-    if (!quick) setBuyBoxLine({ ...buildLine(), quantity: 1 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant, rxDraft]);
 
   const trackAddToCart = () => {
     track({

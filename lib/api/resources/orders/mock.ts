@@ -7,7 +7,7 @@ import { payments } from '@/lib/api/resources/payments';
 import { loyalty } from '@/lib/api/resources/loyalty';
 // The mock itself, not the resource index: account's mock reaches back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockAccount } from '@/lib/api/resources/account/mock';
-import { REVIEW_MEDIA_LIMITS, type EligibleLine, type Review, type ReviewCreate } from '@/lib/api/schemas/catalog';
+import { REVIEW_MEDIA_LIMITS, type Review, type ReviewCreate } from '@/lib/api/schemas/catalog';
 import type { Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
 import { hasLiveReview, reviewableLine } from '@/lib/orders/line-review';
 import { shortName } from '@/lib/products/reviews';
@@ -242,27 +242,6 @@ export const mockOrders = {
       orderId: order.id,
       lineKey,
     });
-  },
-
-  /**
-   * The member's delivered, paid order lines of this product with no live Review, newest order first.
-   * The same rules `writeReview` enforces, so a picker never offers a line it would refuse.
-   */
-  async reviewableLines(userId: string, slug: string): Promise<EligibleLine[]> {
-    if (!(await catalog.getProductBySlug(slug))) throw new OrderError(`No product with slug "${slug}"`, 'not_found');
-    const eligible: EligibleLine[] = [];
-    for (const order of await mockOrders.list(userId)) {
-      for (const line of order.lines) {
-        const reviewable = await reviewableLine(order, line);
-        if (reviewable?.product.slug !== slug || hasLiveReview(reviewable.review)) continue;
-        const { variant } = reviewable;
-        eligible.push({
-          orderId: order.id, orderCode: order.code, placedAt: order.placedAt, lineKey: line.lineKey,
-          variantLabel: line.variantLabel ?? variant.label ?? variant.colorLabel ?? '',
-        });
-      }
-    }
-    return eligible;
   },
 
   /** Only a not-yet-packed order can be cancelled; ownership is the route's check. */

@@ -84,8 +84,7 @@ export interface UsePricedCartResult {
  * (a login without a page navigation) needs an explicit re-fire, because
  * neither `lines` nor `hydrated` changes when a shopper signs in. That
  * re-fire is immediate, like the first fire, since it's a context change
- * rather than an edit worth debouncing. Omitting the option (the
- * Bundle offer, tests) makes it always `undefined` and this branch never trips.
+ * rather than an edit worth debouncing. Omitting the option (tests) makes it always `undefined` and this branch never trips.
  *
  * `shipping` (optional, M5.4 issue #21) is checkout's price preview: `null`
  * means "shipping-aware, but the address isn't complete enough to quote

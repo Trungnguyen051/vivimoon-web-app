@@ -17,8 +17,6 @@ export const reviews: Review[] = [
       { type: 'image', url: '/images/products/aqua-daily-2.jpg' },
     ],
     subRatings: { comfort: 5, colorMatch: 5, easeOfWear: 5 },
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 24,
     status: 'approved',
     authorUserId: 'u-001',
   },
@@ -35,8 +33,6 @@ export const reviews: Review[] = [
     tags: ['beginner'],
     media: [{ type: 'image', url: '/images/makeup-natural.jpg' }],
     subRatings: { comfort: 4, colorMatch: 5, easeOfWear: 3 },
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 6,
     status: 'approved',
   },
   {
@@ -51,8 +47,6 @@ export const reviews: Review[] = [
     tags: ['allDay'],
     media: [],
     subRatings: { comfort: 5, colorMatch: 5, easeOfWear: 5 },
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 3,
     status: 'approved',
   },
   {
@@ -69,8 +63,6 @@ export const reviews: Review[] = [
     tags: ['sensitiveEyes'],
     media: [],
     subRatings: { comfort: 5, colorMatch: 4, easeOfWear: 5 },
-    marketplaceHelpfulCount: 11,
-    helpfulVoteCount: 0,
     status: 'approved',
   },
   {
@@ -88,8 +80,6 @@ export const reviews: Review[] = [
     media: [
       { type: 'video', url: 'https://www.tiktok.com/@lensreview.vn/video/1234567890', poster: '/images/tv-thumb-1.jpg' },
     ],
-    marketplaceHelpfulCount: 18,
-    helpfulVoteCount: 0,
     status: 'approved',
   },
   {
@@ -109,8 +99,6 @@ export const reviews: Review[] = [
       { type: 'video', url: 'https://www.tiktok.com/@vivimoon.official/video/2000000001', poster: '/images/tv-thumb-2.jpg' },
     ],
     subRatings: { comfort: 4, colorMatch: 5, easeOfWear: 5 },
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 24,
     status: 'approved',
   },
   {
@@ -127,8 +115,6 @@ export const reviews: Review[] = [
     tags: ['allDay', 'myopic'],
     media: [{ type: 'image', url: '/images/moment-party.jpg' }],
     subRatings: { comfort: 5, colorMatch: 4, easeOfWear: 5 },
-    marketplaceHelpfulCount: 9,
-    helpfulVoteCount: 0,
     status: 'approved',
   },
   {
@@ -144,8 +130,6 @@ export const reviews: Review[] = [
     tags: ['sensitiveEyes', 'allDay'],
     media: [],
     subRatings: { comfort: 3, colorMatch: 4, easeOfWear: 4 },
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 2,
     status: 'approved',
   },
   {
@@ -165,8 +149,6 @@ export const reviews: Review[] = [
       { type: 'video', url: 'https://www.tiktok.com/@vivimoon.official/video/2000000002', poster: '/images/tv-thumb-3.jpg' },
     ],
     subRatings: { comfort: 5, colorMatch: 5, easeOfWear: 5 },
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 24,
     status: 'approved',
   },
   {
@@ -183,11 +165,9 @@ export const reviews: Review[] = [
     tags: ['beginner'],
     media: [{ type: 'image', url: '/images/makeup-orange.jpg' }],
     subRatings: { comfort: 4, colorMatch: 4, easeOfWear: 4 },
-    marketplaceHelpfulCount: 5,
-    helpfulVoteCount: 0,
     status: 'approved',
   },
-  // Review Moderation states on u-001's delivered order-seed-10, kept off the product page and out of its rating summary.
+  // Review Moderation states on u-001's delivered order-seed-10, not counted in the lens's rating until approved.
   {
     id: 'r11',
     productId: 'p-hazel-monthly',
@@ -202,8 +182,6 @@ export const reviews: Review[] = [
     lineKey: 'l3',
     tags: [],
     media: [],
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 0,
     status: 'pending',
   },
   {
@@ -218,8 +196,6 @@ export const reviews: Review[] = [
     variantLabel: 'Aqua Daily Clear · 30 chiếc',
     tags: ['sensitiveEyes'],
     media: [{ type: 'image', url: '/images/products/aqua-daily-1.jpg' }],
-    marketplaceHelpfulCount: 0,
-    helpfulVoteCount: 0,
     status: 'rejected',
     reason: 'Nội dung không liên quan đến sản phẩm.',
     authorUserId: 'u-001',
