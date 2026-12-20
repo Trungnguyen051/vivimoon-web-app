@@ -36,7 +36,7 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
 }) {
   return (
     <section aria-labelledby="product-description-title" className="flex flex-col gap-4 lg:grid lg:grid-cols-[560px_minmax(0,1fr)] lg:gap-10">
-      <div className="flex flex-col gap-4 lg:gap-6 lg:rounded-[32px] lg:bg-[linear-gradient(90deg,#fff7f4_2%,#e6d3af_169%)] lg:p-8">
+      <div className="flex flex-col gap-4 lg:gap-6 lg:rounded-[32px] lg:bg-section-gradient lg:p-8">
         <h2 id="product-description-title" className="text-title-20 text-neutral-1 lg:text-title-48">{title}</h2>
         {figures.length ? (
           <ul className="grid grid-cols-2 gap-3 rounded-2xl bg-primary-5 p-4 lg:gap-x-6 lg:rounded-3xl lg:p-6">

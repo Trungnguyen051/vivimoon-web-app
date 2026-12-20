@@ -30,7 +30,7 @@ export function MakeupTones({
     <SectionCarousel
       title={title}
       labels={labels}
-      className="-mx-4 bg-[linear-gradient(90deg,#fff7f4_2%,#e6d3af_169%)] px-4 py-8 md:-mx-10 md:px-10 lg:py-20"
+      className="-mx-4 bg-section-gradient px-4 py-8 md:-mx-10 md:px-10 lg:py-20"
       // Desktop: room above the cards for the picture that rises over them.
       rowClassName="gap-3 lg:gap-10 lg:pt-10"
     >

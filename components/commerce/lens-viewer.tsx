@@ -61,7 +61,7 @@ export function LensViewer({
         <div className="flex min-w-0 gap-2 overflow-x-auto lg:col-start-1 lg:row-start-1 lg:h-0 lg:min-h-full lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overflow-x-visible">
           {images.map((image, i) => (
             <button
-              key={`${image}-${i}`}
+              key={image}
               type="button"
               aria-label={`${common.image} ${i + 1}: ${alt}`}
               aria-current={i === index}

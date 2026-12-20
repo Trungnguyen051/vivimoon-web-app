@@ -9,12 +9,12 @@ import { CardAccordion } from './card-accordion';
 export function BeginnerFaq({ title, entries }: {
   /** The section's heading, already in the page's language. */
   title: string;
-  entries: { question: string; answer: string }[];
+  entries: { id: string; question: string; answer: string }[];
 }) {
   return (
     <section aria-labelledby="beginner-faq-title" className="flex flex-col gap-4">
       <h2 id="beginner-faq-title" className="text-title-20 text-neutral-1 lg:sr-only">{title}</h2>
-      <CardAccordion items={entries.map((e, i) => ({ id: String(i), title: e.question, body: e.answer }))} />
+      <CardAccordion items={entries.map((e) => ({ id: e.id, title: e.question, body: e.answer }))} />
     </section>
   );
 }

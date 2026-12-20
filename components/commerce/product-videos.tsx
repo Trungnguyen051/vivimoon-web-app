@@ -60,7 +60,7 @@ export function ProductVideos({
       title={dict.title}
       subtitle={dict.subtitle}
       labels={labels}
-      className="lg:-mx-10 lg:bg-[linear-gradient(90deg,#fff7f4_2%,#e6d3af_169%)] lg:px-10 lg:py-20"
+      className="lg:-mx-10 lg:bg-section-gradient lg:px-10 lg:py-20"
       rowClassName="gap-3"
     >
       {videos.map((v) => (

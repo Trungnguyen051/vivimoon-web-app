@@ -5,6 +5,7 @@ import type { LensPower, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { sphSteps, chipPower } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
+import { Separator } from '@/components/ui/separator';
 import { PowerChip } from './power-chip';
 import type { BuyBoxState } from './use-buy-box';
 
@@ -27,16 +28,20 @@ export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
  */
 export const PLACEMENTS: Record<BuyBoxPlacement, {
   eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; showsPrice: boolean;
+  /** Classes for the rule over the quantity: the phone's product page draws none (1129:2463); the sheets and desktop do. */
+  quantityRule?: string;
 }> = {
-  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', showsPrice: true },
+  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', showsPrice: true },
+  // On a phone the chips wrap with the drawn gap (4px in 1127:1444, 6px in 1129:2463 and 1129:4497), so the
+  // drawn seven or six fit a row at 375 and a narrower screen takes fewer, never spilling past its edge.
   quickMobile: {
-    eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(7,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: true, buttons: 'pinned', showsPrice: false,
+    eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1', quantityPerUnit: true, buttons: 'pinned', showsPrice: false,
   },
   page: {
-    eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2 lg:gap-2',
-    quantityPerUnit: false, buttons: 'inline', showsPrice: true,
+    eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'flex flex-wrap gap-1.5 lg:grid lg:grid-cols-[repeat(6,44px)] lg:gap-2',
+    quantityPerUnit: false, buttons: 'inline', showsPrice: true, quantityRule: 'max-lg:hidden',
   },
-  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned', showsPrice: false },
+  sheet: { eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1.5', quantityPerUnit: false, buttons: 'pinned', showsPrice: false },
 };
 
 const UNITS = [
@@ -51,7 +56,7 @@ function PowerGrid({ title, powers, value, onPick, chips }: {
   return (
     <div role="group" aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
       <p id={titleId} className="text-body-14 text-neutral-1 lg:text-body-16">{title}</p>
-      <div className={cn('grid', chips)}>
+      <div className={chips}>
         {powers.map((p) => (
           <PowerChip key={p.sph} selected={p.available && p.sph === value} disabled={!p.available} onClick={() => onPick(p.sph)}>
             {chipPower(p.sph)}
@@ -122,7 +127,8 @@ export function RxSelector({ box, powers, placement, dict }: {
   const { eyes, chips } = PLACEMENTS[placement];
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label={dict.pdp.buyAs} className="flex gap-1.5 rounded-xl bg-neutral-6 p-1">
+      {/* A phone draws the two halves flush, 14px text by a 20px icon (1129:2504); desktop keeps its 16px and 24px. Below 360 (not drawn) the text steps down so both labels still fit. */}
+      <div role="group" aria-label={dict.pdp.buyAs} className="flex rounded-xl bg-neutral-6 p-1 lg:gap-1.5">
         {UNITS.map(({ unit, Icon }) => (
           <button
             key={unit}
@@ -130,16 +136,17 @@ export function RxSelector({ box, powers, placement, dict }: {
             aria-pressed={box.unit === unit}
             onClick={() => box.setUnit(unit)}
             className={cn(
-              'flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-16 whitespace-nowrap focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+              'flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-14 whitespace-nowrap max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-body-12 lg:text-body-16 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
               box.unit === unit ? 'bg-neutral-1 text-white' : 'text-neutral-2',
             )}
           >
-            <Icon aria-hidden className="size-6 shrink-0" />
+            <Icon aria-hidden className="size-5 shrink-0 lg:size-6" />
             {dict.pdp.unitOptions[unit]}
           </button>
         ))}
       </div>
-      <hr className="border-neutral-5" />
+      {/* The phone frames draw no rule under the switch (1129:2463, 1129:4497, 1127:1444); desktop's do. */}
+      <Separator className="bg-neutral-5 max-lg:hidden" />
       {box.unit === 'pair' ? (
         <div className={eyes}>
           <PowerGrid title={dict.rx.leftGrid} powers={powers} value={box.left} onPick={(sph) => box.pick('left', sph)} chips={chips} />

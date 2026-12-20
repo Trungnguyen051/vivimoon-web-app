@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
@@ -10,6 +10,7 @@ import { lineRx, useBuyBox, type BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { QuantityStepper } from './quantity-stepper';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils/cn';
 import { useCart } from '@/features/cart/use-cart';
 import { useBuyNow } from '@/features/cart/use-buy-now';
@@ -61,20 +62,17 @@ export function AddToCart({
   const own = useBuyBox(product.powers);
   const box = shared ?? own;
   const variant = product.variants[0];
-  const { quantityPerUnit, buttons, showsPrice } = PLACEMENTS[placement];
+  const { quantityPerUnit, buttons, showsPrice, quantityRule } = PLACEMENTS[placement];
   const grid = useRef<HTMLDivElement>(null);
-  const [gridOnScreen, setGridOnScreen] = useState(false);
-
-  useEffect(() => {
-    if (!offGrid || !grid.current) return;
-    // Any part of the grid on screen counts (spec #384); the bottom 84px are the bar's (1129:4487).
-    const observer = new IntersectionObserver(([entry]) => setGridOnScreen(entry.isIntersecting), { rootMargin: '0px 0px -84px 0px' });
-    observer.observe(grid.current);
-    return () => observer.disconnect();
-  }, [offGrid]);
+  const bar = useRef<HTMLDivElement>(null);
+  /** Any part of the grid on screen counts (spec #384), above the bar fixed to the bottom (1129:4487). Measured at the tap. */
+  const gridOnScreen = () => {
+    const rect = grid.current?.getBoundingClientRect();
+    return !!rect && rect.bottom > 0 && rect.top < window.innerHeight - (bar.current?.offsetHeight ?? 0);
+  };
   /** A bar button with the grid off screen opens the sheet instead of acting. */
   const toSheet = () => {
-    if (!offGrid || gridOnScreen || !product.requiresRx) return false;
+    if (!offGrid || !product.requiresRx || gridOnScreen()) return false;
     offGrid();
     return true;
   };
@@ -171,7 +169,7 @@ export function AddToCart({
           <RxSelector box={box} powers={product.powers} placement={placement} dict={dict} />
         </div>
       ) : null}
-      <hr className="border-neutral-5" />
+      <Separator className={cn('bg-neutral-5', quantityRule)} />
       <div className="flex items-center justify-between gap-4">
         <span className="text-body-14 text-neutral-1 lg:text-body-16">
           {quantityPerUnit && unit ? dict.pdp.quantityOf[unit] : dict.pdp.quantity}
@@ -188,15 +186,16 @@ export function AddToCart({
       ) : (
         // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; on the
         // phone's product page (the one `inline` placement) they are the bar fixed to the bottom,
-        // 84px tall as 1129:4487 draws it, which the page keeps room for under its footer
-        // (`data-buy-bar`, app/globals.css) and the grid observer above takes off the screen.
+        // 84px tall as 1129:4487 draws it plus the phone's safe area (`--buy-bar-height`), which the page
+        // keeps free under its footer (`data-buy-bar`, app/globals.css) and `gridOnScreen` measures off the screen.
         <div
+          ref={bar}
           data-buy-bar={buttons === 'inline' ? '' : undefined}
           className={cn(
             'flex gap-3.5',
             buttons === 'pinned'
               ? 'sticky bottom-0 bg-background py-3'
-              : 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:gap-[11px] max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:pb-6 max-lg:shadow-[0_-2px_6px_#00000014]',
+              : 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:h-(--buy-bar-height) max-lg:items-start max-lg:gap-[11px] max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:shadow-[0_-2px_6px_#00000014]',
           )}
         >
           {buyNowButton}
