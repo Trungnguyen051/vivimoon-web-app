@@ -63,7 +63,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    test-visual <exit code, or "not run: no UI change">
    ```
 
-   Trust that line: open a log only when a code is non-zero. `check-evidence.sh` is the single gate for an evidence folder; do not open the folder instead.
+   The orchestrator trusts that line and opens a log only when a code is non-zero; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself.
 
    When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
 

@@ -22,7 +22,7 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Before publishing: Every tool, check, addon or script an acceptance criterion names exists in the repo now (`package.json`, `.storybook/main.ts`); if not, the spec adds it as its own ticket or drops the words. Done when each named tool has been checked to exist.
+3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Before publishing: Every tool, check, addon or script an acceptance criterion names exists in the repo now (`package.json`, `.storybook/main.ts`); if not, the spec lists it as work of its own or drops the words. Done when each named tool has been checked to exist.
 
 <spec-template>
 
