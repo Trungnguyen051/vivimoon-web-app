@@ -31,6 +31,9 @@ const eslintConfig = defineConfig([
         "error",
         { selector: "NewExpression[callee.name='CustomEvent']", message: "Use a zustand store, not a window CustomEvent." },
         { selector: "CallExpression[callee.object.name='window'][callee.property.name='dispatchEvent']", message: "Use a zustand store, not window.dispatchEvent." },
+        // A breakpoint as a property key or matchMedia argument; `sizes` attribute strings are neither.
+        { selector: "Property[key.value=/^\\(min-width:/]", message: "Use LG_UP from lib/utils/breakpoints." },
+        { selector: "CallExpression[callee.property.name='matchMedia'] > Literal[value=/^\\(min-width:/]", message: "Use LG_UP from lib/utils/breakpoints." },
       ],
     },
   },

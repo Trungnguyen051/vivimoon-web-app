@@ -29,7 +29,9 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - A Figma difference in look is applied; a Figma difference in behaviour that contradicts an ADR is raised, and the code's rule stands until an ADR changes it. (ADR-0027)
 - Design fidelity: every kept difference from Figma quotes its spec, ticket, ADR or designer-gap line. (#349, #350)
 
-- Repeated items carry an explicit `id` and key on it; content fields repeat. (#33, #34, #52, #59)
+- Repeated items carry an explicit `id` from the data (the schema has the field) and key on it; an id made from the index is the index. Content fields repeat. (#33, #34, #52, #59, #384)
+- Fixed or sticky UI reserves its own space: the page keeps bottom room equal to the bar's height plus the safe area, from one shared variable. (#384)
+- A CSS duration token read from JS may be in seconds (`.6s`); parse the unit. (#384)
 - Every client request renders a visible failure state: each `if (result.ok)` has its else. (#18, #147, #149, #188)
 - An empty section is omitted whole, heading and controls included. (#60, #141, #142, #146, #150)
 - A live region is mounted before its text arrives; a confirmation uses `role="status"`. (#143, #147, #149)
@@ -48,6 +50,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - A story agents should not copy (an anti-pattern, a deprecated use, a test-only fixture) carries `tags: ['!manifest']`.
 - An MDX docs page states its values in the file itself; values rendered from an import are invisible to agents.
 - A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
+- A page or whole-route story uses `layout: 'fullscreen'` and the route's own padding; it renders at the width the route does. (#384)
 - A play function that scrolls inside a dialog or sheet first waits for focus to land inside it. (#379)
 - Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Auth, Account, Products); `tests/story-titles.test.ts` enforces it.
 

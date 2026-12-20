@@ -96,5 +96,7 @@ afterEach(async ({ task }) => {
   await resizeAndSettle(width, Math.ceil(pageHeight()));
   // After the last resize: a `sizes` picture may pick a new source at the final width.
   await picturesDecoded();
+  // Content wider than a phone shows as horizontal overflow (chips running off the screen, #384).
+  if (width < 1024) expect(document.documentElement.scrollWidth, `"${task.name}" overflows a ${width}px screen sideways`).toBeLessThanOrEqual(window.innerWidth);
   await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
 });
