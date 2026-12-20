@@ -1,51 +1,34 @@
-'use client';
-import Link from 'next/link';
-import useEmblaCarousel from 'embla-carousel-react';
-import { ArrowRight } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { ProductCard } from './product-card';
-import { CarouselNav } from './carousel-nav';
+import { SwipeRow } from './swipe-row';
 
+/**
+ * A titled row of lens cards that scrolls sideways, with no arrows and no "see more" link: the
+ * product page's "Có thể bạn cũng thích" (Figma `1097:30041`, mobile `1129:4170`) and its Recently Viewed. Which lenses it
+ * shows is the read's. Renders nothing for an empty list. For a grid that pages use `ProductGrid`.
+ *
+ * @summary A titled, sideways-scrolling row of lens cards.
+ */
 export function CollectionCarousel({
-  title, products, locale, dict, seeMoreHref, seeMoreLabel,
+  title, products, locale, dict,
 }: {
-  title: string; products: Product[]; locale: Locale; dict: Dictionary; seeMoreHref: string; seeMoreLabel: string;
+  title: string; products: Product[]; locale: Locale; dict: Dictionary;
 }) {
-  const [ref, embla] = useEmblaCarousel({ align: 'start', dragFree: true });
+  if (products.length === 0) return null;
+
   return (
-    <section className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h2>
-        <div className="flex items-center gap-2">
-          <Link
-            href={seeMoreHref}
-            className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {seeMoreLabel}
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-          <div className="hidden md:flex">
-            {/* The section title rides along: icon-only arrows would otherwise announce as a run
-    of identical "Trước"/"Tiếp theo" when a page carries more than one carousel. */}
-        <CarouselNav
-          embla={embla}
-          previousLabel={`${dict.common.previous}: ${title}`}
-          nextLabel={`${dict.common.next}: ${title}`}
-        />
+    <section aria-label={title} className="flex flex-col gap-4 lg:gap-10">
+      <h2 className="text-title-20 text-neutral-1 lg:text-title-48">{title}</h2>
+      {/* The vertical padding keeps the cards' shadows inside the row's clip. */}
+      <SwipeRow className="-my-3 gap-2.75 py-3 lg:gap-5">
+        {products.map((p) => (
+          <div key={p.id} className="w-[calc((100%-11px)/2)] shrink-0 snap-start lg:w-82">
+            <ProductCard product={p} locale={locale} dict={dict} />
           </div>
-        </div>
-      </div>
-      <div className="overflow-hidden" ref={ref}>
-        <div className="flex gap-5">
-          {products.map((p) => (
-            <div key={p.id} className="min-w-0 flex-[0_0_60%] sm:flex-[0_0_38%] lg:flex-[0_0_23%]">
-              <ProductCard product={p} locale={locale} dict={dict} />
-            </div>
-          ))}
-        </div>
-      </div>
+        ))}
+      </SwipeRow>
     </section>
   );
 }

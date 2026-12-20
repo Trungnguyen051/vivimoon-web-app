@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { distinctColorVariants } from '@/lib/products/variant-colors';
 import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
 import { localizedTextSchema } from './editorial';
-import { defaultRxSchema, type DefaultRx } from './rx';
+import { defaultRxSchema, lensPowerSchema, type DefaultRx } from './rx';
 
 /**
  * Vivimoon's own three-way category split — trong suốt (clear), có màu
@@ -24,9 +24,6 @@ export const lensSeriesSchema = z.enum(['lenspresso', 'eyeconic', 'clear']);
 /** Dịp sử dụng — occasions a lens is merchandised for: the drawn four, Hằng ngày, Kỷ yếu, Dự tiệc, Cô dâu (spec #365). */
 export const occasionSchema = z.enum(['daily', 'graduation', 'party', 'wedding']);
 
-/** The "Xem lens với tone makeup gợi ý" chips — labels live in the dictionary. */
-export const makeupToneSchema = z.enum(['peach', 'terracotta', 'warmNude', 'sunlight', 'indoor']);
-
 /**
  * "Độ thoải mái khi đeo". Water content is not repeated here: it is already
  * `specs.waterContent`, and two copies of one number drift.
@@ -36,13 +33,45 @@ export const comfortSchema = z.object({
   sensitiveEyes: z.boolean(),
 });
 
-/** One VIVIMOON TV clip of this product (GLOSSARY.md). `url` is where it plays. */
+/**
+ * One VIVIMOON TV clip of this product (GLOSSARY.md). `url` is where it lives; `video` is the file its
+ * card plays in place (spec #384, ADR 0041): without it the card shows its poster and no play control.
+ */
 export const productVideoSchema = z.object({
   id: z.string(),
   title: localizedTextSchema,
   poster: z.string(),
   url: z.string().url(),
+  video: z.string().min(1).optional(),
   views: z.number().int().nonnegative(),
+});
+
+/** Ids that tell a list's items apart: a repeat would key two cards alike. */
+const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
+
+/** One of the description's three texts: an optional opening paragraph, then at least one line. */
+const detailTextSchema = z.object({
+  intro: localizedTextSchema.optional(),
+  lines: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1).refine(uniqueIds, 'description line ids repeat'),
+});
+
+/**
+ * "Mô tả sản phẩm" (spec #384): the table's seven values, in the order the table shows them, the
+ * three texts, and an optional picture for the desktop panel's white box, in both languages. The four
+ * figures above the table are not here: they are `specs` and `comfort.wearHours`.
+ */
+export const productDetailsSchema = z.object({
+  table: z.object({
+    name: localizedTextSchema,
+    powerRange: localizedTextSchema,
+    material: localizedTextSchema,
+    expiry: localizedTextSchema,
+    color: localizedTextSchema,
+    productLine: localizedTextSchema,
+    origin: localizedTextSchema,
+  }),
+  texts: z.object({ features: detailTextSchema, choosingPower: detailTextSchema, useAndCare: detailTextSchema }),
+  image: z.string().min(1).optional(),
 });
 
 export const productSpecsSchema = z.object({
@@ -98,7 +127,8 @@ export const productSchema = z.object({
   productLine: productLineSchema,
   replacement: replacementScheduleSchema,
   description: z.string(),
-  images: z.array(z.string()).min(1),
+  /** The gallery, in order; a picture appears once, as its thumbnail keys on it. */
+  images: z.array(z.string()).min(1).refine((images) => new Set(images).size === images.length, 'gallery pictures repeat'),
   badges: z.array(productBadgeSchema),
   /** The one badge the product card shows, chosen by the backend; absent shows none (spec #365). */
   cardBadge: productBadgeSchema.optional(),
@@ -112,6 +142,11 @@ export const productSchema = z.object({
   requiresRx: z.boolean().default(true),
   /** The sph powers this lens is stocked in, both ends inclusive — what the "Độ của bạn" filter matches (#196). */
   sphRange: z.object({ min: z.number(), max: z.number() }).optional(),
+  /**
+   * The buy box's power chips, in order, one list for both eyes (spec #384): each power and whether it
+   * can be bought now. Which ones can is the backend's; an absent list reads as none on offer.
+   */
+  powers: z.array(lensPowerSchema).default([]),
   variants: z.array(variantSchema).min(1),
   rating: z.number().min(0).max(5),
   reviewCount: z.number().int().nonnegative(),
@@ -126,9 +161,22 @@ export const productSchema = z.object({
   occasions: z.array(occasionSchema).optional(),
   comfort: comfortSchema.optional(),
   videos: z.array(productVideoSchema).optional(),
-  makeupTones: z.array(z.object({ tone: makeupToneSchema, image: z.string() })).optional(),
-  /** "Trả lời nhanh cho người mới". */
-  faq: z.array(z.object({ question: localizedTextSchema, answer: localizedTextSchema })).optional(),
+  /** "Tông make up gợi ý" (spec #384): each tone a card with its title, text and picture; absent or empty leaves the section out. */
+  makeupTones: z.array(z.object({ id: z.string().min(1), title: localizedTextSchema, text: localizedTextSchema, image: z.string().min(1) }))
+    .refine(uniqueIds, 'makeup tone ids repeat').optional(),
+  /** "Đánh giá từ người mua" (spec #384): buyers' photos of the lens, in the backend's order; absent or empty leaves the section out. */
+  buyerPhotos: z.array(z.object({ id: z.string().min(1), image: z.string().min(1) })).refine(uniqueIds, 'buyer photo ids repeat').optional(),
+  /** The Gift Box (spec #384): what comes free with the lens, as a title, a picture and its items; absent shows none. */
+  giftBox: z.object({
+    title: localizedTextSchema,
+    image: z.string().min(1),
+    items: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1).refine(uniqueIds, 'Gift Box item ids repeat'),
+  }).optional(),
+  /** "Mô tả sản phẩm"; absent leaves the section out. */
+  details: productDetailsSchema.optional(),
+  /** "Lens này có êm không?": the lens's questions, the first shown open. */
+  faq: z.array(z.object({ id: z.string().min(1), question: localizedTextSchema, answer: localizedTextSchema }))
+    .refine(uniqueIds, 'FAQ entry ids repeat').optional(),
   /**
    * "Mua kèm tiết kiệm hơn" (GLOSSARY.md "Bundle"): accessory product ids and the
    * combo price, which counts the lens as a pair (1 đôi). Provisional numbers.
@@ -138,8 +186,8 @@ export const productSchema = z.object({
     price: z.number().int().nonnegative(),
   }).optional(),
 }).superRefine((p, ctx) => {
-  // Now that packSize is gone, color is the only thing VariantSelector uses to
-  // pick a variant — enforcing these here (construction/validation boundary)
+  // Now that packSize is gone, color is the only thing that tells variants apart, so
+  // enforcing these here (construction/validation boundary)
   // means every consumer (spec table, cart) can trust the invariant
   // instead of each re-deriving or silently mishandling bad data.
   // Reuses distinctColorVariants' own (truthy) definition of "has a color"
@@ -153,6 +201,14 @@ export const productSchema = z.object({
       message: 'variants must not repeat the same color',
       path: ['variants'],
     });
+  }
+  // One chip per power, keyed on it: a repeat would draw two chips that toggle together (spec #384).
+  if (new Set(p.powers.map((x) => x.sph)).size !== p.powers.length) {
+    ctx.addIssue({ code: 'custom', message: 'powers must not repeat an sph', path: ['powers'] });
+  }
+  // A product that takes no Rx draws no chips, so a list of powers on it would never be seen.
+  if (!p.requiresRx && p.powers.length > 0) {
+    ctx.addIssue({ code: 'custom', message: 'a product that takes no Rx carries no powers', path: ['powers'] });
   }
   const hasColorlessVariant = p.variants.some((v) => !v.color);
   if (hasColorlessVariant && p.variants.length > 1) {
@@ -252,29 +308,17 @@ export const reviewSchema = z.object({
     colorMatch: subRatingSchema.optional(),
     easeOfWear: subRatingSchema.optional(),
   }).optional(),
-  // Shown as their sum. The marketplace's own count is a Mirrored Review's only; votes are Vivimoon's Helpful Votes.
-  marketplaceHelpfulCount: z.number().int().nonnegative().default(0),
-  helpfulVoteCount: z.number().int().nonnegative().default(0),
-  // Review Moderation: only approved Reviews are public. Defaults to pending so an unlabelled Review never shows.
+  // Review Moderation: only approved Reviews count. Defaults to pending so an unlabelled Review never counts.
   status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
   reason: z.string().optional(),
   // The order line a Review written on Vivimoon is about. Server-only, like `authorUserId`.
   orderId: z.string().optional(),
   lineKey: z.string().optional(),
-  // Reviews are mirrored from marketplace listings; provenance drives the badge.
+  // Reviews are mirrored from marketplace listings; where each came from.
   source: reviewSourceSchema.default('vivimoon'),
   sourceUrl: z.string().url().optional(),
-  // The writer's account, for a Review written on Vivimoon. Server-only: public reads strip it.
+  // The writer's account, for a Review written on Vivimoon. Server-only.
   authorUserId: z.string().optional(),
-  // Per-viewer flags, present only when the reader is signed in.
-  isOwn: z.boolean().optional(),
-  hasVoted: z.boolean().optional(),
-});
-
-/** `GET /api/products/:slug/reviews` query — both filters optional, and they combine. */
-export const reviewFilterSchema = z.object({
-  tag: reviewTagSchema.optional(),
-  hasMedia: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
 });
 
 const MB = 1024 * 1024;
@@ -308,34 +352,6 @@ export const lineReviewSchema = z.object({
   reviewId: z.string().optional(),
   reason: z.string().optional(),
   productSlug: z.string(),
-});
-
-/** `GET /api/products/:slug/reviews/eligibility`: one order line the member may review, as the product page's picker shows it. */
-export const eligibleLineSchema = z.object({
-  orderId: z.string(),
-  orderCode: z.string(),
-  placedAt: z.string(),
-  lineKey: z.string(),
-  variantLabel: z.string(),
-});
-
-// Lens Viewer (spec §10, §11). Image = a URL string, same shape as
-// `Product.images`. `byEyeColor` is keyed by the model's natural eye color
-// in the demo photo (e.g. "brown"), not the lens's own color variant.
-export const lensGalleryContextsSchema = z.object({
-  eye: z.array(z.string()),
-  face: z.array(z.string()),
-  withMakeup: z.array(z.string()),
-  withoutMakeup: z.array(z.string()),
-  byEyeColor: z.record(z.string(), z.array(z.string())),
-  // "Cận mắt" and "Dưới nắng" (#199). Optional so an older gallery entry stays valid.
-  closeUp: z.array(z.string()).optional(),
-  sunlight: z.array(z.string()).optional(),
-});
-
-export const lensGallerySchema = z.object({
-  productId: z.string(),
-  contexts: lensGalleryContextsSchema,
 });
 
 const blankToUndefined = <T extends z.ZodTypeAny>(inner: T) =>
@@ -448,6 +464,8 @@ export const productQuerySchema = z.object({
   rx: blankToUndefined(z.string().refine((v) => parseRxPair(v) !== null, 'rx must be a left and a right sph, like -2.5,-3')),
   /** A Search's typed words (#259): only the lenses that match every one of them. */
   q: blankToUndefined(z.string().trim().min(1).max(80)),
+  /** Only these lenses, as comma-separated product ids (spec #384). The collection and product list reads accept it too; Recently Viewed is its only caller. */
+  ids: blankToUndefined(optionIds.refine((v) => v.split(',').length <= LISTING_PAGE_SIZE, `ids holds at most ${LISTING_PAGE_SIZE}: one page`)),
   sort: blankToUndefined(listingSortSchema),
   /** A page number from 1; written as digits only. */
   page: blankToUndefined(z.string().regex(/^[1-9]\d*$/, 'page must be a whole number from 1').transform(Number)),
@@ -490,10 +508,8 @@ export type CatalogItem = Product | Accessory;
 export type Collection = z.infer<typeof collectionSchema>;
 export type Review = z.infer<typeof reviewSchema>;
 export type ReviewTag = z.infer<typeof reviewTagSchema>;
-export type ReviewFilter = z.infer<typeof reviewFilterSchema>;
 export type ReviewCreate = z.infer<typeof reviewCreateSchema>;
 export type LineReview = z.infer<typeof lineReviewSchema>;
-export type EligibleLine = z.infer<typeof eligibleLineSchema>;
 export type ProductQuery = z.infer<typeof productQuerySchema>;
 export type FilterGroupId = z.infer<typeof filterGroupIdSchema>;
 export type FilterOption = z.infer<typeof filterOptionSchema>;
@@ -502,7 +518,4 @@ export type ListingSort = z.infer<typeof listingSortSchema>;
 export type ListingAnswer = z.infer<typeof listingSchema>;
 export type ProductMenu = z.infer<typeof productMenuSchema>;
 export type ProductMenuGroup = ProductMenu['groups'][number];
-export type LensGalleryContexts = z.infer<typeof lensGalleryContextsSchema>;
-export type LensGallery = z.infer<typeof lensGallerySchema>;
-export type MakeupTone = z.infer<typeof makeupToneSchema>;
 export type ProductVideo = z.infer<typeof productVideoSchema>;

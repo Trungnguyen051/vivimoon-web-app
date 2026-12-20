@@ -1,35 +1,37 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronRight, Droplets01, ShieldTick, ShoppingBag01, XClose } from '@untitledui/icons';
+import { ChevronLeft, ChevronRight, ShoppingBag01 } from '@untitledui/icons';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
-import { AddToCart } from './add-to-cart';
+import { AddToCart, type OnAdded } from './add-to-cart';
+import type { BuyBoxState } from './use-buy-box';
+import { PriceTag } from './price-tag';
 import { useDesktop } from './use-desktop';
-import { RatingStars } from './rating-stars';
 import { cn } from '@/lib/utils/cn';
-import { formatCount } from '@/lib/utils/format';
-import { lineLabel } from '@/lib/products/plp-card';
-import { fill } from '@/lib/i18n/fill';
-import { returnsFaqHref } from '@/lib/support/faq-links';
+import { buyBoxSpecLine } from '@/lib/products/plp-card';
 
-const THUMBS = 5;
+const ARROW_CLASS =
+  'absolute top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full bg-white/80 p-2 text-neutral-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 
 /**
- * "Thêm vào giỏ" on a product card: Quick add, a dialog from md up (Figma 61:2) and a
- * bottom sheet below (196:431). Its body is the PDP's own buy box (`AddToCart`), so a
- * saved Default Rx pre-fills it and adding opens the mini cart, as on the PDP.
+ * "Thêm vào giỏ" on a product card or a cart row: quick-add, the kit's Dialog on desktop (Figma
+ * 1095:20870, 1095:22102) and its bottom Sheet on mobile (1127:1444, 1127:1969), titled "Thêm nhanh
+ * vào giỏ" on both. Its body is the buy box (`AddToCart`); after "Thêm vào giỏ" it closes and the
+ * picture flies to the header's cart (spec #384). No caller gets a variant of its own.
+ *
+ * @summary The one quick-add of every product card and cart row; on the product page use `AddToCart` itself.
  */
 export function QuickAdd({
   product, locale, dict, onSelect, className, children,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
-  /** The list's `select_item` report, sent as Quick add opens. */
+  /** The list's `select_item` report, sent as quick-add opens. */
   onSelect?: () => void;
   className?: string;
   /** The button's content in place of the bag and "Thêm vào giỏ": the product card draws its own. "Thêm vào giỏ" still names the button. */
@@ -53,54 +55,57 @@ export function QuickAdd({
       {dict.common.addToCart}
     </>
   );
-  const body = <QuickAddBody product={product} locale={locale} dict={dict} onClose={() => setOpen(false)} />;
+  const close = () => setOpen(false);
 
-  // Dialog and Sheet are the same Base UI dialog, so the body's DialogTitle and DialogClose serve both.
   return desktop ? (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={trigger}>{label}</DialogTrigger>
-      <DialogContent
-        showCloseButton={false}
-        className="max-h-[calc(100dvh-4rem)] gap-0 overflow-y-auto rounded-none bg-background p-0 sm:max-w-[960px] lg:max-w-[960px] lg:gap-0 lg:p-0"
-      >
-        {body}
+      {/* The kit's close button sits outside the top right corner, as drawn; the body scrolls, so it is not clipped. */}
+      <DialogContent closeLabel={dict.common.close} className="gap-0 p-0 lg:max-w-[1000px] lg:gap-0 lg:p-0">
+        <DesktopBody product={product} locale={locale} dict={dict} onClose={close} />
       </DialogContent>
     </Dialog>
   ) : (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={trigger}>{label}</SheetTrigger>
-      <SheetContent side="bottom" showCloseButton={false} className="max-h-[92dvh] gap-0 overflow-y-auto bg-background">
-        {body}
+      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[24px]">
+        <SheetHeader>
+          {/* "Thêm nhanh vào giỏ" on every state; the frames' "Xem nhanh sản phẩm" is not followed (spec #384, #315). */}
+          <SheetTitle className="text-body-18 text-neutral-1">{dict.quickAdd.title}</SheetTitle>
+        </SheetHeader>
+        <MobileBody product={product} locale={locale} dict={dict} onClose={close} />
       </SheetContent>
     </Sheet>
   );
 }
 
-function QuickAddBody({
-  product, locale, dict, onClose,
-}: {
-  product: Product; locale: Locale; dict: Dictionary; onClose: () => void;
-}) {
+type BodyProps = { product: Product; locale: Locale; dict: Dictionary; onClose: () => void };
+
+/** 1095:20870: the gallery on the left; the title, name, price, spec line and buy box on the right. */
+function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
   const [active, setActive] = useState(0);
-  const images = product.images.slice(0, THUMBS);
-  const tag = [
-    lineLabel(product, dict),
-    product.comfort ? fill(dict.quickAdd.wearUpTo, { n: product.comfort.wearHours }) : undefined,
-    product.comfort?.sensitiveEyes ? dict.quickAdd.sensitiveOk : undefined,
-  ].filter(Boolean).join(' · ');
+  const picture = useRef<HTMLDivElement>(null);
+  const { images } = product;
+  const step = (by: number) => setActive((i) => (i + by + images.length) % images.length);
 
   return (
-    // Any link (the PDP, the power guide, the policy) closes it, so the card's next page never opens on it.
-    <div
-      onClick={(e) => { if ((e.target as Element).closest('a')) onClose(); }}
-      className="flex flex-col gap-5 p-4 pt-3 md:grid md:grid-cols-[400px_minmax(0,1fr)] md:gap-8 md:p-8"
-    >
-      <div className="hidden flex-col gap-3 md:flex">
-        <div className="relative aspect-square overflow-hidden bg-muted">
+    <div className="flex max-h-[calc(100dvh-4rem)] gap-10 overflow-y-auto rounded-[24px] p-8">
+      <div className="flex w-[400px] shrink-0 flex-col gap-2">
+        <div ref={picture} className="relative aspect-square overflow-hidden rounded-[24px] bg-muted">
           {images[active] ? <Image src={images[active]} alt={product.name} fill sizes="400px" className="object-cover" /> : null}
+          {images.length > 1 ? (
+            <>
+              <button type="button" aria-label={dict.common.previous} onClick={() => step(-1)} className={cn(ARROW_CLASS, 'left-2')}>
+                <ChevronLeft aria-hidden className="size-6" />
+              </button>
+              <button type="button" aria-label={dict.common.next} onClick={() => step(1)} className={cn(ARROW_CLASS, 'right-2')}>
+                <ChevronRight aria-hidden className="size-6" />
+              </button>
+            </>
+          ) : null}
         </div>
         {images.length > 1 ? (
-          <div className="flex gap-2">
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
             {images.map((src, i) => (
               <button
                 key={src}
@@ -109,71 +114,85 @@ function QuickAddBody({
                 aria-pressed={i === active}
                 onClick={() => setActive(i)}
                 className={cn(
-                  'relative size-[72px] overflow-hidden bg-muted transition-shadow',
-                  i === active ? 'ring-1 ring-foreground' : 'hover:ring-1 hover:ring-border',
+                  'relative size-[88px] shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  i === active && 'border border-neutral-1',
                 )}
               >
-                <Image src={src} alt="" fill sizes="72px" className="object-cover" />
+                <Image src={src} alt="" fill sizes="88px" className="object-cover" />
               </button>
             ))}
           </div>
         ) : null}
       </div>
 
-      <div className="flex min-w-0 flex-col gap-5">
-        <div className="flex items-start gap-3">
-          {images[0] ? (
-            <div className="relative size-[92px] shrink-0 overflow-hidden bg-muted md:hidden">
-              <Image src={images[0]} alt="" fill sizes="92px" className="object-cover" />
-            </div>
-          ) : null}
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <DialogTitle className="text-2xl font-semibold tracking-tight md:text-[32px] md:leading-10">{product.name}</DialogTitle>
-            {product.reviewCount > 0 || product.soldCount ? (
-              <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground md:text-sm">
-                {product.reviewCount > 0 ? (
-                  <>
-                    <RatingStars rating={product.rating} label={dict.common.rating} outOfLabel={dict.common.outOf} />
-                    <span>{product.rating.toFixed(1)}</span>
-                  </>
-                ) : null}
-                {product.reviewCount > 0 && product.soldCount ? <span aria-hidden>·</span> : null}
-                {product.soldCount ? <span>{fill(dict.pdp.sold, { n: formatCount(product.soldCount, locale) })}</span> : null}
-              </div>
-            ) : null}
-          </div>
-          <DialogClose className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted">
-            <XClose className="size-6" aria-hidden />
-            <span className="sr-only">{dict.common.close}</span>
-          </DialogClose>
-        </div>
-
-        <AddToCart product={product} locale={locale} dict={dict} quick onAdded={onClose}>
-          {tag ? (
-            <p className="flex items-center gap-2 self-start rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
-              <Droplets01 className="size-4 shrink-0" aria-hidden />
-              {tag}
-            </p>
-          ) : null}
-        </AddToCart>
-
-        <p className="flex items-start gap-2 text-xs text-muted-foreground">
-          <ShieldTick className="size-4 shrink-0" aria-hidden />
-          <span>
-            {dict.returnPolicy.terms} ·{' '}
-            <Link href={returnsFaqHref(locale, 'dieu-kien-doi-tra')} className="text-foreground underline underline-offset-2">
-              {dict.returnPolicy.link}
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <DialogTitle className="text-body-16 text-neutral-1 lg:text-body-16">{dict.quickAdd.title}</DialogTitle>
+        <p className="text-title-32 text-neutral-1">{product.name}</p>
+        <AddToCart
+          product={product}
+          locale={locale}
+          dict={dict}
+          placement="quickDesktop"
+          flyFrom={() => picture.current?.querySelector('img') ?? null}
+          onAdded={onClose}
+          details={
+            <Link
+              href={`/${locale}/product/${product.slug}`}
+              onClick={onClose}
+              className={cn(buttonVariants({ variant: 'outline', tone: 'gold', size: 'lg' }), 'w-[156px] shrink-0')}
+            >
+              {dict.quickAdd.details}
             </Link>
-          </span>
-        </p>
-        <Link
-          href={`/${locale}/product/${product.slug}`}
-          className="inline-flex items-center gap-1.5 self-start text-sm font-medium underline underline-offset-4 hover:text-primary"
+          }
         >
-          {dict.quickAdd.details}
-          <ChevronRight className="size-4" aria-hidden />
-        </Link>
+          <p className="-mt-2.5 text-body-16 text-neutral-2">{buyBoxSpecLine(product, dict, locale)}</p>
+        </AddToCart>
       </div>
+    </div>
+  );
+}
+
+/**
+ * 1127:1444: a small picture beside the name, price, spec line and "Chi tiết"; then the buy box, its
+ * buttons pinned. The product page's "Chọn độ cận" sheet (1129:4497) is the same body with the page's
+ * shared choice and no "Chi tiết" (spec #384).
+ *
+ * @summary Mobile quick-add's body, and the "Chọn độ cận" sheet's with `sheet`; open it through `QuickAdd` or `ProductBuyBox`.
+ */
+export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps & {
+  /** For the product page's sheet: the page's buy box state and what follows an add there. */
+  sheet?: { box: BuyBoxState; onAdded: OnAdded };
+}) {
+  const picture = useRef<HTMLDivElement>(null);
+  const variant = product.variants[0];
+  return (
+    <div className="flex flex-col gap-4 px-4">
+      <div className="flex items-start gap-3">
+        <div ref={picture} className="relative size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted">
+          {product.images[0] ? <Image src={product.images[0]} alt="" fill sizes="88px" className="object-cover" /> : null}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-body-18 text-neutral-1">{product.name}</p>
+          <div className="flex items-end gap-1">
+            <PriceTag price={variant.price} currency={variant.currency} locale={locale} weight="regular" className="text-body-18 text-primary-4" />
+            {product.requiresRx ? <span className="text-body-12 text-neutral-3">{dict.pdp.perUnit.single}</span> : null}
+          </div>
+          <p className="text-body-12 text-neutral-3">{buyBoxSpecLine(product, dict, locale)}</p>
+          {sheet ? null : <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
+            {dict.collection.card.details}
+            <ChevronRight aria-hidden className="size-6" />
+          </Link>}
+        </div>
+      </div>
+      <AddToCart
+        product={product}
+        locale={locale}
+        dict={dict}
+        placement={sheet ? 'sheet' : 'quickMobile'}
+        box={sheet?.box}
+        flyFrom={() => picture.current?.querySelector('img') ?? null}
+        onAdded={sheet?.onAdded ?? onClose}
+      />
     </div>
   );
 }

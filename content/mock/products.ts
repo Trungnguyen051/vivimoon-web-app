@@ -7,6 +7,144 @@ const withCardPrice = (p: Product): Product => {
   return { ...p, cardPrice: { price, currency } };
 };
 
+/** The powers the frames draw, as magnitudes in hundredths: 0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8 (spec #384). */
+const DRAWN_POWERS = [0, 50, ...Array.from({ length: 17 }, (_, i) => 100 + i * 25), ...Array.from({ length: 6 }, (_, i) => 550 + i * 50)];
+/** The ones the mobile quick-add frame (1127:1444) draws disabled, so the drawn frames render. */
+const NOT_AVAILABLE = [350, 475, 550, 600, 650, 700, 750];
+
+/** The lens's power chips as the backend would send them: the drawn powers its range reaches, stored below zero. */
+const withPowers = (p: Product): Product => {
+  if (!p.requiresRx) return p;
+  const min = p.sphRange?.min ?? -10;
+  const powers = DRAWN_POWERS.filter((h) => -h / 100 >= min).map((h) => ({ sph: -h / 100 || 0, available: !NOT_AVAILABLE.includes(h) }));
+  return { ...p, powers };
+};
+
+/** "Kits yêu mắt", as the page top frames (1095:26210, 1129:2463) draw it. */
+const KITS_YEU_MAT: NonNullable<Product['giftBox']> = {
+  title: { vi: 'Mua lens 6 tháng, tặng Kits yêu mắt', en: 'Buy 6-month lenses, get the Eye Love Kit free' },
+  image: '/images/products/gift-box-kit.png',
+  items: [
+    { id: 'case', text: { vi: 'Khay & bộ dụng cụ đeo lens', en: 'Lens case & fitting tools' } },
+    { id: 'sticker', text: { vi: 'Sticker ghi hạn sử dụng', en: 'Expiry date sticker' } },
+    { id: 'guide', text: { vi: 'Hướng dẫn sử dụng', en: 'How-to guide' } },
+    { id: 'wipes', text: { vi: 'Khăn ướt làm sạch da', en: 'Cleansing wet wipes' } },
+  ],
+};
+
+/** The backend's choice of Gift Box: the mock gives the kit to every 6-month lens (spec #384). */
+const withGiftBox = (p: Product): Product => (p.replacement === 'sixMonth' ? { ...p, giftBox: KITS_YEU_MAT } : p);
+
+const line = (vi: string, en: string) => ({ vi, en });
+/** A text's lines as the read sends them, each with an id. */
+const lines = (text: string, texts: ReturnType<typeof line>[]) => texts.map((t, i) => ({ id: `${text}-${i + 1}`, text: t }));
+
+/** "Mô tả sản phẩm" as the description frames (1096:28941, 1129:4018) write it, less the lens's own name. */
+const DRAWN_DETAILS = {
+  table: {
+    powerRange: line('0 - 8 độ (có bán cận lệch)', '0 to 8 dioptres (different powers per eye available)'),
+    material: line('Silicone Hydrogel - chất liệu cao cấp trong sản xuất kính áp tròng', 'Silicone Hydrogel, a premium contact lens material'),
+    expiry: line('06 tháng kể từ khi mở vỉ', '6 months from opening the blister'),
+    color: line('Tự nhiên', 'Natural'),
+    productLine: line('Vivimoon Breathable Lens - Lens cho mắt thở', 'Vivimoon Breathable Lens, lenses that let the eye breathe'),
+    origin: line('Hàn Quốc', 'South Korea'),
+  },
+  texts: {
+    features: {
+      lines: lines('features', [
+        line(
+          'Chất liệu Silicone Hydrogel an toàn, cao cấp, cho “mắt thở” đúng nghĩa với lượng oxy thẩm thấu nhiều hơn gấp 5 lần so với chất liệu thông thường giúp đeo kính áp tròng êm ái, dễ chịu hơn, không lo phát sinh các bệnh về mắt.',
+          'Safe, premium Silicone Hydrogel lets the eye truly breathe, passing five times more oxygen than ordinary materials, so the lenses feel soft and comfortable without worry of eye disease.',
+        ),
+        line('Thành phần nước 45% cho kính mỏng, mềm, không bị mất nước quá nhanh.', '45% water content keeps the lens thin and soft, and slow to dry out.'),
+        line('Thiết kế đường viền cong chính xác ôm trọn bề mặt mắt giúp quá trình sử dụng lens êm, thoải mái', 'A precisely curved edge hugs the eye, so the lens stays smooth and comfortable.'),
+        line('Sử dụng thiết kế và đóng gói dạng vỉ dễ bóc, dễ sử dụng, tiện lợi khi mang theo trong những chuyến đi xa.', 'Easy-peel blister packs are simple to use and handy to take on long trips.'),
+      ]),
+    },
+    choosingPower: {
+      intro: line(
+        'CHAT VỚI VIVIMOON ĐỂ NHẬN TƯ VẤN ĐỘ CẬN CHÍNH XÁC NHẤT: LƯU Ý QUAN TRỌNG: Trước khi sử dụng kính áp tròng, nên đi kiểm tra lại khúc xạ mắt và đảm bảo thời điểm kiểm tra khúc xạ mắt không quá 6 tháng trước thời điểm chọn mua kính áp tròng.',
+        'CHAT WITH VIVIMOON FOR THE MOST ACCURATE POWER ADVICE. IMPORTANT: before wearing contact lenses, have your eyes tested again, no more than 6 months before you buy.',
+      ),
+      lines: lines('choosingPower', [
+        line('Độ cận < 2 diop: giữ nguyên độ cận để sử dụng', 'Under 2 dioptres: wear your own power'),
+        line('Độ cận 2 - 5 diop: Giảm 0.25 diop để sử dụng', '2 to 5 dioptres: wear 0.25 dioptres less'),
+        line('Độ cận >5 diop: Giảm 0.5 diop để sử dụng', 'Over 5 dioptres: wear 0.5 dioptres less'),
+      ]),
+    },
+    useAndCare: {
+      lines: lines('useAndCare', [
+        line('Khi mới bắt đầu sử dụng lens, chỉ nên đeo lens từ 4h-6h, sau đó mới bắt đầu tăng lên mỗi ngày 2h để mắt làm quen với lens.', 'When you start, wear the lenses 4 to 6 hours a day, then add 2 hours a day as your eyes get used to them.'),
+        line(
+          'Nên ngâm lens 6h-8h trước khi sử dụng với nước ngâm lens chuyên dụng. Sau khi sử dụng xong cần vệ sinh lens bằng dung dịch ngâm rửa lens chuyên dụng. Sau đó bỏ lens vào khay đựng lens và ngâm lens với dung dịch ngâm lens chuyên dụng, nên ngâm úp mặt lens và luôn đảm bảo nước ngâm lens ngập mặt lens, xoay chặt nắp.',
+          'Soak the lenses 6 to 8 hours in lens solution before wearing. After wearing, clean them with lens solution, then store them face down in the case, fully covered by solution, with the lid screwed tight.',
+        ),
+        line('Nếu không đeo lens thường xuyên nên vệ sinh lens và thay mới nước ngâm lens 2 - 3 ngày /1 lần, kiểm tra kĩ thời hạn sử dụng nước ngâm sau khi mở nắp.', 'If you do not wear them often, clean the lenses and change the solution every 2 to 3 days, and check the solution’s expiry once opened.'),
+        line('Nhỏ mắt chuyên dụng khi đeo lens là sản phẩm cần thiết trong quá trình đeo lens, nhỏ mắt 1-3h/lần tùy thể trạng mắt sẽ cung cấp độ ẩm cho mắt, tránh mỏi mắt, khô mắt trong quá trình sử dụng.', 'Lens-safe eye drops every 1 to 3 hours keep the eyes moist and stop them tiring or drying out.'),
+        line('Trước khi đeo hoặc tháo lens nên rửa tay bằng xà phòng và lau tay khô bằng khăn sạch.', 'Wash your hands with soap and dry them on a clean towel before putting lenses in or out.'),
+        line('Nên đeo và tháo lens bằng dụng cụ đeo, sử dụng dung dịch ngâm lens chuyên dụng để vệ sinh đầu dụng cụ đeo lens', 'Use the fitting tool to put lenses in and out, and clean its tip with lens solution.'),
+        line('Đeo lens trước khi trang điểm và tháo lens trước khi tẩy trang', 'Put lenses in before makeup and take them out before removing it.'),
+        line('Không đeo lens khi đi ngủ, lens không tiếp xúc với bất kỳ nước nào ngoài nước ngâm chuyên dụng', 'Never sleep in lenses, and keep them away from any water but lens solution.'),
+        line('Không sử dụng lens sau ngày hết hạn được in trên vỉ lens', 'Do not wear lenses past the expiry date printed on the blister.'),
+        line('Để tốt cho mắt, nên thay mới lens sau khoảng 1/2 thời hạn sử dụng hoặc 2/3 thời hạn sử dụng.', 'For healthy eyes, replace lenses after about half to two thirds of their wear life.'),
+        line('Không sử dụng lens khi đang bị khô mắt, viêm giác mạc hoặc bị các bệnh về mắt.', 'Do not wear lenses with dry eyes, keratitis or any eye disease.'),
+      ]),
+    },
+  },
+  image: '/images/products/hazel-monthly-1.jpg',
+};
+
+const TONE_PICTURE = '/images/products/makeup-tones/natural.png';
+
+/** "Tông make up gợi ý": the drawn tone (1095:27698) and two more, so the carousel has somewhere to go. */
+const DRAWN_TONES: NonNullable<Product['makeupTones']> = [
+  {
+    id: 'tone-natural',
+    title: line('Tự nhiên trong trẻo', 'Clear and natural'),
+    text: line(
+      'Lens mang đến hiệu ứng đôi mắt long lanh, nhẹ nhàng và tự nhiên, cực kỳ phù hợp với những layout makeup trong trẻo. Tông màu lens hài hòa, giúp ánh nhìn thêm mềm mại, có chiều sâu mà không làm mất đi nét tự nhiên. Một lựa chọn hoàn hảo cho nàng yêu thích vẻ đẹp thanh thoát, ngọt ngào và tươi tắn mỗi ngày!',
+      'The lens gives a soft, glossy, natural eye that suits a clear makeup look. Its balanced tone makes the gaze gentler and deeper without losing the natural look: a perfect pick if you love a light, sweet and fresh look every day.',
+    ),
+    image: TONE_PICTURE,
+  },
+  {
+    id: 'tone-sweet',
+    title: line('Ngọt ngào hồng đào', 'Sweet peach'),
+    text: line(
+      'Kết hợp cùng tông makeup hồng đào, lens giúp đôi mắt thêm trong veo và dịu dàng, hợp cho những buổi hẹn hò hay dạo phố cuối tuần.',
+      'With peach-pink makeup the lens makes the eyes look clearer and gentler, right for a date or a weekend walk.',
+    ),
+    image: TONE_PICTURE,
+  },
+  {
+    id: 'tone-smoky',
+    title: line('Sắc sảo cá tính', 'Sharp and bold'),
+    text: line(
+      'Với layout mắt khói hay kẻ mắt đậm, lens tạo chiều sâu cho ánh nhìn, giúp tổng thể thêm sắc nét và cuốn hút khi đi tiệc.',
+      'With a smoky eye or a bold liner the lens adds depth to the gaze, for a sharper, more striking party look.',
+    ),
+    image: TONE_PICTURE,
+  },
+];
+
+/** "Đánh giá từ người mua": the four drawn photos (1097:30402). */
+const DRAWN_BUYER_PHOTOS: NonNullable<Product['buyerPhotos']> = [1, 2, 3, 4].map((n) => ({
+  id: `buyer-photo-${n}`, image: `/images/products/buyer-photos/photo-${n}.jpg`,
+}));
+
+/**
+ * The backend's choice of description, tones and buyers' photos: the mock gives the drawn ones to the
+ * 6-month lenses, the description named for each (spec #384).
+ */
+const withDetails = (p: Product): Product => (p.replacement === 'sixMonth'
+  ? {
+    ...p,
+    details: { ...DRAWN_DETAILS, table: { ...DRAWN_DETAILS.table, name: line(`Kính áp tròng cận VIVIMOON LENS ${p.name}`, `VIVIMOON LENS myopia contact lenses ${p.name}`) } },
+    makeupTones: DRAWN_TONES,
+    buyerPhotos: DRAWN_BUYER_PHOTOS,
+  }
+  : p);
+
 export const products: Product[] = ([
   {
     id: 'p-aqua-daily',
@@ -20,6 +158,7 @@ export const products: Product[] = ([
     description:
       'Ultra-breathable daily disposable lenses with high moisture retention for all-day comfort.',
     images: ['/images/products/aqua-daily-1.jpg', '/images/products/aqua-daily-2.jpg'],
+    cardImages: { closeUp: '/images/products/aqua-daily-1.jpg', eye: '/images/products/aqua-daily-1.jpg', face: '/images/products/aqua-daily-2.jpg' },
     badges: ['bestseller'],
     cardBadge: 'bestseller',
     specs: {
@@ -53,6 +192,7 @@ export const products: Product[] = ([
         title: { vi: 'Look tự nhiên đi học', en: 'A natural look for class' },
         poster: '/images/tv-thumb-1.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-1.webm',
         views: 128000,
       },
       {
@@ -60,6 +200,7 @@ export const products: Product[] = ([
         title: { vi: 'Makeup tone hồng hẹn hò', en: 'Pink-toned makeup for a date' },
         poster: '/images/tv-thumb-2.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-2.webm',
         views: 96000,
       },
       {
@@ -67,6 +208,7 @@ export const products: Product[] = ([
         title: { vi: 'Đeo 10h đi làm có khô?', en: 'Ten hours at work: does it dry out?' },
         poster: '/images/tv-thumb-3.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-3.webm',
         views: 74000,
       },
       {
@@ -74,11 +216,30 @@ export const products: Product[] = ([
         title: { vi: 'Kỷ yếu cùng Aqua', en: 'Yearbook day with Aqua' },
         poster: '/images/tv-thumb-4.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-4.webm',
         views: 51000,
+      },
+      // Two more than four across, so the desktop carousel has somewhere to go (1097:30940 draws its arrows and dots).
+      {
+        id: 'aqua-tv-5',
+        title: { vi: 'Look tự nhiên đi làm', en: 'A natural look for work' },
+        poster: '/images/tv-thumb-1.jpg',
+        url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-1.webm',
+        views: 42000,
+      },
+      {
+        id: 'aqua-tv-6',
+        title: { vi: 'Makeup đi tiệc cuối năm', en: 'Year-end party makeup' },
+        poster: '/images/tv-thumb-3.jpg',
+        url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-3.webm',
+        views: 37000,
       },
     ],
     faq: [
       {
+        id: 'faq-1',
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },
         answer: {
           vi: 'Chất liệu ngậm nước cao giữ ẩm suốt ngày, viền lens mỏng nên gần như không cảm giác cộm. Nếu khô, nhỏ 1–2 giọt nước nhỏ mắt dành cho lens.',
@@ -86,6 +247,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-2',
         question: { vi: 'Đeo được bao lâu mỗi ngày?', en: 'How many hours a day can I wear it?' },
         answer: {
           vi: 'Khuyến nghị tối đa 12 giờ mỗi ngày. Tháo lens trước khi ngủ và cho mắt nghỉ ít nhất 6 tiếng.',
@@ -93,6 +255,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-3',
         question: { vi: 'Mắt nhạy cảm có dùng được không?', en: 'Can I wear it with sensitive eyes?' },
         answer: {
           vi: 'Được. Bắt đầu với 4–6 tiếng trong vài ngày đầu rồi tăng dần. Nếu đỏ hoặc rát, tháo lens ngay và nghỉ đeo.',
@@ -100,6 +263,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-4',
         question: { vi: 'Người mới có khó đeo không?', en: 'Is it hard for a first-timer?' },
         answer: {
           vi: 'Không khó. Lần đầu thường mất 5–10 phút; sau vài ngày bạn sẽ đeo được trong chưa đầy một phút.',
@@ -107,6 +271,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-5',
         question: { vi: 'Mặt trong/mặt ngoài phân biệt thế nào?', en: 'How do I tell the inside from the outside?' },
         answer: {
           vi: 'Đặt lens lên đầu ngón tay: mặt đúng có dạng hình chén với viền cong lên đều; mặt ngược có viền loe ra ngoài.',
@@ -236,15 +401,11 @@ export const products: Product[] = ([
     subtitle: 'Lens màu 1 tháng · Nâu mật ong, viền mềm tự nhiên',
     soldCount: 2100,
     comfort: { wearHours: 10, sensitiveEyes: true },
-    makeupTones: [
-      { tone: 'peach', image: '/images/makeup-pink.jpg' },
-      { tone: 'terracotta', image: '/images/makeup-orange.jpg' },
-      { tone: 'warmNude', image: '/images/makeup-natural.jpg' },
-      { tone: 'sunlight', image: '/images/moment-grad.jpg' },
-      { tone: 'indoor', image: '/images/makeup-smoky.jpg' },
-    ],
+    makeupTones: DRAWN_TONES,
+    buyerPhotos: DRAWN_BUYER_PHOTOS,
     faq: [
       {
+        id: 'faq-1',
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },
         answer: {
           vi: 'Chất liệu ngậm nước cao giữ ẩm suốt ngày, viền lens mỏng nên gần như không cảm giác cộm. Nếu khô, nhỏ 1–2 giọt nước nhỏ mắt dành cho lens.',
@@ -252,6 +413,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-2',
         question: { vi: 'Đeo được bao lâu mỗi ngày?', en: 'How many hours a day can I wear it?' },
         answer: {
           vi: 'Khuyến nghị tối đa 10 giờ mỗi ngày. Tháo lens trước khi ngủ và cho mắt nghỉ ít nhất 6 tiếng.',
@@ -259,6 +421,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-3',
         question: { vi: 'Mắt nhạy cảm có dùng được không?', en: 'Can I wear it with sensitive eyes?' },
         answer: {
           vi: 'Được. Bắt đầu với 4–6 tiếng trong vài ngày đầu rồi tăng dần. Nếu đỏ hoặc rát, tháo lens ngay và nghỉ đeo.',
@@ -266,6 +429,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-4',
         question: { vi: 'Người mới có khó đeo không?', en: 'Is it hard for a first-timer?' },
         answer: {
           vi: 'Không khó. Lần đầu thường mất 5–10 phút; sau vài ngày bạn sẽ đeo được trong chưa đầy một phút.',
@@ -273,6 +437,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-5',
         question: { vi: 'Mặt trong/mặt ngoài phân biệt thế nào?', en: 'How do I tell the inside from the outside?' },
         answer: {
           vi: 'Đặt lens lên đầu ngón tay: mặt đúng có dạng hình chén với viền cong lên đều; mặt ngược có viền loe ra ngoài.',
@@ -309,7 +474,7 @@ export const products: Product[] = ([
     requiresRx: true,
     sphRange: { min: -5, max: 0 },
     // One black variant, not two shades: productSchema rejects a product whose
-    // variants repeat a color, since color is the only thing VariantSelector picks on.
+    // variants repeat a color, since color is the only thing that tells variants apart.
     variants: [
       {
         id: 'p-onyx-monthly-black-30',
@@ -338,6 +503,7 @@ export const products: Product[] = ([
     description:
       'Daily colored lenses with vivid pigmentation, currently on sale for a limited time.',
     images: ['/images/products/mystic-daily-1.jpg', '/images/products/mystic-daily-2.jpg'],
+    cardImages: { closeUp: '/images/products/mystic-daily-2.jpg', eye: '/images/products/mystic-daily-1.jpg', face: '/images/products/mystic-daily-2.jpg' },
     badges: ['sale'],
     cardBadge: 'sale',
     discountPercent: 25,
@@ -378,6 +544,7 @@ export const products: Product[] = ([
         title: { vi: 'Look tự nhiên đi học', en: 'A natural look for class' },
         poster: '/images/tv-thumb-1.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-1.webm',
         views: 128000,
       },
       {
@@ -385,6 +552,7 @@ export const products: Product[] = ([
         title: { vi: 'Makeup tone hồng hẹn hò', en: 'Pink-toned makeup for a date' },
         poster: '/images/tv-thumb-2.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-2.webm',
         views: 96000,
       },
       {
@@ -392,6 +560,7 @@ export const products: Product[] = ([
         title: { vi: 'Đeo 10h đi làm có khô?', en: 'Ten hours at work: does it dry out?' },
         poster: '/images/tv-thumb-3.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-3.webm',
         views: 74000,
       },
       {
@@ -399,18 +568,15 @@ export const products: Product[] = ([
         title: { vi: 'Kỷ yếu cùng Mystic', en: 'Yearbook day with Mystic' },
         poster: '/images/tv-thumb-4.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-4.webm',
         views: 51000,
       },
     ],
-    makeupTones: [
-      { tone: 'peach', image: '/images/makeup-pink.jpg' },
-      { tone: 'terracotta', image: '/images/makeup-orange.jpg' },
-      { tone: 'warmNude', image: '/images/makeup-natural.jpg' },
-      { tone: 'sunlight', image: '/images/moment-grad.jpg' },
-      { tone: 'indoor', image: '/images/makeup-smoky.jpg' },
-    ],
+    makeupTones: DRAWN_TONES,
+    buyerPhotos: DRAWN_BUYER_PHOTOS,
     faq: [
       {
+        id: 'faq-1',
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },
         answer: {
           vi: 'Chất liệu ngậm nước cao giữ ẩm suốt ngày, viền lens mỏng nên gần như không cảm giác cộm. Nếu khô, nhỏ 1–2 giọt nước nhỏ mắt dành cho lens.',
@@ -418,6 +584,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-2',
         question: { vi: 'Đeo được bao lâu mỗi ngày?', en: 'How many hours a day can I wear it?' },
         answer: {
           vi: 'Khuyến nghị tối đa 8 giờ mỗi ngày. Tháo lens trước khi ngủ và cho mắt nghỉ ít nhất 6 tiếng.',
@@ -425,6 +592,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-3',
         question: { vi: 'Mắt nhạy cảm có dùng được không?', en: 'Can I wear it with sensitive eyes?' },
         answer: {
           vi: 'Được. Bắt đầu với 4–6 tiếng trong vài ngày đầu rồi tăng dần. Nếu đỏ hoặc rát, tháo lens ngay và nghỉ đeo.',
@@ -432,6 +600,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-4',
         question: { vi: 'Người mới có khó đeo không?', en: 'Is it hard for a first-timer?' },
         answer: {
           vi: 'Không khó. Lần đầu thường mất 5–10 phút; sau vài ngày bạn sẽ đeo được trong chưa đầy một phút.',
@@ -439,6 +608,7 @@ export const products: Product[] = ([
         },
       },
       {
+        id: 'faq-5',
         question: { vi: 'Mặt trong/mặt ngoài phân biệt thế nào?', en: 'How do I tell the inside from the outside?' },
         answer: {
           vi: 'Đặt lens lên đầu ngón tay: mặt đúng có dạng hình chén với viền cong lên đều; mặt ngược có viền loe ra ngoài.',
@@ -725,6 +895,7 @@ export const products: Product[] = ([
     subtitle: 'Đen baby · giãn tròn', soldCount: 1850,
     makeupStyles: ['natural', 'pink'], series: ['eyeconic'], occasions: ['daily', 'graduation'],
     description: 'A soft black six-month lens with a round, doll-like enlargement.',
+    comfort: { wearHours: 12, sensitiveEyes: true },
     images: ['/images/products/hazel-monthly-1.jpg', '/images/products/hazel-monthly-2.jpg'],
     badges: [],
     specs: { material: 'Silicone Hydrogel', waterContent: '45%', baseCurve: '8.6mm', diameter: '14.5mm', graphicDiameter: '13.5mm', origin: 'South Korea' },
@@ -835,4 +1006,4 @@ export const products: Product[] = ([
     ],
     rating: 4.7, reviewCount: 0,
   },
-] satisfies Product[]).map(withCardPrice);
+] satisfies Omit<Product, 'powers'>[]).map((p) => withDetails(withGiftBox(withCardPrice(withPowers({ ...p, powers: [] })))));

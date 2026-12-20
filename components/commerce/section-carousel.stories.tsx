@@ -1,0 +1,66 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import Image from 'next/image';
+import { expect, waitFor } from 'storybook/test';
+import { products } from '@/content/mock';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+import { SectionCarousel } from './section-carousel';
+
+const dict = getDictionary('vi');
+const t = dict.pdp.photos;
+const labels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
+const dot = (n: number) => fill(`${dict.common.goToSlide}: ${t.title}`, { n });
+/** The buyers' photos as plain items: the carousel sizes nothing, each item sizes itself. */
+const photos = products.find((p) => p.buyerPhotos)!.buyerPhotos!;
+const items = (count: number) => photos.slice(0, count).map((photo, i) => (
+  <div key={photo.id} className="relative size-50 shrink-0 snap-start overflow-hidden rounded-xl bg-neutral-4 lg:size-100 lg:rounded-2xl">
+    <Image src={photo.image} alt={fill(t.photo, { n: i + 1 })} fill className="object-cover" sizes="(min-width: 1024px) 400px, 200px" />
+  </div>
+));
+
+/** The shell of the product page's tones, photos and videos sections, drawn here with the buyers' photos: desktop `1097:30402`, mobile `1129:4114`. */
+const meta = {
+  title: 'Commerce/SectionCarousel',
+  component: SectionCarousel,
+  /** The page's gutter: `-m-6` undoes the preview's padding, then the row bleeds out of `PageContainer`'s as on the page. */
+  decorators: [(Story) => <div className="-m-6 px-4 py-10 md:px-10"><Story /></div>],
+  args: { title: t.title, subtitle: t.subtitle, labels, rowClassName: 'gap-2', children: items(photos.length) },
+} satisfies Meta<typeof SectionCarousel>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** @summary Use to check the desktop carousel against `1097:30402`: the heading and line over the row, arrows and dots under it that move along. */
+export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await waitFor(() => expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true'));
+    await userEvent.click(canvas.getByRole('button', { name: `${labels.next}: ${t.title}` }));
+    await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
+    // Back to the drawn state, focus off, so the shot is the frame's.
+    await userEvent.click(canvas.getByRole('button', { name: dot(1) }));
+    await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
+    (document.activeElement as HTMLElement).blur();
+  },
+};
+
+/** @summary Use to check the phone row against `1129:4114`: the items swipe under a finger, with no arrows or dots. */
+export const Mobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('button', { name: `${labels.next}: ${t.title}` })).toBeNull();
+    const row = canvas.getByRole('img', { name: fill(t.photo, { n: 1 }) }).parentElement!.parentElement!.parentElement!;
+    await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+  },
+};
+
+/** @summary Use to see that items which all fit on desktop get no arrows or dots, and a section with no line shows only its heading. */
+export const AllFitDesktop: Story = {
+  args: { subtitle: undefined, children: items(2) },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('region', { name: t.title })).toBeVisible();
+    await expect(canvas.queryByText(t.subtitle)).toBeNull();
+    await expect(canvas.queryByRole('button', { name: `${labels.next}: ${t.title}` })).toBeNull();
+  },
+};

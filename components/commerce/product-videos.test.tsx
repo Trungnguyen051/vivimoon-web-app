@@ -5,24 +5,18 @@ import { en } from '@/lib/i18n/dictionaries/en';
 import { fill } from '@/lib/i18n/fill';
 
 const t = en.pdp.videos;
-const videos = [
-  { id: 'v1', title: 'Look one', poster: '/p1.jpg', url: 'https://example.com/v1', views: '128k' },
-  { id: 'v2', title: 'Look two', poster: '/p2.jpg', url: 'https://example.com/v2', views: '96k' },
-];
+const labels = { previous: 'Previous slide', next: 'Next slide', goToSlide: 'Go to slide {n}' };
 
+/** The product page test plays the clips; here, what the page's mock never sends. */
 describe('ProductVideos', () => {
-  it('shows a card per clip, tagged with the product, and links to VIVIMOON TV', () => {
-    render(<ProductVideos videos={videos} productLabel="Aqua · 190K" moreHref="/tv" dict={t} />);
-    expect(screen.getByRole('heading', { name: t.title })).toBeInTheDocument();
+  it('shows a clip with no video file as its poster, with no play control', () => {
+    render(<ProductVideos videos={[{ id: 'v1', title: 'Look one', poster: '/p1.jpg' }]} lensName="Aqua" labels={labels} dict={t} />);
     expect(screen.getByText('Look one')).toBeInTheDocument();
-    expect(screen.getByText(fill(t.views, { n: '96k' }))).toBeInTheDocument();
-    expect(screen.getAllByText('Aqua · 190K')).toHaveLength(videos.length);
-    expect(screen.getByRole('link', { name: fill(t.play, { title: 'Look two' }) })).toHaveAttribute('href', 'https://example.com/v2');
-    expect(screen.getByRole('link', { name: t.more })).toHaveAttribute('href', '/tv');
+    expect(screen.queryByRole('button', { name: fill(t.play, { title: 'Look one' }) })).not.toBeInTheDocument();
   });
 
   it('renders nothing for a product without videos', () => {
-    const { container } = render(<ProductVideos videos={[]} productLabel="Aqua · 190K" moreHref="/tv" dict={t} />);
+    const { container } = render(<ProductVideos videos={[]} lensName="Aqua" labels={labels} dict={t} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

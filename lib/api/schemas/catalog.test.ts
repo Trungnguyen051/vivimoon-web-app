@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
-  FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, lensGallerySchema, parseProductQueryLoose, productQuerySchema,
-  productSchema, reviewSchema, variantSchema,
+  FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, parseProductQueryLoose, productQuerySchema,
+  productDetailsSchema, productSchema, reviewSchema, variantSchema,
 } from './catalog';
+import { products } from '@/content/mock';
 
 // productLine: 'trongSuot' as the baseline so most tests don't have to think
 // about the colored-requires-graphicDiameter invariant; tests that care set
@@ -23,6 +24,60 @@ const validProduct = {
 };
 
 describe('productSchema', () => {
+  it('takes a Gift Box whose items each carry their own id, and refuses one whose ids repeat (#388)', () => {
+    const item = (id: string) => ({ id, text: { vi: 'Khay', en: 'Case' } });
+    const giftBox = { title: { vi: 'Quà', en: 'Gift' }, image: '/g.png', items: [item('a'), item('b')] };
+    expect(productSchema.parse({ ...validProduct, giftBox }).giftBox?.items.map((i) => i.id)).toEqual(['a', 'b']);
+    expect(() => productSchema.parse({ ...validProduct, giftBox: { ...giftBox, items: [item('a'), item('a')] } })).toThrow();
+    expect(() => productSchema.parse({ ...validProduct, giftBox: { ...giftBox, items: [] } })).toThrow();
+  });
+
+  it('takes FAQ entries that each carry an id, and refuses ids that repeat', () => {
+    const entry = (id: string) => ({ id, question: { vi: 'Hỏi', en: 'Q' }, answer: { vi: 'Đáp', en: 'A' } });
+    expect(productSchema.parse({ ...validProduct, faq: [entry('a'), entry('b')] }).faq?.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(productSchema.safeParse({ ...validProduct, faq: [entry('a'), entry('a')] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, faq: [{ question: { vi: 'Hỏi', en: 'Q' }, answer: { vi: 'Đáp', en: 'A' } }] }).success).toBe(false);
+  });
+
+  it('refuses a gallery that repeats a picture: its thumbnails key on the picture', () => {
+    expect(productSchema.safeParse({ ...validProduct, images: ['/a.jpg', '/a.jpg'] }).success).toBe(false);
+  });
+
+  it('refuses a Gift Box or a description whose picture is empty', () => {
+    const giftBox = { title: { vi: 'Quà', en: 'Gift' }, image: '', items: [{ id: 'a', text: { vi: 'Khay', en: 'Case' } }] };
+    expect(productSchema.safeParse({ ...validProduct, giftBox }).success).toBe(false);
+    const details = products.find((p) => p.details)!.details!;
+    expect(productDetailsSchema.safeParse({ ...details, image: '' }).success).toBe(false);
+  });
+
+  it('takes makeup tones and buyers\' photos that each carry an id, and refuses ids that repeat (#391)', () => {
+    const tone = (id: string) => ({ id, title: { vi: 'Tự nhiên', en: 'Natural' }, text: { vi: 'Lens', en: 'Lens' }, image: '/t.png' });
+    const photo = (id: string) => ({ id, image: '/p.jpg' });
+    const parsed = productSchema.parse({ ...validProduct, makeupTones: [tone('a'), tone('b')], buyerPhotos: [photo('a'), photo('b')] });
+    expect([parsed.makeupTones?.map((t) => t.id), parsed.buyerPhotos?.map((p) => p.id)]).toEqual([['a', 'b'], ['a', 'b']]);
+    expect(productSchema.safeParse({ ...validProduct, makeupTones: [tone('a'), tone('a')] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, buyerPhotos: [photo('a'), photo('a')] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, makeupTones: [{ tone: 'peach', image: '/t.png' }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, buyerPhotos: [{ id: 'a', image: '' }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, makeupTones: [{ ...tone('a'), image: '' }] }).success).toBe(false);
+  });
+
+  it('reads powers in order, each an sph of 0 or below and whether it can be bought now (spec #384)', () => {
+    const powers = [{ sph: 0, available: true }, { sph: -0.5, available: false }, { sph: -6.5, available: true }];
+    expect(productSchema.parse({ ...validProduct, powers }).powers).toEqual(powers);
+    expect(productSchema.parse(validProduct).powers).toEqual([]);
+    expect(productSchema.safeParse({ ...validProduct, powers: [{ sph: 1, available: true }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, powers: [{ sph: -6.25, available: true }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, powers: [{ sph: -1 }] }).success).toBe(false);
+  });
+
+  it('rejects a power listed twice, and powers on a product that takes no Rx (spec #384)', () => {
+    const twice = [{ sph: -1, available: true }, { sph: -1, available: false }];
+    expect(productSchema.safeParse({ ...validProduct, powers: twice }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, requiresRx: false, powers: [{ sph: 0, available: true }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, requiresRx: false, powers: [] }).success).toBe(true);
+  });
+
   it('accepts a valid product', () => {
     expect(productSchema.parse(validProduct).slug).toBe('aqua');
   });
@@ -164,8 +219,6 @@ describe('reviewSchema', () => {
     expect(r.source).toBe('vivimoon');
     expect(r.tags).toEqual([]);
     expect(r.media).toEqual([]);
-    expect(r.marketplaceHelpfulCount).toBe(0);
-    expect(r.helpfulVoteCount).toBe(0);
   });
 
   it('is pending until moderated, so an unlabelled review never goes public', () => {
@@ -239,36 +292,6 @@ describe('filterGroupSchema', () => {
   });
 });
 
-describe('lensGallerySchema', () => {
-  const validGallery = {
-    productId: 'p1',
-    contexts: {
-      eye: ['/a.jpg', '/b.jpg'],
-      face: ['/a.jpg'],
-      withMakeup: ['/b.jpg'],
-      withoutMakeup: ['/a.jpg'],
-      byEyeColor: { brown: ['/a.jpg'], blue: ['/b.jpg'] },
-    },
-  };
-
-  it('accepts a gallery with all five context keys populated', () => {
-    expect(lensGallerySchema.parse(validGallery).contexts.eye).toEqual(['/a.jpg', '/b.jpg']);
-  });
-
-  it('accepts an arbitrary string-keyed byEyeColor record', () => {
-    const g = lensGallerySchema.parse({
-      ...validGallery,
-      contexts: { ...validGallery.contexts, byEyeColor: { hazel: ['/a.jpg'], green: ['/b.jpg'] } },
-    });
-    expect(Object.keys(g.contexts.byEyeColor)).toEqual(['hazel', 'green']);
-  });
-
-  it('rejects a gallery missing a context key', () => {
-    const { face: _face, ...rest } = validGallery.contexts;
-    expect(() => lensGallerySchema.parse({ ...validGallery, contexts: rest })).toThrow();
-  });
-});
-
 describe('parseProductQueryLoose', () => {
   it('keeps a valid field and drops an invalid one from a mixed query', () => {
     expect(parseProductQueryLoose({ color: 'brown', sort: 'banana', page: 'abc' })).toEqual({ color: 'brown' });
@@ -292,5 +315,23 @@ describe('productQuerySchema — q (#259)', () => {
     expect(productQuerySchema.parse({ q: '' })).toEqual({});
     expect(productQuerySchema.safeParse({ q: 'x'.repeat(81) }).success).toBe(false);
     expect(parseProductQueryLoose({ q: '   ', replacement: 'daily' })).toEqual({ replacement: 'daily' });
+  });
+});
+
+describe('productDetailsSchema (spec #384)', () => {
+  const details = products.find((p) => p.details)!.details!;
+  const withFeatures = (lines: typeof details.texts.features.lines) => ({ ...details, texts: { ...details.texts, features: { lines } } });
+
+  it('accepts the mock description', () => {
+    expect(productDetailsSchema.safeParse(details).success).toBe(true);
+  });
+
+  it('refuses a text with no lines, which would draw an empty list', () => {
+    expect(productDetailsSchema.safeParse(withFeatures([])).success).toBe(false);
+  });
+
+  it('refuses repeated line ids, which would key two lines alike', () => {
+    const [first] = details.texts.features.lines;
+    expect(productDetailsSchema.safeParse(withFeatures([first, { ...first, text: { vi: 'Khác', en: 'Other' } }])).success).toBe(false);
   });
 });

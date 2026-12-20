@@ -54,6 +54,9 @@ export function formatSph(v: number): string {
   return `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 }
 
+/** A power as the chips and the product list's power box write it (spec #365, #384): the magnitude, no trailing zeros. */
+export const chipPower = (sph: number): string => String(Math.abs(sph));
+
 /** Multifocal only. Contact multifocals ship banded, not as a numeric ADD. */
 export const addBands = ['LOW', 'MID', 'HIGH'] as const;
 export type AddBand = (typeof addBands)[number];

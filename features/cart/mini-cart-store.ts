@@ -3,9 +3,9 @@ import { create } from 'zustand';
 import type { CartLine } from './cart.types';
 
 /**
- * The cart-UI signal: any "Thêm vào giỏ" (PDP buy box, Bundle, Quick add,
- * product cards) calls `show` with what it just added, and the mini cart
- * drawer opens confirming it. Mua ngay never calls it. Not persisted.
+ * The mini cart drawer's open state. Since spec #384 no "Thêm vào giỏ" calls
+ * `show` (the picture flies to the header's cart instead); the Cart spec
+ * deletes the mini cart and this store. Not persisted.
  */
 export const useMiniCartStore = create<{
   open: boolean;

@@ -40,12 +40,15 @@ type Story = StoryObj<typeof meta>;
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
 const dot = (n: number) => fill(dict.common.goToSlide, { n });
 
-/** Back on the first lens, and its slide done moving, so the shot holds still. */
+/**
+ * Back on the first lens, and its slide done moving, so the shot holds still. Embla eases out over
+ * a long sub-pixel tail, and a shot inside it draws every glyph a fraction off: wait for 0, not < 1px.
+ */
 const backAtFirst = async (canvasElement: HTMLElement) => {
   const first = canvasElement.querySelector('[aria-roledescription="slide"]')!;
   const viewport = first.parentElement!.parentElement!;
   const offset = () => Math.abs(first.getBoundingClientRect().left - viewport.getBoundingClientRect().left);
-  await waitFor(() => expect(offset()).toBeLessThan(1), { timeout: 3000 });
+  await waitFor(() => expect(offset()).toBeLessThan(0.01), { timeout: 3000 });
 };
 
 /** @summary Use to check the desktop section against `1094:6449`: the arrows move between lenses, the dots follow. */

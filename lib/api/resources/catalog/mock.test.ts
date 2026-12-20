@@ -3,7 +3,7 @@ import { mockCatalog, minPrice, inStockForBothEyes } from './mock';
 import {
   FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema, occasionSchema, productMenuSchema, type ListingSort, type Product,
 } from '@/lib/api/schemas/catalog';
-import { accessories, collections, reviews } from '@/content/mock';
+import { accessories, collections } from '@/content/mock';
 import { filterGroups } from '@/content/mock/filter-groups';
 import { matchesSearch } from './search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -13,6 +13,75 @@ import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+
+describe('mockCatalog: the Gift Box (spec #384)', () => {
+  it('gives the 6-month lenses the drawn Gift Box, with its picture and four items, and no other lens one', async () => {
+    const lenses = await mockCatalog.listProducts();
+    expect(lenses.some((p) => p.replacement === 'sixMonth')).toBe(true);
+    for (const p of lenses) {
+      if (p.replacement !== 'sixMonth') { expect(p.giftBox, p.name).toBeUndefined(); continue; }
+      expect(p.giftBox?.title.vi, p.name).toBe('Mua lens 6 tháng, tặng Kits yêu mắt');
+      expect(p.giftBox?.items.map((item) => item.text.vi)).toEqual([
+        'Khay & bộ dụng cụ đeo lens', 'Sticker ghi hạn sử dụng', 'Hướng dẫn sử dụng', 'Khăn ướt làm sạch da',
+      ]);
+      expect(existsSync(join('public', p.giftBox!.image)), p.giftBox!.image).toBe(true);
+    }
+  });
+});
+
+describe('mockCatalog: the description (spec #384)', () => {
+  it('gives the 6-month lenses the drawn description in both languages, named for each lens, with a picture', async () => {
+    const lenses = await mockCatalog.listProducts();
+    for (const p of lenses) {
+      if (p.replacement !== 'sixMonth') { expect(p.details, p.name).toBeUndefined(); continue; }
+      const { table, texts, image } = p.details!;
+      expect(table.name.vi, p.name).toContain(p.name);
+      expect(table.powerRange.vi).toBe('0 - 8 độ (có bán cận lệch)');
+      expect(table.origin.vi).toBe('Hàn Quốc');
+      expect([texts.features.lines.length, texts.choosingPower.lines.length, texts.useAndCare.lines.length]).toEqual([4, 3, 11]);
+      expect(texts.choosingPower.intro?.vi).toMatch(/^CHAT VỚI VIVIMOON/);
+      for (const text of [table.material, ...texts.useAndCare.lines.map((l) => l.text)]) expect(text.en.length).toBeGreaterThan(0);
+      expect(existsSync(join('public', image!)), image).toBe(true);
+    }
+  });
+});
+
+describe('mockCatalog: the tones, buyers\' photos and clips (spec #384, #391)', () => {
+  it('gives the 6-month lenses the drawn tones and buyers\' photos, each with an id and a picture file', async () => {
+    const lenses = await mockCatalog.listProducts();
+    for (const p of lenses.filter((lens) => lens.replacement === 'sixMonth')) {
+      expect(p.makeupTones?.[0].title.vi, p.name).toBe('Tự nhiên trong trẻo');
+      expect(p.buyerPhotos, p.name).toHaveLength(4);
+      for (const tone of p.makeupTones!) expect(tone.text.en.length, tone.id).toBeGreaterThan(0);
+      for (const { image } of [...p.makeupTones!, ...p.buyerPhotos!]) expect(existsSync(join('public', image)), image).toBe(true);
+    }
+  });
+
+  it('gives every clip a video file its card can play', async () => {
+    const clips = (await mockCatalog.listProducts()).flatMap((p) => p.videos ?? []);
+    expect(clips.length).toBeGreaterThan(0);
+    for (const clip of clips) expect(existsSync(join('public', clip.video!)), clip.id).toBe(true);
+  });
+});
+
+describe('mockCatalog: the power chips (spec #384)', () => {
+  /** 0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8, as the frames draw them. */
+  const DRAWN = [0, 0.5, ...Array.from({ length: 17 }, (_, i) => 1 + i * 0.25), ...Array.from({ length: 6 }, (_, i) => 5.5 + i * 0.5)];
+
+  it('gives each lens the drawn powers its range reaches, in order, stored below zero, with a few not available', async () => {
+    const lens = await mockCatalog.getProductBySlug('aqua-daily-clear');
+    const min = lens!.sphRange!.min;
+    expect(lens!.powers.map((p) => p.sph)).toEqual(DRAWN.filter((m) => -m >= min).map((m) => -m || 0));
+    const unavailable = lens!.powers.filter((p) => !p.available);
+    expect(unavailable.length).toBeGreaterThan(0);
+    expect(unavailable.length).toBeLessThan(lens!.powers.length / 2);
+  });
+
+  it('stops at the range a lens reaches', async () => {
+    const short = (await mockCatalog.listProducts()).find((p) => p.sphRange?.min === -5)!;
+    expect(Math.min(...short.powers.map((p) => p.sph))).toBe(-5);
+  });
+});
 
 describe('mockCatalog', () => {
   it('finds a product by slug', async () => {
@@ -114,28 +183,8 @@ describe('mockCatalog', () => {
     expect(limited.length).toBe(2);
   });
 
-  it('returns only reviews for the requested product', async () => {
-    const all = await mockCatalog.listProducts();
-    const withReviews = await Promise.all(
-      all.map(async (p) => ({ product: p, reviews: await mockCatalog.getReviews(p.id) })),
-    );
-    const target = withReviews.find((x) => x.reviews.length > 0);
-    if (!target) throw new Error('fixtures have no product with reviews');
-    expect(target.reviews.every((r) => r.productId === target.product.id)).toBe(true);
-    expect(target.reviews.length).toBeLessThan(reviews.length);
-  });
-
   it('lists collections', async () => {
     expect((await mockCatalog.listCollections()).length).toBeGreaterThan(0);
-  });
-
-  it('finds a gallery for a product that has one', async () => {
-    const g = await mockCatalog.getGallery('p-aqua-daily');
-    expect(g?.productId).toBe('p-aqua-daily');
-  });
-
-  it('returns null for a product with no gallery entry', async () => {
-    expect(await mockCatalog.getGallery('p-torica-monthly')).toBeNull();
   });
 
   describe('the Listing read (spec #365)', () => {
@@ -188,6 +237,14 @@ describe('mockCatalog', () => {
 
     it('answers page 1 when nothing matches', async () => {
       expect(await listing({ color: 'chartreuse', page: 3 })).toMatchObject({ products: [], total: 0, page: 1 });
+    });
+
+    it('answers only the lenses whose ids it is given, and none it does not hold (spec #384, the read by ids)', async () => {
+      const [a, b] = (await mockCatalog.listProducts()).slice(-2).map((p) => p.id);
+      const { products, total } = await listing({ ids: `${a},ghost,${b}` });
+      expect(products.map((p) => p.id).sort()).toEqual([a, b].sort());
+      expect(total).toBe(2);
+      expect((await listing({ ids: 'ghost' })).products).toEqual([]);
     });
 
     it('carries no facet counts', async () => {
@@ -406,13 +463,11 @@ describe('mockCatalog', () => {
       }
     });
 
-    it('serves each lens with its card picture per view, from its gallery', async () => {
+    it('serves each lens with its card picture per view, one of its own pictures', async () => {
       const { products } = (await mockCatalog.getListing())!;
+      expect(products.some((p) => p.cardImages)).toBe(true);
       for (const p of products) {
-        const gallery = (await mockCatalog.getGallery(p.id))?.contexts;
-        expect(p.cardImages, p.name).toEqual(gallery
-          ? { closeUp: gallery.closeUp?.[0], eye: gallery.eye[0], face: gallery.face[0] }
-          : undefined);
+        for (const image of Object.values(p.cardImages ?? {})) expect(p.images, p.name).toContain(image);
       }
     });
   });

@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { Review } from '@/lib/types';
 import type { Order } from '@/lib/api/schemas/orders';
 
 const jar = new Map<string, string>();
@@ -14,7 +13,6 @@ process.env.AUTH_COOKIE_SECRET = 'test-secret';
 const { POST } = await import('./route');
 const { DELETE } = await import('@/app/api/reviews/[id]/route');
 const { GET: getOrder } = await import('@/app/api/orders/[id]/route');
-const { GET: getProductReviews } = await import('@/app/api/products/[slug]/reviews/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockOrdersState, mockOrders } = await import('@/lib/api/resources/orders/mock');
 const { resetMockReviewsState, moderateReview, mockCatalog } = await import('@/lib/api/resources/catalog/mock');
@@ -41,11 +39,6 @@ async function lineStates(orderId: string) {
   return Object.fromEntries((body.data as Order).lines.map((l) => [l.lineKey, l.review]));
 }
 
-async function publicReviews(slug: string): Promise<Review[]> {
-  const res = await getProductReviews(new Request(`http://x/api/products/${slug}/reviews`), { params: Promise.resolve({ slug }) });
-  return (await res.json()).data;
-}
-
 describe('POST /api/orders/:id/reviews', () => {
   beforeEach(() => { jar.clear(); resetMockOrdersState(); resetMockReviewsState(); });
   afterEach(() => { vi.useRealTimers(); });
@@ -60,8 +53,6 @@ describe('POST /api/orders/:id/reviews', () => {
     expect(res.status).toBe(201);
     expect(body.data.status).toBe('pending');
     expect((await lineStates('order-seed-10')).l2).toMatchObject({ status: 'pending', reviewId: body.data.id });
-    // Pending Reviews stay off the product page.
-    expect((await publicReviews('breeze-daily-clear')).map((r) => r.id)).not.toContain(body.data.id);
   });
 
   it('refuses a line on someone else\'s order like a missing one', async () => {
@@ -138,20 +129,16 @@ describe('Review Moderation (mock)', () => {
   beforeEach(() => { jar.clear(); resetMockOrdersState(); resetMockReviewsState(); signIn(); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('approves a new Review 60 seconds after it is sent, then shows it publicly with the badge data only', async () => {
+  it('approves a new Review 60 seconds after it is sent', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const { body } = await create('order-seed-10', { ...VALID, lineKey: 'l2' });
     vi.advanceTimersByTime(59_000);
     expect((await lineStates('order-seed-10')).l2?.status).toBe('pending');
     vi.advanceTimersByTime(1_000);
-    expect((await lineStates('order-seed-10')).l2).toMatchObject({ status: 'approved', productSlug: 'breeze-daily-clear' });
-
-    const shown = (await publicReviews('breeze-daily-clear')).find((r) => r.id === body.data.id)!;
-    expect(shown).toMatchObject({ author: 'Mai N.', source: 'vivimoon', rating: 5, body: VALID.body });
-    // Never who wrote it, nor their order: stripped at the boundary, not left to how the store holds them.
-    expect(JSON.stringify(shown)).not.toMatch(/u-001|order-seed-10|Nguyễn|0912/);
-    for (const key of ['authorUserId', 'orderId', 'lineKey']) expect(shown).not.toHaveProperty(key);
-    expect(await mockCatalog.getLineReview('order-seed-10', 'l2')).toMatchObject({ authorUserId: 'u-001', orderId: 'order-seed-10', lineKey: 'l2' });
+    expect((await lineStates('order-seed-10')).l2).toMatchObject({ status: 'approved', reviewId: body.data.id, productSlug: 'breeze-daily-clear' });
+    expect(await mockCatalog.getLineReview('order-seed-10', 'l2')).toMatchObject({
+      author: 'Mai N.', source: 'vivimoon', rating: 5, body: VALID.body, authorUserId: 'u-001', orderId: 'order-seed-10', lineKey: 'l2',
+    });
   });
 
   it('counts an approved Review on the product card numbers', async () => {
@@ -168,9 +155,8 @@ describe('Review Moderation (mock)', () => {
     const { body } = await create('order-seed-10', { ...VALID, lineKey: 'l2' });
     moderateReview(body.data.id, 'rejected', 'Có số điện thoại');
     expect((await lineStates('order-seed-10')).l2).toMatchObject({ status: 'rejected', reason: 'Có số điện thoại' });
-    expect((await publicReviews('breeze-daily-clear')).map((r) => r.id)).not.toContain(body.data.id);
     moderateReview(body.data.id, 'approved');
-    expect((await publicReviews('breeze-daily-clear')).map((r) => r.id)).toContain(body.data.id);
+    expect((await lineStates('order-seed-10')).l2).toMatchObject({ status: 'approved' });
   });
 });
 
@@ -187,7 +173,6 @@ describe('DELETE /api/reviews/:id', () => {
     moderateReview(body.data.id, 'approved');
     expect((await remove(body.data.id)).res.status).toBe(200);
     expect((await lineStates('order-seed-10')).l2).toMatchObject({ status: 'none' });
-    expect((await publicReviews('breeze-daily-clear')).map((r) => r.id)).not.toContain(body.data.id);
     expect((await create('order-seed-10', { ...VALID, lineKey: 'l2' })).res.status).toBe(201);
   });
 

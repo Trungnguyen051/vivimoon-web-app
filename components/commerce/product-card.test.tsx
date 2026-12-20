@@ -27,7 +27,7 @@ const sandkiss: Product = {
   images: ['/a.jpg', '/b.jpg'], badges: ['bestseller', 'sale'], cardBadge: 'new', discountPercent: 28,
   cardPrice: { price: 95_000, currency: 'VND' },
   specs: { material: 'Hydrogel', waterContent: '', baseCurve: '', diameter: '14.2mm', graphicDiameter: '13.3mm', origin: '' },
-  requiresRx: true,
+  requiresRx: true, powers: [],
   variants: [
     { id: 'v1', sku: 'S1', color: 'brown', colorLabel: 'Brown', price: 95_000, currency: 'VND', stock: 5 },
     { id: 'v2', sku: 'S2', color: 'gray', colorLabel: 'Gray', price: 95_000, currency: 'VND', stock: 5 },
@@ -95,7 +95,7 @@ describe('ProductCard', () => {
 
   it('shows no rating, sold count, swatches, "So sánh" button, "/ chiếc", hover photo or power line', () => {
     const { container } = render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
-    expect(screen.queryByRole('img', { name: new RegExp(vi.common.rating) })).toBeNull();
+    expect(screen.queryByRole('img', { name: /Đánh giá/ })).toBeNull();
     expect(screen.queryByText('4.9')).toBeNull();
     expect(screen.queryByText(/Đã bán/)).toBeNull();
     expect(container.querySelectorAll('span[title]')).toHaveLength(0);
@@ -114,7 +114,7 @@ describe('ProductCard', () => {
   it('"Thêm vào giỏ" opens Quick add for the lens', async () => {
     render(<ProductCard product={sandkiss} locale="vi" dict={vi} />);
     await userEvent.click(screen.getByRole('button', { name: 'Thêm vào giỏ Sandkiss' }));
-    expect(screen.getByRole('dialog', { name: 'Sandkiss' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: vi.quickAdd.title })).toHaveTextContent('Sandkiss');
   });
 
   it('"Chi tiết", the picture and the name each lead to the product page', () => {

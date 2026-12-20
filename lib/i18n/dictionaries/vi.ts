@@ -13,7 +13,7 @@ export const vi: Dictionary = {
   },
   common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
-    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', rating: 'Đánh giá', outOf: 'trên', image: 'Ảnh', close: 'Đóng' },
+    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', image: 'Ảnh', close: 'Đóng' },
   announcement: {
     freeShipping: 'MIỄN PHÍ VẬN CHUYỂN ĐƠN TỪ 300.000₫',
     authentic: 'LENS HÀN QUỐC CHÍNH HÃNG',
@@ -129,62 +129,58 @@ export const vi: Dictionary = {
       },
     },
   },
+  // The review form's sub-ratings and tags, written from an order in the account.
   reviews: {
-    title: 'Đánh giá từ khách hàng', summary: '{n} đánh giá · {p}% có ảnh thật', outOf5: 'trên 5',
     subRatings: { comfort: 'Độ êm', colorMatch: 'Màu giống ảnh', easeOfWear: 'Dễ đeo' },
-    write: 'Viết đánh giá', filters: 'Lọc đánh giá', all: 'Tất cả', withMedia: 'Có ảnh/video ({n})',
     tags: { sensitiveEyes: 'Mắt nhạy cảm', allDay: 'Đeo cả ngày', beginner: 'Người mới đeo', myopic: 'Người cận' },
-    bought: 'Đã mua {variant}', helpful: 'Hữu ích ({n})', seeAll: 'Xem tất cả {n} đánh giá',
-    noMatch: 'Chưa có đánh giá nào ở mục này.', photo: 'Ảnh đánh giá {n}', video: 'Video đánh giá',
-    helpfulFailed: 'Chưa lưu được lượt bình chọn. Vui lòng thử lại.',
-  },
-  reviewPicker: {
-    title: 'Bạn muốn đánh giá đơn nào?',
-    subtitle: 'Bạn đã nhận sản phẩm này ở nhiều đơn. Chọn đơn hàng bạn muốn đánh giá.',
-    order: 'Đơn {code}',
-    notYet: 'Bạn cần mua và nhận sản phẩm này để đánh giá.',
-    myOrders: 'Xem đơn hàng của tôi',
-    failed: 'Chưa kiểm tra được đơn hàng. Vui lòng thử lại.',
   },
   pdp: {
-    specs: 'Thông số', related: 'Có thể bạn cũng thích', reviews: 'Đánh giá',
-    material: 'Chất liệu', waterContent: 'Độ ẩm', baseCurve: 'Độ cong',
-    diameter: 'Đường kính', graphicDiameter: 'Đường kính vùng màu', origin: 'Xuất xứ',
-    color: 'Màu', quantity: 'Số lượng',
-    noReviews: 'Chưa có đánh giá.',
-    reviewSource: { shopee: 'Shopee', tiktok: 'TikTok', vivimoon: 'Vivimoon' },
+    related: 'Có thể bạn cũng thích',
+    quantity: 'Số lượng', quantityOf: { single: 'Số lượng (chiếc)', pair: 'Số lượng (đôi)' },
     badges: { new: 'Mới', bestseller: 'Bán chạy', sale: 'Giảm giá' },
+    /** The product page's last section (spec #384, Recently Viewed). */
+    recentlyViewed: 'Sản phẩm bạn đã xem',
     buyAs: 'Mua theo',
-    unitOptions: { single: '1 chiếc (1 bên mắt)', pair: '1 đôi (2 bên mắt)' },
-    perUnit: { single: '/ chiếc', pair: '/ đôi' },
-    replacementOnly: 'Mẫu này chỉ có bản {r}',
-    stockLeft: { single: 'chiếc · còn {count} chiếc', pair: 'đôi · còn {count} đôi' },
-    sold: 'Đã bán {n}', allLenses: 'Mẫu lens', lensesOf: 'Lens {r}',
-    promos: { firstOrder: 'Giảm 30K đơn đầu tiên', gift: 'Mua lens 6 tháng tặng Kits Yêu Mắt', freeship: 'Freeship từ 300K' },
-    comfort: {
-      title: 'Độ thoải mái khi đeo', why: 'Vì sao lens êm?',
-      waterContent: 'Độ ngậm nước', wearHours: 'Đeo tới', wearHoursValue: '{n} giờ/ngày',
-      sensitiveEyes: 'Mắt nhạy cảm', suitable: 'Phù hợp', notSuitable: 'Hạn chế',
+    unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
+    perUnit: { single: '/ chiếc' },
+    // Sheet "Chọn độ cận" trên điện thoại và toast sau khi thêm vào giỏ ở trang sản phẩm (#390); độ cận viết như chip.
+    chooseRx: 'Chọn độ cận',
+    added: { pair: 'Đã thêm {name} (L {left} · R {right}) vào giỏ', single: 'Đã thêm {name} ({power}) vào giỏ' },
+    sold: 'Đã bán {n}', allLenses: 'Tất cả mẫu lens',
+    faq: { title: 'Lens này có êm không?' },
+    description: {
+      title: 'Mô tả sản phẩm',
+      figures: { waterContent: 'thành phần nước', wearHours: 'giờ / ngày', graphicDiameter: 'GDIA', diameter: 'DIA' },
+      rows: {
+        name: 'Tên sản phẩm', powerRange: 'Độ cận', material: 'Chất liệu', expiry: 'Hạn sử dụng',
+        color: 'Màu sắc', productLine: 'Sản phẩm', origin: 'Xuất xứ',
+      },
+      texts: { features: 'Đặc điểm & công dụng', choosingPower: 'Hướng dẫn chọn độ cận', useAndCare: 'Hướng dẫn sử dụng & bảo quản' },
     },
-    trust: { authentic: 'Chính hãng Hàn Quốc', license: 'Giấy phép Bộ Y tế', refund: 'Không êm hoàn tiền' },
-    faq: { title: 'Trả lời nhanh cho người mới', guide: 'Xem hướng dẫn đeo – tháo – bảo quản' },
+    tones: { title: 'Tông make up gợi ý', note: 'Hình ảnh mang tính chất minh hoạ' },
+    photos: {
+      title: 'Đánh giá từ người mua', subtitle: 'Tham khảo đánh giá sản phẩm từ những người mua trước đó',
+      photo: 'Ảnh từ người mua {n}',
+    },
     videos: {
-      title: 'Lens trên mắt thật', subtitle: 'Video makeup & review từ khách', more: 'Xem Vivimoon TV',
-      views: '@vivimoon.official · {n} lượt xem', play: 'Xem video: {title}',
-    },
-    bundle: {
-      title: 'Mua kèm tiết kiệm hơn', subtitle: 'Người mua lens này thường mua thêm',
-      total: 'Tổng combo', totalSome: 'Tổng', add: 'Thêm cả combo vào giỏ', addSome: 'Thêm vào giỏ',
+      title: 'Video cận chất', subtitle: 'Tham khảo các make up looks & video review chi tiết lens',
+      lensUsed: 'Lens dùng: {name}', play: 'Xem video: {title}',
     },
   },
   rx: {
-    power: 'Độ cận', guide: 'Hướng dẫn chọn độ',
-    leftEye: 'Mắt trái (L)', rightEye: 'Mắt phải (R)', sameAsLeft: 'Giống mắt trái',
+    power: 'Độ cận',
+    leftEye: 'Mắt trái (L)', rightEye: 'Mắt phải (R)',
+    leftGrid: 'Độ cận mắt trái (L)', rightGrid: 'Độ cận mắt phải (R)',
     noPower: 'Không độ',
-    zeroHint: 'Đang chọn lens không độ. Nếu bạn bị cận, hãy chọn đúng độ của mình.',
-    unsureHint: 'Chưa biết độ? Chọn "Không độ" hoặc chat với Vivimoon để được tư vấn.',
-    singleNote: 'Sản phẩm được bán lẻ từng chiếc, bạn vui lòng mua 2 chiếc để thành 1 đôi nhé!',
-    pairHint: 'Chọn riêng độ từng mắt. Hai mắt cùng độ: chọn “Giống mắt trái” trong ô Mắt phải.',
+    hint: {
+      title: 'Lưu ý khi chọn độ cận',
+      // Design fidelity: the frame draws these three lines word for word, thresholds in the text (Figma 1096:28776 in 1095:28257); kept as drawn, not split into {count} values.
+      lines: {
+        under2: 'Độ cận < 2 diop: giữ nguyên độ cận để sử dụng',
+        twoToFive: 'Độ cận 2 - 5 diop: Giảm 0.25 diop để sử dụng',
+        over5: 'Độ cận >5 diop: Giảm 0.5 diop để sử dụng',
+      },
+    },
     units: { single: '1 chiếc', pair: '1 đôi' },
     left: 'L', right: 'R',
   },
@@ -499,28 +495,15 @@ export const vi: Dictionary = {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
     add: 'Thêm vào yêu thích', remove: 'Bỏ yêu thích', addNamed: 'Thêm {name} vào yêu thích', saveFailed: 'Chưa lưu được yêu thích. Vui lòng thử lại.',
   },
-  viewer: {
-    tabs: { eye: 'Vân lens', face: 'Người mẫu', closeUp: 'Cận mắt', sunlight: 'Dưới nắng', video: 'Video' },
-    captions: {
-      eye: 'Ảnh vân lens', face: 'Ảnh người mẫu', closeUp: 'Ảnh cận mắt thật · không filter',
-      sunlight: 'Dưới nắng tự nhiên', video: 'Video từ khách',
-    },
-    views: 'Kiểu ảnh', tones: 'Xem lens với tone makeup gợi ý',
-    toneLabels: { peach: 'Hồng đào', terracotta: 'Cam đất', warmNude: 'Nude ấm', sunlight: 'Dưới nắng', indoor: 'Trong nhà' },
-  },
-  quickAdd: {
-    details: 'Xem chi tiết sản phẩm',
-    wearUpTo: 'Đeo tới {n}h', sensitiveOk: 'Hợp mắt nhạy cảm',
-  },
+  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
+  quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
   /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
   returnPolicy: {
     title: 'Không thích đổi luôn · Không êm hoàn tiền',
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
-    refund: 'Đeo cộm, ngứa, không êm → hoàn tiền 100%',
-    swap: 'Không ưng màu/mẫu → đổi sang mẫu khác',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Không êm hoàn tiền trong 15 ngày',
-    details: 'Xem chi tiết chính sách', howTo: 'Cách gửi yêu cầu đổi trả', link: 'Chính sách đổi trả',
+    details: 'Xem chi tiết chính sách', link: 'Chính sách đổi trả',
   },
   search: {
     resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',
@@ -582,13 +565,12 @@ export const vi: Dictionary = {
     },
     submit: 'Gửi đánh giá', sending: 'Đang gửi…',
     errors: { rating: 'Hãy chọn số sao', bodyShort: 'Viết tối thiểu 20 ký tự (còn {n})', bodyLong: 'Tối đa 1000 ký tự' },
-    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá đang được duyệt và sẽ hiện trên trang sản phẩm sau khi được duyệt.',
+    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá sẽ được đăng sau khi được duyệt.',
     backToOrder: 'Về đơn hàng', viewProduct: 'Xem sản phẩm',
     line: {
       write: 'Viết đánh giá', pending: 'Đang duyệt', approved: 'Đã đăng', rejected: 'Không được duyệt', rewrite: 'Viết lại',
       reason: 'Lý do: {reason}', delete: 'Xóa đánh giá', confirmDelete: 'Xóa đánh giá này?', confirm: 'Xóa', cancel: 'Hủy',
     },
-    verifiedPurchase: 'Đã mua hàng',
   },
   tracking: {
     title: 'Tra cứu đơn hàng', subtitle: 'Nhập mã đơn hàng của bạn để xem trạng thái giao hàng và thông tin chi tiết.',

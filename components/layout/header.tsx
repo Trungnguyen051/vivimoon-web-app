@@ -11,18 +11,12 @@ import { MegaNav } from './mega-nav';
 import { MobileNav } from './mobile-nav';
 import { SearchBox } from './search-box';
 import { useCart } from '@/features/cart/use-cart';
+import { CART_BADGE_HANDLE, CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
 import { AccountMenu } from '@/features/account-menu/account-menu';
 import { cn } from '@/lib/utils/cn';
 
-/**
- * The cart's handles, rendered as `data-handle` on the header's one cart icon and its badge.
- * The fly-to-cart flight aims at the icon and bumps the badge (spec #326); find them with
- * `[data-handle="…"]`.
- */
-export const CART_ICON_HANDLE = 'cart-icon';
-export const CART_BADGE_HANDLE = 'cart-badge';
 
 /**
  * A 24px glyph in a 40px target. The groups' gaps and negative margins put the glyphs where
@@ -50,7 +44,9 @@ export function Header({ locale, dict, menu }: {
   /** Sản phẩm's groups and values, the catalog's product-menu read; both menus draw them. */
   menu: ProductMenu;
 }) {
-  const { count } = useCart();
+  const { count: cartCount } = useCart();
+  // While a picture is in the air the badge keeps its number; it changes as the picture lands (spec #384).
+  const count = useCartBadgeHold((s) => s.held) ?? cartCount;
   const status = useSessionStore((s) => s.status);
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);

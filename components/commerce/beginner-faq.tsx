@@ -1,30 +1,20 @@
-import Link from 'next/link';
-import { BookOpen } from 'lucide-react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { CardAccordion } from './card-accordion';
 
-/** "Trả lời nhanh cho người mới" — entries already resolved to one locale. The first starts open, as drawn. */
-export function BeginnerFaq({
-  title, entries, guideLabel, guideHref,
-}: {
-  title: string; entries: { question: string; answer: string }[]; guideLabel: string; guideHref: string;
+/**
+ * "Lens này có êm không?" (spec #384): the lens's questions as the drawn accordion, the first open.
+ * Desktop (1095:27938) draws no heading over it, so there the heading is read but not shown.
+ *
+ * @summary The product page's questions about wearing the lens; for the support centre's FAQ use its own page.
+ */
+export function BeginnerFaq({ title, entries }: {
+  /** The section's heading, already in the page's language. */
+  title: string;
+  entries: { id: string; question: string; answer: string }[];
 }) {
   return (
-    <section className="flex flex-col gap-3 md:gap-6">
-      <h2 className="text-xl font-semibold tracking-tight md:text-4xl">{title}</h2>
-      <Accordion defaultValue={['0']} className="border-t">
-        {entries.map((e, i) => (
-          <AccordionItem key={e.question} value={String(i)} className="border-b">
-            <AccordionTrigger className="py-4 text-sm font-medium md:py-5 md:text-base">{e.question}</AccordionTrigger>
-            <AccordionContent className="pb-4 text-sm leading-relaxed text-muted-foreground md:pb-5 md:text-base">
-              {e.answer}
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
-      <Link href={guideHref} className="inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline md:text-base">
-        <BookOpen className="size-4.5 md:size-5" aria-hidden />
-        {guideLabel}
-      </Link>
+    <section aria-labelledby="beginner-faq-title" className="flex flex-col gap-4">
+      <h2 id="beginner-faq-title" className="text-title-20 text-neutral-1 lg:sr-only">{title}</h2>
+      <CardAccordion items={entries.map((e) => ({ id: e.id, title: e.question, body: e.answer }))} />
     </section>
   );
 }

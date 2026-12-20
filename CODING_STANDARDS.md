@@ -49,7 +49,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - An MDX docs page states its values in the file itself; values rendered from an import are invisible to agents.
 - A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
 - A play function that scrolls inside a dialog or sheet first waits for focus to land inside it. (#379)
-- Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Auth, Account); `tests/story-titles.test.ts` enforces it.
+- Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Auth, Account, Products); `tests/story-titles.test.ts` enforces it.
 
 ## Testing
 

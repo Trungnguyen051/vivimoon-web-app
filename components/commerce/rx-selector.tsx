@@ -1,148 +1,161 @@
 'use client';
-import { useId } from 'react';
-import Link from 'next/link';
-import { Info } from 'lucide-react';
-import { ChevronDown } from '@untitledui/icons';
-import type { DefaultRx, LineRx, PurchaseUnit } from '@/lib/api/schemas/rx';
-import { sphSteps, formatSph } from '@/lib/products/rx-ranges';
+import { useId, useRef, useState } from 'react';
+import { Eye, Glasses01, InfoCircle } from '@untitledui/icons';
+import type { LensPower, PurchaseUnit } from '@/lib/api/schemas/rx';
+import { sphSteps, chipPower } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
-import { selectFieldClass } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { PowerChip } from './power-chip';
+import type { BuyBoxState } from './use-buy-box';
 
-/** The support guide behind "Hướng dẫn chọn độ" and "Cách đọc đơn kính" (content/mock/support.ts). */
-export const POWER_GUIDE_SLUG = 'chon-do-can-the-nao';
+// "Độ cận": myopia only, plano first. The cart line's power select offers the same.
+export const STEPS = sphSteps().filter((v) => v <= 0).reverse();
 
 /**
- * What the buy box is controlled over: the Purchase Unit plus a power per eye
- * (ADR-0023). Every power starts at 0.00 (designer note "Dev: default độ
- * cận"), so a draft is always a valid Rx and the buttons always work. The
- * single field edits `left` and `right` together, so switching unit keeps the
- * power already chosen; switching back from a pair shows the left eye's.
+ * Which frame the buy box follows (spec #384): desktop quick-add (1095:20870), mobile quick-add
+ * (1127:1444), the product page (1095:26210, 1129:2463) or the mobile "Chọn độ cận" sheet (1129:4497).
  */
-export type RxDraft = { unit: PurchaseUnit; left: number; right: number; rightSameAsLeft: boolean };
-export const defaultRxDraft: RxDraft = { unit: 'single', left: 0, right: 0, rightSameAsLeft: false };
+export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
 
-/** A saved Default Rx as the buy box's starting point: different eyes mean a pair, else one lens at that power (#196). */
-export function draftFromDefaultRx({ left, right }: DefaultRx): RxDraft {
-  return { unit: left === right ? 'single' : 'pair', left, right, rightSameAsLeft: false };
-}
+/**
+ * What each placement changes, and only that (spec #384): the two grids side by side on desktop or
+ * stacked on mobile, the chips per row, whether the quantity label names the unit, where the
+ * buttons sit (quick-add desktop: "Xem chi tiết" and "Thêm vào giỏ"; the mobile sheets: both,
+ * pinned to the bottom; the page: both, in the flow on desktop and in the sticky bar on a phone),
+ * and whether the price heads the buy box (mobile quick-add and the sheet draw it beside the
+ * picture instead, 1127:1444, 1129:4686).
+ */
+export const PLACEMENTS: Record<BuyBoxPlacement, {
+  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; showsPrice: boolean;
+  /** Classes for the rule over the quantity: the phone's product page draws none (1129:2463); the sheets and desktop do. */
+  quantityRule?: string;
+}> = {
+  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', showsPrice: true },
+  // On a phone the chips wrap with the drawn gap (4px in 1127:1444, 6px in 1129:2463 and 1129:4497), so the
+  // drawn seven or six fit a row at 375 and a narrower screen takes fewer, never spilling past its edge.
+  quickMobile: {
+    eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1', quantityPerUnit: true, buttons: 'pinned', showsPrice: false,
+  },
+  page: {
+    eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'flex flex-wrap gap-1.5 lg:grid lg:grid-cols-[repeat(6,44px)] lg:gap-2',
+    quantityPerUnit: false, buttons: 'inline', showsPrice: true, quantityRule: 'max-lg:hidden',
+  },
+  sheet: { eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1.5', quantityPerUnit: false, buttons: 'pinned', showsPrice: false },
+};
 
-export function draftToRx(d: RxDraft): LineRx {
-  if (d.unit === 'single') return { sph: d.left };
-  const right = d.rightSameAsLeft ? d.left : d.right;
-  return { sameBothEyes: d.rightSameAsLeft, left: { sph: d.left }, right: { sph: right } };
-}
+const UNITS = [
+  { unit: 'pair', Icon: Glasses01 },
+  { unit: 'single', Icon: Eye },
+] as const satisfies readonly { unit: PurchaseUnit; Icon: unknown }[];
 
-// "Độ cận": myopia only, plano first. The mini cart's power chips offer the same.
-export const STEPS = sphSteps().filter((v) => v <= 0).reverse();
-const SAME = 'same';
-
-function PowerField({
-  label, value, onChange, dict, sameAsLeft,
-}: {
-  label?: string;
-  value: number | typeof SAME;
-  onChange: (next: number | typeof SAME) => void;
-  dict: Dictionary;
-  /** Offers "Giống mắt trái" — the right eye's field only. */
-  sameAsLeft?: boolean;
+function PowerGrid({ title, powers, value, onPick, chips }: {
+  title: string; powers: LensPower[]; value: number; onPick: (sph: number) => void; chips: string;
 }) {
-  const id = useId();
-  const hintId = useId();
-  const zero = value === 0;
+  const titleId = useId();
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      {label ? <label htmlFor={id} className="text-xs font-medium text-muted-foreground">{label}</label> : null}
-      <div className="relative">
-        <select
-          id={id}
-          aria-label={label ? undefined : dict.rx.power}
-          aria-describedby={zero ? hintId : undefined}
-          value={value}
-          onChange={(e) => onChange(e.target.value === SAME ? SAME : Number(e.target.value))}
-          // The kit's Drop down look (#275): text on a Neutral/01 underline. Still a native select.
-          className={cn(selectFieldClass, "w-full appearance-none pr-10 tabular-nums text-neutral-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:pr-12")}
-        >
-          {sameAsLeft ? <option value={SAME}>{dict.rx.sameAsLeft}</option> : null}
-          {STEPS.map((s) => (
-            <option key={s} value={s}>{s === 0 ? `${formatSph(s)} (${dict.rx.noPower})` : formatSph(s)}</option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-neutral-1 lg:right-4 lg:size-6" />
+    <div role="group" aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
+      <p id={titleId} className="text-body-14 text-neutral-1 lg:text-body-16">{title}</p>
+      <div className={chips}>
+        {powers.map((p) => (
+          <PowerChip key={p.sph} selected={p.available && p.sph === value} disabled={!p.available} onClick={() => onPick(p.sph)}>
+            {chipPower(p.sph)}
+          </PowerChip>
+        ))}
       </div>
-      {zero ? <p id={hintId} className="text-xs text-muted-foreground">{dict.rx.zeroHint}</p> : null}
     </div>
   );
 }
 
 /**
- * The buy box's "Mua theo" choice and its power field(s): one "Độ cận" field
- * for 1 chiếc, "Mắt trái (L)" and "Mắt phải (R)" for 1 đôi. Takes props and
- * never fetches (M1 constraint: `components/` takes props).
+ * "Lưu ý khi chọn độ cận": the three drawn lines (1095:28257, 1253:59786), shown on hover and focus
+ * with a mouse or keyboard, and toggled by a tap on a touch screen.
  */
-export function RxSelector({
-  value, onChange, guideHref, dict,
-}: {
-  value: RxDraft;
-  onChange: (next: RxDraft) => void;
-  guideHref: string;
+function PowerHint({ dict }: { dict: Dictionary }) {
+  const [open, setOpen] = useState(false);
+  const touch = useRef(false);
+  const id = useId();
+  return (
+    <div className="relative self-start">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-describedby={open ? id : undefined}
+        onPointerDown={(e) => { touch.current = e.pointerType !== 'mouse'; }}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }}
+        onFocus={() => { if (!touch.current) setOpen(true); }}
+        onBlur={() => setOpen(false)}
+        onClick={() => { if (touch.current) setOpen((o) => !o); touch.current = false; }}
+        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+        className="flex items-center gap-1 rounded-sm text-body-12 text-blue focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:gap-2 lg:text-body-16"
+      >
+        <InfoCircle aria-hidden className="size-4 lg:size-6" />
+        {dict.rx.hint.title}
+      </button>
+      {open ? (
+        <div
+          id={id}
+          role="tooltip"
+          className="absolute bottom-full left-0 z-10 mb-2 w-max max-w-[calc(100vw-2rem)] rounded-lg bg-neutral-1 p-2 text-body-12 text-white lg:left-3 lg:-translate-x-1/2 lg:text-body-14"
+        >
+          <ul className="list-disc pl-5">
+            {Object.entries(dict.rx.hint.lines).map(([key, line]) => <li key={key}>{line}</li>)}
+          </ul>
+          <span aria-hidden className="absolute -bottom-1 left-1.5 size-2.5 rotate-45 bg-neutral-1 lg:left-1/2 lg:-translate-x-1/2" />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The buy box's "Mua theo đôi" / "Mua theo chiếc" switch, its power chips from the read (two grids
+ * for a pair, one "Độ cận" grid for one lens) and the "Lưu ý khi chọn độ cận" hint. Takes props and
+ * never fetches; the choice lives in the buy box's state.
+ *
+ * @summary The buy box's unit switch and power chips; for the product list's power filter use `PowerBox`.
+ */
+export function RxSelector({ box, powers, placement, dict }: {
+  /** The buy box's state, from `useBuyBox`. */
+  box: BuyBoxState;
+  /** The read's powers, one list for both eyes. */
+  powers: LensPower[];
+  placement: BuyBoxPlacement;
   dict: Dictionary;
 }) {
-  const units: PurchaseUnit[] = ['single', 'pair'];
+  const { eyes, chips } = PLACEMENTS[placement];
   return (
-    <div className="flex flex-col gap-6">
-      <div role="group" aria-label={dict.pdp.buyAs} className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">{dict.pdp.buyAs}</p>
-        <div className="flex gap-2">
-          {units.map((unit) => (
-            <button
-              key={unit}
-              type="button"
-              aria-pressed={value.unit === unit}
-              onClick={() => onChange({ ...value, unit })}
-              className={cn(
-                'h-11 flex-1 rounded-md border px-4 text-sm transition-colors sm:flex-none',
-                value.unit === unit
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-input bg-background hover:border-foreground/40',
-              )}
-            >
-              {dict.pdp.unitOptions[unit]}
-            </button>
-          ))}
-        </div>
+    <div className="flex flex-col gap-4">
+      {/* A phone draws the two halves flush, 14px text by a 20px icon (1129:2504); desktop keeps its 16px and 24px. Below 360 (not drawn) the text steps down so both labels still fit. */}
+      <div role="group" aria-label={dict.pdp.buyAs} className="flex rounded-xl bg-neutral-6 p-1 lg:gap-1.5">
+        {UNITS.map(({ unit, Icon }) => (
+          <button
+            key={unit}
+            type="button"
+            aria-pressed={box.unit === unit}
+            onClick={() => box.setUnit(unit)}
+            className={cn(
+              'flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-14 whitespace-nowrap max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-body-12 lg:text-body-16 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+              box.unit === unit ? 'bg-neutral-1 text-white' : 'text-neutral-2',
+            )}
+          >
+            <Icon aria-hidden className="size-5 shrink-0 lg:size-6" />
+            {dict.pdp.unitOptions[unit]}
+          </button>
+        ))}
       </div>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{dict.rx.power}</p>
-          <Link href={guideHref} className="flex items-center gap-1.5 text-sm underline underline-offset-4 hover:text-primary">
-            <Info aria-hidden className="size-4" />
-            {dict.rx.guide}
-          </Link>
+      {/* The phone frames draw no rule under the switch (1129:2463, 1129:4497, 1127:1444); desktop's do. */}
+      <Separator className="bg-neutral-5 max-lg:hidden" />
+      {box.unit === 'pair' ? (
+        <div className={eyes}>
+          <PowerGrid title={dict.rx.leftGrid} powers={powers} value={box.left} onPick={(sph) => box.pick('left', sph)} chips={chips} />
+          <PowerGrid title={dict.rx.rightGrid} powers={powers} value={box.right} onPick={(sph) => box.pick('right', sph)} chips={chips} />
         </div>
-        {value.unit === 'single' ? (
-          <PowerField
-            value={value.left}
-            onChange={(sph) => onChange({ ...value, left: sph as number, right: sph as number, rightSameAsLeft: false })}
-            dict={dict}
-          />
-        ) : (
-          <div className="flex gap-3">
-            <PowerField label={dict.rx.leftEye} value={value.left} onChange={(sph) => onChange({ ...value, left: sph as number })} dict={dict} />
-            <PowerField
-              label={dict.rx.rightEye}
-              value={value.rightSameAsLeft ? SAME : value.right}
-              onChange={(next) => onChange(next === SAME ? { ...value, rightSameAsLeft: true } : { ...value, right: next, rightSameAsLeft: false })}
-              dict={dict}
-              sameAsLeft
-            />
-          </div>
-        )}
-        <p className="text-xs text-muted-foreground/80">{value.unit === 'single' ? dict.rx.unsureHint : dict.rx.pairHint}</p>
-        {/* Only while buying singly — the Figma note; in "1 đôi" it would contradict the choice. */}
-        {value.unit === 'single' ? <p className="text-xs text-muted-foreground">{dict.rx.singleNote}</p> : null}
-      </div>
+      ) : (
+        <PowerGrid title={dict.rx.power} powers={powers} value={box.left} onPick={(sph) => box.pick('left', sph)} chips={chips} />
+      )}
+      <PowerHint dict={dict} />
     </div>
   );
 }

@@ -1,0 +1,63 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { sourceFiles, withoutComments } from './source-files';
+import { pathSegments, resolveRoute } from './route-tree';
+
+/**
+ * What spec #384 deletes from the product page and quick-add (ADR 0037). A ticket that removes
+ * the last use of one adds it here. Names are matched as whole words in code, not comments.
+ */
+const DELETED_NAMES = [
+  'ReviewsList', 'ReviewsSummary', 'HelpfulButton', 'WriteReviewButton', 'ReviewSourceBadge', 'BundleOffer',
+  'reviews-list', 'helpful-button', 'write-review-button', 'review-source-badge', 'bundle-offer',
+  // The reads only they made: the product's reviews, which lines may review it, and the helpful vote,
+  // with the schemas and helpful counts that went with them.
+  'getReviews', 'reviewFilterSchema', 'ReviewFilter', 'reviewableLines', 'eligibleLineSchema', 'EligibleLine',
+  'setHelpfulVote', 'HelpfulVoteResult', 'helpfulVoteCount', 'marketplaceHelpfulCount',
+  'useBuyBoxStore', 'buy-box-store',
+  // The buy box (#385): the colour selector.
+  'VariantSelector', 'variant-selector',
+  // The product page top (#388): the comfort, reassurance and spec table blocks, and the gallery read.
+  'ComfortHighlight', 'comfort-highlight', 'ProductReassurance', 'product-reassurance', 'SpecTable', 'spec-table',
+  'getGallery', 'lensGallerySchema', 'LensGallery',
+  // Quick-add (#387): its rating went, and with it the last use of the stars.
+  'RatingStars', 'rating-stars',
+  // The sections (#391): the old carousel arrows, replaced by the shared section carousel.
+  'CarouselNav', 'carousel-nav',
+];
+
+/** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
+const DELETED_ROUTES = [
+  '/api/reviews/r1/helpful',
+  '/api/products/aqua-daily-clear/reviews',
+  '/api/products/aqua-daily-clear/reviews/eligibility',
+  '/api/products/aqua-daily-clear/gallery',
+];
+
+const THIS_FILE = 'tests/deleted-features.test.ts';
+
+const namesIn = (source: string) =>
+  DELETED_NAMES.filter((name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(withoutComments(source)));
+
+describe('deleted features', () => {
+  it('leaves no deleted component or store in the code', () => {
+    const offenders = sourceFiles()
+      .filter((path) => path !== THIS_FILE)
+      .flatMap((path) => namesIn(readFileSync(path, 'utf8')).map((name) => `${path}: ${name}`));
+    expect(offenders).toEqual([]);
+  });
+
+  it.each(DELETED_ROUTES)('%s has no route handler', (route) => {
+    expect(resolveRoute('app', pathSegments(route, { stripLocale: false }), false, 'route.ts')).toBeNull();
+  });
+
+  it('reads code, not comments, and whole names only', () => {
+    expect(namesIn("// the old BundleOffer block\nimport { ReviewsListItem } from './x';")).toEqual([]);
+    expect(namesIn("<HelpfulButton />\nimport { useBuyBoxStore } from '@/features/cart/buy-box-store';"))
+      .toEqual(['HelpfulButton', 'useBuyBoxStore', 'buy-box-store']);
+  });
+
+  it('finds a route handler that still exists', () => {
+    expect(resolveRoute('app', pathSegments('/api/reviews/r1', { stripLocale: false }), false, 'route.ts')).not.toBeNull();
+  });
+});

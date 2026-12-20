@@ -119,6 +119,9 @@
 @utility text-body-12 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; }
 @utility text-body-9 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 9px; line-height: 12px; font-weight: 400; letter-spacing: 0; }
 
+/* The product page's warm band (spec #384): the makeup tones, the description panel and the videos on desktop. */
+@utility bg-section-gradient { background-image: linear-gradient(90deg, #fff7f4 2%, #e6d3af 169%); }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -136,6 +139,15 @@
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* The phone's product page keeps room under its footer for the bar fixed to the bottom (#390): 84px as
+   1129:4487 draws it, plus the safe area under it. The bar in AddToCart takes its height from the same
+   variable, so the room always equals the bar. Outside the base layer, so no unlayered body padding can override it. */
+body:has([data-buy-bar]) {
+  --buy-bar-height: calc(84px + env(safe-area-inset-bottom));
+  /* `!important`: a host's own body padding (Storybook's fullscreen layout, two classes) would otherwise win and the bar would cover the page's end. */
+  @apply max-lg:pb-(--buy-bar-height)!;
 }
 
 /* The page change (#310, #338): `PageTransition` gives each page the `page` class as it enters and
@@ -175,6 +187,14 @@
 }
 ::view-transition-new(site-header):only-child {
   animation-name: revert !important;
+}
+
+/* The card picture morph (#393, spec #384): the clicked card's picture moves and resizes into the
+   product page's main picture over slow; its old and new images inherit the group's timing. Under
+   reduced motion the rule below stops the group, so the pair only crossfades in place. */
+::view-transition-group(.picture-morph) {
+  animation-duration: var(--transition-duration-slow);
+  animation-timing-function: var(--ease-out);
 }
 
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.

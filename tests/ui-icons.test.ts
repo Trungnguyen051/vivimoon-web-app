@@ -32,7 +32,6 @@ const PRODUCTS = [
   'components/commerce/returns-banner.tsx',
   // Final review fixes (spec #365).
   'components/commerce/carousel-dots.tsx',
-  'components/commerce/carousel-nav.tsx',
   'app/[locale]/product/[slug]/page.tsx',
   // Header product menu read (#375): every file it touches.
   'components/commerce/add-to-cart.tsx',
@@ -41,6 +40,30 @@ const PRODUCTS = [
   'app/[locale]/checkout/(flow)/qr/[code]/page.tsx',
   'lib/products/lens-line.ts',
   'content/mock/product-menu.ts',
+  // Quick-add and the product page (spec #384): every file the buy box (#385) touches.
+  'components/commerce/rx-selector.tsx',
+  'components/commerce/use-buy-box.ts',
+  'components/commerce/power-box.tsx',
+  'components/commerce/power-chip.tsx',
+  'lib/api/schemas/catalog.ts',
+  'lib/api/schemas/rx.ts',
+  'lib/products/rx-ranges.ts',
+  'content/mock/products.ts',
+  // The product page top (#388).
+  'components/commerce/lens-viewer.tsx',
+  'components/commerce/gift-box.tsx',
+  // Quick-add and the flight (#387): every file it touches.
+  'components/commerce/price-tag.tsx',
+  'components/commerce/use-desktop.ts',
+  'features/cart/fly-to-cart.ts',
+  'lib/products/plp-card.ts',
+  'lib/utils/breakpoints.ts',
+  // Tones, buyers' photos, videos and related lenses (#391): every file it touches.
+  'components/commerce/section-carousel.tsx',
+  'components/commerce/makeup-tones.tsx',
+  'components/commerce/buyer-photos.tsx',
+  'components/commerce/product-videos.tsx',
+  'components/commerce/collection-carousel.tsx',
 ];
 
 /**

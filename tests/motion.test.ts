@@ -84,7 +84,58 @@ const CONVERTED = [
   'components/ui/tabs.tsx',
   'lib/products/lens-line.ts',
   'content/mock/product-menu.ts',
+  // Quick-add and the product page (spec #384): the buy box (#385).
+  'components/commerce/use-buy-box.ts',
+  'components/commerce/rx-selector.tsx',
+  'components/commerce/add-to-cart.tsx',
+  'components/commerce/add-to-cart.stories.tsx',
+  // The product page top (#388).
+  'components/commerce/lens-viewer.tsx',
+  'components/commerce/lens-viewer.stories.tsx',
+  'components/commerce/gift-box.tsx',
+  'components/commerce/gift-box.stories.tsx',
+  'app/[locale]/product/[slug]/page.tsx',
+  // Quick-add and the flight (#387).
+  'components/commerce/quick-add.tsx',
+  'components/commerce/quick-add.stories.tsx',
+  // The phone's bar, sheet and toast (#390).
+  'components/commerce/product-buy-box.tsx',
+  'components/commerce/product-buy-box.stories.tsx',
+  'components/commerce/price-tag.tsx',
+  'components/commerce/price-tag.stories.tsx',
+  'features/cart/fly-to-cart.ts',
+  // The product page sections (#389).
+  'components/commerce/product-description.tsx',
+  'components/commerce/product-description.stories.tsx',
+  'components/commerce/beginner-faq.tsx',
+  'components/commerce/beginner-faq.stories.tsx',
+  'components/commerce/card-accordion.tsx',
+  'components/commerce/card-accordion.stories.tsx',
+  // Tones, buyers' photos, videos and related lenses (#391).
+  'components/commerce/section-carousel.tsx',
+  'components/commerce/makeup-tones.tsx',
+  'components/commerce/makeup-tones.stories.tsx',
+  'components/commerce/buyer-photos.tsx',
+  'components/commerce/buyer-photos.stories.tsx',
+  'components/commerce/product-videos.tsx',
+  'components/commerce/product-videos.stories.tsx',
+  'components/commerce/collection-carousel.tsx',
+  // Recently viewed (#392).
+  'components/commerce/recently-viewed.tsx',
+  'components/commerce/recently-viewed.stories.tsx',
+  'features/recently-viewed/recently-viewed.ts',
+  // The card picture morph (#393).
+  'components/commerce/picture-morph.tsx',
+  'components/commerce/product-card.tsx',
+  // The whole product page (#394).
+  'stories/product-page.stories.tsx',
 ];
+
+/**
+ * The flight moves with `Element.animate()`, which the global CSS rule cannot reach, so it is the
+ * one file that asks for reduced motion itself (spec #384, "Reduced motion: no flight and no bump").
+ */
+const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts'];
 
 const GLOBALS = 'app/globals.css';
 
@@ -165,6 +216,14 @@ describe('motion guard', () => {
     expect(pageChange.join('\n').match(/cubic-bezier|\b\d*\.?\d+m?s\b/g), 'raw duration or easing in the page change').toBeNull();
   });
 
+  /** The card picture morph (#393, spec #384): the pair moves over slow, arriving. */
+  it('times the card picture morph with slow', () => {
+    const css = readFileSync(GLOBALS, 'utf8').split('@media (prefers-reduced-motion: reduce)')[0];
+    expect(css.match(/::view-transition-group\(\.picture-morph\)\s*\{([^}]*)\}/)?.[1]).toMatch(
+      /animation-duration:\s*var\(--transition-duration-slow\);\s*animation-timing-function:\s*var\(--ease-out\)/,
+    );
+  });
+
   /**
    * The header is anchored in every motion mode (#338): on both pages it neither fades nor is covered.
    * Chromium matches only `:only-child` after a view-transition pseudo-element, never `:not(…)`, so the
@@ -192,7 +251,8 @@ describe('motion guard', () => {
   it('leaves reduced motion to the global rule: no component carries its own', () => {
     const own = sourceFiles().filter(
       (path) =>
-        !isTest(path) && /\bmotion-(?:reduce|safe):|prefers-reduced-motion/.test(withoutComments(readFileSync(path, 'utf8'))),
+        !isTest(path) && !OWN_REDUCED_MOTION.includes(path)
+        && /\bmotion-(?:reduce|safe):|prefers-reduced-motion/.test(withoutComments(readFileSync(path, 'utf8'))),
     );
     expect(own).toEqual([]);
   });

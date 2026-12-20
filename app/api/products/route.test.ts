@@ -1,14 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { GET as listProducts } from './route';
 import { GET as getProduct } from './[slug]/route';
-import { GET as getReviews } from './[slug]/reviews/route';
 import { GET as getCollection } from '../collections/[slug]/route';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema } from '@/lib/api/schemas/catalog';
-
-// A guest: the reviews route reads the session for per-viewer flags.
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 function req(url: string): Request {
   return new Request(`http://localhost${url}`);
@@ -45,7 +41,7 @@ describe.each([
     expect((await json('?rx=-2.5,-7')).data.total).toBe((await mockCatalog.getListing({ rx: '-2.5,-7' }))!.total);
   });
 
-  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable'])(
+  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable', `ids=${Array.from({ length: LISTING_PAGE_SIZE + 1 }, (_, i) => `p${i}`).join(',')}`])(
     'rejects %s with validation_failed and names the field', async (search) => {
       const res = await get(`?${search}`);
       const body = await res.json();
@@ -53,6 +49,13 @@ describe.each([
       expect(body.error.code).toBe('validation_failed');
       expect(body.error.field).toBe(search.split('=')[0]);
     });
+
+  it('takes ids, a comma-separated list of product ids, and answers those lenses', async () => {
+    const ids = (await mockCatalog.listProducts()).slice(0, 3).map((p) => p.id);
+    const { data } = await json(`?ids=${ids.join(',')}`);
+    expect(data.products.map((p: { id: string }) => p.id).sort()).toEqual([...ids].sort());
+    expect(data.total).toBe(3);
+  });
 
   it('ignores blank params rather than rejecting them', async () => {
     expect((await get('?type=&color=')).status).toBe(200);
@@ -95,23 +98,5 @@ describe('GET /api/products/:slug', () => {
     });
     expect(res.status).toBe(404);
     expect((await res.json()).error.code).toBe('not_found');
-  });
-});
-
-describe('GET /api/products/:slug/reviews', () => {
-  it('returns reviews for a known product', async () => {
-    const res = await getReviews(req('/api/products/aqua-daily-clear/reviews'), {
-      params: Promise.resolve({ slug: 'aqua-daily-clear' }),
-    });
-    const body = await res.json();
-    expect(body.ok).toBe(true);
-    expect(Array.isArray(body.data)).toBe(true);
-  });
-
-  it('404s reviews for an unknown product', async () => {
-    const res = await getReviews(req('/api/products/ghost/reviews'), {
-      params: Promise.resolve({ slug: 'ghost' }),
-    });
-    expect(res.status).toBe(404);
   });
 });

@@ -14,7 +14,7 @@ export const en = {
   },
   common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
-    mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', rating: 'Rating', outOf: 'of', image: 'Image', close: 'Close' },
+    mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', image: 'Image', close: 'Close' },
   announcement: {
     freeShipping: 'FREE SHIPPING ON ORDERS FROM 300.000₫',
     authentic: 'AUTHENTIC KOREAN LENSES',
@@ -126,63 +126,58 @@ export const en = {
       },
     },
   },
+  // The review form's sub-ratings and tags, written from an order in the account.
   reviews: {
-    title: 'Customer reviews', summary: '{n} reviews · {p}% with real photos', outOf5: 'out of 5',
     subRatings: { comfort: 'Comfort', colorMatch: 'Color true to photos', easeOfWear: 'Easy to wear' },
-    write: 'Write a review', filters: 'Filter reviews', all: 'All', withMedia: 'Photos/videos ({n})',
     tags: { sensitiveEyes: 'Sensitive eyes', allDay: 'All-day wear', beginner: 'First-time wearers', myopic: 'Short-sighted' },
-    bought: 'Bought {variant}', helpful: 'Helpful ({n})', seeAll: 'See all {n} reviews',
-    noMatch: 'No reviews here yet.', photo: 'Review photo {n}', video: 'Review video',
-    helpfulFailed: 'Couldn’t save your vote. Please try again.',
-  },
-  // "Write a review" on the product page: which order to review, or why there's none.
-  reviewPicker: {
-    title: 'Which order are you reviewing?',
-    subtitle: 'You’ve received this lens more than once. Pick the order this review is about.',
-    order: 'Order {code}',
-    notYet: 'You need to buy and receive this product to review it.',
-    myOrders: 'View my orders',
-    failed: 'Couldn’t check your orders. Please try again.',
   },
   pdp: {
-    specs: 'Specifications', related: 'You might also like', reviews: 'Reviews',
-    material: 'Material', waterContent: 'Water content', baseCurve: 'Base curve',
-    diameter: 'Diameter', graphicDiameter: 'Graphic diameter', origin: 'Origin',
-    color: 'Color', quantity: 'Quantity',
-    noReviews: 'No reviews yet.',
-    reviewSource: { shopee: 'Shopee', tiktok: 'TikTok', vivimoon: 'Vivimoon' },
+    related: 'You might also like',
+    quantity: 'Quantity', quantityOf: { single: 'Quantity (lenses)', pair: 'Quantity (pairs)' },
     badges: { new: 'New', bestseller: 'Bestseller', sale: 'Sale' },
+    /** The product page's last section (spec #384, Recently Viewed). */
+    recentlyViewed: 'Recently viewed',
     buyAs: 'Buy as',
-    unitOptions: { single: '1 lens (one eye)', pair: '1 pair (both eyes)' },
-    perUnit: { single: '/ lens', pair: '/ pair' },
-    replacementOnly: 'Only available as {r}',
-    stockLeft: { single: 'lens · {count} left', pair: 'pair · {count} left' },
-    sold: '{n} sold', allLenses: 'Lenses', lensesOf: '{r} lenses',
-    promos: { firstOrder: '30K off your first order', gift: 'Free Kits Yêu Mắt with any 6-month lens', freeship: 'Free shipping from 300K' },
-    comfort: {
-      title: 'Comfort when worn', why: 'Why does it feel soft?',
-      waterContent: 'Water content', wearHours: 'Wear up to', wearHoursValue: '{n} hrs/day',
-      sensitiveEyes: 'Sensitive eyes', suitable: 'Suitable', notSuitable: 'Not ideal',
+    unitOptions: { single: 'Buy single lenses', pair: 'Buy in pairs' },
+    perUnit: { single: '/ lens' },
+    // The phone's "Chọn độ cận" sheet and the toast after an add on the product page (#390); powers as the chips write them.
+    chooseRx: 'Choose your power',
+    added: { pair: 'Added {name} (L {left} · R {right}) to your cart', single: 'Added {name} ({power}) to your cart' },
+    sold: '{n} sold', allLenses: 'All lenses',
+    faq: { title: 'Is this lens comfortable?' },
+    description: {
+      title: 'Product description',
+      figures: { waterContent: 'water content', wearHours: 'hours / day', graphicDiameter: 'GDIA', diameter: 'DIA' },
+      rows: {
+        name: 'Product name', powerRange: 'Power', material: 'Material', expiry: 'Expiry',
+        color: 'Colour', productLine: 'Product line', origin: 'Origin',
+      },
+      texts: { features: 'Features & benefits', choosingPower: 'Choosing your power', useAndCare: 'Use & care' },
     },
-    trust: { authentic: 'Genuine Korean lenses', license: 'Licensed by the Ministry of Health', refund: 'Refund if it is not comfortable' },
-    faq: { title: 'Quick answers for first-timers', guide: 'See the put-in, take-out and care guide' },
+    tones: { title: 'Suggested makeup tones', note: 'Pictures are for illustration only' },
+    photos: {
+      title: 'From our buyers', subtitle: 'See this lens in photos from shoppers who bought it before',
+      photo: 'Buyer photo {n}',
+    },
     videos: {
-      title: 'Lenses on real eyes', subtitle: 'Makeup and review videos from customers', more: 'See Vivimoon TV',
-      views: '@vivimoon.official · {n} views', play: 'Play video: {title}',
-    },
-    bundle: {
-      title: 'Buy together and save', subtitle: 'Shoppers who buy this lens often add',
-      total: 'Bundle total', totalSome: 'Total', add: 'Add the whole bundle to cart', addSome: 'Add to cart',
+      title: 'Close-up videos', subtitle: 'Makeup looks and detailed video reviews of the lens',
+      lensUsed: 'Lens used: {name}', play: 'Play video: {title}',
     },
   },
   rx: {
-    power: 'Power', guide: 'How to choose your power',
-    leftEye: 'Left eye (L)', rightEye: 'Right eye (R)', sameAsLeft: 'Same as left eye',
+    power: 'Power',
+    leftEye: 'Left eye (L)', rightEye: 'Right eye (R)',
+    leftGrid: 'Left eye power (L)', rightGrid: 'Right eye power (R)',
     noPower: 'No power',
-    zeroHint: "You've picked lenses with no power. If you're short-sighted, choose your own power.",
-    unsureHint: 'Not sure of your power? Choose "No power" or chat with Vivimoon for advice.',
-    singleNote: 'Lenses are sold one at a time — buy 2 to make a pair.',
-    pairHint: 'Pick a power for each eye. Same power in both? Choose "Same as left eye" in the Right eye box.',
+    hint: {
+      title: 'Choosing your power',
+      // Design fidelity: the frame draws these three lines word for word, thresholds in the text (Figma 1096:28776 in 1095:28257); kept as drawn, not split into {count} values.
+      lines: {
+        under2: 'Under 2 dioptres: wear your own power',
+        twoToFive: '2 to 5 dioptres: take 0.25 dioptre less',
+        over5: 'Over 5 dioptres: take 0.5 dioptre less',
+      },
+    },
     // The shared line summary (ADR-0023): "1 pair · L −2.50 · R −3.00".
     units: { single: '1 lens', pair: '1 pair' },
     left: 'L', right: 'R',
@@ -503,28 +498,15 @@ export const en = {
     title: 'Favorites', empty: 'You have no favorites yet.',
     add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
-  viewer: {
-    tabs: { eye: 'Lens pattern', face: 'On a model', closeUp: 'Close-up', sunlight: 'In sunlight', video: 'Video' },
-    captions: {
-      eye: 'Lens pattern', face: 'Model photo', closeUp: 'Real close-up · no filter',
-      sunlight: 'In natural sunlight', video: 'Customer video',
-    },
-    views: 'Photo views', tones: 'See the lens with suggested makeup tones',
-    toneLabels: { peach: 'Peach', terracotta: 'Terracotta', warmNude: 'Warm nude', sunlight: 'In sunlight', indoor: 'Indoors' },
-  },
-  quickAdd: {
-    details: 'View product details',
-    wearUpTo: 'Wear up to {n}h', sensitiveOk: 'Suits sensitive eyes',
-  },
+  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
+  quickAdd: { title: 'Quick add to cart', details: 'View details' },
   /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
   returnPolicy: {
     title: 'Exchange if you don’t love it · Refund if it isn’t comfortable',
     terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
-    refund: 'Gritty, itchy or uncomfortable → 100% refund',
-    swap: 'Not happy with the colour or style → swap for another',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Uncomfortable? Refund within 15 days',
-    details: 'See the full policy', howTo: 'How to request a return', link: 'Return policy',
+    details: 'See the full policy', link: 'Return policy',
   },
   search: {
     resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',
@@ -586,13 +568,12 @@ export const en = {
     },
     submit: 'Send review', sending: 'Sending…',
     errors: { rating: 'Choose a star rating', bodyShort: 'Write at least 20 characters ({n} more)', bodyLong: 'Keep it to 1000 characters' },
-    sentTitle: 'Review sent', sentBody: 'Thank you! We check every review first; it shows on the product page once approved.',
+    sentTitle: 'Review sent', sentBody: 'Thank you! We check every review before it is published.',
     backToOrder: 'Back to the order', viewProduct: 'View product',
     line: {
       write: 'Write a review', pending: 'Under review', approved: 'Published', rejected: 'Not approved', rewrite: 'Write again',
       reason: 'Reason: {reason}', delete: 'Delete review', confirmDelete: 'Delete this review?', confirm: 'Delete', cancel: 'Cancel',
     },
-    verifiedPurchase: 'Verified purchase',
   },
   tracking: {
     title: 'Track your order', subtitle: 'Enter your order code to see its delivery status and details.',

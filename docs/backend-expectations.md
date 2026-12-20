@@ -62,10 +62,9 @@ The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
 
 - A member may review a line of their own order only when the order is delivered and paid and the line is a lens; a Gift is not a line and cannot be reviewed. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses an undelivered line, and a delivered but unpaid one")
 - One live (pending or approved) Review per order line; a rejected or deleted one can be written again. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses a second live Review of the same line")
-- A new Review is pending until Review Moderation approves or rejects it, stays off the product page until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
+- A new Review is pending until Review Moderation approves or rejects it, is not published until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
 - A Review carries at most 5 photos (JPEG, PNG or WebP, 5 MB each) and 1 video (MP4, 50 MB, 30 seconds), each a file its writer uploaded. (`REVIEW_MEDIA_LIMITS` in `lib/api/schemas/catalog.ts`; `orders/mock.test.ts`, "refuses one image over the limit")
-- "Which lines can this member review" answers with the same rules, so the account never offers a line the write would refuse.
-- The storefront no longer sends Helpful Votes and no longer shows review text or ratings on the product page. (ADR-0037)
+- The storefront no longer sends Helpful Votes and no longer shows review text or ratings on the product page, so it reads neither a product's Reviews nor which lines a member may review of it. (ADR-0037)
 
 ## Search
 
@@ -122,20 +121,25 @@ Products Home and the product list show what they are given. The storefront hold
 - The Default Rx arrives as `rx=L,R`, each eye a sph of 0 to -10 in 0.25 steps; 0 for an eye means any power for that eye, and the storefront sends no `rx` when both are 0. Backend decides what a Default Rx does to the list, hide or rank, and which powers the two dropdowns offer (the read returns them as negative sph; 0 is always offered besides). The mock hides a lens not stocked in both powers and offers the myopia powers it offered before.
 - A lens carries the discount percentage and the one badge its card shows. The storefront works out neither.
 - A lens carries the price its card shows (`cardPrice`: amount and currency). Backend decides which variant that is; the card's discount percentage describes that same variant, so the price and the "-28%" never disagree. The mock takes the cheapest variant. A lens without one shows no price on its card.
-- A lens in the Listing read carries a picture for each of the list's views (`cardImages`: close-up, eye, face). Backend decides which picture; the mock takes the first of each kind from the lens's gallery. A view with no picture shows the lens's first picture.
+- A lens in the Listing read carries a picture for each of the list's views (`cardImages`: close-up, eye, face). Backend decides which picture; the mock names one of the lens's own pictures for each view on two lenses. A view with no picture shows the lens's first picture.
 - The Quiz read (`GET /api/quiz`) returns three questions; each option carries an id, a label in both languages and the filters it applies (a filter group id and one option id each, as the Listing read lists them), which may be none, and a colour option may carry the colour dots the section draws beside its label. There is no submit call. The mock returns the drawn questions and maps colour tone to Màu sắc and "lens ngày / lens tháng" to Hạn sử dụng; "lens không độ / lens cận" applies no filter.
 
 ## Quick-add and the product page
 
 The buy box and the product page show what the product read returns. The storefront holds no stock, power or selection rule of its own. (ADR-0037; GLOSSARY "Quick Add", "Gift Box", "Recently Viewed")
 
-- A lens carries the powers it can be bought in right now, so a power that cannot is a disabled chip. Backend decides. The mock offers every power in the lens's range, minus a few so the drawn frames render.
-- A lens may carry a Gift Box: title, picture, list of items. Backend decides which lenses. The mock gives one to the 6-month lenses.
-- A lens carries its description: four figures (water content, hours a day, GDIA, DIA), the table rows (name, power range, material, expiry, colour, product line, origin) and three texts (features, choosing a power, use and care).
-- Each makeup tone carries a title, a text and a picture.
-- "Đánh giá từ người mua" is a list of buyers' photos for the lens. Backend decides which and in what order.
-- Backend decides which lenses are "Có thể bạn cũng thích".
-- Recently Viewed is kept on the device; the storefront reads those lenses by id and shows them in its own order, newest first.
+- A lens carries `powers`: the list of powers its chips show, in order, one list for both eyes, each `{ sph, available }`. `sph` is a stocked step in its stored form, 0 or below (the chip writes its magnitude, `-1.25` shows as "1.25"); `available` says whether it can be bought now, and a power that cannot is a disabled chip. A lens with none available is sold out: every chip and both buttons are disabled. Backend decides which powers a lens lists and which can be bought. The mock offers the drawn powers (0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8) as far as the lens's range reaches, and marks 3.5, 4.75, 5.5, 6, 6.5, 7 and 7.5 not available so the drawn frames render.
+- The buy box, its price and the Cart Line use the product's first variant only; a lens with several variants shows and sells only its first (ADR-0037).
+- A lens's `images` are its gallery, in order: the product page shows them and nothing else. A picture appears once in it. There is no separate gallery read; `GET /api/products/[slug]/gallery` is deleted.
+- A lens may carry a Gift Box (`giftBox`): a title and a list of items, each in both languages, and a picture. Absent, the page shows none. Backend decides which lenses carry one and what is in it. The mock gives the drawn one ("Mua lens 6 tháng, tặng Kits yêu mắt", four items) to the 6-month lenses.
+- A lens may carry `details`, "Mô tả sản phẩm": `table`, the seven values the table shows (`name`, `powerRange`, `material`, `expiry`, `color`, `productLine`, `origin`); `texts`, the three texts (`features`, `choosingPower`, `useAndCare`), each an optional opening paragraph `intro` and a list of `lines`; and an optional `image`, the picture in the desktop panel's white box, left out when absent. Every value and line is in both languages. The table's row names are the storefront's. Absent, the page leaves the section out. The four figures above the table are not in `details`: water content, GDIA and DIA are the lens's `specs`, and hours a day is `comfort.wearHours`; a figure with no value is left out. The mock gives the drawn description to the 6-month lenses.
+- The product page reads the returns banner, the picture Products Home shows with its words, from the discovery resource on its own (`getReturnsBanner`), not the whole Products Home read. Absent, the page leaves it out.
+- "Lens này có êm không?" is the lens's `faq`: each entry an `id`, its question and its answer in both languages, in the backend's order. Ids do not repeat. None leaves the section out.
+- A lens may carry `makeupTones`, "Tông make up gợi ý": each tone an `id`, a `title` and a `text` in both languages, and a picture (`image`), a cut-out the card pins to its corner, so a transparent PNG. Ids do not repeat. Absent or empty, the page leaves the section out. The mock gives the drawn tones, and the drawn buyers' photos, to the 6-month lenses, Hazel and Mystic. The storefront holds no tone names of its own.
+- A lens may carry `buyerPhotos`, "Đánh giá từ người mua": a list of pictures, each `{ id, image }`, ids not repeating. Backend decides which and in what order. A photo opens nothing. Absent or empty, the page leaves the section out.
+- "Video cận chất" is the lens's `videos`. Each clip may carry `video`, the file its card plays in place (ADR-0041); without it the card shows its poster and no play control. The storefront shows neither the clip's `url` nor its `views`. None leaves the section out.
+- Backend decides which lenses are "Có thể bạn cũng thích"; none leaves the section out.
+- Recently Viewed is kept on the device: the last 8 lenses opened, newest first, each once. The storefront reads them through the Listing read with `ids`, the product ids comma-separated (`GET /api/products?ids=a,b`), which answers only those lenses, at most 8, in one page; an id the catalog no longer holds is simply not returned. The storefront shows them in its own order and skips the missing; a failed read leaves the section out. Recently Viewed is the only caller of `ids`.
 - The storefront shows no stock count. A quantity that cannot be supplied is refused by pricing, as an unavailable line.
 
 ## Site shell

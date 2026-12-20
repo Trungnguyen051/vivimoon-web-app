@@ -1,0 +1,115 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fn, waitFor } from 'storybook/test';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+import { useSessionStore } from '@/features/session/session-store';
+import { useGuestRxStore } from '@/features/session/default-rx';
+import { useCartStore } from '@/features/cart/cart-store';
+import { useToastStore } from '@/features/toast/toast-store';
+import { ToastHost } from '@/features/toast/toast-host';
+import { chipPower } from '@/lib/products/rx-ranges';
+import { LensViewer } from './lens-viewer';
+import { PowerSheet, ProductBuyBox } from './product-buy-box';
+import { useBuyBox } from './use-buy-box';
+
+const dict = getDictionary('vi');
+const lens = (await mockCatalog.getProductBySlug('savage-gray'))!;
+const firstPower = chipPower(lens.powers.find((p) => p.available)!.sph);
+
+/**
+ * The product page's buy box with its phone parts (#390): the sticky bar (`1129:4487`), the
+ * "Chọn độ cận" sheet (`1129:4497`) and the toast after an add (`1129:4827`), fed by the mock
+ * read's Savage Gray. The page around them is the whole product page's story (#394).
+ */
+const meta = {
+  title: 'Commerce/ProductBuyBox',
+  component: ProductBuyBox,
+  args: { product: lens, locale: 'vi', dict },
+  parameters: { layout: 'padded', nextjs: { appDirectory: true } },
+  beforeEach: () => {
+    useSessionStore.setState({ user: null, status: 'anonymous' });
+    useGuestRxStore.setState({ rx: null, loaded: true });
+    useCartStore.setState({ lines: [], hydrated: true });
+    useToastStore.setState({ toast: null, open: false });
+  },
+} satisfies Meta<typeof ProductBuyBox>;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+/** @summary Check how a phone reaches the buttons from anywhere on the product page: the bar fixed to the bottom (1129:4487). */
+export const StickyBarMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole('button', { name: dict.common.buyNow }).parentElement!;
+    await expect(getComputedStyle(bar).position).toBe('fixed');
+    await expect(bar).toContainElement(canvas.getByRole('button', { name: dict.common.addToCart }));
+  },
+};
+
+/** @summary Check that a desktop needs no bar: the buttons stay under the quantity, beside the gallery (1095:26210). */
+export const NoBarDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  decorators: [(Story) => <div className="ml-[700px] w-[680px]"><Story /></div>],
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole('button', { name: dict.common.buyNow }).parentElement!).position).toBe('static');
+  },
+};
+
+/** The sheet opened by the bar, holding the page's choice. */
+function OpenSheet() {
+  const box = useBuyBox(lens.powers);
+  return <PowerSheet open onOpenChange={fn()} product={lens} locale="vi" dict={dict} box={box} onAdded={fn()} />;
+}
+
+/** @summary Use when a phone shopper taps the bar with the power grid off screen: the "Chọn độ cận" sheet with the page's choice, no "Chi tiết" (1129:4497). */
+export const ChooseRxSheetMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  render: () => <OpenSheet />,
+  play: async ({ canvasElement }) => {
+    const sheet = await waitFor(() => canvasElement.ownerDocument.querySelector('[role="dialog"]')!);
+    await expect(sheet).toHaveTextContent(dict.pdp.chooseRx);
+    await expect(sheet).toHaveTextContent(lens.name);
+    await expect(sheet).not.toHaveTextContent(dict.collection.card.details);
+  },
+};
+
+/** The gallery above the buy box, with the site's toast host, so the add from the bar flies and toasts as on the page. */
+const withGalleryAndToast: Story['decorators'] = [
+  (Story) => (
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[624px_minmax(0,1fr)] lg:gap-14">
+      <LensViewer images={lens.images} alt={lens.name} common={dict.common} />
+      <div><Story /></div>
+      <ToastHost closeLabel={dict.common.close} />
+    </div>
+  ),
+];
+
+/** @summary Check what a phone confirms after "Thêm vào giỏ" from the bar: the toast names the lens and both powers (1129:4827). */
+export const AddedToastMobile: Story = {
+  // Scrolls and waits for the grid observer to show the toast: a test harness, not a use to copy.
+  tags: ['!manifest'],
+  globals: { viewport: { value: 'mobile' } },
+  decorators: withGalleryAndToast,
+  play: async ({ canvas, userEvent }) => {
+    // The bar acts on the page only while the power grid is on screen.
+    canvas.getByRole('group', { name: dict.rx.leftGrid }).scrollIntoView({ block: 'center', behavior: 'instant' });
+    await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)));
+    await userEvent.click(canvas.getByRole('button', { name: dict.common.addToCart }));
+    const message = fill(dict.pdp.added.pair, { name: lens.name, left: firstPower, right: firstPower });
+    await waitFor(() => expect(canvas.getByText(message)).toBeVisible());
+    await expect(useCartStore.getState().lines).toHaveLength(1);
+  },
+};
+
+/** @summary Check that a desktop confirms an add by the flight and the badge alone: no toast (spec #384). */
+export const NoToastDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  decorators: withGalleryAndToast,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: dict.common.addToCart }));
+    await expect(useCartStore.getState().lines).toHaveLength(1);
+    await expect(useToastStore.getState().open).toBe(false);
+  },
+};

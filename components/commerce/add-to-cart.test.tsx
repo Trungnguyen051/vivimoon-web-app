@@ -1,20 +1,37 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddToCart } from './add-to-cart';
+import { useBuyBox } from './use-buy-box';
+import type { BuyBoxPlacement } from './rx-selector';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { useMiniCartStore } from '@/features/cart/mini-cart-store';
+import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { locales } from '@/lib/i18n/config';
+import { track } from '@/lib/analytics/analytics';
 import type { Product } from '@/lib/types';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, refresh: vi.fn() }),
 }));
+vi.mock('@/lib/analytics/analytics', () => ({ track: vi.fn() }));
 
 const dict = getDictionary('en');
+
+/** The read's powers, in order; -3.5 cannot be bought now. */
+const POWERS = [
+  { sph: 0, available: true },
+  { sph: -0.5, available: true },
+  { sph: -1.25, available: true },
+  { sph: -2.5, available: true },
+  { sph: -3, available: true },
+  { sph: -3.5, available: false },
+  { sph: -8, available: true },
+];
 
 function makeProduct(overrides: Partial<Product> = {}): Product {
   return {
@@ -22,91 +39,319 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
     productLine: 'trongSuot', replacement: 'monthly', description: '', images: ['/a.jpg'], badges: [],
     specs: { material: '', waterContent: '', baseCurve: '', diameter: '', origin: '' },
     requiresRx: true,
+    powers: POWERS,
     variants: [
-      { id: 'v1', sku: 'H-BR-10', price: 110_000, currency: 'VND', stock: 9 },
+      { id: 'v1', sku: 'H-BR-10', price: 110_000, compareAtPrice: 150_000, currency: 'VND', stock: 9 },
+      { id: 'v2', sku: 'H-BR-20', price: 90_000, currency: 'VND', stock: 9 },
     ],
     rating: 4, reviewCount: 0,
     ...overrides,
   };
 }
 
+const renderBox = (product = makeProduct(), placement: BuyBoxPlacement = 'page') =>
+  render(<AddToCart product={product} locale="en" dict={dict} placement={placement} />);
 const unitButton = (unit: 'single' | 'pair') => screen.getByRole('button', { name: dict.pdp.unitOptions[unit] });
+const grid = (name: string) => within(screen.getByRole('group', { name }));
+const chip = (gridName: string, label: string) => grid(gridName).getByRole('button', { name: label });
+const picked = (gridName: string) =>
+  grid(gridName).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent);
 const addButton = () => screen.getByRole('button', { name: dict.common.addToCart });
+const buyNowButton = () => screen.getByRole('button', { name: dict.common.buyNow });
 
 beforeEach(() => {
   localStorage.clear();
   push.mockClear();
-  // The store is a module singleton (spec §8); reset it between tests so a
-  // line added in one test can't bleed into the next.
+  vi.mocked(track).mockClear();
   useCartStore.setState({ lines: [], hydrated: false, buyNowLine: null });
   useMiniCartStore.setState({ open: false, added: [] });
+  useSessionStore.setState({ user: null, status: 'unknown' });
+  useGuestRxStore.setState({ rx: null, loaded: false });
 });
 
-describe('AddToCart — Purchase Unit (ADR-0023)', () => {
-  it('shows the per-lens price "/ lens", and the per-pair price in pair mode', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
+describe('AddToCart — the unit switch and the chips (spec #384)', () => {
+  it('reads "Mua theo đôi" then "Mua theo chiếc", with the pair chosen at first', () => {
+    renderBox();
+    const units = within(screen.getByRole('group', { name: dict.pdp.buyAs })).getAllByRole('button');
+    expect(units.map((b) => b.textContent)).toEqual([dict.pdp.unitOptions.pair, dict.pdp.unitOptions.single]);
+    expect(unitButton('pair')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows a grid per eye for a pair and one "Độ cận" grid for one lens, each a chip per power of the read', async () => {
+    renderBox();
+    const labels = POWERS.map((p) => String(Math.abs(p.sph)));
+    expect(grid(dict.rx.leftGrid).getAllByRole('button').map((b) => b.textContent)).toEqual(labels);
+    expect(grid(dict.rx.rightGrid).getAllByRole('button').map((b) => b.textContent)).toEqual(labels);
+    expect(screen.queryByRole('group', { name: dict.rx.power })).not.toBeInTheDocument();
+
+    await userEvent.click(unitButton('single'));
+    expect(grid(dict.rx.power).getAllByRole('button').map((b) => b.textContent)).toEqual(labels);
+    expect(screen.queryByRole('group', { name: dict.rx.leftGrid })).not.toBeInTheDocument();
+  });
+
+  it('writes each power as its magnitude with no trailing zeros', () => {
+    renderBox();
+    expect(chip(dict.rx.leftGrid, '1.25')).toBeInTheDocument();
+    expect(chip(dict.rx.leftGrid, '8')).toBeInTheDocument();
+    expect(grid(dict.rx.leftGrid).queryByRole('button', { name: /-|\.00|\.50/ })).not.toBeInTheDocument();
+  });
+
+  it('draws a power that cannot be bought as a disabled chip that cannot be picked', async () => {
+    renderBox();
+    expect(chip(dict.rx.leftGrid, '3.5')).toBeDisabled();
+    await userEvent.click(chip(dict.rx.leftGrid, '3.5'));
+    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
+  });
+
+  it('picks each eye on its own', async () => {
+    renderBox();
+    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
+    await userEvent.click(chip(dict.rx.rightGrid, '3'));
+    expect(picked(dict.rx.leftGrid)).toEqual(['2.5']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+  });
+
+  it('keeps the left power when switching unit', async () => {
+    renderBox();
+    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
+    await userEvent.click(unitButton('single'));
+    expect(picked(dict.rx.power)).toEqual(['2.5']);
+    await userEvent.click(chip(dict.rx.power, '1.25'));
+    await userEvent.click(unitButton('pair'));
+    expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
+  });
+
+  it('has no dropdowns, no "same as left eye", no colour selector, no expiry row and no stock line', () => {
+    renderBox(makeProduct({ variants: [{ id: 'v1', sku: 'A', color: '#a52', colorLabel: 'Brown', price: 110_000, currency: 'VND', stock: 9 }] }));
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByText('Brown')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Brown' })).not.toBeInTheDocument();
+    expect(screen.queryByText(dict.filters.replacement)).not.toBeInTheDocument();
+    expect(screen.queryByText(dict.filters.replacements.monthly)).not.toBeInTheDocument();
+    expect(screen.queryByText(/left$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('disables every chip and both buttons when no power is on offer', () => {
+    renderBox(makeProduct({ powers: POWERS.map((p) => ({ ...p, available: false })) }));
+    for (const b of grid(dict.rx.leftGrid).getAllByRole('button')) expect(b).toBeDisabled();
+    expect(addButton()).toBeDisabled();
+    expect(buyNowButton()).toBeDisabled();
+  });
+});
+
+describe('AddToCart — the starting powers (spec #384)', () => {
+  it('starts both eyes on the first available power with no Default Rx', () => {
+    renderBox(makeProduct({ powers: [{ sph: 0, available: false }, ...POWERS.slice(1)] }));
+    expect(picked(dict.rx.leftGrid)).toEqual(['0.5']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['0.5']);
+  });
+
+  it("starts each eye on a member's saved power when the lens offers it, on the pair", () => {
+    useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -2.5, right: -2.5 } });
+    renderBox();
+    expect(unitButton('pair')).toHaveAttribute('aria-pressed', 'true');
+    expect(picked(dict.rx.leftGrid)).toEqual(['2.5']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['2.5']);
+  });
+
+  it('starts an eye whose saved power is not an available chip on the first available power', () => {
+    useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -3.5, right: -3 } });
+    renderBox();
+    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+  });
+
+  it("takes a guest's power once it loads from the device", async () => {
+    localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1.25, right: -3 }));
+    useSessionStore.getState().setUser(null);
+    renderBox();
+    expect(await grid(dict.rx.leftGrid).findByRole('button', { name: '1.25', pressed: true })).toBeInTheDocument();
+    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+  });
+
+  it('takes a Default Rx that loads late when the shopper has not picked', () => {
+    renderBox();
+    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
+    act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
+    expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+  });
+
+  it('keeps what the shopper picked when a Default Rx loads late', async () => {
+    renderBox();
+    await userEvent.click(chip(dict.rx.leftGrid, '8'));
+    act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
+    expect(picked(dict.rx.leftGrid)).toEqual(['8']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['0']);
+  });
+});
+
+describe('AddToCart — price, quantity and placement (spec #384)', () => {
+  it("shows the first variant's price per lens in both modes, with no was-price", async () => {
+    renderBox();
     expect(screen.getByText('110.000₫')).toBeInTheDocument();
     expect(screen.getByText(dict.pdp.perUnit.single)).toBeInTheDocument();
-
-    await userEvent.click(unitButton('pair'));
-    expect(screen.getByText('220.000₫')).toBeInTheDocument();
-    expect(screen.getByText(dict.pdp.perUnit.pair)).toBeInTheDocument();
+    expect(screen.queryByText('150.000₫')).not.toBeInTheDocument();
+    await userEvent.click(unitButton('single'));
+    expect(screen.getByText('110.000₫')).toBeInTheDocument();
+    expect(screen.getByText(dict.pdp.perUnit.single)).toBeInTheDocument();
   });
 
-  it('counts stock in the chosen unit', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    expect(screen.getByText('lens · 9 left')).toBeInTheDocument();
-    await userEvent.click(unitButton('pair'));
-    expect(screen.getByText('pair · 4 left')).toBeInTheDocument();
+  it('never lets the quantity go below 1', async () => {
+    renderBox();
+    await userEvent.click(screen.getByRole('button', { name: dict.common.decreaseQty }));
+    await userEvent.click(addButton());
+    await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
+    await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines[0].quantity).toBe(4);
   });
 
-  it('works straight away at 0.00, adding a single plano lens, and shows the hint only while at 0.00', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    expect(screen.getByText(dict.rx.zeroHint)).toBeInTheDocument();
-    await userEvent.click(addButton());
-
-    expect(useCartStore.getState().lines).toEqual([
-      expect.objectContaining({ variantId: 'v1', purchaseUnit: 'single', rx: { sph: 0 }, quantity: 1, unitPrice: 110_000 }),
-    ]);
-
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: dict.rx.power }), '-2.5');
-    expect(screen.queryByText(dict.rx.zeroHint)).not.toBeInTheDocument();
+  it.each(['quickDesktop', 'quickMobile'] as const)('labels the quantity per unit in %s', async (placement) => {
+    renderBox(makeProduct(), placement);
+    expect(screen.getByText(dict.pdp.quantityOf.pair)).toBeInTheDocument();
+    await userEvent.click(unitButton('single'));
+    expect(screen.getByText(dict.pdp.quantityOf.single)).toBeInTheDocument();
   });
 
-  it('keeps the chosen power when switching unit, and adds a pair as a distinct line', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: dict.rx.power }), '-2.5');
-    await userEvent.click(addButton());
-
-    await userEvent.click(unitButton('pair'));
-    expect(screen.getByLabelText(dict.rx.leftEye)).toHaveValue('-2.5');
-    await userEvent.selectOptions(screen.getByLabelText(dict.rx.rightEye), '-3');
-    await userEvent.click(addButton());
-
-    const [single, pair] = useCartStore.getState().lines;
-    expect(single).toMatchObject({ purchaseUnit: 'single', rx: { sph: -2.5 } });
-    expect(pair).toMatchObject({ purchaseUnit: 'pair', rx: { left: { sph: -2.5 }, right: { sph: -3 } }, unitPrice: 220_000 });
-    expect(single.lineKey).not.toBe(pair.lineKey);
+  it.each(['page', 'sheet'] as const)('labels the quantity "Số lượng" in %s', async (placement) => {
+    renderBox(makeProduct(), placement);
+    expect(screen.getByText(dict.pdp.quantity)).toBeInTheDocument();
+    await userEvent.click(unitButton('single'));
+    expect(screen.getByText(dict.pdp.quantity)).toBeInTheDocument();
   });
 
-  it('adding the same unit and power again bumps the quantity of one line', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    await userEvent.click(addButton());
-    await userEvent.click(addButton());
-    const lines = useCartStore.getState().lines;
-    expect(lines).toHaveLength(1);
-    expect(lines[0].quantity).toBe(2);
+  it.each([['quickDesktop', true], ['quickMobile', false], ['page', true], ['sheet', false]] as const)(
+    'in %s heads the buy box with the price: %s (mobile quick-add and the sheet draw it beside the picture)',
+    (placement, shown) => {
+      renderBox(makeProduct(), placement);
+      expect(screen.queryByText('110.000₫') !== null).toBe(shown);
+    },
+  );
+
+  it.each([
+    ['quickDesktop', false],
+    ['quickMobile', true],
+    ['page', true],
+    ['sheet', true],
+  ] as const)('in %s draws Mua ngay: %s', (placement, buyNow) => {
+    renderBox(makeProduct(), placement);
+    expect(addButton()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: dict.common.buyNow }) !== null).toBe(buyNow);
   });
 });
 
-describe('AddToCart — a product with no Rx', () => {
-  it('renders no unit or power controls and adds a unit-less line keyed by its variant', async () => {
-    render(<AddToCart product={makeProduct({ requiresRx: false })} locale="en" dict={dict} />);
-    expect(screen.queryByRole('button', { name: dict.pdp.unitOptions.single })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.queryByText(dict.pdp.perUnit.single)).not.toBeInTheDocument();
+describe('AddToCart — the line (spec #384)', () => {
+  it('builds a pair line on the first variant, with the lineKey it had before the chips', async () => {
+    renderBox();
+    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
+    await userEvent.click(chip(dict.rx.rightGrid, '3'));
     await userEvent.click(addButton());
+    const [line] = useCartStore.getState().lines;
+    expect(line).toMatchObject({
+      variantId: 'v1', purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: -3 } }, unitPrice: 220_000,
+    });
+    // Today's key for this line, written out so a change of key fails here.
+    expect(line.lineKey).toBe('v1~sph.-3.00~sph.-2.50');
+  });
 
+  it('builds a one-lens line with the lineKey it had before the chips', async () => {
+    renderBox();
+    await userEvent.click(unitButton('single'));
+    await userEvent.click(chip(dict.rx.power, '1.25'));
+    await userEvent.click(addButton());
+    const [line] = useCartStore.getState().lines;
+    expect(line).toMatchObject({ variantId: 'v1', purchaseUnit: 'single', rx: { sph: -1.25 }, unitPrice: 110_000 });
+    expect(line.lineKey).toBe('v1~single~sph.-1.25');
+  });
+
+  it('adds once for two clicks in the same task: the synchronous double-submit guard', () => {
+    renderBox();
+    act(() => {
+      fireEvent.click(addButton());
+      fireEvent.click(addButton());
+    });
+    expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 1 })]);
+  });
+
+  it('adds again for a second, separate tap', async () => {
+    renderBox();
+    await userEvent.click(addButton());
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 2 })]);
+  });
+
+  it('opens no mini cart: the line is in the cart at the tap (spec #384, owner ruling of 20 Dec)', async () => {
+    renderBox();
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines).toHaveLength(1);
+    expect(useMiniCartStore.getState().open).toBe(false);
+  });
+
+  describe('the flight (spec #384)', () => {
+    let animate: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      animate = vi.fn(() => ({ finished: new Promise(() => {}) }));
+      Element.prototype.animate = animate as unknown as Element['animate'];
+      document.body.insertAdjacentHTML('beforeend', `<a data-handle="${CART_ICON_HANDLE}"></a><img id="from" src="/a.jpg" />`);
+    });
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).animate;
+      document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`)?.remove();
+      document.getElementById('from')?.remove();
+      useCartBadgeHold.setState({ held: null });
+    });
+    const flyFrom = () => document.getElementById('from');
+
+    it('plays on "Thêm vào giỏ" from the picture it is given, with the line already in the cart', async () => {
+      render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await userEvent.click(addButton());
+      expect(animate).toHaveBeenCalled();
+      expect(useCartStore.getState().lines).toHaveLength(1);
+    });
+
+    it('never plays on "Mua ngay"', async () => {
+      render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await userEvent.click(buyNowButton());
+      expect(animate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('sets the buy-now line on Mua ngay and goes to checkout, leaving the cart alone', async () => {
+    renderBox();
+    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
+    await userEvent.click(buyNowButton());
+    expect(useCartStore.getState().lines).toEqual([]);
+    expect(useCartStore.getState().buyNowLine).toMatchObject({ variantId: 'v1', purchaseUnit: 'pair', rx: { left: { sph: -2.5 } } });
+    expect(push).toHaveBeenCalledWith('/en/checkout');
+    expect(useMiniCartStore.getState().open).toBe(false);
+  });
+
+  it('sends view_item on open and add_to_cart on each add, as before', async () => {
+    renderBox();
+    expect(track).toHaveBeenCalledWith({ name: 'view_item', params: { items: [expect.objectContaining({ item_id: 'H-BR-10' })] } });
+    await userEvent.click(addButton());
+    expect(track).toHaveBeenLastCalledWith({
+      name: 'add_to_cart',
+      params: { currency: 'VND', value: 220_000, items: [expect.objectContaining({ item_id: 'H-BR-10', quantity: 1 })] },
+    });
+  });
+
+  it('sends no second view_item from the product page\'s sheet, whose page already sent one (#390)', () => {
+    renderBox(makeProduct(), 'sheet');
+    expect(track).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'view_item' }));
+  });
+});
+
+describe('AddToCart — an accessory (spec #384)', () => {
+  it('shows no unit switch and no grid, and adds a unit-less line keyed by its variant', async () => {
+    renderBox(makeProduct({ requiresRx: false, powers: [] }));
+    expect(screen.queryByRole('group', { name: dict.pdp.buyAs })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: dict.rx.leftGrid })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: dict.rx.hint.title })).not.toBeInTheDocument();
+    expect(addButton()).toBeEnabled();
+    await userEvent.click(addButton());
     const [line] = useCartStore.getState().lines;
     expect(line.rx).toBeUndefined();
     expect(line.purchaseUnit).toBeUndefined();
@@ -114,67 +359,69 @@ describe('AddToCart — a product with no Rx', () => {
   });
 });
 
-describe('AddToCart — Buy Now (Task 12)', () => {
-  it('sets buyNowLine with the chosen unit and power and navigates to checkout without touching the real cart', async () => {
-    useCartStore.getState().add({
-      lineKey: 'existing', productId: 'p0', variantId: 'v0', name: 'Existing',
-      sku: 'SKU0', unitPrice: 50_000, currency: 'VND', quantity: 1,
-    });
+describe('AddToCart — the hint (spec #384)', () => {
+  const hintButton = () => screen.getByRole('button', { name: dict.rx.hint.title });
+  const lines = () => screen.queryByRole('tooltip');
 
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    await userEvent.click(unitButton('pair'));
-    await userEvent.click(screen.getByRole('button', { name: dict.common.buyNow }));
+  it('shows the three lines on hover and hides them after', async () => {
+    renderBox();
+    expect(lines()).not.toBeInTheDocument();
+    await userEvent.hover(hintButton());
+    expect(within(lines()!).getAllByRole('listitem').map((li) => li.textContent)).toEqual(Object.values(dict.rx.hint.lines));
+    await userEvent.unhover(hintButton());
+    expect(lines()).not.toBeInTheDocument();
+  });
 
-    const state = useCartStore.getState();
-    expect(state.lines).toHaveLength(1); // the pre-existing line, untouched
-    expect(state.lines[0].lineKey).toBe('existing');
-    expect(state.buyNowLine).toMatchObject({ variantId: 'v1', purchaseUnit: 'pair' });
-    expect(push).toHaveBeenCalledWith('/en/checkout');
+  it('shows them on keyboard focus', async () => {
+    renderBox();
+    act(() => hintButton().focus());
+    expect(lines()).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(lines()).not.toBeInTheDocument();
+  });
+
+  it('toggles them on a tap', async () => {
+    renderBox();
+    await userEvent.pointer({ keys: '[TouchA]', target: hintButton() });
+    expect(lines()).toBeInTheDocument();
+    await userEvent.pointer({ keys: '[TouchA]', target: hintButton() });
+    expect(lines()).not.toBeInTheDocument();
   });
 });
 
-describe('AddToCart — Default Rx pre-fill (#196)', () => {
-  beforeEach(() => {
-    useSessionStore.setState({ user: null, status: 'unknown' });
-    useGuestRxStore.setState({ rx: null, loaded: false });
-  });
-
-  it("pre-selects 1 đôi at a member's saved powers when the eyes differ", async () => {
-    useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -2.5, right: -3 } });
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    expect(unitButton('pair')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText(dict.rx.leftEye)).toHaveValue('-2.5');
-    expect(screen.getByLabelText(dict.rx.rightEye)).toHaveValue('-3');
-  });
-
-  it("keeps 1 chiếc at a guest's saved power when both eyes match", async () => {
-    localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1.75, right: -1.75 }));
-    useSessionStore.getState().setUser(null);
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    expect(await screen.findByRole('combobox', { name: dict.rx.power })).toHaveValue('-1.75');
-    expect(unitButton('single')).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('does not overwrite a power the shopper already picked', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: dict.rx.power }), '-4');
-    act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1, right: -1 } }));
-    expect(screen.getByRole('combobox', { name: dict.rx.power })).toHaveValue('-4');
+describe('AddToCart — a shared state (spec #384)', () => {
+  it('lets a host pass one state to two buy boxes, which then show one choice', async () => {
+    const product = makeProduct();
+    function Host() {
+      const box = useBuyBox(product.powers);
+      return (
+        <>
+          <AddToCart product={product} locale="en" dict={dict} placement="page" box={box} />
+          <AddToCart product={product} locale="en" dict={dict} placement="sheet" box={box} />
+        </>
+      );
+    }
+    render(<Host />);
+    const [pageLeft, sheetLeft] = screen.getAllByRole('group', { name: dict.rx.leftGrid });
+    await userEvent.click(within(pageLeft).getByRole('button', { name: '2.5' }));
+    expect(within(sheetLeft).getByRole('button', { name: '2.5' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
-describe('AddToCart — mini cart signal (#198)', () => {
-  it('opens the mini cart with the added line on Thêm vào giỏ', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    await userEvent.click(addButton());
-    const { open, added } = useMiniCartStore.getState();
-    expect(open).toBe(true);
-    expect(added).toEqual([useCartStore.getState().lines[0]]);
-  });
-
-  it('does not open it on Mua ngay', async () => {
-    render(<AddToCart product={makeProduct()} locale="en" dict={dict} />);
-    await userEvent.click(screen.getByRole('button', { name: dict.common.buyNow }));
-    expect(useMiniCartStore.getState().open).toBe(false);
+describe('AddToCart — copy in every locale (spec #384)', () => {
+  it.each(locales)('%s has its own buy box copy', async (locale) => {
+    const t = getDictionary(locale);
+    render(<AddToCart product={makeProduct()} locale={locale} dict={t} placement="quickDesktop" />);
+    for (const text of [t.pdp.unitOptions.pair, t.pdp.unitOptions.single, t.rx.leftGrid, t.rx.rightGrid, t.pdp.quantityOf.pair, t.pdp.perUnit.single, t.rx.hint.title]) {
+      expect(text.trim()).not.toBe('');
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    await userEvent.hover(screen.getByRole('button', { name: t.rx.hint.title }));
+    const lines = Object.values(t.rx.hint.lines);
+    expect(lines).toHaveLength(3);
+    for (const line of lines) expect(screen.getByText(line)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.pdp.unitOptions.single }));
+    expect(screen.getByText(t.pdp.quantityOf.single)).toBeInTheDocument();
+    expect(screen.getByText(t.rx.power)).toBeInTheDocument();
   });
 });
