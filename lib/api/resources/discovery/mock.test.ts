@@ -72,3 +72,10 @@ describe('mockDiscovery.getProductsHome', () => {
     expect(option?.label.vi).toBe('Trong suốt');
   });
 });
+
+describe('mockDiscovery.getReturnsBanner', () => {
+  it('returns the picture Products Home shows', async () => {
+    expect(await mockDiscovery.getReturnsBanner()).toEqual((await mockDiscovery.getProductsHome()).returnsBanner);
+    expect(await mockDiscovery.getReturnsBanner()).toBeDefined();
+  });
+});

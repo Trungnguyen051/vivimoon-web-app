@@ -45,6 +45,32 @@ export const productVideoSchema = z.object({
   views: z.number().int().nonnegative(),
 });
 
+/** One of the description's three texts: an optional opening paragraph, then at least one line. */
+const detailTextSchema = z.object({
+  intro: localizedTextSchema.optional(),
+  lines: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1)
+    .refine((lines) => new Set(lines.map((line) => line.id)).size === lines.length, 'description line ids repeat'),
+});
+
+/**
+ * "Mô tả sản phẩm" (spec #384): the table's seven values, in the order the table shows them, the
+ * three texts, and an optional picture for the desktop panel's white box, in both languages. The four
+ * figures above the table are not here: they are `specs` and `comfort.wearHours`.
+ */
+export const productDetailsSchema = z.object({
+  table: z.object({
+    name: localizedTextSchema,
+    powerRange: localizedTextSchema,
+    material: localizedTextSchema,
+    expiry: localizedTextSchema,
+    color: localizedTextSchema,
+    productLine: localizedTextSchema,
+    origin: localizedTextSchema,
+  }),
+  texts: z.object({ features: detailTextSchema, choosingPower: detailTextSchema, useAndCare: detailTextSchema }),
+  image: z.string().optional(),
+});
+
 export const productSpecsSchema = z.object({
   material: z.string(),
   waterContent: z.string(),
@@ -139,7 +165,9 @@ export const productSchema = z.object({
     items: z.array(z.object({ id: z.string(), text: localizedTextSchema })).min(1)
       .refine((items) => new Set(items.map((item) => item.id)).size === items.length, 'Gift Box item ids repeat'),
   }).optional(),
-  /** "Trả lời nhanh cho người mới". */
+  /** "Mô tả sản phẩm"; absent leaves the section out. */
+  details: productDetailsSchema.optional(),
+  /** "Lens này có êm không?": the lens's questions, the first shown open. */
   faq: z.array(z.object({ question: localizedTextSchema, answer: localizedTextSchema })).optional(),
   /**
    * "Mua kèm tiết kiệm hơn" (GLOSSARY.md "Bundle"): accessory product ids and the
