@@ -203,6 +203,7 @@ describe('CartPage', () => {
     useCartStore.setState({ lines: [], hydrated: false });
     await renderCartPage();
     expect(screen.queryByText('Your cart is empty')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0);
   });
 
   it('an empty cart points on to the lens listing, and no longer to the scored quiz (#261, spec #365)', async () => {
