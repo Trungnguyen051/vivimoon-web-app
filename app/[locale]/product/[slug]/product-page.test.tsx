@@ -14,7 +14,6 @@ import { useAuthStore } from '@/features/auth/auth-store';
 import { useToastStore } from '@/features/toast/toast-store';
 import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { chipPower } from '@/lib/products/rx-ranges';
-import { fill } from '@/lib/i18n/fill';
 import { atWidth } from '@/tests/at-width';
 import { catalog } from '@/lib/api/resources/catalog';
 import { discovery } from '@/lib/api/resources/discovery';
