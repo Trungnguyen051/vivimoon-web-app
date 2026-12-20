@@ -186,7 +186,6 @@ export const en = {
     title: 'Your Cart', empty: 'Your cart is empty', subtotal: 'Subtotal',
     emptyBody: 'Explore soft, natural Korean lenses - or let Vivimoon suggest some for you.', emptyBrowse: 'Explore lenses',
     checkout: 'Checkout', remove: 'Remove', removeAll: 'Remove all',
-    units: { pair: 'Buy a pair', single: 'Buy a single lens' },
     giftLabel: 'Gift', powersFailed: 'We couldn’t load the lens powers. You can still tick, remove or order.',
     accessoryOptions: { volume: 'Volume', type: 'Type' },
     orderSummary: 'Order summary', shipping: 'Shipping', free: 'Free', total: 'Total',

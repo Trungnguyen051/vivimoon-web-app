@@ -188,7 +188,6 @@ export const vi: Dictionary = {
     title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống', subtotal: 'Tạm tính',
     emptyBody: 'Khám phá các mẫu lens Hàn Quốc êm, tự nhiên - hoặc để Vivimoon gợi ý cho bạn.', emptyBrowse: 'Khám phá mẫu lens',
     checkout: 'Thanh toán', remove: 'Xoá', removeAll: 'Xoá tất cả',
-    units: { pair: 'Mua theo đôi', single: 'Mua theo chiếc' },
     giftLabel: 'Quà tặng', powersFailed: 'Không tải được các độ cận của sản phẩm. Bạn vẫn có thể chọn, xoá hoặc đặt hàng.',
     accessoryOptions: { volume: 'Dung tích', type: 'Loại' },
     orderSummary: 'Tóm tắt đơn hàng', shipping: 'Phí vận chuyển', free: 'Miễn phí', total: 'Tổng thanh toán',

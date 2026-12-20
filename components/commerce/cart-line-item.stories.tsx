@@ -6,7 +6,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { lineKey } from '@/lib/cart/line-key';
 import type { CartLine } from '@/features/cart/cart.types';
 import type { GiftLine } from '@/lib/api/schemas/cart';
-import { CartLineItem } from './cart-line-item';
+import { CartGiftRow, CartLineItem } from './cart-line-item';
 
 const dict = getDictionary('vi');
 const lens = (await mockCatalog.getProductBySlug('sandkiss'))!;
@@ -130,3 +130,16 @@ export const PowersNotLoadedDesktop: Story = {
 
 /** @summary Powers not loaded on a phone. */
 export const PowersNotLoadedMobile: Story = { ...mobile, args: { powers: null } };
+
+/** @summary A Gift tied to no line, as its own row under the list, on desktop: the picture, "Quà tặng" and the name. */
+export const LooseGiftDesktop: Story = {
+  ...desktop,
+  render: () => <CartGiftRow gift={gift} dict={dict} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(dict.cart.giftLabel)).toBeVisible();
+    await expect(canvas.getByText('Kits yêu mắt')).toBeVisible();
+  },
+};
+
+/** @summary A Gift tied to no line on a phone. */
+export const LooseGiftMobile: Story = { ...mobile, render: () => <CartGiftRow gift={gift} dict={dict} /> };

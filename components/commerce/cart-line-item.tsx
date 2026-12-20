@@ -43,7 +43,7 @@ export function CartLineItem({
   discountPercent?: number;
   /** The Gift tied to this line's product, drawn under it. */
   gift?: GiftLine;
-  /** The mini cart's tighter picture; the mini cart goes with its own ticket. */
+  /** The mini cart's tighter picture; the mini cart is deleted by #405. */
   compact?: boolean;
   /** Set for an accessory line: its variants feed the line's option picker. */
   accessory?: Accessory;
@@ -59,7 +59,7 @@ export function CartLineItem({
   onQty: (lineKey: string, qty: number) => void;
   onRemove: (lineKey: string) => void;
 }) {
-  // The mini cart (compact) edits nothing: it goes with its own ticket.
+  // The mini cart (compact) edits nothing: it goes with its own ticket, #405.
   const editable = Boolean(onEdit && line.rx && !unavailable && !accessory && !compact);
   const title = lineTitle(line, dict);
   const price = unavailable || lineTotal === null ? '—' : formatPrice(lineTotal, line.currency, locale);
@@ -123,7 +123,12 @@ export function CartLineItem({
   );
 }
 
-/** A Gift as the frames draw it: its picture, "Quà tặng" and its name. Under its line, or on its own row under the list. */
+/**
+ * A Gift as the frames draw it: its picture, "Quà tặng" and its name. Use it for a Gift tied to no line, on its own row under the
+ * list; a Gift tied to a line goes through `CartLineItem`'s `gift` prop.
+ *
+ * @summary A Gift row of the cart: picture, "Quà tặng" and name.
+ */
 export function CartGiftRow({ gift, dict, className }: { gift: GiftLine; dict: Dictionary; className?: string }) {
   return (
     <div className={cn('flex items-center gap-3', className)}>
@@ -172,7 +177,7 @@ function LensSelects({ line, dict, powers, onEdit }: {
 }) {
   const unit = purchaseUnitOf(line) ?? 'pair';
   const current = powersOf(line);
-  const unitItems = { pair: dict.cart.units.pair, single: dict.cart.units.single };
+  const unitItems = dict.pdp.unitOptions;
   const powerSelect = (eye: Eye | undefined) => {
     const sph = current[eye ?? 'left'];
     // The line's own power is always an option, so a saved one the read no longer lists still shows.

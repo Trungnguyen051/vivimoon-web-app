@@ -177,9 +177,10 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               </button>
             </div>
 
-            {powers.status === 'failed' ? (
-              <p role="status" className="py-3 text-body-14 text-destructive">{dict.cart.powersFailed}</p>
-            ) : null}
+            {/* Mounted before its text arrives, so a failed read is announced. */}
+            <p role="status" className={powers.status === 'failed' ? 'py-3 text-body-14 text-destructive' : undefined}>
+              {powers.status === 'failed' ? dict.cart.powersFailed : null}
+            </p>
 
             {lines.map((l) => {
               const pricedLine = result?.lines.find((pl) => pl.lineKey === l.lineKey);
