@@ -69,19 +69,4 @@ describe('MiniCart', () => {
     // The tray is the 500.000₫ tier's Gift, so it is never suggested.
     expect(screen.queryByRole('button', { name: /Khay đựng/ })).toBeNull();
   });
-
-  it('re-keys an edited line and merges it into an identical one', () => {
-    open([sandkiss(-2.5, -3), sandkiss(-2.5, -2.5)]);
-    const [, second] = screen.getAllByRole('combobox', { name: dict.rx.rightEye });
-    fireEvent.change(second, { target: { value: '-3' } });
-    const lines = useCartStore.getState().lines;
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ quantity: 2, rx: { left: { sph: -2.5 }, right: { sph: -3 } } });
-  });
-
-  it('switches a pair to a single lens, keeping the left power', () => {
-    open([sandkiss(-2.5, -3)]);
-    fireEvent.change(screen.getByRole('combobox', { name: dict.pdp.buyAs }), { target: { value: 'single' } });
-    expect(useCartStore.getState().lines[0]).toMatchObject({ purchaseUnit: 'single', rx: { sph: -2.5 }, unitPrice: 95_000 });
-  });
 });

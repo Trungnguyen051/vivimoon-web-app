@@ -159,7 +159,8 @@ The header and footer show what they are given. The storefront decides no list, 
 
 The storefront shows the lines, rows and totals it is given and adds up no money of its own. (ADR-0003, ADR-0038)
 
-- The pricing response carries, for each line, its discount percent when it has one (the "-28%" mark).
+- The pricing response carries, for each line, its discount percent when it has one (the "-28%" mark), a whole number from 1 to 99. The mock copies the product card's percent.
+- The power options of a lens line in the cart come from the product read (`GET /api/products?ids=`, each lens's `powers` with which can be bought now), not from the pricing response. Backend decides which powers can be bought.
 - It carries one total for "Giảm giá", and that total split into the product discount and the Voucher discount with its code. The mobile "Chi tiết thanh toán" sheet shows the split.
 - It carries the free-shipping threshold and the amount left to reach it. The storefront hides the bar once it is reached. Backend decides the threshold.
 - It lists every Voucher with whether it can be used now and, when it cannot, the amount still missing. Backend decides whether a guest may use a picked or typed code.

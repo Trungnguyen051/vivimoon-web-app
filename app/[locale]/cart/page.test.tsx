@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Suspense } from 'react';
+import userEvent from '@testing-library/user-event';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { apiRequest } from '@/lib/api/client';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -9,6 +10,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { CartLine } from '@/features/cart/cart.types';
 import type { PriceCartRequest, PricedCart } from '@/lib/api/schemas/cart';
 import { mockPricing } from '@/lib/api/resources/pricing/mock';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { formatPrice } from '@/lib/utils/format';
 import { fill } from '@/lib/i18n/fill';
 import { useAuthStore } from '@/features/auth/auth-store';
@@ -215,8 +217,7 @@ describe('CartPage', () => {
 describe('CartPage — Spend Tier discount (#198)', () => {
   it('shows the 800.000₫ tier as its own row, so the rows add up to the total', async () => {
     // The real pricing: 7 x 125.000 = 875.000 single lenses, over the 800.000 tier.
-    mockedApiRequest.mockImplementation(async (_url, init) =>
-      ({ ok: true, data: await mockPricing.priceCart(init!.body as PriceCartRequest) }) as never);
+    realPricing();
     useCartStore.setState({
       lines: [makeLine({ lineKey: 'k', variantId: 'p-aqua-daily-30', quantity: 7, purchaseUnit: 'single', rx: { sph: -2.5 } })],
       hydrated: true,
@@ -241,6 +242,9 @@ describe('CartPage — Spend Tier discount (#198)', () => {
 function realPricing() {
   const bodies: PriceCartRequest[] = [];
   mockedApiRequest.mockImplementation(async (url, init) => {
+    if (url.startsWith('/api/products?')) {
+      return { ok: true, data: await mockCatalog.getListing({ ids: new URL(url, 'http://x').searchParams.get('ids')! }) } as never;
+    }
     if (url !== '/api/cart/price') return { ok: true, data: [] } as never;
     const body = init!.body as PriceCartRequest;
     bodies.push(body);
@@ -276,9 +280,8 @@ describe('CartPage — ticked lines (#202)', () => {
     expect(screen.getByText('Select at least one item to check out.')).toBeInTheDocument();
   });
 
-  it('shows a Gift line at 0₫ with what is in it', async () => {
+  it('draws a Gift under the line it comes with, and one tied to no line as its own row (spec #399)', async () => {
     realPricing();
-    // p-* 6-month lenses earn Kits Yêu Mắt; find one in the catalogue.
     const { products } = await import('@/content/mock');
     const sixMonth = products.find((p) => p.replacement === 'sixMonth')!;
     useCartStore.setState({
@@ -286,8 +289,12 @@ describe('CartPage — ticked lines (#202)', () => {
       hydrated: true,
     });
     await renderCartPage();
-    await waitFor(() => expect(screen.getByText(`Gift: Kits Yêu Mắt (with ${sixMonth.name} 6 months)`)).toBeInTheDocument(), { timeout: 2000 });
-    expect(screen.getByText(/Khăn ướt làm sạch/)).toBeInTheDocument();
+    const dict = getDictionary('en');
+    const name = await screen.findAllByText('Kits Yêu Mắt', {}, { timeout: 2000 });
+    // The Gift is inside the line's own block, not a row of its own.
+    const underLine = name.find((n) => n.closest('div.border-b')?.contains(screen.getByRole('button', { name: dict.cart.remove })));
+    expect(underLine).toBeTruthy();
+    expect(within(underLine!.closest('p')!).getByText(dict.cart.giftLabel)).toBeInTheDocument();
   });
 });
 
@@ -346,25 +353,110 @@ describe('CartPage — Loyalty (#204)', () => {
   });
 });
 
-describe('CartPage — move to Favorites (#202)', () => {
-  it('asks a guest to sign in', async () => {
+describe('CartPage — the list (spec #399)', () => {
+  const dict = getDictionary('en');
+
+  it('titles the page with every unit and offers neither "Tiếp tục mua sắm" nor "move to Yêu thích"', async () => {
     realPricing();
-    useSessionStore.setState({ status: 'anonymous' });
-    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30')], unticked: ['Aqua'], hydrated: true });
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30', 3)], hydrated: true });
     await renderCartPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Move unselected items to Favorites' }));
-    expect(await authDialog()).toHaveAccessibleName(getDictionary('en').auth.signInTitle);
-    expect(push).not.toHaveBeenCalled();
-    expect(useCartStore.getState().lines).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(fill(dict.cart.titleCount, { count: '5' }));
+    expect(screen.getByText(fill(dict.cart.selectAll, { count: '2' }))).toBeInTheDocument();
+    expect(screen.queryByText(/Continue shopping|Shop more|Favorites/)).not.toBeInTheDocument();
+    expect(document.querySelectorAll('a[href="/en"]')).toHaveLength(0);
   });
 
-  it('moves a member’s unticked lenses to Favorites and out of the cart', async () => {
+  it('"Xoá tất cả" empties the cart at once and sends one remove_from_cart with every line', async () => {
     realPricing();
-    useSessionStore.setState({ status: 'authenticated' });
-    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30'), lens('Hazel', 'p-hazel-monthly-brown-30')], unticked: ['Hazel'], hydrated: true });
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2), lens('Hazel', 'p-hazel-monthly-brown-30')], hydrated: true });
     await renderCartPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Move unselected items to Favorites' }));
-    await waitFor(() => expect(useCartStore.getState().lines.map((l) => l.lineKey)).toEqual(['Aqua']));
-    expect(mockedApiRequest).toHaveBeenCalledWith('/api/account/favorites', { method: 'POST', body: { productId: 'p1' } });
+    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    expect(useCartStore.getState().lines).toEqual([]);
+    const removes = track.mock.calls.filter(([e]) => e.name === 'remove_from_cart');
+    expect(removes).toHaveLength(1);
+    expect(removes[0][0].params.items).toHaveLength(2);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('"Xoá" on a line removes it at once and sends its remove_from_cart', async () => {
+    realPricing();
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30'), lens('Hazel', 'p-hazel-monthly-brown-30')], hydrated: true });
+    await renderCartPage();
+    fireEvent.click(screen.getAllByRole('button', { name: dict.cart.remove })[0]);
+    expect(useCartStore.getState().lines.map((l) => l.lineKey)).toEqual(['Hazel']);
+    expect(track.mock.calls.filter(([e]) => e.name === 'remove_from_cart')).toHaveLength(1);
+  });
+
+  it('shows the pill and the line total from the response, and "—" for an unticked line', async () => {
+    realPricing();
+    const sand = makeLine({ lineKey: 'sand', productId: 'p-sandkiss', variantId: 'p-sandkiss-brown', name: 'Sandkiss', purchaseUnit: 'single', rx: { sph: -2.5 } });
+    const aqua = lens('Aqua', 'p-aqua-daily-30');
+    useCartStore.setState({ lines: [sand, aqua], unticked: ['Aqua'], hydrated: true });
+    await renderCartPage();
+    expect(await screen.findByText('-28%', {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(screen.getAllByText('95.000₫').length).toBeGreaterThan(0);
+    // The unticked line carries no price and no pill.
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^-\d+%$/)).toHaveLength(1);
+  });
+
+  describe('the power selects', () => {
+    const aquaLine = () => makeLine({ lineKey: 'aq', productId: 'p-aqua-daily', variantId: 'p-aqua-daily-30', name: 'Aqua', purchaseUnit: 'single', rx: { sph: -2.5 } });
+
+    it('offer the lens powers from GET /api/products?ids=, with the unavailable ones disabled', async () => {
+      realPricing();
+      const read = await mockCatalog.getListing({ ids: 'p-aqua-daily' });
+      const powers = read!.products[0].powers;
+      useCartStore.setState({ lines: [aquaLine()], hydrated: true });
+      await renderCartPage();
+      const select = screen.getByRole('combobox', { name: dict.rx.power });
+      await waitFor(() => expect(select).toBeEnabled(), { timeout: 2000 });
+      expect(mockedApiRequest).toHaveBeenCalledWith('/api/products?ids=p-aqua-daily');
+      fireEvent.click(select);
+      const options = await screen.findAllByRole('option');
+      // The line's own power is listed even if the read does not list it.
+      expect(powers.length).toBeGreaterThan(0);
+      for (const power of powers) {
+        const option = options.find((o) => o.textContent === String(Math.abs(power.sph)))!;
+        expect(option, String(power.sph)).toBeTruthy();
+        if (!power.available) expect(option).toHaveAttribute('aria-disabled', 'true');
+      }
+    });
+
+    it('changing one re-keys the line and keeps its quantity', async () => {
+      realPricing();
+      useCartStore.setState({ lines: [{ ...aquaLine(), quantity: 3 }], hydrated: true });
+      await renderCartPage();
+      const select = screen.getByRole('combobox', { name: dict.rx.power });
+      await waitFor(() => expect(select).toBeEnabled(), { timeout: 2000 });
+      await userEvent.click(select);
+      const read = await mockCatalog.getListing({ ids: 'p-aqua-daily' });
+      const other = read!.products[0].powers.find((p) => p.available && p.sph !== -2.5 && p.sph !== 0)!;
+      await userEvent.click(await screen.findByRole('option', { name: String(Math.abs(other.sph)) }));
+      const [line] = useCartStore.getState().lines;
+      expect(line).toMatchObject({ quantity: 3, rx: { sph: other.sph } });
+      expect(line.lineKey).not.toBe('aq');
+    });
+
+    it('stay disabled on the current power, with one notice, when the read fails; the line still works', async () => {
+      mockedApiRequest.mockImplementation(async (url) => (
+        url.startsWith('/api/products?') ? { ok: false, error: { code: 'internal', message: 'boom' } } : { ok: true, data: await mockPricing.priceCart({ lines: [{ lineKey: 'aq', variantId: 'p-aqua-daily-30', purchaseUnit: 'single', rx: { sph: -2.5 }, quantity: 1 }] }) }
+      ) as never);
+      useCartStore.setState({ lines: [aquaLine()], hydrated: true });
+      await renderCartPage();
+      expect(await screen.findByText(dict.cart.powersFailed)).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: dict.rx.power })).toBeDisabled();
+      expect(screen.getByRole('combobox', { name: dict.rx.power })).toHaveTextContent('2.5');
+      fireEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
+      expect(useCartStore.getState().lines[0].quantity).toBe(2);
+    });
+
+    it('are disabled while the read is pending, with no notice', async () => {
+      mockedApiRequest.mockImplementation((url) => (url.startsWith('/api/products?') ? new Promise(() => {}) : Promise.resolve({ ok: false, error: { code: 'internal', message: 'x' } })) as never);
+      useCartStore.setState({ lines: [aquaLine()], hydrated: true });
+      await renderCartPage();
+      expect(screen.getByRole('combobox', { name: dict.rx.power })).toBeDisabled();
+      expect(screen.queryByText(dict.cart.powersFailed)).not.toBeInTheDocument();
+    });
   });
 });
