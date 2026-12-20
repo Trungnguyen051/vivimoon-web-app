@@ -11,7 +11,6 @@ import { sourceFiles, isStory, isTest } from './source-files';
 const WHEN = 'predates the check; no stories yet';
 const NO_STORIES: Record<string, string> = {
   'components/commerce/article-cards.tsx': WHEN,
-  'components/commerce/cart-line-item.tsx': WHEN,
   'components/commerce/cart-upsell.tsx': WHEN,
   'components/commerce/copy-button.tsx': WHEN,
   'components/commerce/favorite-button.tsx': WHEN,
