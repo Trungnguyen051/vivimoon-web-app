@@ -41,11 +41,12 @@ export const Desktop: Story = {
   },
 };
 
-/** @summary Use to check the phone clips against `1129:4125`: white cards in a row that swipes, each with its title and "Lens dùng: {name}" as no link. */
+/** @summary Use to check the phone clips against `1129:4125`: white cards in a row that swipes, each with its title and "Lens dùng: {name} →" as no link (the arrow is decoration). */
 export const Mobile: Story = {
   ...at('mobile'),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText(lensLine)[0]).toBeVisible();
+    await expect(canvas.getAllByText(lensLine)[0].querySelector('[aria-hidden="true"]')).toHaveTextContent('→');
     await expect(canvas.queryByRole('link')).toBeNull();
     await expect(canvas.queryByRole('button', { name: `${dict.common.nextSlide}: ${t.title}` })).toBeNull();
   },

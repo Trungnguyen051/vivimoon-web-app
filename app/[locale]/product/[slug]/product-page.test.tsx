@@ -546,7 +546,7 @@ describe('the product page: tones, buyers\' photos, videos and related lenses', 
     });
   });
 
-  it.each(locales)('plays each video inside its card, and names this lens under it on a phone, as no link, in %s', async (locale) => {
+  it.each(locales)('plays each video inside its card, and names this lens under it on a phone with the drawn arrow, as no link, in %s', async (locale) => {
     const t = getDictionary(locale).pdp.videos;
     serve(withEverything);
     await renderProduct(described.slug, locale);
@@ -555,7 +555,11 @@ describe('the product page: tones, buyers\' photos, videos and related lenses', 
     expect(section.getByText(t.subtitle)).toBeInTheDocument();
     const lensLines = section.getAllByText(fill(t.lensUsed, { name: described.name }));
     expect(lensLines).toHaveLength(withEverything.videos!.length);
-    for (const line of lensLines) expect(shownAt(line, 'mobile') && !shownAt(line, 'desktop')).toBe(true);
+    for (const line of lensLines) {
+      expect(shownAt(line, 'mobile') && !shownAt(line, 'desktop')).toBe(true);
+      // The drawn arrow is decoration: the line is no link.
+      expect(line.querySelector('[aria-hidden="true"]')).toHaveTextContent('→');
+    }
     expect(section.queryByRole('link')).not.toBeInTheDocument();
     for (const video of withEverything.videos!) {
       expect(section.getByText(video.title[locale])).toBeInTheDocument();
