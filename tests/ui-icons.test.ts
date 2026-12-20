@@ -50,6 +50,10 @@ const PRODUCTS = [
   'lib/api/schemas/rx.ts',
   'lib/products/rx-ranges.ts',
   'content/mock/products.ts',
+  // The product page top (#388).
+  'components/commerce/lens-viewer.tsx',
+  'components/commerce/gift-box.tsx',
+  'lib/products/plp-card.ts',
 ];
 
 /**

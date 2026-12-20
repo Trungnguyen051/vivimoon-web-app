@@ -29,17 +29,15 @@ import { lensLineOf } from '@/lib/products/lens-line';
  * @summary The one purchase block of quick-add, the product page and its sheet; for the cart's own line edits use `CartLineItem`.
  */
 export function AddToCart({
-  product, locale, dict, placement, box: shared, children, favorite, onAdded,
+  product, locale, dict, placement, box: shared, children, onAdded,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** Which frame it follows: the quantity label, the chips per row and where the buttons sit. */
   placement: BuyBoxPlacement;
   /** The state from `useBuyBox`, for a host that shares one choice (the product page with its sheet); absent, the buy box keeps its own. */
   box?: BuyBoxState;
-  /** The PDP's promo chips and comfort block, which the frame draws between the price and the options. */
+  /** What a frame draws between the price and the unit switch: the mobile product page's Gift Box. */
   children?: ReactNode;
-  /** The favourite toggle, beside the page's buttons. */
-  favorite?: ReactNode;
   /** Called after Thêm vào giỏ, once the line is in the cart. */
   onAdded?: () => void;
 }) {
@@ -151,11 +149,11 @@ export function AddToCart({
       {buttons === 'addOnly' ? (
         <div className="mt-4 flex">{addButton}</div>
       ) : (
-        // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body.
-        <div className={cn('flex gap-3.5', buttons === 'pinned' && 'sticky bottom-0 bg-background py-3')}>
+        // Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; the
+        // phone's product page has none here, its sticky bar carries them (spec #384).
+        <div className={cn('flex gap-3.5', buttons === 'pinned' ? 'sticky bottom-0 bg-background py-3' : 'max-lg:hidden')}>
           {buyNowButton}
           {addButton}
-          {favorite ? <div className="hidden lg:flex">{favorite}</div> : null}
         </div>
       )}
     </div>

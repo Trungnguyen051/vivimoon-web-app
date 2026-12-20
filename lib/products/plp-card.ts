@@ -1,5 +1,8 @@
 import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { Locale } from '@/lib/i18n/config';
+import { fill } from '@/lib/i18n/fill';
+import { formatCount } from '@/lib/utils/format';
 import { lensLineOf } from './lens-line';
 import type { Listing } from './listing-url';
 
@@ -34,6 +37,12 @@ export function specLine(product: Product, dict: Dictionary): string {
       ? dict.filters.productLines.trongSuot
       : product.specs.graphicDiameter && `GDIA ${mm(product.specs.graphicDiameter)}`,
   ].filter(Boolean).join(' • ');
+}
+
+/** The line under the name in quick-add, on the product page and in its sheet (spec #384): the card's line, then "Đã bán 3,2k" when the lens has a sold count. */
+export function buyBoxSpecLine(product: Product, dict: Dictionary, locale: Locale): string {
+  return [specLine(product, dict), product.soldCount ? fill(dict.pdp.sold, { n: formatCount(product.soldCount, locale) }) : undefined]
+    .filter(Boolean).join(' • ');
 }
 
 /**

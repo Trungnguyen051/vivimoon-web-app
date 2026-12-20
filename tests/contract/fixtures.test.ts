@@ -7,10 +7,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
-import { products, accessories, collections, reviews, users, vouchers, orders, galleries, articles } from '@/content/mock';
+import { products, accessories, collections, reviews, users, vouchers, orders, articles } from '@/content/mock';
 import { quiz } from '@/content/mock/quiz';
 import {
-  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema, lensGallerySchema,
+  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema,
 } from '@/lib/api/schemas/catalog';
 import { filterGroups } from '@/content/mock/filter-groups';
 import { quizDefinitionSchema, productsHomeSchema } from '@/lib/api/schemas/discovery';
@@ -79,16 +79,6 @@ describe('fixture conformance', () => {
   it('review productIds all resolve to a real product', () => {
     const ids = new Set(products.map((p) => p.id));
     const dangling = reviews.filter((r) => !ids.has(r.productId)).map((r) => r.id);
-    expect(dangling).toEqual([]);
-  });
-
-  it('every gallery satisfies lensGallerySchema', () => {
-    expectAllValid(lensGallerySchema, galleries, 'gallery');
-  });
-
-  it('gallery productIds all resolve to a real product', () => {
-    const ids = new Set(products.map((p) => p.id));
-    const dangling = galleries.filter((g) => !ids.has(g.productId)).map((g) => g.productId);
     expect(dangling).toEqual([]);
   });
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, lensGallerySchema, parseProductQueryLoose, productQuerySchema,
+  FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, parseProductQueryLoose, productQuerySchema,
   productSchema, reviewSchema, variantSchema,
 } from './catalog';
 
@@ -250,36 +250,6 @@ describe('filterGroupSchema', () => {
 
   it('rejects an option id with a comma, which the address could not hold', () => {
     expect(filterGroupSchema.safeParse({ id: 'price', options: [{ id: 'a,b', label }] }).success).toBe(false);
-  });
-});
-
-describe('lensGallerySchema', () => {
-  const validGallery = {
-    productId: 'p1',
-    contexts: {
-      eye: ['/a.jpg', '/b.jpg'],
-      face: ['/a.jpg'],
-      withMakeup: ['/b.jpg'],
-      withoutMakeup: ['/a.jpg'],
-      byEyeColor: { brown: ['/a.jpg'], blue: ['/b.jpg'] },
-    },
-  };
-
-  it('accepts a gallery with all five context keys populated', () => {
-    expect(lensGallerySchema.parse(validGallery).contexts.eye).toEqual(['/a.jpg', '/b.jpg']);
-  });
-
-  it('accepts an arbitrary string-keyed byEyeColor record', () => {
-    const g = lensGallerySchema.parse({
-      ...validGallery,
-      contexts: { ...validGallery.contexts, byEyeColor: { hazel: ['/a.jpg'], green: ['/b.jpg'] } },
-    });
-    expect(Object.keys(g.contexts.byEyeColor)).toEqual(['hazel', 'green']);
-  });
-
-  it('rejects a gallery missing a context key', () => {
-    const { face: _face, ...rest } = validGallery.contexts;
-    expect(() => lensGallerySchema.parse({ ...validGallery, contexts: rest })).toThrow();
   });
 });
 

@@ -89,6 +89,12 @@ const CONVERTED = [
   'components/commerce/rx-selector.tsx',
   'components/commerce/add-to-cart.tsx',
   'components/commerce/add-to-cart.stories.tsx',
+  // The product page top (#388).
+  'components/commerce/lens-viewer.tsx',
+  'components/commerce/lens-viewer.stories.tsx',
+  'components/commerce/gift-box.tsx',
+  'components/commerce/gift-box.stories.tsx',
+  'app/[locale]/product/[slug]/page.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';

@@ -1,35 +1,33 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Gift01, Tag01, Truck01 } from '@untitledui/icons';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
+import { buyBoxSpecLine } from '@/lib/products/plp-card';
+import { productListPath } from '@/lib/products/listing-url';
 import { formatCount, formatPrice } from '@/lib/utils/format';
 import { LensViewer } from '@/components/commerce/lens-viewer';
+import { GiftBox } from '@/components/commerce/gift-box';
 import { AddToCart } from '@/components/commerce/add-to-cart';
 import { FavoriteButton } from '@/components/commerce/favorite-button';
-import { ComfortHighlight } from '@/components/commerce/comfort-highlight';
-import { ProductReassurance } from '@/components/commerce/product-reassurance';
 import { BeginnerFaq } from '@/components/commerce/beginner-faq';
-import { SpecTable } from '@/components/commerce/spec-table';
 import { ProductVideos } from '@/components/commerce/product-videos';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { PageContainer } from '@/components/layout/page-container';
-import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
-import { returnsFaqHref } from '@/lib/support/faq-links';
 
-/** Where the PDP's links lead: articles, guides and FAQ entries in content/mock. */
-const WHY_COMFORTABLE_ARTICLE = 'silicone-hydrogel-vs-lens-thuong';
+/** Where the PDP's links lead: guides in content/mock. */
 const WEAR_GUIDE = 'cach-deo-va-thao-lens';
 
 /**
- * Section order follows the PDP frames (Figma 56:2 desktop, 195:431 mobile): gallery,
- * product info and buy box, reassurance, FAQ beside specs, VIVIMOON TV, related. Every optional section hides when the product lacks its data.
+ * The product page (spec #384). Its top follows 1095:26210 on desktop and 1129:2451 + 1129:2463 on a
+ * phone: the crumb, the gallery, the name with the heart, the spec line, the buy box with its price,
+ * and the Gift Box when the lens carries one. The sections under it keep their place until the
+ * sections tickets. Every optional section hides when the product lacks its data.
  */
 export default async function ProductPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
@@ -41,108 +39,65 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   if (!product) notFound();
 
   const related = await catalog.getRelatedProducts(product, 8);
-  const gallery = await catalog.getGallery(product.id);
 
   const t = dict.pdp;
   const cheapest = cheapestVariant(product);
   const videos = (product.videos ?? []).map((v) => ({
     id: v.id, title: v.title[l], poster: v.poster, url: v.url, views: formatCount(v.views, l),
   }));
-  const favorite = (size: 'small' | 'big') => (
-    <FavoriteButton productId={product.id} dict={dict.favorites} iconOnly size={size} />
-  );
-  const promos = [
-    { Icon: Tag01, label: t.promos.firstOrder },
-    { Icon: Gift01, label: t.promos.gift },
-    { Icon: Truck01, label: t.promos.freeship },
-  ];
+  const gift = product.giftBox;
+  const giftBox = (className: string) => gift ? (
+    <div className={className}>
+      <GiftBox title={gift.title[l]} image={gift.image} items={gift.items.map((item) => item[l])} />
+    </div>
+  ) : null;
 
   return (
     <PageTransition>
-      <PageContainer className="pt-4 md:pt-6">
+      <PageContainer className="pt-0 md:pt-0">
         <div className="space-y-16 md:space-y-24">
-          <div className="space-y-4 md:space-y-6">
-            <Breadcrumb aria-label={dict.common.breadcrumb}>
+          <div>
+            <Breadcrumb aria-label={dict.common.breadcrumb} className="py-3 lg:py-4">
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link href={`/${l}`} />}>Vivimoon</BreadcrumbLink>
+                  <BreadcrumbLink render={<Link href={`/${l}/products`} />}>{dict.nav.products}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link href={`/${l}/collection/all-lenses`} />}>{t.allLenses}</BreadcrumbLink>
+                  {/* The phone's crumb ends here (1129:2444), so it reads as the last, darker step. */}
+                  <BreadcrumbLink render={<Link href={productListPath(l)} />} className="max-lg:text-neutral-1">{t.allLenses}</BreadcrumbLink>
                 </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link href={`/${l}/collection/all-lenses?replacement=${product.replacement}`} />}>
-                    {fill(t.lensesOf, { r: dict.filters.replacements[product.replacement] })}
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
+                <BreadcrumbSeparator className="max-lg:hidden" />
+                <BreadcrumbItem className="max-lg:hidden">
                   <BreadcrumbPage>{product.name}</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
 
-            <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,584px)] lg:gap-14">
-              {/* Keyed by product.id for the same reason as AddToCart below: a client-side
-                  nav between two PDPs must remount it, not carry over the active slide. */}
-              <LensViewer
-                key={product.id}
-                gallery={gallery}
-                images={product.images}
-                videos={videos}
-                tones={product.makeupTones ?? []}
-                alt={product.name}
-                dict={dict.viewer}
-                imageLabel={dict.common.image}
-                common={dict.common}
-                favorite={favorite('small')}
-              />
+            <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,624px)_minmax(0,1fr)] lg:gap-14 lg:pt-2">
+              <div className="flex min-w-0 flex-col gap-4">
+                {/* Keyed by product.id for the same reason as AddToCart below: a client-side
+                    nav between two PDPs must remount it, not carry over the active picture. */}
+                <LensViewer key={product.id} images={product.images} alt={product.name} common={dict.common} />
+                {giftBox('max-lg:hidden')}
+              </div>
 
-              <div className="flex min-w-0 flex-col gap-6">
-                <div className="flex flex-col gap-2.5 md:gap-3">
-                  {product.badges.length > 0 ? (
-                    <div className="flex flex-wrap gap-1.5">
-                      {product.badges.map((b) => (
-                        <span key={b} className="rounded-full border px-2.5 py-0.5 text-xs font-medium md:text-sm">{t.badges[b]}</span>
-                      ))}
-                    </div>
-                  ) : null}
-                  <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{product.name}</h1>
-                  {product.subtitle ? <p className="text-sm text-muted-foreground md:text-base">{product.subtitle}</p> : null}
-                  {product.soldCount ? (
-                    <p className="text-sm text-muted-foreground">{fill(t.sold, { n: formatCount(product.soldCount, l) })}</p>
-                  ) : null}
+              <div className="flex min-w-0 flex-col gap-1.5 lg:gap-3">
+                <div className="flex items-center justify-between gap-3 lg:items-start">
+                  <h1 className="text-title-28 text-neutral-1 lg:text-title-48">{product.name}</h1>
+                  <FavoriteButton productId={product.id} dict={dict.favorites} iconOnly size="big" className="shrink-0" />
                 </div>
+                <p className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{buyBoxSpecLine(product, dict, l)}</p>
 
                 {/* Keyed by product.id so a client-side nav between two PDPs (e.g. a
                     related-product link) remounts AddToCart instead of reusing its
-                    instance — its local state (variant, qty, rx draft) is
-                    per-product and has no other way to reset without a full page
-                    reload. */}
-                <AddToCart key={product.id} product={product} locale={l} dict={dict} placement="page" favorite={favorite('big')}>
-                  <ul className="flex flex-wrap gap-2">
-                    {promos.map(({ Icon, label }) => (
-                      <li key={label} className="inline-flex items-center gap-1.5 rounded-full border bg-muted/60 px-3 py-1.5 text-xs md:text-sm">
-                        <Icon className="size-4 text-primary" aria-hidden />
-                        {label}
-                      </li>
-                    ))}
-                  </ul>
-                  <ComfortHighlight
-                    comfort={product.comfort}
-                    waterContent={product.specs.waterContent}
-                    whyHref={`/${l}/articles/${WHY_COMFORTABLE_ARTICLE}`}
-                    dict={t.comfort}
-                  />
-                </AddToCart>
-
-                <ProductReassurance
-                  dict={{ trust: t.trust, returnPolicy: dict.returnPolicy }}
-                  detailsHref={returnsFaqHref(l, 'dieu-kien-doi-tra')}
-                  howToHref={returnsFaqHref(l, 'cach-gui-tra-hang')}
-                />
+                    instance — its local state (power, qty) is per-product and has no
+                    other way to reset without a full page reload. */}
+                <div className="lg:mt-3">
+                  <AddToCart key={product.id} product={product} locale={l} dict={dict} placement="page">
+                    {giftBox('lg:hidden')}
+                  </AddToCart>
+                </div>
               </div>
             </div>
           </div>
@@ -156,10 +111,6 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                 guideHref={`/${l}/support/guides/${WEAR_GUIDE}`}
               />
             ) : null}
-            <section className="flex flex-col gap-3 md:gap-4 lg:self-start lg:rounded-xl lg:bg-muted/60 lg:p-8">
-              <h2 className="text-xl font-semibold tracking-tight md:text-4xl">{t.specs}</h2>
-              <SpecTable specs={product.specs} dict={dict} />
-            </section>
           </div>
 
           <ProductVideos
