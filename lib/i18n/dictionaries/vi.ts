@@ -142,7 +142,16 @@ export const vi: Dictionary = {
     unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
     perUnit: { single: '/ chiếc' },
     sold: 'Đã bán {n}', allLenses: 'Tất cả mẫu lens',
-    faq: { title: 'Trả lời nhanh cho người mới', guide: 'Xem hướng dẫn đeo – tháo – bảo quản' },
+    faq: { title: 'Lens này có êm không?' },
+    description: {
+      title: 'Mô tả sản phẩm',
+      figures: { waterContent: 'thành phần nước', wearHours: 'giờ / ngày', graphicDiameter: 'GDIA', diameter: 'DIA' },
+      rows: {
+        name: 'Tên sản phẩm', powerRange: 'Độ cận', material: 'Chất liệu', expiry: 'Hạn sử dụng',
+        color: 'Màu sắc', productLine: 'Sản phẩm', origin: 'Xuất xứ',
+      },
+      texts: { features: 'Đặc điểm & công dụng', choosingPower: 'Hướng dẫn chọn độ cận', useAndCare: 'Hướng dẫn sử dụng & bảo quản' },
+    },
     videos: {
       title: 'Lens trên mắt thật', subtitle: 'Video makeup & review từ khách', more: 'Xem Vivimoon TV',
       views: '@vivimoon.official · {n} lượt xem', play: 'Xem video: {title}',

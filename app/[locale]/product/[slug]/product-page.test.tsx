@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProductPage from './page';
@@ -10,6 +10,10 @@ import { formatPrice } from '@/lib/utils/format';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
+import { catalog } from '@/lib/api/resources/catalog';
+import { discovery } from '@/lib/api/resources/discovery';
+import { returnsBanner } from '@/content/mock/products-home';
+import type { Product } from '@/lib/types';
 
 const push = vi.fn();
 vi.mock('@/lib/auth/cookie', () => ({ readSessionUserId: async () => null }));
@@ -141,5 +145,137 @@ describe('a product page', () => {
     expect(screen.queryByRole('button', { name: /write a review|helpful/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Buy together and save' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /bundle/i })).not.toBeInTheDocument();
+  });
+});
+
+/** Whether an element is laid out at a width: no ancestor hides it there (the kit's `lg` breakpoint). */
+function shownAt(el: Element, width: 'desktop' | 'mobile') {
+  const hides = width === 'desktop' ? 'lg:hidden' : 'max-lg:hidden';
+  for (let node: Element | null = el; node; node = node.parentElement) if (node.classList.contains(hides)) return false;
+  return true;
+}
+
+/** A 6-month lens with all four figures and the drawn description. */
+const described = lens('sweetie-black');
+/** The lens the page is fed, given the questions and clips another lens carries, so every built section shows. */
+const withEverything: Product = { ...described, faq: daily.faq, videos: daily.videos };
+const serve = (product: Product) => vi.spyOn(catalog, 'getProductBySlug').mockResolvedValue(product);
+
+/** Spec #384, "The product page: sections" (#389). */
+describe('the product page sections', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each(locales)('describes the lens: the four figures, the seven rows and the three texts, in %s', async (locale) => {
+    const d = getDictionary(locale).pdp.description;
+    const details = described.details!;
+    await renderProduct(described.slug, locale);
+    const section = within(screen.getByRole('region', { name: d.title }));
+    for (const [value, label] of [
+      [described.specs.waterContent, d.figures.waterContent], [String(described.comfort!.wearHours), d.figures.wearHours],
+      [described.specs.graphicDiameter!, d.figures.graphicDiameter], [described.specs.diameter, d.figures.diameter],
+    ]) expect(section.getByText(label).previousSibling).toHaveTextContent(value);
+    const rows = section.getAllByRole('term').map((term) => [term.textContent, term.nextSibling!.textContent]);
+    expect(rows).toEqual(Object.entries(d.rows).map(([key, name]) => [name, details.table[key as keyof typeof details.table][locale]]));
+    for (const [key, title] of Object.entries(d.texts)) {
+      const text = details.texts[key as keyof typeof details.texts];
+      // Desktop: the right panel's heading; a phone: an accordion.
+      const panelHeading = section.getAllByRole('heading', { level: 3, name: title }).find((h) => !h.querySelector('button'))!;
+      expect(shownAt(panelHeading, 'desktop') && !shownAt(panelHeading, 'mobile')).toBe(true);
+      const accordion = section.getByRole('button', { name: title });
+      expect(shownAt(accordion, 'mobile') && !shownAt(accordion, 'desktop')).toBe(true);
+      expect(within(panelHeading.parentElement!).getByText(text.lines[0][locale])).toBeInTheDocument();
+      if (text.intro) expect(within(panelHeading.parentElement!).getByText(text.intro[locale])).toBeInTheDocument();
+    }
+  });
+
+  it('opens the first of the phone\'s three accordions', async () => {
+    await renderProduct(described.slug, 'vi');
+    const d = getDictionary('vi').pdp.description;
+    const section = within(screen.getByRole('region', { name: d.title }));
+    expect(Object.values(d.texts).map((title) => section.getByRole('button', { name: title }).getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false']);
+  });
+
+  it('leaves out a figure the lens has no value for', async () => {
+    const noHours = lens('savage-gray');
+    expect(noHours.comfort).toBeUndefined();
+    await renderProduct(noHours.slug, 'vi');
+    const section = within(screen.getByRole('region', { name: getDictionary('vi').pdp.description.title }));
+    expect(section.queryByText(getDictionary('vi').pdp.description.figures.wearHours)).not.toBeInTheDocument();
+    expect(section.getByText(getDictionary('vi').pdp.description.figures.diameter)).toBeInTheDocument();
+  });
+
+  it('shows the description\'s picture in the desktop box when the read carries one, and no box when not', async () => {
+    const title = getDictionary('en').pdp.description.title;
+    const { unmount } = await renderProduct(described.slug);
+    const picture = within(screen.getByRole('region', { name: title })).getByRole('img', { name: described.name });
+    expect(picture.getAttribute('src')).toContain(encodeURIComponent(described.details!.image!));
+    expect(shownAt(picture, 'mobile')).toBe(false);
+    unmount();
+
+    serve({ ...described, details: { ...described.details!, image: undefined } });
+    await renderProduct(described.slug);
+    expect(within(screen.getByRole('region', { name: title })).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('shows the returns banner, Products Home\'s picture, as no link, in %s', async (locale) => {
+    await renderProduct(described.slug, locale);
+    const banner = screen.getByRole('img', { name: returnsBanner.alt[locale] });
+    expect(banner.getAttribute('src')).toContain(encodeURIComponent(returnsBanner.src));
+    expect(banner.closest('a')).toBeNull();
+  });
+
+  it.each(locales)('asks "Lens này có êm không?" with the lens\'s questions, the first open, and no guide link, in %s', async (locale) => {
+    const dict = getDictionary(locale);
+    serve(withEverything);
+    await renderProduct(described.slug, locale);
+    const faq = within(screen.getByRole('region', { name: dict.pdp.faq.title }));
+    const questions = withEverything.faq!.map((e) => faq.getByRole('button', { name: e.question[locale] }));
+    expect(questions.map((q) => q.getAttribute('aria-expanded'))).toEqual(['true', ...withEverything.faq!.slice(1).map(() => 'false')]);
+    expect(faq.getByText(withEverything.faq![0].answer[locale])).toBeInTheDocument();
+    expect(faq.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /guide|hướng dẫn/i })).not.toBeInTheDocument();
+  });
+
+  /** The drawn order per width; the slots #391 and #392 fill are not built yet, so they are skipped. */
+  const ORDER = {
+    desktop: ['description', 'banner', 'faq', 'tones', 'photos', 'videos', 'related', 'recentlyViewed'],
+    mobile: ['tones', 'description', 'banner', 'faq', 'photos', 'videos', 'related', 'recentlyViewed'],
+  } as const;
+
+  it.each(['desktop', 'mobile'] as const)('puts the sections in the order the %s frame draws', async (width) => {
+    const dict = getDictionary('vi');
+    serve(withEverything);
+    await renderProduct(described.slug, 'vi');
+    const built: Partial<Record<(typeof ORDER)[typeof width][number], HTMLElement>> = {
+      description: screen.getByRole('region', { name: dict.pdp.description.title }),
+      banner: screen.getByRole('img', { name: returnsBanner.alt.vi }),
+      faq: screen.getByRole('region', { name: dict.pdp.faq.title }),
+      videos: screen.getByRole('heading', { name: dict.pdp.videos.title }),
+      related: screen.getByRole('heading', { name: dict.pdp.related }),
+    };
+    const expected = ORDER[width].filter((key) => built[key]);
+    for (const key of expected) expect(shownAt(built[key]!, width), key).toBe(true);
+    const byPosition = [...expected].sort((a, b) => (built[a]!.compareDocumentPosition(built[b]!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    expect(byPosition).toEqual(expected);
+  });
+
+  it('leaves out a section with no data whole, heading included', async () => {
+    const dict = getDictionary('vi');
+    serve({ ...daily, details: undefined, faq: undefined });
+    vi.spyOn(discovery, 'getReturnsBanner').mockResolvedValue(undefined);
+    await renderProduct(daily.slug, 'vi');
+    expect(screen.queryByText(dict.pdp.description.title)).not.toBeInTheDocument();
+    expect(screen.queryByText(dict.pdp.faq.title)).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: returnsBanner.alt.vi })).not.toBeInTheDocument();
+  });
+
+  it('reads the product, the related lenses and the returns banner on the server, and nothing else', async () => {
+    const reads = [
+      ...Object.keys(catalog).map((name) => [`catalog.${name}`, vi.spyOn(catalog, name as keyof typeof catalog)] as const),
+      ...Object.keys(discovery).map((name) => [`discovery.${name}`, vi.spyOn(discovery, name as keyof typeof discovery)] as const),
+    ];
+    await renderProduct(described.slug);
+    expect(reads.filter(([, spy]) => spy.mock.calls.length).map(([name]) => name).sort())
+      .toEqual(['catalog.getProductBySlug', 'catalog.getRelatedProducts', 'discovery.getReturnsBanner']);
   });
 });

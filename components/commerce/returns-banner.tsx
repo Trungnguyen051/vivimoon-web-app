@@ -1,16 +1,23 @@
 import Image from 'next/image';
+import { cn } from '@/lib/utils/cn';
 
 /**
- * Products Home's returns banner (Figma `1094:5981`, mobile `1122:496`): one picture whose words
- * are drawn into it, so `alt` says them. Not a link (spec #365, designer gap 8). For a picture
- * that opens a page use `HeroCarousel`.
+ * The returns banner: one picture whose words are drawn into it, so `alt` says them. Not a link
+ * (spec #365, designer gap 8). Products Home (`1094:5981`, mobile `1122:496`) runs it in its own
+ * white band; the product page (`1095:27938`, mobile `1129:4077`) sets it inside the page's gutter,
+ * with a 16px corner on a phone. For a picture that opens a page use `HeroCarousel`.
  *
  * @summary The returns promise as one picture, not a link.
  */
-export function ReturnsBanner({ src, alt }: { src: string; alt: string }) {
+export function ReturnsBanner({ src, alt, size = 'home' }: {
+  src: string; alt: string;
+  /** Which frame it follows: Products Home's band, or the product page's gutter. */
+  size?: 'home' | 'page';
+}) {
+  const page = size === 'page';
   return (
-    <section className="bg-white px-4 py-10 lg:px-10 lg:py-20">
-      <div className="relative h-32.5 overflow-hidden rounded-[20px] lg:aspect-[1744/660] lg:h-auto lg:rounded-[40px]">
+    <section className={page ? undefined : 'bg-white px-4 py-10 lg:px-10 lg:py-20'}>
+      <div className={cn('relative h-32.5 overflow-hidden lg:aspect-[1744/660] lg:h-auto lg:rounded-[40px]', page ? 'rounded-2xl' : 'rounded-[20px]')}>
         <Image src={src} alt={alt} fill className="object-cover" sizes="100vw" />
       </div>
     </section>

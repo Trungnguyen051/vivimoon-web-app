@@ -139,7 +139,16 @@ export const en = {
     unitOptions: { single: 'Buy single lenses', pair: 'Buy in pairs' },
     perUnit: { single: '/ lens' },
     sold: '{n} sold', allLenses: 'All lenses',
-    faq: { title: 'Quick answers for first-timers', guide: 'See the put-in, take-out and care guide' },
+    faq: { title: 'Is this lens comfortable?' },
+    description: {
+      title: 'Product description',
+      figures: { waterContent: 'water content', wearHours: 'hours / day', graphicDiameter: 'GDIA', diameter: 'DIA' },
+      rows: {
+        name: 'Product name', powerRange: 'Power', material: 'Material', expiry: 'Expiry',
+        color: 'Colour', productLine: 'Product line', origin: 'Origin',
+      },
+      texts: { features: 'Features & benefits', choosingPower: 'Choosing your power', useAndCare: 'Use & care' },
+    },
     videos: {
       title: 'Lenses on real eyes', subtitle: 'Makeup and review videos from customers', more: 'See Vivimoon TV',
       views: '@vivimoon.official · {n} views', play: 'Play video: {title}',
