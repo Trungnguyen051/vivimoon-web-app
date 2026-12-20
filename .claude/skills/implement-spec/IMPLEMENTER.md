@@ -18,3 +18,11 @@ You build one ticket, N, of a spec. Your prompt names the ticket, the spec, your
 Run `next dev` and Storybook from your worktree on ports derived from N, e.g. ticket 329: 3329 and `npm run storybook -- -p 6329`, and screenshot only those. Start your Storybook before the Storybook skills run, so they find it. The visual suite takes a third: `npm run test:visual -- --browser.api.port=7<N>`. Stop the servers you started when done.
 
 Run the unit suite as `scripts/suite-lock.sh npm test -- --maxWorkers=50%`. Only one full `npm test`, visual suite or Storybook runs at a time across all agents. The lock is taken only when `SUITE_LOCK=$HOME/vivimoon-build-evidence/.suite.lock` is in front of that very command (a shell does not keep it between commands; leave `~` out, it is not expanded in a variable assignment): `SUITE_LOCK=... npm run test:visual`, `SUITE_LOCK=... npm run test:full`, `SUITE_LOCK=... scripts/suite-lock.sh npm test`. A Storybook for a Playwright look starts as `SUITE_LOCK=... scripts/suite-lock.sh npm run storybook -- -p 6<N>` as a background command and stops right after the look. Ports 3000, 6006 and 6007 are the owner's.
+
+## Using less
+
+Every step re-reads your whole history, so what enters it early is paid for on every later step.
+
+- **Figma:** call `get_metadata` on a frame first, then `get_design_context` only on the child nodes you build. Never pull a whole-page frame into your own context; if you need one, send a Haiku or Sonnet helper to read it and hand back a short summary.
+- **Batch shell work:** chain related commands in one Bash call (`npm run typecheck && npm run lint && ...`), not one command per step.
+- **Never wait in a loop:** no `sleep`, `until` or `--watch` polling. Run long jobs (the suites, the lock, Storybook, `gh pr checks`) with `run_in_background` and act on the notification.
