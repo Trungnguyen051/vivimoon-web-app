@@ -7,7 +7,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { FreeshipProgress } from './freeship-progress';
 import { SignInBanner } from './sign-in-banner';
-import { VoucherCodeBox, useShownError } from './voucher-code-box';
+import { VoucherCodeBox } from './voucher-code-box';
 import { VoucherTicket } from './voucher-ticket';
 
 /**
@@ -20,13 +20,15 @@ import { VoucherTicket } from './voucher-ticket';
  * For the checkout's plain radio list there is `VoucherPicker`, which the checkout spec deletes.
  */
 export function VoucherCard({
-  vouchers, applied, error, freeShipping, guest, currency, locale, dict, onPick, onSignIn, onViewAll,
+  vouchers, applied, error, onClearError, freeShipping, guest, currency, locale, dict, onPick, onSignIn, onViewAll,
 }: {
   vouchers: Voucher[];
   /** The code the server applied. */
   applied: string | undefined;
-  /** Why the picked code was refused; kept on screen until the shopper types or picks again. */
+  /** Why the picked code was refused: the cart's `useShownError`, shared with the pop-up. */
   error: VoucherError | undefined;
+  /** Called when the shopper types or picks, so the reason can go. */
+  onClearError: () => void;
   freeShipping: FreeShipping | undefined;
   /** Shows the sign-in banner. */
   guest: boolean;
@@ -38,7 +40,7 @@ export function VoucherCard({
 }) {
   const t = dict.cart.voucher;
   const id = useId();
-  const [shown, clearShown] = useShownError(error);
+  const clearShown = onClearError;
   const pick = (c: string) => {
     clearShown();
     onPick(c);
@@ -56,7 +58,7 @@ export function VoucherCard({
       </div>
       {freeShipping ? <FreeshipProgress freeShipping={freeShipping} currency={currency} locale={locale} dict={dict.freeship} /> : null}
       {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
-      <VoucherCodeBox dict={t} error={shown} onApply={pick} onType={clearShown} />
+      <VoucherCodeBox dict={t} error={error} onApply={pick} onType={clearShown} />
       {usable.length > 0 ? (
         <div role="radiogroup" aria-label={t.list} className="-mr-4 flex gap-2 overflow-x-auto pr-4 lg:-mr-6 lg:pr-6">
           {usable.map((v) => (

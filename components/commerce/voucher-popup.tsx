@@ -7,7 +7,7 @@ import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SignInBanner } from './sign-in-banner';
-import { VoucherCodeBox, useShownError } from './voucher-code-box';
+import { VoucherCodeBox } from './voucher-code-box';
 import { VoucherTicket } from './voucher-ticket';
 
 /**
@@ -15,17 +15,21 @@ import { VoucherTicket } from './voucher-ticket';
  *
  * Frame 1135:9015 (tickets 1131:8492). Shows what the pricing response says, in its order, greyed
  * when a voucher cannot be used yet; picking or applying calls `onPick` at once and the pop-up
- * stays open. The cart passes `open` false from the desktop breakpoint up, so it exists on phones only.
+ * stays open. The cart passes `open` false from the desktop breakpoint up, so it exists on phones only;
+ * on desktop every voucher is in `VoucherCard`'s row instead.
  */
 export function VoucherPopup({
-  open, onOpenChange, vouchers, applied, error, guest, currency, locale, dict, onPick, onSignIn,
+  open, onOpenChange, vouchers, applied, error, onClearError, guest, currency, locale, dict, onPick, onSignIn,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   vouchers: Voucher[];
   /** The code the server applied. */
   applied: string | undefined;
+  /** Why a code was refused: the cart's `useShownError`, shared with the card. */
   error: VoucherError | undefined;
+  /** Called when the shopper types or picks, so the reason can go. */
+  onClearError: () => void;
   /** Shows the sign-in banner. */
   guest: boolean;
   currency: Currency; locale: Locale; dict: Dictionary;
@@ -33,9 +37,8 @@ export function VoucherPopup({
   onSignIn: () => void;
 }) {
   const t = dict.cart.voucher;
-  const [shown, clearShown] = useShownError(error);
   const pick = (c: string) => {
-    clearShown();
+    onClearError();
     onPick(c);
   };
   const last = vouchers.at(-1);
@@ -48,7 +51,7 @@ export function VoucherPopup({
           <DialogTitle>{t.title}</DialogTitle>
         </DialogHeader>
         <div className="-mx-4 flex min-h-0 flex-col gap-4 overflow-y-auto px-4">
-          <VoucherCodeBox dict={t} error={shown} onApply={pick} onType={clearShown} />
+          <VoucherCodeBox dict={t} error={error} onApply={pick} onType={onClearError} />
           {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
           <p className="text-body-14 text-neutral-1">{t.popupList}</p>
           <div role="radiogroup" aria-label={t.list} className="flex flex-col gap-2">

@@ -23,6 +23,7 @@ export function useShownError(error: VoucherError | undefined) {
 
 /**
  * @summary The voucher code box with its "Áp dụng" button and the reason a code was refused; the cart card and the mobile pop-up both use it.
+ * Not for use on its own: a screen that needs a voucher code box takes `VoucherCard` (cart) or the pop-up.
  */
 export function VoucherCodeBox({ dict, error, onApply, onType }: {
   dict: Dictionary['cart']['voucher'];

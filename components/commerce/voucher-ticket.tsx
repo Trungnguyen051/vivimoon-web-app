@@ -78,7 +78,7 @@ export function VoucherTicket({
           <div className={cn('flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14', popup && 'justify-between')}>
             <p className="text-neutral-3">
               {popup
-                ? fill(dict.expiresAt, { time: formatTime(voucher.expiresAt, locale), date: formatDate(voucher.expiresAt) })
+                ? fill(dict.expiresAt, { time: formatTime(voucher.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(voucher.expiresAt) })
                 : inCart ? fill(dict.expiresOn, { date: formatDate(voucher.expiresAt) }) : fillCount(dict.expires, daysLeft, locale)}
             </p>
             <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="shrink-0 whitespace-nowrap text-blue hover:underline">

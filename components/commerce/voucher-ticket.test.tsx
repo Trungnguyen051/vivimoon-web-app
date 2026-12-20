@@ -92,7 +92,7 @@ describe('VoucherTicket', () => {
       render(<VoucherTicket voucher={WELCOME} locale={locale} dict={dict} placement="popup" name="v" />);
       const second = screen.getByText(fill(dict.minSpend, { amount: formatPrice(300_000, 'VND', locale) }), { exact: false });
       expect(second).not.toHaveTextContent(fill(dict.code, { code: 'VIVI10' }));
-      expect(screen.getByText(fill(dict.expiresAt, { time: formatTime(WELCOME.expiresAt, locale), date: formatDate(WELCOME.expiresAt) }))).toBeInTheDocument();
+      expect(screen.getByText(fill(dict.expiresAt, { time: formatTime(WELCOME.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(WELCOME.expiresAt) }))).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: WELCOME.title })).not.toBeChecked();
     });
 

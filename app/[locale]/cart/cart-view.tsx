@@ -19,6 +19,7 @@ import { useLinePowers } from '@/features/cart/use-line-powers';
 import { CartUpsell } from '@/components/commerce/cart-upsell';
 import { OrderSummary } from '@/components/commerce/order-summary';
 import { VoucherCard } from '@/components/commerce/voucher-card';
+import { useShownError } from '@/components/commerce/voucher-code-box';
 import { VoucherPopup } from '@/components/commerce/voucher-popup';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
@@ -53,6 +54,8 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   const { track } = useAnalytics();
   const [popupOpen, setPopupOpen] = useState(false);
   const desktop = useDesktop();
+  // One refusal reason for the card and the pop-up, so typing or picking in either clears both.
+  const [shownError, clearShownError] = useShownError(result?.voucherError);
   const powers = useLinePowers(lines.filter((l) => l.rx).map((l) => l.productId));
   const price = (n: number) => formatPrice(n, result?.currency ?? currency, locale);
 
@@ -215,7 +218,8 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           <VoucherCard
             vouchers={result?.vouchers ?? []}
             applied={appliedVoucher?.code}
-            error={result?.voucherError}
+            error={shownError}
+            onClearError={clearShownError}
             freeShipping={result?.freeShipping}
             guest={sessionStatus === 'anonymous'}
             onPick={setVoucherCode}
@@ -227,7 +231,8 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             open={popupOpen && !desktop} onOpenChange={setPopupOpen}
             vouchers={result?.vouchers ?? []}
             applied={appliedVoucher?.code}
-            error={result?.voucherError}
+            error={shownError}
+            onClearError={clearShownError}
             guest={sessionStatus === 'anonymous'}
             onPick={setVoucherCode}
             onSignIn={() => openAuth('sign-in')}

@@ -632,7 +632,7 @@ describe('CartPage — the mobile voucher pop-up (#404)', () => {
     expect(radios.map((r) => document.getElementById(r.getAttribute('aria-labelledby')!)!.textContent)).toEqual(priced.vouchers!.map((v) => v.title));
     priced.vouchers!.forEach((v, i) => expect(radios[i]).toHaveProperty('disabled', v.usable === false));
     const first = priced.vouchers![0];
-    expect(within(dialog).getAllByText(fill(dict.voucherTicket.expiresAt, { time: formatTime(first.expiresAt, locale), date: formatDate(first.expiresAt) }))).not.toHaveLength(0);
+    expect(within(dialog).getAllByText(fill(dict.voucherTicket.expiresAt, { time: formatTime(first.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(first.expiresAt) }))).not.toHaveLength(0);
   });
 
   it.each(locales)('shows "Mua thêm … để sử dụng mã cuối" only when the last ticket is greyed with an amount missing, in %s', async (locale) => {
@@ -664,6 +664,21 @@ describe('CartPage — the mobile voucher pop-up (#404)', () => {
     expect(within(card).getByRole('radio', { name: other.title, hidden: true })).toBeChecked();
   });
 
+  it('shows a refusal once for both: typing in the card clears it in the pop-up', async () => {
+    atWidth(false);
+    realPricing();
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage();
+    const dict = getDictionary('en');
+    const cardBox = await screen.findByLabelText(dict.cart.voucher.label, undefined, { timeout: 2000 });
+    await userEvent.type(cardBox, 'EXPIRED50{Enter}');
+    expect(await screen.findByRole('alert', undefined, { timeout: 2000 })).toBeInTheDocument();
+    await userEvent.type(cardBox, 'x');
+    await userEvent.click(screen.getByRole('button', { name: dict.cart.voucher.viewAll }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('applies a typed code at once from the pop-up and shows a refusal in it', async () => {
     atWidth(false);
     const bodies = realPricing();
@@ -678,12 +693,17 @@ describe('CartPage — the mobile voucher pop-up (#404)', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(fill(dict.cart.voucher.errors.expired, { code: 'EXPIRED50' }));
   });
 
-  it('does not exist on desktop, even after it was opened on a phone', async () => {
-    atWidth(true);
+  it('closes when the window reaches the desktop breakpoint', async () => {
+    atWidth(false);
     realPricing();
     useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
-    await renderCartPage();
+    const { rerender } = await renderCartPage();
     await userEvent.click(await screen.findByRole('button', { name: getDictionary('en').cart.voucher.viewAll }, { timeout: 2000 }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    vi.restoreAllMocks();
+    atWidth(true);
+    // jsdom fires no media-query change event: a re-render reads the new width.
+    rerender(<Suspense fallback={null}><CartView locale="en" dict={getDictionary('en')} /><AuthPopupMount locale="en" /></Suspense>);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
