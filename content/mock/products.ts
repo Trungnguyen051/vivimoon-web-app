@@ -36,6 +36,8 @@ const KITS_YEU_MAT: NonNullable<Product['giftBox']> = {
 const withGiftBox = (p: Product): Product => (p.replacement === 'sixMonth' ? { ...p, giftBox: KITS_YEU_MAT } : p);
 
 const line = (vi: string, en: string) => ({ vi, en });
+/** A text's lines as the read sends them, each with an id. */
+const lines = (text: string, texts: ReturnType<typeof line>[]) => texts.map((t, i) => ({ id: `${text}-${i + 1}`, text: t }));
 
 /** "Mô tả sản phẩm" as the description frames (1096:28941, 1129:4018) write it, less the lens's own name. */
 const DRAWN_DETAILS = {
@@ -49,7 +51,7 @@ const DRAWN_DETAILS = {
   },
   texts: {
     features: {
-      lines: [
+      lines: lines('features', [
         line(
           'Chất liệu Silicone Hydrogel an toàn, cao cấp, cho “mắt thở” đúng nghĩa với lượng oxy thẩm thấu nhiều hơn gấp 5 lần so với chất liệu thông thường giúp đeo kính áp tròng êm ái, dễ chịu hơn, không lo phát sinh các bệnh về mắt.',
           'Safe, premium Silicone Hydrogel lets the eye truly breathe, passing five times more oxygen than ordinary materials, so the lenses feel soft and comfortable without worry of eye disease.',
@@ -57,21 +59,21 @@ const DRAWN_DETAILS = {
         line('Thành phần nước 45% cho kính mỏng, mềm, không bị mất nước quá nhanh.', '45% water content keeps the lens thin and soft, and slow to dry out.'),
         line('Thiết kế đường viền cong chính xác ôm trọn bề mặt mắt giúp quá trình sử dụng lens êm, thoải mái', 'A precisely curved edge hugs the eye, so the lens stays smooth and comfortable.'),
         line('Sử dụng thiết kế và đóng gói dạng vỉ dễ bóc, dễ sử dụng, tiện lợi khi mang theo trong những chuyến đi xa.', 'Easy-peel blister packs are simple to use and handy to take on long trips.'),
-      ],
+      ]),
     },
     choosingPower: {
       intro: line(
         'CHAT VỚI VIVIMOON ĐỂ NHẬN TƯ VẤN ĐỘ CẬN CHÍNH XÁC NHẤT: LƯU Ý QUAN TRỌNG: Trước khi sử dụng kính áp tròng, nên đi kiểm tra lại khúc xạ mắt và đảm bảo thời điểm kiểm tra khúc xạ mắt không quá 6 tháng trước thời điểm chọn mua kính áp tròng.',
         'CHAT WITH VIVIMOON FOR THE MOST ACCURATE POWER ADVICE. IMPORTANT: before wearing contact lenses, have your eyes tested again, no more than 6 months before you buy.',
       ),
-      lines: [
+      lines: lines('choosingPower', [
         line('Độ cận < 2 diop: giữ nguyên độ cận để sử dụng', 'Under 2 dioptres: wear your own power'),
         line('Độ cận 2 - 5 diop: Giảm 0.25 diop để sử dụng', '2 to 5 dioptres: wear 0.25 dioptres less'),
         line('Độ cận >5 diop: Giảm 0.5 diop để sử dụng', 'Over 5 dioptres: wear 0.5 dioptres less'),
-      ],
+      ]),
     },
     useAndCare: {
-      lines: [
+      lines: lines('useAndCare', [
         line('Khi mới bắt đầu sử dụng lens, chỉ nên đeo lens từ 4h-6h, sau đó mới bắt đầu tăng lên mỗi ngày 2h để mắt làm quen với lens.', 'When you start, wear the lenses 4 to 6 hours a day, then add 2 hours a day as your eyes get used to them.'),
         line(
           'Nên ngâm lens 6h-8h trước khi sử dụng với nước ngâm lens chuyên dụng. Sau khi sử dụng xong cần vệ sinh lens bằng dung dịch ngâm rửa lens chuyên dụng. Sau đó bỏ lens vào khay đựng lens và ngâm lens với dung dịch ngâm lens chuyên dụng, nên ngâm úp mặt lens và luôn đảm bảo nước ngâm lens ngập mặt lens, xoay chặt nắp.',
@@ -86,7 +88,7 @@ const DRAWN_DETAILS = {
         line('Không sử dụng lens sau ngày hết hạn được in trên vỉ lens', 'Do not wear lenses past the expiry date printed on the blister.'),
         line('Để tốt cho mắt, nên thay mới lens sau khoảng 1/2 thời hạn sử dụng hoặc 2/3 thời hạn sử dụng.', 'For healthy eyes, replace lenses after about half to two thirds of their wear life.'),
         line('Không sử dụng lens khi đang bị khô mắt, viêm giác mạc hoặc bị các bệnh về mắt.', 'Do not wear lenses with dry eyes, keratitis or any eye disease.'),
-      ],
+      ]),
     },
   },
   image: '/images/products/hazel-monthly-1.jpg',

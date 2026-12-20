@@ -7,7 +7,7 @@ import { ProductDescription, descriptionFromRead } from './product-description';
 /** A 6-month lens from the mock read: the drawn description and all four figures. */
 const lens = products.find((p) => p.slug === 'sweetie-black')!;
 const vi = getDictionary('vi');
-const props = descriptionFromRead(lens.details!, lens, vi, 'vi');
+const props = descriptionFromRead(lens, vi, 'vi')!;
 const { texts } = vi.pdp.description;
 
 /** "Mô tả sản phẩm" (spec #384): desktop `1096:28941`, mobile `1129:4018` and `1129:4055`. */

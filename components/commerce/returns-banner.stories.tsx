@@ -25,13 +25,13 @@ export const DefaultMobile: Story = { globals: { viewport: { value: 'mobile' } }
 
 /** @summary Use to check the product page's banner at 1440 against `1095:27938`: inside the page's 40px gutter. */
 export const PageDesktop: Story = {
-  args: { size: 'page' },
+  args: { placement: 'page' },
   globals: { viewport: { value: 'desktop' } },
   decorators: [(Story) => <div className="px-10"><Story /></div>],
 };
 /** @summary Use to check the product page's banner on a phone against `1129:4077`: a 130px strip with a 16px corner. */
 export const PageMobile: Story = {
-  args: { size: 'page' },
+  args: { placement: 'page' },
   globals: { viewport: { value: 'mobile' } },
   decorators: [(Story) => <div className="px-4"><Story /></div>],
 };

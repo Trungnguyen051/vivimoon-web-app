@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   FILTER_GROUP_IDS, LISTING_SORTS, filterGroupSchema, parseProductQueryLoose, productQuerySchema,
-  productSchema, reviewSchema, variantSchema,
+  productDetailsSchema, productSchema, reviewSchema, variantSchema,
 } from './catalog';
+import { products } from '@/content/mock';
 
 // productLine: 'trongSuot' as the baseline so most tests don't have to think
 // about the colored-requires-graphicDiameter invariant; tests that care set
@@ -284,5 +285,23 @@ describe('productQuerySchema — q (#259)', () => {
     expect(productQuerySchema.parse({ q: '' })).toEqual({});
     expect(productQuerySchema.safeParse({ q: 'x'.repeat(81) }).success).toBe(false);
     expect(parseProductQueryLoose({ q: '   ', replacement: 'daily' })).toEqual({ replacement: 'daily' });
+  });
+});
+
+describe('productDetailsSchema (spec #384)', () => {
+  const details = products.find((p) => p.details)!.details!;
+  const withFeatures = (lines: typeof details.texts.features.lines) => ({ ...details, texts: { ...details.texts, features: { lines } } });
+
+  it('accepts the mock description', () => {
+    expect(productDetailsSchema.safeParse(details).success).toBe(true);
+  });
+
+  it('refuses a text with no lines, which would draw an empty list', () => {
+    expect(productDetailsSchema.safeParse(withFeatures([])).success).toBe(false);
+  });
+
+  it('refuses repeated line ids, which would key two lines alike', () => {
+    const [first] = details.texts.features.lines;
+    expect(productDetailsSchema.safeParse(withFeatures([first, { ...first, text: { vi: 'Khác', en: 'Other' } }])).success).toBe(false);
   });
 });

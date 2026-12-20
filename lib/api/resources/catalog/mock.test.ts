@@ -40,7 +40,7 @@ describe('mockCatalog: the description (spec #384)', () => {
       expect(table.origin.vi).toBe('Hàn Quốc');
       expect([texts.features.lines.length, texts.choosingPower.lines.length, texts.useAndCare.lines.length]).toEqual([4, 3, 11]);
       expect(texts.choosingPower.intro?.vi).toMatch(/^CHAT VỚI VIVIMOON/);
-      for (const text of [table.material, ...texts.useAndCare.lines]) expect(text.en.length).toBeGreaterThan(0);
+      for (const text of [table.material, ...texts.useAndCare.lines.map((l) => l.text)]) expect(text.en.length).toBeGreaterThan(0);
       expect(existsSync(join('public', image!)), image).toBe(true);
     }
   });

@@ -45,6 +45,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const videos = (product.videos ?? []).map((v) => ({
     id: v.id, title: v.title[l], poster: v.poster, url: v.url, views: formatCount(v.views, l),
   }));
+  const description = descriptionFromRead(product, dict, l);
   const gift = product.giftBox;
   /** The Gift Box sits in a different place per width (spec #384), so it is drawn twice and each hidden at the other width. */
   const renderGiftBox = (className: string) => gift ? (
@@ -105,10 +106,10 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           </div>
 
           {/* "Tông make up gợi ý" on a phone, above the description (#391). */}
-          {product.details ? <ProductDescription {...descriptionFromRead(product.details, product, dict, l)} /> : null}
+          {description ? <ProductDescription {...description} /> : null}
           {returnsBanner || product.faq?.length ? (
             <div className="flex flex-col gap-4 lg:gap-10">
-              {returnsBanner ? <ReturnsBanner size="page" src={returnsBanner.src} alt={returnsBanner.alt[l]} /> : null}
+              {returnsBanner ? <ReturnsBanner placement="page" src={returnsBanner.src} alt={returnsBanner.alt[l]} /> : null}
               {product.faq?.length ? (
                 <BeginnerFaq title={t.faq.title} entries={product.faq.map((e) => ({ question: e.question[l], answer: e.answer[l] }))} />
               ) : null}

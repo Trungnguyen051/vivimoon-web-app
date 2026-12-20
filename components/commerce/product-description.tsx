@@ -2,16 +2,17 @@ import Image from 'next/image';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Locale } from '@/lib/i18n/config';
 import type { Product } from '@/lib/types';
-import { FaqAccordion } from './beginner-faq';
+import { productDetailsSchema } from '@/lib/api/schemas/catalog';
+import { CardAccordion } from './card-accordion';
 
-type DescriptionText = { id: string; title: string; intro?: string; lines: string[] };
+type DescriptionText = { id: string; title: string; intro?: string; lines: { id: string; text: string }[] };
 
 function TextBody({ intro, lines }: Pick<DescriptionText, 'intro' | 'lines'>) {
   return (
     <>
       {intro ? <p>{intro}</p> : null}
       <ul className="list-disc ps-6">
-        {lines.map((line) => <li key={line}>{line}</li>)}
+        {lines.map((line) => <li key={line.id}>{line.text}</li>)}
       </ul>
     </>
   );
@@ -27,8 +28,8 @@ function TextBody({ intro, lines }: Pick<DescriptionText, 'intro' | 'lines'>) {
 export function ProductDescription({ title, figures, rows, texts, image }: {
   /** Everything already in the page's language. A figure with no value is left out by the caller. */
   title: string;
-  figures: { label: string; value: string }[];
-  rows: { name: string; value: string }[];
+  figures: { id: string; label: string; value: string }[];
+  rows: { id: string; name: string; value: string }[];
   texts: DescriptionText[];
   /** The desktop card's white box; absent leaves the box out. */
   image?: { src: string; alt: string };
@@ -40,7 +41,7 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
         {figures.length ? (
           <ul className="grid grid-cols-2 gap-3 rounded-2xl bg-primary-5 p-4 lg:gap-x-6 lg:rounded-3xl lg:p-6">
             {figures.map((f) => (
-              <li key={f.label} className="flex flex-col gap-0.5 lg:flex-row lg:items-center lg:gap-2">
+              <li key={f.id} className="flex flex-col gap-0.5 lg:flex-row lg:items-center lg:gap-2">
                 <span className="text-title-20 text-white lg:text-title-28">{f.value}</span>
                 <span className="text-body-12 text-primary-3 lg:text-body-16">{f.label}</span>
               </li>
@@ -54,7 +55,7 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
         ) : null}
         <dl className="flex flex-col lg:pt-4">
           {rows.map((row) => (
-            <div key={row.name} className="flex items-start gap-4 border-b border-neutral-5 py-2.5 lg:gap-6 lg:border-neutral-4 lg:py-3">
+            <div key={row.id} className="flex items-start gap-4 border-b border-neutral-5 py-2.5 lg:gap-6 lg:border-neutral-4 lg:py-3">
               <dt className="w-24 shrink-0 text-body-12 text-neutral-3 lg:w-auto lg:text-body-14 lg:text-neutral-2">{row.name}</dt>
               <dd className="min-w-0 flex-1 text-body-14 text-neutral-1 lg:text-right">{row.value}</dd>
             </div>
@@ -73,28 +74,32 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
       </div>
 
       <div className="lg:hidden">
-        <FaqAccordion items={texts.map((text) => ({ id: text.id, title: text.title, body: <TextBody intro={text.intro} lines={text.lines} /> }))} />
+        <CardAccordion items={texts.map((text) => ({ id: text.id, title: text.title, body: <TextBody intro={text.intro} lines={text.lines} /> }))} />
       </div>
     </section>
   );
 }
 
-/** "Mô tả sản phẩm" from the read: the four figures from the lens's specs and comfort, each left out when it has no value. */
-export function descriptionFromRead(details: NonNullable<Product['details']>, product: Product, dict: Dictionary, l: Locale) {
-  const { table, texts, image } = details;
+/**
+ * "Mô tả sản phẩm" from the read, or null when the lens carries none: the four figures from the
+ * lens's specs and comfort, each left out when it has no value; rows and texts in the schema's order.
+ */
+export function descriptionFromRead(product: Product, dict: Dictionary, l: Locale) {
+  if (!product.details) return null;
+  const { table, texts, image } = product.details;
   const d = dict.pdp.description;
-  const figures = [
-    { label: d.figures.waterContent, value: product.specs.waterContent },
-    { label: d.figures.wearHours, value: product.comfort?.wearHours.toString() },
-    { label: d.figures.graphicDiameter, value: product.specs.graphicDiameter },
-    { label: d.figures.diameter, value: product.specs.diameter },
-  ].filter((f): f is { label: string; value: string } => Boolean(f.value));
+  const figures = ([
+    ['waterContent', product.specs.waterContent],
+    ['wearHours', product.comfort?.wearHours.toString()],
+    ['graphicDiameter', product.specs.graphicDiameter],
+    ['diameter', product.specs.diameter],
+  ] as const).flatMap(([id, value]) => (value ? [{ id, label: d.figures[id], value }] : []));
   return {
     title: d.title,
     figures,
-    rows: (Object.keys(d.rows) as (keyof typeof d.rows)[]).map((key) => ({ name: d.rows[key], value: table[key][l] })),
-    texts: (Object.keys(d.texts) as (keyof typeof d.texts)[]).map((key) => ({
-      id: key, title: d.texts[key], intro: texts[key].intro?.[l], lines: texts[key].lines.map((line) => line[l]),
+    rows: productDetailsSchema.shape.table.keyof().options.map((id) => ({ id, name: d.rows[id], value: table[id][l] })),
+    texts: productDetailsSchema.shape.texts.keyof().options.map((id) => ({
+      id, title: d.texts[id], intro: texts[id].intro?.[l], lines: texts[id].lines.map((line) => ({ id: line.id, text: line.text[l] })),
     })),
     image: image ? { src: image, alt: product.name } : undefined,
   };

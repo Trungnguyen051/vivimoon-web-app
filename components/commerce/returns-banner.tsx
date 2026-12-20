@@ -9,12 +9,12 @@ import { cn } from '@/lib/utils/cn';
  *
  * @summary The returns promise as one picture, not a link.
  */
-export function ReturnsBanner({ src, alt, size = 'home' }: {
+export function ReturnsBanner({ src, alt, placement = 'home' }: {
   src: string; alt: string;
   /** Which frame it follows: Products Home's band, or the product page's gutter. */
-  size?: 'home' | 'page';
+  placement?: 'home' | 'page';
 }) {
-  const page = size === 'page';
+  const page = placement === 'page';
   return (
     <section className={page ? undefined : 'bg-white px-4 py-10 lg:px-10 lg:py-20'}>
       <div className={cn('relative h-32.5 overflow-hidden lg:aspect-[1744/660] lg:h-auto lg:rounded-[40px]', page ? 'rounded-2xl' : 'rounded-[20px]')}>

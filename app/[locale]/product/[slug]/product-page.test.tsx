@@ -183,7 +183,7 @@ describe('the product page sections', () => {
       expect(shownAt(panelHeading, 'desktop') && !shownAt(panelHeading, 'mobile')).toBe(true);
       const accordion = section.getByRole('button', { name: title });
       expect(shownAt(accordion, 'mobile') && !shownAt(accordion, 'desktop')).toBe(true);
-      expect(within(panelHeading.parentElement!).getByText(text.lines[0][locale])).toBeInTheDocument();
+      expect(within(panelHeading.parentElement!).getByText(text.lines[0].text[locale])).toBeInTheDocument();
       if (text.intro) expect(within(panelHeading.parentElement!).getByText(text.intro[locale])).toBeInTheDocument();
     }
   });

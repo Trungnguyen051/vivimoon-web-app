@@ -106,6 +106,8 @@ const CONVERTED = [
   'components/commerce/product-description.stories.tsx',
   'components/commerce/beginner-faq.tsx',
   'components/commerce/beginner-faq.stories.tsx',
+  'components/commerce/card-accordion.tsx',
+  'components/commerce/card-accordion.stories.tsx',
 ];
 
 /**
