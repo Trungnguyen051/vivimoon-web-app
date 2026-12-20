@@ -104,6 +104,13 @@ const CONVERTED = [
   'components/commerce/price-tag.tsx',
   'components/commerce/price-tag.stories.tsx',
   'features/cart/fly-to-cart.ts',
+  // The product page sections (#389).
+  'components/commerce/product-description.tsx',
+  'components/commerce/product-description.stories.tsx',
+  'components/commerce/beginner-faq.tsx',
+  'components/commerce/beginner-faq.stories.tsx',
+  'components/commerce/card-accordion.tsx',
+  'components/commerce/card-accordion.stories.tsx',
 ];
 
 /**

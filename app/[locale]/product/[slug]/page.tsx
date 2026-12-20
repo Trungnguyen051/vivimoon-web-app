@@ -12,6 +12,9 @@ import { GiftBox } from '@/components/commerce/gift-box';
 import { ProductBuyBox } from '@/components/commerce/product-buy-box';
 import { FavoriteButton } from '@/components/commerce/favorite-button';
 import { BeginnerFaq } from '@/components/commerce/beginner-faq';
+import { ProductDescription, descriptionFromRead } from '@/components/commerce/product-description';
+import { ReturnsBanner } from '@/components/commerce/returns-banner';
+import { discovery } from '@/lib/api/resources/discovery';
 import { ProductVideos } from '@/components/commerce/product-videos';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import {
@@ -20,14 +23,11 @@ import {
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
 
-/** Where the PDP's links lead: guides in content/mock. */
-const WEAR_GUIDE = 'cach-deo-va-thao-lens';
-
 /**
  * The product page (spec #384). Its top follows 1095:26210 on desktop and 1129:2451 + 1129:2463 on a
  * phone: the crumb, the gallery, the name with the heart, the spec line, the buy box with its price,
- * and the Gift Box when the lens carries one. The sections under it keep their place until the
- * sections tickets. Every optional section hides when the product lacks its data.
+ * and the Gift Box when the lens carries one. Under it the sections, in the order each width draws
+ * (desktop 1095:25675, phone 1129:2424); a section with no data is left out whole.
  */
 export default async function ProductPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
@@ -38,13 +38,14 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const product = await catalog.getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = await catalog.getRelatedProducts(product, 8);
+  const [related, returnsBanner] = await Promise.all([catalog.getRelatedProducts(product, 8), discovery.getReturnsBanner()]);
 
   const t = dict.pdp;
   const cheapest = cheapestVariant(product);
   const videos = (product.videos ?? []).map((v) => ({
     id: v.id, title: v.title[l], poster: v.poster, url: v.url, views: formatCount(v.views, l),
   }));
+  const description = descriptionFromRead(product, dict, l);
   const gift = product.giftBox;
   /** The Gift Box sits in a different place per width (spec #384), so it is drawn twice and each hidden at the other width. */
   const renderGiftBox = (className: string) => gift ? (
@@ -104,16 +105,18 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
           </div>
 
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,760fr)_minmax(0,560fr)]">
-            {product.faq?.length ? (
-              <BeginnerFaq
-                title={t.faq.title}
-                entries={product.faq.map((e) => ({ question: e.question[l], answer: e.answer[l] }))}
-                guideLabel={t.faq.guide}
-                guideHref={`/${l}/support/guides/${WEAR_GUIDE}`}
-              />
-            ) : null}
-          </div>
+          {/* "Tông make up gợi ý" on a phone, above the description (#391). */}
+          {description ? <ProductDescription {...description} /> : null}
+          {returnsBanner || product.faq?.length ? (
+            <div className="flex flex-col gap-4 lg:gap-10">
+              {returnsBanner ? <ReturnsBanner placement="page" src={returnsBanner.src} alt={returnsBanner.alt[l]} /> : null}
+              {product.faq?.length ? (
+                <BeginnerFaq title={t.faq.title} entries={product.faq.map((e) => ({ question: e.question[l], answer: e.answer[l] }))} />
+              ) : null}
+            </div>
+          ) : null}
+          {/* "Tông make up gợi ý" on desktop, after the questions (#391). */}
+          {/* "Đánh giá từ người mua" (#391). */}
 
           <ProductVideos
             videos={videos}
@@ -123,8 +126,10 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           />
 
           <CollectionCarousel title={t.related} products={related} locale={l} dict={dict} seeMoreHref={`/${l}/collection/bestsellers`} seeMoreLabel={dict.common.seeMore} />
+          {/* "Sản phẩm bạn đã xem", the last section (#392). */}
         </div>
       </PageContainer>
     </PageTransition>
   );
 }
+

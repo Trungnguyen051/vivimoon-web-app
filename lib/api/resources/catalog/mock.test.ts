@@ -29,6 +29,23 @@ describe('mockCatalog: the Gift Box (spec #384)', () => {
   });
 });
 
+describe('mockCatalog: the description (spec #384)', () => {
+  it('gives the 6-month lenses the drawn description in both languages, named for each lens, with a picture', async () => {
+    const lenses = await mockCatalog.listProducts();
+    for (const p of lenses) {
+      if (p.replacement !== 'sixMonth') { expect(p.details, p.name).toBeUndefined(); continue; }
+      const { table, texts, image } = p.details!;
+      expect(table.name.vi, p.name).toContain(p.name);
+      expect(table.powerRange.vi).toBe('0 - 8 độ (có bán cận lệch)');
+      expect(table.origin.vi).toBe('Hàn Quốc');
+      expect([texts.features.lines.length, texts.choosingPower.lines.length, texts.useAndCare.lines.length]).toEqual([4, 3, 11]);
+      expect(texts.choosingPower.intro?.vi).toMatch(/^CHAT VỚI VIVIMOON/);
+      for (const text of [table.material, ...texts.useAndCare.lines.map((l) => l.text)]) expect(text.en.length).toBeGreaterThan(0);
+      expect(existsSync(join('public', image!)), image).toBe(true);
+    }
+  });
+});
+
 describe('mockCatalog: the power chips (spec #384)', () => {
   /** 0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8, as the frames draw them. */
   const DRAWN = [0, 0.5, ...Array.from({ length: 17 }, (_, i) => 1 + i * 0.25), ...Array.from({ length: 6 }, (_, i) => 5.5 + i * 0.5)];

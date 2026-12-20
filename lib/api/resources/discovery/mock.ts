@@ -1,6 +1,6 @@
 import { catalog } from '@/lib/api/resources/catalog';
 import { quiz } from '@/content/mock/quiz';
-import type { CountedTile, ProductsHome, QuizDefinition } from '@/lib/api/schemas/discovery';
+import type { CountedTile, Picture, ProductsHome, QuizDefinition } from '@/lib/api/schemas/discovery';
 import * as home from '@/content/mock/products-home';
 
 export const mockDiscovery = {
@@ -33,6 +33,11 @@ export const mockDiscovery = {
       tvItems: await withProduct(home.tvItems),
       returnsBanner: home.returnsBanner,
     };
+  },
+
+  /** The returns banner alone, the picture Products Home shows, for the product page (spec #384); absent shows none. */
+  async getReturnsBanner(): Promise<Picture | undefined> {
+    return home.returnsBanner;
   },
 
   /** The quiz read (spec #365): three questions, each option the filters it applies. */
