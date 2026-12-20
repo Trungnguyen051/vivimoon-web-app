@@ -136,6 +136,13 @@ describe('mockPricing.priceCart', () => {
       for (const v of result.vouchers!) expect(v.description.trim(), v.code).not.toBe('');
     });
 
+    it('knows VIVI10 once: listed once, and a typed code takes the cart frames\' 10%, not the welcome voucher\'s 50K', async () => {
+      const result = await mockPricing.priceCart({ ...req(BASELINE_LINES), voucherCode: 'vivi10' });
+      expect(result.vouchers!.filter((v) => v.code === 'VIVI10')).toHaveLength(1);
+      expect(result.appliedVouchers.map((v) => v.code)).toEqual(['VIVI10']);
+      expect(result.discount).toBe(35_000);
+    });
+
     it('applies a valid code in place of the best one, case-insensitively', async () => {
       const result = await priced('new30');
       expect(result.appliedVouchers.map((v) => v.code)).toEqual(['NEW30']);
