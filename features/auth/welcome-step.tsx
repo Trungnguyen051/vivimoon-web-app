@@ -29,7 +29,7 @@ export type WelcomeReads = { vouchers?: Voucher[]; tier?: Tier; failed?: boolean
  * @summary The pop-up's last sign-up step, greeting the new member with their wallet and tier; nothing outside the pop-up opens it.
  *
  * Welcome (frames 1196:24876 desktop, 1430:29436 mobile): the vouchers the wallet returns, each a
- * `VoucherTicket` without "Điều kiện" (designer gap 12, the Cart spec's), and the tier tag.
+ * `VoucherTicket` (with its "Điều kiện"), and the tier tag.
  * "Mua sắm ngay" and X close and stay (or go to `next`); "Xem quyền lợi" goes to `/loyalty`.
  * A failed read says so, with a link to the voucher wallet, where the gifts are.
  */
@@ -98,7 +98,7 @@ export function WelcomeStep({ locale, dict, shared, reads: given }: {
 
       {/* Mobile stacks "Mua sắm ngay" first; desktop puts "Xem quyền lợi" on the left, as each frame draws. */}
       <div className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-4">
-        <Button type="button" size="lg" className="w-full lg:flex-1" onClick={leave}>
+        <Button type="button" size="lg" data-initial-focus className="w-full lg:flex-1" onClick={leave}>
           {t.shop}
         </Button>
         <Link href={`/${locale}/loyalty`} onClick={close} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'w-full lg:flex-1')}>

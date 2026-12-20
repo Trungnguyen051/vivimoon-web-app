@@ -49,6 +49,9 @@ function mergeLines(persisted: CartState, currentLines: CartLine[]): CartState {
   return currentLines.reduce<CartState>((state, line) => cartReducer(state, { type: 'ADD', line }), persisted);
 }
 
+/** Emptying the cart ends the picked voucher with it, as `clear` does (#402). */
+const emptied = (s: CartState): CartState & { voucherCode?: undefined } => (s.lines.length === 0 ? { ...s, voucherCode: undefined } : s);
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set) => ({
@@ -56,11 +59,11 @@ export const useCartStore = create<CartStore>()(
       hydrated: false,
       add: (line) => set((s) => cartReducer(s, { type: 'ADD', line })),
       updateQty: (lineKey, quantity) => set((s) => cartReducer(s, { type: 'UPDATE_QTY', lineKey, quantity })),
-      remove: (lineKey) => set((s) => cartReducer(s, { type: 'REMOVE', lineKey })),
+      remove: (lineKey) => set((s) => emptied(cartReducer(s, { type: 'REMOVE', lineKey }))),
       edit: (lineKey, line) => set((s) => cartReducer(s, { type: 'EDIT', lineKey, line })),
       tick: (lineKey, ticked) => set((s) => cartReducer(s, { type: 'TICK', lineKey, ticked })),
       tickAll: (ticked) => set((s) => cartReducer(s, { type: 'TICK_ALL', ticked })),
-      removeLines: (lineKeys) => set((s) => cartReducer(s, { type: 'REMOVE_LINES', lineKeys })),
+      removeLines: (lineKeys) => set((s) => emptied(cartReducer(s, { type: 'REMOVE_LINES', lineKeys }))),
       clear: () => set((s) => ({ ...cartReducer(s, { type: 'CLEAR' }), voucherCode: undefined })),
       voucherCode: undefined,
       setVoucherCode: (voucherCode) => set({ voucherCode }),
@@ -76,8 +79,8 @@ export const useCartStore = create<CartStore>()(
       // unconditionally, so every mutation persists either way.
       skipHydration: true,
       // `hydrated` is runtime-only; persisting it would restore a stale true.
-      // voucherCode stays in memory only: a refused or outgrown pick must not outlive a reload (review of #219).
-      partialize: (s) => ({ lines: s.lines, unticked: s.unticked }) as CartState,
+      // The picked voucher is kept so it survives a reload on the way to checkout (ADR-0038); the cart clears it when the backend refuses it.
+      partialize: (s) => ({ lines: s.lines, unticked: s.unticked, voucherCode: s.voucherCode }) as CartState,
       onRehydrateStorage: () => () => useCartStore.setState({ hydrated: true }),
       /**
        * zustand's default merge would replace in-memory lines with the stored
@@ -103,9 +106,10 @@ export const useCartStore = create<CartStore>()(
           ? stored.map(readPersistedLine).filter((line) => line !== null)
           : [];
         const unticked = Array.isArray(saved?.unticked) ? saved.unticked.filter((k): k is string => typeof k === 'string') : [];
-        const voucherCode = typeof saved?.voucherCode === 'string' ? saved.voucherCode : current.voucherCode;
-        if (current.hydrated) return { ...current, lines: persistedLines, unticked, voucherCode };
-        return { ...current, ...mergeLines({ lines: persistedLines, unticked }, current.lines), voucherCode };
+        // Device storage is untrusted: anything but a non-empty string is no pick.
+        const storedCode = typeof saved?.voucherCode === 'string' && saved.voucherCode ? saved.voucherCode : undefined;
+        if (current.hydrated) return { ...current, lines: persistedLines, unticked, voucherCode: storedCode };
+        return { ...current, ...mergeLines({ lines: persistedLines, unticked }, current.lines), voucherCode: current.voucherCode ?? storedCode };
       },
     },
   ),

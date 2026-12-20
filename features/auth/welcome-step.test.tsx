@@ -17,8 +17,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => 
 
 const DAY = 86_400_000;
 const WALLET: Voucher[] = [
-  { code: 'VIVI10', title: 'Giảm 50K cho đơn đầu tiên', description: '', type: 'fixed', value: 50_000, minSpend: 300_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
-  { code: 'FREESHIP', title: 'Miễn phí vận chuyển', description: '', type: 'shipping', value: 50_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
+  { code: 'VIVI10', title: 'Giảm 50K cho đơn đầu tiên', description: 'Giảm 50.000₫ cho đơn đầu tiên từ 300.000₫', type: 'fixed', value: 50_000, minSpend: 300_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
+  { code: 'FREESHIP', title: 'Miễn phí vận chuyển', description: 'Miễn phí vận chuyển cho mọi đơn', type: 'shipping', value: 50_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
 ];
 const MEMBER = { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vilenser', remaining: 1_500_000 }, topTierBenefit: '' };
 
@@ -53,19 +53,26 @@ async function toWelcome(dict: Dict, options?: Parameters<typeof open>[1]) {
 }
 
 describe('welcome', () => {
-  it.each(locales)('lists the wallet\'s vouchers as tickets with no "Điều kiện", and the tier tag, in %s', async (locale) => {
+  it.each(locales)('lists the wallet\'s vouchers as tickets, each with its "Điều kiện", and the tier tag, in %s', async (locale) => {
     const fetchMock = network();
     const dict = renderPopup(locale);
     await toWelcome(dict);
 
     const list = await screen.findByRole('list');
     expect(within(list).getAllByRole('listitem').map((li) => li.querySelector('p')!.textContent)).toEqual(WALLET.map((v) => v.title));
-    expect(screen.queryByRole('button', { name: dict.voucherTicket.conditions })).not.toBeInTheDocument();
+    const conditions = screen.getAllByRole('button', { name: dict.voucherTicket.conditions });
+    expect(conditions).toHaveLength(WALLET.length);
     expect(await screen.findByText(dict.tiers.thuong)).toBeInTheDocument();
     expect(screen.getByText(dict.auth.welcome.tier)).toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(['/api/vouchers', '/api/loyalty']));
     // Focus moves into the step that has no field: its first control.
     expect(screen.getByRole('button', { name: dict.auth.welcome.shop })).toHaveFocus();
+    await userEvent.click(conditions[0]);
+    // The terms open over the pop-up, with a close button of their own.
+    const terms = (await screen.findAllByRole('dialog')).at(-1)!;
+    expect(within(terms).getByText(WALLET[0].description)).toBeInTheDocument();
+    await userEvent.click(within(terms).getByRole('button', { name: dict.voucherTicket.close }));
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
   });
 
   it.each(locales.flatMap((locale) => (['/api/vouchers', '/api/loyalty'] as const).map((read) => [locale, read] as const)))(
