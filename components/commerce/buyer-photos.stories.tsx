@@ -41,6 +41,10 @@ export const Desktop: Story = {
     await waitFor(() => expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true'));
     await userEvent.click(canvas.getByRole('button', { name: `${dict.common.nextSlide}: ${t.title}` }));
     await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
+    // Back to the drawn state, focus off, so the shot is the frame's.
+    await userEvent.click(canvas.getByRole('button', { name: dot(1) }));
+    await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
+    (document.activeElement as HTMLElement).blur();
   },
 };
 

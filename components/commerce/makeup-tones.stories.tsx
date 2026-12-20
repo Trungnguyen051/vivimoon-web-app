@@ -41,6 +41,8 @@ export const Desktop: Story = {
     await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dot(1) }));
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
+    // Focus off, so the shot is the frame's.
+    (document.activeElement as HTMLElement).blur();
   },
 };
 
