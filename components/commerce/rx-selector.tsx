@@ -25,17 +25,17 @@ export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
  * (mobile quick-add draws it beside the picture instead, 1127:1444).
  */
 export const PLACEMENTS: Record<BuyBoxPlacement, {
-  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; price: boolean;
+  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; showsPrice: boolean;
 }> = {
-  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', price: true },
+  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', showsPrice: true },
   quickMobile: {
-    eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(7,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: true, buttons: 'pinned', price: false,
+    eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(7,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: true, buttons: 'pinned', showsPrice: false,
   },
   page: {
     eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2 lg:gap-2',
-    quantityPerUnit: false, buttons: 'inline', price: true,
+    quantityPerUnit: false, buttons: 'inline', showsPrice: true,
   },
-  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned', price: true },
+  sheet: { eyes: 'flex flex-col gap-4', chips: 'grid-cols-[repeat(6,44px)] gap-x-1.5 gap-y-2', quantityPerUnit: false, buttons: 'pinned', showsPrice: true },
 };
 
 const UNITS = [

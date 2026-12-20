@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils/cn';
 /**
  * A price through the shared formatter, with its "was" price and discount when on sale.
  *
- * @summary One shown price, with its was-price and discount when on sale.
+ * @summary One shown price, with its was-price and discount when on sale; the product card writes its own API price and discount pill instead.
  */
 export function PriceTag({
   price, currency, locale, compareAtPrice, weight = 'semibold', className,

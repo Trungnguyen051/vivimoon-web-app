@@ -93,6 +93,7 @@ const CONVERTED = [
   'components/commerce/quick-add.tsx',
   'components/commerce/quick-add.stories.tsx',
   'components/commerce/price-tag.tsx',
+  'components/commerce/price-tag.stories.tsx',
   'features/cart/fly-to-cart.ts',
 ];
 

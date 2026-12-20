@@ -44,7 +44,7 @@ export function AddToCart({
   details?: ReactNode;
   /** The picture "Thêm vào giỏ" flies to the cart from, read at the tap (spec #384); without one nothing flies. */
   flyFrom?: () => Element | null;
-  /** Called after Thêm vào giỏ, once the line is in the cart and its picture has taken off. */
+  /** Called after Thêm vào giỏ, once the line is in the cart (and its picture, when one flies, has taken off). */
   onAdded?: () => void;
 }) {
   const { add } = useCart();
@@ -54,7 +54,7 @@ export function AddToCart({
   const own = useBuyBox(product.powers);
   const box = shared ?? own;
   const variant = product.variants[0];
-  const { quantityPerUnit, buttons, price } = PLACEMENTS[placement];
+  const { quantityPerUnit, buttons, showsPrice } = PLACEMENTS[placement];
 
   useEffect(() => {
     track({ name: 'view_item', params: { items: toGa4Items([{ product, variant: product.variants[0] }]) } });
@@ -132,7 +132,7 @@ export function AddToCart({
 
   return (
     <div className="flex flex-col gap-4">
-      {price ? (
+      {showsPrice ? (
         <div className="flex items-baseline gap-1.5">
           {/* Spec #384, "Price": the frames draw no was-price, so none is shown, and nothing shown is multiplied. */}
           <PriceTag price={variant.price} currency={variant.currency} locale={locale} weight="regular" className="text-body-20 text-primary-4 lg:text-body-28" />

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CART_BADGE_HANDLE, CART_ICON_HANDLE, Header } from './header';
+import { Header } from './header';
 import { useCartStore } from '@/features/cart/cart-store';
-import { useCartBadgeHold } from '@/features/cart/fly-to-cart';
+import { CART_BADGE_HANDLE, CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { useSessionStore, type SessionStatus } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopup } from '@/features/auth/auth-popup';

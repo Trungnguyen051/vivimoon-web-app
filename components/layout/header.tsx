@@ -17,8 +17,6 @@ import { openAuth } from '@/features/auth/auth-store';
 import { AccountMenu } from '@/features/account-menu/account-menu';
 import { cn } from '@/lib/utils/cn';
 
-// The flight's handles live beside it; the header renders them.
-export { CART_BADGE_HANDLE, CART_ICON_HANDLE } from '@/features/cart/fly-to-cart';
 
 /**
  * A 24px glyph in a 40px target. The groups' gaps and negative margins put the glyphs where

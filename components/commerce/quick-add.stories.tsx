@@ -29,7 +29,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const opened = async (canvas: Parameters<NonNullable<Story['play']>>[0]['canvas'], userEvent: Parameters<NonNullable<Story['play']>>[0]['userEvent']) => {
+type PlayContext = Parameters<NonNullable<Story['play']>>[0];
+
+const opened = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userEvent'>) => {
   await userEvent.click(canvas.getByRole('button', { name: `${dict.common.addToCart} ${lens.name}` }));
   const quickAdd = await screen.findByRole('dialog', { name: dict.quickAdd.title });
   // Base UI focuses inside a frame after opening; wait for it, so nothing scrolls after the shot.
@@ -41,7 +43,7 @@ const opened = async (canvas: Parameters<NonNullable<Story['play']>>[0]['canvas'
 export const DesktopPair: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent, args }) => {
-    await opened(canvas, userEvent);
+    await opened({ canvas, userEvent });
     await expect(args.onSelect).toHaveBeenCalled();
     await expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
     await expect(screen.getByRole('link', { name: dict.quickAdd.details })).toBeVisible();
@@ -53,7 +55,7 @@ export const DesktopPair: Story = {
 export const DesktopSingle: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent }) => {
-    await opened(canvas, userEvent);
+    await opened({ canvas, userEvent });
     await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
     await expect(screen.getByRole('group', { name: dict.rx.power })).toBeVisible();
     await expect(screen.getByText(dict.pdp.quantityOf.single)).toBeVisible();
@@ -64,7 +66,7 @@ export const DesktopSingle: Story = {
 export const MobilePair: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
-    const quickAdd = await opened(canvas, userEvent);
+    const quickAdd = await opened({ canvas, userEvent });
     await expect(quickAdd).toHaveAttribute('data-side', 'bottom');
     await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
     await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeVisible());
@@ -75,7 +77,7 @@ export const MobilePair: Story = {
 export const MobileSingle: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
-    await opened(canvas, userEvent);
+    await opened({ canvas, userEvent });
     await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
     await expect(screen.getByRole('group', { name: dict.rx.power })).toBeVisible();
     await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.addToCart })).toBeVisible());
