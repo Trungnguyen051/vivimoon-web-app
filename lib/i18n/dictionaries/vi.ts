@@ -157,9 +157,14 @@ export const vi: Dictionary = {
       },
       texts: { features: 'Đặc điểm & công dụng', choosingPower: 'Hướng dẫn chọn độ cận', useAndCare: 'Hướng dẫn sử dụng & bảo quản' },
     },
+    tones: { title: 'Tông make up gợi ý', note: 'Hình ảnh mang tính chất minh hoạ' },
+    photos: {
+      title: 'Đánh giá từ người mua', subtitle: 'Tham khảo đánh giá sản phẩm từ những người mua trước đó',
+      photo: 'Ảnh từ người mua {n}',
+    },
     videos: {
-      title: 'Lens trên mắt thật', subtitle: 'Video makeup & review từ khách', more: 'Xem Vivimoon TV',
-      views: '@vivimoon.official · {n} lượt xem', play: 'Xem video: {title}',
+      title: 'Video cận chất', subtitle: 'Tham khảo các make up looks & video review chi tiết lens',
+      lensUsed: 'Lens dùng: {name}', play: 'Xem video: {title}',
     },
   },
   rx: {

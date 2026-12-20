@@ -46,6 +46,24 @@ describe('mockCatalog: the description (spec #384)', () => {
   });
 });
 
+describe('mockCatalog: the tones, buyers\' photos and clips (spec #384, #391)', () => {
+  it('gives the 6-month lenses the drawn tones and buyers\' photos, each with an id and a picture file', async () => {
+    const lenses = await mockCatalog.listProducts();
+    for (const p of lenses.filter((lens) => lens.replacement === 'sixMonth')) {
+      expect(p.makeupTones?.[0].title.vi, p.name).toBe('Tự nhiên trong trẻo');
+      expect(p.buyerPhotos, p.name).toHaveLength(4);
+      for (const tone of p.makeupTones!) expect(tone.text.en.length, tone.id).toBeGreaterThan(0);
+      for (const { image } of [...p.makeupTones!, ...p.buyerPhotos!]) expect(existsSync(join('public', image)), image).toBe(true);
+    }
+  });
+
+  it('gives every clip a video file its card can play', async () => {
+    const clips = (await mockCatalog.listProducts()).flatMap((p) => p.videos ?? []);
+    expect(clips.length).toBeGreaterThan(0);
+    for (const clip of clips) expect(existsSync(join('public', clip.video!)), clip.id).toBe(true);
+  });
+});
+
 describe('mockCatalog: the power chips (spec #384)', () => {
   /** 0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8, as the frames draw them. */
   const DRAWN = [0, 0.5, ...Array.from({ length: 17 }, (_, i) => 1 + i * 0.25), ...Array.from({ length: 6 }, (_, i) => 5.5 + i * 0.5)];

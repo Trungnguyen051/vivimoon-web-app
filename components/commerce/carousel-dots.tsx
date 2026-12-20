@@ -8,7 +8,7 @@ const TONES = {
   hero: { shape: 'h-1 lg:h-2', on: 'w-6 bg-white lg:w-11', off: 'w-1 bg-white/40 lg:w-2' },
   /** On the featured lens's cream (FeaturedLensCarousel). */
   featured: { shape: 'h-1.5 lg:h-2', on: 'w-10 bg-neutral-1 lg:w-11', off: 'w-1.5 bg-primary-3 lg:w-2' },
-  /** Between the VIVIMOON TV arrows (TvCarousel). */
+  /** Between the VIVIMOON TV arrows (TvCarousel) and a product page section's (SectionCarousel). */
   tv: { shape: 'h-2', on: 'w-10 bg-neutral-1', off: 'w-2 bg-neutral-4' },
 } as const;
 

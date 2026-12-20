@@ -32,6 +32,18 @@ describe('productSchema', () => {
     expect(() => productSchema.parse({ ...validProduct, giftBox: { ...giftBox, items: [] } })).toThrow();
   });
 
+  it('takes makeup tones and buyers\' photos that each carry an id, and refuses ids that repeat (#391)', () => {
+    const tone = (id: string) => ({ id, title: { vi: 'Tự nhiên', en: 'Natural' }, text: { vi: 'Lens', en: 'Lens' }, image: '/t.png' });
+    const photo = (id: string) => ({ id, image: '/p.jpg' });
+    const parsed = productSchema.parse({ ...validProduct, makeupTones: [tone('a'), tone('b')], buyerPhotos: [photo('a'), photo('b')] });
+    expect([parsed.makeupTones?.map((t) => t.id), parsed.buyerPhotos?.map((p) => p.id)]).toEqual([['a', 'b'], ['a', 'b']]);
+    expect(productSchema.safeParse({ ...validProduct, makeupTones: [tone('a'), tone('a')] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, buyerPhotos: [photo('a'), photo('a')] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, makeupTones: [{ tone: 'peach', image: '/t.png' }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, buyerPhotos: [{ id: 'a', image: '' }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, makeupTones: [{ ...tone('a'), image: '' }] }).success).toBe(false);
+  });
+
   it('reads powers in order, each an sph of 0 or below and whether it can be bought now (spec #384)', () => {
     const powers = [{ sph: 0, available: true }, { sph: -0.5, available: false }, { sph: -6.5, available: true }];
     expect(productSchema.parse({ ...validProduct, powers }).powers).toEqual(powers);

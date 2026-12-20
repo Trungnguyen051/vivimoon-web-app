@@ -7,13 +7,13 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { buyBoxSpecLine } from '@/lib/products/plp-card';
 import { formatPrice } from '@/lib/utils/format';
+import { fill } from '@/lib/i18n/fill';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { useToastStore } from '@/features/toast/toast-store';
 import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { chipPower } from '@/lib/products/rx-ranges';
-import { fill } from '@/lib/i18n/fill';
 import { atWidth } from '@/tests/at-width';
 import { catalog } from '@/lib/api/resources/catalog';
 import { discovery } from '@/lib/api/resources/discovery';
@@ -74,7 +74,9 @@ describe('the product page top', () => {
     expect(screen.getAllByRole('button', { name: new RegExp(`^Image \\d: ${sixMonth.name}$`) })).toHaveLength(sixMonth.images.length);
     expect(screen.getByText(`1/${sixMonth.images.length}`)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /views/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/makeup tones/i)).not.toBeInTheDocument();
+    // The gallery is the main picture and its thumbnails: no tone chips (the tones are their own section, #391).
+    const gallery = within(screen.getByTestId('lens-viewer-main').parentElement!);
+    expect(gallery.getAllByRole('button').filter((b) => !/^Image \d|^Previous$|^Next$/.test(b.getAttribute('aria-label') ?? ''))).toEqual([]);
   });
 
   it.each(locales)('has the name as its one heading, with the heart, the spec line and the price per lens, in %s', async (locale) => {
@@ -461,7 +463,7 @@ describe('the product page sections', () => {
     expect(screen.queryByRole('link', { name: /guide|hướng dẫn/i })).not.toBeInTheDocument();
   });
 
-  /** The drawn order per width; the slots #391 and #392 fill are not built yet, so they are skipped. */
+  /** The drawn order per width; recently viewed (#392) is not built yet, so it is skipped. */
   const ORDER = {
     desktop: ['description', 'banner', 'faq', 'tones', 'photos', 'videos', 'related', 'recentlyViewed'],
     mobile: ['tones', 'description', 'banner', 'faq', 'photos', 'videos', 'related', 'recentlyViewed'],
@@ -472,13 +474,16 @@ describe('the product page sections', () => {
     serve(withEverything);
     await renderProduct(described.slug, 'vi');
     const built: Partial<Record<(typeof ORDER)[typeof width][number], HTMLElement>> = {
+      // The tones are drawn once per width, in a different place: the copy laid out at this width.
+      tones: screen.getAllByRole('region', { name: dict.pdp.tones.title }).find((s) => shownAt(s, width)),
+      photos: screen.getByRole('region', { name: dict.pdp.photos.title }),
       description: screen.getByRole('region', { name: dict.pdp.description.title }),
       banner: screen.getByRole('img', { name: returnsBanner.alt.vi }),
       faq: screen.getByRole('region', { name: dict.pdp.faq.title }),
-      videos: screen.getByRole('heading', { name: dict.pdp.videos.title }),
-      related: screen.getByRole('heading', { name: dict.pdp.related }),
+      videos: screen.getByRole('region', { name: dict.pdp.videos.title }),
+      related: screen.getByRole('region', { name: dict.pdp.related }),
     };
-    const expected = ORDER[width].filter((key) => built[key]);
+    const expected = ORDER[width].filter((key) => key !== 'recentlyViewed');
     for (const key of expected) expect(shownAt(built[key]!, width), key).toBe(true);
     const byPosition = [...expected].sort((a, b) => (built[a]!.compareDocumentPosition(built[b]!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
     expect(byPosition).toEqual(expected);
@@ -502,6 +507,86 @@ describe('the product page sections', () => {
     await renderProduct(described.slug);
     expect(reads.filter(([, spy]) => spy.mock.calls.length).map(([name]) => name).sort())
       .toEqual(['catalog.getProductBySlug', 'catalog.getRelatedProducts', 'discovery.getReturnsBanner']);
+  });
+});
+
+/** Spec #384, "The product page: sections": the makeup tones, the buyers' photos, the videos and the related lenses (#391). */
+describe('the product page: tones, buyers\' photos, videos and related lenses', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it.each(locales)('shows a card per makeup tone with its title, text, picture and the note, once per width, in %s', async (locale) => {
+    const t = getDictionary(locale).pdp.tones;
+    const tones = described.makeupTones!;
+    await renderProduct(described.slug, locale);
+    const sections = screen.getAllByRole('region', { name: t.title });
+    // A phone draws it above the description, desktop after the questions.
+    expect(sections.map((s) => [shownAt(s, 'mobile'), shownAt(s, 'desktop')])).toEqual([[true, false], [false, true]]);
+    for (const section of sections) {
+      const cards = within(section).getAllByRole('article');
+      expect(cards.map((card) => within(card).getByRole('heading', { level: 3 }).textContent)).toEqual(tones.map((tone) => tone.title[locale]));
+      tones.forEach((tone, i) => {
+        const card = within(cards[i]);
+        expect(card.getByText(tone.text[locale])).toBeInTheDocument();
+        expect(card.getByText(t.note)).toBeInTheDocument();
+        expect(cards[i].querySelector('img')!.getAttribute('src')).toContain(encodeURIComponent(tone.image));
+      });
+    }
+  });
+
+  it.each(locales)('shows the buyers\' photos under the heading and its line, none a button or a link, in %s', async (locale) => {
+    const t = getDictionary(locale).pdp.photos;
+    const photos = described.buyerPhotos!;
+    await renderProduct(described.slug, locale);
+    const section = within(screen.getByRole('region', { name: t.title }));
+    expect(section.getByText(t.subtitle)).toBeInTheDocument();
+    const pictures = photos.map((_, i) => section.getByRole('img', { name: fill(t.photo, { n: i + 1 }) }));
+    pictures.forEach((picture, i) => {
+      expect(picture.getAttribute('src')).toContain(encodeURIComponent(photos[i].image));
+      expect(picture.closest('a, button')).toBeNull();
+    });
+  });
+
+  it.each(locales)('plays each video inside its card, and names this lens under it on a phone with the drawn arrow, as no link, in %s', async (locale) => {
+    const t = getDictionary(locale).pdp.videos;
+    serve(withEverything);
+    await renderProduct(described.slug, locale);
+    const region = screen.getByRole('region', { name: t.title });
+    const section = within(region);
+    expect(section.getByText(t.subtitle)).toBeInTheDocument();
+    const lensLines = section.getAllByText(fill(t.lensUsed, { name: described.name }));
+    expect(lensLines).toHaveLength(withEverything.videos!.length);
+    for (const line of lensLines) {
+      expect(shownAt(line, 'mobile') && !shownAt(line, 'desktop')).toBe(true);
+      // The drawn arrow is decoration: the line is no link.
+      expect(line.querySelector('[aria-hidden="true"]')).toHaveTextContent('→');
+    }
+    expect(section.queryByRole('link')).not.toBeInTheDocument();
+    for (const video of withEverything.videos!) {
+      expect(section.getByText(video.title[locale])).toBeInTheDocument();
+      await userEvent.click(section.getByRole('button', { name: fill(t.play, { title: video.title[locale] }) }));
+      expect(region.querySelector(`video[src="${video.video}"]`)).toBeInTheDocument();
+    }
+  });
+
+  it.each(locales)('shows the related lenses the read returns as product cards, with no "see more" link, in %s', async (locale) => {
+    const dict = getDictionary(locale);
+    const related = await catalog.getRelatedProducts(described, 8);
+    expect(related.length).toBeGreaterThan(0);
+    await renderProduct(described.slug, locale);
+    const section = within(screen.getByRole('region', { name: dict.pdp.related }));
+    expect(section.getAllByRole('link', { name: new RegExp(`^${dict.collection.card.details} `) }).map((a) => a.getAttribute('href')))
+      .toEqual(related.map((p) => `/${locale}/product/${p.slug}`));
+    expect(section.queryByRole('link', { name: dict.common.seeMore })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('leaves out the tones, the photos, the videos and the related lenses whole when the lens has none, in %s', async (locale) => {
+    const dict = getDictionary(locale);
+    serve({ ...described, makeupTones: undefined, buyerPhotos: undefined, videos: undefined });
+    vi.spyOn(catalog, 'getRelatedProducts').mockResolvedValue([]);
+    await renderProduct(described.slug, locale);
+    for (const title of [dict.pdp.tones.title, dict.pdp.photos.title, dict.pdp.photos.subtitle, dict.pdp.videos.title, dict.pdp.videos.subtitle, dict.pdp.related]) {
+      expect(screen.queryByText(title)).not.toBeInTheDocument();
+    }
   });
 });
 

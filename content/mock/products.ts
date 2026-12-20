@@ -94,9 +94,55 @@ const DRAWN_DETAILS = {
   image: '/images/products/hazel-monthly-1.jpg',
 };
 
-/** The backend's choice of description: the mock gives the drawn one to the 6-month lenses, named for each (spec #384). */
+const TONE_PICTURE = '/images/products/makeup-tones/natural.png';
+
+/** "Tông make up gợi ý": the drawn tone (1095:27698) and two more, so the carousel has somewhere to go. */
+const DRAWN_TONES: NonNullable<Product['makeupTones']> = [
+  {
+    id: 'tone-natural',
+    title: line('Tự nhiên trong trẻo', 'Clear and natural'),
+    text: line(
+      'Lens mang đến hiệu ứng đôi mắt long lanh, nhẹ nhàng và tự nhiên, cực kỳ phù hợp với những layout makeup trong trẻo. Tông màu lens hài hòa, giúp ánh nhìn thêm mềm mại, có chiều sâu mà không làm mất đi nét tự nhiên. Một lựa chọn hoàn hảo cho nàng yêu thích vẻ đẹp thanh thoát, ngọt ngào và tươi tắn mỗi ngày!',
+      'The lens gives a soft, glossy, natural eye that suits a clear makeup look. Its balanced tone makes the gaze gentler and deeper without losing the natural look: a perfect pick if you love a light, sweet and fresh look every day.',
+    ),
+    image: TONE_PICTURE,
+  },
+  {
+    id: 'tone-sweet',
+    title: line('Ngọt ngào hồng đào', 'Sweet peach'),
+    text: line(
+      'Kết hợp cùng tông makeup hồng đào, lens giúp đôi mắt thêm trong veo và dịu dàng, hợp cho những buổi hẹn hò hay dạo phố cuối tuần.',
+      'With peach-pink makeup the lens makes the eyes look clearer and gentler, right for a date or a weekend walk.',
+    ),
+    image: TONE_PICTURE,
+  },
+  {
+    id: 'tone-smoky',
+    title: line('Sắc sảo cá tính', 'Sharp and bold'),
+    text: line(
+      'Với layout mắt khói hay kẻ mắt đậm, lens tạo chiều sâu cho ánh nhìn, giúp tổng thể thêm sắc nét và cuốn hút khi đi tiệc.',
+      'With a smoky eye or a bold liner the lens adds depth to the gaze, for a sharper, more striking party look.',
+    ),
+    image: TONE_PICTURE,
+  },
+];
+
+/** "Đánh giá từ người mua": the four drawn photos (1097:30402). */
+const DRAWN_BUYER_PHOTOS: NonNullable<Product['buyerPhotos']> = [1, 2, 3, 4].map((n) => ({
+  id: `buyer-photo-${n}`, image: `/images/products/buyer-photos/photo-${n}.jpg`,
+}));
+
+/**
+ * The backend's choice of description, tones and buyers' photos: the mock gives the drawn ones to the
+ * 6-month lenses, the description named for each (spec #384).
+ */
 const withDetails = (p: Product): Product => (p.replacement === 'sixMonth'
-  ? { ...p, details: { ...DRAWN_DETAILS, table: { ...DRAWN_DETAILS.table, name: line(`Kính áp tròng cận VIVIMOON LENS ${p.name}`, `VIVIMOON LENS myopia contact lenses ${p.name}`) } } }
+  ? {
+    ...p,
+    details: { ...DRAWN_DETAILS, table: { ...DRAWN_DETAILS.table, name: line(`Kính áp tròng cận VIVIMOON LENS ${p.name}`, `VIVIMOON LENS myopia contact lenses ${p.name}`) } },
+    makeupTones: DRAWN_TONES,
+    buyerPhotos: DRAWN_BUYER_PHOTOS,
+  }
   : p);
 
 export const products: Product[] = ([
@@ -146,6 +192,7 @@ export const products: Product[] = ([
         title: { vi: 'Look tự nhiên đi học', en: 'A natural look for class' },
         poster: '/images/tv-thumb-1.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-1.webm',
         views: 128000,
       },
       {
@@ -153,6 +200,7 @@ export const products: Product[] = ([
         title: { vi: 'Makeup tone hồng hẹn hò', en: 'Pink-toned makeup for a date' },
         poster: '/images/tv-thumb-2.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-2.webm',
         views: 96000,
       },
       {
@@ -160,6 +208,7 @@ export const products: Product[] = ([
         title: { vi: 'Đeo 10h đi làm có khô?', en: 'Ten hours at work: does it dry out?' },
         poster: '/images/tv-thumb-3.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-3.webm',
         views: 74000,
       },
       {
@@ -167,7 +216,25 @@ export const products: Product[] = ([
         title: { vi: 'Kỷ yếu cùng Aqua', en: 'Yearbook day with Aqua' },
         poster: '/images/tv-thumb-4.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-4.webm',
         views: 51000,
+      },
+      // Two more than four across, so the desktop carousel has somewhere to go (1097:30940 draws its arrows and dots).
+      {
+        id: 'aqua-tv-5',
+        title: { vi: 'Look tự nhiên đi làm', en: 'A natural look for work' },
+        poster: '/images/tv-thumb-1.jpg',
+        url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-1.webm',
+        views: 42000,
+      },
+      {
+        id: 'aqua-tv-6',
+        title: { vi: 'Makeup đi tiệc cuối năm', en: 'Year-end party makeup' },
+        poster: '/images/tv-thumb-3.jpg',
+        url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-3.webm',
+        views: 37000,
       },
     ],
     faq: [
@@ -329,13 +396,8 @@ export const products: Product[] = ([
     subtitle: 'Lens màu 1 tháng · Nâu mật ong, viền mềm tự nhiên',
     soldCount: 2100,
     comfort: { wearHours: 10, sensitiveEyes: true },
-    makeupTones: [
-      { tone: 'peach', image: '/images/makeup-pink.jpg' },
-      { tone: 'terracotta', image: '/images/makeup-orange.jpg' },
-      { tone: 'warmNude', image: '/images/makeup-natural.jpg' },
-      { tone: 'sunlight', image: '/images/moment-grad.jpg' },
-      { tone: 'indoor', image: '/images/makeup-smoky.jpg' },
-    ],
+    makeupTones: DRAWN_TONES,
+    buyerPhotos: DRAWN_BUYER_PHOTOS,
     faq: [
       {
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },
@@ -472,6 +534,7 @@ export const products: Product[] = ([
         title: { vi: 'Look tự nhiên đi học', en: 'A natural look for class' },
         poster: '/images/tv-thumb-1.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-1.webm',
         views: 128000,
       },
       {
@@ -479,6 +542,7 @@ export const products: Product[] = ([
         title: { vi: 'Makeup tone hồng hẹn hò', en: 'Pink-toned makeup for a date' },
         poster: '/images/tv-thumb-2.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-2.webm',
         views: 96000,
       },
       {
@@ -486,6 +550,7 @@ export const products: Product[] = ([
         title: { vi: 'Đeo 10h đi làm có khô?', en: 'Ten hours at work: does it dry out?' },
         poster: '/images/tv-thumb-3.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-3.webm',
         views: 74000,
       },
       {
@@ -493,16 +558,12 @@ export const products: Product[] = ([
         title: { vi: 'Kỷ yếu cùng Mystic', en: 'Yearbook day with Mystic' },
         poster: '/images/tv-thumb-4.jpg',
         url: 'https://www.tiktok.com/@vivimoon.official',
+        video: '/videos/tv-4.webm',
         views: 51000,
       },
     ],
-    makeupTones: [
-      { tone: 'peach', image: '/images/makeup-pink.jpg' },
-      { tone: 'terracotta', image: '/images/makeup-orange.jpg' },
-      { tone: 'warmNude', image: '/images/makeup-natural.jpg' },
-      { tone: 'sunlight', image: '/images/moment-grad.jpg' },
-      { tone: 'indoor', image: '/images/makeup-smoky.jpg' },
-    ],
+    makeupTones: DRAWN_TONES,
+    buyerPhotos: DRAWN_BUYER_PHOTOS,
     faq: [
       {
         question: { vi: 'Đeo có cộm, khô mắt không?', en: 'Will it feel gritty or dry?' },

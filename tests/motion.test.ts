@@ -111,6 +111,15 @@ const CONVERTED = [
   'components/commerce/beginner-faq.stories.tsx',
   'components/commerce/card-accordion.tsx',
   'components/commerce/card-accordion.stories.tsx',
+  // Tones, buyers' photos, videos and related lenses (#391).
+  'components/commerce/section-carousel.tsx',
+  'components/commerce/makeup-tones.tsx',
+  'components/commerce/makeup-tones.stories.tsx',
+  'components/commerce/buyer-photos.tsx',
+  'components/commerce/buyer-photos.stories.tsx',
+  'components/commerce/product-videos.tsx',
+  'components/commerce/product-videos.stories.tsx',
+  'components/commerce/collection-carousel.tsx',
   // Recently viewed (#392).
   'components/commerce/recently-viewed.tsx',
   'components/commerce/recently-viewed.stories.tsx',
