@@ -25,7 +25,7 @@ export type TvCard = {
    * Each tag's words; a colour tag also carries the text colour and fill the read sends for it
    * (both `#rrggbb`), drawn from desktop width up. Without them, and on a phone, a tag is grey.
    */
-  tags: { label: string; colour?: string; background?: string }[];
+  tags: { label: string; colour?: { text: string; background: string } }[];
   /** The product's page. */
   href: string;
 };
@@ -125,7 +125,7 @@ export function TvCarousel({
                     <span
                       key={`${item.id}-${i}`}
                       // Tinted on desktop only: the phone frame `1122:449` draws every tag grey.
-                      style={tag.colour ? ({ '--tag-colour': tag.colour, '--tag-background': tag.background } as CSSProperties) : undefined}
+                      style={tag.colour ? ({ '--tag-colour': tag.colour.text, '--tag-background': tag.colour.background } as CSSProperties) : undefined}
                       className={cn(
                         'rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14',
                         tag.colour && 'lg:bg-(--tag-background) lg:text-(--tag-colour)',

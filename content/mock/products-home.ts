@@ -96,13 +96,13 @@ export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: strin
   },
 ];
 
-const tag = (vi: string, en: string, tint?: { colour: string; background: string }) => ({ label: { vi, en }, ...tint });
+const tag = (vi: string, en: string, colour?: { text: string; background: string }) => ({ label: { vi, en }, colour });
 /** The brown tag's text and fill as `1094:5897` draws them on desktop (the frame's "Màu nâu"). */
-const brown = { colour: '#6a5115', background: '#e8dfcd' };
+export const brownTag = { text: '#6a5115', background: '#e8dfcd' };
 
 /** Each clip is a few seconds of its own poster, a stand-in until Vivimoon's videos arrive (Figma `1094:5897`). */
 export const tvItems: (Omit<TvItem, 'product'> & { productId: string })[] = [
-  { id: 'hazel', productId: 'p-hazel-monthly', video: '/videos/tv-1.webm', poster: `${P}/tv-1.jpg`, tags: [tag('1 tháng', '1 month'), tag('Màu nâu', 'Brown', brown)] },
+  { id: 'hazel', productId: 'p-hazel-monthly', video: '/videos/tv-1.webm', poster: `${P}/tv-1.jpg`, tags: [tag('1 tháng', '1 month'), tag('Màu nâu', 'Brown', brownTag)] },
   { id: 'mystic', productId: 'p-mystic-daily', video: '/videos/tv-2.webm', poster: `${P}/tv-2.jpg`, tags: [tag('1 ngày', '1 day'), tag('Màu tím', 'Violet')] },
   { id: 'aqua', productId: 'p-aqua-daily', video: '/videos/tv-3.webm', poster: `${P}/tv-3.jpg`, tags: [tag('1 ngày', '1 day'), tag('Trong suốt', 'Clear')] },
   { id: 'torica', productId: 'p-torica-biweekly', video: '/videos/tv-4.webm', poster: `${P}/tv-4.jpg`, tags: [tag('6 tháng', '6 months'), tag('Trong suốt', 'Clear')] },
