@@ -27,3 +27,11 @@ describe('the voucher card fields (spec #399)', () => {
     expect(pricedCartSchema.safeParse({ ...priced, freeShipping: { threshold: 300_000, missing: -1 } }).success).toBe(false);
   });
 });
+
+describe('productDiscount (spec #399)', () => {
+  it('is optional, a whole number and not negative', () => {
+    expect(pricedCartSchema.safeParse(priced).success).toBe(true);
+    expect(pricedCartSchema.safeParse({ ...priced, productDiscount: 20_000 }).success).toBe(true);
+    for (const bad of [-1, 1.5, '1']) expect(pricedCartSchema.safeParse({ ...priced, productDiscount: bad }).success, String(bad)).toBe(false);
+  });
+});

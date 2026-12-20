@@ -17,7 +17,8 @@ import { quizDefinitionSchema, productsHomeSchema } from '@/lib/api/schemas/disc
 import { mockDiscovery } from '@/lib/api/resources/discovery/mock';
 import { articleSchema } from '@/lib/api/schemas/editorial';
 import { userSchema } from '@/lib/api/schemas/auth';
-import { voucherSchema } from '@/lib/api/schemas/cart';
+import { pricedCartSchema, voucherSchema } from '@/lib/api/schemas/cart';
+import { mockPricing } from '@/lib/api/resources/pricing/mock';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { orderSchema, orderStatusSchema } from '@/lib/api/schemas/orders';
 
@@ -136,6 +137,13 @@ describe('fixture conformance', () => {
   it('voucher codes are unique', () => {
     const codes = vouchers.map((v) => v.code);
     expect(codes.length).toBe(new Set(codes).size);
+  });
+
+  it('the mock price response satisfies pricedCartSchema, with its product discount (spec #399)', async () => {
+    const lines = [{ lineKey: 'k', variantId: accessories[0].variants[0].id, quantity: 1 }];
+    const result = await mockPricing.priceCart({ lines });
+    expect(pricedCartSchema.safeParse(result).success).toBe(true);
+    expect(result.productDiscount! + result.discount).toBe(result.saved);
   });
 
   it('every order satisfies orderSchema', () => {

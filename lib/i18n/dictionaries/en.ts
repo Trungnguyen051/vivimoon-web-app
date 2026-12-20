@@ -184,7 +184,7 @@ export const en = {
   },
   cart: {
     title: 'Your Cart', empty: 'Your cart is empty', subtotal: 'Subtotal',
-    emptyBody: 'Explore soft, natural Korean lenses - or let Vivimoon suggest some for you.', emptyBrowse: 'Explore lenses',
+    emptyBrowse: 'Shop now',
     checkout: 'Checkout', remove: 'Remove', removeAll: 'Remove all',
     giftLabel: 'Gift', powersFailed: 'We couldn’t load the lens powers. You can still tick, remove or order.',
     accessoryOptions: { volume: 'Volume', type: 'Type' },
@@ -195,14 +195,15 @@ export const en = {
     unavailableBlocksCheckout: 'Remove unavailable items to continue.',
     priceError: 'We couldn’t update your total. Please try again.',
     tierDiscount: 'Orders from {threshold}',
-    pointsRow: 'Reward points', pointsPrompt: 'Sign in to use {points} points & earn {earn} more',
+    pointsRow: 'Reward points',
     titleCount: 'Your Cart ({count})', 
-    selectAll: 'Select all ({count})', selectLine: 'Select {name}', nothingSelected: 'Select at least one item to check out.',
+    selectAll: 'Select all ({count})', selectLine: 'Select {name}',
     giftRows: { product: '6-month lens gift', spendTier: 'Gift on orders from {threshold}' },
     subtotalCount: 'Subtotal ({count})', voucherRow: 'Voucher {code}',
     saved: 'You save {amount} · VAT included', vatIncluded: 'VAT included',
-    proceed: 'Proceed to checkout', paymentMethods: 'Accepted payment methods',
-    payments: { cod: 'Cash on delivery', transfer: 'Bank transfer / QR', ewallet: 'E-wallet' },
+    orderButton: 'Place order', savedBar: 'You save {amount}', retry: 'Try again',
+    subtotalItems: { one: 'Subtotal ({count} item)', other: 'Subtotal ({count} items)' }, productDiscount: 'Product discount', voucherCode: 'Voucher ({code})',
+    paymentDetails: 'Payment details', showDetails: 'Show payment details',
     voucher: {
       title: 'Vouchers', viewAll: 'View all',
       label: 'Voucher', placeholder: 'Enter a voucher code', apply: 'Apply', list: 'Available vouchers',
@@ -505,11 +506,10 @@ export const en = {
   quickAdd: { title: 'Quick add to cart', details: 'View details' },
   /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
   returnPolicy: {
-    title: 'Exchange if you don’t love it · Refund if it isn’t comfortable',
     terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Uncomfortable? Refund within 15 days',
-    details: 'See the full policy', link: 'Return policy',
+    link: 'Return policy',
   },
   search: {
     resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',
