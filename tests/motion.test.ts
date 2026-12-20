@@ -129,6 +129,11 @@ const CONVERTED = [
   'components/commerce/product-card.tsx',
   // The whole product page (#394).
   'stories/product-page.stories.tsx',
+  // The cart list (spec #399, #401).
+  'components/commerce/cart-line-item.tsx',
+  'components/commerce/cart-line-item.stories.tsx',
+  'features/cart/use-line-powers.ts',
+  'app/[locale]/cart/cart-view.tsx',
 ];
 
 /**

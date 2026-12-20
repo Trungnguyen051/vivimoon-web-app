@@ -144,6 +144,8 @@ export const pricedLineSchema = z.object({
   unitPrice: z.number().int().nonnegative(),
   lineTotal: z.number().int().nonnegative(),
   currency: currencySchema,
+  /** The line's "-28%" pill, worked out by the backend; absent shows none (spec #399). */
+  discountPercent: z.number().int().min(1).max(99).optional(),
 });
 
 /**

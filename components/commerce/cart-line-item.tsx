@@ -1,8 +1,9 @@
 import Image from 'next/image';
-import { ChevronDown, Trash2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Trash01 } from '@untitledui/icons';
 import type { CartLine } from '@/features/cart/cart.types';
 import type { Accessory, Variant } from '@/lib/api/schemas/catalog';
+import type { GiftLine } from '@/lib/api/schemas/cart';
+import type { LensPower } from '@/lib/api/schemas/rx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -10,15 +11,25 @@ import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { Checkbox } from '@/components/ui/checkbox';
 import { QuantityStepper } from './quantity-stepper';
-import { LineSummary, formatPower, lineTitle } from './line-summary';
-import { STEPS } from './rx-selector';
-import { formatSph } from '@/lib/products/rx-ranges';
+import { LineSummary, lineTitle } from './line-summary';
+import { chipPower } from '@/lib/products/rx-ranges';
 import { editLens, powersOf, type Eye } from '@/lib/cart/edit-line';
 import { purchaseUnitOf, type PurchaseUnit } from '@/lib/api/schemas/rx';
 import { fill } from '@/lib/i18n/fill';
 
+/** The boxed select the line frames draw: the kit's field look, 28 tall on a phone (the kit gives 48 from `lg`). */
+const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 lg:px-4';
+
+/**
+ * One line of the cart page as the Finalize frames draw it (`1097:65109`, `1131:8099`): checkbox, picture, name and
+ * "Xoá", then a unit select, a power select per eye and the stepper, then the discount pill and the line's total,
+ * with the line's Gift under it. A lens line edits its unit and powers in place (`onEdit`); `powers` is what the
+ * product read offers, `null` while it is pending or failed. For a Gift tied to no line use `CartGiftRow`.
+ *
+ * @summary A cart line with its selects, stepper, "Xoá", discount pill, price and Gift; the mini cart still passes `compact`.
+ */
 export function CartLineItem({
-  line, locale, dict, lineTotal = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, compact = false, ticked, onTick,
+  line, locale, dict, lineTotal = null, discountPercent, gift, powers = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, compact = false, ticked, onTick,
 }: {
   line: CartLine; locale: Locale; dict: Dictionary;
   /** The cart page's checkbox (GLOSSARY.md "Cart Line"): set both to render it beside the line. */
@@ -26,7 +37,13 @@ export function CartLineItem({
   onTick?: (lineKey: string, ticked: boolean) => void;
   /** Set to make a lens line's unit and powers editable in place; the cart re-keys and merges it. */
   onEdit?: (lineKey: string, line: CartLine) => void;
-  /** The mini cart's tighter layout (Figma 57:2). */
+  /** The lens's powers from the product read, in its order; null while that read is pending or failed (the selects are then disabled). */
+  powers?: LensPower[] | null;
+  /** The line's discount percent from the pricing response; no pill without it. */
+  discountPercent?: number;
+  /** The Gift tied to this line's product, drawn under it. */
+  gift?: GiftLine;
+  /** The mini cart's tighter picture; the mini cart is deleted by #405. */
   compact?: boolean;
   /** Set for an accessory line: its variants feed the line's option picker. */
   accessory?: Accessory;
@@ -42,68 +59,86 @@ export function CartLineItem({
   onQty: (lineKey: string, qty: number) => void;
   onRemove: (lineKey: string) => void;
 }) {
-  const editable = Boolean(onEdit && line.rx && !unavailable);
+  // The mini cart (compact) edits nothing: it goes with its own ticket, #405.
+  const editable = Boolean(onEdit && line.rx && !unavailable && !accessory && !compact);
   const title = lineTitle(line, dict);
+  const price = unavailable || lineTotal === null ? '—' : formatPrice(lineTotal, line.currency, locale);
   const item = (
-    <div className={cn('flex min-w-0 flex-1 gap-4 border-b py-5', unavailable && 'opacity-60')}>
-      <div className={cn('relative shrink-0 overflow-hidden rounded-lg bg-muted', compact ? 'size-[72px] sm:size-[88px]' : 'size-20 sm:size-28')}>
-        {line.image ? <Image src={line.image} alt={line.name} fill className="object-cover" sizes="96px" /> : null}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-medium leading-snug">{title}</p>
-            {accessory ? (
-              <AccessoryOptionPicker line={line} accessory={accessory} dict={dict} disabled={unavailable} onVariant={onVariant} />
-            ) : compact ? null : (
-              <p className="mt-1 text-sm text-muted-foreground">{line.color || line.sku}</p>
-            )}
-            {/* Two lines can share a variantId and differ only by prescription
-                (spec §7) — without this they'd read as a duplicate-line bug. */}
-            {editable ? (
-              // The phone frame (206:1043) repeats the summary above the chips.
-              compact ? null : <div className="sm:hidden"><LineSummary line={line} dict={dict} /></div>
-            ) : <LineSummary line={line} dict={dict} />}
-            {unavailable ? (
-              <p className="mt-2 text-sm font-medium text-destructive">{dict.cart.unavailable}</p>
-            ) : null}
+    <div className={cn('flex min-w-0 flex-1 flex-col gap-3 border-b border-neutral-6 py-4', unavailable && 'opacity-60')}>
+      <div className="flex min-w-0 gap-3 lg:gap-4">
+        <div className={cn('relative shrink-0 overflow-hidden rounded-lg bg-muted', compact ? 'h-[72px] w-[72px]' : 'h-22 w-20 lg:h-auto lg:w-31 lg:self-stretch')}>
+          {line.image ? <Image src={line.image} alt={line.name} fill className="object-cover" sizes="124px" /> : null}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 text-body-14 text-neutral-1 lg:text-body-18">{title}</p>
+            <button
+              type="button"
+              onClick={() => onRemove(line.lineKey)}
+              className="flex shrink-0 items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:text-body-16"
+            >
+              <Trash01 aria-hidden className="size-4 lg:size-6" />
+              {dict.cart.remove}
+            </button>
           </div>
-          <button
-            onClick={() => onRemove(line.lineKey)}
-            aria-label={dict.cart.remove}
-            className="-mr-1 flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Trash2 className="size-4" />
-          </button>
-        </div>
-        {/* Below the name row, full width, so a pair's three chips fit beside the image on a phone. */}
-        {editable && onEdit ? <LensChips line={line} dict={dict} onEdit={(next) => onEdit(line.lineKey, next)} /> : null}
-        <div className={cn('mt-auto flex items-end justify-between gap-3', compact ? 'pt-3' : 'pt-4')}>
-          {unavailable ? null : (
-            <QuantityStepper
-              value={line.quantity}
-              onChange={(next) => onQty(line.lineKey, next)}
-              decreaseLabel={dict.common.decreaseQty}
-              increaseLabel={dict.common.increaseQty}
-            />
+          {accessory ? (
+            <AccessoryOptionPicker line={line} accessory={accessory} dict={dict} disabled={unavailable} onVariant={onVariant} />
+          ) : editable ? null : (
+            <p className="text-body-14 text-neutral-2">{line.color || line.sku}</p>
           )}
-          <p className="ml-auto font-semibold tabular-nums">
-            {unavailable || lineTotal === null ? '—' : formatPrice(lineTotal, line.currency, locale)}
-          </p>
+          {editable ? null : <LineSummary line={line} dict={dict} />}
+          {unavailable ? <p className="text-body-14 text-destructive">{dict.cart.unavailable}</p> : null}
+          <div className="flex flex-wrap items-center gap-2 lg:gap-4">
+            {editable && onEdit ? <LensSelects line={line} dict={dict} powers={powers} onEdit={(next) => onEdit(line.lineKey, next)} /> : null}
+            {unavailable ? null : (
+              <QuantityStepper
+                value={line.quantity}
+                onChange={(next) => onQty(line.lineKey, next)}
+                decreaseLabel={dict.common.decreaseQty}
+                increaseLabel={dict.common.increaseQty}
+              />
+            )}
+            <div className="ml-auto flex items-center gap-1.5 lg:basis-full lg:justify-end lg:gap-2">
+              {discountPercent && !unavailable ? (
+                <span className="rounded-sm bg-red-1 px-1 py-0.5 text-body-12 text-red-2">-{discountPercent}%</span>
+              ) : null}
+              <p className="text-body-14 tabular-nums text-neutral-1 lg:text-body-20">{price}</p>
+            </div>
+          </div>
         </div>
       </div>
+      {gift ? <CartGiftRow gift={gift} dict={dict} className="lg:pl-14" /> : null}
     </div>
   );
   if (!onTick) return item;
   return (
-    <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+    <div className="flex items-start gap-3 lg:items-center lg:gap-4">
       <Checkbox
         checked={ticked}
         onChange={(e) => onTick(line.lineKey, e.target.checked)}
         aria-label={fill(dict.cart.selectLine, { name: title })}
-        className="mt-5 sm:mt-0"
       />
       {item}
+    </div>
+  );
+}
+
+/**
+ * A Gift as the frames draw it: its picture, "Quà tặng" and its name. Use it for a Gift tied to no line, on its own row under the
+ * list; a Gift tied to a line goes through `CartLineItem`'s `gift` prop.
+ *
+ * @summary A Gift row of the cart: picture, "Quà tặng" and name.
+ */
+export function CartGiftRow({ gift, dict, className }: { gift: GiftLine; dict: Dictionary; className?: string }) {
+  return (
+    <div className={cn('flex items-center gap-3', className)}>
+      <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-neutral-6 lg:size-14">
+        {gift.image ? <Image src={gift.image} alt="" fill className="object-cover" sizes="56px" /> : null}
+      </span>
+      <p className="flex min-w-0 flex-1 items-baseline gap-1 text-body-12 text-neutral-1 lg:text-body-16">
+        <span className="shrink-0 text-primary-4 lg:italic">{dict.cart.giftLabel}</span>
+        {gift.name}
+      </p>
     </div>
   );
 }
@@ -136,65 +171,57 @@ function AccessoryOptionPicker({ line, accessory, dict, disabled, onVariant }: {
   );
 }
 
-/** A select styled as a chip: the visible label can differ from the option text (Figma 57:2's "1 đôi ⌄"). */
-function Chip({ label, value, onChange, children, ariaLabel }: {
-  label: ReactNode; value: string | number; onChange: (value: string) => void; children: ReactNode; ariaLabel: string;
+/** A lens line's Purchase Unit and power select(s), each editable in place (GLOSSARY.md "Purchase Unit"). */
+function LensSelects({ line, dict, powers, onEdit }: {
+  line: CartLine; dict: Dictionary; powers: LensPower[] | null; onEdit: (line: CartLine) => void;
 }) {
-  return (
-    <label className="relative inline-flex h-7 items-center gap-1 rounded-md border px-1.5 text-xs sm:gap-1.5 sm:px-2 transition-colors hover:border-foreground/40 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
-      <span className="tabular-nums">{label}</span>
-      <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
-      <select
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-      >
-        {children}
-      </select>
-    </label>
-  );
-}
-
-// "0.00" rather than "Không độ", so a pair's three chips fit on one row.
-const chipPower = (sph: number) => formatSph(sph).replace('-', '−');
-
-/** A lens line's Purchase Unit and power(s), each editable in place (GLOSSARY.md "Purchase Unit"). */
-function LensChips({ line, dict, onEdit }: { line: CartLine; dict: Dictionary; onEdit: (line: CartLine) => void }) {
   const unit = purchaseUnitOf(line) ?? 'pair';
-  const powers = powersOf(line);
-  const options = STEPS.map((s) => <option key={s} value={s}>{formatPower(s, dict)}</option>);
-  const eyeChip = (eye: Eye | undefined) => {
-    const sph = powers[eye ?? 'left'];
-    const name = eye === 'left' ? dict.rx.leftEye : eye === 'right' ? dict.rx.rightEye : dict.rx.power;
+  const current = powersOf(line);
+  const unitItems = dict.pdp.unitOptions;
+  const powerSelect = (eye: Eye | undefined) => {
+    const sph = current[eye ?? 'left'];
+    // The line's own power is always an option, so a saved one the read no longer lists still shows.
+    const offered = powers ?? [];
+    const options = [...offered, ...(offered.some((p) => p.sph === sph) ? [] : [{ sph, available: true }])];
+    const items = Object.fromEntries(options.map((p) => [String(p.sph), chipPower(p.sph)]));
     return (
-      <Chip
+      <Select
         key={eye ?? 'single'}
-        ariaLabel={name}
-        value={sph}
-        onChange={(v) => onEdit(editLens(line, { eye, sph: Number(v) }))}
-        label={eye ? (
-          <>
-            <span className="sm:hidden">{dict.rx[eye]}</span>
-            <span className="hidden sm:inline">{dict.cart.eyes[eye]}</span> {chipPower(sph)}
-          </>
-        ) : chipPower(sph)}
+        value={String(sph)}
+        items={items}
+        disabled={powers === null}
+        onValueChange={(v) => { if (v !== null && Number(v) !== sph) onEdit(editLens(line, { eye, sph: Number(v) })); }}
       >
-        {options}
-      </Chip>
+        <SelectTrigger aria-label={eye === 'left' ? dict.rx.leftEye : eye === 'right' ? dict.rx.rightEye : dict.rx.power} className={SELECT_CLASS}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((p) => (
+            <SelectItem key={p.sph} value={String(p.sph)} disabled={!p.available}>{chipPower(p.sph)}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     );
   };
   return (
-    <div className="mt-1.5 flex flex-wrap gap-1 sm:gap-1.5">
-      <Chip
-        ariaLabel={dict.pdp.buyAs}
-        value={unit}
-        onChange={(v) => onEdit(editLens(line, { unit: v as PurchaseUnit }))}
-        label={dict.rx.units[unit]}
-      >
-        {(['single', 'pair'] as const).map((u) => <option key={u} value={u}>{dict.rx.units[u]}</option>)}
-      </Chip>
-      {unit === 'pair' ? (['left', 'right'] as const).map(eyeChip) : eyeChip(undefined)}
-    </div>
+    <>
+      <div className="w-full lg:min-w-40 lg:flex-1 lg:basis-0">
+        <Select
+          value={unit}
+          items={unitItems}
+          onValueChange={(v) => { if (v !== null && v !== unit) onEdit(editLens(line, { unit: v as PurchaseUnit })); }}
+        >
+          <SelectTrigger aria-label={dict.pdp.buyAs} className={SELECT_CLASS}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(['pair', 'single'] as const).map((u) => <SelectItem key={u} value={u}>{unitItems[u]}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex w-full gap-2 lg:contents">
+        {(unit === 'pair' ? (['left', 'right'] as const) : [undefined]).map((eye) => (
+          <div key={eye ?? 'single'} className="min-w-0 flex-1 lg:w-[110px] lg:flex-none">{powerSelect(eye)}</div>
+        ))}
+      </div>
+    </>
   );
 }

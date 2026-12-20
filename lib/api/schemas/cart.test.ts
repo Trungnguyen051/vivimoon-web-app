@@ -19,3 +19,11 @@ describe('line quantity cap', () => {
     expect(schema.safeParse({ ...base, quantity: 100 }).success).toBe(false);
   });
 });
+
+describe('priced line discountPercent', () => {
+  it('is optional and a whole number from 1 to 99', () => {
+    expect(pricedLineSchema.safeParse({ ...pricedLine, quantity: 1 }).success).toBe(true);
+    for (const ok of [1, 28, 99]) expect(pricedLineSchema.safeParse({ ...pricedLine, quantity: 1, discountPercent: ok }).success, String(ok)).toBe(true);
+    for (const bad of [0, 100, 2.5, -3]) expect(pricedLineSchema.safeParse({ ...pricedLine, quantity: 1, discountPercent: bad }).success, String(bad)).toBe(false);
+  });
+});

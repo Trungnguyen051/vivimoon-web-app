@@ -1,14 +1,11 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Heart, Lock01, RefreshCw01, ShoppingBag01, Stars02 } from '@untitledui/icons';
+import { ChevronRight, Lock01, RefreshCw01, ShoppingBag01, Stars02, Trash01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Accessory, Product } from '@/lib/api/schemas/catalog';
-import type { GiftLine } from '@/lib/api/schemas/cart';
-import { apiRequest } from '@/lib/api/client';
 import { useCart } from '@/features/cart/use-cart';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
@@ -17,7 +14,8 @@ import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { productListPath } from '@/lib/products/listing-url';
-import { CartLineItem } from '@/components/commerce/cart-line-item';
+import { CartGiftRow, CartLineItem } from '@/components/commerce/cart-line-item';
+import { useLinePowers } from '@/features/cart/use-line-powers';
 import { CartUpsell } from '@/components/commerce/cart-upsell';
 import { OrderSummary } from '@/components/commerce/order-summary';
 import { SpendTierProgress } from '@/components/commerce/spend-tier-progress';
@@ -35,7 +33,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   lenses?: Product[];
 }) {
   const {
-    lines, tickedLines, hydrated, count, currency, add, updateQty, remove, edit, tick, tickAll, removeLines,
+    lines, tickedLines, hydrated, count, currency, add, updateQty, remove, clear, edit, tick, tickAll,
     voucherCode, setVoucherCode,
   } = useCart();
   const sessionStatus = useSessionStore((s) => s.status);
@@ -52,7 +50,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   const unavailableKeys = new Set(result?.unavailableLines?.map((l) => l.lineKey) ?? []);
   const tickedKeys = new Set(tickedLines.map((l) => l.lineKey));
   const { track } = useAnalytics();
-  const [moved, setMoved] = useState<number | null>(null);
+  const powers = useLinePowers(lines.filter((l) => l.rx).map((l) => l.productId));
   const price = (n: number) => formatPrice(n, result?.currency ?? currency, locale);
 
   // `view_cart` fires exactly once per cart view, the moment the first server
@@ -84,24 +82,16 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     remove(key);
   };
 
-  // Members move unticked lenses to Favorites; a guest signs in first, over the cart. Accessories stay in the
-  // cart: Favorites lists catalog lenses only, so one moved there would silently disappear.
-  const movable = lines.filter((l) => !tickedKeys.has(l.lineKey) && l.rx);
-  async function moveToFavorites() {
-    if (sessionStatus !== 'authenticated') {
-      openAuth('sign-in');
-      return;
+  // "Xoá tất cả" sends one `remove_from_cart` with every line (spec #399), then empties the cart.
+  const handleRemoveAll = () => {
+    if (lines.length > 0) {
+      track({
+        name: 'remove_from_cart',
+        params: { currency: lines[0].currency, value: lines.reduce((sum, l) => sum + l.unitPrice, 0), items: cartLinesToGa4Items(lines) },
+      });
     }
-    const ids = [...new Set(movable.map((l) => l.productId))];
-    const results = await Promise.all(
-      ids.map((productId) => apiRequest('/api/account/favorites', { method: 'POST', body: { productId } })),
-    );
-    // Only lines whose favorite was saved leave the cart: a failed save loses nothing.
-    const saved = new Set(ids.filter((_, i) => results[i].ok));
-    const gone = movable.filter((l) => saved.has(l.productId));
-    removeLines(gone.map((l) => l.lineKey));
-    setMoved(gone.length);
-  }
+    clear();
+  };
 
   // The cart lives in localStorage behind zustand `persist` with
   // `skipHydration: true` — unreadable until rehydrate() runs. Gate on
@@ -147,12 +137,10 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   }
 
   const gifts = result?.gifts ?? [];
-  const giftTitle = (g: GiftLine) => {
-    const forLine = g.forProductId ? tickedLines.find((l) => l.productId === g.forProductId) : undefined;
-    if (!forLine) return fill(dict.cart.gift, { name: g.name });
-    const product = [forLine.name, forLine.replacement && dict.filters.replacements[forLine.replacement]].filter(Boolean).join(' ');
-    return fill(dict.cart.giftWith, { name: g.name, product });
-  };
+  // A Gift tied to a ticked line's product sits under the first such line; any other is its own row.
+  const giftLine = (productId: string) => tickedLines.find((l) => l.productId === productId)?.lineKey;
+  const giftFor = (lineKey: string) => gifts.find((g) => g.forProductId && giftLine(g.forProductId) === lineKey);
+  const looseGifts = gifts.filter((g) => !g.forProductId || !giftLine(g.forProductId));
   const giftThreshold = result?.spendTiers?.find((t) => t.reward === 'gift')?.threshold ?? 0;
   const appliedVoucher = result?.appliedVouchers[0];
   const tickedCount = tickedLines.reduce((sum, l) => sum + l.quantity, 0);
@@ -161,16 +149,9 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   return (
     <>
       <PageContainer className="pb-12 md:pb-20">
-        <div className="flex items-end justify-between gap-4 pb-6">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
-            {fill(dict.cart.titleCount, { count })}
-          </h1>
-          <Link href={`/${locale}`} className="flex items-center gap-1.5 pb-1 text-sm underline underline-offset-4 md:text-base">
-            <ChevronLeft aria-hidden className="hidden size-4 md:block" />
-            <span className="hidden md:inline">{dict.cart.continueShopping}</span>
-            <span className="md:hidden">{dict.cart.continueShort}</span>
-          </Link>
-        </div>
+        <h1 className="pb-6 text-3xl font-semibold tracking-tight md:text-5xl">
+          {fill(dict.cart.titleCount, { count })}
+        </h1>
 
         <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
           <div className="min-w-0">
@@ -181,18 +162,37 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               />
             ) : null}
 
-            <label className="flex cursor-pointer items-center gap-3 border-b py-5 text-sm md:text-base">
-              <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
-              {fill(dict.cart.selectAll, { count: lines.length })}
-            </label>
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-6 py-4">
+              <label className="flex cursor-pointer items-center gap-3 text-body-14 lg:text-body-16">
+                <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
+                {fill(dict.cart.selectAll, { count: lines.length })}
+              </label>
+              <button
+                type="button"
+                onClick={handleRemoveAll}
+                className="flex items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:text-body-16"
+              >
+                <Trash01 aria-hidden className="size-4 lg:size-6" />
+                {dict.cart.removeAll}
+              </button>
+            </div>
+
+            {/* Mounted before its text arrives, so a failed read is announced. */}
+            <p role="status" className={powers.status === 'failed' ? 'py-3 text-body-14 text-destructive' : undefined}>
+              {powers.status === 'failed' ? dict.cart.powersFailed : null}
+            </p>
 
             {lines.map((l) => {
               const pricedLine = result?.lines.find((pl) => pl.lineKey === l.lineKey);
+              const isTicked = tickedKeys.has(l.lineKey);
               return (
                 <CartLineItem key={l.lineKey} line={pricedLine ? { ...l, currency: pricedLine.currency } : l} locale={locale} dict={dict}
-                  ticked={tickedKeys.has(l.lineKey)}
+                  ticked={isTicked}
                   onTick={tick}
-                  lineTotal={pricedLine?.lineTotal ?? null}
+                  lineTotal={isTicked ? pricedLine?.lineTotal ?? null : null}
+                  discountPercent={isTicked ? pricedLine?.discountPercent : undefined}
+                  gift={giftFor(l.lineKey)}
+                  powers={powers.status === 'ready' ? powers.byProduct[l.productId] ?? null : null}
                   unavailable={unavailableKeys.has(l.lineKey)}
                   onQty={(key, q) => (q < 1 ? handleRemove(key) : updateQty(key, q))}
                   onRemove={handleRemove}
@@ -203,33 +203,9 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               );
             })}
 
-            {gifts.map((g) => (
-              <div key={g.variantId} className="mt-4 flex items-center gap-4 rounded-lg bg-muted/60 p-4 sm:pl-9">
-                <span className="relative size-16 shrink-0 overflow-hidden rounded-md bg-background">
-                  {g.image ? <Image src={g.image} alt="" fill className="object-cover" sizes="64px" /> : null}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-                  <span className="font-medium">{giftTitle(g)}</span>
-                  {g.description ? <span className="text-muted-foreground">{g.description}</span> : null}
-                </span>
-                <span className="self-start text-sm font-semibold tabular-nums sm:self-center">{price(0)}</span>
-              </div>
+            {looseGifts.map((g) => (
+              <div key={g.variantId} className="border-b border-neutral-6 py-4"><CartGiftRow gift={g} dict={dict} /></div>
             ))}
-
-            <div className="flex flex-col gap-1 py-5">
-              <button
-                type="button"
-                onClick={moveToFavorites}
-                disabled={sessionStatus === 'authenticated' && movable.length === 0}
-                className="flex w-fit items-center gap-2 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Heart aria-hidden className="size-5" />
-                {dict.cart.moveToFavorites}
-              </button>
-              {moved !== null ? (
-                <p role="status" className="text-sm">{fill(dict.cart.movedToFavorites, { count: moved })}</p>
-              ) : null}
-            </div>
           </div>
 
           <OrderSummary

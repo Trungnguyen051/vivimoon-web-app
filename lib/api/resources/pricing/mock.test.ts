@@ -522,4 +522,13 @@ describe('mockPricing.priceCart — Spend Tiers and Gifts', () => {
     expect(at.tierDiscount).toBe(50_000);
     expect(at.total).toBe(875_000 - at.discount - 50_000);
   });
+
+  it('gives a line its product card percent, and none to a product without one (spec #399)', async () => {
+    const result = await mockPricing.priceCart(req([
+      { lineKey: 'hazel', variantId: 'p-sandkiss-brown', quantity: 1, ...SINGLE },
+      { lineKey: 'aqua', variantId: 'p-aqua-daily-30', quantity: 1, ...SINGLE },
+    ]));
+    expect(result.lines.find((l) => l.lineKey === 'hazel')?.discountPercent).toBe(28);
+    expect(result.lines.find((l) => l.lineKey === 'aqua')).not.toHaveProperty('discountPercent');
+  });
 });

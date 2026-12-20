@@ -64,6 +64,11 @@ const PRODUCTS = [
   'components/commerce/buyer-photos.tsx',
   'components/commerce/product-videos.tsx',
   'components/commerce/collection-carousel.tsx',
+  // The cart list (spec #399, #401).
+  'components/commerce/cart-line-item.tsx',
+  'components/commerce/cart-line-item.stories.tsx',
+  'features/cart/use-line-powers.ts',
+  'app/[locale]/cart/cart-view.tsx',
 ];
 
 /**

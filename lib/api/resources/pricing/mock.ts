@@ -179,6 +179,8 @@ export const mockPricing = {
         unitPrice,
         lineTotal: unitPrice * line.quantity,
         currency: found.variant.currency,
+        // The mock copies the product card's percent, so the drawn "-28%" renders.
+        ...('discountPercent' in found.product && found.product.discountPercent ? { discountPercent: found.product.discountPercent } : {}),
       });
 
       if ('replacement' in found.product && found.product.replacement === 'sixMonth') sixMonthLensId ??= found.product.id;
