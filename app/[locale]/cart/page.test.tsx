@@ -426,10 +426,9 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
   });
 
   it('leaves the row out with no voucher, and the code box stays', async () => {
-    mockedApiRequest.mockResolvedValue({
-      ok: true,
-      data: { lines: [], unavailableLines: [], subtotal: 0, discount: 0, appliedVouchers: [], vouchers: [], shipping: 0, total: 0 } satisfies PricedCart,
-    });
+    mockedApiRequest.mockImplementation(async (url) => (url.startsWith('/api/products?')
+      ? { ok: false, error: { code: 'internal', message: 'x' } }
+      : { ok: true, data: { lines: [], unavailableLines: [], subtotal: 0, discount: 0, appliedVouchers: [], vouchers: [], shipping: 0, total: 0 } satisfies PricedCart }) as never);
     useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30')], hydrated: true });
     await renderCartPage();
     expect(await screen.findByPlaceholderText('Enter a voucher code')).toBeInTheDocument();

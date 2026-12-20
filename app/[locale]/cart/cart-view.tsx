@@ -18,7 +18,6 @@ import { CartGiftRow, CartLineItem } from '@/components/commerce/cart-line-item'
 import { useLinePowers } from '@/features/cart/use-line-powers';
 import { CartUpsell } from '@/components/commerce/cart-upsell';
 import { OrderSummary } from '@/components/commerce/order-summary';
-import { SpendTierProgress } from '@/components/commerce/spend-tier-progress';
 import { VoucherCard } from '@/components/commerce/voucher-card';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
@@ -161,12 +160,6 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
         <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
           <div className="min-w-0">
-            {result ? (
-              <SpendTierProgress
-                next={result.nextSpendTier} tiers={result.spendTiers} currency={result.currency ?? currency} locale={locale} dict={dict}
-                className="gap-3 rounded-lg p-4 md:p-5"
-              />
-            ) : null}
 
             <div className="flex items-center justify-between gap-3 border-b border-neutral-6 py-4">
               <label className="flex cursor-pointer items-center gap-3 text-body-14 lg:text-body-16">
