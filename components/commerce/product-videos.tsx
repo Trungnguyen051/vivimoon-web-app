@@ -73,7 +73,7 @@ export function ProductVideos({
           <div className="flex flex-col gap-1 px-1 lg:hidden">
             <p className="text-body-14 text-neutral-1">{v.title}</p>
             {/* The frame draws an arrow; the line is no link (spec), so the arrow is decoration. */}
-            <p className="text-body-12 text-primary-4">{fill(dict.lensUsed, { name: lensName })} <span aria-hidden="true">→</span></p>
+            <p className="text-body-12 text-primary-4">{fill(dict.lensUsed, { name: lensName })}&nbsp;<span aria-hidden="true">→</span></p>
           </div>
         </div>
       ))}
