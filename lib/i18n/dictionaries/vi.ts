@@ -207,6 +207,7 @@ export const vi: Dictionary = {
     payments: { cod: 'COD', transfer: 'Chuyển khoản / QR', ewallet: 'Ví điện tử' },
     voucher: {
       title: 'Mã giảm giá', viewAll: 'Xem tất cả',
+      popupList: 'Mã ưu đãi dành cho bạn', lastMissing: 'Mua thêm {amount} để sử dụng mã cuối',
       label: 'Mã ưu đãi', placeholder: 'Nhập mã giảm giá', apply: 'Áp dụng', list: 'Voucher khả dụng',
       minSpend: 'Đơn từ {amount}', expires: 'HSD {date}',
       errors: {
@@ -434,7 +435,7 @@ export const vi: Dictionary = {
   voucherTicket: {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
     expires: { one: 'HSD: {count} ngày kể từ hôm nay', other: 'HSD: {count} ngày kể từ hôm nay' },
-    conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng',
+    conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng', expiresAt: 'Hết hạn lúc {time} {date}',
   },
   account: {
     accountInfo: 'Thông tin tài khoản', backToAccount: 'Tài khoản',

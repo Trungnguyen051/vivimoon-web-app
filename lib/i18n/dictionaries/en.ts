@@ -205,6 +205,7 @@ export const en = {
     payments: { cod: 'Cash on delivery', transfer: 'Bank transfer / QR', ewallet: 'E-wallet' },
     voucher: {
       title: 'Vouchers', viewAll: 'View all',
+      popupList: 'Offers for you', lastMissing: 'Spend {amount} more to use the last code',
       label: 'Voucher', placeholder: 'Enter a voucher code', apply: 'Apply', list: 'Available vouchers',
       minSpend: 'Orders from {amount}', expires: 'Valid until {date}',
       errors: {
@@ -434,7 +435,7 @@ export const en = {
   voucherTicket: {
     minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
     expires: { one: 'Expires {count} day from today', other: 'Expires {count} days from today' },
-    conditions: 'Conditions', expiresOn: 'Valid until {date}', close: 'Close',
+    conditions: 'Conditions', expiresOn: 'Valid until {date}', close: 'Close', expiresAt: 'Expires at {time} on {date}',
   },
   account: {
     accountInfo: 'Account info', backToAccount: 'Account',

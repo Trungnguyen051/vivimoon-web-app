@@ -16,6 +16,8 @@ import { fill } from '@/lib/i18n/fill';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
+import { atWidth } from '@/tests/at-width';
+import { formatDate, formatTime } from '@/lib/utils/format';
 
 vi.mock('@/lib/api/client', () => ({ apiRequest: vi.fn() }));
 const mockedApiRequest = vi.mocked(apiRequest);
@@ -604,5 +606,84 @@ describe('CartPage — the list (spec #399)', () => {
       expect(screen.getByRole('combobox', { name: dict.rx.power })).toBeDisabled();
       expect(screen.queryByText(dict.cart.powersFailed)).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('CartPage — the mobile voucher pop-up (#404)', () => {
+  const open = async (locale: Locale) => {
+    realPricing();
+    const lines = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines, hydrated: true });
+    await renderCartPage(locale);
+    const priced = await pricedFor(lines);
+    await userEvent.click(await screen.findByRole('button', { name: getDictionary(locale).cart.voucher.viewAll }, { timeout: 2000 }));
+    return { priced, dialog: await screen.findByRole('dialog'), dict: getDictionary(locale) };
+  };
+
+  it.each(locales)('opens from "Xem tất cả" with the code box, the guest banner and every voucher in the response\'s order, greyed ones disabled, in %s', async (locale) => {
+    atWidth(false);
+    useSessionStore.setState({ status: 'anonymous' } as never);
+    const { priced, dialog, dict } = await open(locale);
+    expect(within(dialog).getByRole('heading', { name: dict.cart.voucher.title })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(dict.cart.voucher.label)).toBeInTheDocument();
+    expect(within(dialog).getByText(dict.signInBanner.title)).toBeInTheDocument();
+    expect(within(dialog).getByText(dict.cart.voucher.popupList)).toBeInTheDocument();
+    const radios = within(dialog).getAllByRole('radio');
+    expect(radios.map((r) => document.getElementById(r.getAttribute('aria-labelledby')!)!.textContent)).toEqual(priced.vouchers!.map((v) => v.title));
+    priced.vouchers!.forEach((v, i) => expect(radios[i]).toHaveProperty('disabled', v.usable === false));
+    const first = priced.vouchers![0];
+    expect(within(dialog).getAllByText(fill(dict.voucherTicket.expiresAt, { time: formatTime(first.expiresAt, locale), date: formatDate(first.expiresAt) }))).not.toHaveLength(0);
+  });
+
+  it.each(locales)('shows "Mua thêm … để sử dụng mã cuối" only when the last ticket is greyed with an amount missing, in %s', async (locale) => {
+    atWidth(false);
+    const { priced, dialog, dict } = await open(locale);
+    const last = priced.vouchers!.at(-1)!;
+    const text = last.usable === false && last.missing ? fill(dict.cart.voucher.lastMissing, { amount: formatPrice(last.missing, 'VND', locale) }) : undefined;
+    expect(text, 'the mock cart must end with a greyed voucher').toBeDefined();
+    expect(within(dialog).getByText(text!)).toBeInTheDocument();
+  });
+
+  it('picks at once, stays open, and the card shows the same pick', async () => {
+    atWidth(false);
+    const bodies = realPricing();
+    const lines = AQUA_AND_HAZEL();
+    useCartStore.setState({ lines, hydrated: true });
+    await renderCartPage();
+    const dict = getDictionary('en');
+    const priced = await pricedFor(lines);
+    const other = priced.vouchers!.find((v) => v.code === 'NEW30')!;
+    await userEvent.click(await screen.findByRole('button', { name: dict.cart.voucher.viewAll }, { timeout: 2000 }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('radio', { name: other.title }));
+    await waitFor(() => expect(bodies.at(-1)!.voucherCode).toBe('NEW30'), { timeout: 2000 });
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    await waitFor(() => expect(within(dialog).getByRole('radio', { name: other.title })).toBeChecked());
+    // The card behind the pop-up is hidden from the accessibility tree while it is modal.
+    const card = screen.getAllByRole('radiogroup', { name: dict.cart.voucher.list, hidden: true }).find((g) => !dialog.contains(g))!;
+    expect(within(card).getByRole('radio', { name: other.title, hidden: true })).toBeChecked();
+  });
+
+  it('applies a typed code at once from the pop-up and shows a refusal in it', async () => {
+    atWidth(false);
+    const bodies = realPricing();
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage();
+    const dict = getDictionary('en');
+    await userEvent.click(await screen.findByRole('button', { name: dict.cart.voucher.viewAll }, { timeout: 2000 }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(dict.cart.voucher.label), 'EXPIRED50');
+    await userEvent.click(within(dialog).getByRole('button', { name: dict.cart.voucher.apply }));
+    await waitFor(() => expect(bodies.at(-1)!.voucherCode).toBe('EXPIRED50'), { timeout: 2000 });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(fill(dict.cart.voucher.errors.expired, { code: 'EXPIRED50' }));
+  });
+
+  it('does not exist on desktop, even after it was opened on a phone', async () => {
+    atWidth(true);
+    realPricing();
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage();
+    await userEvent.click(await screen.findByRole('button', { name: getDictionary('en').cart.voucher.viewAll }, { timeout: 2000 }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

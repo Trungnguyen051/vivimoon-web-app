@@ -1,15 +1,13 @@
 'use client';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { ChevronRight } from '@untitledui/icons';
 import type { FreeShipping, Voucher, VoucherError } from '@/lib/api/schemas/cart';
 import type { Currency } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { FreeshipProgress } from './freeship-progress';
 import { SignInBanner } from './sign-in-banner';
+import { VoucherCodeBox, useShownError } from './voucher-code-box';
 import { VoucherTicket } from './voucher-ticket';
 
 /**
@@ -40,16 +38,9 @@ export function VoucherCard({
 }) {
   const t = dict.cart.voucher;
   const id = useId();
-  const [code, setCode] = useState('');
-  // The cart clears a refused pick, so the response stops carrying its error at once: the reason is held here.
-  const [shown, setShown] = useState(error);
-  const [seen, setSeen] = useState(error);
-  if (error !== seen) {
-    setSeen(error);
-    if (error) setShown(error);
-  }
+  const [shown, clearShown] = useShownError(error);
   const pick = (c: string) => {
-    setShown(undefined);
+    clearShown();
     onPick(c);
   };
   const usable = vouchers.filter((v) => v.usable !== false);
@@ -65,35 +56,7 @@ export function VoucherCard({
       </div>
       {freeShipping ? <FreeshipProgress freeShipping={freeShipping} currency={currency} locale={locale} dict={dict.freeship} /> : null}
       {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (code.trim()) pick(code.trim());
-        }}
-      >
-        <label htmlFor={`${id}-code`} className="text-body-12 text-neutral-2 lg:text-body-14">{t.label}</label>
-        <div className="flex items-center gap-2">
-          <Input
-            id={`${id}-code`}
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              setShown(undefined);
-            }}
-            placeholder={t.placeholder}
-            aria-invalid={shown ? true : undefined}
-            aria-describedby={shown ? `${id}-error` : undefined}
-            className="h-12 flex-1"
-          />
-          <Button type="submit" tone="black" size="lg" className="h-12 px-6" disabled={!code.trim()}>{t.apply}</Button>
-        </div>
-        {shown ? (
-          <p id={`${id}-error`} role="alert" className="text-body-14 text-red-2">
-            {fill(t.errors[shown.reason], { code: shown.code })}
-          </p>
-        ) : null}
-      </form>
+      <VoucherCodeBox dict={t} error={shown} onApply={pick} onType={clearShown} />
       {usable.length > 0 ? (
         <div role="radiogroup" aria-label={t.list} className="-mr-4 flex gap-2 overflow-x-auto pr-4 lg:-mr-6 lg:pr-6">
           {usable.map((v) => (

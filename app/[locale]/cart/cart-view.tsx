@@ -1,6 +1,6 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Lock01, RefreshCw01, ShoppingBag01, Stars02, Trash01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
@@ -19,6 +19,8 @@ import { useLinePowers } from '@/features/cart/use-line-powers';
 import { CartUpsell } from '@/components/commerce/cart-upsell';
 import { OrderSummary } from '@/components/commerce/order-summary';
 import { VoucherCard } from '@/components/commerce/voucher-card';
+import { VoucherPopup } from '@/components/commerce/voucher-popup';
+import { useDesktop } from '@/components/commerce/use-desktop';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { formatPrice } from '@/lib/utils/format';
@@ -49,6 +51,8 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   const unavailableKeys = new Set(result?.unavailableLines?.map((l) => l.lineKey) ?? []);
   const tickedKeys = new Set(tickedLines.map((l) => l.lineKey));
   const { track } = useAnalytics();
+  const [popupOpen, setPopupOpen] = useState(false);
+  const desktop = useDesktop();
   const powers = useLinePowers(lines.filter((l) => l.rx).map((l) => l.productId));
   const price = (n: number) => formatPrice(n, result?.currency ?? currency, locale);
 
@@ -213,6 +217,17 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             applied={appliedVoucher?.code}
             error={result?.voucherError}
             freeShipping={result?.freeShipping}
+            guest={sessionStatus === 'anonymous'}
+            onPick={setVoucherCode}
+            onSignIn={() => openAuth('sign-in')}
+            onViewAll={() => setPopupOpen(true)}
+            currency={result?.currency ?? currency} locale={locale} dict={dict}
+          />
+          <VoucherPopup
+            open={popupOpen && !desktop} onOpenChange={setPopupOpen}
+            vouchers={result?.vouchers ?? []}
+            applied={appliedVoucher?.code}
+            error={result?.voucherError}
             guest={sessionStatus === 'anonymous'}
             onPick={setVoucherCode}
             onSignIn={() => openAuth('sign-in')}
