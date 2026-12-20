@@ -146,6 +146,7 @@ const CONVERTED = [
   'components/commerce/voucher-popup.tsx',
   'components/commerce/voucher-popup.stories.tsx',
   'components/commerce/voucher-code-box.tsx',
+  'components/commerce/voucher-code-box.stories.tsx',
 ];
 
 /**
