@@ -149,9 +149,14 @@ export const en = {
       },
       texts: { features: 'Features & benefits', choosingPower: 'Choosing your power', useAndCare: 'Use & care' },
     },
+    tones: { title: 'Suggested makeup tones', note: 'Pictures are for illustration only' },
+    photos: {
+      title: 'From our buyers', subtitle: 'See this lens in photos from shoppers who bought it before',
+      photo: 'Buyer photo {n}',
+    },
     videos: {
-      title: 'Lenses on real eyes', subtitle: 'Makeup and review videos from customers', more: 'See Vivimoon TV',
-      views: '@vivimoon.official · {n} views', play: 'Play video: {title}',
+      title: 'Close-up videos', subtitle: 'Makeup looks and detailed video reviews of the lens',
+      lensUsed: 'Lens used: {name}', play: 'Play video: {title}',
     },
   },
   rx: {

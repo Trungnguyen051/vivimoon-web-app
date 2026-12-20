@@ -134,9 +134,10 @@ The buy box and the product page show what the product read returns. The storefr
 - A lens may carry `details`, "Mô tả sản phẩm": `table`, the seven values the table shows (`name`, `powerRange`, `material`, `expiry`, `color`, `productLine`, `origin`); `texts`, the three texts (`features`, `choosingPower`, `useAndCare`), each an optional opening paragraph `intro` and a list of `lines`; and an optional `image`, the picture in the desktop panel's white box, left out when absent. Every value and line is in both languages. The table's row names are the storefront's. Absent, the page leaves the section out. The four figures above the table are not in `details`: water content, GDIA and DIA are the lens's `specs`, and hours a day is `comfort.wearHours`; a figure with no value is left out. The mock gives the drawn description to the 6-month lenses.
 - The product page reads the returns banner, the picture Products Home shows with its words, from the discovery resource on its own (`getReturnsBanner`), not the whole Products Home read. Absent, the page leaves it out.
 - "Lens này có êm không?" is the lens's `faq`, its questions and answers in both languages; none leaves the section out.
-- Each makeup tone carries a title, a text and a picture.
-- "Đánh giá từ người mua" is a list of buyers' photos for the lens. Backend decides which and in what order.
-- Backend decides which lenses are "Có thể bạn cũng thích".
+- A lens may carry `makeupTones`, "Tông make up gợi ý": each tone an `id`, a `title` and a `text` in both languages, and a picture (`image`), a cut-out the card pins to its corner, so a transparent PNG. Ids do not repeat. Absent or empty, the page leaves the section out. The mock gives the drawn tones to the 6-month lenses. The storefront holds no tone names of its own.
+- A lens may carry `buyerPhotos`, "Đánh giá từ người mua": a list of pictures, each `{ id, image }`, ids not repeating. Backend decides which and in what order. A photo opens nothing. Absent or empty, the page leaves the section out.
+- "Video cận chất" is the lens's `videos`. Each clip may carry `video`, the file its card plays in place (ADR-0041); without it the card shows its poster and no play control. The storefront shows neither the clip's `url` nor its `views`. None leaves the section out.
+- Backend decides which lenses are "Có thể bạn cũng thích"; none leaves the section out.
 - Recently Viewed is kept on the device; the storefront reads those lenses by id and shows them in its own order, newest first.
 - The storefront shows no stock count. A quantity that cannot be supplied is refused by pricing, as an unavailable line.
 

@@ -24,9 +24,6 @@ export const lensSeriesSchema = z.enum(['lenspresso', 'eyeconic', 'clear']);
 /** Dịp sử dụng — occasions a lens is merchandised for: the drawn four, Hằng ngày, Kỷ yếu, Dự tiệc, Cô dâu (spec #365). */
 export const occasionSchema = z.enum(['daily', 'graduation', 'party', 'wedding']);
 
-/** The "Xem lens với tone makeup gợi ý" chips — labels live in the dictionary. */
-export const makeupToneSchema = z.enum(['peach', 'terracotta', 'warmNude', 'sunlight', 'indoor']);
-
 /**
  * "Độ thoải mái khi đeo". Water content is not repeated here: it is already
  * `specs.waterContent`, and two copies of one number drift.
@@ -36,14 +33,21 @@ export const comfortSchema = z.object({
   sensitiveEyes: z.boolean(),
 });
 
-/** One VIVIMOON TV clip of this product (GLOSSARY.md). `url` is where it plays. */
+/**
+ * One VIVIMOON TV clip of this product (GLOSSARY.md). `url` is where it lives; `video` is the file its
+ * card plays in place (spec #384, ADR 0041): without it the card shows its poster and no play control.
+ */
 export const productVideoSchema = z.object({
   id: z.string(),
   title: localizedTextSchema,
   poster: z.string(),
   url: z.string().url(),
+  video: z.string().min(1).optional(),
   views: z.number().int().nonnegative(),
 });
+
+/** Ids that tell a list's items apart: a repeat would key two cards alike. */
+const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
 
 /** One of the description's three texts: an optional opening paragraph, then at least one line. */
 const detailTextSchema = z.object({
@@ -157,7 +161,11 @@ export const productSchema = z.object({
   occasions: z.array(occasionSchema).optional(),
   comfort: comfortSchema.optional(),
   videos: z.array(productVideoSchema).optional(),
-  makeupTones: z.array(z.object({ tone: makeupToneSchema, image: z.string() })).optional(),
+  /** "Tông make up gợi ý" (spec #384): each tone a card with its title, text and picture; absent or empty leaves the section out. */
+  makeupTones: z.array(z.object({ id: z.string(), title: localizedTextSchema, text: localizedTextSchema, image: z.string() }))
+    .refine(uniqueIds, 'makeup tone ids repeat').optional(),
+  /** "Đánh giá từ người mua" (spec #384): buyers' photos of the lens, in the backend's order; absent or empty leaves the section out. */
+  buyerPhotos: z.array(z.object({ id: z.string(), image: z.string() })).refine(uniqueIds, 'buyer photo ids repeat').optional(),
   /** The Gift Box (spec #384): what comes free with the lens, as a title, a picture and its items; absent shows none. */
   giftBox: z.object({
     title: localizedTextSchema,
@@ -508,5 +516,4 @@ export type ListingSort = z.infer<typeof listingSortSchema>;
 export type ListingAnswer = z.infer<typeof listingSchema>;
 export type ProductMenu = z.infer<typeof productMenuSchema>;
 export type ProductMenuGroup = ProductMenu['groups'][number];
-export type MakeupTone = z.infer<typeof makeupToneSchema>;
 export type ProductVideo = z.infer<typeof productVideoSchema>;

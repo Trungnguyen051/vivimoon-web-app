@@ -3,10 +3,8 @@ import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
-import { cheapestVariant } from '@/lib/products/cheapest-variant';
 import { buyBoxSpecLine } from '@/lib/products/plp-card';
 import { productListPath } from '@/lib/products/listing-url';
-import { formatCount, formatPrice } from '@/lib/utils/format';
 import { LensViewer } from '@/components/commerce/lens-viewer';
 import { GiftBox } from '@/components/commerce/gift-box';
 import { AddToCart } from '@/components/commerce/add-to-cart';
@@ -17,6 +15,8 @@ import { ReturnsBanner } from '@/components/commerce/returns-banner';
 import { discovery } from '@/lib/api/resources/discovery';
 import { ProductVideos } from '@/components/commerce/product-videos';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
+import { MakeupTones } from '@/components/commerce/makeup-tones';
+import { BuyerPhotos } from '@/components/commerce/buyer-photos';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -41,16 +41,21 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const [related, returnsBanner] = await Promise.all([catalog.getRelatedProducts(product, 8), discovery.getReturnsBanner()]);
 
   const t = dict.pdp;
-  const cheapest = cheapestVariant(product);
-  const videos = (product.videos ?? []).map((v) => ({
-    id: v.id, title: v.title[l], poster: v.poster, url: v.url, views: formatCount(v.views, l),
-  }));
+  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
+  const videos = (product.videos ?? []).map((v) => ({ id: v.id, title: v.title[l], poster: v.poster, video: v.video }));
   const description = descriptionFromRead(product, dict, l);
   const gift = product.giftBox;
   /** The Gift Box sits in a different place per width (spec #384), so it is drawn twice and each hidden at the other width. */
   const renderGiftBox = (className: string) => gift ? (
     <div className={className}>
       <GiftBox title={gift.title[l]} image={gift.image} items={gift.items.map((item) => ({ id: item.id, text: item.text[l] }))} />
+    </div>
+  ) : null;
+  const tones = (product.makeupTones ?? []).map((tone) => ({ id: tone.id, title: tone.title[l], text: tone.text[l], image: tone.image }));
+  /** "Tông make up gợi ý" sits in a different place per width (spec #384), so it is drawn twice like the Gift Box. */
+  const renderTones = (className: string) => tones.length ? (
+    <div className={className}>
+      <MakeupTones tones={tones} title={t.tones.title} note={t.tones.note} labels={carouselLabels} />
     </div>
   ) : null;
 
@@ -105,7 +110,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
           </div>
 
-          {/* "Tông make up gợi ý" on a phone, above the description (#391). */}
+          {renderTones('lg:hidden')}
           {description ? <ProductDescription {...description} /> : null}
           {returnsBanner || product.faq?.length ? (
             <div className="flex flex-col gap-4 lg:gap-10">
@@ -115,17 +120,10 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
               ) : null}
             </div>
           ) : null}
-          {/* "Tông make up gợi ý" on desktop, after the questions (#391). */}
-          {/* "Đánh giá từ người mua" (#391). */}
-
-          <ProductVideos
-            videos={videos}
-            productLabel={`${product.name} · ${formatPrice(cheapest.price, cheapest.currency, l)}`}
-            moreHref={`/${l}#vivimoon-tv`}
-            dict={t.videos}
-          />
-
-          <CollectionCarousel title={t.related} products={related} locale={l} dict={dict} seeMoreHref={`/${l}/collection/bestsellers`} seeMoreLabel={dict.common.seeMore} />
+          {renderTones('max-lg:hidden')}
+          <BuyerPhotos photos={product.buyerPhotos ?? []} title={t.photos.title} subtitle={t.photos.subtitle} photoLabel={t.photos.photo} labels={carouselLabels} />
+          <ProductVideos videos={videos} lensName={product.name} labels={carouselLabels} dict={t.videos} />
+          <CollectionCarousel title={t.related} products={related} locale={l} dict={dict} />
           {/* "Sản phẩm bạn đã xem", the last section (#392). */}
         </div>
       </PageContainer>
