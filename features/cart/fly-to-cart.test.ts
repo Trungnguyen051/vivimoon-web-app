@@ -75,6 +75,14 @@ describe('flyToCart', () => {
     expect(useCartBadgeHold.getState().held).toBeNull();
   });
 
+  // The built stylesheet minifies `600ms` to `.6s`; a real browser reads that (found by the browser measurement).
+  it('reads a duration token written in seconds as the same time', () => {
+    document.documentElement.style.setProperty('--transition-duration-fly-to-cart', '.6s');
+    document.documentElement.style.setProperty('--transition-duration-base', '.25s');
+    flyToCart(picture(), vi.fn());
+    expect(animate.mock.calls[1][1]).toMatchObject({ duration: 600 });
+  });
+
   it('adds at once with no picture to fly from', () => {
     const add = vi.fn();
     flyToCart(null, add);

@@ -17,8 +17,11 @@ export const useCartBadgeHold = create<{ held: number | null }>(() => ({ held: n
 
 /** A motion token's value, read from the theme (#310), so this file holds no timing of its own. */
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-/** The duration tokens are written in milliseconds (app/globals.css). */
-const duration = (name: string) => parseFloat(token(`--transition-duration-${name}`));
+/** A duration token in milliseconds: the built CSS may write it in seconds (`600ms` ships as `.6s`). */
+const duration = (name: string) => {
+  const value = token(`--transition-duration-${name}`);
+  return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
+};
 
 let flights = 0;
 
