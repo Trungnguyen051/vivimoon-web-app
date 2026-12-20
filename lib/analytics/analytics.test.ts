@@ -7,7 +7,7 @@ const product = {
   id: 'p1', slug: 'p1', name: 'Aqua', brandId: 'v', brandName: 'Vivimoon',
   productLine: 'trongSuot', replacement: 'daily', description: '', images: [], badges: [],
   specs: { material: '', waterContent: '', baseCurve: '', diameter: '', origin: '' },
-  requiresRx: true,
+  requiresRx: true, powers: [],
   variants: [{ id: 'v1', sku: 'SKU1', price: 125_000, currency: 'VND', stock: 10 }],
   rating: 5, reviewCount: 1,
 } as Product;

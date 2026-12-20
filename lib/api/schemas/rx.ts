@@ -39,6 +39,13 @@ const defaultSphSchema = z
 export const defaultRxSchema = z.object({ left: defaultSphSchema, right: defaultSphSchema });
 export type DefaultRx = z.infer<typeof defaultRxSchema>;
 
+/** One power chip a lens offers (spec #384): `sph` in its stored form (0 or below), and whether it can be bought now. */
+export const lensPowerSchema = z.object({
+  sph: sphSchema.refine((v) => v <= 0, 'a lens power is 0 or below'),
+  available: z.boolean(),
+});
+export type LensPower = z.infer<typeof lensPowerSchema>;
+
 export const rxEyeSchema = z.object({
   sph: sphSchema,
   /** Multifocal only. Banded LOW/MID/HIGH — contact multifocals are not numeric ADD. */

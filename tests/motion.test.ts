@@ -84,6 +84,11 @@ const CONVERTED = [
   'components/ui/tabs.tsx',
   'lib/products/lens-line.ts',
   'content/mock/product-menu.ts',
+  // Quick-add and the product page (spec #384): the buy box (#385).
+  'components/commerce/use-buy-box.ts',
+  'components/commerce/rx-selector.tsx',
+  'components/commerce/add-to-cart.tsx',
+  'components/commerce/add-to-cart.stories.tsx',
 ];
 
 const GLOBALS = 'app/globals.css';

@@ -14,6 +14,25 @@ import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+describe('mockCatalog: the power chips (spec #384)', () => {
+  /** 0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8, as the frames draw them. */
+  const DRAWN = [0, 0.5, ...Array.from({ length: 17 }, (_, i) => 1 + i * 0.25), ...Array.from({ length: 6 }, (_, i) => 5.5 + i * 0.5)];
+
+  it('gives each lens the drawn powers its range reaches, in order, stored below zero, with a few not available', async () => {
+    const lens = await mockCatalog.getProductBySlug('aqua-daily-clear');
+    const min = lens!.sphRange!.min;
+    expect(lens!.powers.map((p) => p.sph)).toEqual(DRAWN.filter((m) => -m >= min).map((m) => -m || 0));
+    const unavailable = lens!.powers.filter((p) => !p.available);
+    expect(unavailable.length).toBeGreaterThan(0);
+    expect(unavailable.length).toBeLessThan(lens!.powers.length / 2);
+  });
+
+  it('stops at the range a lens reaches', async () => {
+    const short = (await mockCatalog.listProducts()).find((p) => p.sphRange?.min === -5)!;
+    expect(Math.min(...short.powers.map((p) => p.sph))).toBe(-5);
+  });
+});
+
 describe('mockCatalog', () => {
   it('finds a product by slug', async () => {
     const p = await mockCatalog.getProductBySlug('aqua-daily-clear');

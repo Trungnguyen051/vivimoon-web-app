@@ -7,6 +7,19 @@ const withCardPrice = (p: Product): Product => {
   return { ...p, cardPrice: { price, currency } };
 };
 
+/** The powers the frames draw, as magnitudes in hundredths: 0, 0.5, 1, then 0.25 steps to 5, then 0.5 steps to 8 (spec #384). */
+const DRAWN_POWERS = [0, 50, ...Array.from({ length: 17 }, (_, i) => 100 + i * 25), ...Array.from({ length: 6 }, (_, i) => 550 + i * 50)];
+/** The ones the mobile quick-add frame (1127:1444) draws disabled, so the drawn frames render. */
+const NOT_AVAILABLE = [350, 475, 550, 600, 650, 700, 750];
+
+/** The lens's power chips as the backend would send them: the drawn powers its range reaches, stored below zero. */
+const withPowers = (p: Product): Product => {
+  if (!p.requiresRx) return p;
+  const min = p.sphRange?.min ?? -10;
+  const powers = DRAWN_POWERS.filter((h) => -h / 100 >= min).map((h) => ({ sph: -h / 100 || 0, available: !NOT_AVAILABLE.includes(h) }));
+  return { ...p, powers };
+};
+
 export const products: Product[] = ([
   {
     id: 'p-aqua-daily',
@@ -309,7 +322,7 @@ export const products: Product[] = ([
     requiresRx: true,
     sphRange: { min: -5, max: 0 },
     // One black variant, not two shades: productSchema rejects a product whose
-    // variants repeat a color, since color is the only thing VariantSelector picks on.
+    // variants repeat a color, since color is the only thing that tells variants apart.
     variants: [
       {
         id: 'p-onyx-monthly-black-30',
@@ -835,4 +848,4 @@ export const products: Product[] = ([
     ],
     rating: 4.7, reviewCount: 0,
   },
-] satisfies Product[]).map(withCardPrice);
+] satisfies Omit<Product, 'powers'>[]).map((p) => withCardPrice(withPowers({ ...p, powers: [] })));

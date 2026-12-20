@@ -6,7 +6,7 @@ const product = (variants: Product['variants']): Product => ({
   id: 'p', slug: 'p', name: 'P', brandId: 'b', brandName: 'B', productLine: 'trongSuot', replacement: 'daily',
   description: '', images: ['/a.jpg'], badges: [],
   specs: { material: '', waterContent: '', baseCurve: '', diameter: '', origin: '' },
-  requiresRx: true, variants, rating: 4, reviewCount: 0,
+  requiresRx: true, powers: [], variants, rating: 4, reviewCount: 0,
 });
 
 describe('cheapestVariant', () => {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { distinctColorVariants } from '@/lib/products/variant-colors';
 import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
 import { localizedTextSchema } from './editorial';
-import { defaultRxSchema, type DefaultRx } from './rx';
+import { defaultRxSchema, lensPowerSchema, type DefaultRx } from './rx';
 
 /**
  * Vivimoon's own three-way category split — trong suốt (clear), có màu
@@ -112,6 +112,11 @@ export const productSchema = z.object({
   requiresRx: z.boolean().default(true),
   /** The sph powers this lens is stocked in, both ends inclusive — what the "Độ của bạn" filter matches (#196). */
   sphRange: z.object({ min: z.number(), max: z.number() }).optional(),
+  /**
+   * The buy box's power chips, in order, one list for both eyes (spec #384): each power and whether it
+   * can be bought now. Which ones can is the backend's; an absent list reads as none on offer.
+   */
+  powers: z.array(lensPowerSchema).default([]),
   variants: z.array(variantSchema).min(1),
   rating: z.number().min(0).max(5),
   reviewCount: z.number().int().nonnegative(),
@@ -138,8 +143,8 @@ export const productSchema = z.object({
     price: z.number().int().nonnegative(),
   }).optional(),
 }).superRefine((p, ctx) => {
-  // Now that packSize is gone, color is the only thing VariantSelector uses to
-  // pick a variant — enforcing these here (construction/validation boundary)
+  // Now that packSize is gone, color is the only thing that tells variants apart, so
+  // enforcing these here (construction/validation boundary)
   // means every consumer (spec table, cart) can trust the invariant
   // instead of each re-deriving or silently mishandling bad data.
   // Reuses distinctColorVariants' own (truthy) definition of "has a color"

@@ -6,9 +6,7 @@ import type { DefaultRx } from '@/lib/api/schemas/rx';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils/cn';
-
-/** A power as the box draws it (spec #365): the magnitude, with no minus sign and no trailing zeros. */
-const shown = (sph: number) => String(Math.abs(sph));
+import { chipPower as shown } from '@/lib/products/rx-ranges';
 
 /**
  * "Độ cận của bạn": one kit Select per eye, listing 0 (no power for that eye) and then the powers

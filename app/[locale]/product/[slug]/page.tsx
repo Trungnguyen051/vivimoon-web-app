@@ -150,7 +150,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                     instance — its local state (variant, qty, rx draft) is
                     per-product and has no other way to reset without a full page
                     reload. */}
-                <AddToCart key={product.id} product={product} locale={l} dict={dict} favorite={favorite('big')}>
+                <AddToCart key={product.id} product={product} locale={l} dict={dict} placement="page" favorite={favorite('big')}>
                   <ul className="flex flex-wrap gap-2">
                     {promos.map(({ Icon, label }) => (
                       <li key={label} className="inline-flex items-center gap-1.5 rounded-full border bg-muted/60 px-3 py-1.5 text-xs md:text-sm">

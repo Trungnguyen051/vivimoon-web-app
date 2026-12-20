@@ -23,6 +23,15 @@ const validProduct = {
 };
 
 describe('productSchema', () => {
+  it('reads powers in order, each an sph of 0 or below and whether it can be bought now (spec #384)', () => {
+    const powers = [{ sph: 0, available: true }, { sph: -0.5, available: false }, { sph: -6.5, available: true }];
+    expect(productSchema.parse({ ...validProduct, powers }).powers).toEqual(powers);
+    expect(productSchema.parse(validProduct).powers).toEqual([]);
+    expect(productSchema.safeParse({ ...validProduct, powers: [{ sph: 1, available: true }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, powers: [{ sph: -6.25, available: true }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...validProduct, powers: [{ sph: -1 }] }).success).toBe(false);
+  });
+
   it('accepts a valid product', () => {
     expect(productSchema.parse(validProduct).slug).toBe('aqua');
   });

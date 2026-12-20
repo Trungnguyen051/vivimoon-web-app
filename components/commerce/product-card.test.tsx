@@ -27,7 +27,7 @@ const sandkiss: Product = {
   images: ['/a.jpg', '/b.jpg'], badges: ['bestseller', 'sale'], cardBadge: 'new', discountPercent: 28,
   cardPrice: { price: 95_000, currency: 'VND' },
   specs: { material: 'Hydrogel', waterContent: '', baseCurve: '', diameter: '14.2mm', graphicDiameter: '13.3mm', origin: '' },
-  requiresRx: true,
+  requiresRx: true, powers: [],
   variants: [
     { id: 'v1', sku: 'S1', color: 'brown', colorLabel: 'Brown', price: 95_000, currency: 'VND', stock: 5 },
     { id: 'v2', sku: 'S2', color: 'gray', colorLabel: 'Gray', price: 95_000, currency: 'VND', stock: 5 },

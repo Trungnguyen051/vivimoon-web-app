@@ -53,7 +53,7 @@ export function QuickAdd({
       {dict.common.addToCart}
     </>
   );
-  const body = <QuickAddBody product={product} locale={locale} dict={dict} onClose={() => setOpen(false)} />;
+  const body = <QuickAddBody product={product} locale={locale} dict={dict} desktop={desktop} onClose={() => setOpen(false)} />;
 
   // Dialog and Sheet are the same Base UI dialog, so the body's DialogTitle and DialogClose serve both.
   return desktop ? (
@@ -77,9 +77,9 @@ export function QuickAdd({
 }
 
 function QuickAddBody({
-  product, locale, dict, onClose,
+  product, locale, dict, desktop, onClose,
 }: {
-  product: Product; locale: Locale; dict: Dictionary; onClose: () => void;
+  product: Product; locale: Locale; dict: Dictionary; desktop: boolean; onClose: () => void;
 }) {
   const [active, setActive] = useState(0);
   const images = product.images.slice(0, THUMBS);
@@ -148,7 +148,7 @@ function QuickAddBody({
           </DialogClose>
         </div>
 
-        <AddToCart product={product} locale={locale} dict={dict} quick onAdded={onClose}>
+        <AddToCart product={product} locale={locale} dict={dict} placement={desktop ? 'quickDesktop' : 'quickMobile'} onAdded={onClose}>
           {tag ? (
             <p className="flex items-center gap-2 self-start rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
               <Droplets01 className="size-4 shrink-0" aria-hidden />
