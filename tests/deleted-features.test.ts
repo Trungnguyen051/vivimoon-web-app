@@ -24,6 +24,9 @@ const DELETED_NAMES = [
   'RatingStars', 'rating-stars',
   // The sections (#391): the old carousel arrows, replaced by the shared section carousel.
   'CarouselNav', 'carousel-nav',
+  // The Cart spec (#399, #405): the mini cart drawer and its store, the cart's upsell and the multi-tier bar.
+  'MiniCart', 'mini-cart', 'useMiniCartStore', 'mini-cart-store', 'miniCart',
+  'CartUpsell', 'cart-upsell', 'SpendTierProgress', 'spend-tier-progress', 'fillTier',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
@@ -45,6 +48,12 @@ describe('deleted features', () => {
       .filter((path) => path !== THIS_FILE)
       .flatMap((path) => namesIn(readFileSync(path, 'utf8')).map((name) => `${path}: ${name}`));
     expect(offenders).toEqual([]);
+  });
+
+  it('names the mini cart, the upsell and the multi-tier bar, so one coming back is found (#405)', () => {
+    expect(namesIn("import { MiniCart } from '@/components/commerce/mini-cart';\nuseMiniCartStore.getState();\n<CartUpsell />"))
+      .toEqual(['MiniCart', 'mini-cart', 'useMiniCartStore', 'CartUpsell']);
+    expect(namesIn("<SpendTierProgress />\nimport { x } from './spend-tier-progress';")).toEqual(['SpendTierProgress', 'spend-tier-progress']);
   });
 
   it.each(DELETED_ROUTES)('%s has no route handler', (route) => {

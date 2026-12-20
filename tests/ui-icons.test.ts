@@ -35,7 +35,6 @@ const PRODUCTS = [
   'app/[locale]/product/[slug]/page.tsx',
   // Header product menu read (#375): every file it touches.
   'components/commerce/add-to-cart.tsx',
-  'components/commerce/cart-upsell.tsx',
   'components/layout/search-box.tsx',
   'app/[locale]/checkout/(flow)/qr/[code]/page.tsx',
   'lib/products/lens-line.ts',

@@ -187,7 +187,8 @@ export const vi: Dictionary = {
   cart: {
     title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống', subtotal: 'Tạm tính',
     emptyBrowse: 'Mua sắm ngay',
-    checkout: 'Thanh toán', remove: 'Xoá', removeAll: 'Xoá tất cả',
+    addMoreForFreeship: 'Mua thêm để được freeship', discover: 'Khám phá sản phẩm',
+    remove: 'Xoá', removeAll: 'Xoá tất cả',
     giftLabel: 'Quà tặng', powersFailed: 'Không tải được các độ cận của sản phẩm. Bạn vẫn có thể chọn, xoá hoặc đặt hàng.',
     accessoryOptions: { volume: 'Dung tích', type: 'Loại' },
     orderSummary: 'Tóm tắt đơn hàng', shipping: 'Phí vận chuyển', free: 'Miễn phí', total: 'Tổng thanh toán',
@@ -223,30 +224,6 @@ export const vi: Dictionary = {
   freeship: { remaining: 'Mua thêm {amount} để được Freeship', progress: 'Tiến độ Freeship' },
   signInBanner: {
     title: 'Đừng bỏ lỡ ưu đãi', body: 'Đăng nhập để tích điểm và dùng mã giảm giá của bạn ngay', action: 'Đăng nhập',
-  },
-  spendTier: {
-    remaining: {
-      freeShipping: 'Mua thêm {amount} để được Freeship',
-      gift: 'Mua thêm {amount} để được tặng Khay đựng',
-      discount: 'Mua thêm {amount} để được giảm {value}',
-    },
-    caption: {
-      freeShipping: 'Freeship cho đơn từ {threshold}',
-      gift: 'Tặng Khay đựng cho đơn từ {threshold}',
-      discount: 'Giảm {value} cho đơn từ {threshold}',
-    },
-    allReached: 'Bạn đã nhận đủ ưu đãi: Freeship, tặng Khay đựng và giảm giá',
-    reached: 'Bạn đã được {rewards}!', and: ' & ',
-    rewards: { freeShipping: 'Freeship', gift: 'quà Khay đựng', discount: 'giảm {value}' },
-    marks: { freeShipping: 'Freeship', gift: 'Tặng khay', discount: 'Giảm {value}' },
-    upsell: { freeShipping: 'Mua thêm để được Freeship', gift: 'Mua thêm để được tặng Khay đựng', discount: 'Mua thêm để được giảm {value}' },
-    upsellDone: 'Có thể bạn cũng cần',
-  },
-  miniCart: {
-    title: 'Giỏ hàng ({count})', close: 'Đóng giỏ hàng',
-    added: 'Đã thêm {item} vào giỏ', addedMany: 'Đã thêm {count} sản phẩm vào giỏ',
-    upsell: 'Thêm để đủ Freeship', addItem: 'Thêm {name} vào giỏ',
-    note: 'Phí vận chuyển & voucher áp dụng ở bước thanh toán', viewCart: 'Xem giỏ hàng',
   },
   /** Trang đặt hàng thành công (#206). */
   orderSuccess: {
