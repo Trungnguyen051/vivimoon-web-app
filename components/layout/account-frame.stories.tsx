@@ -52,7 +52,7 @@ const barStory = (buttons: React.ReactNode): Story => ({
 export const StickyBarOneButton: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
-  ...barStory(<Button size="lg" className="h-12 flex-1 text-body-16">Thêm địa chỉ mới</Button>),
+  ...barStory(<Button size="lg" className="flex-1">Thêm địa chỉ mới</Button>),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('button')).toHaveLength(1);
   },
@@ -65,7 +65,7 @@ export const StickyBarTwoButtons: Story = {
   ...barStory(
     <>
       <Button size="lg" variant="outline" tone="red">Huỷ</Button>
-      <Button size="lg" className="h-12 flex-1 text-body-16">Lưu chỉnh sửa</Button>
+      <Button size="lg" className="flex-1">Lưu chỉnh sửa</Button>
     </>,
   ),
   play: async ({ canvas }) => {
