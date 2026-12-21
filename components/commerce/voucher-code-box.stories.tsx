@@ -47,7 +47,7 @@ export const RefusedDesktop: Story = { ...at('desktop'), ...refused };
 export const RefusedMobile: Story = { ...at('mobile'), ...refused };
 
 const walletWords = getDictionary('vi').vouchers.code;
-// a11y: 'todo' on the wallet stories until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, white on the gold "Lưu" button once a code is typed; WalletRefusedMobile also draws #D42E2E on the cream box, 4.36:1, a candidate D10 not yet in the report, Figma colour kept); remove it once fixed.
+// a11y: 'todo' on the wallet stories (not WalletKept, which has no violation) until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, white on the gold "Lưu" button once a code is typed; WalletRefusedMobile also draws #D42E2E on the cream box, 4.36:1, a candidate D10 not yet in the report, Figma colour kept); remove it once fixed.
 const walletA11y = { a11y: { test: 'todo' } } as const;
 const wallet = (words: { placeholder: string; button: string }): Story => ({
   args: { variant: 'wallet', dict: { label: walletWords.label, placeholder: words.placeholder, apply: words.button } },
@@ -92,4 +92,4 @@ export const WalletRefusedDesktop: Story = { parameters: walletA11y, ...at('desk
 /** @summary The refused code in the wallet's box on a phone (its red line on the cream box is 4.36:1, the Figma colour): the line is 12px and the button sits level with the field's bottom. Frame 1355:26667. */
 export const WalletRefusedMobile: Story = { parameters: walletA11y, ...at('mobile'), ...walletRefused(walletWords.mobile), decorators: [(Story) => <div className="w-[343px]"><Story /></div>] };
 /** @summary Have `onApply` answer `true` when the wallet kept the code: the box empties and keeps the cursor. */
-export const WalletKept: Story = { parameters: walletA11y, ...at('desktop'), ...walletKept(walletWords.desktop), decorators: [(Story) => <div className="w-[1000px]"><Story /></div>] };
+export const WalletKept: Story = { ...at('desktop'), ...walletKept(walletWords.desktop), decorators: [(Story) => <div className="w-[1000px]"><Story /></div>] };
