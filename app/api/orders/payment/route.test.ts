@@ -49,6 +49,12 @@ describe('/api/orders/payment', () => {
     expect(body.data.status).toBe('cancelled');
   });
 
+  it('409s a QR cancel once the order has shipped', async () => {
+    const { code, id } = await placeQr();
+    (await mockOrders.get(id))!.status = 'shipped';
+    expect((await post({ code, action: 'cancel' })).status).toBe(409);
+  });
+
   it('409s a cancel the payment no longer allows (already paid), and 400s the dropped cod action', async () => {
     const { code } = await placeQr();
     await post({ code, action: 'confirm' });
