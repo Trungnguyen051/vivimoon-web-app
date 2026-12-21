@@ -85,12 +85,12 @@ export const voucherSchema = z
     /** When only spend is missing, the amount still needed to use it. */
     missing: z.number().int().positive().optional(),
     // The wallet's display-only extras (ADR 0041; `GET /api/vouchers`). None changes what the cart can do with the voucher.
-    /** Whole days left, sent when the voucher is close to expiry (the design writes 3 days; the backend decides). */
+    /** Whole days left, sent when the voucher is close to expiry (the design writes 3 days; the backend decides where "close" starts, so the page does not derive it from `expiresAt`). */
     daysLeft: z.number().int().positive().optional(),
     /** The lines of the terms pop-up. */
-    terms: z.array(z.string().min(1)).optional(),
+    terms: z.array(z.string().min(1)).refine((lines) => new Set(lines).size === lines.length, 'a terms line appears once').optional(),
     /** For a used voucher: the order it went to. */
-    usedOn: z.object({ orderId: z.string().min(1), orderCode: z.string().min(1), usedAt: z.string() }).optional(),
+    usedOn: z.object({ orderId: z.string().min(1), orderCode: z.string().min(1), usedAt: z.string().datetime() }).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.type === 'percent' && v.value > 100) {

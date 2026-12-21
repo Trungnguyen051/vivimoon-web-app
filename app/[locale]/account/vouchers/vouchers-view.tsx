@@ -28,7 +28,9 @@ export type VouchersViewProps = { wallet: Wallet; tab: WalletTab; locale: Locale
  */
 function useUseVoucher(locale: Locale, pickedLater: string) {
   const router = useRouter();
-  const { lines, setVoucherCode } = useCart();
+  const { lines, hydrated, setVoucherCode } = useCart();
+  // Until the stored cart has loaded `lines` is empty: no pick, and no choice of where to go, before that (ADR-0008).
+  if (!hydrated) return undefined;
   return (voucher: Voucher) => {
     setVoucherCode(voucher.code);
     router.push(lines.length > 0 ? `/${locale}/cart` : productListPath(locale));
@@ -41,7 +43,7 @@ function useUseVoucher(locale: Locale, pickedLater: string) {
  * `1355:26393`): the title, the code box, the three tabs with their counts (each tab an address) and the tab's vouchers as wallet
  * tickets, two a row on desktop and one on a phone, in the order the API sent them. With no voucher at all the tabs go; a tab with
  * none shows the same empty state. The code box is drawn and its button stays off: saving a code is the next ticket's (#433).
- * It takes the server page's read as props, so a story renders it with mock data.
+ * It takes the server page's read as props, so a story renders it with mock data. Use `OrdersView` for the order history.
  *
  * @summary The Voucher Wallet: code box, tabs as links, wallet tickets and the empty state.
  */

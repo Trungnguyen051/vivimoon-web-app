@@ -9,11 +9,11 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { formatDate, formatPrice, formatTime } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { DAY_MS } from '@/lib/vouchers/wallet';
 import { Button } from '@/components/ui/button';
 import { Radio } from '@/components/ui/radio';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-const DAY_MS = 86_400_000;
 
 /**
  * Where a ticket is drawn: the sign-up welcome step, a row of the cart's "Mã giảm giá" card, the mobile voucher pop-up, a card of
@@ -59,7 +59,7 @@ export function VoucherTicket({
   picked?: boolean;
   /** Called when the shopper picks this ticket (`placement="cart"`). */
   onPick?: (code: string) => void;
-  /** Called by "Dùng" and "Sử dụng ngay" (`placement="wallet"`), which are only on a voucher whose `status` is `active`. */
+  /** Called by "Dùng" and "Sử dụng ngay" (`placement="wallet"`), which are only on a voucher whose `status` is `active`; both are off while it is absent (the wallet gives it once the cart has loaded). */
   onUse?: (voucher: Voucher) => void;
   /** Where a used voucher's order is (`placement="wallet"`): the link in "Đã dùng cho đơn #…". */
   usedHref?: string;
@@ -70,8 +70,8 @@ export function VoucherTicket({
   const popup = placement === 'popup';
   const terms = placement === 'terms';
   const wallet = placement === 'wallet' || terms;
-  const usable = voucher.status === 'active';
-  const faded = wallet && !usable;
+  const active = voucher.status === 'active';
+  const faded = wallet && !active;
   const greyed = voucher.usable === false;
   // Vouchers carry no currency: the shop sells in đồng.
   const condition = voucher.minSpend ? fill(dict.minSpend, { amount: formatPrice(voucher.minSpend, 'VND', locale) }) : dict.anyOrder;
@@ -79,7 +79,9 @@ export function VoucherTicket({
   const [now] = useState(Date.now);
   const daysLeft = Math.max(1, Math.ceil((Date.parse(voucher.expiresAt) - now) / DAY_MS));
 
-  const orderLine = voucher.usedOn && usedHref ? fill(dict.usedOn, { code: voucher.usedOn.orderCode, date: formatDate(voucher.usedOn.usedAt) }) : undefined;
+  const usedOrder = voucher.usedOn && usedHref
+    ? { href: usedHref, text: fill(dict.usedOn, { code: voucher.usedOn.orderCode, date: formatDate(voucher.usedOn.usedAt) }) }
+    : undefined;
   const walletExpiry = fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) });
 
   return (
@@ -107,11 +109,11 @@ export function VoucherTicket({
           </div>
           <div className={cn('flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14', popup && 'justify-between')}>
             {wallet ? (
-              orderLine ? (
-                <Link href={usedHref!} className="min-w-0 flex-1 text-neutral-3 underline-offset-2 hover:underline">{orderLine}</Link>
+              usedOrder ? (
+                <Link href={usedOrder.href} className="min-w-0 flex-1 text-neutral-3 underline-offset-2 hover:underline">{usedOrder.text}</Link>
               ) : (
-                <p className={cn('min-w-0 flex-1', voucher.daysLeft && usable ? 'text-red-2' : 'text-neutral-3')}>
-                  {voucher.daysLeft && usable ? `${fillCount(dict.daysLeft, voucher.daysLeft, locale)} · ${walletExpiry}` : walletExpiry}
+                <p className={cn('min-w-0 flex-1', voucher.daysLeft && active ? 'text-red-2' : 'text-neutral-3')}>
+                  {voucher.daysLeft && active ? `${fillCount(dict.daysLeft, voucher.daysLeft, locale)} · ${walletExpiry}` : walletExpiry}
                 </p>
               )
             ) : (
@@ -141,12 +143,11 @@ export function VoucherTicket({
           />
         ) : null}
         {placement === 'wallet' ? (
-          usable ? (
-            <Button type="button" size="sm" tone="gold" aria-describedby={titleId} onClick={() => onUse?.(voucher)}>{dict.use}</Button>
+          active ? (
+            <Button type="button" size="sm" tone="gold" aria-describedby={titleId} disabled={!onUse} onClick={() => onUse?.(voucher)}>{dict.use}</Button>
           ) : (
-            <span className="flex h-8 shrink-0 items-center rounded-full border border-neutral-4 bg-neutral-4 px-4 text-body-12 whitespace-nowrap text-neutral-3 lg:h-10 lg:text-body-16">
-              {voucher.status === 'used' ? dict.usedPill : dict.expiredPill}
-            </span>
+            // Figma draws the pill as the CTA in its Disable colour (`1424:104637`), so it is the kit's disabled button: the state it names, not an action.
+            <Button type="button" size="sm" tone="gold" disabled>{voucher.status === 'used' ? dict.usedPill : dict.expiredPill}</Button>
           )
         ) : null}
       </div>
@@ -164,9 +165,9 @@ export function VoucherTicket({
                 <p>{voucher.description}</p>
               )}
             </DialogDescription>
-            {usable ? (
+            {active ? (
               <Button
-                type="button" tone="gold" size="lg" className="w-full"
+                type="button" tone="gold" size="lg" className="w-full" disabled={!onUse}
                 onClick={() => {
                   setOpen(false);
                   onUse?.(voucher);

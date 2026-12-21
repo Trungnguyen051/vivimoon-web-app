@@ -107,7 +107,7 @@ describe('GET /api/vouchers', () => {
     for (const v of expired) expect(Date.parse(v.expiresAt)).toBeLessThan(Date.now());
   });
 
-  it('gives every existing mock account the same available list it saw before the wallet', async () => {
+  it('gives every existing mock account the same available list, the vouchers it saw before the wallet and the wallet-only ones', async () => {
     const lists = [];
     for (const { id } of users) {
       signIn(id);

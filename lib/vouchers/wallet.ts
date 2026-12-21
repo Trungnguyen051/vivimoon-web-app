@@ -19,3 +19,6 @@ export const parseWalletTab = (raw: string | undefined): WalletTab => WALLET_TAB
 export function walletHref(locale: Locale, tab: WalletTab = 'available'): string {
   return `/${locale}/account/vouchers${tab === 'available' ? '' : `?tab=${tab}`}`;
 }
+
+/** A day in milliseconds: the wallet's "days left" and the mock's dates count in it. */
+export const DAY_MS = 86_400_000;

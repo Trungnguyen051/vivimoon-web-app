@@ -135,6 +135,14 @@ describe('in the Voucher Wallet', () => {
     expect(onUse).toHaveBeenCalledWith(ACTIVE);
   });
 
+  it('turns "Dùng" and "Sử dụng ngay" off while there is no `onUse`', async () => {
+    const dict = getDictionary('vi').voucherTicket;
+    wallet(ACTIVE, 'vi');
+    expect(screen.getByRole('button', { name: dict.use })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    expect(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.useNow })).toBeDisabled();
+  });
+
   it.each(locales)('writes "Còn {n} ngày · HSD {date}" in red when the API sends daysLeft, in %s', (locale) => {
     const dict = getDictionary(locale).voucherTicket;
     wallet(SOON, locale);

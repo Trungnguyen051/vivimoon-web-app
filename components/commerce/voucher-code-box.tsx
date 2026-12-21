@@ -22,18 +22,18 @@ export function useShownError(error: VoucherError | undefined) {
   return [shown, () => setShown(undefined)] as const;
 }
 
-/** The words the box needs: the cart's own copy fits, and the wallet gives its own (see `placeholder` and `button`). */
+/** The words the box needs: the cart's own copy fits, and the wallet gives its own per width. */
 type CodeBoxDict = Pick<Dictionary['cart']['voucher'], 'label' | 'placeholder' | 'apply'> & Partial<Pick<Dictionary['cart']['voucher'], 'errors'>>;
 
 /**
  * @summary The voucher code box with its button and the reason a code was refused; the cart card, the mobile pop-up and the Voucher Wallet use it.
  *
  * The cart's box is a label over an input and an "Áp dụng" button. `variant="wallet"` draws the wallet's (`1296:29746`, `1355:27072`):
- * the same input and button in a grey box (cream on a phone), the label read by screen readers only, and the button's wording from
- * `placeholder` and `button`, which the wallet sets per width ("Nhập mã giảm giá" and "Lưu voucher", "Nhập mã voucher" and "Lưu").
+ * the same input and button in a grey box (cream on a phone), the label read by screen readers only, and the placeholder and button wording the wallet gives
+ * per width ("Nhập mã giảm giá" and "Lưu voucher", "Nhập mã voucher" and "Lưu").
  * Not for use on its own on other screens: a screen that needs a voucher code box takes `VoucherCard` (cart) or the pop-up.
  */
-export function VoucherCodeBox({ dict, error, onApply, onType, variant = 'cart', placeholder, button, buttonOff = false }: {
+export function VoucherCodeBox({ dict, error, onApply, onType, variant = 'cart', buttonOff = false }: {
   dict: CodeBoxDict;
   /** From `useShownError`. */
   error: VoucherError | undefined;
@@ -41,10 +41,6 @@ export function VoucherCodeBox({ dict, error, onApply, onType, variant = 'cart',
   /** Called when the shopper types, so the reason can go. */
   onType: () => void;
   variant?: 'cart' | 'wallet';
-  /** Overrides `dict.placeholder`. */
-  placeholder?: string;
-  /** Overrides the button's `dict.apply`. */
-  button?: string;
   /** Keeps the button off even with a code typed. shortcut: the wallet's save is the next ticket's (#433); drop this prop there. */
   buttonOff?: boolean;
 }) {
@@ -68,15 +64,15 @@ export function VoucherCodeBox({ dict, error, onApply, onType, variant = 'cart',
             setCode(e.target.value);
             onType();
           }}
-          placeholder={placeholder ?? dict.placeholder}
+          placeholder={dict.placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           className={wallet ? 'flex-1' : 'h-12 flex-1'}
         />
         {wallet ? (
-          <Button type="submit" tone="gold" size="lg" className="lg:h-10 lg:px-4 lg:text-body-16" disabled={buttonOff || !code.trim()}>{button ?? dict.apply}</Button>
+          <Button type="submit" tone="gold" size="lg" className="lg:h-10 lg:px-4 lg:text-body-16" disabled={buttonOff || !code.trim()}>{dict.apply}</Button>
         ) : (
-          <Button type="submit" tone="black" size="lg" className="h-12 px-6" disabled={!code.trim()}>{button ?? dict.apply}</Button>
+          <Button type="submit" tone="black" size="lg" className="h-12 px-6" disabled={!code.trim()}>{dict.apply}</Button>
         )}
       </div>
       {error && dict.errors ? (

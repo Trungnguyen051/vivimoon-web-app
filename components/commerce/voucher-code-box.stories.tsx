@@ -48,7 +48,7 @@ export const RefusedMobile: Story = { ...at('mobile'), ...refused };
 
 const walletWords = getDictionary('vi').vouchers.code;
 const wallet = (words: { placeholder: string; button: string }): Story => ({
-  args: { variant: 'wallet', dict: { label: walletWords.label, placeholder: words.placeholder, apply: words.button }, placeholder: undefined, buttonOff: true },
+  args: { variant: 'wallet', dict: { label: walletWords.label, placeholder: words.placeholder, apply: words.button }, buttonOff: true },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('button', { name: words.button })).toBeDisabled();
     await expect(canvas.getByPlaceholderText(words.placeholder)).toBeVisible();

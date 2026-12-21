@@ -1,8 +1,6 @@
 import { orders as orderFixtures, users, vouchers as voucherFixtures, walletExtras, walletTerms, welcomeVoucher } from '@/content/mock';
 import type { Voucher, Wallet } from '@/lib/api/schemas/cart';
-import { WALLET_TAB_OF, walletTabRecord, type WalletTab } from '@/lib/vouchers/wallet';
-
-const DAY_MS = 86_400_000;
+import { DAY_MS, WALLET_TAB_OF, walletTabRecord, type WalletTab } from '@/lib/vouchers/wallet';
 
 /** "Close to expiry" (the design: "Còn ≤ 3 ngày"). The backend's rule; the page draws what `daysLeft` says. */
 const CLOSE_TO_EXPIRY_DAYS = 3;
@@ -18,7 +16,7 @@ function walletState(v: Voucher, now: number): Voucher['status'] {
 }
 
 /** What a wallet voucher carries on top of the `Voucher`: its terms, and the days left when it is close to expiry. */
-function present(v: Voucher, now: number): Voucher {
+function withWalletFields(v: Voucher, now: number): Voucher {
   const daysLeft = Math.ceil((Date.parse(v.expiresAt) - now) / DAY_MS);
   const status = walletState(v, now);
   return {
@@ -70,7 +68,7 @@ export const mockVouchers = {
       if (!wallet) wallets.set(userId, (wallet = welcomeWallet()));
       held = wallet;
     }
-    const listed = held.map((v) => present(v, now));
+    const listed = held.map((v) => withWalletFields(v, now));
     return {
       vouchers: listed.filter((v) => WALLET_TAB_OF[v.status] === tab),
       counts: walletTabRecord((t) => listed.filter((v) => WALLET_TAB_OF[v.status] === t).length),

@@ -74,7 +74,7 @@ beforeEach(() => {
   jar.clear();
   resetMockVouchersState();
   nav.push.mockReset();
-  useCartStore.setState({ lines: [], unticked: [], voucherCode: undefined });
+  useCartStore.setState({ lines: [], unticked: [], voucherCode: undefined, hydrated: true });
   useToastStore.setState({ toast: null, open: false });
   atWidth(true);
 });
@@ -223,6 +223,17 @@ describe('"Dùng" and "Sử dụng ngay"', () => {
     expect(nav.push).toHaveBeenCalledWith(productListPath('vi'));
     expect(useToastStore.getState().toast).toMatchObject({ tone: 'neutral', message: t.pickedLater });
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(productListPath('vi'), { stripLocale: true }))).not.toBeNull();
+  });
+
+  it('is off until the stored cart has loaded, so no pick and no wrong destination before then', async () => {
+    signIn('u-001');
+    useCartStore.setState({ hydrated: false });
+    await open('/vi/account/vouchers');
+    for (const button of within(tickets()[0]).getAllByRole('button', { name: dict.voucherTicket.use })) expect(button).toBeDisabled();
+    await userEvent.click(within(tickets()[0]).getByRole('button', { name: dict.voucherTicket.conditions }));
+    expect(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.voucherTicket.useNow })).toBeDisabled();
+    expect(useCartStore.getState().voucherCode).toBeUndefined();
+    expect(nav.push).not.toHaveBeenCalled();
   });
 
   it('keeps the picked code when the first line is added afterwards', async () => {
