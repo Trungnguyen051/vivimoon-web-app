@@ -13,10 +13,27 @@ describe('mockShipping.quote', () => {
 
   it('returns a sane default rather than throwing for an unknown province', async () => {
     const options = await mockShipping.quote({ province: 'Nowhere' });
-    expect(options).toEqual([{ id: 'standard', label: 'Standard', fee: 30_000, etaDays: 5 }]);
+    expect(options.map((o) => o.id)).toEqual(['standard', 'express']);
   });
 
   it.each(Object.keys(locations))('offers both options in %s', async (province) => {
     expect((await mockShipping.quote({ province })).map((o) => o.id)).toEqual(['standard', 'express']);
+  });
+});
+
+describe('mockShipping.options', () => {
+  it.each(['vi', 'en'] as const)('lists the options on offer, with labels, in %s', async (locale) => {
+    const options = await mockShipping.options(locale);
+    expect(options.map((o) => o.id)).toEqual(['express', 'standard']);
+    expect(options.every((o) => o.label.length > 0)).toBe(true);
+  });
+
+  it('offers the quoted ids and no others', async () => {
+    const quoted = (await mockShipping.quote({ province: 'Hà Nội' })).map((o) => o.id).sort();
+    expect((await mockShipping.options('vi')).map((o) => o.id).sort()).toEqual(quoted);
+  });
+
+  it('writes the Vietnamese labels as drawn', async () => {
+    expect((await mockShipping.options('vi')).map((o) => o.label)).toEqual(['Hoả tốc (1-2 giờ)', 'Thường (2-3 ngày)']);
   });
 });

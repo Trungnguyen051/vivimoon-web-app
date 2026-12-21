@@ -246,48 +246,31 @@ export const en = {
     total: 'Total', deliverTo: 'Deliver to: {address}', help: 'Having trouble? Chat with Vivimoon',
   },
   checkout: {
-    shipping: {
-      title: 'Delivery', pending: 'Enter your address to see the delivery option.',
-      day: '{n} day', days: '{n} days', arrivesBy: 'Estimated arrival {date}', free: 'Free',
-      failed: 'We could not quote delivery just now. Try again to place your order.',
-    },
-    title: 'Checkout', recipient: 'Full name', email: 'Email (optional)', line1: 'Street address',
+    title: 'Checkout', recipient: 'Recipient name', phone: 'Recipient phone',
+    loyaltyPhone: 'Loyalty phone', email: 'Email (optional)', line1: 'Street address',
     ward: 'Ward', province: 'Province / City',
     locations: {
       selectProvince: 'Select province / city', selectWard: 'Select ward',
       loadFailed: 'We could not load the list of places.', retry: 'Try again',
     },
-    phone: 'Phone', pay: 'Pay',
+    pay: 'Pay',
     success: 'Thank you! Your order is confirmed.', orderId: 'Order ID',
-    signInPrompt: {
-      title: 'Have an account? Sign in to fill in your address & use your points',
-      optional: 'Optional - you can still order right away',
-      google: 'Google', zalo: 'Zalo', signIn: 'Sign in',
-    },
-    member: {
-      greeting: 'Hi, {name}', points: '{points} points', prefilled: 'Filled in from your last order',
-      notYou: 'Not you?',
-    },
-    loyalty: {
-      createAccount: 'Create an account with this phone to earn {points} points & get a 30K voucher next time',
-      createAccountHint: 'No password needed – sign in with OTP',
-    },
     contact: {
-      title: 'Delivery details', phoneHint: 'For delivery, order lookup and earning points',
-      emailPlaceholder: 'Get your invoice & order code by email', line1Placeholder: 'House number, street',
-      note: 'Order note', notePlaceholder: 'E.g. deliver during office hours',
-      channel: 'Send order updates via', channels: { zalo: 'Zalo', sms: 'SMS', email: 'Email' },
+      title: 'Delivery details',
+      recipientPlaceholder: "Enter the recipient's name", phonePlaceholder: "Enter the recipient's phone",
+      loyaltyPhonePlaceholder: 'Enter your loyalty phone', emailPlaceholder: 'Get your order details by email',
+      line1Placeholder: 'House number, street',
+      note: 'Order note (optional)', notePlaceholder: 'E.g. deliver during office hours',
+      // Read by the success page's confirmation line until the success ticket (#415) removes it.
+      channels: { zalo: 'Zalo', sms: 'SMS', email: 'Email' },
     },
-    address: {
-      title: 'Delivery address', default: 'Default', edit: 'Edit', add: '+ Add a new address',
-      save: 'Save address', cancel: 'Cancel', saveFailed: 'We could not save the address. Please try again.',
-    },
+    shipping: { title: 'Delivery' },
     payment: {
-      title: 'Payment', remembered: 'Preselected from your last order',
+      title: 'Payment',
       methods: {
-        qr: { name: 'Bank transfer / Scan QR', hint: 'Confirmed automatically in 1–2 minutes' },
-        cod: { name: 'Cash on delivery (COD)', hint: 'Check your order before you pay' },
-        ewallet: { name: 'E-wallet (MoMo, ZaloPay, VNPay)', hint: '' },
+        qr: { name: 'Scan QR to pay' },
+        cod: { name: 'Cash on delivery (COD)' },
+        ewallet: { name: 'MoMo e-wallet' },
       },
     },
     summary: {
@@ -295,9 +278,9 @@ export const en = {
       collapse: 'Collapse', expand: 'Show details',
     },
     errors: {
-      required: 'Required', invalidEmail: 'Invalid email', emailForChannel: 'Enter an email to get updates by email',
+      required: 'Please enter this information', invalidEmail: 'Invalid email',
       invalidPhone: 'Enter a valid Vietnamese phone number',
-      summary: 'Please fix the following before placing your order.',
+      shippingRequired: 'Please choose a delivery option', paymentRequired: 'Please choose a payment method',
       orderFailed: 'Something went wrong placing your order. Please try again.',
     },
   },

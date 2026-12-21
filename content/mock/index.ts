@@ -5,7 +5,7 @@ export { reviews } from './reviews';
 export { users, type MockUser } from './users';
 export { vouchers, welcomeVoucher, cartVoucher } from './vouchers';
 export { locations } from './locations';
-export { shippingRates, defaultShippingOptions } from './shipping-rates';
+export { shippingRates, defaultShippingOptions, shippingOptionLabels } from './shipping-rates';
 export { orders } from './orders';
 export { addresses } from './addresses';
 export { favorites } from './favorites';

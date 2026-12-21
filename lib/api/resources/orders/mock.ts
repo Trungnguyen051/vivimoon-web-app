@@ -97,12 +97,9 @@ export const mockOrders = {
   /**
    * Re-prices server-side (same posture as Task 6's pricing route, asserted
    * again here because this is the call that turns into money) and shipping
-   * is quoted against the submitted address rather than any client fee. No
-   * `optionId` is passed — `pricing.priceCart` auto-selects the cheapest
-   * quoted option itself (M5.4 issue #21), the same "pick automatically,
-   * never make the shopper choose from a checkout-blocking control" posture
-   * as pricing's auto-voucher, and the same selection checkout's price
-   * preview shows before this call ever runs.
+   * is quoted against the submitted address and the picked Shipping Option
+   * rather than any client fee; an option the province does not offer is a
+   * `not_found` from pricing, as for the preview.
    */
   async place(input: PlaceOrderRequest, userId: string | null): Promise<Order> {
     if (input.lines.length === 0) {
@@ -115,7 +112,7 @@ export const mockOrders = {
     const priced = await pricing.priceCart(
       {
         lines: input.lines,
-        shipping: { province: input.address.province },
+        shipping: { province: input.address.province, optionId: input.shippingOptionId },
         voucherCode: input.voucherCode,
       },
       userId,
@@ -198,7 +195,7 @@ export const mockOrders = {
         mockAccount.update(userId, { preferredPaymentMethod: order.payment.method }),
       ]);
     } else {
-      await loyalty.hold(order.address.phone, order).catch(() => {});
+      await loyalty.hold(input.loyaltyPhone, order).catch(() => {});
     }
     return order;
   },

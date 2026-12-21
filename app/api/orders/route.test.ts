@@ -46,7 +46,7 @@ function req(body: unknown): Request {
 
 function validBody(overrides: Record<string, unknown> = {}) {
   return {
-    lines: BASELINE_LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', notificationChannel: 'zalo',
+    lines: BASELINE_LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', loyaltyPhone: '0911111111', shippingOptionId: 'standard',
     ...overrides,
   };
 }
@@ -164,16 +164,24 @@ describe('POST /api/orders', () => {
     expect(body.data.guestEmail).toBeUndefined();
   });
 
-  it('requires a notification channel, which the order does not keep', async () => {
-    const { notificationChannel: _c, ...noChannel } = validBody();
-    expect((await POST(req(noChannel))).status).toBe(400);
-    const body = await (await POST(req(validBody({ notificationChannel: 'sms' })))).json();
-    expect(body.data.notificationChannel).toBeUndefined();
+  it('requires the Loyalty Phone and a Shipping Option', async () => {
+    const { loyaltyPhone: _p, ...noPhone } = validBody();
+    expect((await POST(req(noPhone))).status).toBe(400);
+    const { shippingOptionId: _o, ...noOption } = validBody();
+    expect((await POST(req(noOption))).status).toBe(400);
+    expect((await POST(req(validBody({ loyaltyPhone: '123' })))).status).toBe(400);
   });
 
-  it('refuses the email channel without an email to send to', async () => {
-    const { email: _email, ...noEmail } = validBody({ notificationChannel: 'email' });
-    expect((await POST(req(noEmail))).status).toBe(400);
+  it('charges the picked Shipping Option and refuses one the province does not offer', async () => {
+    const express = await (await POST(req(validBody({ shippingOptionId: 'express' })))).json();
+    expect(express.data.shippingMethod).toBe('express');
+    const unknown = await POST(req(validBody({ shippingOptionId: 'drone' })));
+    expect(unknown.status).toBe(404);
+  });
+
+  it('no longer takes or stores a notification channel', async () => {
+    const body = await (await POST(req(validBody({ notificationChannel: 'sms' })))).json();
+    expect(body.data.notificationChannel).toBeUndefined();
   });
 
   it('stores the order note', async () => {

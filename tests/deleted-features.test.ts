@@ -29,6 +29,8 @@ const DELETED_NAMES = [
   'CartUpsell', 'cart-upsell', 'SpendTierProgress', 'spend-tier-progress', 'fillTier',
   // The Checkout spec (#411, #413): the old summary with its button inside and the voucher block, and the points spending they drew.
   'OrderSummary', 'order-summary', 'VoucherPicker', 'voucher-picker', 'usePoints', 'spendablePoints', 'pointsUsable', 'pointsUsed', 'pointsBalance', 'nextSpendTier', 'tierDiscount',
+  // The checkout form (#414): the read-only delivery block (the Shipping Options are chosen now) and the member's address cards.
+  'ShippingBlock', 'shipping-block', 'AddressCards', 'address-cards',
   // The two-level Address (#412): the label and its schema; district is a word in too many comments to guard here.
   'addressLabelSchema',
   // The success page (#415): the contact-masking helpers, and its points panel, order info and first-wear reads.

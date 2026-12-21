@@ -1,48 +1,42 @@
-import type { LucideIcon } from 'lucide-react';
+import Image from 'next/image';
 import { Radio } from '@/components/ui/radio';
 import { cn } from '@/lib/utils/cn';
 
 /**
- * One checkout option card (Figma 58:115 / 58:138 / 58:265): a native radio drawn as
- * the wireframe's dot, an optional icon, a title and hint, and a trailing slot. The
- * trailing slot (a fee, a "Sửa" button) sits outside the label, so pressing it never
- * also picks the card.
+ * One checkout option (Figma 1097:68315 desktop, 1133:8658 mobile): the kit's radio, a grey icon tile, then the label.
+ * Give `icon` for a glyph or `mark` for a picture that fills the tile (the MoMo mark). Several cards share one `name`.
+ *
+ * @summary Option card with a radio, an icon tile and a label.
  */
 export function RadioCard({
-  name, value, checked, onChange, icon: Icon, title, hint, children, trailing, className,
+  name, value, checked, onChange, icon: Icon, mark, title, className,
 }: {
   name: string;
   value: string;
   checked: boolean;
   onChange: () => void;
-  icon?: LucideIcon;
+  icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  /** Source of a picture that fills the icon tile instead of a glyph. */
+  mark?: string;
   title: React.ReactNode;
-  hint?: React.ReactNode;
-  /** Extra lines under the title, e.g. an Address card's street. */
-  children?: React.ReactNode;
-  trailing?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <div
+    <label
       className={cn(
-        'flex gap-3 border bg-background p-4 transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 md:p-5',
-        // A card with extra lines reads top-down, like the Address cards; a one-liner centres.
-        children ? 'items-start' : 'items-center',
-        checked ? 'border-foreground' : 'hover:border-foreground/40',
+        'flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-5 bg-white p-3 transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 lg:gap-6 lg:rounded-2xl lg:p-4',
+        checked && 'border-neutral-1',
         className,
       )}
     >
-      <label className={cn('flex min-w-0 flex-1 cursor-pointer gap-3 md:gap-4', children ? 'items-start' : 'items-center')}>
-        <Radio name={name} value={value} checked={checked} onChange={onChange} />
-        {Icon ? <Icon aria-hidden className="size-6 shrink-0" strokeWidth={1.5} /> : null}
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-medium">{title}</span>
-          {hint ? <span className="text-sm text-muted-foreground">{hint}</span> : null}
-          {children}
+      <Radio name={name} value={value} checked={checked} onChange={onChange} />
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <span className={cn('relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg lg:size-12 lg:rounded-2xl', !mark && 'bg-neutral-6')}>
+          {mark ? <Image src={mark} alt="" fill sizes="48px" className="object-cover" /> : null}
+          {Icon ? <Icon aria-hidden className="size-[18px] lg:size-6" /> : null}
         </span>
-      </label>
-      {trailing}
-    </div>
+        <span className="min-w-0 text-body-14 text-neutral-1 lg:text-body-18">{title}</span>
+      </span>
+    </label>
   );
 }

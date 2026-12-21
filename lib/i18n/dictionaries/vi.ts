@@ -248,48 +248,31 @@ export const vi: Dictionary = {
     total: 'Tổng thanh toán', deliverTo: 'Giao tới: {address}', help: 'Gặp khó khăn? Chat với Vivimoon',
   },
   checkout: {
-    shipping: {
-      title: 'Vận chuyển', pending: 'Nhập địa chỉ để xem phương thức vận chuyển.',
-      day: '{n} ngày', days: '{n} ngày', arrivesBy: 'Dự kiến nhận {date}', free: 'Miễn phí',
-      failed: 'Chưa tính được phí vận chuyển lúc này. Vui lòng thử lại để đặt hàng.',
-    },
-    title: 'Thanh toán', recipient: 'Họ và tên', email: 'Email (không bắt buộc)', line1: 'Địa chỉ cụ thể',
-    ward: 'Phường / Xã', province: 'Tỉnh / Thành phố',
+    title: 'Đặt hàng', recipient: 'Họ và tên người nhận', phone: 'Số điện thoại người nhận',
+    loyaltyPhone: 'Số điện thoại tích điểm', email: 'Email (không bắt buộc)', line1: 'Địa chỉ cụ thể',
+    ward: 'Phường/ Xã', province: 'Tỉnh/ Thành phố',
     locations: {
-      selectProvince: 'Chọn tỉnh / thành phố', selectWard: 'Chọn phường / xã',
+      selectProvince: 'Chọn tỉnh/ thành phố', selectWard: 'Chọn phường/ xã',
       loadFailed: 'Chưa tải được danh sách địa chỉ.', retry: 'Thử lại',
     },
-    phone: 'Số điện thoại', pay: 'Thanh toán',
+    pay: 'Thanh toán',
     success: 'Cảm ơn bạn! Đơn hàng đã được xác nhận.', orderId: 'Mã đơn hàng',
-    signInPrompt: {
-      title: 'Đã có tài khoản? Đăng nhập để tự điền địa chỉ & dùng điểm',
-      optional: 'Không bắt buộc - bạn vẫn có thể đặt hàng ngay',
-      google: 'Google', zalo: 'Zalo', signIn: 'Đăng nhập',
-    },
-    member: {
-      greeting: 'Xin chào, {name}', points: '{points} điểm', prefilled: 'Đã tự điền thông tin theo lần mua trước',
-      notYou: 'Không phải bạn?',
-    },
-    loyalty: {
-      createAccount: 'Tạo tài khoản bằng SĐT này để tích {points} điểm & nhận voucher 30K lần sau',
-      createAccountHint: 'Không cần mật khẩu – đăng nhập bằng OTP',
-    },
     contact: {
-      title: 'Thông tin nhận hàng', phoneHint: 'Dùng để giao hàng, tra cứu đơn và tích điểm',
-      emailPlaceholder: 'Nhận hoá đơn & mã đơn hàng qua email', line1Placeholder: 'Số nhà, tên đường',
-      note: 'Ghi chú cho đơn hàng', notePlaceholder: 'VD: Giao giờ hành chính',
-      channel: 'Nhận thông báo đơn hàng qua', channels: { zalo: 'Zalo', sms: 'SMS', email: 'Email' },
+      title: 'Thông tin nhận hàng',
+      recipientPlaceholder: 'Nhập tên người nhận', phonePlaceholder: 'Nhập số điện thoại người nhận',
+      loyaltyPhonePlaceholder: 'Nhập số điện thoại tích điểm', emailPlaceholder: 'Nhận thông tin đơn hàng qua email',
+      line1Placeholder: 'Số nhà, tên đường',
+      note: 'Ghi chú đơn hàng (không bắt buộc)', notePlaceholder: 'VD: Giao giờ hành chính',
+      // Read by the success page's confirmation line until the success ticket (#415) removes it.
+      channels: { zalo: 'Zalo', sms: 'SMS', email: 'Email' },
     },
-    address: {
-      title: 'Địa chỉ nhận hàng', default: 'Mặc định', edit: 'Sửa', add: '+ Thêm địa chỉ mới',
-      save: 'Lưu địa chỉ', cancel: 'Hủy', saveFailed: 'Chưa lưu được địa chỉ. Vui lòng thử lại.',
-    },
+    shipping: { title: 'Vận chuyển' },
     payment: {
-      title: 'Thanh toán', remembered: 'Đã chọn sẵn theo lần mua trước',
+      title: 'Thanh toán',
       methods: {
-        qr: { name: 'Chuyển khoản / Quét mã QR', hint: 'Xác nhận tự động trong 1–2 phút' },
-        cod: { name: 'Thanh toán khi nhận hàng (COD)', hint: 'Kiểm tra hàng trước khi thanh toán' },
-        ewallet: { name: 'Ví điện tử (MoMo, ZaloPay, VNPay)', hint: '' },
+        qr: { name: 'Quét QR thanh toán' },
+        cod: { name: 'Thanh toán khi nhận hàng (COD)' },
+        ewallet: { name: 'Ví điện tử Momo' },
       },
     },
     summary: {
@@ -297,9 +280,9 @@ export const vi: Dictionary = {
       collapse: 'Thu gọn', expand: 'Xem chi tiết',
     },
     errors: {
-      required: 'Bắt buộc', invalidEmail: 'Email không hợp lệ', emailForChannel: 'Nhập email để nhận thông báo qua email',
+      required: 'Vui lòng nhập thông tin', invalidEmail: 'Email không hợp lệ',
       invalidPhone: 'Vui lòng nhập số điện thoại Việt Nam hợp lệ',
-      summary: 'Vui lòng sửa các mục sau trước khi đặt hàng.',
+      shippingRequired: 'Vui lòng chọn phương thức vận chuyển', paymentRequired: 'Vui lòng chọn phương thức thanh toán',
       orderFailed: 'Đã có lỗi xảy ra khi đặt hàng. Vui lòng thử lại.',
     },
   },

@@ -1,4 +1,5 @@
-import { stubFetch, pickPlace } from '@/tests/support/checkout-helpers';
+import { shippingOptionLabels } from '@/content/mock';
+import { stubFetch, pickPlace, fillCheckoutForm } from '@/tests/support/checkout-helpers';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -16,7 +17,7 @@ const dict = getDictionary('en');
 
 async function renderCheckoutPage() {
   await act(async () => {
-    render(<Suspense fallback={null}><CheckoutView locale="en" dict={dict} /></Suspense>);
+    render(<Suspense fallback={null}><CheckoutView locale="en" dict={dict} shippingOptions={shippingOptionLabels.en} /></Suspense>);
     await Promise.resolve();
   });
 }
@@ -196,11 +197,7 @@ describe('Checkout bar', () => {
       path === '/api/orders' ? gate.then(() => json({ ok: false, error: { code: 'internal', message: 'x' } }))
         : Promise.resolve(json({ ok: true, data: path === '/api/cart/price' ? PRICED : {} }))));
     await renderCheckoutPage();
-    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
-    await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
-    await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
-    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
-    await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
+    await fillCheckoutForm();
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
     await waitFor(() => expect(pay()).toBeDisabled());
@@ -240,11 +237,7 @@ describe('The cart’s Voucher pick at checkout', () => {
     expect(priceBodies(f).at(-1)).not.toHaveProperty('voucherCode');
     expect(useCartStore.getState().voucherCode).toBe('NEW30');
     // Places with no code too.
-    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
-    await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
-    await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
-    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-    await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
+    await fillCheckoutForm();
     const pay = within(document.querySelector('[data-action-bar]') as HTMLElement).getByRole('button', { name: dict.checkout.pay });
     await waitFor(() => expect(pay).toBeEnabled());
     await userEvent.click(pay);

@@ -42,7 +42,7 @@ function req(body: unknown): Request {
 }
 
 function validBody(overrides: Record<string, unknown> = {}) {
-  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', notificationChannel: 'zalo', ...overrides };
+  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', loyaltyPhone: ADDRESS.phone, shippingOptionId: 'standard', ...overrides };
 }
 
 describe('order placement awards loyalty points (issue #10)', () => {

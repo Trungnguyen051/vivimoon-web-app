@@ -42,7 +42,7 @@ function req(body: unknown): Request {
 }
 
 function validBody(overrides: Record<string, unknown> = {}) {
-  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', notificationChannel: 'zalo', ...overrides };
+  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', loyaltyPhone: '0911111111', shippingOptionId: 'standard', ...overrides };
 }
 
 describe('order placement updates preferred payment method (M5.3, issue #20)', () => {
