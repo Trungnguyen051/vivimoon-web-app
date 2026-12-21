@@ -22,7 +22,7 @@ export function toPricingFields(lines: CartLine[], voucherCode?: string) {
 export interface UsePricedCartOptions {
   hydrated: boolean;
   sessionStatus?: SessionStatus;
-  shipping?: { province: string; district: string } | null;
+  shipping?: { province: string } | null;
   /** The Voucher the shopper picked or typed; absent prices with the best one. A change re-prices like a line edit. */
   voucherCode?: string;
 }
@@ -86,7 +86,7 @@ export interface UsePricedCartResult {
  * `shipping` (optional, M5.4 issue #21) is checkout's price preview: `null`
  * means "shipping-aware, but the address isn't complete enough to quote
  * yet" and is treated exactly like `isEmpty` — nothing fires, `result`
- * stays `null` (never a wrong or zero total). A `{ province, district }`
+ * stays `null` (never a wrong or zero total). A `{ province }`
  * value is included in the price request, same as order placement's own
  * `shipping` selection, so the previewed total is the one placement will
  * actually charge. The very first time an address becomes complete is a
@@ -110,7 +110,7 @@ export function usePricedCart(
   const prevSessionStatusRef = useRef(sessionStatus);
   const isEmpty = lines.length === 0;
   const shippingPending = shipping === null;
-  const shippingKey = shipping ? `${shipping.province}|${shipping.district}` : '';
+  const shippingKey = shipping?.province ?? '';
   const inputs = [lines, shippingKey, voucherCode, sessionStatus];
   // With nothing to price, forget what was: the next price is a fresh load, even for the same inputs.
   if (pricedFor && (isEmpty || shippingPending)) setPricedFor(null);

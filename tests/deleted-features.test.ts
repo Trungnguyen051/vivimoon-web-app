@@ -29,6 +29,8 @@ const DELETED_NAMES = [
   'CartUpsell', 'cart-upsell', 'SpendTierProgress', 'spend-tier-progress', 'fillTier',
   // The Checkout spec (#411, #413): the old summary with its button inside and the voucher block, and the points spending they drew.
   'OrderSummary', 'order-summary', 'VoucherPicker', 'voucher-picker', 'usePoints', 'spendablePoints', 'pointsUsable', 'pointsUsed', 'pointsBalance', 'nextSpendTier', 'tierDiscount',
+  // The two-level Address (#412): the label and its schema; district is a word in too many comments to guard here.
+  'addressLabelSchema',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

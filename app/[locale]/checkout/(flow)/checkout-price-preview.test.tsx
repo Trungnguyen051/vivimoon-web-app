@@ -1,3 +1,4 @@
+import { stubFetch, pickPlace } from '@/tests/support/checkout-helpers';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -65,15 +66,14 @@ afterEach(() => {
 describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
   it('prices only the ticked cart lines, with the Voucher picked in the cart (#202)', async () => {
     const fetchMock = fetchRoutingTo(PRICED_RESPONSE);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     useCartStore.setState({
       lines: [makeLine(), makeLine({ lineKey: 'later', variantId: 'p-hazel-monthly-brown-30' })],
       unticked: ['later'],
       voucherCode: 'NEW30',
     });
     await renderCheckoutPage();
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await pickPlace('Hồ Chí Minh');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/cart/price', expect.anything()));
     const call = fetchMock.mock.calls.findLast(([path]) => path === '/api/cart/price')!;
     const body = JSON.parse(call[1].body);
@@ -81,27 +81,25 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     expect(body.voucherCode).toBe('NEW30');
   });
 
-  it('shows the total as pending, never a wrong or zero number, until the address is complete', async () => {
-    vi.stubGlobal('fetch', fetchRoutingTo(PRICED_RESPONSE));
+  it('shows the total as pending, never a wrong or zero number, until a province is picked', async () => {
+    stubFetch(fetchRoutingTo(PRICED_RESPONSE));
     await renderCheckoutPage();
 
     await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await userEvent.type(screen.getByLabelText('Email (optional)'), 'alice@example.com');
     await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
     await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
-    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-    // District/Province left blank — not complete enough to quote yet.
+    // Province left blank — not complete enough to quote yet.
 
     expect(totals().getByText('Total').nextElementSibling).toHaveTextContent('—');
     expect(totals().getByText('Shipping').nextElementSibling).toHaveTextContent('—');
   });
 
-  it('fires a price request once province and district are filled, and shows the quoted shipping fee, discount, and total', async () => {
-    vi.stubGlobal('fetch', fetchRoutingTo(PRICED_RESPONSE));
+  it('fires a price request once a province is picked, and shows the quoted shipping fee, discount, and total', async () => {
+    stubFetch(fetchRoutingTo(PRICED_RESPONSE));
     await renderCheckoutPage();
 
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await pickPlace('Hồ Chí Minh');
 
     await waitFor(() => expect(totals().getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
     expect(totals().getByText('Shipping').nextElementSibling).toHaveTextContent('15.000₫');
@@ -110,23 +108,21 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
   });
 
   it('names the delivery option the order will be charged for, once the address can be quoted', async () => {
-    vi.stubGlobal('fetch', fetchRoutingTo(PRICED_RESPONSE));
+    stubFetch(fetchRoutingTo(PRICED_RESPONSE));
     await renderCheckoutPage();
     const block = screen.getByRole('region', { name: 'Delivery' });
     expect(block).toHaveTextContent('Enter your address to see the delivery option.');
 
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await pickPlace('Hồ Chí Minh');
 
     await waitFor(() => expect(block).toHaveTextContent('Standard delivery · 2 days'));
     expect(block).toHaveTextContent('15.000₫');
   });
 
   it('adds no delivery-method picker — only the three payment cards are choices', async () => {
-    vi.stubGlobal('fetch', fetchRoutingTo(PRICED_RESPONSE));
+    stubFetch(fetchRoutingTo(PRICED_RESPONSE));
     await renderCheckoutPage();
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await pickPlace('Hồ Chí Minh');
     await waitFor(() => expect(totals().getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
 
     expect(screen.queryByRole('radio', { name: /standard|express/i })).not.toBeInTheDocument();
@@ -144,16 +140,14 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
       }
       return Promise.resolve(json({ ok: true, data: {} }));
     });
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     await renderCheckoutPage();
 
     await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await userEvent.type(screen.getByLabelText('Email (optional)'), 'alice@example.com');
     await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
     await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
-    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-    await userEvent.type(screen.getByLabelText('District'), 'District 1');
-    await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await waitFor(() => expect(totals().getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
 
     await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
@@ -174,7 +168,7 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     it('is disabled while the price is pending, and enabled once the fresh price arrives', async () => {
       let release!: () => void;
       const gate = new Promise<void>((resolve) => { release = resolve; });
-      vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) =>
+      stubFetch(vi.fn().mockImplementation((path: string) =>
         path === '/api/cart/price'
           ? gate.then(() => json({ ok: true, data: PRICED_RESPONSE }))
           : Promise.resolve(json({ ok: true, data: {} }))));
@@ -182,8 +176,7 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
       // Nothing to price yet, so nothing to wait for: a click must still reach the form's validation.
       expect(placeOrder()).toBeEnabled();
 
-      await userEvent.type(screen.getByLabelText('District'), 'District 1');
-      await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+      await pickPlace('Hồ Chí Minh');
       expect(placeOrder()).toBeDisabled();
 
       await act(async () => { release(); });
@@ -193,21 +186,20 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
 
     it('is disabled after a failed re-price, with the failure shown, until a fresh price arrives', async () => {
       let priceResponse: unknown = { ok: true, data: PRICED_RESPONSE };
-      vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) =>
+      stubFetch(vi.fn().mockImplementation((path: string) =>
         Promise.resolve(json(path === '/api/cart/price' ? priceResponse : { ok: true, data: {} }))));
       await renderCheckoutPage();
-      await userEvent.type(screen.getByLabelText('District'), 'District 1');
-      await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+      await pickPlace('Hồ Chí Minh');
       await waitFor(() => expect(document.querySelector('[data-action-bar]')).toHaveTextContent('115.000₫'));
       await waitFor(() => expect(placeOrder()).toBeEnabled());
 
       priceResponse = { ok: false, error: { code: 'internal', message: 'x' } };
-      await userEvent.type(screen.getByLabelText('District'), '0');
+      await pickPlace('Hà Nội');
       const failed = await screen.findByText(getDictionary('en').checkout.shipping.failed);
       expect(placeOrder()).toBeDisabled();
 
       priceResponse = { ok: true, data: PRICED_RESPONSE };
-      await userEvent.type(screen.getByLabelText('District'), '1');
+      await pickPlace('Hồ Chí Minh');
       await waitFor(() => expect(placeOrder()).toBeEnabled());
       expect(failed).not.toBeInTheDocument();
     });
@@ -216,15 +208,14 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
       let priceResponse: unknown = { ok: true, data: PRICED_RESPONSE };
       const fetchMock = vi.fn().mockImplementation((path: string) =>
         Promise.resolve(json(path === '/api/cart/price' ? priceResponse : { ok: true, data: {} })));
-      vi.stubGlobal('fetch', fetchMock);
+      stubFetch(fetchMock);
       const priceCalls = () => fetchMock.mock.calls.filter(([path]) => path === '/api/cart/price').length;
       await renderCheckoutPage();
-      await userEvent.type(screen.getByLabelText('District'), 'District 1');
-      await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+      await pickPlace('Hồ Chí Minh');
       await waitFor(() => expect(placeOrder()).toBeEnabled());
 
       priceResponse = { ok: false, error: { code: 'internal', message: 'x' } };
-      await userEvent.type(screen.getByLabelText('District'), '0');
+      await pickPlace('Hà Nội');
       const en = getDictionary('en');
       expect(await screen.findByText(en.checkout.shipping.failed)).toBeInTheDocument();
       expect(en.checkout.shipping.failed).toBe('We could not quote delivery just now. Try again to place your order.');

@@ -22,7 +22,6 @@ export function AddressCards({
   dict: Dictionary;
 }) {
   const t = dict.checkout.address;
-  const labels = dict.addresses.labels;
   return (
     <div className="flex flex-col gap-3">
       {addresses.length > 0 ? (
@@ -53,8 +52,7 @@ export function AddressCards({
                 )}
               >
                 <span className="text-sm text-muted-foreground">
-                  {a.line1}, {a.ward}, {a.district}, {a.province}
-                  {a.label !== 'home' ? ` (${labels[a.label]})` : null}
+                  {a.line1}, {a.ward}, {a.province}
                 </span>
               </RadioCard>
             ),

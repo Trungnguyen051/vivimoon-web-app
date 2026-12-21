@@ -6,7 +6,7 @@ const REQ: PlaceOrderRequest = {
   lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'single', rx: { sph: -2.5 } }],
   address: {
     recipient: 'Alice Nguyen', phone: '0900000000', line1: '1 Le Loi',
-    ward: 'Ben Nghe', district: 'District 1', province: 'Ho Chi Minh City', label: 'home',
+    ward: 'Bến Nghé', province: 'Hồ Chí Minh',
   },
   paymentMethod: 'qr',
   notificationChannel: 'zalo',

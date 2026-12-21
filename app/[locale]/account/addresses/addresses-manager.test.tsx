@@ -5,11 +5,12 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 import { AddressesManager } from './addresses-manager';
 
-const dict = getDictionary('en').addresses;
+const fullDict = getDictionary('en');
+const dict = fullDict.addresses;
 
 const NON_DEFAULT: SavedAddress = {
   id: 'addr-1', recipient: 'Mai', phone: '0912345678', line1: '88 Nguyen Hue',
-  ward: 'Ben Thanh', district: 'District 1', province: 'Ho Chi Minh City', label: 'office',
+  ward: 'Bến Thành', province: 'Hồ Chí Minh',
   isDefault: false,
 };
 
@@ -21,17 +22,16 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('AddressesManager — editing an existing address', () => {
   it("PATCHes only address fields, never the non-default address's own isDefault:false", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(json({ ok: true, data: [NON_DEFAULT] }));
+    const fetchMock = vi.fn((path: string, _init?: RequestInit) => Promise.resolve(json({ ok: true, data: path.startsWith('/api/locations') ? [] : [NON_DEFAULT] })));
     vi.stubGlobal('fetch', fetchMock);
-    render(<AddressesManager initialAddresses={[NON_DEFAULT]} dict={dict} />);
+    render(<AddressesManager initialAddresses={[NON_DEFAULT]} dict={dict} fullDict={fullDict} />);
 
     await userEvent.click(screen.getByRole('button', { name: dict.edit }));
     await userEvent.click(screen.getByRole('button', { name: dict.save }));
 
-    expect(fetchMock).toHaveBeenCalled();
-    const [path, init] = fetchMock.mock.calls[0];
+    const [path, init] = fetchMock.mock.calls.find(([p]) => p.startsWith('/api/account'))!;
     expect(path).toBe('/api/account/addresses/addr-1');
-    const body = JSON.parse(init.body);
+    const body = JSON.parse(String(init?.body));
     expect(body).not.toHaveProperty('isDefault');
     expect(body).not.toHaveProperty('id');
   });

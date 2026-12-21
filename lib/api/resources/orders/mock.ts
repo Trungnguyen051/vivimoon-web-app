@@ -100,7 +100,7 @@ export const mockOrders = {
     const priced = await pricing.priceCart(
       {
         lines: input.lines,
-        shipping: { province: input.address.province, district: input.address.district },
+        shipping: { province: input.address.province },
         voucherCode: input.voucherCode,
       },
       userId,

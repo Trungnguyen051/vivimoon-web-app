@@ -271,18 +271,18 @@ describe('usePricedCart', () => {
   it('is not pending when an edit leaves nothing to price: an empty cart or an incomplete address (#299)', async () => {
     const line = makeLine();
     const lines = [line];
-    const shipping = { province: 'Ho Chi Minh City', district: 'District 1' };
+    const shipping = { province: 'Hồ Chí Minh' };
     mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
     const { result, rerender } = renderHook(
-      (props: { lines: CartLine[]; shipping: { province: string; district: string } | null }) =>
+      (props: { lines: CartLine[]; shipping: { province: string } | null }) =>
         usePricedCart(props.lines, { hydrated: true, shipping: props.shipping }),
-      { initialProps: { lines, shipping: shipping as { province: string; district: string } | null } },
+      { initialProps: { lines, shipping: shipping as { province: string } | null } },
     );
     await flushMicrotasks();
 
     // An edit that schedules a re-price, then the address is cleared inside the debounce.
     act(() => {
-      rerender({ lines, shipping: { ...shipping, district: 'District 2' } });
+      rerender({ lines, shipping: { province: 'Hà Nội' } });
     });
     expect(result.current.isPending).toBe(true);
     act(() => {
@@ -493,14 +493,14 @@ describe('usePricedCart', () => {
       mockedApiRequest.mockResolvedValue({ ok: true, data: priced });
 
       const { result, rerender } = renderHook(
-        ({ shipping }: { shipping: { province: string; district: string } | null }) =>
+        ({ shipping }: { shipping: { province: string } | null }) =>
           usePricedCart(lines, { hydrated: true, shipping }),
-        { initialProps: { shipping: null as { province: string; district: string } | null } },
+        { initialProps: { shipping: null as { province: string } | null } },
       );
       expect(mockedApiRequest).not.toHaveBeenCalled();
 
       act(() => {
-        rerender({ shipping: { province: 'Ho Chi Minh City', district: 'District 1' } });
+        rerender({ shipping: { province: 'Hồ Chí Minh' } });
       });
       await flushMicrotasks();
 
@@ -508,7 +508,7 @@ describe('usePricedCart', () => {
       expect(result.current.result).toEqual(priced);
       const [, init] = mockedApiRequest.mock.calls[0];
       expect((init?.body as { shipping?: unknown }).shipping).toEqual({
-        province: 'Ho Chi Minh City', district: 'District 1',
+        province: 'Hồ Chí Minh',
       });
     });
 
@@ -520,15 +520,15 @@ describe('usePricedCart', () => {
         mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
 
         const { rerender } = renderHook(
-          ({ shipping }: { shipping: { province: string; district: string } }) =>
+          ({ shipping }: { shipping: { province: string } }) =>
             usePricedCart(lines, { hydrated: true, shipping }),
-          { initialProps: { shipping: { province: 'Ho Chi Minh City', district: 'District 1' } } },
+          { initialProps: { shipping: { province: 'Hồ Chí Minh' } } },
         );
         await act(async () => { await Promise.resolve(); });
         expect(mockedApiRequest).toHaveBeenCalledTimes(1); // immediate first fire
 
         act(() => {
-          rerender({ shipping: { province: 'Ho Chi Minh City', district: 'District 2' } });
+          rerender({ shipping: { province: 'Hà Nội' } });
         });
         expect(mockedApiRequest).toHaveBeenCalledTimes(1); // not yet — debounced
 
@@ -549,11 +549,11 @@ describe('usePricedCart', () => {
       mockedApiRequest.mockResolvedValue({ ok: true, data: priced });
 
       const { result, rerender } = renderHook(
-        ({ shipping }: { shipping: { province: string; district: string } | null }) =>
+        ({ shipping }: { shipping: { province: string } | null }) =>
           usePricedCart(lines, { hydrated: true, shipping }),
         {
           initialProps: {
-            shipping: { province: 'Ho Chi Minh City', district: 'District 1' } as { province: string; district: string } | null,
+            shipping: { province: 'Hồ Chí Minh' } as { province: string } | null,
           },
         },
       );
@@ -561,7 +561,7 @@ describe('usePricedCart', () => {
       expect(result.current.result).toEqual(priced);
 
       act(() => {
-        rerender({ shipping: null }); // shopper cleared the district field
+        rerender({ shipping: null }); // shopper cleared the province
       });
 
       expect(result.current.result).toBeNull();

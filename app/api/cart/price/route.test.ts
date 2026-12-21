@@ -87,7 +87,7 @@ describe('POST /api/cart/price', () => {
       req({
         // Under the 300.000 free-shipping Spend Tier, so the fee is charged.
         lines: [{ ...BASELINE_LINES[0], quantity: 1 }],
-        shipping: { province: 'Ho Chi Minh City', district: 'District 1', optionId: 'standard' },
+        shipping: { province: 'Hồ Chí Minh', optionId: 'standard' },
       }),
     );
     const body = await res.json();
@@ -100,7 +100,7 @@ describe('POST /api/cart/price', () => {
     const res = await POST(
       req({
         lines: BASELINE_LINES,
-        shipping: { province: 'Ho Chi Minh City', district: 'District 1', optionId: 'not-a-real-option' },
+        shipping: { province: 'Hồ Chí Minh', optionId: 'not-a-real-option' },
       }),
     );
     const body = await res.json();

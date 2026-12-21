@@ -1,3 +1,4 @@
+import { stubFetch, pickPlace } from '@/tests/support/checkout-helpers';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -44,15 +45,15 @@ function makeLine(overrides: Partial<CartLine> = {}): CartLine {
 
 const HOME = {
   id: 'addr-1', isDefault: true, recipient: 'Mai Nguyen', phone: '0912345678',
-  line1: '1 Le Loi', ward: 'Ben Nghe', district: 'District 1', province: 'Ho Chi Minh City', label: 'home',
+  line1: '1 Le Loi', ward: 'Bến Nghé', province: 'Hồ Chí Minh',
 };
 const OFFICE = {
   id: 'addr-2', isDefault: false, recipient: 'Mai Nguyen', phone: '0912345678',
-  line1: '22 Lang Ha', ward: 'Lang Ha', district: 'Dong Da', province: 'Ha Noi', label: 'office',
+  line1: '22 Lang Ha', ward: 'Đại Mỗ', province: 'Hà Nội',
 };
 const NEW = {
   id: 'addr-3', isDefault: false, recipient: 'Mai Nguyen', phone: '0912345678',
-  line1: '5 Hang Bai', ward: 'Hang Bai', district: 'Hoan Kiem', province: 'Ha Noi', label: 'home',
+  line1: '5 Hang Bai', ward: 'Cầu Giấy', province: 'Hà Nội',
 };
 
 const PRICED = {
@@ -107,7 +108,7 @@ afterEach(() => {
 describe('Checkout — guest', () => {
   it('shows the optional sign-in prompt and the delivery-details form, never the address book', async () => {
     const fetchMock = api([HOME]);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     await renderCheckoutPage();
 
     expect(screen.getByText('Optional - you can still order right away')).toBeInTheDocument();
@@ -120,7 +121,7 @@ describe('Checkout — guest', () => {
   });
 
   it.each(['Google', 'Zalo', 'Sign in'])('"%s" opens sign-in over the form, which keeps its values when the pop-up closes', async (name) => {
-    vi.stubGlobal('fetch', api([]));
+    stubFetch(api([]));
     await renderCheckoutPage();
     await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await userEvent.click(screen.getByRole('button', { name }));
@@ -134,7 +135,7 @@ describe('Checkout — guest', () => {
 
   it('after signing in there, the shopper is still at checkout, signed in, and no order was placed', async () => {
     const fetchMock = api([HOME]);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     await renderCheckoutPage();
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await signInThroughPopup('en', '0912345678');
@@ -146,14 +147,12 @@ describe('Checkout — guest', () => {
 
   it('places a COD order with no email, sending the chosen channel and note', async () => {
     const fetchMock = api([]);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     await renderCheckoutPage();
 
     await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await enter(screen.getByLabelText('Phone'), '0912345678');
-    await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await enter(screen.getByLabelText('District'), 'District 1');
-    await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await enter(screen.getByLabelText('Street address'), '1 Le Loi');
     await enter(screen.getByLabelText('Order note'), 'Office hours');
     await userEvent.click(screen.getByRole('radio', { name: 'SMS' }));
@@ -176,14 +175,12 @@ describe('Checkout — guest', () => {
         ? { ...ORDER, code: 'VVM-QR1', payment: { method: 'qr', status: 'pending', intent: { id: 'pi-1', method: 'qr', status: 'pending', qrCode: 'vivimoon-qr:pi-1' } } }
         : path === '/api/cart/price' ? PRICED : {},
     })));
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     await renderCheckoutPage();
 
     await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await enter(screen.getByLabelText('Phone'), '0912345678');
-    await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await enter(screen.getByLabelText('District'), 'District 1');
-    await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await enter(screen.getByLabelText('Street address'), '1 Le Loi');
     await userEvent.click(screen.getByRole('radio', { name: /Scan QR/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
@@ -193,7 +190,7 @@ describe('Checkout — guest', () => {
   });
 
   it('asks for an email when the shopper picks the email channel', async () => {
-    vi.stubGlobal('fetch', api([]));
+    stubFetch(api([]));
     await renderCheckoutPage();
     await userEvent.click(screen.getByRole('radio', { name: 'Email' }));
     await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
@@ -204,7 +201,7 @@ describe('Checkout — guest', () => {
 
 describe('Checkout — member', () => {
   it('greets the member with their points, and drops the sign-in prompt', async () => {
-    vi.stubGlobal('fetch', api([HOME]));
+    stubFetch(api([HOME]));
     signIn();
     await renderCheckoutPage();
 
@@ -215,18 +212,18 @@ describe('Checkout — member', () => {
   });
 
   it('pre-selects the default Address card, tagged Default', async () => {
-    vi.stubGlobal('fetch', api([OFFICE, HOME]));
+    stubFetch(api([OFFICE, HOME]));
     signIn();
     await renderCheckoutPage();
 
     const home = await screen.findByRole('radio', { name: /Mai Nguyen · 0912345678.*Default.*1 Le Loi/ });
     expect(home).toBeChecked();
-    expect(screen.getByRole('radio', { name: /22 Lang Ha.*\(Office\)/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /22 Lang Ha/ })).not.toBeChecked();
   });
 
   it('ships to the Address card the member picks', async () => {
     const fetchMock = api([HOME, OFFICE]);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     signIn();
     await renderCheckoutPage();
 
@@ -238,14 +235,14 @@ describe('Checkout — member', () => {
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
     const body = orderBody(fetchMock);
-    expect(body.address).toMatchObject({ line1: '22 Lang Ha', district: 'Dong Da', province: 'Ha Noi', label: 'office' });
+    expect(body.address).toMatchObject({ line1: '22 Lang Ha', province: 'Hà Nội' });
     // The member's account email rides along; their channel defaults to Zalo.
     expect(body).toMatchObject({ email: 'mai@example.vn', notificationChannel: 'zalo', paymentMethod: 'cod' });
   });
 
   it('adds a new address inline and picks it', async () => {
     const fetchMock = api([HOME]);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     signIn();
     await renderCheckoutPage();
 
@@ -253,9 +250,7 @@ describe('Checkout — member', () => {
     expect(screen.getByLabelText('Full name')).toHaveValue('');
     await enter(screen.getByLabelText('Full name'), NEW.recipient);
     await enter(screen.getByLabelText('Phone'), NEW.phone);
-    await enter(screen.getByLabelText('Province / City'), NEW.province);
-    await enter(screen.getByLabelText('District'), NEW.district);
-    await enter(screen.getByLabelText('Ward'), NEW.ward);
+    await pickPlace(NEW.province, NEW.ward);
     await enter(screen.getByLabelText('Street address'), NEW.line1);
     await userEvent.click(screen.getByRole('button', { name: 'Save address' }));
 
@@ -264,14 +259,14 @@ describe('Checkout — member', () => {
       expect(call).toBeDefined();
       return call!;
     });
-    expect(JSON.parse(post[1].body as string)).toMatchObject({ line1: '5 Hang Bai', label: 'home' });
+    expect(JSON.parse(post[1].body as string)).toMatchObject({ line1: '5 Hang Bai' });
     expect(await screen.findByRole('radio', { name: /5 Hang Bai/ })).toBeChecked();
     expect(screen.getByRole('radio', { name: /1 Le Loi/ })).not.toBeChecked();
   });
 
   it('edits a saved address inline with "Edit"', async () => {
     const fetchMock = api([HOME]);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     signIn();
     await renderCheckoutPage();
 
@@ -286,7 +281,7 @@ describe('Checkout — member', () => {
   });
 
   it('shows the inline address form when the member has no saved address', async () => {
-    vi.stubGlobal('fetch', api([]));
+    stubFetch(api([]));
     signIn();
     await renderCheckoutPage();
     expect(await screen.findByLabelText('Full name')).toHaveValue('');
@@ -295,7 +290,7 @@ describe('Checkout — member', () => {
 
   it('"Not you?" is the one sign-out: it asks first, and confirming goes Home with the cart kept', async () => {
     const fetchMock = api([HOME]);
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     signIn();
     await renderCheckoutPage();
     const { signOut } = getDictionary('en').accountMenu;
@@ -313,7 +308,7 @@ describe('Checkout — member', () => {
 
 describe('Checkout — Loyalty (GLOSSARY.md)', () => {
   it('has no points switch for a member, whatever the response offers (ADR 0038)', async () => {
-    vi.stubGlobal('fetch', api([HOME], () => ({ ...PRICED, pointsToEarn: 14 })));
+    stubFetch(api([HOME], () => ({ ...PRICED, pointsToEarn: 14 })));
     signIn();
     await renderCheckoutPage();
     expect(await screen.findByText('Hi, Mai Nguyen')).toBeInTheDocument();
@@ -322,14 +317,12 @@ describe('Checkout — Loyalty (GLOSSARY.md)', () => {
 
   it('shows a guest a pre-ticked account box that creates no account', async () => {
     const fetchMock = api([], () => ({ ...PRICED, pointsToEarn: 14 }));
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     await renderCheckoutPage();
 
     await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await enter(screen.getByLabelText('Phone'), '0912345678');
-    await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await enter(screen.getByLabelText('District'), 'District 1');
-    await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await enter(screen.getByLabelText('Street address'), '1 Le Loi');
 
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();

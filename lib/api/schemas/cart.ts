@@ -116,8 +116,8 @@ export const priceLineInputSchema = z.object({
 
 /**
  * An address to quote shipping for, resolved against the `shipping`
- * resource's own quote for `province`/`district` (Task 8) — `optionId`
- * alone is never trusted; the server looks up `province`/`district` again
+ * resource's own quote for `province` (Task 8) — `optionId`
+ * alone is never trusted; the server looks up `province` again
  * and takes that quote's `fee`, never a number the client sent. `optionId`
  * itself is optional: omitting it (checkout's price preview, and order
  * placement, M5.4 issue #21) auto-selects the cheapest quoted option,
@@ -126,7 +126,6 @@ export const priceLineInputSchema = z.object({
  */
 export const shippingSelectionSchema = z.object({
   province: z.string().min(1),
-  district: z.string().min(1),
   optionId: z.string().min(1).optional(),
 });
 
