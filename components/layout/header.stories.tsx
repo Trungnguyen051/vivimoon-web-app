@@ -78,12 +78,13 @@ export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, befor
 export const MobileWithCount: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: oneInCart, render: () => <Frame /> };
 
 /** The open panel hangs from the header with no line of the page between them (#440). */
-function expectPanelFlushUnderHeader() {
+async function expectPanelFlushUnderHeader() {
+  // The popup has no data-slot of its own, so it is found through its content and its rounded bottom.
   const panel = document.querySelector('[data-slot="navigation-menu-content"]')?.closest('[class*="rounded-b-3xl"]');
   const header = document.querySelector('header');
-  expect(panel && header).toBeTruthy();
+  if (!panel || !header) throw new Error('The open panel or the header is missing');
   // The popup fades in over `base`; its edges are placed from the first frame, so no wait is needed.
-  expect(panel!.getBoundingClientRect().top).toBeCloseTo(header!.getBoundingClientRect().bottom, 2);
+  await expect(panel.getBoundingClientRect().top).toBeCloseTo(header.getBoundingClientRect().bottom, 2);
 }
 
 /** Sản phẩm open on a product list, showing one Lens Facet: hovers the item, then the Lens Facet. */
@@ -97,7 +98,7 @@ const productsOpenAt = (id: ProductMenuGroup['id']): Story => ({
     await userEvent.hover(await screen.findByRole('link', { name: dict.nav.products }));
     await userEvent.hover(await screen.findByRole('link', { name: dict.nav.facets[id] }));
     await screen.findByRole('list', { name: dict.nav.facets[id] });
-    expectPanelFlushUnderHeader();
+    await expectPanelFlushUnderHeader();
   },
 });
 
@@ -139,6 +140,6 @@ export const Lookup: Story = {
   play: async () => {
     await userEvent.hover(await screen.findByRole('button', { name: dict.nav.lookup }));
     await screen.findByRole('link', { name: dict.nav.loyaltyLookup });
-    expectPanelFlushUnderHeader();
+    await expectPanelFlushUnderHeader();
   },
 };
