@@ -130,7 +130,8 @@ const limit: Story = {
     // The button is off, so the tooltip's trigger is the focusable wrapper around it.
     await user.hover(button.parentElement!);
     const words = fill(t.limitReached, { limit: ADDRESS_LIMIT });
-    await waitFor(() => expect(screen.getByText(words)).toBeVisible());
+    // The tooltip opens after its hover delay and shows once placed: more than the default second on a slow runner.
+    await waitFor(() => expect(screen.getByText(words)).toBeVisible(), { timeout: 5000 });
   },
 };
 

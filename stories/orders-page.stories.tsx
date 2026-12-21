@@ -212,6 +212,8 @@ const cancels: Story['play'] = async ({ canvas, loaded }) => {
   const popup = within(await screen.findByRole('dialog', { name: fill(t.cancel.title, { code: 'VVM-SEED0001' }) }));
   await userEvent.click(popup.getByRole('radio', { name: t.cancel.reasons['change-address'] }));
   await userEvent.click(popup.getByRole('button', { name: t.cancel.confirm }));
+  // The pop-up closes once the cancel is answered; until then the page behind it is hidden from the accessibility tree.
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 5000 });
   const card = cardOf(canvas, 'VVM-SEED0001');
   await expect(await card.findByText(t.display.cancelled, { selector: '[data-status]' })).toBeVisible();
   await expect(card.queryByRole('button', { name: t.cancel.action })).not.toBeInTheDocument();

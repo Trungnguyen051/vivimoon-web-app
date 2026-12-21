@@ -112,9 +112,12 @@ const wrongPassword: Play = async (context) => {
   rest();
 };
 
-/** The mock's own answer to a fifth wrong try is the lock; a story forces it with the API's answer instead of typing five wrong passwords. */
+/**
+ * The mock's own answer to a fifth wrong try is the lock; a story forces it with the API's answer instead of typing five wrong passwords.
+ * The lock ends at 17:30 in the machine's own zone, so the line reads "17:30" on a laptop and on the UTC runner alike.
+ */
 const locked: NonNullable<Story['beforeEach']> = ({ msw }) => {
-  msw.use(http.patch('/api/account', () => fail('rate_limited', 'Too many tries. Try again later', { lockedUntil: new Date(Date.UTC(2030, 0, 1, 10, 30)).toISOString() })));
+  msw.use(http.patch('/api/account', () => fail('rate_limited', 'Too many tries. Try again later', { lockedUntil: new Date(2030, 0, 1, 17, 30).toISOString() })));
 };
 const lockedPlay: Play = async (context) => {
   await open(context);
