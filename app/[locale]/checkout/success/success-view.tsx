@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { Check, Gift } from 'lucide-react';
+import Image from 'next/image';
 import { buttonVariants } from '@/components/ui/button';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -10,8 +10,8 @@ import type { Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
-import { productListPath } from '@/lib/products/listing-url';
 import { cn } from '@/lib/utils/cn';
+import { productListPath } from '@/lib/products/listing-url';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 
@@ -23,6 +23,16 @@ type LastOrder = {
 };
 
 const SOCIALS = ['zalo', 'facebook', 'tiktok', 'instagram'] as const;
+
+/** A static picture from `public/success`; `lg` pictures show from desktop, `base` ones below it (Figma draws each width's own). */
+function Pic({ src, size, className }: { src: string; size: number; className?: string }) {
+  return <Image src={`/success/${src}`} alt="" width={size} height={size} className={className} />;
+}
+const card = 'flex flex-col gap-3 rounded-[16px] border border-neutral-5 bg-white p-4 shadow-card-1 lg:flex-row lg:gap-4 lg:rounded-[24px] lg:p-6';
+const cardBody = 'flex min-w-0 flex-col gap-3 lg:flex-1 lg:gap-10';
+const cardTitle = 'flex items-start gap-2 text-title-20 text-neutral-1 lg:items-center lg:text-title-24';
+const cardText = 'text-body-14 text-neutral-2 lg:text-body-16';
+const social = 'flex size-9 items-center justify-center rounded-[16px] border border-primary-4 p-px lg:size-13';
 
 /** Order success (ADR 0038): the same page for a guest and a member; the loyalty card's words are the read's. */
 export function SuccessView({ order, lenses = [], locale, dict }: {
@@ -55,65 +65,97 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
 
   // Only the order the URL found.
   const code = order?.code;
-  const card = order?.loyaltyCard;
+  const loyalty = order?.loyaltyCard;
   const trackHref = code ? `/${locale}/orders/track?code=${encodeURIComponent(code)}` : `/${locale}/orders/track`;
-  const button = 'h-12 rounded-none px-6 max-md:w-full';
+  // The kit's Big button is 44 on a phone; the frame draws 48.
+  const button = 'max-lg:h-12 max-lg:w-full';
 
   return (
-    <div className="flex w-full flex-col gap-10 px-4 py-10 md:gap-16 md:px-10 md:py-16">
-      <section className="flex flex-col items-center gap-4 text-center md:gap-5">
-        <span className="flex size-14 items-center justify-center rounded-full bg-foreground text-background md:size-[72px]">
-          <Check aria-hidden className="size-7 md:size-9" strokeWidth={1.5} />
+    <div className="flex w-full flex-col">
+      <section className="flex flex-col items-center gap-3 px-4 py-8 lg:gap-5 lg:px-10 lg:pt-16 lg:pb-12">
+        <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:size-24 lg:p-4">
+          <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:rounded-4xl lg:bg-primary-2">
+            <Pic src="check-mobile.svg" size={28} className="lg:hidden" />
+            <Pic src="check-desktop.svg" size={32} className="max-lg:hidden" />
+          </span>
         </span>
-        <h1 className="font-heading text-[32px] leading-tight md:text-5xl">{t.title}</h1>
+        <h1 className="text-title-20 text-neutral-1 lg:text-title-48">{t.title}</h1>
         {code ? (
-          <p className="flex flex-wrap items-center justify-center gap-x-2 text-base md:text-lg">
-            <span className="whitespace-nowrap text-muted-foreground">{t.orderCode}</span>
-            <span className="flex items-center gap-2">
-              <span className="font-semibold">#{code}</span>
-              <CopyButton value={code} label={t.copyCode} copiedLabel={t.copied} />
-            </span>
+          <p className="flex items-center gap-1.5 text-body-14 lg:gap-2 lg:text-body-18">
+            <span className="text-neutral-3">{t.orderCode}</span>
+            <span className="text-neutral-1">#{code}</span>
+            <CopyButton
+              value={code} label={t.copyCode} copiedLabel={t.copied} className="size-4 lg:size-6"
+              icon={<><Pic src="copy-mobile.svg" size={16} className="lg:hidden" /><Pic src="copy-desktop.svg" size={24} className="max-lg:hidden" /></>}
+            />
           </p>
         ) : null}
         {/* Desktop: tracking first, side by side; mobile: "Tiếp tục mua sắm" first, stacked, full width. */}
-        <div className="flex w-full flex-col gap-3 md:w-auto md:flex-row">
-          <Link href={trackHref} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), button, 'border-foreground max-md:order-2')}>
+        <div className="flex w-full flex-col gap-2.75 lg:w-auto lg:flex-row lg:gap-6">
+          <Link href={trackHref} className={cn(buttonVariants({ variant: 'outline', tone: 'gold', size: 'lg' }), button, 'max-lg:order-2')}>
             {t.track}
           </Link>
-          <Link href={productListPath(locale)} className={cn(buttonVariants({ size: 'lg' }), button, 'max-md:order-1')}>
+          <Link href={productListPath(locale)} className={cn(buttonVariants({ variant: 'solid', tone: 'gold', size: 'lg' }), button, 'max-lg:order-1')}>
             {t.continue}
           </Link>
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2 md:gap-6">
-        <section aria-labelledby="support-card" className="flex flex-col gap-4 bg-secondary p-5 md:p-8">
-          <div aria-hidden className="aspect-[3/1] w-full bg-muted" />
-          <h2 id="support-card" className="font-heading text-2xl md:text-[32px] md:leading-10">{t.support.title}</h2>
-          <p className="text-muted-foreground">{t.support.body}</p>
-          {/* Pictures, not links, until the addresses arrive (#326). */}
-          <div role="group" className="flex gap-3">
-            {SOCIALS.map((s) => (
-              <span key={s} role="img" aria-label={t.support.channels[s]} className="size-10 rounded-full bg-muted" />
-            ))}
+      <div className="flex flex-col gap-6 px-4 lg:flex-row lg:px-14 lg:py-10">
+        <section aria-labelledby="support-card" className={cn(card, 'lg:flex-1')}>
+          <div aria-hidden className="h-20 w-full rounded-[16px] bg-[#d7d7d7] lg:size-50 lg:shrink-0" />
+          <div className={cardBody}>
+            <div className="flex flex-col gap-1">
+              <h2 id="support-card" className={cardTitle}>
+                <Pic src="headphones.svg" size={24} className="shrink-0" />{t.support.title}
+              </h2>
+              <p className={cardText}>{t.support.body}</p>
+            </div>
+            {/* Pictures, not links, until the addresses arrive (#326). */}
+            <div role="group" className="flex gap-3">
+              {SOCIALS.map((s) => (
+                <span key={s} role="img" aria-label={t.support.channels[s]} className="contents">
+                  {s === 'zalo' ? (
+                    <span className={social}><Image src="/success/zalo.png" alt="" width={32} height={32} className="size-6 object-cover lg:size-8" /></span>
+                  ) : s === 'tiktok' ? (
+                    <>
+                      <Pic src="tiktok-mobile.svg" size={36} className="lg:hidden" />
+                      <Pic src="tiktok-desktop.svg" size={52} className="max-lg:hidden" />
+                    </>
+                  ) : (
+                    <span className={social}>
+                      <Pic src={`${s}-mobile.svg`} size={16} className="lg:hidden" />
+                      <Pic src={`${s}-desktop.svg`} size={24} className="max-lg:hidden" />
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
-        {card ? (
-          <section aria-labelledby="loyalty-card" className="flex flex-col gap-4 bg-secondary p-5 md:p-8">
-            <div aria-hidden className="aspect-[3/1] w-full bg-muted" />
-            <h2 id="loyalty-card" className="flex items-center gap-2.5 font-heading text-2xl md:text-[32px] md:leading-10">
-              <Gift aria-hidden className="size-6 shrink-0" strokeWidth={1.5} />{card.title}
-            </h2>
-            <p className="text-muted-foreground">{card.body}</p>
-            <Link href={`/${locale}/loyalty`} className={cn(buttonVariants({ size: 'lg' }), 'h-12 self-start rounded-none px-6 max-md:w-full')}>
-              <span className="max-md:hidden">{t.loyalty.explorePoints}</span>
-              <span className="md:hidden">{t.loyalty.exploreTiers}</span>
-            </Link>
+        {loyalty ? (
+          <section aria-labelledby="loyalty-card" className={cn(card, 'lg:flex-1')}>
+            <div aria-hidden className="h-20 w-full rounded-[16px] bg-[#d7d7d7] lg:size-50 lg:shrink-0" />
+            <div className={cardBody}>
+              <div className="flex flex-col gap-1">
+                <h2 id="loyalty-card" className={cardTitle}>
+                  <Pic src="gift.svg" size={24} className="shrink-0" />{loyalty.title}
+                </h2>
+                {/* The frame clips the body at two lines; the full text stays in the page. */}
+                <p className={cn(cardText, 'line-clamp-2')}>{loyalty.body}</p>
+              </div>
+              <Link href={`/${locale}/loyalty`} className={cn(buttonVariants({ variant: 'outline', tone: 'gold', size: 'lg' }), 'w-full max-lg:h-12')}>
+                <span className="max-lg:hidden">{t.loyalty.explorePoints}</span>
+                <span className="lg:hidden">{t.loyalty.exploreTiers}</span>
+              </Link>
+            </div>
           </section>
         ) : null}
       </div>
 
-      <CollectionCarousel title={t.more} products={lenses} locale={locale} dict={dict} />
+      <div className="px-4 pt-8 pb-10 lg:px-10 lg:py-20">
+        <CollectionCarousel title={t.more} products={lenses} locale={locale} dict={dict} />
+      </div>
     </div>
   );
 }
