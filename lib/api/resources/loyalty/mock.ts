@@ -43,7 +43,7 @@ function memberFor(userId: string): LoyaltyMember {
   return {
     tier: TIERS[rank].tier,
     tiers: TIERS.map((t) => t.tier),
-    ...(next ? { next: { tier: next.tier, remaining: next.minSpend - total } } : {}),
+    ...(next ? { next: { tier: next.tier, remaining: next.minSpend - total }, progress: (total - TIERS[rank].minSpend) / (next.minSpend - TIERS[rank].minSpend) } : {}),
     topTierBenefit: TOP_TIER_BENEFIT,
     ...(risen ? { tierUp: TIERS[rank].tier } : {}),
   };

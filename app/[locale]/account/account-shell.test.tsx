@@ -5,6 +5,7 @@ import { locales, homePath, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
+import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
 import { TIERS, type LoyaltyBalance, type LoyaltyMember, type Tier } from '@/lib/api/schemas/loyalty';
 import { useSessionStore } from '@/features/session/session-store';
 import { useToastStore } from '@/features/toast/toast-store';
@@ -121,15 +122,19 @@ describe('the profile card', () => {
     },
   );
 
-  it('fills the bar to the member\'s tier on the track, all of it on the top tier', () => {
-    const fills = TIERS.map((tier) => {
-      shell('vi', undefined, USER.name, memberAt(tier));
-      const width = (screen.getByTestId('tier-progress').firstElementChild as HTMLElement).style.width;
+  it('draws the bar as the member\'s progress from the read (the mock\'s Vilenser and top-tier members), full when there is none', async () => {
+    resetMockLoyaltyState();
+    const fills: string[] = [];
+    for (const id of ['u-001', 'u-002']) {
+      const { member } = await mockLoyalty.get(id);
+      shell('vi', undefined, USER.name, member);
+      fills.push((screen.getByTestId('tier-progress').firstElementChild as HTMLElement).style.width);
+      expect(fills.at(-1)).toBe(`${(member.progress ?? 1) * 100}%`);
       cleanup();
-      return width;
-    });
-    expect(fills).toEqual(TIERS.map((_, i) => `${(i / (TIERS.length - 1)) * 100}%`));
-    expect(fills.at(-1)).toBe('100%');
+    }
+    expect(parseFloat(fills[0])).toBeGreaterThan(0);
+    expect(fills[0]).not.toBe('100%');
+    expect(fills[1]).toBe('100%');
   });
 
   it('shows the name alone when there is no loyalty read to give a tier', () => {

@@ -29,11 +29,10 @@ const ROW_LOOK = {
 
 /**
  * The profile card of the sidebar (`1293:27258`): the member's name, the tier pill, what is left to spend for the next tier and
- * a bar. Every figure is the loyalty read's (ADR-0028); the backend gives no spend, so the bar fills to the member's tier on the
- * track of tiers, all of it on the top tier, which says no "chi tiêu thêm".
+ * a bar. Every figure is the loyalty read's (ADR-0028): the bar is `member.progress`, all of it when the read gives none (the top
+ * tier, which says no "chi tiêu thêm").
  */
 function ProfileCard({ name, member, locale, dict }: { name: string; member?: LoyaltyMember; locale: Locale; dict: AccountShellDict }) {
-  const share = member ? member.tiers.indexOf(member.tier) / (member.tiers.length - 1) : 0;
   return (
     <div className="flex flex-col gap-2 rounded-[24px] bg-primary-1 p-6">
       <div className="flex items-center gap-1">
@@ -47,7 +46,7 @@ function ProfileCard({ name, member, locale, dict }: { name: string; member?: Lo
       ) : null}
       {member ? (
         <div data-testid="tier-progress" className="h-1 overflow-clip rounded-[2px] bg-primary-2">
-          <div className="h-1 rounded-[2px] bg-primary-4" style={{ width: `${share * 100}%` }} />
+          <div className="h-1 rounded-[2px] bg-primary-4" style={{ width: `${(member.progress ?? 1) * 100}%` }} />
         </div>
       ) : null}
     </div>

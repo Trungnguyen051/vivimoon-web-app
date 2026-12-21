@@ -24,6 +24,8 @@ export const loyaltyMemberSchema = z
     tiers: z.array(tierSchema).length(tierSchema.options.length),
     // Absent on the top tier: "Cần thêm {remaining} để lên hạng {tier}".
     next: z.object({ tier: tierSchema, remaining: z.number().int().positive() }).optional(),
+    // How far the member is from `tier` to `next.tier`, 0 to 1, display-only (ADR-0041): the card's bar. Absent on the top tier, which draws it full.
+    progress: z.number().min(0).max(1).optional(),
     // "Bạn đang là …" and this line, on the top tier.
     topTierBenefit: z.string().min(1),
     // A tier the member has just risen to, sent once: "Chúc mừng bạn đã lên hạng …".

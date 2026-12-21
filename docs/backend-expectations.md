@@ -87,7 +87,7 @@ The storefront sends a phone number, then the one-time code, and shows what come
 - Backend decides how long a verified lookup stays unlocked and says when it has expired; the storefront then asks for a new code. The mock keeps it 30 minutes.
 - A tier's discount is applied by the pricing endpoint and its birthday offer by the backend; the storefront only shows the lines it is given.
 - A signed-in member needs no code for their own phone: the session unlocks the result, on the Loyalty Lookup page and in the Account Menu's tier card. Another number still needs its code.
-- For the Account Menu the response also carries the four tiers in order, the top tier's benefit line, and a tier-up notice to show once ("Chúc mừng bạn đã lên hạng ..."). Backend decides when a tier-up is announced.
+- For the Account Menu the response also carries the four tiers in order, the top tier's benefit line, and a tier-up notice to show once ("Chúc mừng bạn đã lên hạng ..."). Backend decides when a tier-up is announced. The account sidebar's progress bar is the optional `member.progress` (0 to 1, the share of the way from the member's tier to the next; absent on the top tier, which draws it full); the front end works out no spend share. (ADR 0041)
 - The Account Menu's voucher count is the number of vouchers the wallet returns.
 - Testimonials, the "Vivimoon moments" pictures and the FAQ arrive as content.
 
