@@ -80,7 +80,7 @@ export const MobileWithCount: Story = { globals: { viewport: { value: 'mobile' }
 /** Sản phẩm open on a product list, showing one Lens Facet: hovers the item, then the Lens Facet. */
 const productsOpenAt = (id: ProductMenuGroup['id']): Story => ({
   beforeEach: oneInCart,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
   parameters: { ...at('/vi/collection/all-lenses'), a11y: { test: 'todo' } },
   globals: { viewport: { value: 'desktop' } },
   render: () => <Frame />,

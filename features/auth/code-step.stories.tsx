@@ -37,7 +37,7 @@ const meta = {
   component: CodeStep,
   tags: ['!manifest'],
   args: { locale: 'vi', dict: dict.auth, phone: MOCK.phone, purpose: 'signup', challenge: MOCK.challenge, onVerified: fn() },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2, D3, D4); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useAuthStore.setState({ isOpen: true, step: 'otp', from: 'sign-up', openingId: 1, phone: MOCK.phone, next: undefined });

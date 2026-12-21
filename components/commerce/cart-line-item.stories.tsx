@@ -50,7 +50,7 @@ const mobile = { globals: { viewport: { value: 'mobile' } } } as const;
 
 /** @summary A pair with a left and a right power select, the "-28%" pill, the line total and its Gift under it, on desktop (1097:65109). */
 export const PairWithGiftDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...desktop,
   args: { gifts: [gift] },
@@ -64,13 +64,13 @@ export const PairWithGiftDesktop: Story = {
 
 /** @summary The same pair on a phone: the unit select full width, the powers side by side, then the stepper with the pill and price (1131:8099). */
 export const PairWithGiftMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...mobile, args: { gifts: [gift] } };
 
 /** @summary One lens: a "Mua theo chiếc" select and a single power select, on desktop (1097:65209). */
 export const OneLensDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...desktop,
   args: { line: single, lineTotal: 95_000 },
@@ -82,7 +82,7 @@ export const OneLensDesktop: Story = {
 
 /** @summary One lens on a phone (1131:8192). */
 export const OneLensMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...mobile, args: { line: single, lineTotal: 95_000 } };
 
@@ -116,7 +116,7 @@ export const AccessoryMobile: Story = {
 
 /** @summary A line the catalogue no longer sells: greyed, "Sản phẩm không còn bán", no selects or stepper, "—", still removable, on desktop (ADR 0012). */
 export const NoLongerSoldDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D8); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D8); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...desktop,
   args: { unavailable: true, lineTotal: null, discountPercent: undefined },
@@ -129,13 +129,13 @@ export const NoLongerSoldDesktop: Story = {
 
 /** @summary A line no longer sold on a phone. */
 export const NoLongerSoldMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D8); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D8); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...mobile, args: { unavailable: true, lineTotal: null, discountPercent: undefined } };
 
 /** @summary Powers not loaded (the product read is pending or failed): the power selects are disabled on the line's current power, on desktop. */
 export const PowersNotLoadedDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...desktop,
   args: { powers: null },
@@ -147,13 +147,13 @@ export const PowersNotLoadedDesktop: Story = {
 
 /** @summary Powers not loaded on a phone. */
 export const PowersNotLoadedMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...mobile, args: { powers: null } };
 
 /** @summary A Gift tied to no line, as its own row under the list, on desktop: the picture, "Quà tặng" and the name. */
 export const LooseGiftDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...desktop,
   render: () => <CartGiftRow gift={gift} dict={dict} />,
@@ -165,6 +165,6 @@ export const LooseGiftDesktop: Story = {
 
 /** @summary A Gift tied to no line on a phone. */
 export const LooseGiftMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...mobile, render: () => <CartGiftRow gift={gift} dict={dict} /> };

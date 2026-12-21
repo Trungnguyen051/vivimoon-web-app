@@ -17,7 +17,7 @@ const chipName = new RegExp(`^${fill(dict.collection.removeFilter, { name: '' })
  * nothing picked it renders nothing; that state is the page's `DefaultDesktop` (`1095:13929`).
  */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D4); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/ActiveFilters',
   component: ActiveFilters,

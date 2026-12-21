@@ -33,7 +33,7 @@ function SignOutControl() {
 const meta = {
   title: 'Account/SignOutConfirm',
   component: SignOutControl,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/profile' } } },
   decorators: [(Story) => <div className="h-[760px]"><Story /></div>],
   play: async ({ canvas, userEvent }) => {

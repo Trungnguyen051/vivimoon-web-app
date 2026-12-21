@@ -10,7 +10,7 @@ const dict = getDictionary('vi');
  * @summary Stories of the member's Address Book link at 1440 and 375.
  */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D4); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/AddressBookTrigger',
   component: AddressBookTrigger,

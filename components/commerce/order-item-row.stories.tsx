@@ -33,7 +33,7 @@ const accessoryLine: CartLine = {
  * with the Gift under it. Mock data from the catalogue. Desktop `1098:71701`, `1098:71703`; mobile `1133:8503`.
  */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D3, D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3, D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/OrderItemRow',
   component: OrderItemRow,

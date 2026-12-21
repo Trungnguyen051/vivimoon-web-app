@@ -24,7 +24,7 @@ const meta = {
   title: 'Commerce/AddToCart',
   component: AddToCart,
   args: { product: lens, locale: 'vi', dict, placement: 'page' },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2, D4); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'padded', nextjs: { appDirectory: true } },
   // No saved power unless a story sets one.
   beforeEach: () => {

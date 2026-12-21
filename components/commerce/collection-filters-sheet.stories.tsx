@@ -20,7 +20,7 @@ const meta = {
   component: CollectionFiltersSheet,
   args: { dict, locale: 'vi', groups, powers },
   globals: { viewport: { value: 'mobile' } },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: PATH, query: {} } } },
 } satisfies Meta<typeof CollectionFiltersSheet>;
 export default meta;

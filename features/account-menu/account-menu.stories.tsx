@@ -59,14 +59,14 @@ const state = (who: keyof typeof MOCK, hasBirthday: boolean): Story => ({
 
 /** @summary The Thường frame on desktop: a new member's grey card and empty track, with the birthday banner asking for a birthday. Frame 1290:26723. */
 export const ThuongDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('desktop'), ...state('thuong', false) };
 /** @summary How the Thường desktop menu looks once a birthday is saved: the banner goes and the rows move up under the card. */
 export const ThuongBirthdaySetDesktop: Story = { ...at('desktop'), ...state('thuong', true) };
 /** @summary The Vilenser frame on desktop: a mid-tier card in beige with the track filled to the member's medal, banner shown. Frame 1290:27277. */
 export const VilenserDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('desktop'), ...state('vilenser', false) };
 /** @summary Check the mid-tier desktop menu without the banner, the state most returning members see. */
@@ -75,19 +75,19 @@ export const VilenserBirthdaySetDesktop: Story = { ...at('desktop'), ...state('v
 export const TopTierDesktop: Story = { ...at('desktop'), ...state('top', true) };
 /** @summary The tallest desktop menu: the two-line benefit card and the banner together, to check nothing is cut off. */
 export const TopTierNoBirthdayDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('desktop'), ...state('top', false) };
 /** @summary The Thường frame on mobile: the panel leaves 32px of the page showing on the left, at the mobile type scale. Frame 1352:24486. */
 export const ThuongMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('mobile'), ...state('thuong', false) };
 /** @summary How the Thường mobile menu looks once a birthday is saved, with the rows moved up under the card. */
 export const ThuongBirthdaySetMobile: Story = { ...at('mobile'), ...state('thuong', true) };
 /** @summary The Vilenser frame on mobile: 12px card padding, 32px icon boxes and 14px row labels. Frame 1424:100218. */
 export const VilenserMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('mobile'), ...state('vilenser', false) };
 /** @summary Check the mid-tier mobile menu without the banner, the state most returning members see. */
@@ -96,7 +96,7 @@ export const VilenserBirthdaySetMobile: Story = { ...at('mobile'), ...state('vil
 export const TopTierMobile: Story = { ...at('mobile'), ...state('top', true) };
 /** @summary The tallest mobile menu: benefit card and banner together, to check the panel scrolls rather than cuts. */
 export const TopTierNoBirthdayMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('mobile'), ...state('top', false) };
 
@@ -121,21 +121,21 @@ const notRead = (reads: 'loading' | 'failed'): Story => ({
 
 /** @summary The first moment after opening on desktop, before the reads return: a plain card-sized box holds the card's place. */
 export const LoadingDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('desktop'), ...notRead('loading') };
 /** @summary A failed loyalty or voucher read on desktop: the failure line and "Thử lại" replace the card, the rows still work. */
 export const ReadFailedDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('desktop'), ...notRead('failed') };
 /** @summary The first moment after opening on mobile, before the reads return. */
 export const LoadingMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('mobile'), ...notRead('loading') };
 /** @summary A failed read on mobile: the failure line and "Thử lại" in the card's place, the rows still work. */
 export const ReadFailedMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('mobile'), ...notRead('failed') };

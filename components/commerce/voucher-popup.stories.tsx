@@ -13,7 +13,7 @@ const dict = getDictionary('vi');
  * pick, so the story keeps it in state to show a pick taking effect. It is phone-only: no desktop story.
  */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D3, D4, D8); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3, D4, D8); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/VoucherPopup',
   component: VoucherPopup,

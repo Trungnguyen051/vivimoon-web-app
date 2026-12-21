@@ -27,7 +27,7 @@ const details = (
 
 /** @summary Use it fixed to the bottom of a page whose one action it is: total, saving and a block the bar's full height. Frame 1097:66572. */
 export const EnabledDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
@@ -38,7 +38,7 @@ export const EnabledDesktop: Story = {
 
 /** @summary The bar on a phone with the details chevron at the total. Frame 1131:8672. */
 export const EnabledMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2, D3); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   args: { details },
   globals: { viewport: { value: 'mobile' } },
@@ -58,7 +58,7 @@ export const DisabledDesktop: Story = {
 
 /** @summary The disabled bar on a phone. */
 export const DisabledMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D3); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   args: { total: null, saved: 0, disabled: true, details },
   globals: { viewport: { value: 'mobile' } },
@@ -69,7 +69,7 @@ export const DisabledMobile: Story = {
 
 /** @summary "Chi tiết thanh toán" open: the sheet with the split rows over the page, the bar kept under it with its chevron down. Frame 1135:9156. */
 export const SheetOpen: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2, D3); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   args: { details },
   globals: { viewport: { value: 'mobile' } },
@@ -84,7 +84,7 @@ export const SheetOpen: Story = {
 
 /** @summary Checkout's bar: "Thanh toán" is a submit button of the page's form, not a link. Frame 1098:71720. */
 export const SubmitsForm: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   args: { label: dict.checkout.pay, form: 'checkout-form', href: undefined },
   globals: { viewport: { value: 'desktop' } },

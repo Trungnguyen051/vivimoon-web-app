@@ -22,7 +22,7 @@ const meta = {
   title: 'Auth/CompleteProfileStep',
   component: AuthPopup,
   args: { locale: 'vi', dict: dict.auth, shared: dict, closeLabel: dict.common.close },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D3); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useToastStore.setState({ toast: null, open: false });

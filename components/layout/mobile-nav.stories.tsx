@@ -46,7 +46,7 @@ const meta = {
   // The play opens the menu, which only shows below `lg`, so the frame is 375 wide from the start.
   globals: { viewport: { value: 'mobile' } },
   // The header's account icon reads the app router (spec #343).
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
   beforeEach: () => { useCartStore.setState({ lines: [line] }); },
   render: () => <Frame />,

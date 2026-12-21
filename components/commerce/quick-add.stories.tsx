@@ -19,7 +19,7 @@ const meta = {
   title: 'Commerce/QuickAdd',
   component: QuickAdd,
   args: { product: lens, locale: 'vi', dict, onSelect: fn() },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2, D3, D4); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'padded', nextjs: { appDirectory: true } },
   beforeEach: () => {
     useSessionStore.setState({ user: null, status: 'anonymous' });

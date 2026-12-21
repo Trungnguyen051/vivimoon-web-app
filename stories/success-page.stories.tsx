@@ -35,7 +35,7 @@ const guest: PaymentOrder = {
  */
 const meta = {
   title: 'Checkout/SuccessPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2, D3); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/checkout/success' } } },
   /** `-m-6` undoes the preview's padding, so the page has the screen's full width, its own gutter only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],

@@ -12,7 +12,7 @@ const { texts } = vi.pdp.description;
 
 /** "Mô tả sản phẩm" (spec #384): desktop `1096:28941`, mobile `1129:4018` and `1129:4055`. */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D3, D6); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3, D6); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/ProductDescription',
   component: ProductDescription,
