@@ -24,7 +24,7 @@ const meta = {
   component: AddressBookList,
   args: { addresses: TWO, limit: 10, desktop: true, dict, onUse: fn(), onEdit: fn(), onAdd: fn() },
   decorators: [(Story) => (
-    <div className="m-4 flex max-h-[720px] w-[343px] flex-col rounded-3xl bg-white p-6 lg:w-[640px] lg:p-8">
+    <div className="flex max-h-[720px] w-full max-w-[343px] flex-col rounded-3xl bg-white p-6 lg:max-w-[640px] lg:p-8">
       <h2 className="pb-4 text-title-24 lg:text-title-32">{t.title}</h2>
       <Story />
     </div>
