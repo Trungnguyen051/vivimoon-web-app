@@ -10,7 +10,8 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # repo), steps 4-5 (per-ticket code review, evidence folder with criteria.md,
 # evidence reviewer gate before merge, merger commits the evidence) and the
 # sibling IMPLEMENTER.md (with its "Using less" rules), check-evidence.sh (with its self-check),
-# the merger report form and the Models line.
+# the merger report form and the Models line, and the code-review target
+# (branch range, run from the worktree) in step 7.
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
