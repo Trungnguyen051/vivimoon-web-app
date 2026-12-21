@@ -128,7 +128,7 @@ export function CartLineItem({
  * @summary A Gift row of the cart: picture, "Quà tặng" and name.
  */
 export function CartGiftRow({ gift, dict, className, compact }: {
-  gift: GiftLine; dict: Dictionary; className?: string;
+  gift: GiftLine; dict: { cart: Pick<Dictionary['cart'], 'giftLabel'> }; className?: string;
   /** The read-only order row's 44px picture, at every width. */
   compact?: boolean;
 }) {

@@ -6,10 +6,13 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { formatPrice } from '@/lib/utils/format';
 import { CartGiftRow } from './cart-line-item';
-import { formatLineSummary, lineTitle } from './line-summary';
+import { formatLineSummary, lineTitle, type LineDict } from './line-summary';
+
+/** The words an order line reads: its title and summary, and the Gift's label. */
+export type OrderLineDict = LineDict & { cart: Pick<Dictionary['cart'], 'giftLabel'> };
 
 /** The summary's parts, drawn with a dot between them: "Mua theo đôi • 0.0 • 0.50". An accessory's is its option. */
-function summaryParts(line: CartLine, dict: Dictionary): string[] {
+function summaryParts(line: CartLine, dict: OrderLineDict): string[] {
   const text = line.rx ? formatLineSummary(line, dict) : line.variantLabel;
   return text ? text.split(' · ') : [];
 }
@@ -27,7 +30,7 @@ export function OrderItemRow({ line, lineTotal = null, discountPercent, gifts = 
   /** The response's "-28%" pill; none without it. */
   discountPercent?: number;
   gifts?: GiftLine[];
-  locale: Locale; dict: Dictionary;
+  locale: Locale; dict: OrderLineDict;
 }) {
   const currency: Currency = line.currency;
   const parts = summaryParts(line, dict);

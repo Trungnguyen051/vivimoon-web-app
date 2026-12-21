@@ -13,7 +13,20 @@ import { ORDER_TABS, ordersHref, type OrderTab } from '@/lib/orders/display-stat
 import { productListPath } from '@/lib/products/listing-url';
 import { cn } from '@/lib/utils/cn';
 import { RefreshAfterActions } from '@/components/commerce/cancel-order-dialog';
-import { OrderCard } from './order-card';
+import { OrderCard, type OrderCardDict } from './order-card';
+
+/** The words a client order card reads, picked here on the server so the whole dictionary does not cross to the browser. */
+function orderCardDict({ orders, common, rx, collection, filters, cart }: Dictionary): OrderCardDict {
+  const { card, display, cancel, received, buyAgain, buyAgainLeftOut } = orders;
+  return {
+    orders: { card, display, cancel, received, buyAgain, buyAgainLeftOut },
+    common: { close: common.close },
+    rx,
+    collection: { card: { lines: collection.card.lines } },
+    filters: { replacements: filters.replacements },
+    cart: { giftLabel: cart.giftLabel },
+  };
+}
 
 /** What the order history shows: the read's page of orders, each with its catalogue lines, and the tab asked for. */
 export type OrdersViewProps = {
@@ -38,6 +51,7 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
   const t = dict.orders;
   const { page, pageCount, counts } = list;
   const label = (id: OrderTab) => (id === 'all' ? t.allTab : t.display[id]);
+  const cardDict = orderCardDict(dict);
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -61,7 +75,7 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
         <>
           <ul className="flex flex-col gap-4 lg:gap-6">
             {cards.map(({ order, lines }) => (
-              <li key={order.id}><OrderCard order={order} lines={lines} locale={locale} dict={dict} /></li>
+              <li key={order.id}><OrderCard order={order} lines={lines} locale={locale} dict={cardDict} /></li>
             ))}
           </ul>
           {pageCount > 1 ? (

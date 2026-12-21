@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { isValidElement } from 'react';
+import type { Order } from '@/lib/api/schemas/orders';
 
 const jar = new Map<string, string>();
 vi.mock('next/headers', () => ({
@@ -33,6 +35,9 @@ vi.mock('@/lib/api/server-fetch', () => ({
 }));
 
 const { default: OrderHistoryPage } = await import('./page');
+const { OrdersView } = await import('./orders-view');
+const { OrderCard } = await import('./order-card');
+const { withProducts } = await import('@/components/commerce/history-lines');
 const { default: OrderDetailPage } = await import('./[id]/page');
 const { default: ProductsHomePage } = await import('../../products/page');
 const { signSession } = await import('@/lib/auth/cookie');
@@ -93,6 +98,27 @@ describe('the order history page', () => {
     await open('/vi/account/orders');
     expect(error.mock.calls.map((args) => String(args[0]))).toEqual([]);
     error.mockRestore();
+  });
+
+  it('hands each client order card only the words it reads, not the whole dictionary', async () => {
+    signIn('u-001');
+    const { orders, ...list } = await (await listRoute(new Request('http://localhost/api/orders'))).json().then((b) => b.data);
+    const cards = await Promise.all(orders.map(async (order: Order) => ({ order, lines: await withProducts(order.lines) })));
+    const found: Record<string, unknown>[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!isValidElement(node)) return;
+      const props = node.props as Record<string, unknown>;
+      if (node.type === OrderCard) found.push(props.dict as Record<string, unknown>);
+      walk(props.children);
+    };
+    walk(OrdersView({ list, cards, tab: 'all', locale: 'vi', dict }));
+    expect(found).toHaveLength(cards.length);
+    for (const cardDict of found) {
+      expect(Object.keys(cardDict).sort()).toEqual(['cart', 'collection', 'common', 'filters', 'orders', 'rx']);
+      expect(Object.keys(cardDict.common as object)).toEqual(['close']);
+      expect(Object.keys(cardDict.cart as object)).toEqual(['giftLabel']);
+    }
   });
 
   it.each(ORDER_TABS)('following the %s tab shows that tab\'s orders and no others', async (tab) => {

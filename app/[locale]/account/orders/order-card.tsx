@@ -5,6 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { OrderStatusPill } from '@/components/commerce/order-status-pill';
 import { cartLineOf } from '@/components/commerce/history-cart-line';
 import type { HistoryLine } from '@/components/commerce/history-lines';
+import type { OrderLineDict } from '@/components/commerce/order-item-row';
 import { CancelOrderDialog, useLiveOrder, useReceived } from '@/components/commerce/cancel-order-dialog';
 import { useBuyAgain } from '@/components/commerce/use-buy-again';
 import { CheckoutOrderLines } from '@/app/[locale]/checkout/(flow)/checkout-order-lines';
@@ -16,6 +17,12 @@ import { isPlainClick, markOpenedFromList } from '@/lib/orders/back-to-list';
 import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { formatDate, formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+
+/** Only the words the card reads cross to the client, not the whole dictionary: `orderCardDict` (orders-view) builds it. */
+export type OrderCardDict = OrderLineDict & {
+  orders: Pick<Dictionary['orders'], 'card' | 'display' | 'cancel' | 'received' | 'buyAgain' | 'buyAgainLeftOut'>;
+  common: Pick<Dictionary['common'], 'close'>;
+};
 
 /** Lines the card shows before "Xem thêm" (note `1295:29419`: the first two). */
 const VISIBLE_LINES = 2;
@@ -29,7 +36,7 @@ const VISIBLE_LINES = 2;
  *
  * @summary An order of the history: code, pill, date, two lines, total and the buttons its actions allow.
  */
-export function OrderCard({ order: read, lines, locale, dict }: { order: Order; lines: HistoryLine[]; locale: Locale; dict: Dictionary }) {
+export function OrderCard({ order: read, lines, locale, dict }: { order: Order; lines: HistoryLine[]; locale: Locale; dict: OrderCardDict }) {
   const t = dict.orders;
   const [order, setOrder] = useLiveOrder(read);
   const [cancelling, setCancelling] = useState(false);
