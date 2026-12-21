@@ -395,6 +395,7 @@ export const vi: Dictionary = {
       nameRequired: 'Vui lòng nhập thông tin',
       nameLength: 'Họ và tên từ {min} đến {max} ký tự',
       email: 'Email không đúng định dạng',
+      dobFuture: 'Ngày sinh không được sau hôm nay',
     },
   },
   tiers: {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { addressSchema } from './checkout';
 import { paymentMethodTypeSchema } from './payments';
 import { defaultRxSchema } from './rx';
+import { todayIso } from '@/lib/utils/format';
 import { passwordSchema, userSchema } from './auth';
 
 /** The length a member's name may have, after trimming (the design writes 2 to 50); the backend owns the numbers, the form reads them from here. */
@@ -17,7 +18,11 @@ export const accountPatchSchema = z
   .object({
     name: z.string().trim().min(ACCOUNT_NAME_LENGTH.min, NAME_LENGTH_MESSAGE).max(ACCOUNT_NAME_LENGTH.max, NAME_LENGTH_MESSAGE).optional(),
     email: z.string().email('Enter a valid email address').optional(),
-    dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD').optional(),
+    dob: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD')
+      .refine((day) => day <= todayIso(), 'Birthday cannot be after today')
+      .optional(),
     password: passwordSchema.optional(),
     /** Required alongside `password` when the account has one (checked by the resource, which knows). */
     currentPassword: z.string().optional(),

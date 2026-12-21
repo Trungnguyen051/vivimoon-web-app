@@ -393,6 +393,7 @@ export const en = {
       nameRequired: 'Please fill this in',
       nameLength: 'Full name must be {min} to {max} characters',
       email: 'The email format is not valid',
+      dobFuture: 'Birthday cannot be after today',
     },
   },
   /** The member tiers' settled names (gap list #311); data carries the id. */

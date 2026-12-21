@@ -12,6 +12,7 @@ vi.mock('next/headers', () => ({
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
 
 const { GET, PATCH, DELETE } = await import('./route');
+const { todayIso } = await import('@/lib/utils/format');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockAuthState } = await import('@/lib/api/resources/auth/mock');
 
@@ -178,6 +179,16 @@ describe('account routes', () => {
       const after = (await (await GET()).json()).data;
       expect(after.dob).toBe('2000-01-31');
       expect(after.name).toBe('Trần Khánh Linh'); // the refused patch changed nothing
+    });
+
+    it('refuses a birthday after today with a validation error, and the birthday stays unlocked', async () => {
+      signIn('u-002');
+      const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+      const res = await PATCH(patch({ dob: tomorrow }));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatchObject({ code: 'validation_failed', message: 'Birthday cannot be after today' });
+      expect((await (await GET()).json()).data.dobLocked).toBeFalsy();
+      expect((await PATCH(patch({ dob: todayIso() }))).status).toBe(200);
     });
 
     it('accepts the saved day again, so a form that sends every field is not refused', async () => {

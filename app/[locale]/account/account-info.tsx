@@ -21,7 +21,7 @@ import { Radio } from '@/components/ui/radio';
 type Gender = (typeof genderSchema.options)[number];
 /** What the form holds: the member's fields as text, `''` for none. */
 type FormValues = { name: string; email: string; dob: string; gender: Gender | '' };
-type FieldErrors = Partial<Record<'name' | 'email', string>>;
+type FieldErrors = Partial<Record<'name' | 'email' | 'dob', string>>;
 
 const toForm = (user: User): FormValues => ({ name: user.name, email: user.email ?? '', dob: user.dob ?? '', gender: user.gender ?? '' });
 
@@ -40,14 +40,15 @@ function changesOf(form: FormValues, saved: User): AccountPatch {
   return patch;
 }
 
-/** The checks on save: the name's length after trimming, the email's format when one is typed. */
-function checkForm(form: FormValues, dict: Dictionary['account']): FieldErrors {
+/** The checks on save: the name's length after trimming, the email's format when one is typed, a birthday not after today (a typed one can be). */
+function checkForm(form: FormValues, dict: Dictionary['account'], today: string, dobLocked: boolean | undefined): FieldErrors {
   const errors: FieldErrors = {};
   const name = form.name.trim();
   if (!name) errors.name = dict.errors.nameRequired;
   else if (name.length < ACCOUNT_NAME_LENGTH.min || name.length > ACCOUNT_NAME_LENGTH.max) errors.name = fill(dict.errors.nameLength, ACCOUNT_NAME_LENGTH);
   const email = form.email.trim();
   if (email && !userSchema.shape.email.safeParse(email).success) errors.email = dict.errors.email;
+  if (!dobLocked && form.dob > today) errors.dob = dict.errors.dobFuture;
   return errors;
 }
 
@@ -66,7 +67,7 @@ function ViewField({ label, value }: { label: string; value: string }) {
  * @summary The account info page's body: the member's details read-only with "Chỉnh sửa", and the one edit form (in the card on desktop, its own screen with a sticky bar on a phone); the page is a server read plus this.
  *
  * Desktop `1293:27231` (view), `1293:27490` (editing), `1293:27728` (saved); mobile `1352:25169`, `1352:25245`, `1352:25375`.
- * "Lưu chỉnh sửa" is off until a field differs from the saved account; saving checks the name and email, then PATCHes only what
+ * "Lưu chỉnh sửa" is off until a field differs from the saved account; saving checks the name, email and that a typed birthday is not after today, then PATCHes only what
  * changed, toasts, and replaces the session store's user so the sidebar and the Account Menu show a new name at once. The birthday
  * is the browser's date input, today at the latest, and is locked when the account says `dobLocked`. `edit="birthday"` opens the
  * form with that field focused. Leaving with unsaved changes asks the browser's own confirm. It holds the profile fields only: the
@@ -85,13 +86,14 @@ export function AccountInfo({ user, dict, genders, edit }: {
   const router = useRouter();
   const pathname = usePathname();
   const { busy, once } = useOnce();
-  const ids = { name: useId(), phone: useId(), email: useId(), dob: useId(), dobNote: useId(), nameError: useId(), emailError: useId() };
+  const ids = { name: useId(), phone: useId(), email: useId(), dob: useId(), dobNote: useId(), nameError: useId(), emailError: useId(), dobError: useId() };
   const [saved, setSaved] = useState(user);
   const [editing, setEditing] = useState(edit !== undefined);
   const [form, setForm] = useState(() => toForm(user));
   const [errors, setErrors] = useState<FieldErrors>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const dobRef = useRef<HTMLInputElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   // `?edit=birthday` focuses the birthday the first time the form opens only; a later opening starts on the name.
   const [focusBirthday, setFocusBirthday] = useState(edit === EDIT_BIRTHDAY);
@@ -117,7 +119,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
 
   const change = (values: Partial<FormValues>) => {
     setForm({ ...form, ...values });
-    setErrors(({ name, email }) => ({ name: 'name' in values ? undefined : name, email: 'email' in values ? undefined : email }));
+    setErrors(({ name, email, dob }) => ({ name: 'name' in values ? undefined : name, email: 'email' in values ? undefined : email, dob: 'dob' in values ? undefined : dob }));
   };
 
   // Leaving the form drops `?edit=birthday` from the address, so pressing "Thêm ngay" again is a new address and opens the form again.
@@ -134,11 +136,11 @@ export function AccountInfo({ user, dict, genders, edit }: {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!dirty) return;
-    const found = checkForm(form, dict);
-    if (found.name || found.email) {
+    const found = checkForm(form, dict, today, saved.dobLocked);
+    if (found.name || found.email || found.dob) {
       setErrors(found);
-      // `focus()` scrolls the field into view too.
-      (found.name ? nameRef : emailRef).current?.focus();
+      // The first field with an error; `focus()` scrolls it into view too.
+      (found.name ? nameRef : found.email ? emailRef : dobRef).current?.focus();
       return;
     }
     const result = await once(() => apiRequest<User>('/api/account', { method: 'PATCH', body: patch }));
@@ -238,18 +240,21 @@ export function AccountInfo({ user, dict, genders, edit }: {
             <FieldLabel htmlFor={ids.dob}>{dict.dob}</FieldLabel>
             <Input
               id={ids.dob}
+              ref={dobRef}
               autoFocus={focusBirthday && !saved.dobLocked}
               type="date"
               max={today}
               value={form.dob}
               disabled={saved.dobLocked}
-              aria-describedby={ids.dobNote}
+              aria-invalid={errors.dob ? true : undefined}
+              aria-describedby={errors.dob ? `${ids.dobError} ${ids.dobNote}` : ids.dobNote}
               onChange={(event) => change({ dob: event.target.value })}
               // The date shown depends on the viewer's clock, so server and browser may differ by a day around midnight.
               suppressHydrationWarning
               // Empty, the browser's own "dd/mm/yyyy" takes the placeholder grey the frames draw.
               className={cn(form.dob ? undefined : 'text-neutral-3', 'disabled:bg-neutral-6')}
             />
+            <FieldError live id={ids.dobError}>{errors.dob}</FieldError>
             <FieldDescription id={ids.dobNote}>{saved.dobLocked ? dict.birthdayLocked : dict.birthdayOnce}</FieldDescription>
           </Field>
           <fieldset className="lg:col-span-2">

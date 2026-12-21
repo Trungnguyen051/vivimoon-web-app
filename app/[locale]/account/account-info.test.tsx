@@ -26,6 +26,9 @@ const member: User = {
 const noBirthday: User = { ...member, dob: undefined };
 const lockedBirthday: User = { ...member, dobLocked: true };
 
+/** The day after today, as a date input holds it. */
+const tomorrow = () => new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const saves = (data: Partial<User>) => vi.fn().mockResolvedValue(json({ ok: true, data: { ...member, ...data } }));
 
@@ -218,6 +221,53 @@ describe('the birthday', () => {
     expect(dob).toHaveAttribute('max', todayIso());
     expect(dob).toBeEnabled();
     expect(dob).toHaveAccessibleDescription(t.birthdayOnce);
+  });
+
+  it.each(locales)('a hand-typed day after today shows its error under the birthday, focuses it and sends nothing, in %s', async (locale) => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const t = ui(noBirthday, { locale });
+    await enterEdit(t);
+    fireEvent.change(screen.getByLabelText(t.dob), { target: { value: tomorrow() } });
+    await userEvent.click(saveButton(t));
+    expect(screen.getByLabelText(t.dob)).toHaveAccessibleDescription(expect.stringContaining(t.errors.dobFuture));
+    expect(screen.getByLabelText(t.dob)).toBeInvalid();
+    expect(screen.getByLabelText(t.dob)).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(t.dob), { target: { value: todayIso() } });
+    expect(screen.getByLabelText(t.dob)).toBeValid();
+  });
+
+  it('focuses the first of the errors when the birthday is the last of them (name, email, birthday)', async () => {
+    const t = ui(noBirthday);
+    await enterEdit(t);
+    fireEvent.change(screen.getByLabelText(t.dob), { target: { value: tomorrow() } });
+    fireEvent.change(screen.getByLabelText(t.name), { target: { value: '' } });
+    await userEvent.click(saveButton(t));
+    expect(screen.getByLabelText(t.name)).toHaveFocus();
+    expect(screen.getByLabelText(t.dob)).toBeInvalid();
+  });
+
+  it('saves today as the birthday', async () => {
+    const fetchMock = saves({ dob: todayIso(), dobLocked: true });
+    vi.stubGlobal('fetch', fetchMock);
+    const t = ui(noBirthday);
+    await enterEdit(t);
+    fireEvent.change(screen.getByLabelText(t.dob), { target: { value: todayIso() } });
+    await userEvent.click(saveButton(t));
+    await waitFor(() => expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ dob: todayIso() }));
+  });
+
+  it('shows the API\'s refusal of a future day as a red toast and keeps the form (if the browser check is ever bypassed)', async () => {
+    const message = 'Birthday cannot be after today';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'validation_failed', message } }, 400)));
+    const t = ui(noBirthday);
+    await enterEdit(t);
+    fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
+    await userEvent.click(saveButton(t));
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(screen.getByLabelText(t.dob)).toHaveValue('2000-01-02');
+    expect(screen.getByRole('button', { name: t.save })).toBeEnabled();
   });
 
   it('is disabled with the line to contact support once the account says it is locked', async () => {
