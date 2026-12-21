@@ -12,14 +12,14 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - At most one Voucher applies per order. With no code sent, the best currently valid one is pre-selected; a picked or typed code replaces it. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "auto-applies the best applicable voucher and does not stack")
 - The response lists every currently valid Voucher, member-only ones only for a signed-in member; an expired or used one never applies. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "lists every currently valid Voucher for the radio list")
 - A Bundle's saving applies only when the whole Bundle was added together, once per complete set. The storefront no longer offers a Bundle, so backend decides whether the rule stays. (ADR-0037; GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
-- Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the tiers and the amount left to the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
+- Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the amount still missing for free shipping (`freeShipping`) and the amount off from a `discount` tier inside `productDiscount`; it no longer lists the tiers or the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
 - With no shipping option chosen, the cheapest quoted option for the address is charged, and the response names it. (`pricing/mock.test.ts`, "auto-selecting the cheapest shipping option")
-- The response says what the order earns in points and what a member may spend; a guest never spends. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
+- The response says what the order earns in points (`pointsToEarn`); it no longer says what a member may spend, and the request carries no `usePoints`. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
 
 ## Placing an order
 
 - Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
-- Placing an order awards a member its points, debiting the points spent and crediting the points earned as two history entries. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
+- Placing an order awards a member the points the order earns, as one history entry. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
 - A guest order's points are held against the order's Loyalty Phone and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
 - Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method they paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
 - A failure in awarding or holding points, or in saving the payment method, leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")

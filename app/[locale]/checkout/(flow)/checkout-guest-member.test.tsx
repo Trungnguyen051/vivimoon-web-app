@@ -64,7 +64,7 @@ const PRICED = {
 const ORDER = { id: 'o1', code: 'VVM-X', status: 'placed', payment: { method: 'cod', status: 'pending' }, totals: { total: 140_000, currency: 'VND' } };
 
 /** Routes each request by path and method; `book` is the address book the API holds. */
-function api(book: unknown[], price: (body: { usePoints?: boolean }) => unknown = () => PRICED) {
+function api(book: unknown[], price: (body: Record<string, unknown>) => unknown = () => PRICED) {
   return vi.fn().mockImplementation((path: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
     if (path === '/api/account/addresses' && method === 'POST') return Promise.resolve(json({ ok: true, data: [...book, NEW] }));
@@ -157,8 +157,8 @@ describe('Checkout — guest', () => {
     await enter(screen.getByLabelText('Order note'), 'Office hours');
     await userEvent.click(screen.getByRole('radio', { name: 'SMS' }));
     await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
     const body = orderBody(fetchMock);
@@ -183,8 +183,8 @@ describe('Checkout — guest', () => {
     await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await enter(screen.getByLabelText('Street address'), '1 Le Loi');
     await userEvent.click(screen.getByRole('radio', { name: /Scan QR/ }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/qr/VVM-QR1'));
   });
@@ -193,8 +193,8 @@ describe('Checkout — guest', () => {
     stubFetch(api([]));
     await renderCheckoutPage();
     await userEvent.click(screen.getByRole('radio', { name: 'Email' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
     expect(await screen.findByText('Enter an email to get updates by email')).toBeInTheDocument();
   });
 });
@@ -230,8 +230,8 @@ describe('Checkout — member', () => {
     const office = await screen.findByRole('radio', { name: /22 Lang Ha/ });
     await userEvent.click(office);
     expect(office).toBeChecked();
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).not.toBeDisabled());
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).not.toBeDisabled());
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
     const body = orderBody(fetchMock);
@@ -307,61 +307,16 @@ describe('Checkout — member', () => {
 });
 
 describe('Checkout — Loyalty (GLOSSARY.md)', () => {
-  // 125.000 subtotal: 10% is 12.500₫, so 125 points could be spent.
-  const MEMBER_PRICE = ({ usePoints }: { usePoints?: boolean }) => (usePoints
-    ? { ...PRICED, total: 127_500, pointsBalance: 320, pointsUsable: 125, pointsUsed: 125, pointsValue: 12_500, pointsToEarn: 12 }
-    : { ...PRICED, pointsBalance: 320, pointsUsable: 125, pointsUsed: 0, pointsValue: 0, pointsToEarn: 14 });
-
-  it('starts a member with points on, and lets them switch off and back on', async () => {
-    const fetchMock = api([HOME], MEMBER_PRICE);
-    stubFetch(fetchMock);
+  it('has no points switch for a member, whatever the response offers (ADR 0038)', async () => {
+    stubFetch(api([HOME], () => ({ ...PRICED, pointsToEarn: 14 })));
     signIn();
     await renderCheckoutPage();
-
-    const toggle = await screen.findByRole('switch', { name: 'Use 125 points' });
-    expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('You have 320 points · 1 point = 100₫')).toBeInTheDocument();
-    expect(await screen.findByText('Reward points')).toBeInTheDocument();
-    expect(screen.getByText('-12.500₫')).toBeInTheDocument();
-    expect(screen.getByText('This order earns 12 points')).toBeInTheDocument();
-
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
-    await waitFor(() => expect(screen.queryByText('Reward points')).not.toBeInTheDocument());
-    expect(screen.getByText('This order earns 14 points')).toBeInTheDocument();
-
-    await userEvent.click(toggle);
-    expect(await screen.findByText('Reward points')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
-    await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
-    expect(orderBody(fetchMock)).toMatchObject({ usePoints: true });
+    expect(await screen.findByText('Hi, Mai Nguyen')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
-  it('places the order with the lines, Voucher code and points field the total on screen was priced with (#299)', async () => {
-    const fetchMock = api([HOME], MEMBER_PRICE);
-    stubFetch(fetchMock);
-    useCartStore.setState({ voucherCode: 'NEW30' });
-    signIn();
-    await renderCheckoutPage();
-    expect(await screen.findByText('Reward points')).toBeInTheDocument();
-
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
-    await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
-    useCartStore.setState({ voucherCode: undefined });
-
-    const [, previewInit] = fetchMock.mock.calls.findLast((c) => c[0] === '/api/cart/price')!;
-    const preview = JSON.parse(previewInit.body as string);
-    const order = orderBody(fetchMock);
-    expect(preview).toMatchObject({ voucherCode: 'NEW30', usePoints: true });
-    expect(preview.lines).toHaveLength(1);
-    expect({ lines: order.lines, voucherCode: order.voucherCode, usePoints: order.usePoints })
-      .toEqual({ lines: preview.lines, voucherCode: preview.voucherCode, usePoints: preview.usePoints });
-  });
-
-  it('shows a guest their held points and a pre-ticked account box that creates no account', async () => {
-    const fetchMock = api([], () => ({ ...PRICED, pointsUsable: 125, pointsToEarn: 14 }));
+  it('shows a guest a pre-ticked account box that creates no account', async () => {
+    const fetchMock = api([], () => ({ ...PRICED, pointsToEarn: 14 }));
     stubFetch(fetchMock);
     await renderCheckoutPage();
 
@@ -370,16 +325,14 @@ describe('Checkout — Loyalty (GLOSSARY.md)', () => {
     await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await enter(screen.getByLabelText('Street address'), '1 Le Loi');
 
-    expect(await screen.findByText('This order earns 14 points · held against your phone')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    const box = screen.getByRole('checkbox', { name: /Create an account with this phone to earn 14 points/ });
+    const box = await screen.findByRole('checkbox', { name: /Create an account with this phone to earn 14 points/ });
     expect(box).toBeChecked();
     await userEvent.click(box);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
     await waitFor(() => expect(push).toHaveBeenCalled());
-    expect(orderBody(fetchMock)).not.toHaveProperty('usePoints');
     expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith('/api/auth/register'))).toBe(false);
     expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ createAccount: false });
   });

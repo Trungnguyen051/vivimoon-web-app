@@ -12,11 +12,10 @@ const DEBOUNCE_MS = 300;
  * preview and the order placement both build their request from this, so the
  * total shown is priced from the same inputs as the total charged (issue #299).
  */
-export function toPricingFields(lines: CartLine[], voucherCode?: string, usePoints?: boolean) {
+export function toPricingFields(lines: CartLine[], voucherCode?: string) {
   return {
     lines: lines.map((l) => ({ lineKey: l.lineKey, variantId: l.variantId, purchaseUnit: l.purchaseUnit, rx: l.rx, quantity: l.quantity, bundle: l.bundle })),
     ...(voucherCode ? { voucherCode } : {}),
-    ...(usePoints ? { usePoints: true } : {}),
   };
 }
 
@@ -26,8 +25,6 @@ export interface UsePricedCartOptions {
   shipping?: { province: string } | null;
   /** The Voucher the shopper picked or typed; absent prices with the best one. A change re-prices like a line edit. */
   voucherCode?: string;
-  /** A member's "Dùng N điểm" toggle. A change re-prices like a line edit. */
-  usePoints?: boolean;
 }
 
 export interface UsePricedCartResult {
@@ -100,7 +97,7 @@ export interface UsePricedCartResult {
  */
 export function usePricedCart(
   lines: CartLine[],
-  { hydrated, sessionStatus, shipping, voucherCode, usePoints }: UsePricedCartOptions,
+  { hydrated, sessionStatus, shipping, voucherCode }: UsePricedCartOptions,
 ): UsePricedCartResult {
   const [result, setResult] = useState<PricedCart | null>(null);
   // The inputs the last settled response (good or failed) was priced for.
@@ -114,7 +111,7 @@ export function usePricedCart(
   const isEmpty = lines.length === 0;
   const shippingPending = shipping === null;
   const shippingKey = shipping?.province ?? '';
-  const inputs = [lines, shippingKey, voucherCode, usePoints, sessionStatus];
+  const inputs = [lines, shippingKey, voucherCode, sessionStatus];
   // With nothing to price, forget what was: the next price is a fresh load, even for the same inputs.
   if (pricedFor && (isEmpty || shippingPending)) setPricedFor(null);
 
@@ -144,7 +141,7 @@ export function usePricedCart(
       controllerRef.current = controller;
       apiRequest<PricedCart>('/api/cart/price', {
         method: 'POST',
-        body: { ...toPricingFields(lines, voucherCode, usePoints), ...(shipping ? { shipping } : {}) },
+        body: { ...toPricingFields(lines, voucherCode), ...(shipping ? { shipping } : {}) },
         signal: controller.signal,
       }).then((res) => {
         if (cancelled) return; // superseded by a newer request — drop this response
@@ -169,7 +166,7 @@ export function usePricedCart(
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shippingKey stands in for `shipping` (an object literal, unstable across renders); `inputs` is these same deps
-  }, [lines, hydrated, isEmpty, sessionStatus, shippingPending, shippingKey, voucherCode, usePoints, retryTick]);
+  }, [lines, hydrated, isEmpty, sessionStatus, shippingPending, shippingKey, voucherCode, retryTick]);
 
   const retry = () => {
     retryNowRef.current = true;

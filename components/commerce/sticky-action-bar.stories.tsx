@@ -73,3 +73,12 @@ export const SheetOpen: Story = {
     await expect(within(sheet).getByRole('button', { name: new RegExp(dict.cart.showDetails) })).toHaveAttribute('aria-expanded', 'true');
   },
 };
+
+/** @summary Checkout's bar: "Thanh toán" is a submit button of the page's form, not a link. Frame 1098:71720. */
+export const SubmitsForm: Story = {
+  args: { label: dict.checkout.pay, form: 'checkout-form', href: undefined },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: dict.checkout.pay })).toHaveAttribute('form', 'checkout-form');
+  },
+};

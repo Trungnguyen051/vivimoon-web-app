@@ -185,25 +185,21 @@ export const vi: Dictionary = {
     left: 'L', right: 'R',
   },
   cart: {
-    title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống', subtotal: 'Tạm tính',
+    title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống',
     emptyBrowse: 'Mua sắm ngay',
     addMoreForFreeship: 'Mua thêm để được freeship', discover: 'Khám phá sản phẩm',
     remove: 'Xoá', removeLine: 'Xoá {name}', removeAll: 'Xoá tất cả',
     giftLabel: 'Quà tặng', powersFailed: 'Không tải được các độ cận của sản phẩm. Bạn vẫn có thể chọn, xoá hoặc đặt hàng.',
     accessoryOptions: { volume: 'Dung tích', type: 'Loại' },
     orderSummary: 'Tóm tắt đơn hàng', shipping: 'Phí vận chuyển', free: 'Miễn phí', total: 'Tổng thanh toán',
-    discount: 'Giảm giá', bundleSaving: 'Tiết kiệm combo',
+    discount: 'Giảm giá',
     unavailable: 'Sản phẩm không còn bán',
     unavailableNote: 'Sản phẩm không còn bán không được tính vào tổng cộng.',
     unavailableBlocksCheckout: 'Vui lòng xóa sản phẩm không còn bán để tiếp tục.',
     priceError: 'Không cập nhật được tổng tiền. Vui lòng thử lại.',
-    tierDiscount: 'Ưu đãi đơn từ {threshold}',
-    pointsRow: 'Điểm thưởng',
     titleCount: 'Giỏ hàng ({count})',
     selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}',
-    giftRows: { product: 'Quà tặng lens 6 tháng', spendTier: 'Quà tặng đơn từ {threshold}' },
-    subtotalCount: 'Tạm tính ({count})', voucherRow: 'Voucher {code}',
-    saved: 'Tiết kiệm {amount} · Đã gồm VAT', vatIncluded: 'Đã gồm VAT',
+    subtotalCount: 'Tạm tính ({count})',
     orderButton: 'Đặt hàng', savedBar: 'Tiết kiệm {amount}', retry: 'Thử lại',
     subtotalItems: { one: 'Tạm tính ({count} sản phẩm)', other: 'Tạm tính ({count} sản phẩm)' }, productDiscount: 'Giảm giá sản phẩm', voucherCode: 'Mã giảm giá ({code})',
     paymentDetails: 'Chi tiết thanh toán', showDetails: 'Xem chi tiết thanh toán',
@@ -273,7 +269,7 @@ export const vi: Dictionary = {
       selectProvince: 'Chọn tỉnh / thành phố', selectWard: 'Chọn phường / xã',
       loadFailed: 'Chưa tải được danh sách địa chỉ.', retry: 'Thử lại',
     },
-    phone: 'Số điện thoại', placeOrder: 'Đặt hàng', placeOrderTotal: 'Đặt hàng · {total}',
+    phone: 'Số điện thoại', pay: 'Thanh toán',
     success: 'Cảm ơn bạn! Đơn hàng đã được xác nhận.', orderId: 'Mã đơn hàng',
     signInPrompt: {
       title: 'Đã có tài khoản? Đăng nhập để tự điền địa chỉ & dùng điểm',
@@ -285,8 +281,6 @@ export const vi: Dictionary = {
       notYou: 'Không phải bạn?',
     },
     loyalty: {
-      use: 'Dùng {points} điểm', balance: 'Bạn có {balance} điểm · 1 điểm = {value}',
-      earn: 'Đơn này tích {points} điểm', earnHeld: 'Đơn này tích {points} điểm · giữ theo SĐT của bạn',
       createAccount: 'Tạo tài khoản bằng SĐT này để tích {points} điểm & nhận voucher 30K lần sau',
       createAccountHint: 'Không cần mật khẩu – đăng nhập bằng OTP',
     },
@@ -309,8 +303,8 @@ export const vi: Dictionary = {
       },
     },
     summary: {
-      title: 'Đơn hàng ({count})', editCart: 'Sửa giỏ', changeVoucher: 'Đổi mã', closeVoucher: 'Đóng',
-      bestVoucher: 'Đã tự áp mã tốt nhất cho bạn', addVoucher: 'Thêm mã ưu đãi',
+      title: { one: 'Đơn hàng ({count} sản phẩm)', other: 'Đơn hàng ({count} sản phẩm)' },
+      collapse: 'Thu gọn', expand: 'Xem chi tiết',
     },
     errors: {
       required: 'Bắt buộc', invalidEmail: 'Email không hợp lệ', emailForChannel: 'Nhập email để nhận thông báo qua email',
@@ -487,9 +481,6 @@ export const vi: Dictionary = {
   /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
   returnPolicy: {
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
-    // The checkout's one-line note; keep its period in step with `terms`.
-    refundWindow: 'Không êm hoàn tiền trong 15 ngày',
-    link: 'Chính sách đổi trả',
   },
   search: {
     resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',

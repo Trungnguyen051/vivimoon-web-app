@@ -2,11 +2,11 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Lock, ShieldCheck, Sparkles, Tag } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { useCart } from '@/features/cart/use-cart';
@@ -20,20 +20,18 @@ import { paymentMethods } from '@/lib/payments/methods';
 import { apiRequest } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
 import type { PaymentMethodType } from '@/lib/api/schemas/payments';
-import type { GiftLine } from '@/lib/api/schemas/cart';
 import type { User } from '@/lib/api/schemas/auth';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useSignOut } from '@/features/account-menu/sign-out';
 import type { SavedAddress } from '@/lib/api/schemas/account';
-import { formatPrice } from '@/lib/utils/format';
-import { POINT_VALUE } from '@/lib/loyalty/rules';
 import { cn } from '@/lib/utils/cn';
 import { ShippingBlock } from '@/components/commerce/shipping-block';
-import { OrderSummary } from '@/components/commerce/order-summary';
-import { formatLineSummary, lineTitle } from '@/components/commerce/line-summary';
+import { CartSummaryCard } from '@/components/commerce/cart-summary-card';
+import { CartTotals } from '@/components/commerce/cart-totals';
+import { StickyActionBar } from '@/components/commerce/sticky-action-bar';
+import { useDesktop } from '@/components/commerce/use-desktop';
 import { PaymentMethodPicker } from '@/components/commerce/payment-method-picker';
 import { StepHeading } from '@/components/commerce/step-heading';
-import { VoucherPicker } from '@/components/commerce/voucher-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
@@ -41,7 +39,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AddressCards } from './address-cards';
 import { ProvinceWardSelect } from '@/components/commerce/province-ward-select';
 import { useLocations } from '@/features/locations/use-locations';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
+import { CheckoutOrderLines } from './checkout-order-lines';
 import { returnsFaqHref } from '@/lib/support/faq-links';
 
 const ADDRESS_FIELDS = ['recipient', 'phone', 'line1', 'ward', 'province'] as const;
@@ -61,7 +60,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   const t = dict.checkout;
   const router = useRouter();
   // Only the ticked lines go to checkout; unticked ones stay in the cart (GLOSSARY.md "Cart Line").
-  const { tickedLines: cartLines, hydrated, voucherCode, setVoucherCode } = useCart();
+  const { tickedLines: cartLines, hydrated, voucherCode: cartVoucherCode, setVoucherCode } = useCart();
   const { clearBuyNowLine } = useBuyNow();
   // Buy Now (spec §10): snapshot whatever buyNowLine was set on mount, then clear it
   // immediately, so a later visit never picks up a stale line. The lazy initializer
@@ -72,12 +71,12 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const isBuyNow = buyNowLine !== null;
+  // The cart's pick belongs to the cart's lines: Buy Now prices and places with no code, so the best Voucher applies (Cart review, finding 15).
+  const voucherCode = isBuyNow ? undefined : cartVoucherCode;
   // Memoized: `lines` is a dependency of usePricedCart's price-fetch effect.
   const lines = useMemo(() => (isBuyNow ? [buyNowLine] : cartLines), [isBuyNow, buyNowLine, cartLines]);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // Loyalty (GLOSSARY.md): a member's "Dùng N điểm" toggle, and a guest's pre-ticked
-  // "Tạo tài khoản" box, which only tells the success page which path to highlight (ADR-0024).
-  const [usePoints, setUsePoints] = useState(true); // on by default, per the Figma member frame (58:2); only members ever send it
+  // Loyalty (GLOSSARY.md): a guest's pre-ticked "Tạo tài khoản" box, which only tells the success page which path to highlight (ADR-0024).
   const [createAccount, setCreateAccount] = useState(true);
 
   const sessionStatus = useSessionStore((s) => s.status);
@@ -185,10 +184,14 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   const watchedWard = useWatch({ control, name: 'ward' });
   const locations = useLocations(watchedProvince ?? '');
   const shippingAddress = watchedProvince ? { province: watchedProvince } : null;
-  const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingAddress, voucherCode, usePoints: isMember && usePoints });
+  const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingAddress, voucherCode });
+  // A refused pick is cleared from the cart; the response has already applied the best Voucher.
+  const refusedCode = priced?.voucherError?.code;
+  useEffect(() => {
+    if (refusedCode && voucherCode?.toUpperCase() === refusedCode.toUpperCase()) setVoucherCode(undefined);
+  }, [refusedCode, voucherCode, setVoucherCode]);
   // The server's currency, not the line snapshot (a catalogue currency change).
   const currency = priced?.currency ?? lines[0]?.currency ?? 'VND';
-  const price = (n: number) => formatPrice(n, currency, locale);
   // The delivery promise is withheld from the edit until its re-quote arrives, and after a failed one.
   const shippingQuote = !pricePending && !priceFailed && priced?.shippingMethod && priced.shippingEtaDays
     ? { method: priced.shippingMethod, etaDays: priced.shippingEtaDays, fee: priced.shipping }
@@ -260,7 +263,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
     const result = await apiRequest<Order>('/api/orders', {
       method: 'POST',
       body: {
-        ...toPricingFields(lines, voucherCode, isMember && usePoints),
+        ...toPricingFields(lines, voucherCode),
         address: {
           recipient: data.recipient, phone: data.phone, line1: data.line1,
           ward: data.ward, province: data.province,
@@ -294,24 +297,46 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
     router.push(placedOrderPath(result.data, locale));
   };
 
-  const gifts = priced?.gifts ?? [];
-  const giftThreshold = priced?.spendTiers?.find((s) => s.reward === 'gift')?.threshold ?? 0;
-  const giftLabel = (g: GiftLine) =>
-    g.reason === 'product' ? dict.cart.giftRows.product : fill(dict.cart.giftRows.spendTier, { threshold: price(giftThreshold) });
-  const appliedVoucher = priced?.appliedVouchers[0];
-  // "Đơn này tích N điểm" under the total; a guest's are held against their phone (ADR-0024).
-  const earnNote = priced?.pointsToEarn
-    ? fill(isMember ? t.loyalty.earn : t.loyalty.earnHeld, { points: priced.pointsToEarn })
-    : undefined;
-  const [voucherOpen, setVoucherOpen] = useState(false);
-  const showVoucherPicker = voucherOpen || Boolean(priced?.voucherError);
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0);
+  const desktop = useDesktop();
+  const [listOpen, setListOpen] = useState(true);
+  const ListChevron = listOpen ? ChevronUp : ChevronDown;
+  const orderLines = <CheckoutOrderLines lines={lines} priced={priced} locale={locale} dict={dict} />;
+  const totalsCard = (title?: string, flat?: boolean, children?: React.ReactNode) => (
+    <CartSummaryCard
+      title={title} flat={flat}
+      subtotal={priced?.subtotal ?? null} subtotalCount={itemCount}
+      saved={priced ? priced.saved ?? 0 : null}
+      shipping={priced?.shipping ?? null} total={priced?.total ?? null}
+      failed={priceFailed} onRetry={retryPrice} unavailableNote={hasUnavailableLines}
+      currency={currency} locale={locale} dict={dict}
+    >
+      {children}
+    </CartSummaryCard>
+  );
   const section = 'flex flex-col gap-5 bg-background p-5 md:p-8';
 
   return (
+    <>
     <div className="grid gap-4 px-4 pt-4 pb-6 md:gap-6 md:px-10 md:pt-10 md:pb-20 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_520px]">
       <form id="checkout-form" onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-w-0 flex-col gap-4 md:gap-6">
         <h1 className="sr-only">{t.title}</h1>
+
+        {desktop ? null : (
+          <section aria-labelledby="checkout-order-list" className="flex flex-col bg-white px-4 pt-5">
+            <div className="flex h-7 items-center justify-between gap-3">
+              <h2 id="checkout-order-list" className="text-body-18 text-neutral-1">{fillCount(t.summary.title, itemCount, locale)}</h2>
+              <button
+                type="button" aria-expanded={listOpen} aria-controls="checkout-order-items" onClick={() => setListOpen((o) => !o)}
+                className="flex items-center gap-0.5 rounded-sm text-body-12 text-neutral-2 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                {listOpen ? t.summary.collapse : t.summary.expand}
+                <ListChevron aria-hidden className="size-3.5" />
+              </button>
+            </div>
+            <div id="checkout-order-items" hidden={!listOpen}>{orderLines}</div>
+          </section>
+        )}
 
         {isSubmitted && erroredFields.length > 0 ? (
           <Alert variant="destructive" className="border-destructive/40">
@@ -452,116 +477,28 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
         ) : null}
       </form>
 
-      {/* `contents` below lg lets the place-order bar stick to the bottom of the whole page. */}
-      <div className="flex flex-col max-lg:contents lg:sticky lg:top-6 lg:self-start lg:bg-background lg:pb-8">
-        <OrderSummary
-          className="gap-5 rounded-none bg-background py-5 ring-0 md:py-8 [--card-spacing:--spacing(5)] md:[--card-spacing:--spacing(8)] lg:pb-0"
-          title={(
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="font-heading text-2xl md:text-[1.75rem]">{fill(t.summary.title, { count: itemCount })}</h2>
-              <Link href={`/${locale}/cart`} className="text-sm underline underline-offset-4">{t.summary.editCart}</Link>
-            </div>
-          )}
-          subtotal={priced?.subtotal ?? null}
-          bundleSaving={priced?.bundleSaving}
-          gifts={gifts.map((g) => ({ label: giftLabel(g), name: g.name }))}
-          discount={priced?.discount ?? null}
-          discountLabel={appliedVoucher ? fill(dict.cart.voucherRow, { code: appliedVoucher.code }) : undefined}
-          tierDiscount={priced?.tierDiscount}
-          spendTiers={priced?.spendTiers}
-          shipping={priced?.shipping ?? null}
-          total={priced?.total ?? null}
-          currency={currency} locale={locale} dict={dict}
-          pointsValue={priced?.pointsValue}
-          note={hasUnavailableLines ? dict.cart.unavailableNote : earnNote}
-        >
-          <ul className="flex flex-col divide-y max-lg:border-b lg:gap-1 lg:divide-y-0">
-            {lines.map((l) => {
-              const lineTotal = priced?.lines.find((p) => p.lineKey === l.lineKey)?.lineTotal;
-              const summary = [formatLineSummary(l, dict), l.rx && l.quantity > 1 ? `x${l.quantity}` : null].filter(Boolean).join(' · ');
-              return (
-                <li key={l.lineKey} className="flex items-center gap-4 py-3 first:pt-0 lg:py-2">
-                  <span className="relative size-12 shrink-0 overflow-hidden bg-muted md:size-16">
-                    {l.image ? <Image src={l.image} alt="" fill className="object-cover" sizes="64px" /> : null}
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <p className="font-medium">{lineTitle(l, dict)}</p>
-                    {summary ? <p className="text-xs text-muted-foreground">{summary}</p> : null}
-                  </div>
-                  <span className="shrink-0 font-medium tabular-nums">{lineTotal === undefined ? '—' : price(lineTotal)}</span>
-                </li>
-              );
-            })}
-          </ul>
-          {appliedVoucher || priced?.vouchers?.length || priced?.voucherError ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2.5 bg-muted/60 px-4 py-3">
-                <Tag aria-hidden className="size-5 shrink-0" strokeWidth={1.5} />
-                <p className="min-w-0 flex-1">
-                  {appliedVoucher
-                    ? `${appliedVoucher.code} · ${voucherCode === appliedVoucher.code ? appliedVoucher.title : t.summary.bestVoucher}`
-                    : t.summary.addVoucher}
-                </p>
-                <button
-                  type="button" aria-expanded={showVoucherPicker} onClick={() => setVoucherOpen((o) => !o)}
-                  className="shrink-0 underline underline-offset-4"
-                >
-                  {showVoucherPicker ? t.summary.closeVoucher : t.summary.changeVoucher}
-                </button>
-              </div>
-              {showVoucherPicker ? (
-                <VoucherPicker
-                  vouchers={priced?.vouchers ?? []}
-                  applied={appliedVoucher?.code}
-                  error={priced?.voucherError}
-                  onChoose={setVoucherCode}
-                  currency={currency} locale={locale} dict={dict}
-                />
-              ) : null}
-            </div>
-          ) : null}
-          {isMember && priced?.pointsUsable ? (
-            <div className="flex items-center gap-3 border border-foreground px-4 py-3">
-              <Sparkles aria-hidden className="size-5 shrink-0" strokeWidth={1.5} />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p id="checkout-use-points" className="font-medium">
-                  {fill(t.loyalty.use, { points: usePoints && priced.pointsUsed ? priced.pointsUsed : priced.pointsUsable })}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {fill(t.loyalty.balance, { balance: (priced.pointsBalance ?? 0).toLocaleString(locale), value: price(POINT_VALUE) })}
-                </p>
-              </div>
-              <button
-                type="button" role="switch" aria-checked={usePoints} aria-labelledby="checkout-use-points"
-                onClick={() => setUsePoints((on) => !on)}
-                className="relative h-7 w-12 shrink-0 cursor-pointer rounded-full bg-input transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-checked:bg-foreground"
-              >
-                <span className={cn('absolute top-1 left-1 size-5 rounded-full bg-background shadow-sm transition-transform', usePoints && 'translate-x-5')} />
-              </button>
-            </div>
-          ) : null}
-        </OrderSummary>
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 bg-muted/95 px-4 py-3 backdrop-blur-sm md:-mx-10 md:px-10 lg:static lg:mx-0 lg:bg-transparent lg:px-8 lg:pt-5 lg:pb-0 lg:backdrop-blur-none">
-          {hasUnavailableLines ? (
-            <p className="text-sm font-medium text-destructive">{dict.cart.unavailableBlocksCheckout}</p>
-          ) : null}
-          <Button
-            type="submit"
-            form="checkout-form"
-            disabled={isSubmitting || preferenceLoading || hasUnavailableLines || priceNotCurrent}
-            size="lg"
-            className="w-full rounded-none"
-          >
-            <Lock aria-hidden className="size-5" />
-            {priced ? fill(t.placeOrderTotal, { total: price(priced.total) }) : t.placeOrder}
-          </Button>
-        </div>
-        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground lg:justify-start lg:px-8 lg:pt-4">
-          <ShieldCheck aria-hidden className="size-4" strokeWidth={1.5} />
-          {dict.returnPolicy.refundWindow} ·
-          <Link href={returnsFaqHref(locale, 'dieu-kien-doi-tra')} className="text-foreground underline underline-offset-4">{dict.returnPolicy.link}</Link>
-        </p>
-      </div>
+      {/* Desktop: the card at the right; a phone has the list above the form and "Chi tiết thanh toán" under it. */}
+      {desktop ? (
+        <div className="lg:sticky lg:top-6 lg:self-start">{totalsCard(undefined, false, orderLines)}</div>
+      ) : (
+        totalsCard(dict.cart.paymentDetails, true)
+      )}
     </div>
+
+    <StickyActionBar
+      total={priced?.total ?? null} saved={priced?.saved ?? 0}
+      label={t.pay} form="checkout-form"
+      disabled={isSubmitting || preferenceLoading || hasUnavailableLines || priceNotCurrent}
+      currency={currency} locale={locale} dict={dict}
+      details={(
+        <CartTotals
+          split={{ productDiscount: priced?.productDiscount, voucherDiscount: priced?.discount, voucherCode: priced?.appliedVouchers[0]?.code }}
+          subtotal={priced?.subtotal ?? null} subtotalCount={itemCount}
+          shipping={priced?.shipping ?? null} total={priced?.total ?? null}
+          currency={currency} locale={locale} dict={dict}
+        />
+      )}
+    />
+    </>
   );
 }

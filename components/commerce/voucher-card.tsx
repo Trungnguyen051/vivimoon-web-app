@@ -17,7 +17,6 @@ import { VoucherTicket } from './voucher-ticket';
  * reports the shopper's pick through `onPick`; the cart keeps the pick and clears it when the
  * backend refuses it. Every voucher is a ticket with a radio, one group, in the response's order;
  * one the response marks not usable is greyed and cannot be picked. The mobile "Xem tất cả" opens the pop-up through `onViewAll`.
- * For the checkout's plain radio list there is `VoucherPicker`, which the checkout spec deletes.
  */
 export function VoucherCard({
   vouchers, applied, error, onClearError, freeShipping, guest, currency, locale, dict, onPick, onSignIn, onViewAll,

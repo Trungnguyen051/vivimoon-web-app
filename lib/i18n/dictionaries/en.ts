@@ -183,25 +183,21 @@ export const en = {
     left: 'L', right: 'R',
   },
   cart: {
-    title: 'Your Cart', empty: 'Your cart is empty', subtotal: 'Subtotal',
+    title: 'Your Cart', empty: 'Your cart is empty',
     emptyBrowse: 'Shop now',
     addMoreForFreeship: 'Add more for free shipping', discover: 'Discover products',
     remove: 'Remove', removeLine: 'Remove {name}', removeAll: 'Remove all',
     giftLabel: 'Gift', powersFailed: 'We couldn’t load the lens powers. You can still tick, remove or order.',
     accessoryOptions: { volume: 'Volume', type: 'Type' },
     orderSummary: 'Order summary', shipping: 'Shipping', free: 'Free', total: 'Total',
-    discount: 'Discount', bundleSaving: 'Bundle saving',
+    discount: 'Discount',
     unavailable: 'No longer available',
     unavailableNote: 'Unavailable items are not included in the total.',
     unavailableBlocksCheckout: 'Remove unavailable items to continue.',
     priceError: 'We couldn’t update your total. Please try again.',
-    tierDiscount: 'Orders from {threshold}',
-    pointsRow: 'Reward points',
     titleCount: 'Your Cart ({count})',
     selectAll: 'Select all ({count})', selectLine: 'Select {name}',
-    giftRows: { product: '6-month lens gift', spendTier: 'Gift on orders from {threshold}' },
-    subtotalCount: 'Subtotal ({count})', voucherRow: 'Voucher {code}',
-    saved: 'You save {amount} · VAT included', vatIncluded: 'VAT included',
+    subtotalCount: 'Subtotal ({count})',
     orderButton: 'Place order', savedBar: 'You save {amount}', retry: 'Try again',
     subtotalItems: { one: 'Subtotal ({count} item)', other: 'Subtotal ({count} items)' }, productDiscount: 'Product discount', voucherCode: 'Voucher ({code})',
     paymentDetails: 'Payment details', showDetails: 'Show payment details',
@@ -271,7 +267,7 @@ export const en = {
       selectProvince: 'Select province / city', selectWard: 'Select ward',
       loadFailed: 'We could not load the list of places.', retry: 'Try again',
     },
-    phone: 'Phone', placeOrder: 'Place order', placeOrderTotal: 'Place order · {total}',
+    phone: 'Phone', pay: 'Pay',
     success: 'Thank you! Your order is confirmed.', orderId: 'Order ID',
     signInPrompt: {
       title: 'Have an account? Sign in to fill in your address & use your points',
@@ -283,8 +279,6 @@ export const en = {
       notYou: 'Not you?',
     },
     loyalty: {
-      use: 'Use {points} points', balance: 'You have {balance} points · 1 point = {value}',
-      earn: 'This order earns {points} points', earnHeld: 'This order earns {points} points · held against your phone',
       createAccount: 'Create an account with this phone to earn {points} points & get a 30K voucher next time',
       createAccountHint: 'No password needed – sign in with OTP',
     },
@@ -307,8 +301,8 @@ export const en = {
       },
     },
     summary: {
-      title: 'Order ({count})', editCart: 'Edit cart', changeVoucher: 'Change code', closeVoucher: 'Close',
-      bestVoucher: 'Best code applied for you', addVoucher: 'Add a promo code',
+      title: { one: 'Order ({count} item)', other: 'Order ({count} items)' },
+      collapse: 'Collapse', expand: 'Show details',
     },
     errors: {
       required: 'Required', invalidEmail: 'Invalid email', emailForChannel: 'Enter an email to get updates by email',
@@ -487,9 +481,6 @@ export const en = {
   /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
   returnPolicy: {
     terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
-    // The checkout's one-line note; keep its period in step with `terms`.
-    refundWindow: 'Uncomfortable? Refund within 15 days',
-    link: 'Return policy',
   },
   search: {
     resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',
