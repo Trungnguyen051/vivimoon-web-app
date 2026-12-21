@@ -16,6 +16,15 @@ describe('mockShipping.quote', () => {
     expect(options.map((o) => o.id)).toEqual(['standard', 'express']);
   });
 
+  it('keeps standard within the "2-3 ngày" the label promises, express within a day, everywhere', async () => {
+    for (const province of [...Object.keys(locations), 'Nowhere']) {
+      const [standard, express] = await mockShipping.quote({ province });
+      expect(standard.etaDays).toBeGreaterThanOrEqual(2);
+      expect(standard.etaDays).toBeLessThanOrEqual(3);
+      expect(express.etaDays).toBe(1);
+    }
+  });
+
   it.each(Object.keys(locations))('offers both options in %s', async (province) => {
     expect((await mockShipping.quote({ province })).map((o) => o.id)).toEqual(['standard', 'express']);
   });
