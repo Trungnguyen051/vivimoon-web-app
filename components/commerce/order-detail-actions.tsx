@@ -84,7 +84,8 @@ export function OrderDetailActions({ order, actions, lines, locale, dict, onOrde
       <Button key="received" size="lg" disabled={receiving} onClick={received} className="flex-1 max-lg:h-12 lg:flex-none">
         {dict.received.action}
       </Button>
-    ),    return: (
+    ),
+    return: (
       <Button key="return" variant="outline" size="lg" onClick={() => setReturning(true)} className="flex-1 max-lg:h-12 lg:flex-none">
         {dict.return.action}
       </Button>

@@ -16,8 +16,8 @@ import { OrderStatusTimeline } from './order-status-timeline';
 
 /** A card of the detail: bordered, shadowed from desktop (`Card/1`); the phone's status and delivery cards are flat and 16px round. */
 const CARD = 'overflow-clip border border-neutral-5 bg-white';
-const noop = () => {};
 const CARD_TITLE = 'text-body-16 text-neutral-1 lg:text-body-20';
+const noop = () => {};
 
 /**
  * One order in full, as the member's detail (`1295:28765`, `1355:25857`) and the tracking result show it: the back link, the code, the date

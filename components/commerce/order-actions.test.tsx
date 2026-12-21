@@ -222,3 +222,17 @@ describe('RefreshAfterActions', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('CancelOrderDialog: the note error', () => {
+  it('is gone when another reason is picked, so "Lý do khác" opens clean again', async () => {
+    const t = getDictionary('vi').orders.cancel;
+    const { dialog } = open();
+    const user = userEvent.setup();
+    await user.click(dialog().getByRole('radio', { name: t.reasons.other }));
+    await user.click(dialog().getByRole('button', { name: t.confirm }));
+    expect(await dialog().findByText(t.noteRequired)).toBeInTheDocument();
+    await user.click(dialog().getByRole('radio', { name: t.reasons.duplicate }));
+    await user.click(dialog().getByRole('radio', { name: t.reasons.other }));
+    expect(dialog().queryByText(t.noteRequired)).not.toBeInTheDocument();
+  });
+});

@@ -35,6 +35,7 @@ export function cancelRequestOf(reason: CancelReason, note: string): CancelReque
 const refusalLine = (errors: CancelDict['errors'], code: string) => (code === 'conflict' || code === 'not_found' ? errors[code] : errors.failed);
 
 /** How many cancels and receives were answered since this page was loaded; module state, so it survives a client-side navigation and a reload clears it. */
+// shortcut: never reset in the app, so every list or detail mounted after the first action refreshes once; upgrade if a refresh per visit costs.
 let answeredActions = 0;
 /** Test helper: forgets the answered actions. */
 export const resetAnsweredActions = () => { answeredActions = 0; };
@@ -123,7 +124,7 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
         <div role="radiogroup" aria-labelledby={introId} className="flex flex-col gap-4">
           {CANCEL_REASONS.map((id) => (
             <label key={id} className="flex items-center gap-3 text-body-14 text-neutral-1 lg:text-body-16">
-              <Radio name={name} value={id} checked={reason === id} onChange={() => setReason(id)} />
+              <Radio name={name} value={id} checked={reason === id} onChange={() => { setReason(id); setNoteMissing(false); }} />
               {dict.reasons[id]}
             </label>
           ))}
