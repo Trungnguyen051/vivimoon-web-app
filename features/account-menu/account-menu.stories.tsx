@@ -154,6 +154,8 @@ const changePassword = (): Story => ({
     await userEvent.click(screen.getByRole('button', { name: dict.accountMenu.rows['change-password'] }));
     const popup = await screen.findByRole('dialog', { name: dict.accountMenu.changePassword.title });
     await waitFor(() => expect(popup).not.toHaveAttribute('data-starting-style'));
+    // The open transition still runs after the attribute goes; a slow runner shot the text mid-move.
+    await waitFor(() => expect(popup.getAnimations({ subtree: true }).length).toBe(0), { timeout: 5000 });
     await screen.findByLabelText(dict.accountMenu.changePassword.next);
     await waitFor(() => expect(document.activeElement?.tagName).toBe('INPUT'));
     (document.activeElement as HTMLElement | null)?.blur();
