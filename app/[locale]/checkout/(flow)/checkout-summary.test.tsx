@@ -1,3 +1,4 @@
+import { stubFetch, pickPlace } from '@/tests/support/checkout-helpers';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -48,15 +49,14 @@ type Handler = (body: Record<string, unknown>) => unknown;
 function stub(price: Handler = () => PRICED) {
   const fetchMock = vi.fn().mockImplementation((path: string, init?: RequestInit) =>
     Promise.resolve(json({ ok: true, data: path === '/api/cart/price' ? price(JSON.parse(init!.body as string)) : path === '/api/orders' ? ORDER : {} })));
-  vi.stubGlobal('fetch', fetchMock);
+  stubFetch(fetchMock);
   return fetchMock;
 }
 const priceBodies = (f: ReturnType<typeof stub>) => f.mock.calls.filter((c) => c[0] === '/api/cart/price').map((c) => JSON.parse(c[1].body as string));
 
 /** An address complete enough to quote: the price waits for it. */
 async function quote() {
-  await userEvent.type(screen.getByLabelText('District'), 'District 1');
-  await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+  await pickPlace('Hồ Chí Minh');
 }
 
 beforeEach(() => {
@@ -192,15 +192,14 @@ describe('Checkout bar', () => {
   it('is disabled while the order is being placed', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });
-    vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) =>
+    stubFetch(vi.fn().mockImplementation((path: string) =>
       path === '/api/orders' ? gate.then(() => json({ ok: false, error: { code: 'internal', message: 'x' } }))
         : Promise.resolve(json({ ok: true, data: path === '/api/cart/price' ? PRICED : {} }))));
     await renderCheckoutPage();
     await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
     await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
     await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
-    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
-    await quote();
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
@@ -210,7 +209,7 @@ describe('Checkout bar', () => {
   });
 
   it('says pricing failed with "Try again" in the totals', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) =>
+    stubFetch(vi.fn().mockImplementation((path: string) =>
       Promise.resolve(json(path === '/api/cart/price' ? { ok: false, error: { code: 'internal', message: 'x' } } : { ok: true, data: {} }))));
     await renderCheckoutPage();
     await quote();
