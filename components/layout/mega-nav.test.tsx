@@ -180,16 +180,15 @@ describe('MegaNav', () => {
 
     /** Whichever group is showing, "Xem tất cả" opens Products Home (spec #436 A1), and the link leads to that page. */
     describe.each(locales)('in %s', (locale) => {
-      afterEach(() => { pathname.search = ''; });
-
       it.each(MENU.groups.map((group) => group.id))('offers "Xem tất cả" under %s, to Products Home', async (id) => {
         const dict = getDictionary(locale);
         await openProducts(locale);
         await userEvent.hover(screen.getByRole('link', { name: dict.nav.facets[id] }));
         await screen.findByRole('list', { name: dict.nav.facets[id] });
 
-        const href = screen.getByRole('link', { name: dict.nav.seeAll }).getAttribute('href')!;
-        expect(href).toBe(`/${locale}/products`);
+        const href = `/${locale}/products`;
+        expect(screen.getByRole('link', { name: dict.nav.seeAll })).toHaveAttribute('href', href);
+        expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
 
         cleanup();
         render(await ProductsHomePage({ params: Promise.resolve({ locale }) }));

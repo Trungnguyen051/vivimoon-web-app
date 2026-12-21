@@ -116,7 +116,7 @@ export function MegaNav({ locale, dict, menu }: { locale: Locale; dict: Dictiona
                   {item.label}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent className="p-4">
-                  <FacetBrowser locale={locale} dict={dict} menu={menu} />
+                  <FacetBrowser locale={locale} dict={dict} menu={menu} seeAllHref={item.href} />
                 </NavigationMenuContent>
               </>
             ) : item.kind === 'group' ? (
