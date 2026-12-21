@@ -109,7 +109,9 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     const opts = { shouldValidate: isSubmitted };
     setValue('recipient', a.recipient, opts); setValue('phone', a.phone, opts);
     setValue('province', a.province, opts); setValue('ward', a.ward, opts); setValue('line1', a.line1, opts);
-    setValue('loyaltyPhone', sessionUser?.phone ?? '', opts); setValue('email', sessionUser?.email ?? '', opts);
+    // Only what the account has: a blank would wipe what the shopper typed.
+    if (sessionUser?.phone) setValue('loyaltyPhone', sessionUser.phone, opts);
+    if (sessionUser?.email) setValue('email', sessionUser.email, opts);
   };
 
   const locations = useLocations(fields.province);
@@ -244,7 +246,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
                   <AddressBook open={bookOpen} onOpenChange={setBookOpen} onUse={applyAddress} dict={dict} />
                 </>
               ) : null}
-              locations={locations} shippingOptions={shippingOptions}
+              locations={{ ...locations, onRetry: locations.retry }} shippingOptions={shippingOptions}
               shippingOptionId={optionId} onShippingOption={(id) => setValue('shippingOptionId', id, { shouldValidate: isSubmitted })}
               paymentMethod={values.paymentMethod}
               onPaymentMethod={(m) => setValue('paymentMethod', m, { shouldValidate: isSubmitted })}
