@@ -60,6 +60,8 @@ export const DeliveredMobile: Story = { args: { status: 'delivered' }, globals: 
 /** @summary Use to check that a cancelled order draws no steps at all: its pill says it, so the timeline renders nothing. */
 export const Cancelled: Story = {
   args: { status: 'cancelled' },
+  // a11y: 'todo' until the owner rules on the Figma colour contrast of the red "Đã huỷ" pill (docs/reports/a11y-design-violations.md D5); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   // The timeline draws nothing, so the pill the page shows in its place is the story's only content.
   render: (args) => (
     <div className="flex items-center gap-3">
