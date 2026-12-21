@@ -19,7 +19,7 @@ const t = dict.orderDetail;
 const meta = {
   title: 'Commerce/OrderDetailActions',
   component: OrderDetailActions,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders/order-seed-4' } } },
   args: { actions: ['return', 'buy-again'], lines: [], locale: 'vi', dict: { buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, close: dict.common.close } },
   loaders: [async () => ({ lines: await withProducts((await mockOrders.get('order-seed-4'))!.lines) })],

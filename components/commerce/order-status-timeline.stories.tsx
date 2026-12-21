@@ -16,8 +16,7 @@ const dict = getDictionary('vi');
 const meta = {
   title: 'Commerce/OrderStatusTimeline',
   component: OrderStatusTimeline,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast of the upcoming steps' grey text (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'padded' },
+  parameters: { layout: 'padded' },
   args: { status: 'packed' satisfies OrderStatus, dict },
   decorators: [(Story) => <div className="mx-auto w-full max-w-[1000px] rounded-[20px] border border-neutral-5 bg-white p-4 lg:px-8 lg:py-8"><Story /></div>],
 } satisfies Meta<typeof OrderStatusTimeline>;
@@ -27,6 +26,8 @@ type Story = StoryObj<typeof meta>;
 
 /** @summary Use to check the frame's own state at 1440: "Chờ xác nhận" ticked, "Đang đóng gói" the ring with a dot, two empty steps ending in "Đã nhận". */
 export const PackingDesktop: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast of the upcoming steps' grey text (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orders.display.packing);
@@ -36,6 +37,8 @@ export const PackingDesktop: Story = {
 
 /** @summary Use to check the frame's own state on a phone: the vertical steps with the connector under each marker, the last one "Đã giao". */
 export const PackingMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast of the upcoming steps' grey text (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.orders.display.delivered)).toBeVisible();
