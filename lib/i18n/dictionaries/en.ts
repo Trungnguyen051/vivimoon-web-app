@@ -437,10 +437,6 @@ export const en = {
   },
   orders: {
     title: 'Order history', buyAgain: 'Buy again',
-    statuses: {
-      placed: 'Placed', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped',
-      out_for_delivery: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned',
-    },
     display: { pending: 'Pending confirmation', packing: 'Packing', shipping: 'Shipping', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' },
     tabsLabel: 'Filter by status', allTab: 'All', tabLabel: '{label} ({count})',
     empty: { title: 'You have no orders yet', text: 'Discover authentic Korean lenses and place your first order.', shop: 'Shop now' },
@@ -484,12 +480,15 @@ export const en = {
   },
   orderDetail: {
     title: 'Order', placedOn: 'Placed on', status: 'Order status',
-    steps: { placed: 'Ordered', confirmed: 'Confirmed', packed: 'Packing', shipping: 'On the way', delivered: 'Received' },
-    paid: 'Paid', payOnDelivery: 'Pay on delivery',
-    lineItems: 'Items', totalLabel: 'Order total', items: 'items',
+    receivedStep: 'Received',
+    lineItems: 'Items',
     delivery: 'Delivery details', recipient: 'Recipient', phone: 'Phone number', address: 'Address',
     shippingMethod: 'Shipping method', shippingMethods: { standard: 'Standard delivery', express: 'Express delivery' }, carrierTrackingCode: 'Carrier tracking code',
-    backToOrders: 'Back to order history',
+    salesChannel: 'Platform',
+    return: {
+      action: 'Return', title: 'Return', text: 'Please contact Vivimoon support to arrange your return.',
+      hotline: 'Hotline', zalo: 'Chat on Zalo',
+    },
   },
   tracking: {
     title: 'Track your order', subtitle: 'Enter your order code to see its delivery status and details.',

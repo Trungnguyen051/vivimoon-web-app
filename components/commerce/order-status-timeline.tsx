@@ -1,70 +1,63 @@
-import { Check } from 'lucide-react';
+import { Check } from '@untitledui/icons';
 import { cn } from '@/lib/utils/cn';
+import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import type { OrderStatus } from '@/lib/orders/statuses';
-import type { PaymentMethodType } from '@/lib/api/schemas/payments';
-import type { Order } from '@/lib/api/schemas/orders';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
-type Step = keyof Dictionary['orderDetail']['steps'];
-
-const STEPS: Step[] = ['placed', 'confirmed', 'packed', 'shipping', 'delivered'];
-
-/** Five shopper-facing steps over the six progression statuses: the two carrier legs read as one "on the way". */
-const STEP_OF: Partial<Record<OrderStatus, Step>> = {
-  placed: 'placed', confirmed: 'confirmed', packed: 'packed',
-  shipped: 'shipping', out_for_delivery: 'shipping', delivered: 'delivered',
-};
+/** The four steps of an order's way to the door, the display statuses in the order they happen (ADR 0039). */
+const STEPS = ['pending', 'packing', 'shipping', 'delivered'] as const;
 
 /**
- * Horizontal stepper. Cancelled/returned are not a point on it — a single distinct end state (issue #11).
- * Given `payment` (the success page, #206), the second step is the payment rather than the
- * confirmation: done once paid, and for COD "Thanh toán khi nhận", settled at the door.
+ * An order's progress as four steps: Chờ xác nhận, Đang đóng gói, Đang giao, then "Đã nhận" on desktop and "Đã giao" on a phone,
+ * each as its frame writes it (desktop `1295:28902`, mobile `1355:25891`). Across on desktop, down on a phone. Steps before the
+ * current one are filled with a tick, the current one is a ring with a dot, the rest are empty. The step comes from the display
+ * status, so the two carrier legs read as "Đang giao". A cancelled or returned order is not a point on the way: it draws nothing
+ * (its pill says it). It holds no payment step: the order read has no payment on the tracking result.
+ *
+ * Use `OrderStatusPill` for the status as a label.
+ *
+ * @summary The order's four-step timeline: across on desktop, down on a phone.
  */
-export function OrderStatusTimeline({ status, payment, dict, className }: {
-  status: OrderStatus;
-  payment?: { method: PaymentMethodType; status: Order['payment']['status'] };
-  dict: Dictionary;
-  className?: string;
-}) {
-  const step = STEP_OF[status];
-  if (!step) {
-    return (
-      <div className="border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">
-        {dict.orders.statuses[status]}
-      </div>
-    );
-  }
-
-  const current = STEPS.indexOf(step);
-  const isDone = (i: number) =>
-    payment && STEPS[i] === 'confirmed' ? payment.status === 'paid' || step === 'delivered' : i <= current;
-  const labelOf = (s: Step) =>
-    payment && s === 'confirmed' ? (payment.method === 'cod' ? dict.orderDetail.payOnDelivery : dict.orderDetail.paid) : dict.orderDetail.steps[s];
+export function OrderStatusTimeline({ status, dict, className }: { status: OrderStatus; dict: Dictionary; className?: string }) {
+  const current = STEPS.indexOf(DISPLAY_STATUS[status] as (typeof STEPS)[number]);
+  if (current < 0) return null;
 
   return (
-    <ol aria-label={dict.orderDetail.status} className={cn('flex items-start py-4', className)}>
-      {STEPS.map((s, i) => {
-        const done = isDone(i);
+    <ol aria-label={dict.orderDetail.status} className={cn('flex flex-col lg:flex-row', className)}>
+      {STEPS.map((step, i) => {
+        const state = i < current ? 'done' : i === current ? 'current' : 'upcoming';
+        const last = i === STEPS.length - 1;
+        // The line before a step is dark once the way has reached it, the line after it once it is done.
+        const before = i <= current ? 'bg-neutral-1' : 'bg-neutral-5';
+        const after = i < current ? 'bg-neutral-1' : 'bg-neutral-5';
         return (
           <li
-            key={s} aria-current={i === current ? 'step' : undefined} data-done={done}
-            className="relative flex flex-1 flex-col items-center gap-2 text-center"
+            key={step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}
+            className="flex gap-3 lg:flex-1 lg:flex-col lg:items-center"
           >
-            {/* Connector from the previous circle's centre to this one's; the circles sit on top of its ends. */}
-            {i > 0 ? (
-              <span aria-hidden className={cn('absolute right-1/2 top-3.5 h-px w-full', done ? 'bg-foreground' : 'bg-border')} />
-            ) : null}
-            <span
-              aria-hidden
-              className={cn(
-                'relative z-10 flex size-7 items-center justify-center rounded-full',
-                done ? 'bg-foreground text-background' : 'border bg-background',
-              )}
-            >
-              {done ? <Check className="size-4" /> : null}
+            {/* The marker with its lines: a column on a phone (the line under the marker), a row on desktop (a line each side). */}
+            <span aria-hidden className="flex flex-col items-center lg:w-full lg:flex-row">
+              <span className={cn('max-lg:hidden lg:h-0.5 lg:flex-1', before, i === 0 && 'lg:invisible')} />
+              <span
+                className={cn(
+                  'flex size-6 shrink-0 items-center justify-center rounded-full lg:size-9',
+                  state === 'done' && 'bg-neutral-1 text-white',
+                  state === 'current' && 'border-2 border-neutral-1 bg-white',
+                  state === 'upcoming' && 'border border-neutral-5 bg-white lg:bg-neutral-6',
+                )}
+              >
+                {state === 'done' ? <Check className="size-3.5 lg:size-4.5" /> : null}
+                {state === 'current' ? <span className="size-2 rounded-full bg-neutral-1 lg:size-3" /> : null}
+              </span>
+              <span className={cn('h-4 w-0.5 lg:h-0.5 lg:w-auto lg:flex-1', after, last && 'max-lg:hidden lg:invisible')} />
             </span>
-            <span className={cn('text-xs leading-4 sm:text-sm sm:leading-5', done ? 'font-medium' : 'text-muted-foreground')}>
-              {labelOf(s)}
+            <span className={cn('pt-0.5 text-body-14 lg:w-full lg:pt-0 lg:text-center lg:text-body-16', state === 'upcoming' ? 'text-neutral-3' : 'text-neutral-1')}>
+              {last ? (
+                <>
+                  <span className="lg:hidden">{dict.orders.display[step]}</span>
+                  <span className="max-lg:hidden">{dict.orderDetail.receivedStep}</span>
+                </>
+              ) : dict.orders.display[step]}
             </span>
           </li>
         );

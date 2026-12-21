@@ -1,0 +1,116 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { ChevronLeft } from '@untitledui/icons';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AccountStickyBar } from '@/components/layout/account-frame';
+import type { OrderAction } from '@/lib/api/schemas/orders';
+import type { Locale } from '@/lib/i18n/config';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { wasOpenedFromList } from '@/lib/orders/back-to-list';
+import { contactHotline, contactZalo } from '@/lib/support/contact-channels';
+import { cn } from '@/lib/utils/cn';
+import type { HistoryLine } from './history-lines';
+import { useBuyAgain } from './use-buy-again';
+
+/** The order the actions are drawn in (spec #425): the page draws what the order allows, in this order, and holds no status rule. */
+const ACTION_ORDER: OrderAction[] = ['cancel', 'received', 'return', 'buy-again'];
+
+/** Only these strings cross to the client, not the whole dictionary. */
+export type OrderDetailActionsDict = {
+  buyAgain: string;
+  leftOut: Dictionary['orders']['buyAgainLeftOut'];
+  return: Dictionary['orderDetail']['return'];
+  close: string;
+};
+
+/**
+ * "Hoàn hàng" as a contact-support pop-up (spec #425, designer answer 7): no frame draws it, so it is the kit Dialog with the title, the
+ * line, the hotline as a call link and a "Chat Zalo" button. Both values come from the contact config the footer reads.
+ */
+function ReturnDialog({ open, onOpenChange, dict }: { open: boolean; onOpenChange: (open: boolean) => void; dict: OrderDetailActionsDict }) {
+  const hotline = contactHotline();
+  const zalo = contactZalo();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent closeLabel={dict.close}>
+        <DialogHeader>
+          <DialogTitle>{dict.return.title}</DialogTitle>
+          <DialogDescription>{dict.return.text}</DialogDescription>
+        </DialogHeader>
+        <p className="flex items-baseline gap-2 text-body-16 lg:text-body-18">
+          <span className="text-neutral-2">{dict.return.hotline}:</span>
+          <a href={hotline.href} className="text-neutral-1 underline underline-offset-4">{hotline.value}</a>
+        </p>
+        <a href={zalo.href} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>
+          {dict.return.zalo}
+        </a>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * The buttons an order's detail draws for the actions the order allows (`actions`): the frame's sticky bar on a phone (`1424:103643`),
+ * right-aligned under the cards from desktop (`1295:28981`); one set in the page, restyled by width. With none to draw, no bar.
+ * "Hoàn hàng" opens the contact-support pop-up and "Mua lại" is the order history's hook (`useBuyAgain`).
+ * "Huỷ đơn hàng" (`cancel`) and "Đã nhận được hàng" (`received`) are drawn by the cancel ticket (#434), so they are not drawn yet.
+ *
+ * @summary The order detail's action buttons: a sticky bar on a phone, right-aligned on desktop, with the "Hoàn hàng" pop-up.
+ */
+export function OrderDetailActions({ actions, lines, locale, dict }: {
+  actions: OrderAction[]; lines: HistoryLine[]; locale: Locale; dict: OrderDetailActionsDict;
+}) {
+  const buyAgain = useBuyAgain(lines, locale, dict.leftOut);
+  const [returning, setReturning] = useState(false);
+
+  const buttons: Record<OrderAction, React.ReactNode> = {
+    cancel: null, // #434
+    received: null, // #434
+    return: (
+      <Button key="return" variant="outline" size="lg" onClick={() => setReturning(true)} className="flex-1 max-lg:h-12 lg:flex-none">
+        {dict.return.action}
+      </Button>
+    ),
+    'buy-again': <Button key="buy-again" size="lg" onClick={buyAgain} className="flex-1 max-lg:h-12 lg:w-39 lg:flex-none">{dict.buyAgain}</Button>,
+  };
+  const drawn = ACTION_ORDER.filter((action) => actions.includes(action) && buttons[action] !== null);
+  if (drawn.length === 0) return null;
+
+  return (
+    <>
+      {/* The frame's sticky bar on a phone; from desktop the same buttons sit at the right under the cards, so there is one set in the page. */}
+      <AccountStickyBar className="lg:static lg:z-auto lg:flex lg:h-auto lg:justify-end lg:gap-3 lg:bg-transparent lg:p-0 lg:shadow-none">
+        {drawn.map((action) => buttons[action])}
+      </AccountStickyBar>
+      <ReturnDialog open={returning} onOpenChange={setReturning} dict={dict} />
+    </>
+  );
+}
+
+/**
+ * The detail's back link, "Lịch sử đơn hàng" (blue, with its chevron; `1327:66473`, `1424:103530`). Opened from the order list it goes
+ * Back, so the shopper lands on the tab, page and scroll they left; opened any other way it goes to `/account/orders` (spec #425).
+ *
+ * @summary The order detail's back link to the order history.
+ */
+export function OrderBackLink({ locale, label }: { locale: Locale; label: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  return (
+    <Link
+      href={`/${locale}/account/orders`}
+      onClick={(event) => {
+        if (!wasOpenedFromList(pathname)) return;
+        event.preventDefault();
+        router.back();
+      }}
+      className="inline-flex w-fit items-center gap-2 text-body-16 text-blue hover:underline lg:text-body-18"
+    >
+      <ChevronLeft aria-hidden className="size-6" />
+      {label}
+    </Link>
+  );
+}

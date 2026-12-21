@@ -273,6 +273,11 @@ describe('the Order Actions an order carries', () => {
     expect((await mockOrders.place(req(), 'u-001')).actions).toEqual(['cancel']);
   });
 
+  it('sends the sales channel "Website" on a seeded order and on a placed one (ADR 0041)', async () => {
+    expect((await mockOrders.get('order-seed-1'))!.salesChannel).toBe('Website');
+    expect((await mockOrders.place(req(), 'u-001')).salesChannel).toBe('Website');
+  });
+
   it('never offers the retired review action', () => {
     expect(Object.values(ORDER_ACTIONS).flat()).not.toContain('review');
   });

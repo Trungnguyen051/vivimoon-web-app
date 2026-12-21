@@ -71,6 +71,8 @@ export const orderSchema = z.object({
   shippingMethod: z.string().optional(),
   // The carrier's own waybill number — set once the order ships.
   carrierTrackingCode: z.string().optional(),
+  // Display only (ADR 0041): the sales channel's text, "Website"; the detail draws it as "Nền tảng" on a phone. Stays on the public order.
+  salesChannel: z.string().optional(),
   // COD has no intent; QR carries the QR one, e-wallet the redirect one (ADR-0025).
   payment: z.object({
     method: paymentMethodTypeSchema,

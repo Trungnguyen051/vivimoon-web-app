@@ -438,11 +438,6 @@ export const vi: Dictionary = {
   },
   orders: {
     title: 'Lịch sử đơn hàng', buyAgain: 'Mua lại',
-    /** The statuses an order read still names (the detail's pill and timeline, until the detail ticket redraws them). */
-    statuses: {
-      placed: 'Đã đặt', confirmed: 'Đã xác nhận', packed: 'Đã đóng gói', shipped: 'Đang vận chuyển',
-      out_for_delivery: 'Đang giao hàng', delivered: 'Đã giao', cancelled: 'Đã hủy', returned: 'Đã hoàn trả',
-    },
     /** The five display statuses of the pills and tabs (ADR 0039), and the label a returned order keeps (1295:28284, 1355:25320). */
     display: { pending: 'Chờ xác nhận', packing: 'Đang đóng gói', shipping: 'Đang giao', delivered: 'Đã giao', cancelled: 'Đã huỷ', returned: 'Đã hoàn hàng' },
     tabsLabel: 'Lọc theo trạng thái', allTab: 'Tất cả', tabLabel: '{label} ({count})',
@@ -488,12 +483,17 @@ export const vi: Dictionary = {
   },
   orderDetail: {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',
-    steps: { placed: 'Đã đặt hàng', confirmed: 'Đã xác nhận', packed: 'Đang đóng gói', shipping: 'Đang giao', delivered: 'Đã nhận' },
-    paid: 'Đã thanh toán', payOnDelivery: 'Thanh toán khi nhận',
-    lineItems: 'Sản phẩm', totalLabel: 'Tổng số tiền', items: 'sản phẩm',
+    /** The timeline's last step reads "Đã nhận" on desktop (1295:28765) and the display status "Đã giao" on a phone (1355:25857); the other steps are the display statuses. */
+    receivedStep: 'Đã nhận',
+    lineItems: 'Sản phẩm',
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
     shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
-    backToOrders: 'Về lịch sử đơn hàng',
+    salesChannel: 'Nền tảng',
+    /** `return`: "Hoàn hàng" opens the contact-support pop-up (spec #425, designer answer 7); no frame draws it, so its wording is the spec's. */
+    return: {
+      action: 'Hoàn hàng', title: 'Hoàn hàng', text: 'Vui lòng liên hệ CSKH của Vivimoon để được hỗ trợ hoàn hàng.',
+      hotline: 'Hotline', zalo: 'Chat Zalo',
+    },
   },
   tracking: {
     title: 'Tra cứu đơn hàng', subtitle: 'Nhập mã đơn hàng của bạn để xem trạng thái giao hàng và thông tin chi tiết.',

@@ -22,7 +22,7 @@ vi.mock('@/components/commerce/order-detail-view', () => ({
 }));
 
 const dict = getDictionary('vi').tracking;
-const order = { id: 'o1', code: 'VVM-SEED0001' } as Order;
+const order = { id: 'o1', code: 'VVM-SEED0001', lines: [] } as unknown as Order;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

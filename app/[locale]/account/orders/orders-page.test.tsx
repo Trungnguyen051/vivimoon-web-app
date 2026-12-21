@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const jar = new Map<string, string>();
 vi.mock('next/headers', () => ({
@@ -9,17 +10,14 @@ vi.mock('next/headers', () => ({
     delete: (name: string) => { jar.delete(name); },
   }),
 }));
+const routerBack = vi.fn();
+const nav = vi.hoisted(() => ({ pathname: '/vi/account/orders' }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/vi/account/orders',
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: routerBack }),
+  usePathname: () => nav.pathname,
   notFound: () => { throw new Error('not found'); },
 }));
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
-
-// The detail view is an async server component, which jsdom cannot render: the stub shows which order the destination page read.
-vi.mock('@/components/commerce/order-detail-view', () => ({
-  OrderDetailView: ({ order }: { order: { code: string } }) => <h1>Order {order.code}</h1>,
-}));
 
 // The server page reads through its own route handlers: the real `GET /api/orders` and `GET /api/orders/{id}`.
 const { GET: listRoute } = await import('@/app/api/orders/route');
@@ -63,7 +61,7 @@ async function open(href: string) {
 const tabs = () => within(screen.getByRole('tablist', { name: dict.orders.tabsLabel }));
 const cards = () => screen.queryAllByRole('article');
 
-beforeEach(() => { cleanup(); jar.clear(); resetMockOrdersState(); });
+beforeEach(() => { cleanup(); jar.clear(); resetMockOrdersState(); nav.pathname = '/vi/account/orders'; routerBack.mockClear(); sessionStorage.clear(); });
 
 describe('the order history page', () => {
   it('draws a tab for every display status with its count, and marks the one asked for', async () => {
@@ -164,7 +162,27 @@ describe('the order history page', () => {
     expect(hrefs).toEqual(['/vi/account/orders/order-seed-4', '/vi/account/orders/order-seed-4']);
     cleanup();
     render(await OrderDetailPage({ params: Promise.resolve({ locale: 'vi', id: 'order-seed-4' }) }));
-    expect(screen.getByRole('heading', { name: 'Order VVM-SEED0004' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: fill(dict.orders.card.code, { code: 'VVM-SEED0004' }) })).toBeInTheDocument();
+    // A delivered order's actions are the mock's, drawn by the real detail page: "Hoàn hàng" and "Mua lại".
+    expect(screen.getByRole('button', { name: dict.orderDetail.return.action })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
+  });
+
+  it('follows the detail\'s back link to the order history, and the tab and page the member left come back', async () => {
+    signIn('u-001');
+    await open('/vi/account/orders');
+    const card = within(cards().find((c) => within(c).queryByText(fill(dict.orders.card.code, { code: 'VVM-SEED0004' })))!);
+    await userEvent.click(card.getByRole('link', { name: dict.orders.card.details }));
+    cleanup();
+    nav.pathname = '/vi/account/orders/order-seed-4';
+    render(await OrderDetailPage({ params: Promise.resolve({ locale: 'vi', id: 'order-seed-4' }) }));
+    const back = screen.getByRole('link', { name: dict.orders.title });
+    expect(back).toHaveAttribute('href', '/vi/account/orders');
+    await userEvent.click(back);
+    expect(routerBack).toHaveBeenCalledTimes(1); // opened from the list: Back, to its tab, page and scroll
+    cleanup();
+    await open(back.getAttribute('href')!); // opened any other way: the list's own address
+    expect(cards().length).toBeGreaterThan(0);
   });
 });
 

@@ -6,6 +6,7 @@ import { useToastStore } from '@/features/toast/toast-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { ORDER_ACTIONS } from '@/lib/api/resources/orders/mock';
+import { wasOpenedFromList } from '@/lib/orders/back-to-list';
 import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { ORDER_STATUSES } from '@/lib/orders/statuses';
 import { formatDate, formatPrice } from '@/lib/utils/format';
@@ -169,5 +170,17 @@ describe('OrderCard "Mua lại"', () => {
     renderCard(order('cancelled', ['buy-again'], mixed), mixed, 'en');
     await userEvent.click(screen.getByRole('button', { name: getDictionary('en').orders.buyAgain }));
     expect(useToastStore.getState().toast?.message).toBe('1 item is sold out and was not added');
+  });
+});
+
+describe('OrderCard links to the detail', () => {
+  it.each(['code', 'details'] as const)('following the %s link remembers the list, so the detail\'s back link can go Back to it', async (which) => {
+    const dict = getDictionary('vi');
+    sessionStorage.clear();
+    renderCard(order('delivered', ['buy-again']));
+    const name = which === 'code' ? fill(dict.orders.card.code, { code: 'VVM-AAA' }) : dict.orders.card.details;
+    expect(wasOpenedFromList('/vi/account/orders/o1')).toBe(false);
+    await userEvent.click(screen.getByRole('link', { name }));
+    expect(wasOpenedFromList('/vi/account/orders/o1')).toBe(true);
   });
 });

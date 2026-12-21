@@ -34,6 +34,9 @@ export class OrderError extends Error {
   }
 }
 
+/** The sales channel the mock sends on every order (ADR 0041, display only): the storefront. */
+const SALES_CHANNEL = 'Website';
+
 // In-memory state, keyed by order id. Resets on every server restart, which
 // is correct for a mock. `place()` writes into it; `list()` (and #11's
 // `get()`/tracking methods) read from it — same mutable-mock-state
@@ -72,7 +75,7 @@ export function resetMockOrdersState(): void {
  * phone before joining shipped are the seeded ones, and building the store is the mock's release step.
  */
 function seededStore(): Map<string, StoredOrder> {
-  const seeded = new Map<string, StoredOrder>(seedOrders.map((o) => [o.id, structuredClone(o)]));
+  const seeded = new Map<string, StoredOrder>(seedOrders.map((o) => [o.id, { ...structuredClone(o), salesChannel: SALES_CHANNEL }]));
   for (const u of seedUsers) if (u.phone) joinIn(seeded, u.phone, u.id);
   return seeded;
 }
@@ -188,6 +191,7 @@ export const mockOrders = {
       ...(priced.gifts?.length ? { gifts: priced.gifts } : {}),
       address: input.address,
       ...(priced.shippingMethod ? { shippingMethod: priced.shippingMethod } : {}),
+      salesChannel: SALES_CHANNEL,
       payment: {
         method: input.paymentMethod,
         status: 'pending',
