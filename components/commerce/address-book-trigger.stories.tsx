@@ -5,7 +5,10 @@ import { AddressBookTrigger } from './address-book-trigger';
 
 const dict = getDictionary('vi');
 
-/** The member's link at the right of checkout's section 1 heading: Figma `1098:76855` (1440) and `1136:11020` (375). */
+/** The member's link at the right of checkout's section 1 heading: Figma `1098:76855` (1440) and `1136:11020` (375).
+ *
+ * @summary Stories of the member's Address Book link at 1440 and 375.
+ */
 const meta = {
   title: 'Commerce/AddressBookTrigger',
   component: AddressBookTrigger,

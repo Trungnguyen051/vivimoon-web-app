@@ -538,7 +538,7 @@ export const vi: Dictionary = {
     editTitle: 'Sửa địa chỉ', setDefault: 'Đặt làm địa chỉ mặc định', remove: 'Xoá địa chỉ',
     saveEdit: 'Lưu chỉnh sửa', saveNew: 'Lưu địa chỉ', loadFailed: 'Chưa tải được sổ địa chỉ.', retry: 'Thử lại',
     applied: 'Đã áp dụng địa chỉ của {name}', added: 'Đã thêm địa chỉ mới', saved: 'Đã lưu chỉnh sửa',
-    removed: 'Đã xoá 1 địa chỉ trong danh sách', failed: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+    refused: 'Không thực hiện được: sổ địa chỉ đã đủ hoặc đây là địa chỉ mặc định.', removed: 'Đã xoá 1 địa chỉ trong danh sách', failed: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
   },
   addresses: {
     title: 'Địa chỉ đã lưu', empty: 'Bạn chưa lưu địa chỉ nào.',

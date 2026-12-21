@@ -105,7 +105,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   // "Sử dụng" fills the form from the Address and the Loyalty Phone and email from the account; typing afterwards saves nothing.
   const sessionUser = useSessionStore((s) => s.user);
   const [bookOpen, setBookOpen] = useState(false);
-  const useAddress = (a: SavedAddress) => {
+  const applyAddress = (a: SavedAddress) => {
     const opts = { shouldValidate: isSubmitted };
     setValue('recipient', a.recipient, opts); setValue('phone', a.phone, opts);
     setValue('province', a.province, opts); setValue('ward', a.ward, opts); setValue('line1', a.line1, opts);
@@ -241,7 +241,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
               addressBook={sessionStatus === 'authenticated' ? (
                 <>
                   <AddressBookTrigger dict={dict} onClick={() => setBookOpen(true)} />
-                  <AddressBook open={bookOpen} onOpenChange={setBookOpen} onUse={useAddress} dict={dict} />
+                  <AddressBook open={bookOpen} onOpenChange={setBookOpen} onUse={applyAddress} dict={dict} />
                 </>
               ) : null}
               locations={locations} shippingOptions={shippingOptions}

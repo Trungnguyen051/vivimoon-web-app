@@ -1,11 +1,16 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { apiRequest } from '@/lib/api/client';
-import type { AddressCreate, AddressList, SavedAddress } from '@/lib/api/schemas/account';
+import { apiRequest, type ApiResult } from '@/lib/api/client';
+import { isPhone } from '@/lib/api/schemas/auth';
+import type {
+  AddressCreate,
+  AddressList,
+  SavedAddress,
+} from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { showToast } from '@/features/toast/toast-store';
@@ -16,26 +21,63 @@ import { useDesktop } from './use-desktop';
 
 type View = { kind: 'list' } | { kind: 'form'; address?: SavedAddress };
 const FIELDS = ['recipient', 'phone', 'line1', 'ward', 'province'] as const;
-const EMPTY: AddressCreate = { recipient: '', phone: '', line1: '', ward: '', province: '' };
+const EMPTY: AddressCreate = {
+  recipient: '',
+  phone: '',
+  line1: '',
+  ward: '',
+  province: '',
+};
 
 /** The add / edit view (Figma 1098:78433, 1136:11153): `AddressForm`, the default tick, "Xoá địa chỉ" (never on the default) and the save. */
-function AddressBookForm({ address, dict, onBack, onChanged }: {
-  address?: SavedAddress; dict: Dictionary; onBack: (toast: string) => void; onChanged: (list: AddressList) => void;
+function AddressBookForm({
+  address,
+  dict,
+  onBack,
+  onChanged,
+}: {
+  address?: SavedAddress;
+  dict: Dictionary;
+  onBack: (toast: string) => void;
+  onChanged: (list: AddressList) => void;
 }) {
   const t = dict.addressBook;
-  const [values, setValues] = useState<AddressCreate>(address ? { recipient: address.recipient, phone: address.phone, line1: address.line1, ward: address.ward, province: address.province } : EMPTY);
+  const [values, setValues] = useState<AddressCreate>(
+    address
+      ? {
+          recipient: address.recipient,
+          phone: address.phone,
+          line1: address.line1,
+          ward: address.ward,
+          province: address.province,
+        }
+      : EMPTY,
+  );
   const [makeDefault, setMakeDefault] = useState(address?.isDefault ?? false);
-  const [errors, setErrors] = useState<Partial<Record<AddressFieldName, string>>>({});
+  const [errors, setErrors] = useState<
+    Partial<Record<AddressFieldName, string>>
+  >({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const locations = useLocations(values.province);
 
-  async function run(request: () => Promise<{ ok: true; data: AddressList } | { ok: false; error: { message: string } }>, toast: string) {
+  /** The failure's words come from the dictionary, by the error's code, never the route's English. */
+  const failureText = (code: string) =>
+    code === 'conflict' ? t.refused : t.failed;
+
+  async function run(
+    request: () => Promise<ApiResult<AddressList>>,
+    toast: string,
+  ) {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setFailure(null);
     const result = await request();
+    sending.current = false;
     setBusy(false);
-    if (!result.ok) return setFailure(result.error.message);
+    if (!result.ok) return setFailure(failureText(result.error.code));
     onChanged(result.data);
     onBack(toast);
   }
@@ -43,47 +85,109 @@ function AddressBookForm({ address, dict, onBack, onChanged }: {
   function save(event: React.FormEvent) {
     event.preventDefault();
     const next: Partial<Record<AddressFieldName, string>> = {};
-    for (const key of FIELDS) if (!values[key].trim()) next[key] = dict.checkout.errors.required;
+    for (const key of FIELDS)
+      if (!values[key].trim()) next[key] = dict.checkout.errors.required;
+    if (!next.phone && !isPhone(values.phone))
+      next.phone = dict.checkout.errors.invalidPhone;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     const promote = makeDefault && !address?.isDefault;
-    void run(async () => {
-      const saved = address
-        ? await apiRequest<AddressList>(`/api/account/addresses/${address.id}`, { method: 'PATCH', body: { ...values, ...(promote ? { isDefault: true } : {}) } })
-        : await apiRequest<AddressList>('/api/account/addresses', { method: 'POST', body: values });
-      if (!saved.ok || address || !makeDefault) return saved;
-      // A new Address is made the default by a second call, as it is not yet in the list.
-      const created = saved.data.addresses.at(-1)!;
-      return created.isDefault ? saved : apiRequest<AddressList>(`/api/account/addresses/${created.id}`, { method: 'PATCH', body: { isDefault: true } });
-    }, address ? t.saved : t.added);
+    void run(
+      () =>
+        address
+          ? apiRequest<AddressList>(`/api/account/addresses/${address.id}`, {
+              method: 'PATCH',
+              body: { ...values, ...(promote ? { isDefault: true } : {}) },
+            })
+          : apiRequest<AddressList>('/api/account/addresses', {
+              method: 'POST',
+              body: { ...values, ...(promote ? { isDefault: true } : {}) },
+            }),
+      address ? t.saved : t.added,
+    );
   }
 
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-3 lg:gap-6">
-      {failure ? <Alert variant="destructive"><AlertDescription>{failure}</AlertDescription></Alert> : null}
+    <form
+      onSubmit={save}
+      noValidate
+      className="flex shrink-0 flex-col gap-3 lg:gap-6"
+    >
+      {failure ? (
+        <Alert variant="destructive">
+          <AlertDescription>{failure}</AlertDescription>
+        </Alert>
+      ) : null}
       <AddressForm
-        values={values} errors={errors} dict={dict} idPrefix="book-"
-        onChange={(field, value) => setValues((v) => ({ ...v, [field]: value }))}
-        locations={{ provinces: locations.provinces, wards: locations.wards, provincesLoading: locations.provincesLoading, wardsLoading: locations.wardsLoading, failed: locations.failed, onRetry: locations.retry }}
+        values={values}
+        errors={errors}
+        dict={dict}
+        idPrefix="book-"
+        onChange={(field, value) =>
+          setValues((v) => ({ ...v, [field]: value }))
+        }
+        locations={{
+          provinces: locations.provinces,
+          wards: locations.wards,
+          provincesLoading: locations.provincesLoading,
+          wardsLoading: locations.wardsLoading,
+          failed: locations.failed,
+          onRetry: locations.retry,
+        }}
       />
-      <label className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
-        <Checkbox checked={makeDefault} disabled={address?.isDefault} onChange={(e) => setMakeDefault(e.target.checked)} />
+      <label className="text-body-14 text-neutral-1 lg:text-body-16 flex items-center gap-2">
+        <Checkbox
+          checked={makeDefault}
+          disabled={address?.isDefault}
+          onChange={(e) => setMakeDefault(e.target.checked)}
+        />
         {t.setDefault}
       </label>
       <div className="flex gap-3 lg:justify-end lg:gap-2.5">
         {address && !address.isDefault ? (
           <Button
-            type="button" variant="outline" tone="red" size="lg" disabled={busy} className="max-lg:flex-1"
-            onClick={() => void run(() => apiRequest<AddressList>(`/api/account/addresses/${address.id}`, { method: 'DELETE' }), t.removed)}
-          >{t.remove}</Button>
+            type="button"
+            variant="outline"
+            tone="red"
+            size="lg"
+            disabled={busy}
+            className="max-lg:flex-1"
+            onClick={() =>
+              void run(
+                () =>
+                  apiRequest<AddressList>(
+                    `/api/account/addresses/${address.id}`,
+                    { method: 'DELETE' },
+                  ),
+                t.removed,
+              )
+            }
+          >
+            {t.remove}
+          </Button>
         ) : null}
-        <Button type="submit" size="lg" disabled={busy} className="max-lg:flex-1">{address ? t.saveEdit : t.saveNew}</Button>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={busy}
+          className="max-lg:flex-1"
+        >
+          {address ? t.saveEdit : t.saveNew}
+        </Button>
       </div>
     </form>
   );
 }
 
-function AddressBookContent({ onClose, onUse, dict }: { onClose: () => void; onUse: (address: SavedAddress) => void; dict: Dictionary }) {
+function AddressBookContent({
+  onClose,
+  onUse,
+  dict,
+}: {
+  onClose: () => void;
+  onUse: (address: SavedAddress) => void;
+  dict: Dictionary;
+}) {
   const t = dict.addressBook;
   const desktop = useDesktop();
   const [view, setView] = useState<View>({ kind: 'list' });
@@ -98,30 +202,62 @@ function AddressBookContent({ onClose, onUse, dict }: { onClose: () => void; onU
       setFailed(!result.ok);
       if (result.ok) setList(result.data);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [attempt]);
 
-  const title = view.kind === 'list' ? t.title : view.address ? t.editTitle : t.add;
+  const title =
+    view.kind === 'list' ? t.title : view.address ? t.editTitle : t.add;
   return (
     <>
-      <DialogTitle className="text-title-24 lg:text-title-32">{title}</DialogTitle>
-      {view.kind === 'form' ? (
-        <AddressBookForm
-          key={view.address?.id ?? 'new'} address={view.address} dict={dict}
-          onChanged={setList}
-          onBack={(toast) => { setView({ kind: 'list' }); showToast('success', toast); }}
-        />
-      ) : failed ? (
-        <Alert variant="destructive">
-          <AlertDescription>{t.loadFailed} <button type="button" className="underline" onClick={() => setAttempt((n) => n + 1)}>{t.retry}</button></AlertDescription>
-        </Alert>
-      ) : list ? (
-        <AddressBookList
-          addresses={list.addresses} limit={list.limit} desktop={desktop} dict={dict}
-          onAdd={() => setView({ kind: 'form' })} onEdit={(address) => setView({ kind: 'form', address })}
-          onUse={(address) => { onUse(address); onClose(); showToast('success', fill(t.applied, { name: address.recipient })); }}
-        />
-      ) : null}
+      <DialogTitle className="text-title-24 lg:text-title-32">
+        {title}
+      </DialogTitle>
+      <div className="flex min-h-0 flex-col overflow-y-auto">
+        {view.kind === 'form' ? (
+          <AddressBookForm
+            key={view.address?.id ?? 'new'}
+            address={view.address}
+            dict={dict}
+            onChanged={setList}
+            onBack={(toast) => {
+              setView({ kind: 'list' });
+              showToast('success', toast);
+            }}
+          />
+        ) : failed ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              {t.loadFailed}{' '}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => setAttempt((n) => n + 1)}
+              >
+                {t.retry}
+              </button>
+            </AlertDescription>
+          </Alert>
+        ) : list ? (
+          <AddressBookList
+            addresses={list.addresses}
+            limit={list.limit}
+            desktop={desktop}
+            dict={dict}
+            onAdd={() => setView({ kind: 'form' })}
+            onEdit={(address) => setView({ kind: 'form', address })}
+            onUse={(address) => {
+              onUse(address);
+              onClose();
+              showToast(
+                'success',
+                fill(t.applied, { name: address.recipient }),
+              );
+            }}
+          />
+        ) : null}
+      </div>
     </>
   );
 }
@@ -134,13 +270,28 @@ function AddressBookContent({ onClose, onUse, dict }: { onClose: () => void; onU
  *
  * @summary Pop-up listing a member's saved Addresses, with add, edit, set default and delete.
  */
-export function AddressBook({ open, onOpenChange, onUse, dict }: {
-  open: boolean; onOpenChange: (open: boolean) => void; onUse: (address: SavedAddress) => void; dict: Dictionary;
+export function AddressBook({
+  open,
+  onOpenChange,
+  onUse,
+  dict,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUse: (address: SavedAddress) => void;
+  dict: Dictionary;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent closeLabel={dict.addressBook.close} className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)] overflow-y-auto sm:max-w-[343px] lg:max-w-[640px] lg:p-8 lg:gap-6">
-        <AddressBookContent onClose={() => onOpenChange(false)} onUse={onUse} dict={dict} />
+      <DialogContent
+        closeLabel={dict.addressBook.close}
+        className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)] sm:max-w-[343px] lg:max-w-[640px] lg:gap-6 lg:p-8"
+      >
+        <AddressBookContent
+          onClose={() => onOpenChange(false)}
+          onUse={onUse}
+          dict={dict}
+        />
       </DialogContent>
     </Dialog>
   );

@@ -14,6 +14,7 @@ process.env.AUTH_COOKIE_SECRET = 'test-secret';
 const { GET, POST } = await import('./route');
 const { PATCH, DELETE } = await import('./[id]/route');
 const { signSession } = await import('@/lib/auth/cookie');
+const { ADDRESS_LIMIT } = await import('@/lib/api/schemas/account');
 const { resetMockAddressesState } = await import('@/lib/api/resources/account/mock');
 
 const ADDRESS = {
@@ -51,9 +52,15 @@ describe('account address routes', () => {
   it('lists the seeded addresses for the signed-in user', async () => {
     signIn();
     const body = await (await GET()).json();
-    expect(body.data.limit).toBe(10);
+    expect(body.data.limit).toBe(ADDRESS_LIMIT);
     expect(body.data.addresses).toHaveLength(2);
     expect(body.data.addresses.find((a: { id: string }) => a.id === 'addr-seed-1').isDefault).toBe(true);
+  });
+
+  it('adds an address as the default when asked, unsetting the previous one', async () => {
+    signIn();
+    const body = await (await POST(req({ ...ADDRESS, isDefault: true }))).json();
+    expect(body.data.addresses.filter((a: { isDefault: boolean }) => a.isDefault)).toEqual([expect.objectContaining({ line1: ADDRESS.line1 })]);
   });
 
   it('adds an address, not yet default when one already exists', async () => {

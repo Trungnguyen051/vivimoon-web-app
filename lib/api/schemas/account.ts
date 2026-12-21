@@ -33,8 +33,8 @@ export const savedAddressSchema = addressSchema.extend({
   isDefault: z.boolean(),
 });
 
-/** POST /api/account/addresses body — same shape as checkout's address, no id/isDefault yet. */
-export const addressCreateSchema = addressSchema;
+/** POST /api/account/addresses body — same shape as checkout's address, no id yet; `isDefault: true` makes it the default. */
+export const addressCreateSchema = addressSchema.extend({ isDefault: z.literal(true).optional() });
 
 /** PATCH /api/account/addresses/:id body — any address field, and/or a default-promotion flag. */
 export const addressPatchSchema = addressSchema

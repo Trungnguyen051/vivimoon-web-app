@@ -18,6 +18,8 @@ const LONG: SavedAddress[] = Array.from({ length: 8 }, (_, i) => ({ ...TWO[1], i
  * The Address Book pop-up's list from props, shown inside the pop-up's white card: Figma frames `1098:76839`
  * (list, 1440), `1098:77198` (long list), `1098:76361` (empty), `1136:10999` (list, 375) and `1136:10886` (empty, 375).
  * At 375 the long list scrolls inside the pop-up.
+ *
+ * @summary Stories of the Address Book's list: two Addresses, a long list, empty and at the limit, at 1440 and 375.
  */
 const meta = {
   title: 'Commerce/AddressBookList',

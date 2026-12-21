@@ -102,11 +102,48 @@ describe('AddressBook', () => {
     expect(useToastStore.getState().toast?.message).toBe(t.added);
   });
 
-  it('says what is missing and saves nothing', async () => {
+  it('says what is missing, refuses a phone checkout would refuse, and saves nothing', async () => {
     render(<Harness />);
     await userEvent.click(await screen.findByRole('button', { name: t.add }));
     await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
     expect(screen.getAllByText(dict.checkout.errors.required).length).toBeGreaterThan(0);
+    await enter(screen.getByLabelText('Recipient name'), 'Linh');
+    await enter(screen.getByLabelText('Recipient phone'), 'abc');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
+    await enter(screen.getByLabelText('Street address'), '5 Pasteur');
+    await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
+    expect(screen.getByText(dict.checkout.errors.invalidPhone)).toBeInTheDocument();
+    const { mockAccount } = await import('@/lib/api/resources/account/mock');
+    expect((await mockAccount.listAddresses('u-001')).addresses).toHaveLength(2);
+  });
+
+  it('adds an Address as the default in one request', async () => {
+    render(<Harness />);
+    await userEvent.click(await screen.findByRole('button', { name: t.add }));
+    await enter(screen.getByLabelText('Recipient name'), 'Linh');
+    await enter(screen.getByLabelText('Recipient phone'), '0987654321');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
+    await enter(screen.getByLabelText('Street address'), '5 Pasteur');
+    await userEvent.click(screen.getByRole('checkbox', { name: t.setDefault }));
+    await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
+    const added = await screen.findByText('5 Pasteur, Bến Nghé, Hồ Chí Minh');
+    expect(within(added.closest('li') as HTMLElement).getByText(t.defaultBadge)).toBeInTheDocument();
+    expect(screen.getAllByText(t.defaultBadge)).toHaveLength(1);
+  });
+
+  it('shows the dictionary\'s words, not the route\'s, when a save is refused', async () => {
+    const { mockAccount } = await import('@/lib/api/resources/account/mock');
+    const { ADDRESS_LIMIT } = await import('@/lib/api/schemas/account');
+    render(<Harness />);
+    await userEvent.click(await screen.findByRole('button', { name: t.add }));
+    for (let i = 2; i < ADDRESS_LIMIT; i++) await mockAccount.addAddress('u-001', { recipient: 'X', phone: '0900000000', line1: `${i}`, ward: 'W', province: 'P' });
+    await enter(screen.getByLabelText('Recipient name'), 'Linh');
+    await enter(screen.getByLabelText('Recipient phone'), '0987654321');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
+    await enter(screen.getByLabelText('Street address'), '5 Pasteur');
+    await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
+    expect(await screen.findByText(t.refused)).toBeInTheDocument();
+    expect(screen.queryByText(/limit reached/i)).not.toBeInTheDocument();
   });
 
   it('edits an Address and sets it as the default', async () => {

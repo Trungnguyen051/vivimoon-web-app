@@ -2,7 +2,7 @@ import { addresses as seedAddresses, favorites as seedFavorites } from '@/conten
 import { catalog } from '@/lib/api/resources/catalog';
 import { mockAuth, AuthError } from '@/lib/api/resources/auth/mock';
 import { ADDRESS_LIMIT } from '@/lib/api/schemas/account';
-import type { AccountPatch, AddressCreate, AddressPatch, SavedAddress } from '@/lib/api/schemas/account';
+import type { AccountPatch, AddressList, AddressCreate, AddressPatch, SavedAddress } from '@/lib/api/schemas/account';
 import type { User } from '@/lib/api/schemas/auth';
 import type { Product } from '@/lib/api/schemas/catalog';
 
@@ -32,6 +32,11 @@ function randomAddressId(): string {
 
 function addressesFor(userId: string): SavedAddress[] {
   return (addressStore[userId] ??= []);
+}
+
+/** What every address read answers: the Addresses and the most an account may save (the backend's number). */
+function withLimit(addresses: SavedAddress[]): AddressList {
+  return { addresses, limit: ADDRESS_LIMIT };
 }
 
 // Same in-memory, reset-on-restart shape as the address book above.
@@ -65,21 +70,23 @@ export const mockAccount = {
     delete favoriteStore[userId];
   },
 
-  async listAddresses(userId: string): Promise<SavedAddress[]> {
-    return addressesFor(userId);
+  async listAddresses(userId: string): Promise<AddressList> {
+    return withLimit(addressesFor(userId));
   },
 
-  async addAddress(userId: string, input: AddressCreate): Promise<SavedAddress[]> {
+  async addAddress(userId: string, input: AddressCreate): Promise<AddressList> {
     const list = addressesFor(userId);
     if (list.length >= ADDRESS_LIMIT) throw new AddressError('Address limit reached', 'conflict');
     // The account's very first saved address has nothing to be "less
     // default" than, so it is promoted automatically rather than leaving a
     // shopper with a saved address book that has no default at all.
-    list.push({ ...input, id: randomAddressId(), isDefault: list.length === 0 });
-    return list;
+    const { isDefault, ...fields } = input;
+    if (isDefault) for (const a of list) a.isDefault = false;
+    list.push({ ...fields, id: randomAddressId(), isDefault: Boolean(isDefault) || list.length === 0 });
+    return withLimit(list);
   },
 
-  async patchAddress(userId: string, id: string, patch: AddressPatch): Promise<SavedAddress[]> {
+  async patchAddress(userId: string, id: string, patch: AddressPatch): Promise<AddressList> {
     const list = addressesFor(userId);
     const record = list.find((a) => a.id === id);
     if (!record) throw new AddressError('Address not found', 'not_found');
@@ -88,16 +95,16 @@ export const mockAccount = {
     if (isDefault) {
       for (const a of list) a.isDefault = a.id === id;
     }
-    return list;
+    return withLimit(list);
   },
 
-  async deleteAddress(userId: string, id: string): Promise<SavedAddress[]> {
+  async deleteAddress(userId: string, id: string): Promise<AddressList> {
     const list = addressesFor(userId);
     const idx = list.findIndex((a) => a.id === id);
     if (idx === -1) throw new AddressError('Address not found', 'not_found');
     if (list[idx].isDefault) throw new AddressError('The default address cannot be deleted', 'conflict');
     list.splice(idx, 1);
-    return list;
+    return withLimit(list);
   },
 
   async listFavoriteIds(userId: string): Promise<string[]> {
