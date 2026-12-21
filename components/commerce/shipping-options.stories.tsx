@@ -23,7 +23,7 @@ const nonePicked: Story['play'] = async ({ canvas }) => {
   for (const r of canvas.getAllByRole('radio')) await expect(r).not.toBeChecked();
 };
 const expressPicked: Story['play'] = async ({ canvas }) => {
-  await expect(canvas.getByRole('radio', { name: 'Hoả tốc (1-2 giờ)' })).toBeChecked();
+  await expect(canvas.getByRole('radio', { name: shippingOptionLabels.vi[0].label })).toBeChecked();
 };
 const withError = { error: dict.checkout.errors.shippingRequired };
 const errorShown: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('alert')).toHaveTextContent(dict.checkout.errors.shippingRequired); };

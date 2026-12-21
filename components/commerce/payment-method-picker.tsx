@@ -5,9 +5,10 @@ import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { RadioCard } from './radio-card';
 
-const ICONS: Partial<Record<PaymentMethodType, typeof Truck01>> = { qr: QrCode01, cod: Truck01 };
-/** The MoMo mark, exported from the frame (node 1097:68346). */
-const MARKS: Partial<Record<PaymentMethodType, string>> = { ewallet: '/payment/momo.png' };
+/** How each method looks: a glyph, or (MoMo, exported from frame node 1097:68346) a picture filling the tile. */
+const LOOK: Record<PaymentMethodType, { icon?: typeof Truck01; mark?: string }> = {
+  qr: { icon: QrCode01 }, cod: { icon: Truck01 }, ewallet: { mark: '/payment/momo.png' },
+};
 
 /**
  * Checkout's "Thanh toán" options (ADR-0025), one under the other, nothing picked until the shopper picks.
@@ -28,6 +29,7 @@ export function PaymentMethodPicker({
   methods?: PaymentMethodOption[];
 }) {
   const t = dict.checkout.payment;
+  const names: Record<string, { name: string }> = t.methods;
   return (
     <div className="flex flex-col gap-3">
       <div role="radiogroup" aria-label={t.title} aria-invalid={Boolean(error)} className="flex flex-col gap-3 lg:gap-2">
@@ -38,13 +40,14 @@ export function PaymentMethodPicker({
             value={m.type}
             checked={value === m.type}
             onChange={() => onChange(m.type)}
-            icon={ICONS[m.type]}
-            mark={MARKS[m.type]}
-            title={t.methods[m.type as keyof typeof t.methods]?.name ?? m.type}
+            icon={LOOK[m.type]?.icon}
+            mark={LOOK[m.type]?.mark}
+            title={names[m.type]?.name ?? m.type}
           />
         ))}
       </div>
-      {error ? <p role="alert" className="text-body-12 text-red-2">{error}</p> : null}
+      {/* Mounted before its text arrives, so the message is announced; empty, it takes no room. */}
+      <p role="alert" className="text-body-12 text-red-2 empty:hidden">{error}</p>
     </div>
   );
 }

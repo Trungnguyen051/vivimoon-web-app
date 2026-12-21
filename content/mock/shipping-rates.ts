@@ -17,9 +17,10 @@ export const shippingRates: Record<string, ShippingOption[]> = Object.fromEntrie
   ]),
 );
 
-/** Returned for any province not in `shippingRates` above. */
+/** Returned for any province not in `shippingRates` above: both options, so an unknown province can still check out. */
 export const defaultShippingOptions: ShippingOption[] = [
   { id: 'standard', label: 'Standard', fee: 30_000, etaDays: 5 },
+  { id: 'express', label: 'Express', fee: 50_000, etaDays: 1 },
 ];
 
 /** The Shipping Options the options read lists, in the shopper's language: the lightning one first (#411). */

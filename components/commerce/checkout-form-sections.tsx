@@ -53,7 +53,7 @@ export function CheckoutFormSections({
         </FieldLabel>
         <Input
           id={name} type={opts.type ?? 'text'} autoComplete={opts.autoComplete} placeholder={opts.placeholder}
-          value={values[name]} onChange={(e) => onChange(name, e.target.value)}
+          maxLength={name === 'note' ? 500 : undefined} value={values[name]} onChange={(e) => onChange(name, e.target.value)}
           aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined}
         />
         {error ? <FieldError id={`${name}-error`}>{error}</FieldError> : null}

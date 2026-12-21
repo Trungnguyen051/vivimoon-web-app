@@ -88,7 +88,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     line1: values.line1 ?? '', note: values.note ?? '',
   };
   const setField = (name: CheckoutFieldName, value: string) =>
-    setValue(name, value, { shouldValidate: isSubmitted && !(name === 'ward' && value === '') });
+    setValue(name, value, { shouldValidate: isSubmitted });
 
   // An empty required field says so; a filled one that fails is the format message.
   const fieldErrors: Partial<Record<CheckoutFieldName, string>> = {};
@@ -96,7 +96,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     if (!errors[name]) continue;
     fieldErrors[name] = !fields[name].trim()
       ? t.errors.required
-      : name === 'email' ? t.errors.invalidEmail : t.errors.invalidPhone;
+      : name === 'email' ? t.errors.invalidEmail : name === 'phone' || name === 'loyaltyPhone' ? t.errors.invalidPhone : t.errors.required;
   }
 
   const locations = useLocations(fields.province);

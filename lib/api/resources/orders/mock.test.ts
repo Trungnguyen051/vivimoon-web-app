@@ -167,11 +167,14 @@ describe('mockOrders.place', () => {
     expect(byKey.legacy.purchaseUnit).toBe('pair');
   });
 
-  it('charges the cheapest quoted shipping option for the address, with no picker to choose one (M5.4, issue #21)', async () => {
-    // District 1 (content/mock/shipping-rates.ts): standard = 30.000, express = 50.000.
-    // One 125.000 lens: under the 300.000 free-shipping Spend Tier.
-    const order = await mockOrders.place(req({ lines: [BASELINE_LINES[0]] }), null);
-    expect(order.totals.shipping).toBe(30_000);
+  it('charges the Shipping Option the shopper picked, and refuses one the province does not offer', async () => {
+    // content/mock/shipping-rates.ts: standard = 30.000, express = 50.000; one 125.000 lens is under the free-shipping Spend Tier.
+    const lines = [BASELINE_LINES[0]];
+    expect((await mockOrders.place(req({ lines, shippingOptionId: 'standard' }), null)).totals.shipping).toBe(30_000);
+    const express = await mockOrders.place(req({ lines, shippingOptionId: 'express' }), null);
+    expect(express.totals.shipping).toBe(50_000);
+    expect(express.shippingMethod).toBe('express');
+    await expect(mockOrders.place(req({ lines, shippingOptionId: 'drone' }), null)).rejects.toThrow();
   });
 
   it('records the Gifts pricing gave at 0₫, and none when there are none', async () => {

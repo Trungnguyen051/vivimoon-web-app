@@ -13,7 +13,7 @@ describe('mockShipping.quote', () => {
 
   it('returns a sane default rather than throwing for an unknown province', async () => {
     const options = await mockShipping.quote({ province: 'Nowhere' });
-    expect(options).toEqual([{ id: 'standard', label: 'Standard', fee: 30_000, etaDays: 5 }]);
+    expect(options.map((o) => o.id)).toEqual(['standard', 'express']);
   });
 
   it.each(Object.keys(locations))('offers both options in %s', async (province) => {

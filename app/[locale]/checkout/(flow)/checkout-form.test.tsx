@@ -220,7 +220,7 @@ describe('Checkout form: placing the order', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
     const body = orderBody(f);
     expect(body).toMatchObject({ loyaltyPhone: '0912345678', shippingOptionId: options[1].id, paymentMethod: 'cod', address: { province: 'Hồ Chí Minh', ward: 'Bến Nghé' } });
-    for (const gone of ['notificationChannel', 'usePoints', 'email']) expect(body).not.toHaveProperty(gone);
+    expect(Object.keys(body).filter((k) => /channel|points|^email$/i.test(k))).toEqual([]);
   });
 
   it('sends the email when given, and the same body for a member', async () => {

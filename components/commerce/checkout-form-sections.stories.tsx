@@ -36,7 +36,7 @@ const desktop = { viewport: { value: 'desktop' } };
 const mobile = { viewport: { value: 'mobile' } };
 
 const filledArgs = {
-  values: FILLED, shippingOptionId: 'express', paymentMethod: 'cod' as const,
+  values: FILLED, shippingOptionId: shippingOptionLabels.vi[0].id, paymentMethod: 'cod' as const,
   locations: { provinces: Object.keys(locations), wards: locations['Hà Nội'] },
 };
 const errorArgs = { errors: required, shippingError: t.errors.shippingRequired, paymentError: t.errors.paymentRequired };
@@ -48,7 +48,7 @@ const emptyPlay: Story['play'] = async ({ canvas }) => {
 };
 const filledPlay: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getByLabelText(t.loyaltyPhone)).toHaveValue(FILLED.loyaltyPhone);
-  await expect(canvas.getByRole('radio', { name: 'Hoả tốc (1-2 giờ)' })).toBeChecked();
+  await expect(canvas.getByRole('radio', { name: shippingOptionLabels.vi[0].label })).toBeChecked();
 };
 const errorsPlay: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getAllByText(t.errors.required)).toHaveLength(6);

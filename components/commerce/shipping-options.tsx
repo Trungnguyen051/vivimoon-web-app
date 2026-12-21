@@ -30,7 +30,8 @@ export function ShippingOptions({ options, value, onChange, dict, error }: {
           />
         ))}
       </div>
-      {error ? <p role="alert" className="text-body-12 text-red-2">{error}</p> : null}
+      {/* Mounted before its text arrives, so the message is announced; empty, it takes no room. */}
+      <p role="alert" className="text-body-12 text-red-2 empty:hidden">{error}</p>
     </div>
   );
 }

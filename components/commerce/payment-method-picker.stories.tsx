@@ -22,7 +22,7 @@ const nonePicked: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getAllByRole('radio')).toHaveLength(3);
   for (const r of canvas.getAllByRole('radio')) await expect(r).not.toBeChecked();
 };
-const momoPicked: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('radio', { name: 'Ví điện tử Momo' })).toBeChecked(); };
+const momoPicked: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('radio', { name: dict.checkout.payment.methods.ewallet.name })).toBeChecked(); };
 const withError = { error: dict.checkout.errors.paymentRequired };
 const errorShown: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('alert')).toHaveTextContent(dict.checkout.errors.paymentRequired); };
 
