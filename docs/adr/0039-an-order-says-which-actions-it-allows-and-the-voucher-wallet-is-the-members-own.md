@@ -25,14 +25,14 @@ We chose:
 
 ## Consequences
 
-- The mock keeps the rule it has for cancelling (`placed` or `confirmed`), which with the status mapping renders the frames as drawn. Who may cancel, when a return is offered, and the 15-minute auto-cancel of an unpaid QR or MoMo order are the backend's.
+- The mock cancels while `placed`, `confirmed` or `packed` (`packed` added by the amendment below), which with the status mapping renders the frames as drawn. Who may cancel, when a return is offered, and the 15-minute auto-cancel of an unpaid QR or MoMo order are the backend's.
 - Cancelling sends a reason: one of five, with up to 200 characters of text for "Lý do khác". The refund box is information; the storefront refunds nothing.
 - "Đã nhận được hàng" is a new call that marks the order delivered. "Hoàn hàng" opens the returns policy page (ADR-0032); no return flow is drawn (amended: it opens the contact-support pop-up). "Mua lại" adds the lines still sold and opens the cart page (the mini cart is gone), with a toast for what was left out.
 - ~~The review status of each line stays on the order detail.~~ Dropped, see the amendment.
 - Not drawn, so removed from the account pages with their code: the delete-account dialog, the Default Rx editor in Account info, the address label, the inline address forms, the sign-out button inside Account info. The `DELETE /api/account` route stays, with no screen reaching it, until the designer draws a way to delete an account: a shopper's right to erase their data should not depend on a missing frame.
 - The default Address can no longer be deleted; the shopper makes another one the default first. This replaces "deleting the default promotes the next one".
 - Birthday is saved once and then locked; the backend refuses a second change. The field is the browser's own date input, with today as the latest day, so no date-picker dependency is added.
-- The 5-tries, 15-minute lock on a wrong current password, and signing other devices out after a change, are the backend's. The pop-up shows the message it gets.
+- The 5-tries, 15-minute lock on a wrong current password, and signing other devices out after a change, are the backend's. The pop-up words each refusal from its error code (and the lock's `lockedUntil`), not from the message it gets.
 - The address book page is built around the `AddressBook` and `AddressForm` of the checkout spec (ADR-0038). The kit gains a Tooltip, from Base UI, for the add button at the limit.
 - The spec, "Account pages", includes Storybook stories of each page at 1440 and 375 from mock data.
 
