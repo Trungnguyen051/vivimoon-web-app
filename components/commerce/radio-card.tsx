@@ -3,7 +3,7 @@ import { Radio } from '@/components/ui/radio';
 import { cn } from '@/lib/utils/cn';
 
 /**
- * One checkout option (Figma 1097:68315 desktop, 1133:8658 mobile): the kit's radio, a grey icon tile, then the label.
+ * One checkout option (Figma 1097:68315 desktop, 1133:8658 mobile; picked state 1098:72279 and 1133:9229): the kit's radio, a grey icon tile, then the label. Picked: Primary/04 border on a Primary/01 fill (1133:9229).
  * Give `icon` for a glyph or `mark` for a picture that fills the tile (the MoMo mark). Several cards share one `name`.
  *
  * @summary Option card with a radio, an icon tile and a label.
@@ -25,7 +25,7 @@ export function RadioCard({
     <label
       className={cn(
         'flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-5 bg-white p-3 transition-colors has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 lg:gap-6 lg:rounded-2xl lg:p-4',
-        checked && 'border-neutral-1',
+        checked && 'border-primary-4 bg-primary-1',
         className,
       )}
     >
