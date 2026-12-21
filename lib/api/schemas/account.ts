@@ -33,8 +33,8 @@ export const savedAddressSchema = addressSchema.extend({
   isDefault: z.boolean(),
 });
 
-/** POST /api/account/addresses body — same shape as checkout's address, no id/isDefault yet. */
-export const addressCreateSchema = addressSchema;
+/** POST /api/account/addresses body — same shape as checkout's address, no id yet; `isDefault: true` makes it the default. */
+export const addressCreateSchema = addressSchema.extend({ isDefault: z.literal(true).optional() });
 
 /** PATCH /api/account/addresses/:id body — any address field, and/or a default-promotion flag. */
 export const addressPatchSchema = addressSchema
@@ -44,6 +44,9 @@ export const addressPatchSchema = addressSchema
     message: 'Nothing to update',
   });
 
+/** The most Addresses an account may save (the design writes 10); the backend owns the number. */
+export const ADDRESS_LIMIT = 10;
+
 export type SavedAddress = z.infer<typeof savedAddressSchema>;
 export type AddressCreate = z.infer<typeof addressCreateSchema>;
 export type AddressPatch = z.infer<typeof addressPatchSchema>;
@@ -51,3 +54,6 @@ export type AddressPatch = z.infer<typeof addressPatchSchema>;
 /** POST /api/account/favorites body (M3.4, issue #8). */
 export const favoriteCreateSchema = z.object({ productId: z.string().min(1) });
 export type FavoriteCreate = z.infer<typeof favoriteCreateSchema>;
+
+/** What every `/api/account/addresses` route answers: the Addresses and the limit. */
+export type AddressList = { addresses: SavedAddress[]; limit: number };

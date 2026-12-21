@@ -22,7 +22,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('AddressesManager — editing an existing address', () => {
   it("PATCHes only address fields, never the non-default address's own isDefault:false", async () => {
-    const fetchMock = vi.fn((path: string, _init?: RequestInit) => Promise.resolve(json({ ok: true, data: path.startsWith('/api/locations') ? [] : [NON_DEFAULT] })));
+    const fetchMock = vi.fn((path: string, _init?: RequestInit) => Promise.resolve(json({ ok: true, data: path.startsWith('/api/locations') ? [] : { addresses: [NON_DEFAULT], limit: 10 } })));
     vi.stubGlobal('fetch', fetchMock);
     render(<AddressesManager initialAddresses={[NON_DEFAULT]} dict={dict} fullDict={fullDict} />);
 

@@ -527,6 +527,16 @@ export const en = {
     notFoundAfter: ' does not exist. Please check it again or contact Vivimoon for help.',
     contactSupport: 'Contact support →', backToAccount: '← Back to account',
   },
+  addressBook: {
+    title: 'Address book', open: 'Choose from saved addresses', openShort: 'Choose a saved address', close: 'Close',
+    recipient: 'Recipient', phone: 'Phone number', address: 'Address',
+    defaultBadge: 'Default address', defaultBadgeShort: 'Default',
+    edit: 'Edit', use: 'Use', add: 'Add address', addNow: 'Add an address now', empty: 'You have no saved addresses',
+    editTitle: 'Edit address', setDefault: 'Set as default address', remove: 'Delete address',
+    saveEdit: 'Save changes', saveNew: 'Save address', loadFailed: 'Could not load your address book.', retry: 'Try again',
+    applied: 'Applied the address of {name}', added: 'New address added', saved: 'Changes saved',
+    refused: 'Not possible: the address book is full or this is the default address.', removed: '1 address deleted from the list', failed: 'Something went wrong. Please try again.',
+  },
   addresses: {
     title: 'Saved addresses', empty: 'You have no saved addresses yet.',
     addNew: 'Add a new address', edit: 'Edit', delete: 'Delete',
