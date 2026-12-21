@@ -98,6 +98,15 @@ describe('QrTransferView', () => {
     expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: 'Đã huỷ đơn hàng' });
   });
 
+  it('a cancel drops the purchase snapshot so the success page cannot report it', async () => {
+    sessionStorage.setItem('vivimoon-last-order', '{}');
+    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { ...order(), status: 'cancelled' } })));
+    renderAt(0);
+    await userEvent.setup().click(screen.getByRole('button', { name: t.cancel }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
+    expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
+  });
+
   it('says so when the cancel is refused, and stays', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ ok: false, error: { code: 'conflict', message: 'x' } }, 409)));
     renderAt(0);

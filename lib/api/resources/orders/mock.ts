@@ -282,7 +282,7 @@ export const mockOrders = {
       throw new OrderError(`a ${order.status === 'cancelled' ? 'cancelled' : `${payment.method} ${payment.status}`} order cannot change its payment`, 'conflict');
     }
     if (action === 'cancel') {
-      order.status = 'cancelled';
+      await mockOrders.cancel(order.id);
     } else if (action === 'confirm') {
       if (payment.status === 'expired') throw new OrderError('this QR has expired', 'conflict');
       payment.status = 'paid';

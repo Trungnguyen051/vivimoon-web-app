@@ -15,6 +15,10 @@ describe('GET /api/locations', () => {
     expect(body.data).toEqual(locations[province]);
   });
 
+  it('400s an empty province instead of serving the provinces', async () => {
+    expect((await get('?province=')).status).toBe(400);
+  });
+
   it('serves no wards for an unknown province', async () => {
     expect((await (await get('?province=Nowhere')).json()).data).toEqual([]);
   });

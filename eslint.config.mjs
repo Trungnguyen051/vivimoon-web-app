@@ -25,6 +25,7 @@ const eslintConfig = defineConfig([
       // The order handoff from checkout to its success page, not a flag.
       "app/[[]locale]/checkout/(flow)/checkout-view.tsx",
       "app/[[]locale]/checkout/success/success-view.tsx",
+      "app/[[]locale]/checkout/(flow)/qr/[[]code]/qr-transfer-view.tsx",
     ],
     rules: {
       "no-restricted-syntax": [
@@ -44,6 +45,7 @@ const eslintConfig = defineConfig([
       "**/*.test.{ts,tsx}",
       "app/[[]locale]/checkout/(flow)/checkout-view.tsx",
       "app/[[]locale]/checkout/success/success-view.tsx",
+      "app/[[]locale]/checkout/(flow)/qr/[[]code]/qr-transfer-view.tsx",
     ],
     rules: {
       "no-restricted-globals": ["error", { name: "sessionStorage", message: "Use sessionFlag from features/session." }],

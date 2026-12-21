@@ -7,6 +7,7 @@ import { locations } from './locations';
  * options. See lib/api/resources/shipping/mock.ts for the lookup and default fallback.
  */
 // Fees in VND, the cart's currency — PROVISIONAL: standard 30.000₫, express 50.000₫.
+// etaDays follow the labels in shippingOptionLabels: standard "2-3 ngày", express "1-2 giờ" (1 day at most).
 export const shippingRates: Record<string, ShippingOption[]> = Object.fromEntries(
   Object.keys(locations).map((province) => [
     province,
@@ -19,7 +20,7 @@ export const shippingRates: Record<string, ShippingOption[]> = Object.fromEntrie
 
 /** Returned for any province not in `shippingRates` above: both options, so an unknown province can still check out. */
 export const defaultShippingOptions: ShippingOption[] = [
-  { id: 'standard', label: 'Standard', fee: 30_000, etaDays: 5 },
+  { id: 'standard', label: 'Standard', fee: 30_000, etaDays: 3 },
   { id: 'express', label: 'Express', fee: 50_000, etaDays: 1 },
 ];
 

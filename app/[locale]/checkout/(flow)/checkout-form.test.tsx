@@ -162,6 +162,23 @@ describe('Checkout form: province and ward', () => {
   });
 });
 
+describe('Checkout form: the list retry', () => {
+  it('"Try again" reads the locations again', async () => {
+    let failing = true;
+    const fetchMock = vi.fn().mockImplementation((path: string) => Promise.resolve(
+      path.startsWith('/api/locations') ? (failing ? json({ ok: false, error: { code: 'internal', message: 'x' } }, 500) : json({ ok: true, data: [] })) : json({ ok: true, data: path === '/api/cart/price' ? PRICED : {} })));
+    vi.stubGlobal('fetch', fetchMock);
+    await renderCheckoutPage();
+    const retry = await screen.findByRole('button', { name: t.locations.retry });
+    const reads = () => fetchMock.mock.calls.filter((c) => String(c[0]).startsWith('/api/locations')).length;
+    const before = reads();
+    failing = false;
+    await userEvent.click(retry);
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByText(t.locations.loadFailed)).not.toBeInTheDocument());
+  });
+});
+
 describe('Checkout form: pressing "Pay"', () => {
   it('shows "Please enter this information" under every empty required field, and the two option messages, and focuses the first', async () => {
     const f = api();
@@ -268,5 +285,44 @@ describe('Checkout form: placing the order', () => {
     expect(screen.getByLabelText(t.recipient)).toHaveValue('Alice Nguyen');
     expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toBeChecked();
     expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe('Checkout form: the Address Book link', () => {
+  const MAI = { id: 'addr-1', recipient: 'Mai', phone: '0911111111', line1: '12 Lê Lợi', ward: 'Bến Nghé', province: 'Hồ Chí Minh', isDefault: true };
+  const book = () => stubFetch((path: string) => Promise.resolve(json({ ok: true, data: path === '/api/account/addresses' ? { addresses: [MAI], limit: 10 } : path === '/api/cart/price' ? PRICED : {} })));
+
+  it('is for a member only', async () => {
+    api();
+    await renderCheckoutPage();
+    expect(screen.queryByRole('button', { name: dict.addressBook.open })).not.toBeInTheDocument();
+  });
+
+  it('fills the form from "Use", takes the Loyalty Phone and email from the account, and says so', async () => {
+    book();
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'mai@example.vn' }, status: 'authenticated' });
+    await renderCheckoutPage();
+    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(await screen.findByRole('button', { name: dict.addressBook.use }));
+    expect(screen.getByLabelText(t.recipient)).toHaveValue('Mai');
+    expect(screen.getByLabelText(t.phone)).toHaveValue('0911111111');
+    expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue('0912345678');
+    expect(screen.getByLabelText(t.email)).toHaveValue('mai@example.vn');
+    expect(screen.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
+    expect(screen.getByLabelText(t.province)).toHaveTextContent('Hồ Chí Minh');
+    expect(screen.getByLabelText(t.ward)).toHaveTextContent('Bến Nghé');
+    expect(useToastStore.getState().toast?.message).toBe('Applied the address of Mai');
+  });
+
+  it('keeps a typed Loyalty Phone and email when the account has none', async () => {
+    book();
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai' }, status: 'authenticated' } as never);
+    await renderCheckoutPage();
+    await enter(screen.getByLabelText(t.loyaltyPhone), '0987654321');
+    await enter(screen.getByLabelText(t.email), 'typed@example.vn');
+    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(await screen.findByRole('button', { name: dict.addressBook.use }));
+    expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue('0987654321');
+    expect(screen.getByLabelText(t.email)).toHaveValue('typed@example.vn');
   });
 });

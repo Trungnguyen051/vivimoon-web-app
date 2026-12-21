@@ -73,6 +73,7 @@ export function QrTransferView({
     }
     if (action === 'cancel') {
       // The toast store outlives the page, so the cart shows it on arrival.
+      sessionStorage.removeItem('vivimoon-last-order'); // the cancelled order is not a purchase
       showToast('success', t.cancelled);
       router.push(`/${locale}/cart`);
       return;

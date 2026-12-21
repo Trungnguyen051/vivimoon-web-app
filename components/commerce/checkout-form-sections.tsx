@@ -24,7 +24,7 @@ export type CheckoutFieldName = keyof CheckoutFields;
  */
 export function CheckoutFormSections({
   values, errors = {}, onChange, locations, shippingOptions, shippingOptionId, onShippingOption,
-  paymentMethod, onPaymentMethod, shippingError, paymentError, dict,
+  paymentMethod, onPaymentMethod, shippingError, paymentError, dict, addressBook,
 }: {
   values: CheckoutFields;
   /** The message under each field that has one. */
@@ -39,6 +39,8 @@ export function CheckoutFormSections({
   shippingError?: string;
   paymentError?: string;
   dict: Dictionary;
+  /** The member's "Chọn từ địa chỉ đã lưu" link and its pop-up, at the right of section 1's heading; a guest has none. */
+  addressBook?: React.ReactNode;
 }) {
   const t = dict.checkout;
   const section = 'flex flex-col gap-3 border-b-8 border-neutral-6 px-4 py-5 md:px-10 lg:gap-6 lg:border-0 lg:p-0';
@@ -63,7 +65,10 @@ export function CheckoutFormSections({
   return (
     <div className="-mx-4 flex flex-col md:-mx-10 lg:mx-0 lg:gap-10">
       <section aria-labelledby="checkout-contact" className={section}>
-        <StepHeading id="checkout-contact" step={1}>{t.contact.title}</StepHeading>
+        <div className="flex items-center justify-between gap-3">
+          <StepHeading id="checkout-contact" step={1}>{t.contact.title}</StepHeading>
+          {addressBook}
+        </div>
         <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
           {text('recipient', { label: t.recipient, placeholder: t.contact.recipientPlaceholder, autoComplete: 'name' })}
           {text('phone', { label: t.phone, placeholder: t.contact.phonePlaceholder, type: 'tel', autoComplete: 'tel' })}
