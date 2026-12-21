@@ -87,25 +87,19 @@ export function AccountInfo({ user, dict, genders, edit }: {
   const [errors, setErrors] = useState<FieldErrors>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
-  const dobRef = useRef<HTMLInputElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
-  const focusBirthday = useRef(edit === EDIT_BIRTHDAY);
+  // `?edit=birthday` focuses the birthday the first time the form opens only; a later opening starts on the name.
+  const [focusBirthday, setFocusBirthday] = useState(edit === EDIT_BIRTHDAY);
   const wasEditing = useRef(false);
   const [today] = useState(todayIso);
 
   const patch = changesOf(form, saved);
   const dirty = Object.keys(patch).length > 0;
 
-  // Entering the form puts focus in it (the birthday when asked for, else the name); leaving puts it back on "Chỉnh sửa".
+  // Leaving the form puts focus back on "Chỉnh sửa", so a keyboard user is not dropped on the page. (Entering it focuses by `autoFocus`.)
   useEffect(() => {
-    if (editing) {
-      const birthday = dobRef.current;
-      (focusBirthday.current && birthday && !birthday.disabled ? birthday : nameRef.current)?.focus();
-      focusBirthday.current = false;
-      wasEditing.current = true;
-    } else if (wasEditing.current) {
-      editButtonRef.current?.focus();
-    }
+    if (editing) wasEditing.current = true;
+    else if (wasEditing.current) editButtonRef.current?.focus();
   }, [editing]);
 
   // The browser's own confirm when leaving with changes that are not saved.
@@ -122,6 +116,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
   };
 
   function cancel() {
+    setFocusBirthday(false);
     setForm(toForm(saved));
     setErrors({});
     setEditing(false);
@@ -143,6 +138,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
       showToast('error', result.error.message);
       return;
     }
+    setFocusBirthday(false);
     setSaved(result.data);
     setForm(toForm(result.data));
     setUser(result.data);
@@ -166,7 +162,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
     return (
       <div className="flex w-full flex-col gap-4 lg:gap-6">
         {title}
-        <section aria-label={dict.personalInfo} className="flex flex-col gap-4 rounded-2xl border border-neutral-5 bg-white p-5 lg:gap-6 lg:rounded-3xl lg:p-8">
+        <section aria-label={dict.personalInfo} className="flex flex-col gap-4 rounded-[16px] border border-neutral-5 bg-white p-5 lg:gap-6 lg:rounded-[24px] lg:p-8">
           <dl className="grid gap-4 lg:grid-cols-3 lg:gap-6">
             <ViewField label={dict.name} value={saved.name || DASH} />
             <ViewField label={dict.phone} value={saved.phone ? formatPhone(saved.phone) : DASH} />
@@ -192,13 +188,15 @@ export function AccountInfo({ user, dict, genders, edit }: {
   return (
     <div className="flex w-full flex-col gap-4 lg:gap-6">
       {title}
-      <form onSubmit={save} noValidate className="flex flex-col gap-4 lg:gap-6 lg:rounded-3xl lg:border lg:border-neutral-5 lg:bg-white lg:p-8">
+      <form onSubmit={save} noValidate className="flex flex-col gap-4 lg:gap-6 lg:rounded-[24px] lg:border lg:border-neutral-5 lg:bg-white lg:p-8">
         <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
           <Field>
             <FieldLabel htmlFor={ids.name}>{dict.name}</FieldLabel>
             <Input
               id={ids.name}
               ref={nameRef}
+              // Opening the form puts the cursor in it (the birthday instead when asked for and it can take it).
+              autoFocus={!focusBirthday || saved.dobLocked === true}
               value={form.name}
               autoComplete="name"
               aria-invalid={errors.name ? true : undefined}
@@ -230,7 +228,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
             <FieldLabel htmlFor={ids.dob}>{dict.dob}</FieldLabel>
             <Input
               id={ids.dob}
-              ref={dobRef}
+              autoFocus={focusBirthday && saved.dobLocked !== true}
               type="date"
               max={today}
               value={form.dob}

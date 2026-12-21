@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -28,11 +29,12 @@ const saves = (data: Partial<User>) => vi.fn().mockResolvedValue(json({ ok: true
 
 function ui(user: User, { locale = 'vi', edit }: { locale?: Locale; edit?: 'birthday' } = {}) {
   const dict = getDictionary(locale);
+  // Strict mode, as `next dev` runs it: effects run twice on mount, and an effect that spends a one-shot ref (the birthday's focus) fails here.
   render(
-    <>
+    <StrictMode>
       <AccountInfo user={user} dict={dict.account} genders={dict.auth.completeProfile.genders} edit={edit} />
       <ToastHost closeLabel={dict.common.close} />
-    </>,
+    </StrictMode>,
   );
   return dict.account;
 }
