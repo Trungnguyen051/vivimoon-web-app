@@ -253,12 +253,14 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
  * Pure: the picks come in through `params` and every pick goes out through `onEdit`, so the column
  * writes it to the address at once and the sheet holds it until "Áp dụng".
  */
-function FilterGroupList({ dict, locale, groups, params, onEdit }: {
+function FilterGroupList({ dict, locale, groups, params, onEdit, anchors }: {
   dict: Dictionary;
   locale: Locale;
   groups: FilterGroup[];
   params: URLSearchParams;
   onEdit: (next: URLSearchParams) => void;
+  /** Each section gets its group's id as an address `#fragment` target (the column only; the sheet is open on top of it, and ids are unique). */
+  anchors?: boolean;
 }) {
   const picked = readListing(params).picked;
   const shown = withOptions(groups);
@@ -270,7 +272,8 @@ function FilterGroupList({ dict, locale, groups, params, onEdit }: {
         const on = (id: string) => picked[group.param].includes(id);
         const toggle = (id: string) => onEdit(toggleValue(params, group.param, id));
         return (
-          <AccordionItem key={group.id} value={group.id} className="border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4">
+          // The huge `scroll-margin` makes every scroll the browser or Next does to `#id` stop at the top, for the page and the column alike, so the page never moves; `CollectionFilters` then scrolls the column alone to the section (owner, #436).
+          <AccordionItem key={group.id} id={anchors ? group.id : undefined} value={group.id} className={cn('border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4', anchors && 'scroll-mt-[1000vh]')}>
             <AccordionTrigger className="py-0 text-body-16 hover:no-underline lg:text-body-18 **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:text-neutral-1">
               {name}
             </AccordionTrigger>
@@ -354,14 +357,38 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
   powers: number[];
 }) {
   const { params, navigate } = useSetParams();
+  const column = useRef<HTMLDivElement>(null);
+  /**
+   * A group's address (`#color`) scrolls this column alone to its section; the page stays at the top
+   * (owner, #436). The page never scrolls for it: each section's `scroll-margin` stops that. Run on
+   * load, on `hashchange` (a typed hash, Back and Forward), and when Next changes the address without
+   * one (a link where only the hash moves), which the Navigation API sees. A frame later, so it runs
+   * after the scroll the browser or Next does to the hash.
+   * shortcut: without the Navigation API, a link that only moves the hash (the menu link used on the list itself) resets the column to its top (scrollTop 0, not the section), because Next's own scroll stops at the top; a typed hash, a direct load and Back still work, and the page never moves. Drop the check once every supported browser has it.
+   */
+  useEffect(() => {
+    const land = () => requestAnimationFrame(() => {
+      const box = column.current;
+      const section = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      if (box && section && box.contains(section)) box.scrollTop += section.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    });
+    const navigation = 'navigation' in window && window.navigation instanceof EventTarget ? window.navigation : null;
+    land();
+    window.addEventListener('hashchange', land);
+    navigation?.addEventListener('currententrychange', land);
+    return () => {
+      window.removeEventListener('hashchange', land);
+      navigation?.removeEventListener('currententrychange', land);
+    };
+  }, []);
   return (
     <div className="flex max-h-full min-h-0 flex-col">
       <div className="mb-4 shrink-0">
         <AddressPowerBox dict={dict} powers={powers} />
       </div>
       {/* The scrollbar shows on hover and while scrolling, as drawn. */}
-      <div className="min-h-0 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--color-neutral-4)_transparent] focus-within:[scrollbar-color:var(--color-neutral-4)_transparent]">
-        <FilterGroupList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} />
+      <div ref={column} className="min-h-0 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--color-neutral-4)_transparent] focus-within:[scrollbar-color:var(--color-neutral-4)_transparent]">
+        <FilterGroupList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} anchors />
       </div>
     </div>
   );

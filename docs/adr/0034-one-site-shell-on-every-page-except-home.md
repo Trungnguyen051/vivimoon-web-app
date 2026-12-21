@@ -15,13 +15,13 @@ We chose:
 - **Home leaves off the announcement bar and the header and keeps the footer.** One path check decides it: `SiteChrome`, changed from "not on checkout" to "not on Home". No route group.
 - **The mobile menu is a full-screen panel under the top bar, not a side drawer.** The search field and the language switch leave it.
 - **"Sản phẩm" is a link to Products Home that also opens the product menu on desktop. "Tra cứu" is not a link**; it only opens its two lookups, `/loyalty` and `/orders/track`. On mobile both rows only open and close.
-- **The product menu's four groups are Màu sắc, Hạn sử dụng, Đường kính (GDIA) and Phụ kiện.** Chất liệu leaves the menu. A value opens the product list with that one filter on; a group name and "Xem tất cả" open the whole product list.
+- **The product menu's four groups are Màu sắc, Hạn sử dụng, Đường kính (GDIA) and Phụ kiện.** Chất liệu leaves the menu. A value opens the product list with that one filter on; on desktop a lens group's name opens the product list with no filter on, scrolled to that group's filter section (`#color`, `#replacement`, `#diameter`), and Phụ kiện's name opens the accessory page (amended by spec #436, ticket #439; on mobile a group row only opens and closes); "Xem tất cả" opens Products Home, on desktop and on mobile (amended by spec #436, ticket #438).
 - **Four links with no drawn page open an empty titled page** at a fixed address, so the link does not change when the page is designed: `/stores`, `/support/policies/promotions`, `/support/policies/complaints`, and `/collection/accessories?category=<name>` for the three Phụ kiện rows.
 - **The cart icon opens the cart page.** No mini cart opens from the header. The icon and its count badge carry a stable handle on both widths, which the fly-to-cart animation aims at.
 
 Consequences:
 - A shopper in checkout can leave through the header or footer. Whatever shows the steps of the purchase lives in the page, not the header.
-- On mobile no menu row leads to Products Home; "Xem tất cả" goes to the product list. Home's "Sản phẩm" button and the product page breadcrumb are the ways in.
+- On mobile "Xem tất cả" leads to Products Home, as on desktop (amended by spec #436, owner's answer to question 3 on #436: "yes, move it to Products Home too so the two menus agree"). It was the product list before, with no menu row leading to Products Home.
 - Accessories need a category, and an accessory list page, before the three Phụ kiện rows show anything.
 - The footer no longer links to order tracking and carries no tagline or copyright line. Order tracking is reached from "Tra cứu".
 - The social icons and the "Đã thông báo Bộ Công Thương" badge are pictures until their addresses arrive.
