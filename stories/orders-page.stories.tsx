@@ -104,6 +104,20 @@ export const AllMobile: Story = {
   },
 };
 
+/**
+ * @summary Use to check the sticky tabs on a phone (note 1355:26380): a page of nine cards with the tab row sticking at the top, under where the site header sits.
+ *
+ * The story has no site header, so the row's top offset is its 49px. Scrolling the page is measured in the evidence (the test frame does not scroll).
+ */
+export const StickyTabsMobile: Story = {
+  args: { who: 'u-001', tab: 'all' }, ...mobile,
+  play: async ({ canvas }) => {
+    const row = getComputedStyle(canvas.getByRole('tablist').closest('[data-slot="tabs"]')!);
+    await expect(row.position).toBe('sticky');
+    await expect(row.top).toBe('49px');
+  },
+};
+
 /** @summary Use to check a filtered tab at 1440: "Đã giao" marked, only its orders listed and the other tabs still counted. */
 export const DeliveredTabDesktop: Story = {
   args: { who: 'u-001', tab: 'delivered' }, ...desktop,

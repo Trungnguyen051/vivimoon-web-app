@@ -25,7 +25,7 @@ export type OrdersViewProps = {
 
 /**
  * The order history page below the frame (`1295:28284`, `1355:25320`; empty `1295:28099`, `1355:25254`): the title, a tab for each
- * display status with its count (each tab an address, the row scrolls sideways on a phone), the page's order cards and the kit's
+ * display status with its count (each tab an address, the row scrolls sideways on a phone and sticks under the site header), the page's order cards and the kit's
  * Pagination under them. With no orders at all the tabs go and the empty state shows; a tab with none shows the same empty state.
  * It takes the server page's read as props, so a story renders it with mock data.
  *
@@ -43,7 +43,8 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
       <AccountTitle>{t.title}</AccountTitle>
 
       {counts.all > 0 ? (
-        <Tabs value={tab}>
+        // Figma note 1355:26380: on a phone the row sticks under the site header (49px: `components/layout/header.tsx`) while the list scrolls.
+        <Tabs value={tab} className="max-lg:sticky max-lg:top-[49px] max-lg:z-30 max-lg:bg-white">
           <TabsList aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
             {ORDER_TABS.map((id) => (
               <TabsTrigger key={id} value={id} render={<Link href={ordersHref(locale, id)} />} className="-mb-px shrink-0">
