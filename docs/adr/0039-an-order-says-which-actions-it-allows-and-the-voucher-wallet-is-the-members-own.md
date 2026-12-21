@@ -25,7 +25,7 @@ We chose:
 
 ## Consequences
 
-- The mock keeps the rule it has for cancelling (`placed` or `confirmed`), which with the status mapping renders the frames as drawn. Who may cancel, when a return or a review is offered, and the 15-minute auto-cancel of an unpaid QR or MoMo order are the backend's.
+- The mock keeps the rule it has for cancelling (`placed` or `confirmed`), which with the status mapping renders the frames as drawn. Who may cancel, when a return is offered, and the 15-minute auto-cancel of an unpaid QR or MoMo order are the backend's.
 - Cancelling sends a reason: one of five, with up to 200 characters of text for "Lý do khác". The refund box is information; the storefront refunds nothing.
 - "Đã nhận được hàng" is a new call that marks the order delivered. "Hoàn hàng" opens the returns policy page (ADR-0032); no return flow is drawn (amended: it opens the contact-support pop-up). "Mua lại" adds the lines still sold and opens the cart page (the mini cart is gone), with a toast for what was left out.
 - ~~The review status of each line stays on the order detail.~~ Dropped, see the amendment.

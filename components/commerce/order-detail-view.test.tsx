@@ -155,8 +155,8 @@ describe('OrderDetailView actions', () => {
   });
 });
 
-describe('OrderDetailView after writing Reviews was retired', () => {
-  it('shows a delivered order without any Review action', async () => {
+describe('OrderDetailView of a delivered order', () => {
+  it('renders the order with no Review action', async () => {
     await renderView(order({ status: 'delivered' }), true);
     expect(screen.getByRole('heading', { name: new RegExp(`#${order().code}`) })).toBeInTheDocument();
     expect(document.querySelector('a[href*="/review/"]')).toBeNull();
