@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories are `todo`, all for contrast (counted at #398; D9 below adds none: its 10 stories of the order history, #429, were already `todo` for D1-D5).
+Totals: 267 stories were `todo` at #398, all for contrast; #432 adds 24 (the order detail: 14 page, 2 view, 5 actions and 3 timeline stories), 291 in all. D9 adds no story of its own: its 14 stories (the 10 of the order history, #429, and 4 of the order detail, #432) are `todo` for D1-D5 as well.
 
 
 ## D1. Gold text and icons on a light surface
@@ -12,7 +12,7 @@ Totals: 267 stories are `todo`, all for contrast (counted at #398; D9 below adds
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `primary-4` #997E4F on white 3.85:1, on `neutral-6` #F5F5F5 3.53:1, on `primary-2` #EEE4D1 3.05:1 (needs 4.5:1; large text 3:1)
 - Suggested fix: Darken `--color-primary-4` in `app/globals.css` to **#79633E** (5.73 / 5.25 / 4.54). If the gold must stay as drawn, use it only for text of 24px or more and draw smaller gold text in `primary-6` #60543F.
-- Stories affected: 130, in 30 story files
+- Stories affected: 137, in 32 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -23,6 +23,7 @@ Totals: 267 stories are `todo`, all for contrast (counted at #398; D9 below adds
 | `components/commerce/address-book.stories.tsx` | 1098:76839, 1098:78433, 1136:10999, 1136:11153 | 2 |
 | `components/commerce/cart-line-item.stories.tsx` | 1097:65109, 1097:65209, 1131:8099, 1131:8192 | 4 |
 | `components/commerce/collection-carousel.stories.tsx` | 1097:30041, 1129:4170 | 2 |
+| `components/commerce/order-detail-actions.stories.tsx` | 1295:28981, 1327:66473, 1424:103530, 1424:103643 | 3 |
 | `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 2 |
 | `components/commerce/price-tag.stories.tsx` | 1095:20870, 1127:1444 | 1 |
 | `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 5 |
@@ -43,6 +44,7 @@ Totals: 267 stories are `todo`, all for contrast (counted at #398; D9 below adds
 | `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 3 |
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 2 |
+| `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 4 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 1 |
@@ -58,7 +60,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: white on `primary-4` #997E4F: 3.85:1 (needs 4.5:1)
 - Suggested fix: The same darker `primary-4` fixes it: white on #79633E is 5.73:1. Fixing D1 and D2 is one token change.
-- Stories affected: 179, in 35 story files
+- Stories affected: 189, in 37 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -70,6 +72,7 @@ Examples:
 | `components/commerce/collection-carousel.stories.tsx` | 1097:30041, 1129:4170 | 2 |
 | `components/commerce/collection-filters-sheet.stories.tsx` | 1253:44173, 1253:50001 | 2 |
 | `components/commerce/featured-lens-carousel.stories.tsx` | 1094:6449, 1122:282 | 2 |
+| `components/commerce/order-detail-actions.stories.tsx` | 1295:28981, 1327:66473, 1424:103530, 1424:103643 | 4 |
 | `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 5 |
 | `components/commerce/product-card.stories.tsx` | 1098:70787, 1253:43357 | 14 |
 | `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 4 |
@@ -93,6 +96,7 @@ Examples:
 | `features/toast/toast-host.stories.tsx` | 1098:79034, 1136:11321, 1196:24921, 1221:26842, 1418:26409, 1418:26703 | 6 |
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
+| `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 6 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 14 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/products-home-page.stories.tsx` | 1094:5673, 1122:169 | 2 |
@@ -109,14 +113,16 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `neutral-3` #999999 on white 2.84:1, on `neutral-6` #F5F5F5 2.61:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-neutral-3` to **#707070** (4.95 / 4.54), or draw this text in `neutral-2` #595959 (7.0 / 6.4). `neutral-3` can stay for borders and icons, which need 3:1 (#999 on white is 2.84, so #8C8C8C reaches 3.36).
-- Stories affected: 110, in 26 story files
+- Stories affected: 128, in 29 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
 |---|---|---|
 | `components/commerce/address-form.stories.tsx` | 1098:78433, 1136:11153 | 4 |
 | `components/commerce/checkout-form-sections.stories.tsx` | 1097:66580, 1098:72244, 1133:8462, 1133:8747, 1133:9034 | 4 |
+| `components/commerce/order-detail-view.stories.tsx` | 1295:28765, 1355:25857 | 2 |
 | `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 4 |
+| `components/commerce/order-status-timeline.stories.tsx` | 1295:28902, 1355:25891 | 2 |
 | `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 1 |
 | `components/commerce/product-description.stories.tsx` | 1096:28941, 1129:4018, 1129:4055 | 1 |
 | `components/commerce/province-ward-select.stories.tsx` | 1098:78433 | 2 |
@@ -136,6 +142,7 @@ Examples:
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 8 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
 | `stories/foundations.stories.tsx` | none named | 2 |
+| `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 14 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 5 |
@@ -151,7 +158,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `blue` #0890FF on white 3.25:1, on `neutral-6` 2.98:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-blue` to **#0071CE** (4.94 / 4.53).
-- Stories affected: 103, in 18 story files
+- Stories affected: 118, in 20 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -159,6 +166,7 @@ Examples:
 | `components/commerce/active-filters.stories.tsx` | 1095:10845, 1095:13929, 1095:9685 | 2 |
 | `components/commerce/add-to-cart.stories.tsx` | 1095:20870, 1095:22102, 1095:26210, 1095:28257, 1127:1444, 1127:1969 | 25 |
 | `components/commerce/address-book-trigger.stories.tsx` | 1098:76855, 1136:11020 | 1 |
+| `components/commerce/order-detail-actions.stories.tsx` | 1295:28981, 1327:66473, 1424:103530, 1424:103643 | 1 |
 | `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 5 |
 | `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 4 |
 | `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 6 |
@@ -172,6 +180,7 @@ Examples:
 | `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 2 |
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 6 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 2 |
+| `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 14 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 5 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 
@@ -186,17 +195,19 @@ Examples:
 - Colours: `red-2` #D42E2E on `red-1` #FFD7D7: 3.77:1 (needs 4.5:1)
 - Suggested fix: Darken the chip's text to **#BF2727** (4.51), or lighten `red-1` to about #FFEBEB behind the same red.
 - Also here, not drawn in Figma: the shared `Badge` destructive variant (`bg-destructive/10 text-destructive`, #D42E2E on #F2E1E1 = 3.93:1, story `ui-badge--desktop`), also used in `order-detail-view.tsx` and `order-line-review.tsx`. I tried a white pill with a red border (4.96:1) and reverted it: it changes the look and no frame draws it. Same suggested fix, or the owner picks the look.
-- Stories affected: 45, in 8 story files
+- Stories affected: 48, in 10 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
 |---|---|---|
 | `components/commerce/cart-line-item.stories.tsx` | 1097:65109, 1097:65209, 1131:8099, 1131:8192 | 6 |
 | `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 2 |
+| `components/commerce/order-status-timeline.stories.tsx` | 1295:28902, 1355:25891 | 1 |
 | `components/commerce/product-card.stories.tsx` | 1098:70787, 1253:43357 | 2 |
 | `components/commerce/recently-viewed.stories.tsx` | 1097:30455, 1129:4402 | 2 |
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
+| `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 2 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 14 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 2 |
 
@@ -266,16 +277,18 @@ Examples:
 - Colours: `green` #57AF53 on its 20% tint (`green-2`, #57AF5333, #DDEFDD over white): 2.28:1 (axe reports 2.27:1; needs 4.5:1)
 - Suggested fix: Darken the pill's text to **#2F6F2C** (5.09 on the tint over white, 4.73 over `neutral-6` #F5F5F5), same hue, tint unchanged. A lighter green such as #3A7F36 reaches only 4.09. The code keeps the drawn #57AF53 until the owner rules.
 - Frames: the pill is `Account/ Order status` (status "Đã giao") in the delivered card of the order history: desktop `1295:28589` (pill `I1295:28589;1287:1037`, in `1295:28284`), mobile `1355:25687` (pill `I1355:25687;1349:2527`, in `1355:25320`); the same card repeats in the cancel frames `1295:28995` and `1295:29051` (desktop) and `1355:26260` (mobile list after cancel). The frames `1295:28419` and `1355:25381` draw the same pill component for other statuses. Read at `get_design_context`: desktop 14/20 `bg-[#57af5333]` `text-[#57af53]`, mobile 12/16 with the same colours.
-- Stories affected: 10, in 3 story files
+- Stories affected: 14, in 4 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
 |---|---|---|
 | `components/commerce/order-status-pill.stories.tsx` | 1295:28284, 1355:25320 | 2 |
 | `stories/order-card.stories.tsx` | 1295:28419, 1355:25381, 1355:25687 | 2 |
+| `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 4 |
 | `stories/orders-page.stories.tsx` | 1295:28284, 1355:25320 | 6 |
 
 Examples:
   - `commerce-orderstatuspill--desktop`: `<span data-status="delivered" class="inline-flex shrink-0 items-center rounded-full px-2 pt-0.5 pb-1 text-body-12 lg:px-3 lg:py-1 lg:text-body-14 bg-green-2 text-green">Đã giao</span>` (#57af53 on #ddefdd, 2.27:1, 10.5pt (14px))
   - `account-ordercard--delivered-mobile`: the same pill (#57af53 on #ddefdd, 2.27:1, 9.0pt (12px))
   - `account-orderspage--all-desktop`, `--all-mobile`, `--delivered-tab-desktop`, `--delivered-tab-mobile`, `--second-page-desktop`, `--second-page-mobile`: the same pill.
+  - `account-orderdetailpage--delivered-desktop`, `--delivered-mobile`, `--return-popup-desktop`, `--return-popup-mobile` (#432): the same pill beside the order code (#57af53 on #ddefdd, 2.27:1).
