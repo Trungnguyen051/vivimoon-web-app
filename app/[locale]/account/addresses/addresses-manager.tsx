@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { MapPin, Pencil, Plus } from 'lucide-react';
+import { MarkerPin01, Edit01, Plus } from '@untitledui/icons';
 import { apiRequest } from '@/lib/api/client';
 import type { AddressCreate, AddressList, SavedAddress } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -125,7 +125,7 @@ export function AddressesManager({ initialAddresses, dict, fullDict }: { initial
       {addresses.length === 0 && editingId !== 'new' ? (
         <Empty>
           <EmptyHeader>
-            <EmptyMedia variant="icon"><MapPin /></EmptyMedia>
+            <EmptyMedia variant="icon"><MarkerPin01 /></EmptyMedia>
             <EmptyTitle>{dict.empty}</EmptyTitle>
           </EmptyHeader>
         </Empty>
@@ -150,7 +150,7 @@ export function AddressesManager({ initialAddresses, dict, fullDict }: { initial
                       {address.isDefault ? <Badge variant="outline" className="rounded-none border-primary text-primary">{dict.default}</Badge> : null}
                     </div>
                     <Button type="button" size="icon-sm" variant="ghost" aria-label={dict.edit} disabled={busy} onClick={() => setEditingId(address.id)}>
-                      <Pencil />
+                      <Edit01 />
                     </Button>
                   </div>
                   <p className="text-sm">{address.phone}</p>

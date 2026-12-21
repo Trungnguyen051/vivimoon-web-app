@@ -71,6 +71,7 @@ describe('AddressBook', () => {
     expect(used).toHaveBeenCalledWith(expect.objectContaining({ id: 'addr-seed-2' }));
     expect(screen.queryByRole('heading', { name: t.title })).not.toBeInTheDocument();
     expect(useToastStore.getState().toast?.message).toBe('Applied the address of Nguyễn Thị Mai');
+    expect(useToastStore.getState().toast?.tone).toBe('success');
   });
 
   it('shows the empty state for an account with no Addresses, and adds one from it', async () => {
@@ -176,5 +177,6 @@ describe('AddressBook', () => {
     await waitFor(() => expect(screen.queryByText('88 Nguyễn Huệ, Bến Thành, Hồ Chí Minh')).not.toBeInTheDocument());
     expect(screen.getByText('12 Lê Lợi, Bến Nghé, Hồ Chí Minh')).toBeInTheDocument();
     expect(useToastStore.getState().toast?.message).toBe(t.removed);
+    expect(useToastStore.getState().toast?.tone).toBe('neutral');
   });
 });

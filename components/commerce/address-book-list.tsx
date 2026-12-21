@@ -1,4 +1,4 @@
-import { ShoppingCart01, Star01 } from '@untitledui/icons';
+import { MarkerPin01, ShoppingCart01, Star01 } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -27,14 +27,17 @@ export function AddressBookList({
   const t = dict.addressBook;
   if (addresses.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 px-4 py-10 lg:h-[400px] lg:gap-6 lg:px-10 lg:py-0">
-        <div className="flex size-20 items-center justify-center rounded-full bg-primary-1 lg:size-24">
-          <div className="flex size-14 items-center justify-center rounded-full bg-primary-2 text-primary-4 lg:size-16">
-            <ShoppingCart01 aria-hidden className="size-6 lg:size-8" />
+      // Mobile 1136:10886: 64 circle with the pin, gap 12, 16 above and 8 below (+4 above for the dialog's 12 gap against the frame's 16).
+      // Desktop 1098:76361: 96 circle around a 64 circle with the cart icon, gap 24, 40 each side, 400 high.
+      <div className="flex flex-col items-center justify-center gap-3 pt-5 pb-2 lg:h-[400px] lg:gap-6 lg:px-10 lg:py-0">
+        <div className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:size-24">
+          <MarkerPin01 aria-hidden className="size-7 text-primary-4 lg:hidden" />
+          <div className="hidden size-16 items-center justify-center rounded-full bg-primary-2 text-primary-4 lg:flex">
+            <ShoppingCart01 aria-hidden className="size-8" />
           </div>
         </div>
         <p className="text-center text-body-16 text-neutral-1 lg:text-body-18">{t.empty}</p>
-        <Button type="button" size="lg" onClick={onAdd}>{t.addNow}</Button>
+        <Button type="button" size="lg" className="max-lg:h-12" onClick={onAdd}>{t.addNow}</Button>
       </div>
     );
   }

@@ -223,7 +223,7 @@ function AddressBookContent({
             onChanged={setList}
             onBack={(toast) => {
               setView({ kind: 'list' });
-              showToast('success', toast);
+              showToast(toast === t.removed ? 'neutral' : 'success', toast); // the delete toast is drawn with the neutral dark border (1098:79034)
             }}
           />
         ) : failed ? (
