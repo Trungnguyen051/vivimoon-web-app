@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, screen } from 'storybook/test';
 import { QrTransferView } from '@/app/[locale]/checkout/(flow)/qr/[code]/qr-transfer-view';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { accessories } from '@/content/mock';
@@ -101,5 +101,14 @@ export const PendingMobileExpanded: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Xem thêm 1 sản phẩm' }));
     await expect(canvas.getByRole('button', { name: t.showLess })).toBeVisible();
+  },
+};
+
+/** @summary "Huỷ đơn hàng" at 1440 asks first in the kit's confirm pop-up: "Huỷ đơn hàng?" with "Bỏ qua" and a red "Huỷ đơn hàng" (the page is not drawn with it; owner, on #411). */
+export const CancelConfirmDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: t.cancel }));
+    await expect(await screen.findByRole('dialog')).toHaveTextContent(t.cancelTitle);
   },
 };

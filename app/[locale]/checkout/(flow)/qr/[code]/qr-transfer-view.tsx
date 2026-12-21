@@ -10,6 +10,7 @@ import { apiRequest } from '@/lib/api/client';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { showToast } from '@/features/toast/toast-store';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
@@ -42,6 +43,7 @@ export function QrTransferView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const remaining = qrExpiresAt(order) - now;
   const expired = order.payment.status === 'expired' || remaining <= 0;
@@ -125,7 +127,7 @@ export function QrTransferView({
           {error ? <p role="alert" className="text-body-14 text-red-2">{t.failed}</p> : null}
           {/* Cancel first side by side; stacked on a phone with the confirm on top. */}
           <div className="flex w-full flex-col-reverse gap-2 lg:flex-row lg:justify-center lg:gap-6">
-            <Button type="button" variant="outline" tone="red" size="lg" disabled={busy} onClick={() => void act('cancel')} className="w-full lg:w-auto">
+            <Button type="button" variant="outline" tone="red" size="lg" disabled={busy} onClick={() => setConfirming(true)} className="w-full lg:w-auto">
               {t.cancel}
             </Button>
             {expired ? (
@@ -171,6 +173,19 @@ export function QrTransferView({
           />
         </section>
       </div>
+      {/* "Huỷ đơn hàng" asks first (owner, on #411), then cancels at once as before. */}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t.cancelTitle}</DialogTitle>
+            <DialogDescription>{t.cancelBody}</DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{t.cancelKeep}</Button>
+            <Button tone="red" className="flex-1" disabled={busy} onClick={() => { setConfirming(false); void act('cancel'); }}>{t.cancel}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }

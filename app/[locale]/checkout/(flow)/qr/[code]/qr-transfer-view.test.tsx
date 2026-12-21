@@ -72,11 +72,27 @@ describe('QrTransferView', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/checkout/success?code=VVM-ABC123'));
   });
 
-  it('"Huỷ đơn hàng" cancels at once, then lands on the cart with the toast', async () => {
+  it('"Huỷ đơn hàng" asks first, and "Bỏ qua" keeps the order without sending anything', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    renderAt(0);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: t.cancel }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(t.cancelTitle)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: t.cancelKeep }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fetch).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('confirming the dialog cancels, then lands on the cart with the toast', async () => {
     const fetch = vi.fn(async () => json({ ok: true, data: { ...order(), status: 'cancelled' } }));
     vi.stubGlobal('fetch', fetch);
     renderAt(0);
-    await userEvent.setup().click(screen.getByRole('button', { name: t.cancel }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: t.cancel }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
     expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'cancel' });
     await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
     expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: 'Đã huỷ đơn hàng' });
@@ -85,7 +101,9 @@ describe('QrTransferView', () => {
   it('says so when the cancel is refused, and stays', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ ok: false, error: { code: 'conflict', message: 'x' } }, 409)));
     renderAt(0);
-    await userEvent.setup().click(screen.getByRole('button', { name: t.cancel }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: t.cancel }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
     expect(push).not.toHaveBeenCalled();
     expect(useToastStore.getState().toast).toBeNull();

@@ -237,7 +237,7 @@ export const vi: Dictionary = {
   qrPayment: {
     title: 'Thanh toán', qrPlaceholder: 'Mã QR', expiresIn: 'Hết hạn sau', qrLabel: 'Mã QR cho đơn {code}',
     scanTitle: 'Quét mã để thanh toán', scanHint: 'Mở app ngân hàng bất kỳ và quét mã. Đơn hàng sẽ được xác nhận tự động.',
-    cancel: 'Huỷ đơn hàng', cancelled: 'Đã huỷ đơn hàng', paid: 'Chuyển khoản thành công',
+    cancel: 'Huỷ đơn hàng', cancelTitle: 'Huỷ đơn hàng?', cancelBody: 'Đơn hàng sẽ bị huỷ và không thể khôi phục.', cancelKeep: 'Bỏ qua', cancelled: 'Đã huỷ đơn hàng', paid: 'Chuyển khoản thành công',
     expiredTitle: 'Mã QR đã hết hạn',
     expiredBody: 'Đơn hàng không còn được giữ để chuyển khoản. Bạn có thể tạo mã QR mới.',
     newQr: 'Tạo mã QR mới', failed: 'Đã có lỗi xảy ra. Vui lòng thử lại.',

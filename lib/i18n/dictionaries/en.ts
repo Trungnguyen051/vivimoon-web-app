@@ -235,7 +235,7 @@ export const en = {
   qrPayment: {
     title: 'Payment', qrPlaceholder: 'QR code', expiresIn: 'Expires in', qrLabel: 'QR code for order {code}',
     scanTitle: 'Scan to pay', scanHint: 'Open any banking app and scan the code. Your order is confirmed automatically.',
-    cancel: 'Cancel order', cancelled: 'Order cancelled', paid: 'Transfer complete',
+    cancel: 'Cancel order', cancelTitle: 'Cancel this order?', cancelBody: 'The order will be cancelled and cannot be restored.', cancelKeep: 'Keep order', cancelled: 'Order cancelled', paid: 'Transfer complete',
     expiredTitle: 'This QR has expired',
     expiredBody: 'Your order is no longer held for a transfer. You can get a new QR.',
     newQr: 'Get a new QR', failed: 'Something went wrong. Please try again.',
