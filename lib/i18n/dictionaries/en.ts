@@ -375,6 +375,10 @@ export const en = {
     minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
     expires: { one: 'Expires {count} day from today', other: 'Expires {count} days from today' },
     conditions: 'Conditions', expiresOn: 'Valid until {date}', close: 'Close', expiresAt: 'Expires at {time} on {date}',
+    use: 'Use', walletExpiry: 'Valid until {date}',
+    daysLeft: { one: '{count} day left', other: '{count} days left' },
+    usedOn: 'Used on order #{code} · {date}', usedPill: 'Used', expiredPill: 'Expired',
+    termsTitle: 'Voucher conditions', useNow: 'Use now',
   },
   account: {
     accountInfo: 'Account info',
@@ -468,8 +472,19 @@ export const en = {
     close: 'Close the quiz',
   },
   vouchers: {
-    title: 'My vouchers', empty: 'You have no vouchers available right now.',
-    off: 'off', freeShipping: 'Free shipping', minSpend: 'Min. spend', expires: 'Expires',
+    title: 'Voucher Wallet',
+    tabsLabel: 'Filter vouchers by status', tabLabel: '{label} ({count})',
+    tabs: { available: 'Available', used: 'Used', expired: 'Expired' },
+    code: {
+      label: 'Voucher code',
+      desktop: { placeholder: 'Enter a discount code', button: 'Save voucher' },
+      mobile: { placeholder: 'Enter a voucher code', button: 'Save' },
+    },
+    empty: {
+      title: 'Your Voucher Wallet is empty', desktopText: 'You have no vouchers yet',
+      mobileText: 'Welcome vouchers, tier rewards and birthday gifts will arrive in your wallet automatically.', shop: 'Shop now',
+    },
+    pickedLater: 'The voucher will be picked for you at checkout',
   },
   orderDetail: {
     title: 'Order', placedOn: 'Placed on', status: 'Order status',

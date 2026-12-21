@@ -45,3 +45,20 @@ export const DefaultMobile: Story = { ...at('mobile'), ...typing };
 export const RefusedDesktop: Story = { ...at('desktop'), ...refused };
 /** @summary The refused code on a phone. */
 export const RefusedMobile: Story = { ...at('mobile'), ...refused };
+
+const walletWords = getDictionary('vi').vouchers.code;
+const wallet = (words: { placeholder: string; button: string }): Story => ({
+  args: { variant: 'wallet', dict: { label: walletWords.label, placeholder: words.placeholder, apply: words.button }, placeholder: undefined, buttonOff: true },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole('button', { name: words.button })).toBeDisabled();
+    await expect(canvas.getByPlaceholderText(words.placeholder)).toBeVisible();
+    await userEvent.type(canvas.getByLabelText(walletWords.label), 'VIVI15');
+    // Saving a code is not built yet: the button stays off with a code typed.
+    await expect(canvas.getByRole('button', { name: words.button })).toBeDisabled();
+  },
+});
+
+/** @summary Use `variant="wallet"` for the Voucher Wallet's code box on desktop: a grey box, "Nhập mã giảm giá" and "Lưu voucher", off until saving a code is built. Frame 1296:29746. */
+export const WalletDesktop: Story = { ...at('desktop'), ...wallet(walletWords.desktop), decorators: [(Story) => <div className="w-[1000px]"><Story /></div>] };
+/** @summary The wallet's code box on a phone: a cream box, "Nhập mã voucher" and "Lưu". Frame 1355:27072. */
+export const WalletMobile: Story = { ...at('mobile'), ...wallet(walletWords.mobile), decorators: [(Story) => <div className="w-[343px]"><Story /></div>] };

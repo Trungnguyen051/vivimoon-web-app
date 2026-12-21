@@ -6,7 +6,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/she
 import { Button, buttonVariants } from '@/components/ui/button';
 import { TierBadge, type Tier } from '@/components/ui/tier';
 import { apiRequest } from '@/lib/api/client';
-import type { Voucher } from '@/lib/api/schemas/cart';
+import type { Wallet } from '@/lib/api/schemas/cart';
 import type { LoyaltyMember } from '@/lib/api/schemas/loyalty';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -236,8 +236,8 @@ export function AccountMenu({ open, onOpenChange, locale, dict }: Pick<PanelProp
   useEffect(() => {
     if (!open) return;
     let live = true;
-    Promise.all([readLoyaltyAndAnnounce(dict), apiRequest<Voucher[]>('/api/vouchers')]).then(([loyalty, vouchers]) => {
-      if (live) setReads(loyalty.ok && vouchers.ok ? { member: loyalty.data.member, vouchers: vouchers.data.length } : 'failed');
+    Promise.all([readLoyaltyAndAnnounce(dict), apiRequest<Wallet>('/api/vouchers')]).then(([loyalty, vouchers]) => {
+      if (live) setReads(loyalty.ok && vouchers.ok ? { member: loyalty.data.member, vouchers: vouchers.data.counts.available } : 'failed');
     });
     return () => {
       live = false;

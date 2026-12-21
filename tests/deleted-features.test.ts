@@ -51,6 +51,8 @@ const DELETED_NAMES = [
   // Account info (#428): the delete-account dialog's strings (`DELETE /api/account` stays, with no screen: ADR 0039), the sign-out
   // button's dictionary prop and the old page's date and Default Rx formatters (`changePassword` and `defaultRx` are too common to guard).
   'deleteAccount', 'deleteTitle', 'deleteBody', 'signOutDict', 'fmtRx', 'fmtDob',
+  // The voucher wallet (#431): the old page's discount label (the wallet's ticket writes the condition as the cart's does) and the mock's one-list validity check.
+  'discountLabel', 'isCurrentlyValid',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

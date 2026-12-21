@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 import { cartVoucher, welcomeVoucher } from '@/content/mock/vouchers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { formatDate } from '@/lib/utils/format';
 import { VoucherTicket } from './voucher-ticket';
 
 const dict = getDictionary('vi');
@@ -29,6 +30,18 @@ const WELCOME = { ...welcomeVoucher, expiresAt: new Date(Date.now() + 30 * 86_40
 /** Mock data: the cart frames' voucher, code VIVI10, with the terms text the backend supplies. */
 const CART_VOUCHER = cartVoucher;
 const GREYED = { ...CART_VOUCHER, usable: false, missing: 40_000 };
+
+/** Mock data: wallet vouchers as the wallet read sends them, on fixed dates so the pictures never change (`daysLeft` is the API's number). */
+const WALLET_ACTIVE = { ...CART_VOUCHER, expiresAt: '2026-12-31T00:00:00.000Z', terms: [
+  'Áp dụng cho tất cả lens và phụ kiện Vivimoon.',
+  'Giá trị đơn tối thiểu 300.000đ (tính sau giảm giá sản phẩm, trước phí vận chuyển).',
+  'Giảm 10%, tối đa 30.000đ / đơn.',
+  'Mỗi tài khoản dùng 1 lần. Không áp dụng cùng voucher giảm giá khác (được dùng cùng voucher Freeship).',
+  'Hạn sử dụng: 23:59 31/12/2026.',
+] };
+const WALLET_SOON = { ...WALLET_ACTIVE, expiresAt: '2026-12-23T00:00:00.000Z', daysLeft: 2 };
+const WALLET_USED = { ...WALLET_ACTIVE, status: 'used' as const, usedOn: { orderId: 'order-seed-4', orderCode: 'VV001240', usedAt: '2026-11-15T05:00:00.000Z' } };
+const WALLET_EXPIRED = { ...WALLET_ACTIVE, status: 'expired' as const, expiresAt: '2026-11-30T00:00:00.000Z' };
 
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
 
@@ -93,6 +106,55 @@ const conditionsOpen: Story = {
   },
 };
 
+const wallet = (voucher: typeof WALLET_ACTIVE, extra: Partial<Story['args']> = {}): Story => ({
+  args: { voucher, placement: 'wallet', onUse: fn(), usedHref: '/vi/account/orders/order-seed-4', ...extra },
+  // A wallet card is a grid column: 343px on a phone, 490px on desktop.
+  decorators: [(Story) => <div className="w-[343px] lg:w-[490px]"><Story /></div>],
+});
+
+const walletUsable: Story = {
+  ...wallet(WALLET_ACTIVE),
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText(`HSD ${formatDate(WALLET_ACTIVE.expiresAt)}`)).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.use }));
+    await expect(args.onUse).toHaveBeenCalledWith(WALLET_ACTIVE);
+  },
+};
+
+const walletSoon: Story = {
+  ...wallet(WALLET_SOON),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(`Còn 2 ngày · HSD ${formatDate(WALLET_SOON.expiresAt)}`)).toHaveClass('text-red-2');
+  },
+};
+
+const walletUsed: Story = {
+  ...wallet(WALLET_USED),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: /Đã dùng cho đơn #VV001240/ })).toHaveAttribute('href', '/vi/account/orders/order-seed-4');
+    await expect(canvas.getByText(dict.voucherTicket.usedPill)).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: dict.voucherTicket.use })).not.toBeInTheDocument();
+  },
+};
+
+const walletExpired: Story = {
+  ...wallet(WALLET_EXPIRED),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(dict.voucherTicket.expiredPill)).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: dict.voucherTicket.use })).not.toBeInTheDocument();
+  },
+};
+
+const walletTerms: Story = {
+  ...wallet(WALLET_ACTIVE),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.conditions }));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    await expect(screen.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
+    await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow })).toBeVisible();
+  },
+};
+
 /** @summary Use this ticket to show a wallet voucher on desktop as the welcome step does: no code, an expiry in days, "Điều kiện" and no radio. Frame 1196:24876. */
 export const PlainDesktop: Story = { ...at('desktop'), ...plain };
 /** @summary The same ticket on a phone, where the second line also gives the code to type at the cart. Frame 1430:29436. */
@@ -117,3 +179,24 @@ export const ConditionsOpenMobile: Story = { ...at('mobile'), ...conditionsOpen 
 export const PopupMobile: Story = { ...at('mobile'), ...popup };
 /** @summary The pop-up ticket for a voucher that cannot be used yet: faded, radio disabled, "Điều kiện" still opens. Frame 1135:9015 (last ticket). */
 export const PopupGreyedMobile: Story = { ...at('mobile'), ...popupGreyed };
+
+/** @summary Use `placement="wallet"` for a card of the Voucher Wallet on desktop: the cart's ticket with "Dùng" where the radio is, the code on both widths and "HSD {date}". Frame 1296:29766. */
+export const WalletDesktop: Story = { ...at('desktop'), ...walletUsable };
+/** @summary The wallet card on a phone, one to a row. Frame 1355:26582. */
+export const WalletMobile: Story = { ...at('mobile'), ...walletUsable };
+/** @summary A voucher the API says is close to expiry (`daysLeft`): the expiry line is red and reads "Còn {n} ngày · HSD {date}". Frame 1296:29824. */
+export const WalletExpiringDesktop: Story = { ...at('desktop'), ...walletSoon };
+/** @summary The expiring card on a phone. Frame 1355:26643. */
+export const WalletExpiringMobile: Story = { ...at('mobile'), ...walletSoon };
+/** @summary A used voucher is faded, names the order it went to as a link and wears a grey "Đã dùng" pill instead of "Dùng". Frame 1296:30469. */
+export const WalletUsedDesktop: Story = { ...at('desktop'), ...walletUsed };
+/** @summary The used card on a phone. Frame 1355:27110. */
+export const WalletUsedMobile: Story = { ...at('mobile'), ...walletUsed };
+/** @summary An expired voucher is faded with its "HSD {date}" and a grey "Hết hạn" pill. Not drawn in a frame (spec default 13). */
+export const WalletExpiredDesktop: Story = { ...at('desktop'), ...walletExpired };
+/** @summary The expired card on a phone. Not drawn in a frame. */
+export const WalletExpiredMobile: Story = { ...at('mobile'), ...walletExpired };
+/** @summary "Điều kiện" on a wallet card opens "Điều kiện voucher": the ticket again, the terms as a list and "Sử dụng ngay". Frame 1296:30483. */
+export const WalletTermsDesktop: Story = { ...at('desktop'), ...walletTerms };
+/** @summary The terms pop-up on a phone, 343px wide. Frame 1355:27125. */
+export const WalletTermsMobile: Story = { ...at('mobile'), ...walletTerms };
