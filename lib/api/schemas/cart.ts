@@ -151,6 +151,9 @@ export const priceCartRequestSchema = z.object({
   voucherCode: z.string().trim().min(1).max(40).optional(),
 });
 
+/** `POST /api/vouchers` (spec #425): the code to save into the wallet, trimmed and uppercased, 1 to 40 characters. */
+export const voucherSaveSchema = z.object({ code: z.string().trim().toUpperCase().min(1).max(40) });
+
 /** Why a requested voucher code did not apply. The rest of the price is unaffected. */
 export const voucherErrorSchema = z.object({
   code: z.string(),

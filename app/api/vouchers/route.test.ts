@@ -9,11 +9,11 @@ vi.mock('next/headers', () => ({
 
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
 
-const { GET } = await import('./route');
+const { GET, POST } = await import('./route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockVouchersState } = await import('@/lib/api/resources/vouchers/mock');
 const { users, orders } = await import('@/content/mock');
-const { walletSchema } = await import('@/lib/api/schemas/cart');
+const { walletSchema, voucherSchema } = await import('@/lib/api/schemas/cart');
 const { WALLET_TABS, WALLET_TAB_OF } = await import('@/lib/vouchers/wallet');
 
 function signIn(userId = 'u-001') { jar.set('vivimoon_session', signSession(userId)); }
@@ -146,5 +146,70 @@ describe('GET /api/vouchers', () => {
     expect(await wallet()).toEqual(first);
     signIn('u-001');
     expect((await wallet()).vouchers.map((v) => v.code)).not.toContain('VIVI10');
+  });
+});
+
+describe('POST /api/vouchers', () => {
+  beforeEach(() => { jar.clear(); resetMockVouchersState(); });
+  const save = (body: unknown) => POST(new Request('http://localhost/api/vouchers', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }));
+  const failure = async (res: Response) => (await res.json()).error;
+
+  it('401s without a session', async () => {
+    const res = await save({ code: 'VIVI15' });
+    expect(res.status).toBe(401);
+    expect((await failure(res)).code).toBe('unauthorized');
+  });
+
+  it('saves a code, trimmed and uppercased, and answers the wallet voucher', async () => {
+    signIn();
+    const res = await save({ code: '  vivi15 ' });
+    expect(res.status).toBe(200);
+    const voucher = voucherSchema.parse((await res.json()).data);
+    expect(voucher).toMatchObject({ code: 'VIVI15', status: 'active', type: 'percent', value: 15 });
+    expect(Date.parse(voucher.expiresAt)).toBeGreaterThan(Date.now());
+  });
+
+  it('puts the saved voucher first in "available" and raises that count by one, for a seeded and for a new account', async () => {
+    for (const id of ['u-001', 'u-brand-new']) {
+      signIn(id);
+      const before = await wallet();
+      await save({ code: 'VIVI15' });
+      const after = await wallet();
+      expect(after.vouchers[0].code).toBe('VIVI15');
+      expect(after.counts.available).toBe(before.counts.available + 1);
+      expect(after.vouchers.slice(1)).toEqual(before.vouchers);
+    }
+  });
+
+  it("keeps a saved code in its own member's wallet only", async () => {
+    signIn();
+    await save({ code: 'VIVI15' });
+    signIn('u-brand-new');
+    expect((await wallet()).vouchers.map((v) => v.code)).not.toContain('VIVI15');
+  });
+
+  it.each(['NOPE', 'EXPIRED50'])('answers not_found for the unknown or expired code %s', async (code) => {
+    signIn();
+    const res = await save({ code });
+    expect(res.status).toBe(404);
+    expect(await failure(res)).toMatchObject({ code: 'not_found', message: 'Mã không tồn tại hoặc đã hết hạn' });
+    expect((await wallet()).vouchers.map((v) => v.code)).not.toContain(code);
+  });
+
+  it('answers conflict for a code already in the wallet, whether it was saved now or came with the account', async () => {
+    signIn();
+    expect((await save({ code: 'SUMMER10' })).status).toBe(409);
+    expect((await save({ code: 'VIVI15' })).status).toBe(200);
+    const res = await save({ code: 'vivi15' });
+    expect(res.status).toBe(409);
+    expect(await failure(res)).toMatchObject({ code: 'conflict', message: 'Mã này đã có trong ví' });
+    expect((await wallet()).vouchers.filter((v) => v.code === 'VIVI15')).toHaveLength(1);
+  });
+
+  it.each([{}, { code: '' }, { code: '   ' }, { code: 'A'.repeat(41) }, { code: 5 }, 'not json'])('400s a body of %j', async (body) => {
+    signIn();
+    const res = await save(body);
+    expect(res.status).toBe(400);
+    expect((await failure(res)).code).toBe('validation_failed');
   });
 });

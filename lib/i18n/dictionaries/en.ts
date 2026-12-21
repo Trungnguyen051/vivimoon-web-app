@@ -490,7 +490,10 @@ export const en = {
       label: 'Voucher code',
       desktop: { placeholder: 'Enter a discount code', button: 'Save voucher' },
       mobile: { placeholder: 'Enter a voucher code', button: 'Save' },
+      errors: { not_found: 'This code does not exist or has expired', conflict: 'This code is already in your wallet' },
     },
+    /** The green toast of a saved code, and the red one for any other failure of the save. */
+    saved: 'Code {code} saved to your Voucher Wallet', saveFailed: 'Could not save the code. Please try again.',
     empty: {
       title: 'Your Voucher Wallet is empty', desktopText: 'You have no vouchers yet',
       mobileText: 'Welcome vouchers, tier rewards and birthday gifts will arrive in your wallet automatically.', shop: 'Shop now',

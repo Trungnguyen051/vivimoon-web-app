@@ -1,12 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { useSessionStore } from '@/features/session/session-store';
+import { ToastHost } from '@/features/toast/toast-host';
+import { useToastStore } from '@/features/toast/toast-store';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { VouchersView } from '@/app/[locale]/account/vouchers/vouchers-view';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { useCartStore } from '@/features/cart/cart-store';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { walletTerms } from '@/content/mock/vouchers';
-import { mockVouchers } from '@/lib/api/resources/vouchers/mock';
+import { mockVouchers, resetMockVouchersState } from '@/lib/api/resources/vouchers/mock';
 import type { Voucher, Wallet } from '@/lib/api/schemas/cart';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -40,8 +43,10 @@ function pinned(wallet: Wallet): Wallet {
  * The voucher wallet page at 1440 and 375, around the account frame, from the house mocks in a loader. Desktop: empty `1296:29425`,
  * list `1296:29622`, "Đã dùng" `1296:30325`, terms `1296:30483`; mobile: empty `1355:26393`, list `1355:26494`, "Đã dùng" `1355:27022`,
  * terms `1355:27125`. The vouchers are the seeded member's, read through `mockVouchers.wallet` for the tab asked for, so the counts, the
- * red "Còn 2 ngày" and the used voucher's order are what the mock says. The code box is drawn with its button off (saving a code is
- * the next ticket's).
+ * red "Còn 2 ngày" and the used voucher's order are what the mock says. The code box saves through `POST /api/vouchers`, answered by Mock
+ * Service Worker from the vouchers mock (`.storybook/handlers.ts`): typing `1296:29847` / `1355:26667` (unknown code, error under the box),
+ * the duplicate code (no frame; the same line with the other words), and a saved code with its toast `1296:30085` / `1355:26833`. The page
+ * re-reads on the server after a save, which a story cannot do: the saved voucher leading the list is the route test's and the page test's.
  *
  * @summary The voucher wallet at 1440 and 375: empty, "Có thể dùng" with a voucher close to expiry, "Đã dùng", "Hết hạn" and the terms pop-up.
  */
@@ -52,9 +57,16 @@ const meta = {
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   // "Dùng" is off until the stored cart has loaded; the app's CartHydrator does that on every page.
-  beforeEach: () => { useCartStore.setState({ hydrated: true }); },
+  beforeEach: () => {
+    useCartStore.setState({ hydrated: true });
+    useToastStore.setState({ toast: null, open: false });
+    // The signed-in member: the save's `POST` (the handler's session) reads the store.
+    useSessionStore.setState({ user: { id: WHO, name: NAME, phone: '0912345678' }, status: 'authenticated' });
+  },
   loaders: [
     async ({ args }) => {
+      // The mock keeps a saved code for the session: start every story from the seeded wallet.
+      resetMockVouchersState();
       // An empty wallet is no voucher in any tab: the wallet read of an account that holds none.
       const wallet: Wallet = args.empty
         ? { vouchers: [], counts: walletTabRecord(() => 0) }
@@ -63,6 +75,7 @@ const meta = {
     },
   ],
   render: (args, { loaded }) => (
+    <>
     <AccountShell
       locale="vi"
       name={NAME}
@@ -71,6 +84,8 @@ const meta = {
     >
       <VouchersView wallet={loaded.wallet} tab={args.tab} locale="vi" dict={dict} />
     </AccountShell>
+    <ToastHost closeLabel={dict.common.close} />
+    </>
   ),
 } satisfies Meta<Args>;
 
@@ -155,3 +170,78 @@ export const ExpiredMobile: Story = { ...mobile, ...expired };
 export const TermsDesktop: Story = { ...desktop, ...terms };
 /** @summary Use to check the terms pop-up on a phone, 343px wide (1355:27125). */
 export const TermsMobile: Story = { ...mobile, ...terms };
+
+type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas'];
+const box = (canvas: Canvas) => canvas.getByRole('textbox', { name: t.code.label });
+
+/** Types a code into the box and presses the button (its words differ per width). */
+const saveCode = (code: string): NonNullable<Story['play']> => async ({ canvas, userEvent: user, globals }) => {
+  const mobile = globals.viewport?.value === 'mobile';
+  await user.type(box(canvas), code);
+  await user.click(canvas.getByRole('button', { name: mobile ? t.code.mobile.button : t.code.desktop.button }));
+};
+
+const typing: Story = {
+  args: { tab: 'available' },
+  play: async (context) => {
+    const { canvas, userEvent: user, globals } = context;
+    const button = canvas.getByRole('button', { name: globals.viewport?.value === 'mobile' ? t.code.mobile.button : t.code.desktop.button });
+    await expect(button).toBeDisabled();
+    await user.type(box(canvas), 'vivi15');
+    await expect(button).toBeEnabled();
+    await expect(box(canvas)).toHaveValue('vivi15');
+  },
+};
+
+const refusedWith = (code: string, line: string): Story => ({
+  args: { tab: 'available' },
+  play: async (context) => {
+    await saveCode(code)(context);
+    const { canvas } = context;
+    // The toast host keeps its own alert region, so find the line by its words.
+    await expect(await canvas.findByText(line)).toHaveAttribute('role', 'alert');
+    await expect(box(canvas)).toBeInvalid();
+    // The refused code stays in the box for the member to correct; typing takes the line away.
+    await expect(box(canvas)).toHaveValue(code);
+    // The frames draw no focus ring: let go of the button before the shot.
+    (document.activeElement as HTMLElement | null)?.blur();
+  },
+});
+
+const saved: Story = {
+  args: { tab: 'available' },
+  play: async (context) => {
+    await saveCode('vivi15')(context);
+    const { canvas } = context;
+    // The toast fades in: wait until it is shown, then keep that one open for the shot (its 3 second timer would take it out).
+    await waitFor(() => expect(canvas.getByText(fill(t.saved, { code: 'VIVI15' }))).toBeVisible());
+    useToastStore.getState().dismiss();
+    useToastStore.setState({ open: true });
+    await expect(box(canvas)).toHaveValue('');
+    // The cursor stays in the box for the next code; the frames draw no focus ring, so let go of it before the shot.
+    await expect(box(canvas)).toHaveFocus();
+    box(canvas).blur();
+    await expect(canvas.queryByText(t.code.errors.conflict)).not.toBeInTheDocument();
+  },
+};
+
+const unknownCode = refusedWith('WWWWW', t.code.errors.not_found);
+// SUMMER10 is the seeded member's own voucher.
+const duplicate = refusedWith('SUMMER10', t.code.errors.conflict);
+
+/** @summary Use to check typing in the wallet's box at 1440: "Lưu voucher" is off while the box is empty and on once a code is typed. */
+export const TypingDesktop: Story = { ...desktop, ...typing };
+/** @summary Use to check typing in the wallet's box on a phone: "Lưu" off, then on. */
+export const TypingMobile: Story = { ...mobile, ...typing };
+/** @summary Use to check an unknown code at 1440: "Mã không tồn tại hoặc đã hết hạn" under the box, the field's border red (1296:29847). */
+export const UnknownCodeDesktop: Story = { ...desktop, ...unknownCode };
+/** @summary Use to check an unknown code on a phone: the 12px line under the field, "Lưu" level with the field's bottom (1355:26667). */
+export const UnknownCodeMobile: Story = { ...mobile, ...unknownCode };
+/** @summary Use to check a code already in the wallet at 1440: "Mã này đã có trong ví" under the box. No frame draws this line. */
+export const DuplicateCodeDesktop: Story = { ...desktop, ...duplicate };
+/** @summary Use to check a code already in the wallet on a phone. No frame draws this line. */
+export const DuplicateCodeMobile: Story = { ...mobile, ...duplicate };
+/** @summary Use to check a saved code at 1440: the box empty again and the green toast "Đã lưu mã VIVI15 vào Ví Voucher" (1296:30085). The saved voucher leading the list needs the server re-read, which a story cannot do. */
+export const SavedDesktop: Story = { ...desktop, ...saved };
+/** @summary Use to check a saved code on a phone: the cream box empty again and the toast (1355:26833). */
+export const SavedMobile: Story = { ...mobile, ...saved };

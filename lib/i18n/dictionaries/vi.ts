@@ -497,7 +497,10 @@ export const vi: Dictionary = {
       label: 'Mã voucher',
       desktop: { placeholder: 'Nhập mã giảm giá', button: 'Lưu voucher' },
       mobile: { placeholder: 'Nhập mã voucher', button: 'Lưu' },
+      errors: { not_found: 'Mã không tồn tại hoặc đã hết hạn', conflict: 'Mã này đã có trong ví' },
     },
+    /** The green toast of a saved code, and the red one for any other failure of the save. */
+    saved: 'Đã lưu mã {code} vào Ví Voucher', saveFailed: 'Chưa lưu được mã. Vui lòng thử lại.',
     empty: {
       title: 'Ví Voucher đang trống', desktopText: 'Bạn chưa có voucher nào',
       mobileText: 'Voucher chào mừng, ưu đãi hạng thẻ và quà sinh nhật sẽ tự động vào ví.', shop: 'Mua sắm ngay',

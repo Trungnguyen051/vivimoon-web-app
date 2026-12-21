@@ -135,6 +135,23 @@ export const welcomeVoucher: Omit<Voucher, 'expiresAt'> = {
 };
 
 /**
+ * The codes a member can type into the wallet's box ("Lưu voucher") and keep, by code; every other code is unknown or expired
+ * (`not_found`). `VIVI15` is the saved-code frame's (1296:30085, 1355:26833: "Giảm 15%, tối đa 40K", "Đơn từ 350K · Mã VIVI15"). The mock stamps the
+ * expiry `SAVED_DAYS` after the save, so it never goes stale.
+ */
+export const saveableVouchers: Record<string, Omit<Voucher, 'expiresAt'>> = {
+  VIVI15: {
+    code: 'VIVI15', title: 'Giảm 15%, tối đa 40K', description: 'Giảm 15% tối đa 40.000₫ cho đơn hàng từ 350.000₫.',
+    type: 'percent', value: 15, minSpend: 350_000, status: 'active',
+  },
+  THANKYOU20: {
+    code: 'THANKYOU20', title: 'Giảm 20K cho mọi đơn', description: 'Giảm 20.000₫ cho đơn hàng từ 150.000₫.',
+    type: 'fixed', value: 20_000, minSpend: 150_000, status: 'active',
+  },
+};
+export const SAVED_DAYS = 30;
+
+/**
  * The terms the wallet's pop-up lists, by voucher code, in the frames' words (Figma 1296:30529, 1355:27161): scope, minimum order,
  * the discount, who may use it, and the expiry. A voucher with no entry sends no `terms`, so the pop-up shows its description.
  */
