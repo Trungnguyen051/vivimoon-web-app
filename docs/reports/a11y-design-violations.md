@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at c7120275): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well.
+Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well.
 
 
 ## D1. Gold text and icons on a light surface
