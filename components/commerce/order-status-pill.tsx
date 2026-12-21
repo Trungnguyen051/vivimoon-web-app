@@ -9,8 +9,8 @@ const LOOK: Record<DisplayStatus, string> = {
   pending: 'bg-neutral-5 text-neutral-2',
   packing: 'bg-neutral-5 text-neutral-2',
   shipping: 'bg-neutral-1 text-white',
-  // The text is darker than the drawn #57AF53 (2.3:1 on its tint): the standards' accessibility check holds the fix in the component.
-  delivered: 'bg-green-2 text-[#2F6F2C]',
+  // The drawn green on its tint is 2.28:1: a Figma colour the owner rules on, D9 in docs/reports/a11y-design-violations.md.
+  delivered: 'bg-green-2 text-green',
   cancelled: 'bg-red-1 text-red-2',
   returned: 'bg-neutral-5 text-neutral-2',
 };

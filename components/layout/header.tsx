@@ -65,6 +65,7 @@ export function Header({ locale, dict, menu }: {
     if (searchOpen) inputRef.current?.focus();
   }, [searchOpen]);
 
+  // On a phone the header is 49px tall (py-1, a size-10 button, a 1px border); the order history's sticky tabs sit at `top-[49px]` under it.
   return (
     <header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] lg:border-b-0">
       <div className="relative flex items-center px-2 py-1 lg:px-8 lg:py-4">

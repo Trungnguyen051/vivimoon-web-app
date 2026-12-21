@@ -26,7 +26,7 @@ type Args = { who: keyof typeof NAMES; tab: OrderTab; secondPage?: boolean; more
  */
 const meta = {
   title: 'Account/OrdersPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D5), and D9 (the delivered pill's green text on its tint); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders' } } },
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
@@ -95,12 +95,20 @@ export const AllDesktop: Story = {
   },
 };
 
-/** @summary Use to check "Tất cả" on a phone: tabs that scroll sideways, the title bar and cards with the short "Chi tiết" (1355:25320). */
+/**
+ * @summary Use to check "Tất cả" on a phone: tabs that scroll sideways and stick under the site header (note 1355:26380), the title bar and cards with the short "Chi tiết" (1355:25320).
+ *
+ * The story has no site header, so the stuck row's offset shows as a gap above it. The play function reads the computed style (sticky, 49px);
+ * the test frame does not scroll the page, so the scrolled position is measured in a browser (`429-polish/measurements.json`).
+ */
 export const AllMobile: Story = {
   args: { who: 'u-001', tab: 'all' }, ...mobile,
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('link', { name: t.card.details }).length).toBeGreaterThan(0);
     await expect(canvas.getByRole('tablist')).toBeVisible();
+    const row = getComputedStyle(canvas.getByRole('tablist').closest('[data-slot="tabs"]')!);
+    await expect(row.position).toBe('sticky');
+    await expect(row.top).toBe('49px');
   },
 };
 

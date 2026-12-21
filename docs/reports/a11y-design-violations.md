@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories are `todo`, all for contrast.
+Totals: 267 stories are `todo`, all for contrast (counted at #398; D9 below adds none: its 10 stories of the order history, #429, were already `todo` for D1-D5).
 
 
 ## D1. Gold text and icons on a light surface
@@ -259,3 +259,23 @@ Examples:
   - `cart-cartpage--guest-with-lines-desktop`: `<p class="text-body-12 text-neutral-2 lg:text-body-16">Đơn từ 250.000₫<span> · Mã SUMMER10</span></p>` (#acacac on #ffffff, 2.27:1, 12.0pt (16px))
   - `cart-cartpage--guest-with-lines-mobile`: `<p class="text-body-12 text-neutral-2 lg:text-body-16">Đơn từ 250.000₫<span> · Mã SUMMER10</span></p>` (#acacac on #ffffff, 2.27:1, 9.0pt (12px))
   - `cart-cartpage--line-no-longer-sold-desktop`: `<button type="button" aria-label="Xoá Sandkiss · Khoá ẩm 1 tháng" class="flex shrink-0 items-center gap-2 rounded-sm tex` (#e58282 on #ffffff, 2.67:1, 12.0pt (16px))
+
+## D9. Green text on its green tint (the "Đã giao" order status pill)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: `green` #57AF53 on its 20% tint (`green-2`, #57AF5333, #DDEFDD over white): 2.28:1 (axe reports 2.27:1; needs 4.5:1)
+- Suggested fix: Darken the pill's text to **#2F6F2C** (5.09 on the tint over white, 4.73 over `neutral-6` #F5F5F5), same hue, tint unchanged. A lighter green such as #3A7F36 reaches only 4.09. The code keeps the drawn #57AF53 until the owner rules.
+- Frames: the pill is `Account/ Order status` (status "Đã giao") in the delivered card of the order history: desktop `1295:28589` (pill `I1295:28589;1287:1037`, in `1295:28284`), mobile `1355:25687` (pill `I1355:25687;1349:2527`, in `1355:25320`); the same card repeats in the cancel frames `1295:28995` and `1295:29051` (desktop) and `1355:26260` (mobile list after cancel). The frames `1295:28419` and `1355:25381` draw the same pill component for other statuses. Read at `get_design_context`: desktop 14/20 `bg-[#57af5333]` `text-[#57af53]`, mobile 12/16 with the same colours.
+- Stories affected: 10, in 3 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/order-status-pill.stories.tsx` | 1295:28284, 1355:25320 | 2 |
+| `stories/order-card.stories.tsx` | 1295:28419, 1355:25381, 1355:25687 | 2 |
+| `stories/orders-page.stories.tsx` | 1295:28284, 1355:25320 | 6 |
+
+Examples:
+  - `commerce-orderstatuspill--desktop`: `<span data-status="delivered" class="inline-flex shrink-0 items-center rounded-full px-2 pt-0.5 pb-1 text-body-12 lg:px-3 lg:py-1 lg:text-body-14 bg-green-2 text-green">Đã giao</span>` (#57af53 on #ddefdd, 2.27:1, 10.5pt (14px))
+  - `account-ordercard--delivered-mobile`: the same pill (#57af53 on #ddefdd, 2.27:1, 9.0pt (12px))
+  - `account-orderspage--all-desktop`, `--all-mobile`, `--delivered-tab-desktop`, `--delivered-tab-mobile`, `--second-page-desktop`, `--second-page-mobile`: the same pill.
