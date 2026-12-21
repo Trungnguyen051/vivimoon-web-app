@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { OrdersView } from '@/app/[locale]/account/orders/orders-view';
 import { withProducts } from '@/components/commerce/history-lines';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
-import { mockOrders } from '@/lib/api/resources/orders/mock';
+import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
+import { useSessionStore } from '@/features/session/session-store';
+import { ToastHost } from '@/features/toast/toast-host';
+import { useToastStore } from '@/features/toast/toast-store';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -20,9 +23,10 @@ type Args = { who: keyof typeof NAMES; tab: OrderTab; secondPage?: boolean; more
 /**
  * The order history page at 1440 and 375, around the account frame, from the house mocks in a loader. Desktop: empty `1295:28099`, list
  * `1295:28284`; mobile: empty `1355:25254`, list `1355:25320`. The orders are the seeded ones of member `u-001` (one of each display status),
- * read through `mockOrders.list` with the tab asked for, so the counts and the buttons are what the mock says.
+ * read through `mockOrders.list` with the tab asked for, so the counts and the buttons are what the mock says. "Huỷ đơn hàng" and "Đã nhận được hàng"
+ * answer from the mock through Mock Service Worker (`.storybook/handlers.ts`); the card shows the order the route answered where it is.
  *
- * @summary The order history at 1440 and 375: empty, the list on "Tất cả", a filtered tab, a tab with no orders, a second page and an order of many lines.
+ * @summary The order history at 1440 and 375: empty, the list on "Tất cả", a filtered tab, a tab with no orders, a second page, an order of many lines, a cancel and a received.
  */
 const meta = {
   title: 'Account/OrdersPage',
@@ -30,8 +34,15 @@ const meta = {
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders' } } },
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
+  // The signed-in member: the cancel and received `POST`s (the handlers' session) read the store.
+  beforeEach: ({ args }) => {
+    useToastStore.setState({ toast: null, open: false });
+    useSessionStore.setState({ user: { id: args.who, name: NAMES[args.who], phone: '0912345678' }, status: 'authenticated' });
+  },
   loaders: [
     async ({ args }) => {
+      // The mock keeps a cancel or a received for the session: start every story from the seeded orders.
+      resetMockOrdersState();
       const { orders, ...list } = await mockOrders.list(args.who, { tab: args.tab });
       const cards = await Promise.all(orders.map(async (order) => {
         // The "more than two lines" order: the seeded shipped order, with a third line of the same lens.
@@ -45,6 +56,7 @@ const meta = {
     },
   ],
   render: (args, { loaded }) => (
+    <>
     <AccountShell
       locale="vi"
       name={NAMES[args.who]}
@@ -53,6 +65,8 @@ const meta = {
     >
       <OrdersView list={loaded.list} cards={loaded.cards} tab={args.tab} locale="vi" dict={dict} />
     </AccountShell>
+    <ToastHost closeLabel={dict.common.close} />
+    </>
   ),
 } satisfies Meta<Args>;
 
@@ -183,3 +197,50 @@ export const MoreLinesMobile: Story = {
     await expect(canvas.getByRole('button', { name: /Xem thêm 1 sản phẩm/ })).toBeVisible();
   },
 };
+
+/** The card of an order, found by its code. */
+const cardOf = (canvas: Canvas, code: string) => within(canvas.getAllByRole('article').find((a) => within(a).queryByText(fill(t.card.code, { code })))!);
+type Canvas = Parameters<NonNullable<Story['play']>>[0]['canvas'];
+
+/**
+ * Cancels "Chờ xác nhận" `VVM-SEED0001` through the pop-up (the second reason) and waits for the answer: the card says "Đã huỷ" where it is,
+ * with "Mua lại" for its new actions, the neutral toast shows, and the tab counts stay as they were (the frame keeps them; they follow the next read).
+ */
+const cancels: Story['play'] = async ({ canvas, loaded }) => {
+  const before = loaded.list.counts;
+  await userEvent.click(cardOf(canvas, 'VVM-SEED0001').getByRole('button', { name: t.cancel.action }));
+  const popup = within(await screen.findByRole('dialog', { name: fill(t.cancel.title, { code: 'VVM-SEED0001' }) }));
+  await userEvent.click(popup.getByRole('radio', { name: t.cancel.reasons['change-address'] }));
+  await userEvent.click(popup.getByRole('button', { name: t.cancel.confirm }));
+  const card = cardOf(canvas, 'VVM-SEED0001');
+  await expect(await card.findByText(t.display.cancelled, { selector: '[data-status]' })).toBeVisible();
+  await expect(card.queryByRole('button', { name: t.cancel.action })).not.toBeInTheDocument();
+  await expect(card.getByRole('button', { name: t.buyAgain })).toBeVisible();
+  await waitFor(() => expect(canvas.getByText(fill(t.cancel.done, { code: 'VVM-SEED0001' }))).toBeVisible());
+  await expect(canvas.getByRole('tab', { name: tabLabel('pending', before.pending) })).toBeVisible();
+  // The toast leaves after its 3 seconds: keep it open for the shot.
+  useToastStore.getState().dismiss();
+  useToastStore.setState({ open: true });
+};
+
+/** @summary Use to check a cancel at 1440 (1295:29051): "Chờ xác nhận" becomes "Đã huỷ" on its own card, "Mua lại" appears, the neutral toast "Đã huỷ đơn hàng #…" shows and the tab counts are unchanged. */
+export const CancelDesktop: Story = { args: { who: 'u-001', tab: 'all' }, ...desktop, play: cancels };
+
+/** @summary Use to check a cancel on a phone (1355:26046): the same card change, the toast under the header. */
+export const CancelMobile: Story = { args: { who: 'u-001', tab: 'all' }, ...mobile, play: cancels };
+
+/** Presses "Đã nhận được hàng" on `VVM-SEED0003` and waits for the answer: the card is "Đã giao" where it is, with "Mua lại", and no toast. */
+const receives: Story['play'] = async ({ canvas }) => {
+  await userEvent.click(cardOf(canvas, 'VVM-SEED0003').getByRole('button', { name: t.received.action }));
+  const card = cardOf(canvas, 'VVM-SEED0003');
+  await expect(await card.findByText(t.display.delivered, { selector: '[data-status]' })).toBeVisible();
+  await expect(card.queryByRole('button', { name: t.received.action })).not.toBeInTheDocument();
+  await expect(card.getByRole('button', { name: t.buyAgain })).toBeVisible();
+  await expect(useToastStore.getState().toast).toBeNull();
+};
+
+/** @summary Use to check "Đã nhận được hàng" at 1440: the shipping card becomes "Đã giao" where it is, with "Mua lại" and no toast (none is drawn). */
+export const ReceivedDesktop: Story = { args: { who: 'u-001', tab: 'all' }, ...desktop, play: receives };
+
+/** @summary Use to check "Đã nhận" on a phone: the same change on the short-labelled card. */
+export const ReceivedMobile: Story = { args: { who: 'u-001', tab: 'all' }, ...mobile, play: receives };

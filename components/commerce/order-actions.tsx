@@ -121,7 +121,7 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
             />
             <div className="flex items-start justify-between gap-3">
               <FieldError live id={noteErrorId}>{noteMissing ? dict.noteRequired : undefined}</FieldError>
-              <span className="ml-auto text-body-12 text-neutral-3 lg:text-body-14">{fill(dict.noteCount, { count: note.length, max: CANCEL_NOTE_MAX })}</span>
+              <span className="ml-auto text-body-12 text-neutral-2 lg:text-body-14">{fill(dict.noteCount, { count: note.length, max: CANCEL_NOTE_MAX })}</span>
             </div>
           </div>
         ) : null}

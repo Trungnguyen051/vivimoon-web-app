@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
+import { OrderDetail } from '@/app/[locale]/account/orders/[id]/order-detail';
 import { withProducts } from '@/components/commerce/history-lines';
-import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
-import { mockOrders } from '@/lib/api/resources/orders/mock';
+import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
+import { useSessionStore } from '@/features/session/session-store';
+import { ToastHost } from '@/features/toast/toast-host';
+import { useToastStore } from '@/features/toast/toast-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { contactHotline, contactZalo } from '@/lib/support/contact-channels';
@@ -23,10 +26,10 @@ type Args = { who: keyof typeof NAMES; id: string };
 /**
  * The member's order detail at 1440 and 375, around the account frame, from the house mocks in a loader. Desktop `1295:28765`, mobile
  * `1355:25857` (sticky bar `1424:103643`). The order is read through `mockOrders.get`, so the pill, the timeline step and the buttons are what
- * the mock says: "Huỷ đơn hàng" and "Đã nhận được hàng" are drawn by the cancel ticket (#434), so those orders show no bar yet.
- * For the tracking result's view with no actions use `OrderDetailView`.
+ * the mock says. "Huỷ đơn hàng" and "Đã nhận được hàng" answer from the mock through Mock Service Worker (`.storybook/handlers.ts`), and the
+ * page shows the order the route answered where it is. For the tracking result's view with no actions use `OrderDetailView`.
  *
- * @summary The order detail at 1440 and 375: one order per display status, a returned order and the "Hoàn hàng" pop-up.
+ * @summary The order detail at 1440 and 375: one order per display status, a returned order, the "Hoàn hàng" pop-up, a cancel and a received.
  */
 const meta = {
   title: 'Account/OrderDetailPage',
@@ -34,21 +37,31 @@ const meta = {
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders/order-seed-2' } } },
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
+  // The signed-in member: the cancel and received `POST`s (the handlers' session) read the store.
+  beforeEach: ({ args }) => {
+    useToastStore.setState({ toast: null, open: false });
+    useSessionStore.setState({ user: { id: args.who, name: NAMES[args.who], phone: '0912345678' }, status: 'authenticated' });
+  },
   loaders: [
     async ({ args }) => {
+      // The mock keeps a cancel or a received for the session: start every story from the seeded orders.
+      resetMockOrdersState();
       const order = (await mockOrders.get(args.id))!;
       return { order, lines: await withProducts(order.lines), member: (await mockLoyalty.get(args.who)).member };
     },
   ],
   render: (args, { loaded }) => (
+    <>
     <AccountShell
       locale="vi"
       name={NAMES[args.who]}
       member={loaded.member}
       dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
     >
-      <OrderDetailView order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} signedIn />
+      <OrderDetail order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} signedIn />
     </AccountShell>
+    <ToastHost closeLabel={dict.common.close} />
+    </>
   ),
 } satisfies Meta<Args>;
 
@@ -73,11 +86,23 @@ const shows = (pill: string, step?: string): Story['play'] => async ({ canvas, l
   else await expect(canvas.queryByRole('list', { name: t.status })).not.toBeInTheDocument();
 };
 
-/** @summary Use to check an order waiting for confirmation at 1440: the first step current, no button yet ("Huỷ đơn hàng" is the cancel ticket's). */
-export const PendingDesktop: Story = { args: PENDING, ...desktop, play: shows(dict.orders.display.pending, dict.orders.display.pending) };
+/** @summary Use to check an order waiting for confirmation at 1440: the first step current and "Huỷ đơn hàng" as a red outline, the only button. */
+export const PendingDesktop: Story = {
+  args: PENDING, ...desktop,
+  play: async (context) => {
+    await shows(dict.orders.display.pending, dict.orders.display.pending)!(context);
+    await expect(context.canvas.getByRole('button', { name: dict.orders.cancel.action })).toBeVisible();
+  },
+};
 
-/** @summary Use to check the same order on a phone: the timeline down the card, no sticky bar until "Huỷ đơn hàng" is drawn. */
-export const PendingMobile: Story = { args: PENDING, ...mobile, play: shows(dict.orders.display.pending, dict.orders.display.pending) };
+/** @summary Use to check the same order on a phone: the timeline down the card and "Huỷ đơn hàng" in the sticky bar. */
+export const PendingMobile: Story = {
+  args: PENDING, ...mobile,
+  play: async (context) => {
+    await shows(dict.orders.display.pending, dict.orders.display.pending)!(context);
+    await expect(context.canvas.getByRole('button', { name: dict.orders.cancel.action })).toBeVisible();
+  },
+};
 
 /** @summary Use to check the frame's own order at 1440 (1295:28765): "Đang đóng gói", the second step current, the "Nền tảng" cell not drawn. */
 export const PackingDesktop: Story = {
@@ -97,11 +122,63 @@ export const PackingMobile: Story = {
   },
 };
 
-/** @summary Use to check an order on its way at 1440: the third step current and the waybill filled (the "Đã nhận được hàng" button is the cancel ticket's). */
-export const ShippingDesktop: Story = { args: SHIPPING, ...desktop, play: shows(dict.orders.display.shipping, dict.orders.display.shipping) };
+/** @summary Use to check an order on its way at 1440: the third step current, the waybill filled and "Đã nhận được hàng" filled, the only button. */
+export const ShippingDesktop: Story = {
+  args: SHIPPING, ...desktop,
+  play: async (context) => {
+    await shows(dict.orders.display.shipping, dict.orders.display.shipping)!(context);
+    await expect(context.canvas.getByRole('button', { name: dict.orders.received.action })).toBeVisible();
+  },
+};
 
-/** @summary Use to check an order on its way on a phone. */
-export const ShippingMobile: Story = { args: SHIPPING, ...mobile, play: shows(dict.orders.display.shipping, dict.orders.display.shipping) };
+/** @summary Use to check an order on its way on a phone: "Đã nhận được hàng" in the sticky bar. */
+export const ShippingMobile: Story = {
+  args: SHIPPING, ...mobile,
+  play: async (context) => {
+    await shows(dict.orders.display.shipping, dict.orders.display.shipping)!(context);
+    await expect(context.canvas.getByRole('button', { name: dict.orders.received.action })).toBeVisible();
+  },
+};
+
+/** Presses "Đã nhận được hàng" and waits for the answer: the pill and the timeline move to delivered where they are, with no toast. */
+const receives: Story['play'] = async (context) => {
+  const { canvas, userEvent } = context;
+  await userEvent.click(canvas.getByRole('button', { name: dict.orders.received.action }));
+  await expect(await canvas.findByText(dict.orders.display.delivered, { selector: '[data-status]' })).toBeVisible();
+  await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orderDetail.receivedStep);
+  await expect(canvas.queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
+  await expect(canvas.getByRole('button', { name: t.return.action })).toBeVisible();
+  await expect(useToastStore.getState().toast).toBeNull();
+};
+
+/** @summary Use to check "Đã nhận được hàng" at 1440: the shipping order becomes "Đã giao" where it is (the pill, the last step, "Hoàn hàng" and "Mua lại"), with no toast. */
+export const ReceivedDesktop: Story = { args: SHIPPING, ...desktop, play: receives };
+
+/** @summary Use to check "Đã nhận được hàng" on a phone: the same change in the sticky bar. */
+export const ReceivedMobile: Story = { args: SHIPPING, ...mobile, play: receives };
+
+/** Opens the cancel pop-up, picks "Tìm được nơi bán giá tốt hơn", confirms and waits for the answer: "Đã huỷ" where it was, and the neutral toast. */
+const cancels: Story['play'] = async (context) => {
+  const { canvas, loaded, userEvent } = context;
+  await userEvent.click(canvas.getByRole('button', { name: dict.orders.cancel.action }));
+  const popup = within(await screen.findByRole('dialog', { name: fill(dict.orders.cancel.title, { code: loaded.order.code }) }));
+  await userEvent.click(popup.getByRole('radio', { name: dict.orders.cancel.reasons['better-price'] }));
+  await userEvent.click(popup.getByRole('button', { name: dict.orders.cancel.confirm }));
+  await expect(await canvas.findByText(dict.orders.display.cancelled, { selector: '[data-status]' })).toBeVisible();
+  await expect(canvas.queryByRole('list', { name: t.status })).not.toBeInTheDocument();
+  await expect(canvas.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
+  await expect(canvas.getByRole('button', { name: dict.orders.buyAgain })).toBeVisible();
+  await waitFor(() => expect(canvas.getByText(fill(dict.orders.cancel.done, { code: loaded.order.code }))).toBeVisible());
+  // The toast leaves after its 3 seconds: keep it open for the shot.
+  useToastStore.getState().dismiss();
+  useToastStore.setState({ open: true });
+};
+
+/** @summary Use to check a cancel at 1440: "Đang đóng gói" becomes "Đã huỷ" where it is (the pill, no steps, only "Mua lại") and the neutral toast "Đã huỷ đơn hàng #…" shows. */
+export const CancelDesktop: Story = { args: PACKING, ...desktop, play: cancels };
+
+/** @summary Use to check a cancel on a phone: the same change, the toast over the page and "Mua lại" alone in the sticky bar. */
+export const CancelMobile: Story = { args: PACKING, ...mobile, play: cancels };
 
 /** @summary Use to check a delivered order at 1440: every step ticked up to the last, "Hoàn hàng" and "Mua lại" right-aligned under the cards. */
 export const DeliveredDesktop: Story = {
