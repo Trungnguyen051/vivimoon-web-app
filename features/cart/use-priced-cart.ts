@@ -89,7 +89,7 @@ export interface UsePricedCartResult {
  * `shipping` (optional, M5.4 issue #21) is checkout's price preview: `null`
  * means "shipping-aware, but the address isn't complete enough to quote
  * yet" and is treated exactly like `isEmpty` — nothing fires, `result`
- * stays `null` (never a wrong or zero total). A `{ province, district }`
+ * stays `null` (never a wrong or zero total). A `{ province }`
  * value is included in the price request, same as order placement's own
  * `shipping` selection, so the previewed total is the one placement will
  * actually charge. The very first time an address becomes complete is a

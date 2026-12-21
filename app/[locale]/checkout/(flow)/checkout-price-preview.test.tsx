@@ -1,4 +1,4 @@
-import { stubFetch, pickPlace } from './checkout-test-helpers';
+import { stubFetch, pickPlace } from '@/tests/support/checkout-helpers';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';

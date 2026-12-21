@@ -243,7 +243,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
       <ProvinceWardSelect
         province={watchedProvince ?? ''} ward={watchedWard ?? ''} dict={dict}
         onProvinceChange={(v) => setValue('province', v, { shouldValidate: isSubmitted })}
-        onWardChange={(v) => setValue('ward', v, { shouldValidate: isSubmitted })}
+        onWardChange={(v) => setValue('ward', v, { shouldValidate: isSubmitted && v !== '' })}
         provinces={locations.provinces} wards={locations.wards}
         provincesLoading={locations.provincesLoading} wardsLoading={locations.wardsLoading}
         failed={locations.failed} onRetry={locations.retry}
