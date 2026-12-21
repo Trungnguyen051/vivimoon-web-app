@@ -85,9 +85,10 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
       )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null); }} disablePointerDismissal>
+        {/* At most 90% of the screen's height, as Figma note 1297:31603 writes (90vh; dvh so a phone's browser bar does not cut it); the form scrolls inside. */}
         <DialogContent
           closeLabel={dict.addressBook.close}
-          className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)] sm:max-w-[343px] lg:max-w-[640px] lg:gap-6 lg:p-8"
+          className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-[343px] lg:max-w-[640px] lg:gap-6 lg:p-8"
         >
           {editing ? (
             <>
