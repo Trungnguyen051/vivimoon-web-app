@@ -42,7 +42,7 @@ function shell(locale: Locale, path = `/${locale}/account/profile`, name = USER.
       locale={locale}
       name={name}
       member={member ?? undefined}
-      dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+      dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}
     >
       <p>content</p>
     </AccountShell>,
@@ -65,6 +65,11 @@ describe('AccountShell', () => {
     // What the design does not draw: no member-since line, no order count.
     expect(screen.queryByText(/2026/)).not.toBeInTheDocument(); // the member-since date (createdAt)
     expect(sidebar.queryByText(/\d/)).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('names the sidebar navigation with the account title, in %s', (locale) => {
+    const { dict } = shell(locale);
+    expect(screen.getByRole('navigation', { name: dict.account.title })).toBeInTheDocument();
   });
 
   it.each(locales)('follows each page row to a real account page, in %s', (locale) => {
@@ -146,6 +151,12 @@ describe('the profile card', () => {
     expect(fills[1]).toBe('100%');
   });
 
+  it('draws an empty bar, not a full one, when the read has a next tier but no progress', () => {
+    const { progress: _progress, ...member } = memberAt('vilenser', { progress: 0.4 });
+    shell('vi', undefined, USER.name, member);
+    expect((screen.getByTestId('tier-progress').firstElementChild as HTMLElement).style.width).toBe('0%');
+  });
+
   it('shows the name alone when there is no loyalty read to give a tier', () => {
     const { dict } = shell('vi', undefined, USER.name, null);
     expect(screen.getByText(USER.name)).toBeInTheDocument();
@@ -184,6 +195,34 @@ describe('AccountLayout', () => {
     expect(useToastStore.getState().open).toBe(false);
   });
 
+  it('still renders the page when the loyalty read fails: the card shows the name without the tier figures', async () => {
+    const dict = getDictionary('vi');
+    selfFetch.mockReset().mockImplementation(async (path: string) => {
+      if (path === '/api/account') return json(USER);
+      return new Response(JSON.stringify({ ok: false, error: { code: 'server_error', message: 'Down' } }), { status: 500 });
+    });
+    render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
+    expect(screen.getByText('content')).toBeInTheDocument();
+    expect(screen.getByText(USER.name)).toBeInTheDocument();
+    expect(screen.queryByTestId('tier-progress')).not.toBeInTheDocument();
+    for (const tier of TIERS) expect(screen.queryByText(dict.tiers[tier])).not.toBeInTheDocument();
+  });
+
+  // Signing in from the account page's pop-up, or a cancel or a sign-out, refreshes the router: the same mounted layout gets the read
+  // that spent the notice, so the toast must follow the new value, not the first render only.
+  it('announces a tier-up that a later refresh of the mounted layout brings, each new one once', async () => {
+    const dict = getDictionary('vi');
+    selfFetch.mockReset().mockImplementation(async () => new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'Sign in first' } }), { status: 401 }));
+    const view = render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
+    expect(useToastStore.getState().open).toBe(false);
+    for (const tier of ['vilenser', 'vip-vilenser'] as const) {
+      selfFetch.mockReset().mockImplementation(answers(memberAt(tier, { tierUp: tier })));
+      view.rerender(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
+      expect(useToastStore.getState()).toMatchObject({ open: true, toast: { message: fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }) } });
+      useToastStore.setState({ toast: null, open: false });
+    }
+  });
+
   it('shows no toast when the read carries no notice', async () => {
     selfFetch.mockReset().mockImplementation(answers(memberAt('vilenser')));
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
@@ -195,7 +234,7 @@ describe('the signed-out frame', () => {
   it('has no change-password row: nobody to change a password for', () => {
     const dict = getDictionary('vi');
     render(
-      <AccountShell locale="vi" dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}>
+      <AccountShell locale="vi" dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}>
         <p>content</p>
       </AccountShell>,
     );

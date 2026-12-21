@@ -38,7 +38,7 @@ const meta = {
         locale="vi"
         name={name}
         member={member}
-        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}
       >
         <div className="flex flex-col gap-4 lg:gap-6">
           <AccountTitle>{dict.account.accountInfo}</AccountTitle>

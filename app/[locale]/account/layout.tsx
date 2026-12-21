@@ -19,15 +19,19 @@ export default async function AccountLayout({
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
   const dict = getDictionary(locale);
-  // The profile card's tier part is the loyalty read the Account Menu reads; both answer `null` with no session.
-  const [user, loyalty] = await Promise.all([readAccount<User>('/api/account'), readAccount<LoyaltyBalance>('/api/loyalty')]);
+  // The profile card's tier part is the loyalty read the Account Menu reads; both answer `null` with no session. A failed loyalty
+  // read only leaves the tier figures out of the card: it is decoration, and must not take every account page down with it.
+  const [user, loyalty] = await Promise.all([
+    readAccount<User>('/api/account'),
+    readAccount<LoyaltyBalance>('/api/loyalty').catch(() => null),
+  ]);
 
   return (
     <AccountShell
       locale={locale}
       name={user?.name}
       member={loyalty?.member}
-      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}
     >
       {/* This read spent any pending tier-up notice, so the frame announces it, as every loyalty read does (#350). */}
       <AnnounceTierUp dict={{ accountMenu: { tierUp: dict.accountMenu.tierUp }, tiers: dict.tiers }} tier={loyalty?.member.tierUp} />

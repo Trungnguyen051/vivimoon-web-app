@@ -56,7 +56,7 @@ const meta = {
       locale="vi"
       name={NAMES[args.who]}
       member={loaded.member}
-      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}
     >
       <OrderDetail order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} signedIn />
     </AccountShell>

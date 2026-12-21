@@ -458,7 +458,7 @@ describe('the new name', () => {
     const dict = getDictionary('vi');
     useSessionStore.setState({ user: member, status: 'authenticated' });
     render(
-      <AccountShell locale="vi" name={member.name} dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}>
+      <AccountShell locale="vi" name={member.name} dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}>
         <AccountInfo user={member} dict={dict.account} genders={dict.auth.completeProfile.genders} />
       </AccountShell>,
     );

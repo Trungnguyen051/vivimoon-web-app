@@ -22,6 +22,8 @@ export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOut
   tiers: Dictionary['tiers'];
   /** "Chi tiêu thêm {amount} để lên hạng {tier}". */
   toNextTier: string;
+  /** The sidebar navigation's accessible name ("Tài khoản của tôi"). */
+  navLabel: string;
 };
 
 /** How a row looks in each of its three states: the page shown (black), "Đăng xuất" (red), any other. */
@@ -33,8 +35,8 @@ const ROW_LOOK = {
 
 /**
  * The profile card of the sidebar (`1293:27258`): the member's name, the tier pill, what is left to spend for the next tier and
- * a bar. Every figure is the loyalty read's (ADR-0028): the bar is `member.progress`, all of it when the read gives none (the top
- * tier, which says no "chi tiêu thêm").
+ * a bar. Every figure is the loyalty read's (ADR-0028): the bar is `member.progress`; with none in the read it is full on the top
+ * tier (no `next`, no "chi tiêu thêm") and empty below it.
  */
 function ProfileCard({ name, member, locale, dict }: { name: string; member?: LoyaltyMember; locale: Locale; dict: AccountShellDict }) {
   return (
@@ -50,7 +52,7 @@ function ProfileCard({ name, member, locale, dict }: { name: string; member?: Lo
       ) : null}
       {member ? (
         <div data-testid="tier-progress" className="h-1 overflow-clip rounded-[2px] bg-primary-2">
-          <div className="h-1 rounded-[2px] bg-primary-4" style={{ width: `${(member.progress ?? 1) * 100}%` }} />
+          <div className="h-1 rounded-[2px] bg-primary-4" style={{ width: `${(member.progress ?? (member.next ? 0 : 1)) * 100}%` }} />
         </div>
       ) : null}
     </div>
@@ -122,7 +124,7 @@ export function AccountShell({
     <div className="flex w-full flex-col p-4 lg:flex-row lg:items-start lg:gap-10 lg:p-10">
       <aside className="hidden w-80 shrink-0 flex-col gap-4 lg:flex">
         {name !== undefined && <ProfileCard name={sessionName ?? name} member={member} locale={locale} dict={dict} />}
-        <nav className="flex flex-col gap-1 rounded-[24px] border border-neutral-5 bg-white p-2">
+        <nav aria-label={dict.navLabel} className="flex flex-col gap-1 rounded-[24px] border border-neutral-5 bg-white p-2">
           <ul className="flex flex-col gap-1">{rowList('pages')}</ul>
           <hr className="border-neutral-5" />
           <ul className="flex flex-col gap-1">{rowList('actions')}</ul>

@@ -47,7 +47,7 @@ const meta = {
         locale="vi"
         name={SAVED.name}
         member={loaded.member}
-        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: t.profileCard.toNextTier }}
+        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: t.profileCard.toNextTier, navLabel: t.title }}
       >
         <AccountInfo user={ACCOUNTS[args.account]} dict={t} genders={dict.auth.completeProfile.genders} />
       </AccountShell>
