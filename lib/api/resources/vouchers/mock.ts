@@ -1,4 +1,4 @@
-import { orders as orderFixtures, users, vouchers as voucherFixtures, walletExtras, walletTerms, welcomeVoucher } from '@/content/mock';
+import { orders as orderFixtures, SAVED_DAYS, saveableVouchers, users, vouchers as voucherFixtures, walletExtras, walletTerms, welcomeVoucher } from '@/content/mock';
 import type { Voucher, Wallet } from '@/lib/api/schemas/cart';
 import { DAY_MS, WALLET_TAB_OF, walletTabRecord, type WalletTab } from '@/lib/vouchers/wallet';
 
@@ -33,10 +33,21 @@ const seededAccounts = new Set(users.map((u) => u.id));
 
 // Each new account's wallet, keyed by userId, issued on its first read. Resets on every server restart.
 let wallets = new Map<string, Voucher[]>();
+// The codes a member saved, newest first, keyed by userId (a seeded account's wallet is built on every read, so they are kept apart).
+let saved = new Map<string, Voucher[]>();
+
+/** Thrown by `save` so the route can map it to an envelope (the address book's `AddressError` pattern). */
+export class VoucherSaveError extends Error {
+  constructor(message: string, readonly code: 'not_found' | 'conflict') {
+    super(message);
+    this.name = 'VoucherSaveError';
+  }
+}
 
 /** Test helper — restores the fixture state between cases. */
 export function resetMockVouchersState(): void {
   wallets = new Map();
+  saved = new Map();
 }
 
 function welcomeWallet(): Voucher[] {
@@ -51,28 +62,46 @@ function seededWallet(userId: string, now: number): Voucher[] {
   return [...current, ...walletExtras(now, delivered)];
 }
 
+/** Every voucher the member holds in any tab, saved codes first, with the wallet fields. A seeded account keeps the list every member saw before the wallet; any other account is new and holds the two welcome vouchers. */
+function listed(userId: string, now: number): Voucher[] {
+  let held: Voucher[];
+  if (seededAccounts.has(userId)) {
+    held = seededWallet(userId, now);
+  } else {
+    let wallet = wallets.get(userId);
+    if (!wallet) wallets.set(userId, (wallet = welcomeWallet()));
+    held = wallet;
+  }
+  return [...(saved.get(userId) ?? []), ...held].map((v) => withWalletFields(v, now));
+}
+
 export const mockVouchers = {
   /**
    * The member's own Voucher Wallet (ADR-0039): the vouchers of one tab, in the order the mock holds them, and a count for every
-   * tab. A seeded account keeps the list every member saw before the wallet; any other account is new and holds the two welcome
-   * vouchers.
+   * tab.
    * shortcut: pricing does not know `VIVI10`, so typing it in the cart is refused as unknown; the wallet's "Dùng" sets the cart's picked code, which the pricing response then accepts or refuses.
    */
   async wallet(userId: string, tab: WalletTab = 'available'): Promise<Wallet> {
-    const now = Date.now();
-    let held: Voucher[];
-    if (seededAccounts.has(userId)) {
-      held = seededWallet(userId, now);
-    } else {
-      let wallet = wallets.get(userId);
-      if (!wallet) wallets.set(userId, (wallet = welcomeWallet()));
-      held = wallet;
-    }
-    const listed = held.map((v) => withWalletFields(v, now));
+    const all = listed(userId, Date.now());
     return {
-      vouchers: listed.filter((v) => WALLET_TAB_OF[v.status] === tab),
-      counts: walletTabRecord((t) => listed.filter((v) => WALLET_TAB_OF[v.status] === t).length),
+      vouchers: all.filter((v) => WALLET_TAB_OF[v.status] === tab),
+      counts: walletTabRecord((t) => all.filter((v) => WALLET_TAB_OF[v.status] === t).length),
     };
+  },
+
+  /**
+   * Saves a code the member typed (already trimmed and uppercased by the route's schema) and answers the wallet voucher, which then
+   * leads "Có thể dùng". `conflict` for a code the wallet holds in any tab, `not_found` for one that is not saveable (unknown or expired).
+   * shortcut: pricing does not know the saved codes either, so the cart refuses them as unknown until pricing reads the wallet.
+   */
+  async save(userId: string, code: string): Promise<Voucher> {
+    const now = Date.now();
+    if (listed(userId, now).some((v) => v.code === code)) throw new VoucherSaveError('Mã này đã có trong ví', 'conflict');
+    const template = saveableVouchers[code];
+    if (!template) throw new VoucherSaveError('Mã không tồn tại hoặc đã hết hạn', 'not_found');
+    const voucher: Voucher = { ...template, expiresAt: new Date(now + SAVED_DAYS * DAY_MS).toISOString() };
+    saved.set(userId, [voucher, ...(saved.get(userId) ?? [])]);
+    return withWalletFields(voucher, now);
   },
 };
 

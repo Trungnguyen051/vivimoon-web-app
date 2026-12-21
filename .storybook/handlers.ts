@@ -5,8 +5,10 @@ import { locations } from '@/lib/api/resources/locations';
 import { account } from '@/lib/api/resources/account';
 import { AddressError } from '@/lib/api/resources/account/mock';
 import { AuthError } from '@/lib/api/resources/auth/mock';
+import { vouchers } from '@/lib/api/resources/vouchers';
+import { VoucherSaveError } from '@/lib/api/resources/vouchers/mock';
 import { accountPatchSchema, addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
-import { priceCartRequestSchema } from '@/lib/api/schemas/cart';
+import { priceCartRequestSchema, voucherSaveSchema } from '@/lib/api/schemas/cart';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
 import { HTTP_STATUS, type ErrorCode } from '@/lib/api/schemas/common';
 import { useSessionStore } from '@/features/session/session-store';
@@ -126,6 +128,20 @@ export const handlers: HttpHandler[] = [
       return ok(await account.deleteAddress(userId, String(params.id)));
     } catch (error) {
       return addressError(error);
+    }
+  }),
+
+  // The Voucher Wallet's "Lưu voucher": the mock keeps the saved code for the signed-in member, or answers not_found / conflict as the route does.
+  http.post('/api/vouchers', async ({ request }) => {
+    const userId = sessionUserId();
+    if (!userId) return fail('unauthorized', 'Sign in to save a voucher');
+    const body = await parsedBody(voucherSaveSchema, request);
+    if ('response' in body) return body.response;
+    try {
+      return ok(await vouchers.save(userId, body.data.code));
+    } catch (error) {
+      if (error instanceof VoucherSaveError) return fail(error.code, error.message);
+      throw error;
     }
   }),
 ];
