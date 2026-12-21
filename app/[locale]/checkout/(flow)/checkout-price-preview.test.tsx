@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CheckoutView } from './checkout-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -38,9 +38,12 @@ function makeLine(overrides: Partial<CartLine> = {}): CartLine {
 const PRICED_RESPONSE = {
   lines: [{ lineKey: 'existing', variantId: 'p-aqua-daily-30', quantity: 1, unitPrice: 125_000, lineTotal: 125_000, currency: 'VND' }],
   unavailableLines: [],
-  subtotal: 125_000, discount: 25_000, appliedVouchers: [{ code: 'SAVE5', title: 'x', description: 'x', type: 'fixed', value: 25_000, expiresAt: '2099-01-01', status: 'active' }],
+  subtotal: 125_000, discount: 25_000, saved: 25_000, appliedVouchers: [{ code: 'SAVE5', title: 'x', description: 'x', type: 'fixed', value: 25_000, expiresAt: '2099-01-01', status: 'active' }],
   shipping: 15_000, shippingMethod: 'standard', shippingEtaDays: 2, total: 115_000, currency: 'VND',
 };
+
+/** The phone's "Payment details" card, which holds the totals (the jsdom default is a phone). */
+const totals = () => within(screen.getByRole('region', { name: getDictionary('en').cart.paymentDetails }));
 
 function fetchRoutingTo(pricePreview: unknown) {
   return vi.fn().mockImplementation((path: string) => {
@@ -89,8 +92,8 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
     // District/Province left blank — not complete enough to quote yet.
 
-    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent('—');
-    expect(screen.getByText('Shipping').nextElementSibling).toHaveTextContent('—');
+    expect(totals().getByText('Total').nextElementSibling).toHaveTextContent('—');
+    expect(totals().getByText('Shipping').nextElementSibling).toHaveTextContent('—');
   });
 
   it('fires a price request once province and district are filled, and shows the quoted shipping fee, discount, and total', async () => {
@@ -100,11 +103,10 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     await userEvent.type(screen.getByLabelText('District'), 'District 1');
     await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
 
-    await waitFor(() => expect(screen.getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
-    expect(screen.getByText('Shipping').nextElementSibling).toHaveTextContent('15.000₫');
-    // The row names the applied Voucher, as in the cart.
-    expect(screen.getByText('Voucher SAVE5').nextElementSibling).toHaveTextContent('25.000₫');
-    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent('115.000₫');
+    await waitFor(() => expect(totals().getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
+    expect(totals().getByText('Shipping').nextElementSibling).toHaveTextContent('15.000₫');
+    expect(totals().getByText('Discount').nextElementSibling).toHaveTextContent('-25.000₫');
+    expect(totals().getByText('Total').nextElementSibling).toHaveTextContent('115.000₫');
   });
 
   it('names the delivery option the order will be charged for, once the address can be quoted', async () => {
@@ -125,7 +127,7 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     await renderCheckoutPage();
     await userEvent.type(screen.getByLabelText('District'), 'District 1');
     await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await waitFor(() => expect(screen.getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
+    await waitFor(() => expect(totals().getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
 
     expect(screen.queryByRole('radio', { name: /standard|express/i })).not.toBeInTheDocument();
     expect(screen.getAllByRole('radio', { name: /transfer|cash|e-wallet/i })).toHaveLength(3);
@@ -152,10 +154,10 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
     await userEvent.type(screen.getByLabelText('District'), 'District 1');
     await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-    await waitFor(() => expect(screen.getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
+    await waitFor(() => expect(totals().getByText('Total').nextElementSibling).not.toHaveTextContent('—'));
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
 
     const [, init] = fetchMock.mock.calls.find((c) => c[0] === '/api/orders')!;
@@ -166,8 +168,8 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
     expect(body).not.toHaveProperty('subtotal');
   });
 
-  describe('"Place order" waits for a current price (#299)', () => {
-    const placeOrder = () => screen.getByRole('button', { name: /Place order/ });
+  describe('The bar waits for a current price (#299)', () => {
+    const placeOrder = () => screen.getByRole('button', { name: /^Pay$/ });
 
     it('is disabled while the price is pending, and enabled once the fresh price arrives', async () => {
       let release!: () => void;
@@ -186,7 +188,7 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
 
       await act(async () => { release(); });
       await waitFor(() => expect(placeOrder()).toBeEnabled());
-      expect(placeOrder()).toHaveTextContent('115.000₫');
+      expect(document.querySelector('[data-action-bar]')).toHaveTextContent('115.000₫');
     });
 
     it('is disabled after a failed re-price, with the failure shown, until a fresh price arrives', async () => {
@@ -196,7 +198,7 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
       await renderCheckoutPage();
       await userEvent.type(screen.getByLabelText('District'), 'District 1');
       await userEvent.type(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
-      await waitFor(() => expect(placeOrder()).toHaveTextContent('115.000₫'));
+      await waitFor(() => expect(document.querySelector('[data-action-bar]')).toHaveTextContent('115.000₫'));
       await waitFor(() => expect(placeOrder()).toBeEnabled());
 
       priceResponse = { ok: false, error: { code: 'internal', message: 'x' } };
@@ -230,10 +232,10 @@ describe('CheckoutPage — live price preview (M5.4, issue #21)', () => {
 
       priceResponse = { ok: true, data: PRICED_RESPONSE };
       const before = priceCalls();
-      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await userEvent.click(totals().getByRole('button', { name: 'Try again' }));
       await waitFor(() => expect(placeOrder()).toBeEnabled());
       expect(priceCalls()).toBe(before + 1);
-      expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+      expect(screen.queryAllByRole('button', { name: 'Try again' })).toHaveLength(0);
     });
   });
 });

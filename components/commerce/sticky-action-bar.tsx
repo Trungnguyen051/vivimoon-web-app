@@ -17,8 +17,10 @@ interface BarFaceProps {
   /** Left out at 0. */
   saved: number;
   label: string;
-  /** Where the action goes; `disabled` shows the kit's disabled button instead. */
-  href: string;
+  /** Where the action goes; `disabled` shows the kit's disabled button instead. Unused with `form`. */
+  href?: string;
+  /** The id of a form the action submits, as a submit button, instead of going to `href` (checkout). */
+  form?: string;
   disabled: boolean;
   currency: Currency; locale: Locale; dict: Dictionary;
   /** The phone chevron's state, when the bar has a details sheet. */
@@ -28,7 +30,7 @@ interface BarFaceProps {
 // The one button class both faces share: a rectangle the bar's height on desktop, a pill on a phone.
 const actionClass = 'max-lg:h-12 lg:h-full lg:w-64.5 lg:rounded-none lg:text-body-20 lg:shadow-none';
 
-function BarFace({ total, saved, label, href, disabled, currency, locale, dict, detail }: BarFaceProps) {
+function BarFace({ total, saved, label, href, form, disabled, currency, locale, dict, detail }: BarFaceProps) {
   const money = (n: number) => formatPrice(n, currency, locale);
   const totalText = total === null ? '—' : money(total);
   const Chevron = detail?.open ? ChevronDown : ChevronUp;
@@ -52,10 +54,12 @@ function BarFace({ total, saved, label, href, disabled, currency, locale, dict, 
         )}
         {saved > 0 ? <p className="text-body-12 text-primary-4 lg:text-body-16 lg:text-neutral-2">{fill(dict.cart.savedBar, { amount: money(saved) })}</p> : null}
       </div>
-      {disabled ? (
+      {form ? (
+        <Button type="submit" form={form} size="lg" disabled={disabled} className={actionClass}>{label}</Button>
+      ) : disabled ? (
         <Button size="lg" disabled className={actionClass}>{label}</Button>
       ) : (
-        <Link href={href} className={cn(buttonVariants({ size: 'lg' }), actionClass)}>{label}</Link>
+        <Link href={href ?? '#'} className={cn(buttonVariants({ size: 'lg' }), actionClass)}>{label}</Link>
       )}
     </>
   );
@@ -68,7 +72,7 @@ function BarFace({ total, saved, label, href, disabled, currency, locale, dict, 
  * `total` and `saved` as given. It reserves its own room: `app/globals.css` gives the page
  * bottom padding of `--action-bar-height` while a `[data-action-bar]` is mounted, and the bar is exactly that tall.
  * With `details`, a phone chevron opens a bottom sheet of the payment rows; the bar stays visible under it.
- * Shared: the checkout spec reuses it with "Thanh toán". For an action inside a card use `Button`.
+ * Shared: checkout reuses it with "Thanh toán", submitting its form (`form`). For an action inside a card use `Button`.
  */
 export function StickyActionBar({ details, ...face }: Omit<BarFaceProps, 'detail'> & {
   /** The sheet's rows, drawn by the caller (a `CartTotals` in its `split` form). Absent: no chevron, no sheet. */

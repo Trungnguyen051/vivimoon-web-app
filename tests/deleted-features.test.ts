@@ -27,6 +27,8 @@ const DELETED_NAMES = [
   // The Cart spec (#399, #405): the mini cart drawer and its store, the cart's upsell and the multi-tier bar.
   'MiniCart', 'mini-cart', 'useMiniCartStore', 'mini-cart-store', 'miniCart',
   'CartUpsell', 'cart-upsell', 'SpendTierProgress', 'spend-tier-progress', 'fillTier',
+  // The Checkout spec (#411, #413): the old summary with its button inside and the voucher block, and the points spending they drew.
+  'OrderSummary', 'order-summary', 'VoucherPicker', 'voucher-picker', 'usePoints', 'spendablePoints', 'pointsUsable', 'pointsUsed', 'pointsBalance', 'nextSpendTier', 'tierDiscount',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

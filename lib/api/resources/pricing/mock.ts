@@ -1,14 +1,13 @@
 import { catalog } from '@/lib/api/resources/catalog';
 import { shipping } from '@/lib/api/resources/shipping';
-import { loyalty } from '@/lib/api/resources/loyalty';
-import { POINT_VALUE, pointsEarnedFor, spendablePoints } from '@/lib/loyalty/rules';
+import { pointsEarnedFor } from '@/lib/loyalty/rules';
 import { vouchers as walletVouchers, cartVoucher } from '@/content/mock';
 import type { Currency } from '@/lib/api/schemas/catalog';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 import type {
-  GiftLine, PriceCartRequest, PricedCart, PricedLine, SpendTier, UnavailableLine, Voucher, VoucherError,
+  GiftLine, PriceCartRequest, PricedCart, PricedLine, UnavailableLine, Voucher, VoucherError,
 } from '@/lib/api/schemas/cart';
-import { spendTiersFor, TIER_GIFT_VARIANT_ID } from './spend-tiers';
+import { spendTiersFor, TIER_GIFT_VARIANT_ID, type SpendTier } from './spend-tiers';
 
 /** Every voucher pricing knows: the wallet's list and the cart frames' VIVI10. */
 const voucherFixtures = [...walletVouchers, cartVoucher];
@@ -274,13 +273,7 @@ export const mockPricing = {
     // A refused code leaves the rest of the price intact: the best Voucher applies instead.
     const chosen = input.voucherCode ? chosenVoucher(input.voucherCode, payable, shippingFee, isMember) : null;
     const { discount, applied } = chosen && !('error' in chosen) ? chosen : bestVoucher(payable, shippingFee, isMember);
-    const beforePoints = Math.max(0, payable + shippingFee - discount - tiers.discount);
-    // Points come off last, so they never push the total below zero; a guest's are Held Points and can't be spent.
-    const pointsBalance = userId ? await loyalty.balance(userId) : undefined;
-    const pointsUsable = spendablePoints(subtotal, pointsBalance);
-    const pointsUsed = userId && input.usePoints ? Math.min(pointsUsable, Math.floor(beforePoints / POINT_VALUE)) : 0;
-    const pointsValue = pointsUsed * POINT_VALUE;
-    const total = beforePoints - pointsValue;
+    const total = Math.max(0, payable + shippingFee - discount - tiers.discount);
 
     return {
       lines,
@@ -295,17 +288,10 @@ export const mockPricing = {
       productDiscount: bundleSaving + tiers.discount,
       saved: bundleSaving + discount + tiers.discount,
       ...freeShippingFor(tiers.tiers, payable),
-      spendTiers: tiers.tiers,
-      ...(tiers.next ? { nextSpendTier: tiers.next } : {}),
-      tierDiscount: tiers.discount,
       gifts,
       shipping: shippingFee,
       ...(shippingMethod ? { shippingMethod, shippingEtaDays } : {}),
       total,
-      ...(pointsBalance !== undefined ? { pointsBalance } : {}),
-      pointsUsable,
-      pointsUsed,
-      pointsValue,
       pointsToEarn: pointsEarnedFor(total),
       currency,
     };

@@ -126,7 +126,7 @@ describe('SuccessView (#206)', () => {
   it('a member sees the points earned and their new total instead', async () => {
     useSessionStore.setState({ user: { id: 'u1', name: 'Hà', phone: '0912345678' }, status: 'authenticated' });
     vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { balance: 377, history: [], member: MEMBER } })));
-    await renderView(order({ totals: { ...order().totals, pointsToEarn: 57, pointsUsed: 100 } }));
+    await renderView(order({ totals: { ...order().totals, pointsToEarn: 57 } }));
     const block = await screen.findByTestId('points-member');
     expect(await within(block).findByRole('heading', { name: 'Bạn nhận +57 điểm, tổng 377 điểm' })).toBeInTheDocument();
     expect(screen.queryByTestId('points-guest')).not.toBeInTheDocument();

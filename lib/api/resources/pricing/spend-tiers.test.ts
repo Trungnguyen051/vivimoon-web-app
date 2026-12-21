@@ -3,16 +3,15 @@ import { spendTiersFor } from './spend-tiers';
 
 describe('spendTiersFor', () => {
   it.each([
-    [299_999, [false, false, false], { threshold: 300_000, reward: 'freeShipping', remaining: 1 }],
-    [300_000, [true, false, false], { threshold: 500_000, reward: 'gift', remaining: 200_000 }],
-    [499_999, [true, false, false], { threshold: 500_000, reward: 'gift', remaining: 1 }],
-    [500_000, [true, true, false], { threshold: 800_000, reward: 'discount', value: 50_000, remaining: 300_000 }],
-    [799_999, [true, true, false], { threshold: 800_000, reward: 'discount', value: 50_000, remaining: 1 }],
-    [800_000, [true, true, true], undefined],
-  ])('at %i reports the reached tiers and the next one', (amount, reached, next) => {
+    [299_999, [false, false, false]],
+    [300_000, [true, false, false]],
+    [499_999, [true, false, false]],
+    [500_000, [true, true, false]],
+    [799_999, [true, true, false]],
+    [800_000, [true, true, true]],
+  ])('at %i reports the reached tiers', (amount, reached) => {
     const result = spendTiersFor(amount);
     expect(result.tiers.map((t) => t.reached)).toEqual(reached);
-    expect(result.next).toEqual(next);
   });
 
   it('frees shipping from 300.000 and not below', () => {

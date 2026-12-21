@@ -101,7 +101,7 @@ describe('GET /api/loyalty', () => {
       { lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'single', rx: { sph: -2.5 } }] },
       'u-pricing',
     );
-    expect(priced.pointsBalance).toBeDefined();
+    expect(priced.total).toBeGreaterThan(0);
     expect((await member()).tierUp).toBe('vilenser');
   });
 

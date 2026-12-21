@@ -63,17 +63,16 @@ beforeEach(() => {
 });
 
 describe('toPricingFields', () => {
-  it('carries the pricing inputs of each line, the Voucher code and the points toggle, and no price', () => {
+  it('carries the pricing inputs of each line, and the Voucher code, and no price', () => {
     const line = makeLine({ quantity: 2, purchaseUnit: 'pair' });
-    expect(toPricingFields([line], 'NEW30', true)).toEqual({
+    expect(toPricingFields([line], 'NEW30')).toEqual({
       lines: [{ lineKey: 'k1', variantId: 'v1', purchaseUnit: 'pair', rx: undefined, quantity: 2, bundle: undefined }],
       voucherCode: 'NEW30',
-      usePoints: true,
     });
   });
 
-  it('leaves out a Voucher code and a points toggle that are not set', () => {
-    expect(Object.keys(toPricingFields([makeLine()], undefined, false))).toEqual(['lines']);
+  it('leaves out a Voucher code that is not set', () => {
+    expect(Object.keys(toPricingFields([makeLine()], undefined))).toEqual(['lines']);
   });
 });
 

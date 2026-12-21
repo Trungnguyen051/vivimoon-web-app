@@ -92,10 +92,10 @@ describe('CheckoutPage — preferred payment method preselection (M5.3, issue #2
     useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678' }, status: 'authenticated' });
     await renderCheckoutPage();
 
-    expect(screen.getByRole('button', { name: /Place order/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Pay$/ })).toBeDisabled();
 
     await act(async () => { resolveFetch(json({ ok: true, data: { preferredPaymentMethod: 'cod' } })); });
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).not.toBeDisabled());
     expect(screen.getByRole('radio', { name: COD })).toBeChecked();
   });
 
@@ -103,6 +103,6 @@ describe('CheckoutPage — preferred payment method preselection (M5.3, issue #2
     vi.stubGlobal('fetch', vi.fn());
     useSessionStore.setState({ user: null, status: 'anonymous' });
     await renderCheckoutPage();
-    expect(screen.getByRole('button', { name: /Place order/ })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Pay$/ })).not.toBeDisabled();
   });
 });

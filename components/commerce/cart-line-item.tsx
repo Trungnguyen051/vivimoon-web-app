@@ -127,10 +127,14 @@ export function CartLineItem({
  *
  * @summary A Gift row of the cart: picture, "Quà tặng" and name.
  */
-export function CartGiftRow({ gift, dict, className }: { gift: GiftLine; dict: Dictionary; className?: string }) {
+export function CartGiftRow({ gift, dict, className, compact }: {
+  gift: GiftLine; dict: Dictionary; className?: string;
+  /** The read-only order row's 44px picture, at every width. */
+  compact?: boolean;
+}) {
   return (
     <div className={cn('flex items-center gap-3', className)}>
-      <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-neutral-6 lg:size-14">
+      <span className={cn('relative shrink-0 overflow-hidden rounded-lg bg-neutral-6', compact ? 'size-11' : 'size-10 lg:size-14')}>
         {gift.image ? <Image src={gift.image} alt="" fill className="object-cover" sizes="56px" /> : null}
       </span>
       <p className="flex min-w-0 flex-1 items-baseline gap-1 text-body-12 text-neutral-1 lg:text-body-16">

@@ -83,8 +83,8 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
     expect(useCartStore.getState().lines[0].lineKey).toBe('existing');
 
     await fillRequiredFields();
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
     // The price preview also fires (M5.4, issue #21) once the address is
@@ -118,8 +118,8 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
 
     await renderCheckoutPage();
     await fillRequiredFields();
-    await waitFor(() => expect(screen.getByRole('button', { name: /Place order/ })).toBeEnabled()); // the price is current (#299)
-    await userEvent.click(screen.getByRole('button', { name: /Place order/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
+    await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
 
     await waitFor(() => expect(fetchMock.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
     const [, init] = fetchMock.mock.calls.find((c) => c[0] === '/api/orders')!;
