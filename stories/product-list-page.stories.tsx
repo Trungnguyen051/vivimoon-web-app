@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor, within } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 import { fill } from '@/lib/i18n/fill';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
@@ -62,11 +62,10 @@ export const DefaultDesktop: Story = { ...at({}, 'desktop'), play: defaultPlay }
 export const ColorSectionDesktop: Story = {
   ...at({}, 'desktop'),
   play: async ({ canvas }) => {
-    // The address `#color` only scrolls (spec #436 B1): no chip, nothing pressed, and the section has its id.
-    const section = within(canvas.getByRole('complementary')).getByRole('button', { name: dict.nav.facets.color }).closest('#color');
-    await expect(section).toBeInTheDocument();
+    // The address `#color` only scrolls (spec #436 B1): the section carries its id, no chip shows and nothing is pressed.
+    await expect(canvas.getByRole('button', { name: dict.nav.facets.color }).closest('#color')).toBeInTheDocument();
     await expect(canvas.queryByRole('button', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
-    await expect(within(section as HTMLElement).queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    await expect(canvas.queryAllByRole('button', { pressed: true })).toHaveLength(0);
   },
 };
 /** @summary The list on a phone: "Bộ lọc" and the sort above the view tabs, two columns. */

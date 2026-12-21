@@ -7,7 +7,6 @@ import { MegaNav } from './mega-nav';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { locales, type Locale } from '@/lib/i18n/config';
-import { productListPath } from '@/lib/products/listing-url';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { fill } from '@/lib/i18n/fill';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
