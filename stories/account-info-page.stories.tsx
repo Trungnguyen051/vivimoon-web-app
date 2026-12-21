@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, fireEvent, waitFor } from 'storybook/test';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { AccountInfo } from '@/app/[locale]/account/account-info';
 import { mockAccount } from '@/lib/api/resources/account/mock';
@@ -83,7 +83,8 @@ const saveFutureBirthday: NonNullable<Story['play']> = async (context) => {
   await openForm(context);
   const { canvas, userEvent } = context;
   const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
-  await userEvent.type(canvas.getByLabelText(t.dob), tomorrow);
+  // A date input takes a day as one value, not as keys.
+  fireEvent.change(canvas.getByLabelText(t.dob), { target: { value: tomorrow } });
   await userEvent.click(canvas.getByRole('button', { name: t.save }));
   await expect(canvas.getByText(t.errors.dobFuture)).toBeVisible();
   await expect(canvas.getByLabelText(t.dob)).toHaveFocus();
