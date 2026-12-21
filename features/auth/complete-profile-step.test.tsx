@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
 import { fill } from '@/lib/i18n/fill';
 import { defaultRxPowers } from '@/lib/api/schemas/rx';
+import { todayIso } from '@/lib/utils/format';
 import { useSessionStore, type SessionUser } from '@/features/session/session-store';
 import { atWidth } from '@/tests/at-width';
 import { NAME, NEW_USER, fail, ok, open, redLine, renderPopup, resetPopup, toast, type Dict } from '@/tests/auth-popup';
@@ -73,6 +74,8 @@ describe('complete profile', () => {
     const t = dict.auth.completeProfile;
 
     expect(screen.getByLabelText(t.dob)).toHaveAttribute('type', 'date');
+    // A birthday after today is refused by the API, which would fail the whole step: the picker stops at today, as account info's does.
+    expect(screen.getByLabelText(t.dob)).toHaveAttribute('max', todayIso());
     await waitFor(() => expect(screen.getByLabelText(t.dob)).toHaveFocus());
     const genders = within(screen.getByRole('group', { name: t.gender })).getAllByRole('radio');
     expect(genders.map((r) => r.closest('label')!.textContent)).toEqual([t.genders.female, t.genders.male, t.genders.other]);
