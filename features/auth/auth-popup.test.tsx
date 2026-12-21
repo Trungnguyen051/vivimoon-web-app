@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { useSessionStore } from '@/features/session/session-store';
 import { atWidth } from '@/tests/at-width';
 import { NEW_PHONE, PHONE, PopupAndToasts, open, renderPopup, resetPopup, toast } from '@/tests/auth-popup';
 import { AUTH_STEPS, CLOSING_FAILS, openAuth, useAuthStore } from './auth-store';
@@ -90,6 +92,15 @@ describe('closing', () => {
     open('sign-in');
     await userEvent.click(document.querySelector('[data-slot="dialog-overlay"]')!);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(toast().open).toBe(false);
+  });
+
+  it('closes quietly for a member already signed in, who opened the forgot-password step from "Đổi mật khẩu" (#430)', async () => {
+    renderPopup();
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: PHONE }, status: 'authenticated' });
+    open('forgot-password');
+    await userEvent.click(screen.getByRole('button', { name: getDictionary('vi').common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(toast().open).toBe(false);
   });
 

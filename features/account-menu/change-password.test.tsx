@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { PASSWORD_MIN } from '@/lib/api/schemas/auth';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -74,7 +75,7 @@ describe('the pop-up', () => {
   it.each(locales)('has the title, the rule, three fields with an eye, the forgot link and the button, and no cancel, in %s', async (locale) => {
     network();
     const { dict, t, field, submit } = await openDialog(locale);
-    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/8/);
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(new RegExp(String(PASSWORD_MIN)));
     for (const label of [t.current, t.next, t.repeat]) expect(await field(label)).toHaveAttribute('type', 'password');
     expect(screen.getAllByRole('button', { name: dict.auth.showPassword })).toHaveLength(3);
     expect(screen.getByRole('button', { name: dict.auth.forgotPassword })).toBeInTheDocument();

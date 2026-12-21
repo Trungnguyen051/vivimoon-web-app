@@ -200,7 +200,7 @@ describe('the signed-out frame', () => {
       </AccountShell>,
     );
     expect(screen.getByRole('link', { name: dict.accountMenu.rows.orders })).toBeInTheDocument();
-    for (const id of ['change-password', 'sign-out'] as const) expect(screen.queryByRole('button', { name: dict.accountMenu.rows[id] })).not.toBeInTheDocument();
+    for (const row of ACCOUNT_MENU_ROWS.filter((r) => r.group === 'actions')) expect(screen.queryByRole('button', { name: dict.accountMenu.rows[row.id] })).not.toBeInTheDocument();
   });
 });
 

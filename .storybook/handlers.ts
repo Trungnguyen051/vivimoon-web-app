@@ -79,7 +79,7 @@ export const handlers: HttpHandler[] = [
     return userId ? ok(await account.get(userId)) : fail('unauthorized', 'Sign in to view your account');
   }),
 
-  // Account info's save and the change-password pop-up's send. The mock locks a birthday once saved and answers a wrong current password and a lock, as the route's resource call does. The mock locks a birthday once saved and refuses a second change, as the route's resource call does.
+  // Account info's save and the change-password pop-up's send. The mock locks a birthday once saved and answers a wrong current password and a lock, as the route's resource call does.
   http.patch('/api/account', async ({ request }) => {
     const userId = sessionUserId();
     if (!userId) return fail('unauthorized', 'Sign in to update your account');
