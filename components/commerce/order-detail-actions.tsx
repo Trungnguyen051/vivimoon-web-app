@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft } from '@untitledui/icons';
@@ -9,7 +9,7 @@ import { AccountStickyBar } from '@/components/layout/account-frame';
 import type { OrderAction } from '@/lib/api/schemas/orders';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { wasOpenedFromList } from '@/lib/orders/back-to-list';
+import { isPlainClick, openedFromList } from '@/lib/orders/back-to-list';
 import { contactHotline, contactZalo } from '@/lib/support/contact-channels';
 import { cn } from '@/lib/utils/cn';
 import type { HistoryLine } from './history-lines';
@@ -99,11 +99,14 @@ export function OrderDetailActions({ actions, lines, locale, dict }: {
 export function OrderBackLink({ locale, label }: { locale: Locale; label: string }) {
   const router = useRouter();
   const pathname = usePathname();
+  // Read once the detail is on screen (it spends the list's mark); nothing on screen depends on it, so a ref and not state.
+  const fromList = useRef(false);
+  useEffect(() => { fromList.current = openedFromList(pathname); }, [pathname]);
   return (
     <Link
       href={`/${locale}/account/orders`}
       onClick={(event) => {
-        if (!wasOpenedFromList(pathname)) return;
+        if (!fromList.current || !isPlainClick(event)) return;
         event.preventDefault();
         router.back();
       }}

@@ -11,7 +11,7 @@ import type { Order } from '@/lib/api/schemas/orders';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
-import { markOpenedFromList } from '@/lib/orders/back-to-list';
+import { isPlainClick, markOpenedFromList } from '@/lib/orders/back-to-list';
 import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { formatDate, formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
@@ -38,7 +38,7 @@ export function OrderCard({ order, lines, locale, dict }: { order: Order; lines:
   const status = DISPLAY_STATUS[order.status];
   const detailHref = `/${locale}/account/orders/${order.id}`;
   // The detail's back link returns to this list (its tab, page and scroll) only when the detail was opened from here.
-  const opened = () => markOpenedFromList(detailHref);
+  const opened = (e: React.MouseEvent) => { if (isPlainClick(e)) markOpenedFromList(detailHref); };
 
   // A Gift tied to a line hidden behind "Xem thêm" waits for that line; one tied to no line of the order shows at once.
   const productOf = (l: HistoryLine) => l.product?.id ?? l.variantId;

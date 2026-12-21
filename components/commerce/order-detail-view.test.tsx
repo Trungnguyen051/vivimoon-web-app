@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useToastStore } from '@/features/toast/toast-store';
@@ -25,6 +25,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, back, refresh: vi.
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  history.replaceState(null, '');
   useCartStore.setState({ lines: [], hydrated: true });
   useToastStore.setState({ toast: null, open: false });
   push.mockClear();
@@ -48,6 +49,12 @@ async function renderView(o: Order, { locale = 'vi', signedIn = true, actions = 
   // The tracking result's public order has no `actions` at all.
   const { actions: _actions, ...publicOrder } = o;
   render(<OrderDetailView order={actions ? o : publicOrder} lines={lines} locale={locale} dict={getDictionary(locale)} signedIn={signedIn} />);
+}
+
+/** The detail as a page draws it, for a test that renders it more than once. */
+async function detailElement() {
+  const o = order();
+  return <OrderDetailView order={o} lines={await withProducts(o.lines)} locale="vi" dict={getDictionary('vi')} signedIn />;
 }
 
 const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent);
@@ -289,6 +296,30 @@ describe('OrderDetailView back link', () => {
     await renderView(order());
     await userEvent.click(backLink());
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('still goes Back after a reload of the detail, but not when the same address is opened later by another way', async () => {
+    markOpenedFromList(DETAIL_PATH);
+    const first = render(await detailElement());
+    first.unmount(); // the reload: the mark was spent on the entry, the storage is empty
+    expect(sessionStorage.getItem('vivimoon:order-opened-from-list')).toBeNull();
+    render(await detailElement());
+    await userEvent.click(backLink());
+    expect(back).toHaveBeenCalledTimes(1);
+    cleanup();
+    history.replaceState(null, ''); // a pasted address: a new entry, no mark
+    render(await detailElement());
+    await userEvent.click(backLink());
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not go Back on a modified click (Cmd-click opens a new tab)', async () => {
+    markOpenedFromList(DETAIL_PATH);
+    await renderView(order());
+    const user = userEvent.setup();
+    await user.keyboard('{Meta>}');
+    await user.click(backLink());
+    expect(back).not.toHaveBeenCalled();
   });
 
   it('does not go Back when the list was left for another order', async () => {
