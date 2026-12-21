@@ -26,4 +26,5 @@ Every step re-reads your whole history, so what enters it early is paid for on e
 
 - **Figma:** call `get_metadata` on a frame first, then `get_design_context` only on the child nodes you build. Never pull a whole-page frame into your own context; if you need one, send a Haiku or Sonnet helper to read it and hand back a short summary.
 - **Batch shell work:** chain related commands in one Bash call (`npm run typecheck && npm run lint && ...`), not one command per step.
+- **Report once:** after every background job you started has finished or been stopped. Stopping to wait counts as not reporting.
 - **Never wait in a loop:** no `sleep`, `until` or `--watch` polling. Run long jobs (the suites, the lock, Storybook, `gh pr checks`) with `run_in_background` and act on the notification.
