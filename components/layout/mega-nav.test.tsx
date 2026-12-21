@@ -191,7 +191,7 @@ describe('MegaNav', () => {
         expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
       });
 
-      it.each(MENU.groups.slice(0, 3).map((group) => group.id))('follows %s to the list with no filter on and its section there', async (id) => {
+      it.each(MENU.groups.filter((group) => 'filter' in group.values[0]).map((group) => group.id))('follows %s to the list with no filter on and its section there', async (id) => {
         await openProducts(locale);
         const group = MENU.groups.find((g) => g.id === id)!;
         const href = screen.getByRole('link', { name: dict.nav.facets[id] }).getAttribute('href')!;

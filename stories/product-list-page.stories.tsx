@@ -57,13 +57,16 @@ const defaultPlay: Story['play'] = async ({ canvas }) => {
 /** @summary The list as a shopper first opens it on desktop: filter column, Cận mắt pictures, three columns. */
 export const DefaultDesktop: Story = { ...at({}, 'desktop'), play: defaultPlay };
 /**
- * @summary Where the menu's "Màu sắc" lands on desktop: the list with no filter on, the Màu sắc section of the column to scroll to (`#color`).
+ * @summary Where the menu's "Màu sắc" lands on desktop: the list with no filter on, scrolled to the Màu sắc section of the column (`#color`).
  */
 export const ColorSectionDesktop: Story = {
   ...at({}, 'desktop'),
   play: async ({ canvas }) => {
     // The address `#color` only scrolls (spec #436 B1): the section carries its id, no chip shows and nothing is pressed.
-    await expect(canvas.getByRole('button', { name: dict.nav.facets.color }).closest('#color')).toBeInTheDocument();
+    const section = canvas.getByRole('button', { name: dict.nav.facets.color }).closest('#color');
+    await expect(section).toBeInTheDocument();
+    // What following the link does: the browser scrolls the section into view.
+    section?.scrollIntoView({ behavior: 'instant' });
     await expect(canvas.queryByRole('button', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
     await expect(canvas.queryAllByRole('button', { pressed: true })).toHaveLength(0);
   },
