@@ -34,6 +34,8 @@ const DELETED_NAMES = [
   // The two-level Address (#412): the label and its schema; district is a word in too many comments to guard here.
   'addressLabelSchema',
   // The success page (#415): the contact-masking helpers, and its points panel, order info and first-wear reads.
+  // The QR page (#417): the bank-transfer details module, its account-number format and the QR page's save-image and COD switch.
+  'BANK_TRANSFER', 'formatAccountNumber', 'bank-transfer', 'saveQr', 'switchToCod',
   'maskPhone', 'maskEmail', 'mask-contact', 'PointsBlock', 'OrderInfo', 'FirstWearReads', 'FirstWearRead', 'firstWearReads',
 ];
 
