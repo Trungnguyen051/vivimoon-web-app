@@ -30,7 +30,7 @@ export const EnabledDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: dict.cart.orderButton })).toHaveAttribute('href', '/vi/checkout');
-    await expect(canvas.queryByRole('button', { name: dict.cart.showDetails })).toBeNull();
+    await expect(canvas.queryByRole('button', { name: new RegExp(dict.cart.showDetails) })).toBeNull();
   },
 };
 
@@ -39,7 +39,7 @@ export const EnabledMobile: Story = {
   args: { details },
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('button', { name: dict.cart.showDetails })).toHaveAttribute('aria-expanded', 'false');
+    await expect(canvas.getByRole('button', { name: new RegExp(dict.cart.showDetails) })).toHaveAttribute('aria-expanded', 'false');
   },
 };
 
@@ -66,10 +66,10 @@ export const SheetOpen: Story = {
   args: { details },
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: dict.cart.showDetails }));
+    await userEvent.click(canvas.getByRole('button', { name: new RegExp(dict.cart.showDetails) }));
     const sheet = await screen.findByRole('dialog', { name: dict.cart.paymentDetails });
     // The sheet fades in; it is visible once it has settled.
     await waitFor(() => expect(within(sheet).getByText(dict.cart.productDiscount)).toBeVisible());
-    await expect(within(sheet).getByRole('button', { name: dict.cart.showDetails })).toHaveAttribute('aria-expanded', 'true');
+    await expect(within(sheet).getByRole('button', { name: new RegExp(dict.cart.showDetails) })).toHaveAttribute('aria-expanded', 'true');
   },
 };

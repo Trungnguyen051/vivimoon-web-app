@@ -15,8 +15,8 @@ import { VoucherTicket } from './voucher-ticket';
  *
  * Frames 1097:60296 (desktop), 1131:8449 (mobile). It shows what the pricing response says and
  * reports the shopper's pick through `onPick`; the cart keeps the pick and clears it when the
- * backend refuses it. Usable vouchers are tickets with a radio, one group; a voucher the response
- * marks not usable is left out of the row. The mobile "Xem tất cả" opens the pop-up through `onViewAll`.
+ * backend refuses it. Every voucher is a ticket with a radio, one group, in the response's order;
+ * one the response marks not usable is greyed and cannot be picked. The mobile "Xem tất cả" opens the pop-up through `onViewAll`.
  * For the checkout's plain radio list there is `VoucherPicker`, which the checkout spec deletes.
  */
 export function VoucherCard({
@@ -40,28 +40,26 @@ export function VoucherCard({
 }) {
   const t = dict.cart.voucher;
   const id = useId();
-  const clearShown = onClearError;
   const pick = (c: string) => {
-    clearShown();
+    onClearError();
     onPick(c);
   };
-  const usable = vouchers.filter((v) => v.usable !== false);
 
   return (
     <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-[16px] border border-neutral-5 p-4 lg:gap-4 lg:p-6">
       <div className="flex items-center justify-between">
         <h2 id={`${id}-title`} className="text-body-18 text-neutral-1 lg:text-title-24">{t.title}</h2>
-        <button type="button" onClick={onViewAll} className="flex items-center gap-0.5 text-body-12 text-primary-4 lg:hidden">
+        <button type="button" onClick={onViewAll} className="flex items-center gap-0.5 text-body-12 text-primary-4 max-lg:tap-44 lg:hidden">
           {t.viewAll}
           <ChevronRight aria-hidden className="size-3.5" />
         </button>
       </div>
       {freeShipping ? <FreeshipProgress freeShipping={freeShipping} currency={currency} locale={locale} dict={dict.freeship} /> : null}
       {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
-      <VoucherCodeBox dict={t} error={error} onApply={pick} onType={clearShown} />
-      {usable.length > 0 ? (
+      <VoucherCodeBox dict={t} error={error} onApply={pick} onType={onClearError} />
+      {vouchers.length > 0 ? (
         <div role="radiogroup" aria-label={t.list} className="-mr-4 flex gap-2 overflow-x-auto pr-4 lg:-mr-6 lg:pr-6">
-          {usable.map((v) => (
+          {vouchers.map((v) => (
             <div key={v.code} className="w-[280px] shrink-0 lg:w-[342px]">
               <VoucherTicket voucher={v} locale={locale} dict={dict.voucherTicket} placement="cart" name={`${id}-vouchers`} picked={v.code === applied} onPick={pick} />
             </div>

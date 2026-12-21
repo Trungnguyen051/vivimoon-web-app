@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 const DAY_MS = 86_400_000;
 
 /** Where a ticket is drawn: the sign-up welcome step, a row of the cart's "Mã giảm giá" card, or the mobile voucher pop-up. */
-export type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup';
+type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup';
 
 /**
  * @summary One voucher drawn as a ticket, with its "Điều kiện" dialog; in the cart row it is also a radio to pick it.
@@ -81,7 +81,7 @@ export function VoucherTicket({
                 ? fill(dict.expiresAt, { time: formatTime(voucher.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(voucher.expiresAt) })
                 : inCart ? fill(dict.expiresOn, { date: formatDate(voucher.expiresAt) }) : fillCount(dict.expires, daysLeft, locale)}
             </p>
-            <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="shrink-0 whitespace-nowrap text-blue hover:underline">
+            <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="shrink-0 whitespace-nowrap text-blue hover:underline max-lg:tap-44">
               {dict.conditions}
             </button>
           </div>

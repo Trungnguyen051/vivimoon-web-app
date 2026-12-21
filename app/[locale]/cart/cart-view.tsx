@@ -53,6 +53,8 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   const { track } = useAnalytics();
   const [popupOpen, setPopupOpen] = useState(false);
   const desktop = useDesktop();
+  // Growing to desktop closes the pop-up for good: shrinking back must not reopen it.
+  if (desktop && popupOpen) setPopupOpen(false);
   // One refusal reason for the card and the pop-up, so typing or picking in either clears both.
   const [shownError, clearShownError] = useShownError(result?.voucherError);
   const powers = useLinePowers(lines.filter((l) => l.rx).map((l) => l.productId));
@@ -86,7 +88,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     if (line) {
       track({
         name: 'remove_from_cart',
-        params: { currency: line.currency, value: line.unitPrice, items: cartLinesToGa4Items([line]) },
+        params: { currency: line.currency, value: line.unitPrice * line.quantity, items: cartLinesToGa4Items([line]) },
       });
     }
     remove(key);
@@ -97,7 +99,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     if (lines.length > 0) {
       track({
         name: 'remove_from_cart',
-        params: { currency: lines[0].currency, value: lines.reduce((sum, l) => sum + l.unitPrice, 0), items: cartLinesToGa4Items(lines) },
+        params: { currency: lines[0].currency, value: lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0), items: cartLinesToGa4Items(lines) },
       });
     }
     clear();
@@ -146,9 +148,9 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   }
 
   const gifts = result?.gifts ?? [];
-  // A Gift tied to a ticked line's product sits under the first such line; any other is its own row.
+  // A Gift tied to a ticked line's product sit under the first such line; any other is its own row.
   const giftLine = (productId: string) => tickedLines.find((l) => l.productId === productId)?.lineKey;
-  const giftFor = (lineKey: string) => gifts.find((g) => g.forProductId && giftLine(g.forProductId) === lineKey);
+  const giftsFor = (lineKey: string) => gifts.filter((g) => g.forProductId && giftLine(g.forProductId) === lineKey);
   const looseGifts = gifts.filter((g) => !g.forProductId || !giftLine(g.forProductId));
   const appliedVoucher = result?.appliedVouchers[0];
   const tickedCount = tickedLines.reduce((sum, l) => sum + l.quantity, 0);
@@ -157,7 +159,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   return (
     <>
       <PageContainer className="pb-12 md:pb-20">
-        <h1 className="pb-6 text-3xl font-semibold tracking-tight md:text-5xl">
+        <h1 className="pb-6 text-title-20 lg:text-title-48">
           {fill(dict.cart.titleCount, { count })}
         </h1>
 
@@ -172,7 +174,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               <button
                 type="button"
                 onClick={handleRemoveAll}
-                className="flex items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:text-body-16"
+                className="flex items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-lg:tap-44 lg:text-body-16"
               >
                 <Trash01 aria-hidden className="size-4 lg:size-6" />
                 {dict.cart.removeAll}
@@ -193,7 +195,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                   onTick={tick}
                   lineTotal={isTicked ? pricedLine?.lineTotal ?? null : null}
                   discountPercent={isTicked ? pricedLine?.discountPercent : undefined}
-                  gift={giftFor(l.lineKey)}
+                  gifts={giftsFor(l.lineKey)}
                   powers={powers.status === 'ready' ? powers.byProduct[l.productId] ?? null : null}
                   unavailable={unavailableKeys.has(l.lineKey)}
                   onQty={(key, q) => (q < 1 ? handleRemove(key) : updateQty(key, q))}
@@ -231,7 +233,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             onClearError={clearShownError}
             guest={sessionStatus === 'anonymous'}
             onPick={setVoucherCode}
-            onSignIn={() => openAuth('sign-in')}
+            onSignIn={() => { setPopupOpen(false); openAuth('sign-in'); }}
             currency={result?.currency ?? currency} locale={locale} dict={dict}
           />
           <CartSummaryCard

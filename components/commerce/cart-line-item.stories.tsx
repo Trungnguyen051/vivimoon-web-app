@@ -51,7 +51,7 @@ const mobile = { globals: { viewport: { value: 'mobile' } } } as const;
 /** @summary A pair with a left and a right power select, the "-28%" pill, the line total and its Gift under it, on desktop (1097:65109). */
 export const PairWithGiftDesktop: Story = {
   ...desktop,
-  args: { gift },
+  args: { gifts: [gift] },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toBeVisible();
     await expect(canvas.getByRole('combobox', { name: dict.rx.rightEye })).toBeVisible();
@@ -61,7 +61,7 @@ export const PairWithGiftDesktop: Story = {
 };
 
 /** @summary The same pair on a phone: the unit select full width, the powers side by side, then the stepper with the pill and price (1131:8099). */
-export const PairWithGiftMobile: Story = { ...mobile, args: { gift } };
+export const PairWithGiftMobile: Story = { ...mobile, args: { gifts: [gift] } };
 
 /** @summary One lens: a "Mua theo chiếc" select and a single power select, on desktop (1097:65209). */
 export const OneLensDesktop: Story = {
@@ -111,7 +111,7 @@ export const NoLongerSoldDesktop: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.cart.unavailable)).toBeVisible();
     await expect(canvas.queryByRole('combobox')).not.toBeInTheDocument();
-    await expect(canvas.getByRole('button', { name: dict.cart.remove })).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: new RegExp('^' + dict.cart.remove) })).toBeEnabled();
   },
 };
 

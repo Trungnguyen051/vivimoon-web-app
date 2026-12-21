@@ -152,9 +152,30 @@ body:has([data-buy-bar]) {
 
 /* The cart's bar (#403) is fixed to the bottom on both widths: the page keeps room under its footer equal to the bar,
    88px as 1131:8645 draws the spacer, plus the safe area. `StickyActionBar` takes its height from the same variable. */
-body:has([data-action-bar]) {
+/* `scroll-padding-bottom` keeps a focused element out from under it (WCAG 2.4.11), so the variable lives on the root. */
+:root:has([data-action-bar]) {
   --action-bar-height: calc(88px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: var(--action-bar-height);
+}
+body:has([data-action-bar]) {
   @apply pb-(--action-bar-height)!;
+}
+
+/* A hit area of at least 44 x 44 around a small control without changing its look or the layout (WCAG 2.5.8; the phone's
+   text buttons are 16px tall). The invisible ::after is part of the button, so a tap on it is a tap on the button. */
+@utility tap-44 {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    min-width: 44px;
+    min-height: 44px;
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* The page change (#310, #338): `PageTransition` gives each page the `page` class as it enters and

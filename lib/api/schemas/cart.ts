@@ -92,6 +92,10 @@ export const voucherSchema = z
         message: 'a percent voucher value cannot exceed 100',
       });
     }
+    // An amount still missing only means something for a voucher that cannot be used yet.
+    if (v.missing !== undefined && v.usable !== false) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['missing'], message: 'a voucher with an amount missing must have usable: false' });
+    }
   });
 
 /**
@@ -164,10 +168,12 @@ export const unavailableLineSchema = z.object({
 });
 
 /** What the Freeship bar draws: the threshold and the amount still missing, both positive. */
-export const freeShippingSchema = z.object({
-  threshold: z.number().int().positive(),
-  missing: z.number().int().positive(),
-});
+export const freeShippingSchema = z
+  .object({
+    threshold: z.number().int().positive(),
+    missing: z.number().int().positive(),
+  })
+  .refine((f) => f.missing <= f.threshold, { path: ['missing'], message: 'the amount missing cannot exceed the threshold' });
 
 /** A Spend Tier (GLOSSARY.md): a threshold in the cart's currency and what reaching it unlocks. */
 export const spendTierSchema = z.object({

@@ -105,7 +105,7 @@ export const vouchers: Voucher[] = [
   },
 ];
 
-// The cart frames' voucher (1097:65807), priced by the pricing mock beside `vouchers` and in no member's wallet.
+// The cart frames' voucher (1097:65807), priced by the pricing mock beside `vouchers`. It shares the code VIVI10 with the welcome voucher below (a fixed 50K in each new wallet), which the mock keeps apart by where each is read.
 // shortcut: its "tối đa 10k" cap is not modelled, so it takes a flat 10%; upgrade when the schema has a maximum discount.
 export const cartVoucher: Voucher = {
   code: 'VIVI10',

@@ -4,7 +4,7 @@ import { apiRequest } from '@/lib/api/client';
 import type { ListingAnswer } from '@/lib/api/schemas/catalog';
 import type { LensPower } from '@/lib/api/schemas/rx';
 
-export type LinePowers = { status: 'pending' | 'failed' } | { status: 'ready'; byProduct: Record<string, LensPower[]> };
+type LinePowers = { status: 'pending' | 'failed' } | { status: 'ready'; byProduct: Record<string, LensPower[]> };
 
 /**
  * The powers each lens in the cart is sold in, read through `GET /api/products?ids=` (spec #399, ADR-0037):

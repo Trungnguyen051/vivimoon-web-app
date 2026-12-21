@@ -6,7 +6,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 
 /** What the sheet's `split` form adds: the discount in its two parts. Each is left out at 0 or absent. */
-export interface CartTotalsSplit {
+interface CartTotalsSplit {
   productDiscount?: number;
   voucherDiscount?: number;
   /** The applied Voucher's code, named on its row. */

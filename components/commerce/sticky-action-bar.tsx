@@ -41,10 +41,10 @@ function BarFace({ total, saved, label, href, disabled, currency, locale, dict, 
             type="button"
             onClick={detail.onToggle}
             aria-expanded={detail.open}
-            aria-label={dict.cart.showDetails}
-            className="flex items-center gap-1 rounded-sm text-body-18 text-neutral-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="flex items-center gap-1 rounded-sm text-body-18 text-neutral-1 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {totalText}
+            <span className="sr-only">{dict.cart.showDetails}</span>
             <Chevron aria-hidden className="size-4" />
           </button>
         ) : (
@@ -77,6 +77,8 @@ export function StickyActionBar({ details, ...face }: Omit<BarFaceProps, 'detail
   const [open, setOpen] = useState(false);
   // Desktop has no chevron and no sheet.
   const phone = !useDesktop() && details !== undefined;
+  // Growing to desktop closes the sheet for good: shrinking back must not reopen it.
+  if (!phone && open) setOpen(false);
   const detail = phone ? { open, onToggle: () => setOpen((o) => !o) } : undefined;
   const base = 'flex h-(--action-bar-height) items-start gap-3 bg-white px-4 pt-3 lg:items-stretch lg:justify-end lg:p-0';
   return (

@@ -42,8 +42,9 @@ const guest: Story = {
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByRole('heading', { name: dict.cart.voucher.title })).toBeVisible();
     await expect(canvas.getByText(dict.signInBanner.title)).toBeVisible();
-    // A voucher below its minimum spend is not drawn in the row.
-    await expect(canvas.getAllByRole('radio')).toHaveLength(2);
+    // A voucher below its minimum spend is in the row too, greyed: its radio is off.
+    await expect(canvas.getAllByRole('radio')).toHaveLength(3);
+    await expect(canvas.getByRole('radio', { name: SHOWN[2].title })).toBeDisabled();
     await expect(canvas.getByRole('radio', { name: SHOWN[0].title })).toBeChecked();
     await userEvent.click(canvas.getByRole('radio', { name: SHOWN[1].title }));
     await expect(args.onPick).toHaveBeenCalledWith('FREESHIP');
@@ -67,7 +68,7 @@ const refused: Story = {
   },
 };
 
-/** @summary Use it for a signed-out shopper: Freeship bar, sign-in banner, code box and the row of usable tickets, the best one picked. Frame 1097:60296. */
+/** @summary Use it for a signed-out shopper: Freeship bar, sign-in banner, code box and the row of tickets (the one below its minimum greyed), the best one picked. Frame 1097:60296. */
 export const GuestDesktop: Story = { ...at('desktop'), ...guest };
 /** @summary The guest's card on a phone, with "Xem tất cả" at the title's right and the tickets scrolling sideways. Frame 1131:8449. */
 export const GuestMobile: Story = { ...at('mobile'), ...guest };

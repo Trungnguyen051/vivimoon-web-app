@@ -17,7 +17,7 @@ export function CartSummaryCard({
   /** Pricing failed: says so and offers `onRetry`. */
   failed: boolean;
   onRetry: () => void;
-  /** Shows the note that lines no longer sold are not counted. */
+  /** A ticked line is no longer sold: notes it is not counted and why "Đặt hàng" is off. */
   unavailableNote: boolean;
   currency: Currency; locale: Locale; dict: Dictionary;
 }) {
@@ -40,7 +40,13 @@ export function CartSummaryCard({
           </>
         ) : null}
       </div>
-      {unavailableNote ? <p className="text-body-12 text-neutral-2 lg:text-body-14">{dict.cart.unavailableNote}</p> : null}
+      {unavailableNote ? (
+        <>
+          <p className="text-body-12 text-neutral-2 lg:text-body-14">{dict.cart.unavailableNote}</p>
+          {/* "Đặt hàng" is off while a ticked line is unsold (ADR 0012, as today): say what to do. */}
+          <p className="text-body-12 text-destructive lg:text-body-14">{dict.cart.unavailableBlocksCheckout}</p>
+        </>
+      ) : null}
     </section>
   );
 }
