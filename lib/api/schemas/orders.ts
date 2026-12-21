@@ -98,8 +98,8 @@ export type PublicOrder = z.infer<typeof publicOrderSchema>;
 export const paymentOrderSchema = orderSchema.omit({ userId: true, guestEmail: true });
 export type PaymentOrder = z.infer<typeof paymentOrderSchema>;
 
-/** What the QR page can do to its order's payment (#205). */
-export const paymentActionSchema = z.enum(['confirm', 'cod', 'renew']);
+/** What the QR page can do to its order's payment (#205): "Chuyển khoản thành công", a new code, "Huỷ đơn hàng" (#411). */
+export const paymentActionSchema = z.enum(['confirm', 'renew', 'cancel']);
 export type PaymentAction = z.infer<typeof paymentActionSchema>;
 
 export type NotificationChannel = z.infer<typeof notificationChannelSchema>;

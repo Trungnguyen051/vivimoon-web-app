@@ -1,5 +1,5 @@
 /** How long a QR order is held for its transfer (#205, ADR-0025). */
-export const QR_HOLD_MINUTES = 15;
+const QR_HOLD_MINUTES = 15;
 
 /**
  * When a QR order's hold ends, in epoch ms: from when it was placed, or from its

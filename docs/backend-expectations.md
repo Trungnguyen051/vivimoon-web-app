@@ -25,7 +25,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - A failure in awarding or holding points, or in saving the payment method, leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
 - The Order Code is random and unguessable: it is the only credential Order Lookup asks for. (ADR-0022; GLOSSARY "Order Code")
 - A QR or e-wallet order carries a payment intent with either a `qrCode` or a `redirectUrl`; a COD order carries none. (ADR-0007, ADR-0025; `lib/api/resources/payments/mock.test.ts`)
-- A QR order still unpaid when its hold runs out is expired, and can be renewed or switched to COD. (`lib/api/resources/orders/mock-payment.test.ts`)
+- A QR order still unpaid when its hold runs out is expired, and can be renewed or cancelled. There is no switch to COD from the QR page. (`lib/api/resources/orders/mock-payment.test.ts`)
 
 ## Looking an order up
 
@@ -173,7 +173,7 @@ The storefront shows the lines, rows and totals it is given and adds up no money
 - The success read (the order by code) may carry `loyaltyCard`, a title and a body in the shopper's language; the page draws them and works out nothing. Backend decides whether to send it and what it says. The mock sends a member's ("Bạn vừa tích {n} điểm") and a guest's ("Bạn sắp lên hạng Vip Vilenser", the amount left to the next tier). Whoever holds the Order Code reads it (ADR 0022), so what it may tell about the Loyalty Phone's tier, a guest's progress included, is the backend's call. Order Lookup does not carry it. (ADR 0041)
 - The order no longer carries a notification channel.
 - Backend decides when a QR transfer counts as paid. The mock marks it paid when the shopper presses "Chuyển khoản thành công".
-- An unpaid QR order can be cancelled with its Order Code alone, from the QR page. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
+- An unpaid QR order can be cancelled with its Order Code alone, from the QR page (the payment route's `cancel` action; `cod` is gone). The mock allows it for an unpaid QR order, an expired one included, and refuses a paid, COD or already cancelled one. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
 - Backend decides which products fill "Mua thêm để được freeship", "Khám phá sản phẩm" and "Có thể bạn cũng thích". The mock returns best-sellers.
 - The storefront no longer pre-picks a member's last payment method; saving it at placement is the backend's to keep or drop.
 

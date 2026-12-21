@@ -43,16 +43,17 @@ describe('/api/orders/payment', () => {
     expect(body.data.payment.status).toBe('paid');
   });
 
-  it('switches to COD', async () => {
+  it('cancels an unpaid QR order by its code alone', async () => {
     const { code } = await placeQr();
-    const body = await (await post({ code, action: 'cod' })).json();
-    expect(body.data.payment).toEqual({ method: 'cod', status: 'pending' });
+    const body = await (await post({ code, action: 'cancel' })).json();
+    expect(body.data.status).toBe('cancelled');
   });
 
-  it('409s an action the payment no longer allows', async () => {
+  it('409s a cancel the payment no longer allows (already paid), and 400s the dropped cod action', async () => {
     const { code } = await placeQr();
     await post({ code, action: 'confirm' });
-    expect((await post({ code, action: 'cod' })).status).toBe(409);
+    expect((await post({ code, action: 'cancel' })).status).toBe(409);
+    expect((await post({ code, action: 'cod' })).status).toBe(400);
   });
 
   it('400s an unknown action', async () => {
