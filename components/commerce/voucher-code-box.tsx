@@ -70,7 +70,7 @@ export function VoucherCodeBox({ dict, error, onApply, onType, variant = 'cart',
           className={wallet ? 'flex-1' : 'h-12 flex-1'}
         />
         {wallet ? (
-          <Button type="submit" tone="gold" size="lg" className="lg:h-10 lg:px-4 lg:text-body-16" disabled={buttonOff || !code.trim()}>{dict.apply}</Button>
+          <Button type="submit" tone="gold" size="sm" className="max-lg:h-11 max-lg:px-6 max-lg:text-body-14 max-lg:disabled:text-body-14" disabled={buttonOff || !code.trim()}>{dict.apply}</Button>
         ) : (
           <Button type="submit" tone="black" size="lg" className="h-12 px-6" disabled={!code.trim()}>{dict.apply}</Button>
         )}

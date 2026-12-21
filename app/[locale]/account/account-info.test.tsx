@@ -452,7 +452,7 @@ describe('the new name', () => {
     vi.stubGlobal('fetch', vi.fn(async (path: string) => {
       if (path === '/api/account') return json({ ok: true, data: renamed });
       if (path === '/api/loyalty') return json({ ok: true, data: { balance: 0, history: [], member: { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], topTierBenefit: 'x' } } });
-      return json({ ok: true, data: [] });
+      return json({ ok: true, data: { vouchers: [], counts: { available: 0, used: 0, expired: 0 } } });
     }));
     const dict = getDictionary('vi');
     useSessionStore.setState({ user: member, status: 'authenticated' });
