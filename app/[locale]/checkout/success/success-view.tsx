@@ -92,11 +92,11 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
           <h2 id="support-card" className="font-heading text-2xl md:text-[32px] md:leading-10">{t.support.title}</h2>
           <p className="text-muted-foreground">{t.support.body}</p>
           {/* Pictures, not links, until the addresses arrive (#326). */}
-          <ul className="flex gap-3">
+          <div role="group" className="flex gap-3">
             {SOCIALS.map((s) => (
-              <li key={s} role="img" aria-label={t.support.channels[s]} className="size-10 rounded-full bg-muted" />
+              <span key={s} role="img" aria-label={t.support.channels[s]} className="size-10 rounded-full bg-muted" />
             ))}
-          </ul>
+          </div>
         </section>
         {card ? (
           <section aria-labelledby="loyalty-card" className="flex flex-col gap-4 bg-secondary p-5 md:p-8">

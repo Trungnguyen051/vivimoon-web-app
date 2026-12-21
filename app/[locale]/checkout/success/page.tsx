@@ -32,7 +32,8 @@ export default async function SuccessPage({ params, searchParams }: {
 
   const [order, lenses] = await Promise.all([
     code && normalizeOrderCode(code) ? readOrder(code) : null,
-    catalog.listProducts({ sort: 'bestselling' }),
+    // The order is placed: a failed row read must not cost the shopper the page, so the row is left out.
+    catalog.listProducts({ sort: 'bestselling' }).catch(() => []),
   ]);
 
   return (

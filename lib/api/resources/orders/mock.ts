@@ -8,7 +8,7 @@ import { loyalty } from '@/lib/api/resources/loyalty';
 // The mock itself, not the resource index: account's mock reaches back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { REVIEW_MEDIA_LIMITS, type Review, type ReviewCreate } from '@/lib/api/schemas/catalog';
-import type { Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
+import type { LoyaltyCard, Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
 import { hasLiveReview, reviewableLine } from '@/lib/orders/line-review';
 import { shortName } from '@/lib/products/reviews';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
@@ -16,14 +16,19 @@ import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 
 /** The loyalty card's words as the frames draw them (ADR 0041, 1098:77651 and 1097:69421); the backend writes these in the real thing. */
+// shortcut: Vietnamese only, whatever the locale; the backend writes it in the shopper's language.
 const memberCard = (points: number) => ({
-  title: `Bạn vừa tích ${points.toLocaleString('vi-VN')} điểm`,
+  title: `Bạn vừa tích ${points} điểm`,
   body: 'Điểm có thể được quy ra nhiều quyền lợi & ưu đãi hấp dẫn',
 });
-const GUEST_CARD = {
+const guestCard = {
   title: 'Bạn sắp lên hạng Vip Vilenser',
   body: 'Còn 3.750.000đ nữa để lên SVIP Vilenser — giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật',
 };
+
+/** A member with no points to earn gets no card, and the page leaves it out. */
+const loyaltyCard = (userId: string | null, points: number): { loyaltyCard?: LoyaltyCard } =>
+  userId ? (points > 0 ? { loyaltyCard: memberCard(points) } : {}) : { loyaltyCard: guestCard };
 
 /** Thrown by the mock so the route handler can map it to an envelope. */
 export class OrderError extends Error {
@@ -178,7 +183,7 @@ export const mockOrders = {
         // COD places with no intent (ADR-0025).
         ...(input.paymentMethod === 'cod' ? {} : { intent: await payments.createIntent({ method: input.paymentMethod }) }),
       },
-      loyaltyCard: userId ? memberCard(priced.pointsToEarn ?? 0) : GUEST_CARD,
+      ...loyaltyCard(userId, priced.pointsToEarn ?? 0),
       ...(input.note ? { note: input.note } : {}),
       ...(userId ? { userId } : input.email ? { guestEmail: input.email } : {}),
     };
