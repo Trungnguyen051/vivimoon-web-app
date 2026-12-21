@@ -45,8 +45,8 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
       <AccountTitle>{t.title}</AccountTitle>
 
       {counts.all > 0 ? (
-        // Figma note 1355:26380: on a phone the row sticks under the site header (49px: `components/layout/header.tsx`) while the list scrolls.
-        <Tabs value={tab} className="max-lg:sticky max-lg:top-[49px] max-lg:z-30 max-lg:bg-white">
+        // Figma note 1355:26380: on a phone the row sticks under the site header (`--site-header-height`) while the list scrolls.
+        <Tabs value={tab} className="max-lg:sticky max-lg:top-(--site-header-height) max-lg:z-30 max-lg:bg-white">
           <TabsList aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
             {ORDER_TABS.map((id) => (
               <TabsTrigger key={id} value={id} nativeButton={false} render={<Link href={ordersHref(locale, id)} />} className="-mb-px shrink-0">

@@ -81,7 +81,7 @@ describe('the order history page', () => {
     await open('/vi/account/orders');
     // The Tabs root is the sticky box (its parent is the page's column, so it stays while every card scrolls past); jsdom has no layout, the measured proof is in the evidence folder.
     const root = screen.getByRole('tablist', { name: dict.orders.tabsLabel }).closest('[data-slot="tabs"]')!;
-    expect(root).toHaveClass('max-lg:sticky', 'max-lg:top-[49px]', 'max-lg:z-30', 'max-lg:bg-white');
+    expect(root).toHaveClass('max-lg:sticky', 'max-lg:top-(--site-header-height)', 'max-lg:z-30', 'max-lg:bg-white');
     expect(root.className).not.toMatch(/(^|\s)(sticky|fixed)(\s|$)/);
     const hrefs = tabs().getAllByRole('tab').map((t) => t.getAttribute('href'));
     expect(hrefs).toEqual(ORDER_TABS.map((id) => ordersHref('vi', id)));
