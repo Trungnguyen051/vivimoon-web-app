@@ -2,7 +2,9 @@ import type { Preview } from '@storybook/nextjs-vite';
 import { utmAvo, mightyWings } from '../app/fonts';
 import '../app/globals.css';
 import { mswLoader } from 'msw-storybook-addon/csf3';
-import { handlers, resetMockState } from './handlers';
+import { resetMockAddressesState } from '../lib/api/resources/account/mock';
+import { useSessionStore } from '../features/session/session-store';
+import { handlers } from './handlers';
 import { viewportOptions } from './viewports';
 
 // Pop-ups portal out of the story's wrapper, so the font variables also go on <html>, as the root layout does (#276).
@@ -13,7 +15,9 @@ const preview: Preview = {
   // Mock Service Worker answers the browser's `/api/*` requests from the house mocks (#408); a story overrides one in its `beforeEach`.
   loaders: [mswLoader()],
   beforeEach: ({ msw }) => {
-    resetMockState();
+    // The address book and the session are shared by every story of a run: each story starts from the seed, signed out.
+    resetMockAddressesState();
+    useSessionStore.setState(useSessionStore.getInitialState(), true);
     msw.use(...handlers);
   },
   decorators: [

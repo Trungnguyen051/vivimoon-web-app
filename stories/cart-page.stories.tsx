@@ -57,20 +57,16 @@ const lensLine: CartLine = {
 const retiredLine: CartLine = { ...lensLine, lineKey: lineKey('v-retired', rx), variantId: 'v-retired' };
 const member = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678' };
 
-const cartOf = (lines: CartLine[], user: typeof member | null = null) => () => {
+/** A `beforeEach` that fills the cart with `lines` (those in `unticked` left unticked) for a guest, or for `user`. */
+const cartOf = (lines: CartLine[], { user = null, unticked = [] }: { user?: typeof member | null; unticked?: string[] } = {}) => () => {
   useSessionStore.setState(user ? { user, status: 'authenticated' } : { user: null, status: 'anonymous' });
-  useCartStore.setState({ lines, unticked: [], voucherCode: undefined, hydrated: true });
-};
-
-const guestWith = (lines: CartLine[], unticked: string[] = []) => () => {
-  useSessionStore.setState({ user: null, status: 'anonymous' });
   useCartStore.setState({ lines, unticked, voucherCode: undefined, hydrated: true });
 };
 
 /** @summary The empty cart with its product row, at 1440, against `1098:69992`. */
 export const EmptyDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  beforeEach: guestWith([]),
+  beforeEach: cartOf([]),
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.cart.empty)).toBeVisible();
     await expect(canvas.getByRole('region', { name: dict.cart.discover })).toBeVisible();
@@ -81,7 +77,7 @@ export const EmptyDesktop: Story = {
 /** @summary The empty cart with its product row on a phone, against `1131:7777`. */
 export const EmptyMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  beforeEach: guestWith([]),
+  beforeEach: cartOf([]),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link', { name: dict.cart.emptyBrowse })).toBeVisible();
     await expect(canvas.getByRole('region', { name: dict.cart.discover })).toBeVisible();
@@ -91,7 +87,7 @@ export const EmptyMobile: Story = {
 /** @summary A guest's cart with its one line unticked: every figure "—", the bar's "Đặt hàng" disabled, at 1440. */
 export const NothingTickedDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  beforeEach: guestWith([accessoryLine], [accessoryLine.lineKey]),
+  beforeEach: cartOf([accessoryLine], { unticked: [accessoryLine.lineKey] }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('button', { name: dict.cart.orderButton })).toBeDisabled();
   },
@@ -100,7 +96,7 @@ export const NothingTickedDesktop: Story = {
 /** @summary The same cart on a phone: scrolled to the end, the page's last content ends above the sticky bar. */
 export const NothingTickedMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  beforeEach: guestWith([accessoryLine], [accessoryLine.lineKey]),
+  beforeEach: cartOf([accessoryLine], { unticked: [accessoryLine.lineKey] }),
   play: async ({ canvas }) => {
     const bar = document.querySelector<HTMLElement>('[data-action-bar]')!;
     await expect(canvas.getByRole('button', { name: dict.cart.orderButton })).toBeDisabled();
@@ -112,9 +108,10 @@ export const NothingTickedMobile: Story = {
   },
 };
 
-/** The page has priced the lens line: its powers are read and the total is the server's. */
-const pricedPlay: Story['play'] = async ({ canvas }) => {
+/** The page has priced the lens line: the total is the server's, and the power selects are enabled once its powers are read. */
+const pricedPlay: NonNullable<Story['play']> = async ({ canvas }) => {
   await waitFor(() => expect(canvas.getAllByText(formatPrice(lensLine.unitPrice, 'VND', 'vi')).length).toBeGreaterThan(0));
+  await waitFor(() => expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toBeEnabled());
   await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toBeVisible();
 };
 
@@ -123,7 +120,7 @@ export const GuestWithLinesDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   beforeEach: cartOf([lensLine]),
   play: async (context) => {
-    await pricedPlay!(context);
+    await pricedPlay(context);
     await expect(context.canvas.getByText(dict.signInBanner.title)).toBeVisible();
   },
 };
@@ -135,12 +132,12 @@ export const GuestWithLinesMobile: Story = {
   play: pricedPlay,
 };
 
-/** @summary A member's cart with the same lens pair, no sign-in banner and the member vouchers, at 1440, against `1098:73131`. */
+/** @summary A member's cart with the same lens pair, no sign-in banner, at 1440, against `1098:73131`. */
 export const MemberWithLinesDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  beforeEach: cartOf([lensLine], member),
+  beforeEach: cartOf([lensLine], { user: member }),
   play: async (context) => {
-    await pricedPlay!(context);
+    await pricedPlay(context);
     await expect(context.canvas.queryByText(dict.signInBanner.title)).toBeNull();
   },
 };
@@ -148,7 +145,7 @@ export const MemberWithLinesDesktop: Story = {
 /** @summary The same member's cart on a phone, against `1136:10236`. */
 export const MemberWithLinesMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  beforeEach: cartOf([lensLine], member),
+  beforeEach: cartOf([lensLine], { user: member }),
   play: pricedPlay,
 };
 
@@ -159,6 +156,7 @@ export const LineNoLongerSoldDesktop: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText(dict.cart.unavailable)).toBeVisible();
     await expect(canvas.getByText(dict.cart.unavailableBlocksCheckout)).toBeVisible();
+    await expect(canvas.getByRole('button', { name: dict.cart.orderButton })).toBeDisabled();
   },
 };
 

@@ -96,13 +96,17 @@ export const MemberWithLinesMobile: Story = {
 export const MemberUsesSavedAddressDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   beforeEach: checkingOut(member),
-  play: async ({ canvas, userEvent }) => {
-    await priced({ canvas } as never);
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    await priced(context);
     await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.open }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click((await screen.findAllByRole('button', { name: dict.addressBook.use }))[0]);
     await waitFor(() => expect(dialog).not.toBeVisible());
     await expect(canvas.getByLabelText(t.recipient)).toHaveValue('Nguyễn Thị Mai');
     await expect(canvas.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
+    // The ward list is read from `/api/locations` after the province is set: wait for it, or the shot misses it.
+    await waitFor(() => expect(canvas.getByLabelText(t.province)).toHaveTextContent('Hồ Chí Minh'));
+    await waitFor(() => expect(canvas.getByLabelText(t.ward)).toHaveTextContent('Bến Nghé'));
   },
 };

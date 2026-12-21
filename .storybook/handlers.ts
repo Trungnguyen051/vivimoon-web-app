@@ -3,7 +3,7 @@ import { catalog } from '@/lib/api/resources/catalog';
 import { pricing, PricingError } from '@/lib/api/resources/pricing';
 import { locations } from '@/lib/api/resources/locations';
 import { account } from '@/lib/api/resources/account';
-import { AddressError, resetMockAddressesState } from '@/lib/api/resources/account/mock';
+import { AddressError } from '@/lib/api/resources/account/mock';
 import { addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
 import { priceCartRequestSchema } from '@/lib/api/schemas/cart';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
@@ -20,8 +20,8 @@ import type { z } from 'zod';
  * the session store's user, where the real routes read the session cookie.
  */
 const ok = (data: unknown) => HttpResponse.json({ ok: true, data });
-export const fail = (code: ErrorCode, message: string) =>
-  HttpResponse.json({ ok: false, error: { code, message } }, { status: HTTP_STATUS[code] });
+export const fail = (code: ErrorCode, message: string, extra: Record<string, unknown> = {}) =>
+  HttpResponse.json({ ok: false, error: { code, message, ...extra } }, { status: HTTP_STATUS[code] });
 
 const sessionUserId = () => useSessionStore.getState().user?.id ?? null;
 
@@ -29,7 +29,19 @@ const sessionUserId = () => useSessionStore.getState().user?.id ?? null;
 function parsed<T extends z.ZodTypeAny>(schema: T, input: unknown): { data: z.infer<T> } | { response: Response } {
   const result = schema.safeParse(input);
   if (result.success) return { data: result.data };
-  return { response: fail('validation_failed', result.error.issues[0].message) };
+  const issue = result.error.issues[0];
+  return { response: fail('validation_failed', issue.message, { field: issue.path.join('.') || undefined }) };
+}
+
+/** The request's JSON body parsed by `schema`, or the 400 envelope `parseBody` sends for a body that is not JSON. */
+async function parsedBody<T extends z.ZodTypeAny>(schema: T, request: Request) {
+  let json: unknown;
+  try {
+    json = await request.json();
+  } catch {
+    return { response: fail('validation_failed', 'Expected a JSON body') };
+  }
+  return parsed(schema, json);
 }
 
 const addressError = (error: unknown) => {
@@ -39,7 +51,7 @@ const addressError = (error: unknown) => {
 
 export const handlers: HttpHandler[] = [
   http.post('/api/cart/price', async ({ request }) => {
-    const body = parsed(priceCartRequestSchema, await request.json());
+    const body = await parsedBody(priceCartRequestSchema, request);
     if ('response' in body) return body.response;
     try {
       return ok(await pricing.priceCart(body.data, sessionUserId()));
@@ -56,7 +68,7 @@ export const handlers: HttpHandler[] = [
 
   http.get('/api/locations', async ({ request }) => {
     const province = new URL(request.url).searchParams.get('province');
-    if (province === '') return fail('validation_failed', 'province must not be empty');
+    if (province === '') return fail('validation_failed', 'province must not be empty', { field: 'province' });
     return ok(province ? await locations.wards(province) : await locations.provinces());
   }),
 
@@ -67,7 +79,7 @@ export const handlers: HttpHandler[] = [
   http.post('/api/account/addresses', async ({ request }) => {
     const userId = sessionUserId();
     if (!userId) return fail('unauthorized', 'Sign in to add an address');
-    const body = parsed(addressCreateSchema, await request.json());
+    const body = await parsedBody(addressCreateSchema, request);
     if ('response' in body) return body.response;
     try {
       return ok(await account.addAddress(userId, body.data));
@@ -78,7 +90,7 @@ export const handlers: HttpHandler[] = [
   http.patch('/api/account/addresses/:id', async ({ request, params }) => {
     const userId = sessionUserId();
     if (!userId) return fail('unauthorized', 'Sign in to update your address');
-    const body = parsed(addressPatchSchema, await request.json());
+    const body = await parsedBody(addressPatchSchema, request);
     if ('response' in body) return body.response;
     try {
       return ok(await account.patchAddress(userId, String(params.id), body.data));
@@ -96,6 +108,3 @@ export const handlers: HttpHandler[] = [
     }
   }),
 ];
-
-/** The address book is in-memory state shared by every story of a run: each story starts from the seed. */
-export const resetMockState = resetMockAddressesState;
