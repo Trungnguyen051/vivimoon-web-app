@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 import type { LoyaltyMember } from '@/lib/api/schemas/loyalty';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { useSessionStore } from '@/features/session/session-store';
 import { AccountMenuPanel } from './account-menu';
 
 const dict = getDictionary('vi');
@@ -139,3 +140,27 @@ export const ReadFailedMobile: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   ...at('mobile'), ...notRead('failed') };
+
+/** "Đổi mật khẩu" tapped in the menu: the pop-up opens over the menu, which stays open behind it (the sign-out confirm does the same, frame 1357:27663). */
+const changePassword = (): Story => ({
+  ...state('vilenser', true),
+  // a11y: 'todo' until the owner rules on the Figma colour contrast of the blue "Quên mật khẩu?" link (docs/reports/a11y-design-violations.md D4); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  // The pop-up reads the account (`GET /api/account`, answered by MSW) for the signed-in member.
+  beforeEach: () => useSessionStore.setState({ user: { id: 'u-001', name: 'Nguyễn Minh Anh', phone: '0912345678' }, status: 'authenticated' }),
+  play: async ({ userEvent }) => {
+    const menu = await screen.findByRole('dialog');
+    await waitFor(() => expect(menu.getAnimations().length).toBe(0));
+    await userEvent.click(screen.getByRole('button', { name: dict.accountMenu.rows['change-password'] }));
+    const popup = await screen.findByRole('dialog', { name: dict.accountMenu.changePassword.title });
+    await waitFor(() => expect(popup).not.toHaveAttribute('data-starting-style'));
+    await screen.findByLabelText(dict.accountMenu.changePassword.next);
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('INPUT'));
+    (document.activeElement as HTMLElement | null)?.blur();
+  },
+});
+
+/** @summary Use to check "Đổi mật khẩu" in the menu on desktop: a button, not a link, opening the 560px pop-up over the menu. Frame 1294:27665. */
+export const ChangePasswordDesktop: Story = { ...at('desktop'), ...changePassword() };
+/** @summary "Đổi mật khẩu" in the menu on a phone: the 343px pop-up centred over the panel. Frame 1352:25462. */
+export const ChangePasswordMobile: Story = { ...at('mobile'), ...changePassword() };

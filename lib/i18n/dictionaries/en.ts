@@ -422,6 +422,17 @@ export const en = {
       done: 'Signed out',
       failed: 'We could not sign you out. Please try again.',
     },
+    /** The change-password pop-up (frames 1294:27665, 1352:25462). The helper, "Forgot password?", the eye's names, the same-password line and the lock's line are `auth`'s: see `changePasswordDict`. */
+    changePassword: {
+      title: 'Change password',
+      intro: { one: 'Password must be at least {count} character, with letters and digits.', other: 'Password must be at least {count} characters, with letters and digits.' },
+      current: 'Current password', next: 'New password', repeat: 'Repeat new password',
+      mismatch: 'The passwords do not match',
+      wrong: 'Wrong password. Please try again',
+      failed: 'We could not change your password. Please try again.',
+      submit: 'Update password',
+      done: 'Password changed',
+    },
     tierUp: 'Congratulations, you have reached {tier}',
   },
   orders: {
