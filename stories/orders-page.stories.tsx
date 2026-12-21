@@ -87,7 +87,7 @@ export const AllDesktop: Story = {
   args: { who: 'u-001', tab: 'all' }, ...desktop,
   play: async ({ canvas, loaded }) => {
     await expect(canvas.getByRole('tab', { name: tabLabel('all', loaded.list.counts.all), selected: true })).toBeVisible();
-    for (const status of ['pending', 'packing', 'shipping', 'delivered', 'cancelled'] as const) {
+    for (const status of ORDER_TABS.filter((tab) => tab !== 'all')) {
       await expect(canvas.getAllByText(t.display[status]).length).toBeGreaterThan(0);
     }
     await expect(canvas.getAllByRole('button', { name: t.buyAgain }).length).toBeGreaterThan(0);

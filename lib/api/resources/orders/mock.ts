@@ -9,7 +9,7 @@ import { loyalty } from '@/lib/api/resources/loyalty';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOrderRequest, StoredOrder } from '@/lib/api/schemas/orders';
 import type { OrderStatus } from '@/lib/orders/statuses';
-import { ORDER_TABS, ORDERS_PAGE_SIZE, orderInTab, type OrderTab } from '@/lib/orders/display-status';
+import { ORDERS_PAGE_SIZE, orderInTab, tabRecord, type OrderTab } from '@/lib/orders/display-status';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
@@ -227,7 +227,7 @@ export const mockOrders = {
       orders: inTab.slice((shown - 1) * ORDERS_PAGE_SIZE, shown * ORDERS_PAGE_SIZE).map(withActions),
       page: shown,
       pageCount,
-      counts: Object.fromEntries(ORDER_TABS.map((t) => [t, mine.filter((o) => orderInTab(o.status, t)).length])) as OrderList['counts'],
+      counts: tabRecord((t) => mine.filter((o) => orderInTab(o.status, t)).length),
     };
   },
 

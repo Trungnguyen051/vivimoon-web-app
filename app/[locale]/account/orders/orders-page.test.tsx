@@ -35,6 +35,7 @@ vi.mock('@/lib/api/server-fetch', () => ({
 
 const { default: OrderHistoryPage } = await import('./page');
 const { default: OrderDetailPage } = await import('./[id]/page');
+const { default: ProductsHomePage } = await import('../../products/page');
 const { signSession } = await import('@/lib/auth/cookie');
 const { mockOrders, resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
 const { getDictionary } = await import('@/lib/i18n/dictionaries');
@@ -116,7 +117,11 @@ describe('the order history page', () => {
   it('"Mua sắm ngay" goes to the product list', async () => {
     signIn('u-no-orders');
     await open('/vi/account/orders');
-    expect(screen.getByRole('link', { name: dict.orders.empty.shop })).toHaveAttribute('href', productListPath('vi'));
+    const href = screen.getByRole('link', { name: dict.orders.empty.shop }).getAttribute('href');
+    expect(href).toBe(productListPath('vi'));
+    cleanup();
+    render(await ProductsHomePage({ params: Promise.resolve({ locale: 'vi' }) })); // the page the address is, as a shopper lands on it
+    expect(screen.getByRole('heading', { level: 2, name: dict.home.moments.title })).toBeInTheDocument();
   });
 
   it('pages by 10 under the kit Pagination, each link an address, and follows page 2', async () => {

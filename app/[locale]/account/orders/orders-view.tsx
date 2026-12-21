@@ -29,6 +29,8 @@ export type OrdersViewProps = {
  * Pagination under them. With no orders at all the tabs go and the empty state shows; a tab with none shows the same empty state.
  * It takes the server page's read as props, so a story renders it with mock data.
  *
+ * Use `OrderDetailView` for a single order.
+ *
  * @summary The order history: tabs as links, the order cards, pagination and the empty state.
  */
 export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) {

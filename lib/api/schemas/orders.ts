@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ORDER_STATUSES } from '@/lib/orders/statuses';
-import { ORDER_TABS, type OrderTab } from '@/lib/orders/display-status';
+import { tabRecord } from '@/lib/orders/display-status';
 import { giftLineSchema, priceCartRequestSchema, priceLineInputSchema, pricedLineSchema, pricedCartSchema } from './cart';
 import { currencySchema } from './catalog';
 import { lineRxSchema, purchaseUnitSchema } from './rx';
@@ -115,7 +115,7 @@ export const orderListSchema = z.object({
   /** The page returned: the one asked for, held within `1..pageCount`. */
   page: z.number().int().min(1),
   pageCount: z.number().int().min(1),
-  counts: z.object(Object.fromEntries(ORDER_TABS.map((tab) => [tab, tabCount])) as Record<OrderTab, typeof tabCount>),
+  counts: z.object(tabRecord(() => tabCount)),
 });
 export type OrderList = z.infer<typeof orderListSchema>;
 

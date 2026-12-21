@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import type { DisplayStatus } from '@/lib/orders/display-status';
+import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { OrderStatusPill } from './order-status-pill';
 
 const dict = getDictionary('vi');
-const STATUSES = ['pending', 'packing', 'shipping', 'delivered', 'cancelled', 'returned'] as const satisfies readonly DisplayStatus[];
+const STATUSES = [...new Set(Object.values(DISPLAY_STATUS))];
 
 /**
  * The status pill of an order, one colour per display status: grey, black, green and red tints. Frames `1295:28284` (desktop, 14/20 type)

@@ -44,6 +44,8 @@ export function AccountStickyBar({ className, ...props }: React.ComponentProps<'
  * The empty state of an account page (`Account/ Empty state`, desktop `1295:28268`, mobile `1355:25304`): a round icon, a title, a line
  * and the way on. The page gives the icon and the action; a tab or list with nothing in it shows this and not its own controls.
  *
+ * Use the kit `Empty` for an empty state outside the account pages, which has its own look.
+ *
  * @summary The account pages' empty state: icon circle, title, text and an action.
  */
 export function AccountEmptyState({ icon, title, text, action, className }: {

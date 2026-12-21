@@ -1,3 +1,4 @@
+import type { Locale } from '@/lib/i18n/config';
 import type { OrderStatus } from './statuses';
 
 /**
@@ -22,6 +23,9 @@ export type DisplayStatus = (typeof DISPLAY_STATUS)[OrderStatus];
 export const ORDER_TABS = ['all', 'pending', 'packing', 'shipping', 'delivered', 'cancelled'] as const;
 export type OrderTab = (typeof ORDER_TABS)[number];
 
+/** One value for every tab, keyed by the list above: the one place the keys of `ORDER_TABS` become a typed record. */
+export const tabRecord = <T>(make: (tab: OrderTab) => T): Record<OrderTab, T> => Object.fromEntries(ORDER_TABS.map((tab) => [tab, make(tab)])) as Record<OrderTab, T>;
+
 /** Orders a page of the history shows. */
 export const ORDERS_PAGE_SIZE = 10;
 
@@ -38,7 +42,7 @@ export function parseOrderPage(raw: string | undefined): number {
 }
 
 /** The order history's address: the tab and the page, each left out when it is the default ("all", page 1). */
-export function ordersHref(locale: string, tab: OrderTab = 'all', page = 1): string {
+export function ordersHref(locale: Locale, tab: OrderTab = 'all', page = 1): string {
   const query = new URLSearchParams();
   if (tab !== 'all') query.set('status', tab);
   if (page > 1) query.set('page', String(page));

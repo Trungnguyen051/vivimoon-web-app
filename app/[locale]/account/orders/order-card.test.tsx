@@ -11,7 +11,7 @@ import { ORDER_STATUSES } from '@/lib/orders/statuses';
 import { formatDate, formatPrice } from '@/lib/utils/format';
 import type { HistoryLine } from '@/components/commerce/history-lines';
 import type { Order, OrderAction } from '@/lib/api/schemas/orders';
-import type { Locale } from '@/lib/i18n/config';
+import { locales, type Locale } from '@/lib/i18n/config';
 import { OrderCard } from './order-card';
 
 const push = vi.fn();
@@ -57,7 +57,7 @@ describe('OrderCard buttons per action set', () => {
 
   it.each(sets)('draws "Xem chi tiết" always and "Mua lại" only with `buy-again`, in the drawn order, for a %s order', (status) => {
     const actions = ORDER_ACTIONS[status];
-    for (const locale of ['vi', 'en'] as const) {
+    for (const locale of locales) {
       const dict = getDictionary(locale);
       const two = [line(1), line(2)];
       const { unmount } = renderCard(order(status, actions, two), two, locale);
@@ -72,7 +72,7 @@ describe('OrderCard buttons per action set', () => {
 
 describe('OrderCard head and total', () => {
   it.each(ORDER_STATUSES)('names a %s order by the pill of its display status, in both locales', (status) => {
-    for (const locale of ['vi', 'en'] as const) {
+    for (const locale of locales) {
       const dict = getDictionary(locale);
       const { unmount } = renderCard(order(status, ORDER_ACTIONS[status]), lines3, locale);
       expect(screen.getByText(dict.orders.display[DISPLAY_STATUS[status]])).toHaveAttribute('data-status', DISPLAY_STATUS[status]);
@@ -80,7 +80,7 @@ describe('OrderCard head and total', () => {
     }
   });
 
-  it.each(['vi', 'en'] as const)('writes the code, the date, the item count and the total as the %s frame does', (locale) => {
+  it.each(locales)('writes the code, the date, the item count and the total as the %s frame does', (locale) => {
     const dict = getDictionary(locale);
     renderCard(order('placed', ['cancel']), lines3, locale);
     expect(screen.getByRole('link', { name: fill(dict.orders.card.code, { code: 'VVM-AAA' }) })).toBeInTheDocument();

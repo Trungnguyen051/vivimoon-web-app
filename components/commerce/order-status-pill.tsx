@@ -19,6 +19,8 @@ const LOOK: Record<DisplayStatus, string> = {
  * An order's status as a pill: grey, black, green or red by display status (ADR 0039). `label` is the dictionary's text for the
  * status; the caller maps the order's status through `DISPLAY_STATUS`. Smaller type on a phone, as `Account/ Order status` draws it.
  *
+ * Use the kit `Badge` for a small label that is not an order status.
+ *
  * @summary The order status pill of the order card and the order detail.
  */
 export function OrderStatusPill({ status, label, className }: { status: DisplayStatus; label: string; className?: string }) {
