@@ -73,6 +73,8 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    Wait for an agent by its completion notification; never start an agent just to wait.
 
+   Every brief names how a subagent reaches the orchestrator: the surface id, re-given at each round, and a fallback file the orchestrator watches (e.g. `notes/outbox-<ticket>.md` in the evidence directory) for when a message fails with "No workspace or surface matches that target". A failed message is also told to the user in the reply.
+
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
 7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`. Fix all issues raised by the code review in a single fresh **fixer subagent**, on Opus at `effort: high`.
