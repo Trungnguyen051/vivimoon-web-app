@@ -102,7 +102,9 @@ describe('QrTransferView', () => {
     sessionStorage.setItem('vivimoon-last-order', '{}');
     vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: { ...order(), status: 'cancelled' } })));
     renderAt(0);
-    await userEvent.setup().click(screen.getByRole('button', { name: t.cancel }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: t.cancel }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
     expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
   });
