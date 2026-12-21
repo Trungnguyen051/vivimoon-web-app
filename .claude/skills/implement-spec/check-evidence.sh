@@ -41,6 +41,12 @@ if [ -f "$dir/code-review.md" ] && grep -qiE '(range|diff) (was|is) empty|empty 
   fail "code-review.md says the range was empty (rerun code-review as: cd <worktree>, target <integration>...HEAD)"
 fi
 
+# 1d. A ticked criterion (`[x]`) whose proof lines say it is not met was ticked by mistake.
+if [ -f "$dir/criteria.md" ]; then
+  bad=$(awk '/^[[:space:]]*(- |## .*)?\[[xX]\]/ {t=1; next} /^[[:space:]]*(- \[ \]|## )/ {t=0} t && tolower($0) ~ /not met|differ|cannot hold/ {print NR": "$0}' "$dir/criteria.md")
+  [ -z "$bad" ] || fail "criteria.md ticks a criterion whose proof says it is not met ($bad): untick it, or fix the code"
+fi
+
 # 2. Each check output starts with `HEAD <sha>` of the worktree's HEAD (test-visual.txt only when present).
 head=$(git -C "$wt" rev-parse HEAD) || exit 1
 for f in typecheck lint test test-visual; do
