@@ -80,7 +80,7 @@ The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bear
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
 
 **Order Action**:
-Something a shopper may do to an Order now: cancel, confirm it was received, return, review, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
+Something a shopper may do to an Order now: cancel, confirm it was received, return, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
 _Avoid_: Order button, status rule
 
 **Order Lookup**:
@@ -116,7 +116,7 @@ A way to deliver an order that the shopper picks at checkout, such as Hoả tố
 _Avoid_: Shipping method (in copy), delivery type
 
 **Review**:
-A shopper's rating and write-up of a product. It either comes from a marketplace listing (a Mirrored Review) or was written on Vivimoon by a member about a delivered, paid order line they bought, including guest orders that joined their account (ADR-0026). One live (pending or approved) Review per order line; a rejected or deleted one can be written again. Gifts can't be reviewed. A member may delete their own Review but not edit it. Reviews are written from the order in the account; the product page shows only buyers' photos (ADR-0037).
+A shopper's rating and write-up of a product, copied from a marketplace listing (a Mirrored Review). Members no longer write Reviews on Vivimoon (ADR-0026, superseded in part); the product page shows only buyers' photos (ADR-0037).
 _Avoid_: Rating (that's one field of a Review), comment
 
 **Mirrored Review**:
@@ -124,7 +124,7 @@ A Review copied from a Shopee or TikTok listing, keeping its source.
 _Avoid_: Imported review, external review
 
 **Review Moderation**:
-The check every Review written on Vivimoon passes before it is published. It is pending until approved or rejected, and the writer sees which. A rejected Review can be written again.
+The check every Review written on Vivimoon passed before it was published. Retired with writing Reviews (spec #425); the term stays for the stored `status` of a Review.
 _Avoid_: Approval (on its own), review queue
 
 **Eye Enlargement**:

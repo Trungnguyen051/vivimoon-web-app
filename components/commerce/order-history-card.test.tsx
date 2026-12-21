@@ -47,22 +47,21 @@ describe('OrderHistoryCard actions by status', () => {
   it.each([
     ['placed', [dict.orders.cancelOrder]],
     ['confirmed', [dict.orders.cancelOrder]],
-    ['delivered', [dict.orders.returnItems, dict.orders.review, dict.orders.buyAgain]],
+    ['delivered', [dict.orders.returnItems, dict.orders.buyAgain]],
     ['shipped', []],
     ['cancelled', []],
   ] as const)('%s', (status, expected) => {
     renderCard(status);
     const shown = labels();
-    for (const l of [dict.orders.cancelOrder, dict.orders.returnItems, dict.orders.review, dict.orders.buyAgain]) {
+    for (const l of [dict.orders.cancelOrder, dict.orders.returnItems, dict.orders.buyAgain]) {
       if ((expected as readonly string[]).includes(l)) expect(shown).toContain(l);
       else expect(shown).not.toContain(l);
     }
   });
 
-  it('links return to the support returns topic and review to the reviews anchor', () => {
+  it('links return to the support returns topic', () => {
     renderCard('delivered');
     expect(screen.getByRole('link', { name: dict.orders.returnItems })).toHaveAttribute('href', '/en/support/faq?category=doi-tra-va-bao-hanh');
-    expect(screen.getByRole('link', { name: dict.orders.review })).toHaveAttribute('href', '/en/product/lens-1#reviews');
   });
 });
 

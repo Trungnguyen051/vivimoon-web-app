@@ -320,7 +320,6 @@ describe('MegaNav', () => {
       'account/loyalty': null,
       'account/orders': null,
       'account/orders/[id]': null,
-      'account/orders/[id]/review/[lineKey]': null,
       'account/profile': null,
       'account/vouchers': null,
       '[...rest]': null,

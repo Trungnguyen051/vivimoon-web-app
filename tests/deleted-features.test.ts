@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sourceFiles, withoutComments } from './source-files';
-import { pathSegments, resolveRoute } from './route-tree';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
 
 /**
  * What spec #384 deletes from the product page and quick-add (ADR 0037). A ticket that removes
@@ -37,6 +37,13 @@ const DELETED_NAMES = [
   // The QR page (#417): the bank-transfer details module, its account-number format and the QR page's save-image and COD switch.
   'BANK_TRANSFER', 'formatAccountNumber', 'bank-transfer', 'saveQr', 'switchToCod',
   'maskPhone', 'maskEmail', 'mask-contact', 'PointsBlock', 'OrderInfo', 'FirstWearReads', 'FirstWearRead', 'firstWearReads',
+  // Writing Reviews is retired (#427): the write page's form and media field, the order line's Review state and its helper,
+  // the schemas and limits, and the mock's write, delete, media and moderation functions.
+  'ReviewForm', 'review-form', 'ReviewMediaField', 'review-media-field', 'OrderLineReview', 'order-line-review',
+  'reviewableLine', 'ReviewableLine', 'hasLiveReview', 'line-review', 'lineReviewSchema', 'LineReview',
+  'reviewCreateSchema', 'ReviewCreate', 'REVIEW_MEDIA_LIMITS', 'REVIEW_TEXT_LIMITS', 'ReviewMediaRef',
+  'writeReview', 'getLineReview', 'createReview', 'deleteReview', 'saveReviewMedia', 'getReviewMedia', 'isReviewMediaPublic',
+  'uploadFile', 'moderateReview', 'resetMockReviewsState', 'withWrittenReviews', 'sniffMediaType', 'mp4DurationSeconds', 'review-media',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
@@ -45,7 +52,15 @@ const DELETED_ROUTES = [
   '/api/products/aqua-daily-clear/reviews',
   '/api/products/aqua-daily-clear/reviews/eligibility',
   '/api/products/aqua-daily-clear/gallery',
+  // Writing Reviews (#427).
+  '/api/orders/o1/reviews',
+  '/api/reviews/r1',
+  '/api/reviews/media',
+  '/api/reviews/media/m1',
 ];
+
+/** The write page: no `page.tsx` resolves it (the locale is part of the path here). */
+const DELETED_PAGES = ['/en/account/orders/o1/review/l1'];
 
 const THIS_FILE = 'tests/deleted-features.test.ts';
 
@@ -70,13 +85,18 @@ describe('deleted features', () => {
     expect(resolveRoute('app', pathSegments(route, { stripLocale: false }), false, 'route.ts')).toBeNull();
   });
 
+  it.each(DELETED_PAGES)('%s has no page', (route) => {
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(route, { stripLocale: true }))).toBeNull();
+  });
+
   it('reads code, not comments, and whole names only', () => {
     expect(namesIn("// the old BundleOffer block\nimport { ReviewsListItem } from './x';")).toEqual([]);
     expect(namesIn("<HelpfulButton />\nimport { useBuyBoxStore } from '@/features/cart/buy-box-store';"))
       .toEqual(['HelpfulButton', 'useBuyBoxStore', 'buy-box-store']);
   });
 
-  it('finds a route handler that still exists', () => {
-    expect(resolveRoute('app', pathSegments('/api/reviews/r1', { stripLocale: false }), false, 'route.ts')).not.toBeNull();
+  it('finds a route handler and a page that still exist', () => {
+    expect(resolveRoute('app', pathSegments('/api/orders/o1', { stripLocale: false }), false, 'route.ts')).not.toBeNull();
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments('/en/account/orders/o1', { stripLocale: true }))).not.toBeNull();
   });
 });

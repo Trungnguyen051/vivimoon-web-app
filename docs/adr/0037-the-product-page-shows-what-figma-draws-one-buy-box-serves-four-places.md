@@ -24,5 +24,5 @@ Consequences:
 - A Bundle can no longer be added from the storefront. The pricing rule for a Bundle is the backend's to keep or drop (ADR-0028).
 - A product with more than one variant shows only its first. The mock gives each lens one colour.
 - A saved Default Rx may be a power that is not a drawn chip (any 0.25 step to 10.00); the buy box then starts on the first available power, not on the shopper's own.
-- Ratings and review text are no longer shown anywhere on the product page; Reviews are still written and moderated.
+- Ratings and review text are no longer shown anywhere on the product page; Reviews are no longer written on Vivimoon either (spec #425, ADR-0026 superseded in part).
 - The storefront is not live, so the deleted routes owe no redirect.
