@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { screen, userEvent } from 'storybook/test';
+import { expect, screen, userEvent } from 'storybook/test';
 import { Header } from './header';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -77,6 +77,15 @@ export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, befor
  */
 export const MobileWithCount: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: oneInCart, render: () => <Frame /> };
 
+/** The open panel hangs from the header with no line of the page between them (#440). */
+function expectPanelFlushUnderHeader() {
+  const panel = document.querySelector('[data-slot="navigation-menu-content"]')?.closest('[class*="rounded-b-3xl"]');
+  const header = document.querySelector('header');
+  expect(panel && header).toBeTruthy();
+  // The popup fades in over `base`; its edges are placed from the first frame, so no wait is needed.
+  expect(panel!.getBoundingClientRect().top).toBeCloseTo(header!.getBoundingClientRect().bottom, 2);
+}
+
 /** Sản phẩm open on a product list, showing one Lens Facet: hovers the item, then the Lens Facet. */
 const productsOpenAt = (id: ProductMenuGroup['id']): Story => ({
   beforeEach: oneInCart,
@@ -88,6 +97,7 @@ const productsOpenAt = (id: ProductMenuGroup['id']): Story => ({
     await userEvent.hover(await screen.findByRole('link', { name: dict.nav.products }));
     await userEvent.hover(await screen.findByRole('link', { name: dict.nav.facets[id] }));
     await screen.findByRole('list', { name: dict.nav.facets[id] });
+    expectPanelFlushUnderHeader();
   },
 });
 
@@ -129,5 +139,6 @@ export const Lookup: Story = {
   play: async () => {
     await userEvent.hover(await screen.findByRole('button', { name: dict.nav.lookup }));
     await screen.findByRole('link', { name: dict.nav.loyaltyLookup });
+    expectPanelFlushUnderHeader();
   },
 };
