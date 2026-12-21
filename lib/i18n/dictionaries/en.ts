@@ -219,28 +219,18 @@ export const en = {
   signInBanner: {
     title: 'Don’t miss out', body: 'Sign in to earn points and use your vouchers right away', action: 'Sign in',
   },
-  /** The order success page (#206). */
+  /** The order success page (#206, #411). */
   orderSuccess: {
     title: 'Order placed!', orderCode: 'Order code:',
     copyCode: 'Copy order code', copied: 'Order code copied',
-    sentVia: 'Your confirmation was sent via {channel} to {contact}.', sentViaChannel: 'Your confirmation was sent via {channel}.', lookupHint: 'Use the order code to look your order up any time.',
     track: 'Track order', continue: 'Continue shopping',
-    guest: {
-      title: 'You just earned {points} points',
-      body: 'Your points are held against {phone}. Create an account to use them, get a 30K voucher for next time and see your order history.',
-      zalo: 'Continue with Zalo', google: 'Google', otp: 'Use phone (OTP)',
+    support: {
+      title: 'Vivimoon is by your side',
+      body: 'Wear your lenses with peace of mind, backed by the Vivimoon specialist team',
+      channels: { zalo: 'Zalo', facebook: 'Facebook', tiktok: 'TikTok', instagram: 'Instagram' },
     },
-    member: { earned: 'You earned +{points} points', total: 'You earned +{points} points, {total} in total', link: 'See your points' },
-    info: {
-      title: 'Order details', recipient: 'Recipient', address: 'Deliver to', shipping: 'Delivery',
-      eta: 'arrives {date}', payment: 'Payment', total: 'Total paid', gifts: 'Gifts',
-    },
-    methods: { qr: 'Bank transfer', cod: 'Cash on delivery', ewallet: 'E-wallet' },
-    paymentStatus: { paid: 'Received', pending: 'Awaiting payment', expired: 'Payment expired' },
-    reads: {
-      title: 'Get ready for your first wear', subtitle: 'Read while your lenses are on the way – 3 minutes is enough',
-      video: 'Video {duration}', article: 'Article · {minutes} min',
-    },
+    loyalty: { explorePoints: 'Explore rewards', exploreTiers: 'Explore membership tiers' },
+    more: 'You may also like',
   },
   qrPayment: {
     title: 'Scan to pay', subtitle: 'Open any banking app and scan the code. Your order is confirmed automatically.',

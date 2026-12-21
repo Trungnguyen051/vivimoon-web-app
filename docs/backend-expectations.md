@@ -170,6 +170,8 @@ The storefront shows the lines, rows and totals it is given and adds up no money
 - `GET /api/locations` supplies the provinces and, for a province, its wards. Addresses have two levels; there is no district.
 - An order request carries `loyaltyPhone` (required, a Vietnamese phone) and `shippingOptionId` (required), apart from the recipient's phone. Backend decides what it does, for a guest and for a member. The mock holds a guest's points against it (ADR-0024).
 - The storefront sends no notification channel and no "spend points" flag. Backend decides both.
+- The success read (the order by code) may carry `loyaltyCard`, a title and a body in the shopper's language; the page draws them and works out nothing. Backend decides whether to send it and what it says. The mock sends a member's ("Bạn vừa tích {n} điểm") and a guest's ("Bạn sắp lên hạng Vip Vilenser", the amount left to the next tier). Whoever holds the Order Code reads it (ADR 0022), so what it may tell about the Loyalty Phone's tier, a guest's progress included, is the backend's call. Order Lookup does not carry it. (ADR 0041)
+- The order no longer carries a notification channel.
 - Backend decides when a QR transfer counts as paid. The mock marks it paid when the shopper presses "Chuyển khoản thành công".
 - An unpaid QR order can be cancelled with its Order Code alone, from the QR page. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
 - Backend decides which products fill "Mua thêm để được freeship", "Khám phá sản phẩm" and "Có thể bạn cũng thích". The mock returns best-sellers.

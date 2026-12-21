@@ -41,6 +41,9 @@ export const orderLineSchema = pricedLineSchema.extend({
   review: lineReviewSchema.optional(),
 });
 
+export const loyaltyCardSchema = z.object({ title: z.string().min(1), body: z.string().min(1) });
+export type LoyaltyCard = z.infer<typeof loyaltyCardSchema>;
+
 export const orderSchema = z.object({
   id: z.string(),
   // Random, not sequential — spec §10 designs against order-code enumeration.
@@ -71,8 +74,8 @@ export const orderSchema = z.object({
     // When an expired QR was replaced by a new one; its hold runs from here, not `placedAt` (#205).
     renewedAt: z.string().optional(),
   }),
-  // Optional so orders placed before ADR-0025 stay valid.
-  notificationChannel: notificationChannelSchema.optional(),
+  // Display only (ADR 0041): the success page draws it and derives nothing. Written by the backend in the shopper's language.
+  loyaltyCard: loyaltyCardSchema.optional(),
   note: z.string().optional(),
   // A logged-in shopper's order attaches their user id; a guest's carries the
   // email they gave, if any (optional since ADR-0025).
@@ -84,7 +87,7 @@ export const orderSchema = z.object({
  * What Order Lookup returns to anyone holding the Order Code (ADR-0022): the
  * order minus who owns it and how it was paid — nothing the page shows.
  */
-export const publicOrderSchema = orderSchema.omit({ userId: true, guestEmail: true, payment: true });
+export const publicOrderSchema = orderSchema.omit({ userId: true, guestEmail: true, payment: true, loyaltyCard: true });
 export type PublicOrder = z.infer<typeof publicOrderSchema>;
 
 /**
