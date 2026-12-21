@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories are `todo`, all for contrast (counted at #398; D9 below adds 10 stories of the order history, #429).
+Totals: 267 stories are `todo`, all for contrast (counted at #398; D9 below adds none: its 10 stories of the order history, #429, were already `todo` for D1-D5).
 
 
 ## D1. Gold text and icons on a light surface

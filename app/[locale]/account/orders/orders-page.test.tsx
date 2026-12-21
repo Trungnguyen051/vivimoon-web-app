@@ -77,7 +77,7 @@ describe('the order history page', () => {
     }
   });
 
-  it('sticks the tab row under the site header on a phone only, with a link for every tab', async () => {
+  it('carries the sticky classes for a phone only (jsdom has no layout: the scroll is measured in a browser), with a link for every tab', async () => {
     signIn('u-001');
     await open('/vi/account/orders');
     // The Tabs root is the sticky box (its parent is the page's column, so it stays while every card scrolls past); jsdom has no layout, the measured proof is in the evidence folder.
