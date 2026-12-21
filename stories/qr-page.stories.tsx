@@ -90,6 +90,14 @@ export const ExpiredDesktop: Story = {
 /** @summary The QR page on a phone (375) against `1135:9727`: confirm above cancel, the order card below with "Xem thêm 1 sản phẩm". */
 export const PendingMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Xem thêm 1 sản phẩm' })).toBeVisible();
+  },
+};
+
+/** @summary The same phone page after "Xem thêm 1 sản phẩm": every line shown, the button reads "Thu gọn". */
+export const PendingMobileExpanded: Story = {
+  globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Xem thêm 1 sản phẩm' }));
     await expect(canvas.getByRole('button', { name: t.showLess })).toBeVisible();
