@@ -2,15 +2,22 @@
 # Checks a ticket's evidence folder for the mechanical misses that failed reviews in #365.
 # Usage: check-evidence.sh <evidence-folder> <worktree> <ticket>
 #   TICKET_BODY_FILE  read the ticket body from this file instead of `gh issue view`
+#   GH_REPO           owner/repo for `gh` (default: taken from the main repo's origin)
 #   BASE              the ref the branch's diff is taken against (default origin/master)
 # Exit 0 when every check passes; otherwise prints each failure and exits 1.
 set -u
+[ "$#" -ge 3 ] || { sed -n '2,3p' "$0" | sed 's/^# *//' >&2; exit 2; }
 dir=$1 wt=$2 ticket=$3
 fails=0
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
 
 if [ -n "${TICKET_BODY_FILE:-}" ]; then body=$(cat "$TICKET_BODY_FILE")
-else body=$(gh issue view "$ticket" --json body -q .body) || { echo "FAIL: cannot read ticket #$ticket"; exit 1; }
+else
+  if [ -z "${GH_REPO:-}" ]; then # a worktree can have no remote; the main repo's config still names origin
+    url=$(git --git-dir="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" config remote.origin.url 2>/dev/null) &&
+      GH_REPO=$(printf '%s' "$url" | sed -E 's#^.*[:/]([^/:]+/[^/]+)$#\1#; s#\.git$##') && export GH_REPO
+  fi
+  body=$(gh issue view "$ticket" --json body -q .body) || { echo "FAIL: cannot read ticket #$ticket (set GH_REPO=owner/repo)"; exit 1; }
 fi
 
 # 1. Every `- [ ]` criterion of the ticket is quoted word for word in criteria.md.
@@ -21,12 +28,28 @@ else
   done < <(printf '%s\n' "$body" | sed -n 's/^[[:space:]]*- \[[ xX]\] //p' | tr -d '\r')
 fi
 
+# 1b. No placeholder proof line, and every file named in backticks is in the folder.
+if [ -f "$dir/criteria.md" ]; then
+  ph=$(grep -nE 'Proof:[[:space:]]*\[[ xX]?\]|TODO|TBD' "$dir/criteria.md") && fail "criteria.md has a placeholder: $ph"
+  while IFS= read -r f; do
+    [ -e "$dir/$f" ] || fail "criteria.md cites $f, which is not in the folder"
+  done < <(grep -oE '`[A-Za-z0-9_.-]+\.(txt|md|png|json|log|webm|mp4|html)`' "$dir/criteria.md" | tr -d '`' | sort -u)
+fi
+
 # 2. Each check output starts with `HEAD <sha>` of the worktree's HEAD (test-visual.txt only when present).
 head=$(git -C "$wt" rev-parse HEAD) || exit 1
 for f in typecheck lint test test-visual; do
   p="$dir/$f.txt"
   if [ ! -f "$p" ]; then [ "$f" = test-visual ] || fail "$f.txt is missing"; continue; fi
   [ "$(head -n 1 "$p")" = "HEAD $head" ] || fail "$f.txt does not start with 'HEAD $head'"
+done
+
+# 2b. Any other stamped *.txt at an older HEAD is a warning (the four above already fail).
+for p in "$dir"/*.txt; do
+  [ -e "$p" ] || continue
+  case $(basename "$p") in typecheck.txt|lint.txt|test.txt|test-visual.txt) continue ;; esac
+  l=$(head -n 1 "$p")
+  case "$l" in "HEAD $head") ;; "HEAD "*) echo "WARN: $(basename "$p") is stamped '$l', not HEAD $head" ;; esac
 done
 
 # 3. Screenshots are real PNGs; a JPG is a fail.
