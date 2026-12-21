@@ -281,11 +281,11 @@ export const mockOrders = {
     const order = await mockOrders.findByCode(code);
     if (!order) return null;
     const { payment } = order;
-    if (payment.method !== 'qr' || payment.status === 'paid') {
-      throw new OrderError(`a ${payment.method} ${payment.status} order cannot change its payment`, 'conflict');
+    if (payment.method !== 'qr' || payment.status === 'paid' || order.status === 'cancelled') {
+      throw new OrderError(`a ${order.status === 'cancelled' ? 'cancelled' : `${payment.method} ${payment.status}`} order cannot change its payment`, 'conflict');
     }
-    if (action === 'cod') {
-      order.payment = { method: 'cod', status: 'pending' };
+    if (action === 'cancel') {
+      order.status = 'cancelled';
     } else if (action === 'confirm') {
       if (payment.status === 'expired') throw new OrderError('this QR has expired', 'conflict');
       payment.status = 'paid';
