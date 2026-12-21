@@ -17,7 +17,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { maskEmail, maskPhone } from '@/lib/orders/mask-contact';
 import { shippingMethodName } from '@/lib/orders/shipping-method-name';
-import { arrivalDate } from '@/components/commerce/shipping-block';
+import { arrivalDate } from '@/lib/orders/arrival-date';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { OrderStatusTimeline } from '@/components/commerce/order-status-timeline';
 import { fill } from '@/lib/i18n/fill';

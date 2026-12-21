@@ -46,7 +46,7 @@ export function ProvinceWardSelect({
     const error = errors[field];
     return (
       <Field data-invalid={Boolean(error) || undefined} className={cn('gap-2', extra)}>
-        <FieldLabel htmlFor={id} className="after:-ml-1.5 after:content-['*']">{t[field]}</FieldLabel>
+        <FieldLabel htmlFor={id} className="after:-ml-1.5 after:content-['*'] lg:after:content-none">{t[field]}</FieldLabel>
         <Select
           value={value || null}
           onValueChange={(v) => { if (v !== null) onChange(v); }}

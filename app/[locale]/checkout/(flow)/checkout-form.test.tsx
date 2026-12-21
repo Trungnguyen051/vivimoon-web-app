@@ -1,0 +1,272 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { Suspense } from 'react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CheckoutView } from './checkout-view';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { locations, shippingOptionLabels } from '@/content/mock';
+import { useCartStore } from '@/features/cart/cart-store';
+import { useSessionStore } from '@/features/session/session-store';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { useToastStore } from '@/features/toast/toast-store';
+import type { CartLine } from '@/features/cart/cart.types';
+import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
+import { atWidth } from '@/tests/at-width';
+import { enter } from '@/tests/enter';
+import { fillCheckoutForm, pick, pickPlace, pickShipping, stubFetch } from '@/tests/support/checkout-helpers';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push, refresh: vi.fn() }) }));
+
+const dict = getDictionary('en');
+const t = dict.checkout;
+const options = shippingOptionLabels.en;
+
+async function renderCheckoutPage() {
+  await act(async () => {
+    render(
+      <Suspense fallback={null}>
+        <CheckoutView locale="en" dict={dict} shippingOptions={options} />
+        <AuthPopupMount locale="en" />
+      </Suspense>,
+    );
+    await Promise.resolve();
+  });
+}
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const LINE: CartLine = { lineKey: 'a', productId: 'p0', variantId: 'p-aqua-daily-30', name: 'Existing', sku: 'S0', unitPrice: 125_000, currency: 'VND', quantity: 1 };
+const PRICED = {
+  lines: [{ lineKey: 'a', variantId: 'p-aqua-daily-30', quantity: 1, unitPrice: 125_000, lineTotal: 125_000, currency: 'VND' }],
+  unavailableLines: [], subtotal: 125_000, discount: 0, appliedVouchers: [], shipping: 15_000, total: 140_000, currency: 'VND',
+};
+const ORDER = { id: 'o1', code: 'VVM-X', status: 'placed', payment: { method: 'cod', status: 'pending' }, totals: { total: 140_000, currency: 'VND' } };
+
+function api(order: () => Response = () => json({ ok: true, data: ORDER })) {
+  const fetchMock = vi.fn().mockImplementation((path: string) => {
+    if (path === '/api/orders') return Promise.resolve(order());
+    return Promise.resolve(json({ ok: true, data: path === '/api/cart/price' ? PRICED : {} }));
+  });
+  stubFetch(fetchMock);
+  return fetchMock;
+}
+const orderBody = (f: ReturnType<typeof api>) => JSON.parse(f.mock.calls.find((c) => c[0] === '/api/orders')![1].body as string);
+const pay = () => within(document.querySelector('[data-action-bar]') as HTMLElement).getByRole('button', { name: t.pay });
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  push.mockClear();
+  useAuthStore.setState({ isOpen: false, step: 'sign-in' });
+  useCartStore.setState({ lines: [LINE], hydrated: true, buyNowLine: null });
+  useSessionStore.setState({ user: null, status: 'anonymous' });
+  useToastStore.setState({ toast: null, open: false });
+  atWidth(true);
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('Checkout form: the page', () => {
+  it('is titled "Checkout" with its three numbered sections', async () => {
+    api();
+    await renderCheckoutPage();
+    expect(screen.getByRole('heading', { level: 1, name: t.title })).toBeInTheDocument();
+    for (const name of [t.contact.title, t.shipping.title, t.payment.title]) expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+  });
+
+  it('draws the fields in the drawn order, with the drawn placeholders, empty for a member too', async () => {
+    api();
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'mai@example.vn' }, status: 'authenticated' });
+    await renderCheckoutPage();
+    const labels = [t.recipient, t.phone, t.loyaltyPhone, t.email, t.province, t.ward, t.line1, t.contact.note];
+    const fields = labels.map((l) => screen.getByLabelText(l));
+    for (let i = 1; i < fields.length; i++) expect(fields[i - 1].compareDocumentPosition(fields[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const [label, placeholder] of [
+      [t.recipient, t.contact.recipientPlaceholder], [t.phone, t.contact.phonePlaceholder], [t.loyaltyPhone, t.contact.loyaltyPhonePlaceholder],
+      [t.email, t.contact.emailPlaceholder], [t.line1, t.contact.line1Placeholder], [t.contact.note, t.contact.notePlaceholder],
+    ]) {
+      expect(screen.getByLabelText(label)).toHaveValue('');
+      expect(screen.getByLabelText(label)).toHaveAttribute('placeholder', placeholder);
+    }
+    expect(screen.getByLabelText(t.province)).toHaveTextContent(t.locations.selectProvince);
+    // Nothing is picked, and no payment method comes from the account's preference.
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+  });
+
+  it('draws none of the removed blocks', async () => {
+    api();
+    await renderCheckoutPage();
+    for (const gone of [/Not you\?/, /Create an account/, /Update via|Send order updates/, /Google/, /Zalo/, /Remembered|last order/i, /Please fix the following/]) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('waits for the cart with a skeleton, then draws the page', async () => {
+    api();
+    useCartStore.setState({ hydrated: false });
+    await renderCheckoutPage();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+    await act(async () => { useCartStore.setState({ hydrated: true }); });
+    expect(screen.getByRole('heading', { level: 1, name: t.title })).toBeInTheDocument();
+  });
+});
+
+describe('Checkout form: the sign-in banner', () => {
+  it('shows a phone guest the banner, whose button opens sign-in over a form that keeps its values', async () => {
+    atWidth(false);
+    api();
+    await renderCheckoutPage();
+    await enter(screen.getByLabelText(t.recipient), 'Alice Nguyen');
+    expect(screen.getByText(dict.signInBanner.title)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: dict.signInBanner.action }));
+    const popup = await authDialog();
+    await userEvent.click(within(popup).getByRole('button', { name: dict.common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText(t.recipient)).toHaveValue('Alice Nguyen');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('draws none on desktop, and none for a member on a phone', async () => {
+    api();
+    await renderCheckoutPage();
+    expect(screen.queryByText(dict.signInBanner.title)).not.toBeInTheDocument();
+  });
+
+  it('draws none for a member on a phone', async () => {
+    atWidth(false);
+    api();
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678' }, status: 'authenticated' });
+    await renderCheckoutPage();
+    expect(screen.queryByText(dict.signInBanner.title)).not.toBeInTheDocument();
+  });
+});
+
+describe('Checkout form: province and ward', () => {
+  it('keeps the ward disabled until a province is picked, lists its wards, and clears it when the province changes', async () => {
+    api();
+    await renderCheckoutPage();
+    expect(screen.getByLabelText(t.ward)).toBeDisabled();
+    await pickPlace('Hà Nội', locations['Hà Nội'][0]);
+    expect(screen.getByLabelText(t.ward)).toHaveTextContent(locations['Hà Nội'][0]);
+    await pick(t.province, 'Hồ Chí Minh');
+    expect(screen.getByLabelText(t.ward)).toHaveTextContent(t.locations.selectWard);
+  });
+
+  it('says the list could not be loaded, with "Try again"', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((path: string) =>
+      Promise.resolve(path.startsWith('/api/locations') ? json({ ok: false, error: { code: 'internal', message: 'x' } }, 500) : json({ ok: true, data: path === '/api/cart/price' ? PRICED : {} }))));
+    await renderCheckoutPage();
+    expect(await screen.findByText(t.locations.loadFailed)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.locations.retry })).toBeInTheDocument();
+  });
+});
+
+describe('Checkout form: pressing "Pay"', () => {
+  it('shows "Please enter this information" under every empty required field, and the two option messages, and focuses the first', async () => {
+    const f = api();
+    await renderCheckoutPage();
+    await userEvent.click(pay());
+
+    await waitFor(() => expect(screen.getAllByText(t.errors.required)).toHaveLength(6));
+    for (const label of [t.recipient, t.phone, t.loyaltyPhone, t.province, t.ward, t.line1]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+    }
+    for (const label of [t.email, t.contact.note]) expect(screen.getByLabelText(label)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(t.errors.shippingRequired)).toBeInTheDocument();
+    expect(screen.getByText(t.errors.paymentRequired)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.recipient)).toHaveFocus();
+    expect(f.mock.calls.some((c) => c[0] === '/api/orders')).toBe(false);
+  });
+
+  it('focuses the first option group when only the choices are missing', async () => {
+    api();
+    await renderCheckoutPage();
+    await enter(screen.getByLabelText(t.recipient), 'Alice');
+    await enter(screen.getByLabelText(t.phone), '0912345678');
+    await enter(screen.getByLabelText(t.loyaltyPhone), '0912345678');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
+    await enter(screen.getByLabelText(t.line1), '1 Le Loi');
+    await userEvent.click(pay());
+    expect(await screen.findByText(t.errors.shippingRequired)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: options[0].label })).toHaveFocus();
+    await pickShipping(options[0].label);
+    await waitFor(() => expect(screen.queryByText(t.errors.shippingRequired)).not.toBeInTheDocument());
+    expect(screen.getByText(t.errors.paymentRequired)).toBeInTheDocument();
+  });
+
+  it('keeps the format messages for a wrong phone, Loyalty Phone or email, and clears an error as the field is fixed', async () => {
+    api();
+    await renderCheckoutPage();
+    await enter(screen.getByLabelText(t.phone), '123');
+    await enter(screen.getByLabelText(t.loyaltyPhone), '456');
+    await enter(screen.getByLabelText(t.email), 'nope');
+    await userEvent.click(pay());
+    await waitFor(() => expect(screen.getAllByText(t.errors.invalidPhone)).toHaveLength(2));
+    expect(screen.getByText(t.errors.invalidEmail)).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText(t.phone));
+    await enter(screen.getByLabelText(t.phone), '0912345678');
+    await waitFor(() => expect(screen.getAllByText(t.errors.invalidPhone)).toHaveLength(1));
+  });
+});
+
+describe('Checkout form: placing the order', () => {
+  it('sends the Loyalty Phone and the picked Shipping Option, no channel, no points flag, and the email only when given', async () => {
+    const f = api();
+    await renderCheckoutPage();
+    await fillCheckoutForm({ shipping: options[1].label });
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
+    const body = orderBody(f);
+    expect(body).toMatchObject({ loyaltyPhone: '0912345678', shippingOptionId: options[1].id, paymentMethod: 'cod', address: { province: 'Hồ Chí Minh', ward: 'Bến Nghé' } });
+    for (const gone of ['notificationChannel', 'usePoints', 'email']) expect(body).not.toHaveProperty(gone);
+  });
+
+  it('sends the email when given, and the same body for a member', async () => {
+    const f = api();
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'acct@example.vn' }, status: 'authenticated' });
+    await renderCheckoutPage();
+    await fillCheckoutForm();
+    await enter(screen.getByLabelText(t.email), 'alice@example.com');
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(f.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
+    expect(orderBody(f)).toMatchObject({ email: 'alice@example.com', loyaltyPhone: '0912345678' });
+  });
+
+  it('keeps lines and Buy Now in the success snapshot, and writes no account or email to it', async () => {
+    api();
+    await renderCheckoutPage();
+    await fillCheckoutForm();
+    await enter(screen.getByLabelText(t.email), 'alice@example.com');
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const snapshot = JSON.parse(sessionStorage.getItem('vivimoon-last-order')!);
+    expect(snapshot).toMatchObject({ orderId: 'VVM-X', isBuyNow: false, lines: [expect.objectContaining({ lineKey: 'a' })] });
+    expect(snapshot).not.toHaveProperty('createAccount');
+    expect(snapshot).not.toHaveProperty('email');
+  });
+
+  it('sends a QR order to its transfer page', async () => {
+    api(() => json({ ok: true, data: { ...ORDER, code: 'VVM-QR1', payment: { method: 'qr', status: 'pending', intent: { id: 'pi-1', method: 'qr', status: 'pending', qrCode: 'x' } } } }));
+    await renderCheckoutPage();
+    await fillCheckoutForm({ payment: /Scan QR/ });
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/qr/VVM-QR1'));
+  });
+
+  it('says so in an error toast when placing fails, and the form keeps its values', async () => {
+    api(() => json({ ok: false, error: { code: 'internal', message: 'x' } }, 500));
+    await renderCheckoutPage();
+    await fillCheckoutForm();
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: t.errors.orderFailed }));
+    expect(screen.getByLabelText(t.recipient)).toHaveValue('Alice Nguyen');
+    expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toBeChecked();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

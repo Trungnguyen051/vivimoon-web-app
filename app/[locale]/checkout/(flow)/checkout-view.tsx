@@ -1,11 +1,8 @@
 'use client';
-import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Sparkles } from 'lucide-react';
 import { ChevronDown, ChevronUp } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -15,36 +12,32 @@ import { useCartStore } from '@/features/cart/cart-store';
 import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
+import { showToast } from '@/features/toast/toast-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
-import { paymentMethods } from '@/lib/payments/methods';
 import { apiRequest } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
-import type { PaymentMethodType } from '@/lib/api/schemas/payments';
-import type { User } from '@/lib/api/schemas/auth';
-import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
-import { useSignOut } from '@/features/account-menu/sign-out';
-import type { SavedAddress } from '@/lib/api/schemas/account';
-import { cn } from '@/lib/utils/cn';
-import { ShippingBlock } from '@/components/commerce/shipping-block';
+import type { ShippingOptionLabel } from '@/lib/api/schemas/checkout';
 import { CartSummaryCard } from '@/components/commerce/cart-summary-card';
 import { CartTotals } from '@/components/commerce/cart-totals';
+import { CheckoutFormSections, type CheckoutFieldName, type CheckoutFields } from '@/components/commerce/checkout-form-sections';
+import { SignInBanner } from '@/components/commerce/sign-in-banner';
 import { StickyActionBar } from '@/components/commerce/sticky-action-bar';
 import { useDesktop } from '@/components/commerce/use-desktop';
-import { PaymentMethodPicker } from '@/components/commerce/payment-method-picker';
-import { StepHeading } from '@/components/commerce/step-heading';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AddressCards } from './address-cards';
-import { ProvinceWardSelect } from '@/components/commerce/province-ward-select';
+import { PageContainer } from '@/components/layout/page-container';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useLocations } from '@/features/locations/use-locations';
-import { fill, fillCount } from '@/lib/i18n/fill';
+import { fillCount } from '@/lib/i18n/fill';
 import { CheckoutOrderLines } from './checkout-order-lines';
-import { returnsFaqHref } from '@/lib/support/faq-links';
 
-const ADDRESS_FIELDS = ['recipient', 'phone', 'line1', 'ward', 'province'] as const;
-type FieldName = 'recipient' | 'phone' | 'email' | 'province' | 'ward' | 'line1' | 'note';
+/** The fields in the order they sit on the page: the first one with an error is the one focused. */
+const FOCUS_ORDER = ['recipient', 'phone', 'loyaltyPhone', 'email', 'province', 'ward', 'line1', 'note', 'shippingOptionId', 'paymentMethod'] as const;
+
+/** The element to focus for a field: a text input or select trigger by id, an option group by its first radio. */
+function focusTarget(field: (typeof FOCUS_ORDER)[number]): HTMLElement | null {
+  if (field === 'shippingOptionId') return document.querySelector<HTMLElement>('input[name="shipping-option"]');
+  if (field === 'paymentMethod') return document.querySelector<HTMLElement>('input[name="payment-method"]');
+  return document.getElementById(field);
+}
 
 /**
  * Where placing an order lands (ADR-0025). QR goes to its transfer page (#205), COD to
@@ -56,7 +49,7 @@ function placedOrderPath(order: Order, locale: Locale): string {
   return `/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`;
 }
 
-export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale; dict: Dictionary; shippingOptions: ShippingOptionLabel[] }) {
   const t = dict.checkout;
   const router = useRouter();
   // Only the ticked lines go to checkout; unticked ones stay in the cart (GLOSSARY.md "Cart Line").
@@ -75,116 +68,45 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   const voucherCode = isBuyNow ? undefined : cartVoucherCode;
   // Memoized: `lines` is a dependency of usePricedCart's price-fetch effect.
   const lines = useMemo(() => (isBuyNow ? [buyNowLine] : cartLines), [isBuyNow, buyNowLine, cartLines]);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  // Loyalty (GLOSSARY.md): a guest's pre-ticked "Tạo tài khoản" box, which only tells the success page which path to highlight (ADR-0024).
-  const [createAccount, setCreateAccount] = useState(true);
+  const placing = useRef(false);
 
   const sessionStatus = useSessionStore((s) => s.status);
-  const user = useSessionStore((s) => s.user);
-  const isMember = sessionStatus === 'authenticated';
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>(paymentMethods[0].type);
-  // A shopper's own choice always wins over the account's preference (issue #20):
-  // set only by the picker, it stops the effect below from clobbering it.
-  const paymentMethodTouched = useRef(false);
-  // "Đã chọn sẵn theo lần mua trước" shows while the preselected method stands.
-  const [remembered, setRemembered] = useState(false);
-  const [preferenceFetchDone, setPreferenceFetchDone] = useState(false);
-  // Placing an order before the preference arrives would submit the fallback method
-  // instead of the one the member meant (issue #20).
-  const preferenceLoading = isMember && !preferenceFetchDone;
-  const [points, setPoints] = useState<number | null>(null);
-  useEffect(() => {
-    if (!isMember) return;
-    let cancelled = false;
-    apiRequest<User>('/api/account').then((result) => {
-      if (cancelled) return;
-      const preferred = result.ok ? result.data.preferredPaymentMethod : undefined;
-      if (!paymentMethodTouched.current && preferred && paymentMethods.some((m) => m.type === preferred)) {
-        setPaymentMethod(preferred);
-        setRemembered(true);
-      }
-      setPreferenceFetchDone(true);
-    });
-    readLoyaltyAndAnnounce(dict).then((result) => {
-      // A failed read leaves the points line out of the member greeting; nothing else depends on it.
-      if (!cancelled && result.ok && typeof result.data.balance === 'number') setPoints(result.data.balance);
-    });
-    return () => { cancelled = true; };
-  }, [isMember, dict]);
-
-  const { register, control, getValues, setValue, trigger, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<
-    CheckoutFormInput,
-    unknown,
-    CheckoutForm
-  >({ resolver: zodResolver(checkoutSchema), defaultValues: { province: '', ward: '', notificationChannel: 'zalo' } });
-
-  // A member's saved Addresses (Figma 58:251): the default is picked on arrival and
-  // the chosen card fills the form's address fields, which are then not shown.
-  // `editing` is a card being edited inline, or 'new' for "+ Thêm địa chỉ mới".
-  const [addresses, setAddresses] = useState<SavedAddress[] | null>(null);
-  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [addressError, setAddressError] = useState<string | null>(null);
-  const [addressBusy, setAddressBusy] = useState(false);
-  const fillAddress = (a: Partial<SavedAddress>) => {
-    ADDRESS_FIELDS.forEach((key) => setValue(key, a[key] ?? '', { shouldValidate: isSubmitted }));
+  // Empty for everyone (ADR-0038): no Address is filled in, no method picked. The form's values are
+  // read back whole (`useWatch`) and drawn by the sections, which own no state of their own.
+  const { control, setValue, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<CheckoutFormInput, unknown, CheckoutForm>({
+    resolver: zodResolver(checkoutSchema),
+    shouldFocusError: false,
+    defaultValues: {
+      recipient: '', phone: '', loyaltyPhone: '', email: '', province: '', ward: '', line1: '', note: '', shippingOptionId: '',
+    },
+  });
+  const values = useWatch({ control });
+  const fields: CheckoutFields = {
+    recipient: values.recipient ?? '', phone: values.phone ?? '', loyaltyPhone: values.loyaltyPhone ?? '',
+    email: values.email ?? '', province: values.province ?? '', ward: values.ward ?? '',
+    line1: values.line1 ?? '', note: values.note ?? '',
   };
-  const selectAddress = (a: SavedAddress) => {
-    setSelectedAddressId(a.id);
-    fillAddress(a);
-  };
-  const showAddressBook = (list: SavedAddress[], pick?: SavedAddress) => {
-    setAddresses(list);
-    const chosen = pick ?? list.find((a) => a.isDefault) ?? list[0];
-    // No saved Address: the inline form is the only way to give one.
-    if (chosen) selectAddress(chosen);
-    else setEditing('new');
-  };
-  useEffect(() => {
-    if (!isMember) return;
-    let cancelled = false;
-    apiRequest<SavedAddress[]>('/api/account/addresses').then((result) => {
-      if (cancelled) return;
-      showAddressBook(result.ok ? result.data : []);
-    });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMember]);
+  const setField = (name: CheckoutFieldName, value: string) =>
+    setValue(name, value, { shouldValidate: isSubmitted && !(name === 'ward' && value === '') });
 
-  async function saveAddress() {
-    if (!(await trigger(['recipient', 'phone', 'line1', 'ward', 'province']))) return;
-    const body = Object.fromEntries(ADDRESS_FIELDS.map((k) => [k, getValues(k) ?? '']));
-    const isNew = editing === 'new';
-    setAddressBusy(true);
-    setAddressError(null);
-    const result = await apiRequest<SavedAddress[]>(
-      isNew ? '/api/account/addresses' : `/api/account/addresses/${editing}`,
-      { method: isNew ? 'POST' : 'PATCH', body },
-    );
-    setAddressBusy(false);
-    if (!result.ok) return setAddressError(t.address.saveFailed);
-    const known = new Set(addresses?.map((a) => a.id));
-    const saved = isNew ? result.data.find((a) => !known.has(a.id)) : result.data.find((a) => a.id === editing);
-    setEditing(null);
-    showAddressBook(result.data, saved);
-  }
-  function cancelAddress() {
-    setEditing(null);
-    setAddressError(null);
-    const current = addresses?.find((a) => a.id === selectedAddressId);
-    if (current) fillAddress(current);
+  // An empty required field says so; a filled one that fails is the format message.
+  const fieldErrors: Partial<Record<CheckoutFieldName, string>> = {};
+  for (const name of Object.keys(fields) as CheckoutFieldName[]) {
+    if (!errors[name]) continue;
+    fieldErrors[name] = !fields[name].trim()
+      ? t.errors.required
+      : name === 'email' ? t.errors.invalidEmail : t.errors.invalidPhone;
   }
 
-  // "Không phải bạn?" is the one sign-out (spec #343): it asks first, and confirming goes Home.
-  const signOut = useSignOut(locale, dict.accountMenu.signOut, dict.common.close);
-
-  // Live price preview (issue #21), gated on an address complete enough to quote.
-  const watchedProvince = useWatch({ control, name: 'province' });
-  const watchedWard = useWatch({ control, name: 'ward' });
-  const locations = useLocations(watchedProvince ?? '');
-  const shippingAddress = watchedProvince ? { province: watchedProvince } : null;
-  const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingAddress, voucherCode });
+  const locations = useLocations(fields.province);
+  // The shipping selection reaches pricing once both are picked; before that it prices without shipping, as the cart does.
+  const optionId = values.shippingOptionId || undefined;
+  const shippingSelection = useMemo(
+    () => (fields.province && optionId ? { province: fields.province, optionId } : undefined),
+    [fields.province, optionId],
+  );
+  const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingSelection, voucherCode });
   // A refused pick is cleared from the cart; the response has already applied the best Voucher.
   const refusedCode = priced?.voucherError?.code;
   useEffect(() => {
@@ -192,90 +114,38 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   }, [refusedCode, voucherCode, setVoucherCode]);
   // The server's currency, not the line snapshot (a catalogue currency change).
   const currency = priced?.currency ?? lines[0]?.currency ?? 'VND';
-  // The delivery promise is withheld from the edit until its re-quote arrives, and after a failed one.
-  const shippingQuote = !pricePending && !priceFailed && priced?.shippingMethod && priced.shippingEtaDays
-    ? { method: priced.shippingMethod, etaDays: priced.shippingEtaDays, fee: priced.shipping }
-    : null;
   // Placement refuses a cart with an unavailable line (ADR-0012), so the button is blocked here.
   const hasUnavailableLines = (priced?.unavailableLines?.length ?? 0) > 0;
   // The total on the button must be the one placement will charge (#299), so it waits for a current price.
   const priceNotCurrent = pricePending || priceFailed;
 
-  const labels: Record<FieldName, string> = {
-    recipient: t.recipient, phone: t.phone, email: t.email, province: t.province,
-    ward: t.ward, line1: t.line1, note: t.contact.note,
+  const onInvalid = (invalid: Partial<Record<string, unknown>>) => {
+    const first = FOCUS_ORDER.find((f) => invalid[f]);
+    const el = first ? focusTarget(first) : null;
+    el?.scrollIntoView?.({ block: 'center' });
+    el?.focus({ preventScroll: true });
   };
-  const messages: Partial<Record<FieldName, string>> = {
-    phone: t.errors.invalidPhone,
-    email: getValues('notificationChannel') === 'email' && !getValues('email') ? t.errors.emailForChannel : t.errors.invalidEmail,
-  };
-  const erroredFields = (Object.keys(labels) as FieldName[]).filter((f) => errors[f]);
-
-  const field = (name: FieldName, opts: {
-    type?: string; autoComplete?: string; placeholder?: string; hint?: string; required?: boolean; className?: string;
-  } = {}) => {
-    const hasError = Boolean(errors[name]);
-    return (
-      <Field data-invalid={hasError || undefined} className={cn('gap-2', opts.className)}>
-        {/* The asterisk is drawn, so the label's text stays the field's plain name. */}
-        <FieldLabel htmlFor={name} className={opts.required !== false ? "after:-ml-1.5 after:content-['*']" : undefined}>
-          {labels[name]}
-        </FieldLabel>
-        <Input
-          id={name}
-          type={opts.type ?? 'text'}
-          autoComplete={opts.autoComplete}
-          placeholder={opts.placeholder}
-          aria-invalid={hasError}
-          aria-describedby={hasError ? `${name}-error` : undefined}
-          {...register(name)}
-        />
-        {opts.hint ? <FieldDescription className="text-xs">{opts.hint}</FieldDescription> : null}
-        {hasError ? <FieldError id={`${name}-error`}>{messages[name] ?? t.errors.required}</FieldError> : null}
-      </Field>
-    );
-  };
-  const addressFields = (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {field('recipient', { autoComplete: 'name' })}
-        {field('phone', { type: 'tel', autoComplete: 'tel', hint: t.contact.phoneHint })}
-      </div>
-      {isMember ? null : field('email', { type: 'email', autoComplete: 'email', placeholder: t.contact.emailPlaceholder, required: false })}
-
-      <ProvinceWardSelect
-        province={watchedProvince ?? ''} ward={watchedWard ?? ''} dict={dict}
-        onProvinceChange={(v) => setValue('province', v, { shouldValidate: isSubmitted })}
-        onWardChange={(v) => setValue('ward', v, { shouldValidate: isSubmitted && v !== '' })}
-        provinces={locations.provinces} wards={locations.wards}
-        provincesLoading={locations.provincesLoading} wardsLoading={locations.wardsLoading}
-        failed={locations.failed} onRetry={locations.retry}
-        errors={{ province: errors.province ? t.errors.required : undefined, ward: errors.ward ? t.errors.required : undefined }}
-      />
-      {field('line1', { autoComplete: 'street-address', placeholder: t.contact.line1Placeholder })}
-    </>
-  );
 
   const onSubmit = async (data: CheckoutForm) => {
-    setSubmitError(null);
-    const email = data.email || user?.email;
+    if (placing.current) return;
+    placing.current = true;
     const note = data.note?.trim();
     const result = await apiRequest<Order>('/api/orders', {
       method: 'POST',
       body: {
         ...toPricingFields(lines, voucherCode),
-        address: {
-          recipient: data.recipient, phone: data.phone, line1: data.line1,
-          ward: data.ward, province: data.province,
-        },
-        ...(email ? { email } : {}),
-        notificationChannel: data.notificationChannel,
+        address: { recipient: data.recipient, phone: data.phone, line1: data.line1, ward: data.ward, province: data.province },
+        loyaltyPhone: data.loyaltyPhone,
+        shippingOptionId: data.shippingOptionId,
+        ...(data.email ? { email: data.email } : {}),
         ...(note ? { note } : {}),
-        paymentMethod,
+        paymentMethod: data.paymentMethod,
       },
     });
+    placing.current = false;
     if (!result.ok) {
-      setSubmitError(t.errors.orderFailed);
+      // The form keeps its values.
+      showToast('error', t.errors.orderFailed);
       return;
     }
     // Snapshot for the success page, which fires `purchase`, clears the cart (not for
@@ -289,9 +159,6 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
         value: result.data.totals.total,
         lines,
         isBuyNow,
-        ...(isMember ? {} : { createAccount }),
-        // The order hides who placed it (ADR-0022), so the success page masks the email from here.
-        ...(email ? { email } : {}),
       }),
     );
     router.push(placedOrderPath(result.data, locale));
@@ -314,181 +181,73 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
       {children}
     </CartSummaryCard>
   );
-  const section = 'flex flex-col gap-5 bg-background p-5 md:p-8';
+  // The cart lives on the device until it is read; the page waits in its new layout (spec #411).
+  if (!hydrated && !isBuyNow) {
+    return (
+      <PageContainer className="py-5 lg:pt-10">
+        <Skeleton className="mb-6 h-8 w-40 lg:h-12 lg:w-64" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
+          <div className="flex flex-col gap-6">
+            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <>
-    <div className="grid gap-4 px-4 pt-4 pb-6 md:gap-6 md:px-10 md:pt-10 md:pb-20 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_520px]">
-      <form id="checkout-form" onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-w-0 flex-col gap-4 md:gap-6">
-        <h1 className="sr-only">{t.title}</h1>
-
-        {desktop ? null : (
-          <section aria-labelledby="checkout-order-list" className="flex flex-col bg-white px-4 pt-5">
-            <div className="flex h-7 items-center justify-between gap-3">
-              <h2 id="checkout-order-list" className="text-body-18 text-neutral-1">{fillCount(t.summary.title, itemCount, locale)}</h2>
-              <button
-                type="button" aria-expanded={listOpen} aria-controls="checkout-order-items" onClick={() => setListOpen((o) => !o)}
-                className="flex items-center gap-0.5 rounded-sm text-body-12 text-neutral-2 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                {listOpen ? t.summary.collapse : t.summary.expand}
-                <ListChevron aria-hidden className="size-3.5" />
-              </button>
-            </div>
-            <div id="checkout-order-items" hidden={!listOpen}>{orderLines}</div>
-          </section>
-        )}
-
-        {isSubmitted && erroredFields.length > 0 ? (
-          <Alert variant="destructive" className="border-destructive/40">
-            <AlertTitle>{t.errors.summary}</AlertTitle>
-            <AlertDescription>
-              <ul className="flex list-disc flex-col gap-1 pl-4">
-                {erroredFields.map((f) => (
-                  <li key={f}><a href={`#${f}`} className="underline underline-offset-4">{labels[f]}</a></li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {submitError ? (
-          <Alert variant="destructive" className="border-destructive/40"><AlertTitle>{submitError}</AlertTitle></Alert>
-        ) : null}
-
-        {isMember ? (
-          <div className="flex items-center gap-4 bg-background px-5 py-5 md:px-6">
-            <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted font-medium">
-              {user?.avatarUrl ? <Image src={user.avatarUrl} alt="" fill className="object-cover" sizes="48px" /> : user?.name.charAt(0)}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="font-semibold">{fill(t.member.greeting, { name: user?.name ?? '' })}</p>
-              <p className="text-sm text-muted-foreground">
-                {[points !== null && fill(t.member.points, { points: points.toLocaleString(locale) }), selectedAddressId && t.member.prefilled]
-                  .filter(Boolean).join(' · ')}
-              </p>
-            </div>
-            <button type="button" onClick={signOut.ask} className="shrink-0 self-start text-sm underline underline-offset-4 md:self-center">
-              {t.member.notYou}
-            </button>
-            {signOut.dialog}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 border bg-background px-4 py-4 md:flex-row md:items-center md:px-6 md:py-5">
-            <div className="flex flex-1 items-start gap-4 md:items-center">
-              <Sparkles aria-hidden className="mt-0.5 size-6 shrink-0 md:mt-0" strokeWidth={1.5} />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="font-medium">{t.signInPrompt.title}</p>
-                <p className="text-sm text-muted-foreground">{t.signInPrompt.optional}</p>
-              </div>
-            </div>
-            {/* The pop-up draws no Google or Zalo sign-in (ADR 0035): each button opens sign-in over the form, which keeps its values. */}
-            <div className="grid grid-cols-3 gap-2 md:flex md:shrink-0">
-              {[
-                { label: t.signInPrompt.google, variant: 'outline' as const },
-                { label: t.signInPrompt.zalo, variant: 'outline' as const },
-                { label: t.signInPrompt.signIn, variant: 'solid' as const },
-              ].map((b) => (
-                <Button
-                  key={b.label}
-                  variant={b.variant}
-                  size="lg"
-                  onClick={() => openAuth('sign-in')}
-                  className="h-11 rounded-none border-foreground px-4"
-                >
-                  {b.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <section aria-labelledby="checkout-contact" className={section}>
-          <StepHeading id="checkout-contact" step={1}>{isMember ? t.address.title : t.contact.title}</StepHeading>
-          {isMember ? (
-            addresses === null ? null : (
-              <AddressCards
-                addresses={addresses}
-                selectedId={selectedAddressId}
-                onSelect={selectAddress}
-                editing={editing}
-                onEdit={(a) => { setEditing(a.id); fillAddress(a); }}
-                onAdd={() => { setEditing('new'); fillAddress({}); }}
-                dict={dict}
-                form={(
-                  <div className="flex flex-col gap-4 border border-foreground p-4 md:p-5">
-                    {addressFields}
-                    {addressError ? <p role="alert" className="text-sm text-destructive">{addressError}</p> : null}
-                    <div className="flex gap-2">
-                      <Button type="button" size="lg" disabled={addressBusy} onClick={saveAddress} className="rounded-none">{t.address.save}</Button>
-                      {addresses.length > 0 ? (
-                        <Button type="button" size="lg" variant="outline" disabled={addressBusy} onClick={cancelAddress} className="rounded-none">
-                          {t.address.cancel}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                )}
-              />
-            )
-          ) : (
-            <>
-              {addressFields}
-              <Field className="gap-2">
-                <FieldLabel htmlFor="note">{t.contact.note}</FieldLabel>
-                <Input id="note" placeholder={t.contact.notePlaceholder} {...register('note')} />
-              </Field>
-              <fieldset className="flex flex-col gap-2.5">
-                <legend className="mb-2.5 text-sm font-medium">{t.contact.channel}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(['zalo', 'sms', 'email'] as const).map((c) => (
-                    <label
-                      key={c}
-                      className="cursor-pointer border px-3.5 py-2 text-sm transition-colors has-[:checked]:border-foreground has-[:checked]:bg-foreground has-[:checked]:text-background has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
-                    >
-                      <input type="radio" value={c} className="sr-only" {...register('notificationChannel')} />
-                      {t.contact.channels[c]}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </>
+    <PageContainer className="pt-5 pb-6 lg:pt-10 lg:pb-20">
+      <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{t.title}</h1>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-0">
+          {desktop || sessionStatus !== 'anonymous' ? null : (
+            <SignInBanner dict={dict.signInBanner} onSignIn={() => openAuth('sign-in')} />
           )}
-        </section>
+          {desktop ? null : (
+            <section aria-labelledby="checkout-order-list" className="flex flex-col">
+              <div className="flex h-7 items-center justify-between gap-3">
+                <h2 id="checkout-order-list" className="text-body-18 text-neutral-1">{fillCount(t.summary.title, itemCount, locale)}</h2>
+                <button
+                  type="button" aria-expanded={listOpen} aria-controls="checkout-order-items" onClick={() => setListOpen((o) => !o)}
+                  className="flex items-center gap-0.5 rounded-sm text-body-12 text-neutral-2 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  {listOpen ? t.summary.collapse : t.summary.expand}
+                  <ListChevron aria-hidden className="size-3.5" />
+                </button>
+              </div>
+              <div id="checkout-order-items" hidden={!listOpen}>{orderLines}</div>
+            </section>
+          )}
+          <form id="checkout-form" onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)} noValidate>
+            <CheckoutFormSections
+              values={fields} errors={fieldErrors} onChange={setField} dict={dict}
+              locations={locations} shippingOptions={shippingOptions}
+              shippingOptionId={optionId} onShippingOption={(id) => setValue('shippingOptionId', id, { shouldValidate: isSubmitted })}
+              paymentMethod={values.paymentMethod}
+              onPaymentMethod={(m) => setValue('paymentMethod', m, { shouldValidate: isSubmitted })}
+              shippingError={errors.shippingOptionId ? t.errors.shippingRequired : undefined}
+              paymentError={errors.paymentMethod ? t.errors.paymentRequired : undefined}
+            />
+          </form>
+        </div>
 
-        <ShippingBlock quote={shippingQuote} failed={priceFailed} onRetry={retryPrice} currency={currency} locale={locale} dict={dict} step={2} className={section} />
-
-        <section aria-labelledby="checkout-payment" className={section}>
-          <StepHeading id="checkout-payment" step={3}>{t.payment.title}</StepHeading>
-          <PaymentMethodPicker
-            value={paymentMethod}
-            remembered={remembered}
-            onChange={(type) => { paymentMethodTouched.current = true; setRemembered(false); setPaymentMethod(type); }}
-            dict={dict}
-          />
-        </section>
-
-        {!isMember && priced?.pointsToEarn ? (
-          <label className="flex cursor-pointer items-start gap-4 bg-background p-5 md:px-6">
-            <Checkbox checked={createAccount} onChange={(e) => setCreateAccount(e.target.checked)} className="mt-0.5" />
-            <span className="flex flex-col gap-0.5">
-              <span className="font-medium">{fill(t.loyalty.createAccount, { points: priced.pointsToEarn })}</span>
-              <span className="text-sm text-muted-foreground">{t.loyalty.createAccountHint}</span>
-            </span>
-          </label>
-        ) : null}
-      </form>
-
-      {/* Desktop: the card at the right; a phone has the list above the form and "Chi tiết thanh toán" under it. */}
-      {desktop ? (
-        <div className="lg:sticky lg:top-6 lg:self-start">{totalsCard(undefined, false, orderLines)}</div>
-      ) : (
-        totalsCard(dict.cart.paymentDetails, true)
-      )}
-    </div>
+        {/* Desktop: the card at the right; a phone has the list above the form and "Chi tiết thanh toán" under it. */}
+        {desktop ? (
+          <div className="lg:sticky lg:top-6 lg:self-start">{totalsCard(undefined, false, orderLines)}</div>
+        ) : (
+          totalsCard(dict.cart.paymentDetails, true)
+        )}
+      </div>
+    </PageContainer>
 
     <StickyActionBar
       total={priced?.total ?? null} saved={priced?.saved ?? 0}
       label={t.pay} form="checkout-form"
-      disabled={isSubmitting || preferenceLoading || hasUnavailableLines || priceNotCurrent}
+      disabled={isSubmitting || hasUnavailableLines || priceNotCurrent}
       currency={currency} locale={locale} dict={dict}
       details={(
         <CartTotals

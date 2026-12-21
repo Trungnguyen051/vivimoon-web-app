@@ -30,7 +30,7 @@ export function AddressForm({
     const error = errors[name];
     return (
       <Field data-invalid={Boolean(error) || undefined} className="gap-2">
-        <FieldLabel htmlFor={id} className="after:-ml-1.5 after:content-['*']">{t[name]}</FieldLabel>
+        <FieldLabel htmlFor={id} className="after:-ml-1.5 after:content-['*'] lg:after:content-none">{t[name]}</FieldLabel>
         <Input
           id={id} type={opts.type ?? 'text'} autoComplete={opts.autoComplete} placeholder={opts.placeholder}
           value={values[name]} onChange={(e) => onChange(name, e.target.value)}
@@ -43,8 +43,8 @@ export function AddressForm({
   return (
     <FieldGroup>
       <div className="grid gap-4 sm:grid-cols-2">
-        {text('recipient', { autoComplete: 'name' })}
-        {text('phone', { type: 'tel', autoComplete: 'tel' })}
+        {text('recipient', { autoComplete: 'name', placeholder: t.contact.recipientPlaceholder })}
+        {text('phone', { type: 'tel', autoComplete: 'tel', placeholder: t.contact.phonePlaceholder })}
       </div>
       <ProvinceWardSelect
         {...locations} idPrefix={idPrefix} dict={dict}

@@ -1,53 +1,50 @@
 'use client';
-import { Banknote, CreditCard, History, QrCode, type LucideIcon } from 'lucide-react';
+import { QrCode01, Truck01 } from '@untitledui/icons';
 import { paymentMethods, type PaymentMethodOption } from '@/lib/payments/methods';
 import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { RadioCard } from './radio-card';
 
-const ICONS: Partial<Record<PaymentMethodType, LucideIcon>> = { qr: QrCode, cod: Banknote, ewallet: CreditCard };
+const ICONS: Partial<Record<PaymentMethodType, typeof Truck01>> = { qr: QrCode01, cod: Truck01 };
+/** The MoMo mark, exported from the frame (node 1097:68346). */
+const MARKS: Partial<Record<PaymentMethodType, string>> = { ewallet: '/payment/momo.png' };
 
 /**
- * Checkout's "Thanh toán" radio cards (Figma 58:126, ADR-0025). Renders whatever
- * `methods` holds — never a hardcoded list; `methods` exists so tests can inject a
- * stub without touching this component (spec §11). `remembered` adds the member's
- * "Đã chọn sẵn theo lần mua trước" tag.
+ * Checkout's "Thanh toán" options (ADR-0025), one under the other, nothing picked until the shopper picks.
+ * Renders whatever `methods` holds, never a hardcoded list. Pass `error` once "Thanh toán" was pressed
+ * with none picked; use `ShippingOptions` for the delivery choice.
+ *
+ * @summary Payment method radio cards with an optional error.
  */
 export function PaymentMethodPicker({
-  value, onChange, dict, remembered = false, methods = paymentMethods,
+  value, onChange, dict, error, methods = paymentMethods,
 }: {
-  value: string;
+  /** The picked method, or `undefined` while nothing is picked. */
+  value: string | undefined;
   onChange: (type: PaymentMethodType) => void;
   dict: Dictionary;
-  remembered?: boolean;
+  /** Shown under the options, in red. */
+  error?: string;
   methods?: PaymentMethodOption[];
 }) {
   const t = dict.checkout.payment;
   return (
     <div className="flex flex-col gap-3">
-      {remembered ? (
-        <p className="flex w-fit items-center gap-2 bg-muted px-3 py-2 text-xs text-muted-foreground">
-          <History aria-hidden className="size-4" />
-          {t.remembered}
-        </p>
-      ) : null}
-      <div role="radiogroup" aria-label={t.title} className="flex flex-col gap-3">
-        {methods.map((m) => {
-          const copy = t.methods[m.type as keyof typeof t.methods] ?? { name: m.type, hint: '' };
-          return (
-            <RadioCard
-              key={m.type}
-              name="payment-method"
-              value={m.type}
-              checked={value === m.type}
-              onChange={() => onChange(m.type)}
-              icon={ICONS[m.type] ?? CreditCard}
-              title={copy.name}
-              hint={copy.hint || undefined}
-            />
-          );
-        })}
+      <div role="radiogroup" aria-label={t.title} aria-invalid={Boolean(error)} className="flex flex-col gap-3 lg:gap-2">
+        {methods.map((m) => (
+          <RadioCard
+            key={m.type}
+            name="payment-method"
+            value={m.type}
+            checked={value === m.type}
+            onChange={() => onChange(m.type)}
+            icon={ICONS[m.type]}
+            mark={MARKS[m.type]}
+            title={t.methods[m.type as keyof typeof t.methods]?.name ?? m.type}
+          />
+        ))}
       </div>
+      {error ? <p role="alert" className="text-body-12 text-red-2">{error}</p> : null}
     </div>
   );
 }

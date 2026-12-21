@@ -1,4 +1,5 @@
-import { stubFetch, pickPlace } from '@/tests/support/checkout-helpers';
+import { shippingOptionLabels } from '@/content/mock';
+import { stubFetch, fillCheckoutForm } from '@/tests/support/checkout-helpers';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -7,7 +8,6 @@ import { CheckoutView } from './checkout-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/features/cart/cart.types';
-import { enter } from '@/tests/enter';
 
 // Heavy integration: every case renders the whole checkout page and places an order; a busy full run needs more than 5 s.
 vi.setConfig({ testTimeout: 15_000 });
@@ -21,7 +21,7 @@ async function renderCheckoutPage() {
   await act(async () => {
     utils = render(
       <Suspense fallback={null}>
-        <CheckoutView locale="en" dict={getDictionary('en')} />
+        <CheckoutView locale="en" dict={getDictionary("en")} shippingOptions={shippingOptionLabels.en} />
       </Suspense>,
     );
     await Promise.resolve();
@@ -48,13 +48,7 @@ const ORDER_RESPONSE = {
   totals: { subtotal: 110_000, discount: 0, shipping: 0, total: 110_000, currency: 'VND' },
 };
 
-async function fillRequiredFields() {
-  await enter(screen.getByLabelText('Full name'), 'Alice Nguyen');
-  await userEvent.type(screen.getByLabelText('Email (optional)'), 'alice@example.com');
-  await enter(screen.getByLabelText('Phone'), '0912345678');
-  await enter(screen.getByLabelText('Street address'), '1 Le Loi');
-  await pickPlace('Hồ Chí Minh', 'Bến Nghé');
-}
+const fillRequiredFields = () => fillCheckoutForm();
 
 beforeEach(() => {
   localStorage.clear();

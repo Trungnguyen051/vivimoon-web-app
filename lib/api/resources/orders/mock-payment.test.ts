@@ -9,7 +9,7 @@ const REQ: PlaceOrderRequest = {
     ward: 'Bến Nghé', province: 'Hồ Chí Minh',
   },
   paymentMethod: 'qr',
-  notificationChannel: 'zalo',
+  loyaltyPhone: '0911111111', shippingOptionId: 'standard',
 };
 
 const MINUTE = 60_000;

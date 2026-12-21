@@ -12,7 +12,7 @@ async function placeQr() {
     },
     email: 'alice@example.com',
     paymentMethod: 'qr',
-    notificationChannel: 'zalo',
+    loyaltyPhone: '0911111111', shippingOptionId: 'standard',
   }, 'user-1');
 }
 

@@ -268,37 +268,25 @@ describe('usePricedCart', () => {
     expect(settledRenders).not.toContain(edited);
   });
 
-  it('is not pending when an edit leaves nothing to price: an empty cart or an incomplete address (#299)', async () => {
+  it('is not pending when an edit leaves nothing to price: an empty cart (#299)', async () => {
     const line = makeLine();
     const lines = [line];
-    const shipping = { province: 'Hồ Chí Minh' };
     mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
     const { result, rerender } = renderHook(
-      (props: { lines: CartLine[]; shipping: { province: string } | null }) =>
-        usePricedCart(props.lines, { hydrated: true, shipping: props.shipping }),
-      { initialProps: { lines, shipping: shipping as { province: string } | null } },
+      (props: { lines: CartLine[] }) => usePricedCart(props.lines, { hydrated: true }),
+      { initialProps: { lines } },
     );
     await flushMicrotasks();
 
-    // An edit that schedules a re-price, then the address is cleared inside the debounce.
     act(() => {
-      rerender({ lines, shipping: { province: 'Hà Nội' } });
-    });
-    expect(result.current.isPending).toBe(true);
-    act(() => {
-      rerender({ lines, shipping: null });
+      rerender({ lines: [] });
     });
     expect(result.current).toMatchObject({ isPending: false, result: null });
 
-    act(() => {
-      rerender({ lines: [], shipping });
-    });
-    expect(result.current).toMatchObject({ isPending: false, result: null });
-
-    // The same cart and address come back: a fresh load, pending until its own response arrives.
+    // The same cart comes back: a fresh load, pending until its own response arrives.
     mockedApiRequest.mockReturnValue(deferred<ApiResult<PricedCart>>().promise);
     act(() => {
-      rerender({ lines, shipping });
+      rerender({ lines });
     });
     expect(result.current.isPending).toBe(true);
   });
@@ -339,12 +327,9 @@ describe('usePricedCart', () => {
       expect(result.current.result).toEqual(pricedCartFor(line, 999));
     });
 
-    it('prices nothing for an empty cart or an incomplete address', () => {
+    it('prices nothing for an empty cart', () => {
       const empty = renderHook(() => usePricedCart([], { hydrated: true }));
       act(() => empty.result.current.retry());
-      const lines = [makeLine()];
-      const noAddress = renderHook(() => usePricedCart(lines, { hydrated: true, shipping: null }));
-      act(() => noAddress.result.current.retry());
       expect(mockedApiRequest).not.toHaveBeenCalled();
     });
   });
@@ -470,101 +455,50 @@ describe('usePricedCart', () => {
     });
   });
 
-  describe('checkout price preview — shipping-aware address quoting (M5.4, issue #21)', () => {
-    it('never fires while shipping is null (address not complete enough to quote yet)', () => {
-      const lines = [makeLine()];
-      const { result } = renderHook(() => usePricedCart(lines, { hydrated: true, shipping: null }));
-      expect(mockedApiRequest).not.toHaveBeenCalled();
-      expect(result.current.result).toBeNull();
-    });
+  describe('checkout price preview: the shipping selection (#411)', () => {
+    const SELECTION = { province: 'Hồ Chí Minh', optionId: 'express' };
 
-    it('omitting shipping entirely (the cart page) never engages this gating', async () => {
+    it('omitting shipping (the cart page, or checkout before both are picked) sends none', async () => {
       const line = makeLine();
       mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
       renderHook(() => usePricedCart([line], { hydrated: true }));
       await flushMicrotasks();
       expect(mockedApiRequest).toHaveBeenCalledTimes(1);
+      expect((mockedApiRequest.mock.calls[0][1]?.body as { shipping?: unknown }).shipping).toBeUndefined();
     });
 
-    it('fires immediately, with no debounce, the first time the address becomes complete', async () => {
+    it('sends the province and the option id', async () => {
       const line = makeLine();
-      const lines = [line]; // stable reference — only `shipping` changes below
-      const priced = pricedCartFor(line, 25);
-      mockedApiRequest.mockResolvedValue({ ok: true, data: priced });
-
-      const { result, rerender } = renderHook(
-        ({ shipping }: { shipping: { province: string } | null }) =>
-          usePricedCart(lines, { hydrated: true, shipping }),
-        { initialProps: { shipping: null as { province: string } | null } },
-      );
-      expect(mockedApiRequest).not.toHaveBeenCalled();
-
-      act(() => {
-        rerender({ shipping: { province: 'Hồ Chí Minh' } });
-      });
+      mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
+      renderHook(() => usePricedCart([line], { hydrated: true, shipping: SELECTION }));
       await flushMicrotasks();
-
-      expect(mockedApiRequest).toHaveBeenCalledTimes(1);
-      expect(result.current.result).toEqual(priced);
-      const [, init] = mockedApiRequest.mock.calls[0];
-      expect((init?.body as { shipping?: unknown }).shipping).toEqual({
-        province: 'Hồ Chí Minh',
-      });
+      expect((mockedApiRequest.mock.calls[0][1]?.body as { shipping?: unknown }).shipping).toEqual(SELECTION);
     });
 
-    it('debounces a subsequent address-field change by ~300ms', async () => {
+    it.each([
+      ['province', { province: 'Hà Nội', optionId: 'express' }],
+      ['option', { province: 'Hồ Chí Minh', optionId: 'standard' }],
+    ])('debounces a change of the %s by ~300ms, then re-prices', async (_what, changed) => {
       vi.useFakeTimers();
       try {
         const line = makeLine();
-        const lines = [line]; // stable reference — only `shipping` changes below
+        const lines = [line]; // stable reference: only `shipping` changes below
         mockedApiRequest.mockResolvedValue({ ok: true, data: pricedCartFor(line, 25) });
-
         const { rerender } = renderHook(
-          ({ shipping }: { shipping: { province: string } }) =>
-            usePricedCart(lines, { hydrated: true, shipping }),
-          { initialProps: { shipping: { province: 'Hồ Chí Minh' } } },
+          ({ shipping }: { shipping: typeof SELECTION }) => usePricedCart(lines, { hydrated: true, shipping }),
+          { initialProps: { shipping: SELECTION } },
         );
         await act(async () => { await Promise.resolve(); });
-        expect(mockedApiRequest).toHaveBeenCalledTimes(1); // immediate first fire
-
-        act(() => {
-          rerender({ shipping: { province: 'Hà Nội' } });
-        });
-        expect(mockedApiRequest).toHaveBeenCalledTimes(1); // not yet — debounced
-
-        await act(async () => { await vi.advanceTimersByTimeAsync(299); });
         expect(mockedApiRequest).toHaveBeenCalledTimes(1);
 
+        act(() => { rerender({ shipping: changed }); });
+        await act(async () => { await vi.advanceTimersByTimeAsync(299); });
+        expect(mockedApiRequest).toHaveBeenCalledTimes(1);
         await act(async () => { await vi.advanceTimersByTimeAsync(2); });
         expect(mockedApiRequest).toHaveBeenCalledTimes(2);
       } finally {
         vi.useRealTimers();
       }
-    });
-
-    it('clears to null (pending), not the previous total, when the address becomes incomplete again', async () => {
-      const line = makeLine();
-      const lines = [line]; // stable reference — only `shipping` changes below
-      const priced = pricedCartFor(line, 25);
-      mockedApiRequest.mockResolvedValue({ ok: true, data: priced });
-
-      const { result, rerender } = renderHook(
-        ({ shipping }: { shipping: { province: string } | null }) =>
-          usePricedCart(lines, { hydrated: true, shipping }),
-        {
-          initialProps: {
-            shipping: { province: 'Hồ Chí Minh' } as { province: string } | null,
-          },
-        },
-      );
-      await flushMicrotasks();
-      expect(result.current.result).toEqual(priced);
-
-      act(() => {
-        rerender({ shipping: null }); // shopper cleared the province
-      });
-
-      expect(result.current.result).toBeNull();
     });
   });
 });

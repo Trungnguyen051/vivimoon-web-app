@@ -23,6 +23,12 @@ export const shippingOptionSchema = z.object({
   etaDays: z.number().int().positive(),
 });
 
+/** One Shipping Option as the shipping module's options read lists it: id and label in the shopper's language, no fee. */
+export const shippingOptionLabelSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+});
+
 /**
  * POST /api/shipping/quote body. `lines` is carried alongside the address so
  * the interface matches a real weight/volume-aware carrier API later — the
@@ -36,5 +42,6 @@ export const shippingQuoteRequestSchema = z.object({
 export const shippingQuoteResponseSchema = z.array(shippingOptionSchema);
 
 export type Address = z.infer<typeof addressSchema>;
+export type ShippingOptionLabel = z.infer<typeof shippingOptionLabelSchema>;
 export type ShippingOption = z.infer<typeof shippingOptionSchema>;
 export type ShippingQuoteRequest = z.infer<typeof shippingQuoteRequestSchema>;

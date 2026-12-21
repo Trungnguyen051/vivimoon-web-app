@@ -21,3 +21,9 @@ export const shippingRates: Record<string, ShippingOption[]> = Object.fromEntrie
 export const defaultShippingOptions: ShippingOption[] = [
   { id: 'standard', label: 'Standard', fee: 30_000, etaDays: 5 },
 ];
+
+/** The Shipping Options the options read lists, in the shopper's language: the lightning one first (#411). */
+export const shippingOptionLabels: Record<'vi' | 'en', { id: string; label: string }[]> = {
+  vi: [{ id: 'express', label: 'Hoả tốc (1-2 giờ)' }, { id: 'standard', label: 'Thường (2-3 ngày)' }],
+  en: [{ id: 'express', label: 'Express (1-2 hours)' }, { id: 'standard', label: 'Standard (2-3 days)' }],
+};

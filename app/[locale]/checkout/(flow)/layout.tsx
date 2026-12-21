@@ -1,4 +1,4 @@
-/** The checkout flow's grey page; the site shell around it comes from the locale layout (ADR-0034). */
+/** The checkout flow's pages sit on the site shell's white (ADR-0034); each draws its own title. */
 export default function CheckoutLayout({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-svh bg-muted/60">{children}</div>;
+  return <>{children}</>;
 }
