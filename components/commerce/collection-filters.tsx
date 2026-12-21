@@ -2,7 +2,7 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Radio } from '@/components/ui/radio';
 import Image from 'next/image';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   rxFilterCleared,
   useDefaultRx,
@@ -272,8 +272,8 @@ function FilterGroupList({ dict, locale, groups, params, onEdit, anchors }: {
         const on = (id: string) => picked[group.param].includes(id);
         const toggle = (id: string) => onEdit(toggleValue(params, group.param, id));
         return (
-          // No `scroll-margin`: the column is sticky at `top-24`, 16px below the 80px header, and a section reached by `#id` lands at the top of the column's own scroll, so the header never covers it (measured at 1440 and 1280, #439).
-          <AccordionItem key={group.id} id={anchors ? group.id : undefined} value={group.id} className="border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4">
+          // The huge `scroll-margin` makes every scroll the browser or Next does to `#id` stop at the top, for the page and the column alike, so the page never moves; `CollectionFilters` then scrolls the column alone to the section (owner, #436).
+          <AccordionItem key={group.id} id={anchors ? group.id : undefined} value={group.id} className={cn('border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4', anchors && 'scroll-mt-[1000vh]')}>
             <AccordionTrigger className="py-0 text-body-16 hover:no-underline lg:text-body-18 **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:text-neutral-1">
               {name}
             </AccordionTrigger>
@@ -359,25 +359,27 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
   const { params, navigate } = useSetParams();
   const column = useRef<HTMLDivElement>(null);
   /**
-   * A group's address (`#color`) scrolls this column alone; the page stays at the top (owner, #436).
-   * The browser on a direct load and Next on a link (`scrollIntoView()`) would scroll the page too.
-   * A layout effect, so each section's `scrollIntoView` is replaced before Next's scroll handler,
-   * an ancestor, runs in the same commit.
+   * A group's address (`#color`) scrolls this column alone to its section; the page stays at the top
+   * (owner, #436). The page never scrolls for it: each section's `scroll-margin` stops that. Run on
+   * load, on `hashchange` (a typed hash, Back and Forward), and when Next changes the address without
+   * one (a link where only the hash moves), which the Navigation API sees. A frame later, so it runs
+   * after the scroll the browser or Next does to the hash.
+   * shortcut: without the Navigation API, a link that only moves the hash leaves the column where it is; drop the check once every supported browser has it.
    */
-  useLayoutEffect(() => {
-    const box = column.current;
-    if (!box) return;
-    const sections = [...box.querySelectorAll<HTMLElement>('[data-slot="accordion-item"][id]')];
-    for (const section of sections) {
-      section.scrollIntoView = () => {
-        window.scrollTo(0, 0);
-        box.scrollTop += section.getBoundingClientRect().top - box.getBoundingClientRect().top;
-      };
-    }
-    const land = () => sections.find((section) => `#${section.id}` === location.hash)?.scrollIntoView();
+  useEffect(() => {
+    const land = () => requestAnimationFrame(() => {
+      const box = column.current;
+      const section = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+      if (box && section && box.contains(section)) box.scrollTop += section.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    });
+    const navigation = 'navigation' in window && window.navigation instanceof EventTarget ? window.navigation : null;
     land();
     window.addEventListener('hashchange', land);
-    return () => window.removeEventListener('hashchange', land);
+    navigation?.addEventListener('currententrychange', land);
+    return () => {
+      window.removeEventListener('hashchange', land);
+      navigation?.removeEventListener('currententrychange', land);
+    };
   }, []);
   return (
     <div className="flex max-h-full min-h-0 flex-col">
