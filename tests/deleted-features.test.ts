@@ -31,6 +31,8 @@ const DELETED_NAMES = [
   'OrderSummary', 'order-summary', 'VoucherPicker', 'voucher-picker', 'usePoints', 'spendablePoints', 'pointsUsable', 'pointsUsed', 'pointsBalance', 'nextSpendTier', 'tierDiscount',
   // The two-level Address (#412): the label and its schema; district is a word in too many comments to guard here.
   'addressLabelSchema',
+  // The success page (#415): the contact-masking helpers, and its points panel, order info and first-wear reads.
+  'maskPhone', 'maskEmail', 'mask-contact', 'PointsBlock', 'OrderInfo', 'FirstWearReads', 'FirstWearRead', 'firstWearReads',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

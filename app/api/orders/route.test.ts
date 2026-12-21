@@ -164,11 +164,11 @@ describe('POST /api/orders', () => {
     expect(body.data.guestEmail).toBeUndefined();
   });
 
-  it('requires a notification channel and stores it on the order', async () => {
+  it('requires a notification channel, which the order does not keep', async () => {
     const { notificationChannel: _c, ...noChannel } = validBody();
     expect((await POST(req(noChannel))).status).toBe(400);
     const body = await (await POST(req(validBody({ notificationChannel: 'sms' })))).json();
-    expect(body.data.notificationChannel).toBe('sms');
+    expect(body.data.notificationChannel).toBeUndefined();
   });
 
   it('refuses the email channel without an email to send to', async () => {

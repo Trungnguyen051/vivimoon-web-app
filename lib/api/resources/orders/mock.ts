@@ -15,6 +15,16 @@ import { normalizeOrderCode } from '@/lib/api/schemas/orders';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 
+/** The loyalty card's words as the frames draw them (ADR 0041, 1098:77651 and 1097:69421); the backend writes these in the real thing. */
+const memberCard = (points: number) => ({
+  title: `Bạn vừa tích ${points.toLocaleString('vi-VN')} điểm`,
+  body: 'Điểm có thể được quy ra nhiều quyền lợi & ưu đãi hấp dẫn',
+});
+const GUEST_CARD = {
+  title: 'Bạn sắp lên hạng Vip Vilenser',
+  body: 'Còn 3.750.000đ nữa để lên SVIP Vilenser — giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật',
+};
+
 /** Thrown by the mock so the route handler can map it to an envelope. */
 export class OrderError extends Error {
   constructor(message: string, readonly code: 'validation_failed' | 'conflict' | 'not_found', readonly field?: string) {
@@ -168,7 +178,7 @@ export const mockOrders = {
         // COD places with no intent (ADR-0025).
         ...(input.paymentMethod === 'cod' ? {} : { intent: await payments.createIntent({ method: input.paymentMethod }) }),
       },
-      notificationChannel: input.notificationChannel,
+      loyaltyCard: userId ? memberCard(priced.pointsToEarn ?? 0) : GUEST_CARD,
       ...(input.note ? { note: input.note } : {}),
       ...(userId ? { userId } : input.email ? { guestEmail: input.email } : {}),
     };
