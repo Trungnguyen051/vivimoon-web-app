@@ -128,13 +128,19 @@ type Story = StoryObj<typeof meta>;
  *
  * @summary The colour tokens as swatches.
  */
-export const ColorTokens: Story = { render: () => <Colors /> };
+export const ColorTokens: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  render: () => <Colors /> };
 /**
  * Use to look up the title and body text styles with their font family and size/line height.
  *
  * @summary The title and body text styles.
  */
-export const TextStyles: Story = { render: () => <Typography /> };
+export const TextStyles: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  render: () => <Typography /> };
 /**
  * Use to look up the shadow tokens (effect styles) on a neutral ground.
  *

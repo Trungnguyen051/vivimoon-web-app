@@ -50,10 +50,22 @@ export const Edit: Story = { globals: desktop, play: editPlay };
 /** @summary The same edit form on a phone. */
 export const EditMobile: Story = { globals: mobile, play: editPlay };
 /** @summary Use it to add an Address: empty fields, and the ward disabled until a province is picked. */
-export const Add: Story = { args: { values: EMPTY, locations: { provinces: Object.keys(locations), wards: [] } }, globals: desktop, play: addPlay };
+export const Add: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  args: { values: EMPTY, locations: { provinces: Object.keys(locations), wards: [] } }, globals: desktop, play: addPlay };
 /** @summary The add form on a phone. */
-export const AddMobile: Story = { args: Add.args, globals: mobile, play: addPlay };
+export const AddMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  args: Add.args, globals: mobile, play: addPlay };
 /** @summary Every required field empty after a save, each with its message. */
-export const WithErrors: Story = { args: { values: EMPTY, errors: required, locations: Add.args!.locations }, globals: desktop, play: errorsPlay };
+export const WithErrors: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  args: { values: EMPTY, errors: required, locations: Add.args!.locations }, globals: desktop, play: errorsPlay };
 /** @summary The errors on a phone. */
-export const WithErrorsMobile: Story = { args: WithErrors.args, globals: mobile, play: errorsPlay };
+export const WithErrorsMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  args: WithErrors.args, globals: mobile, play: errorsPlay };

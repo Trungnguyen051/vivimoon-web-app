@@ -51,19 +51,33 @@ const editShown = (badge: string): NonNullable<Story['play']> => async (context)
 };
 
 /** @summary The member's two saved Addresses, the default badged, each with "Sửa" and "Sử dụng", at 1440. Frame 1098:76839. */
-export const ListDesktop: Story = { ...desktop, play: listShown(t.defaultBadge) };
+export const ListDesktop: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  ...desktop, play: listShown(t.defaultBadge) };
 
 /** @summary The same list on a phone. Frame 1136:10999. */
-export const ListMobile: Story = { ...mobile, play: listShown(t.defaultBadgeShort) };
+export const ListMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  ...mobile, play: listShown(t.defaultBadgeShort) };
 
 /** @summary "Sửa địa chỉ" for a non-default Address: the form, the default tick, "Xoá địa chỉ" and "Lưu chỉnh sửa", at 1440. Frame 1098:78433. */
-export const EditDesktop: Story = { ...desktop, play: editShown(t.defaultBadge) };
+export const EditDesktop: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  ...desktop, play: editShown(t.defaultBadge) };
 
 /** @summary The same edit view on a phone. Frame 1136:11153. */
-export const EditMobile: Story = { ...mobile, play: editShown(t.defaultBadgeShort) };
+export const EditMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  ...mobile, play: editShown(t.defaultBadgeShort) };
 
 /** @summary "Thêm địa chỉ": the empty form with "Lưu địa chỉ" and no "Xoá địa chỉ", at 1440. */
 export const AddDesktop: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   ...desktop,
   play: async (context) => {
     await listShown(t.defaultBadge)(context);

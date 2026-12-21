@@ -1,0 +1,261 @@
+# Design violations (colour contrast drawn by Figma), ticket #398
+
+Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a colour the Figma kit draws; none was changed in code. ADR 0027: Figma decides the look, so the owner rules on each. The affected stories are `todo` (reported as a warning, not a failure) with a comment pointing at the item's number; remove the `todo` when the item is settled.
+
+The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
+
+Totals: 267 stories are `todo`, all for contrast.
+
+
+## D1. Gold text and icons on a light surface
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: `primary-4` #997E4F on white 3.85:1, on `neutral-6` #F5F5F5 3.53:1, on `primary-2` #EEE4D1 3.05:1 (needs 4.5:1; large text 3:1)
+- Suggested fix: Darken `--color-primary-4` in `app/globals.css` to **#79633E** (5.73 / 5.25 / 4.54). If the gold must stay as drawn, use it only for text of 24px or more and draw smaller gold text in `primary-6` #60543F.
+- Stories affected: 130, in 30 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/add-to-cart.stories.tsx` | 1095:20870, 1095:22102, 1095:26210, 1095:28257, 1127:1444, 1127:1969 | 21 |
+| `components/commerce/address-book-list.stories.tsx` | 1098:76361, 1098:76839, 1098:77198, 1136:10886, 1136:10999 | 6 |
+| `components/commerce/address-book-trigger.stories.tsx` | 1098:76855, 1136:11020 | 1 |
+| `components/commerce/address-book.stories.tsx` | 1098:76839, 1098:78433, 1136:10999, 1136:11153 | 2 |
+| `components/commerce/cart-line-item.stories.tsx` | 1097:65109, 1097:65209, 1131:8099, 1131:8192 | 4 |
+| `components/commerce/collection-carousel.stories.tsx` | 1097:30041, 1129:4170 | 2 |
+| `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 2 |
+| `components/commerce/price-tag.stories.tsx` | 1095:20870, 1127:1444 | 1 |
+| `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 5 |
+| `components/commerce/product-card.stories.tsx` | 1098:70787, 1253:43357 | 14 |
+| `components/commerce/product-videos.stories.tsx` | 1097:30940, 1129:4125 | 2 |
+| `components/commerce/province-ward-select.stories.tsx` | 1098:78433 | 1 |
+| `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 4 |
+| `components/commerce/recently-viewed.stories.tsx` | 1097:30455, 1129:4402 | 2 |
+| `components/commerce/sticky-action-bar.stories.tsx` | 1097:66572, 1098:71720, 1131:8672, 1135:9156 | 2 |
+| `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 3 |
+| `components/layout/header.stories.tsx` | 1094:5676, 1095:10773, 1095:15563, 1095:16101, 1095:16576, 1157:42581 | 4 |
+| `components/layout/mobile-nav.stories.tsx` | 1121:66, 1157:43408, 1157:43547, 1157:43827, 1157:43971, 1157:44113 | 4 |
+| `components/ui/badge.stories.tsx` | none named | 1 |
+| `components/ui/button.stories.tsx` | none named | 2 |
+| `components/ui/dialog.stories.tsx` | 1219:25983, 1301:33271, 1424:103588 | 1 |
+| `features/account-menu/sign-out.stories.tsx` | 1301:33217, 1357:27663 | 2 |
+| `features/auth/complete-profile-step.stories.tsx` | 1196:24767, 1430:29379 | 2 |
+| `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 3 |
+| `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
+| `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 2 |
+| `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
+| `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
+| `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 1 |
+| `stories/success-page.stories.tsx` | 1097:69421, 1098:77651, 1135:9874 | 4 |
+
+Examples:
+  - `account-signoutconfirm--desktop`: `<button type="button" tabindex="0" data-slot="button" data-variant="outline" data-tone="gold" data-size="lg" class="grou` (#997e4f on #ffffff, 3.85:1, 13.5pt (18px))
+  - `account-signoutconfirm--mobile`: `<button type="button" tabindex="0" data-slot="button" data-variant="outline" data-tone="gold" data-size="lg" class="grou` (#997e4f on #ffffff, 3.85:1, 12.0pt (16px))
+  - `auth-completeprofilestep--default-desktop`: `<button type="button" tabindex="0" data-slot="button" data-variant="outline" data-tone="gold" data-size="lg" class="grou` (#997e4f on #ffffff, 3.85:1, 13.5pt (18px))
+
+## D2. White text on gold fills (buttons, badges, tabs)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: white on `primary-4` #997E4F: 3.85:1 (needs 4.5:1)
+- Suggested fix: The same darker `primary-4` fixes it: white on #79633E is 5.73:1. Fixing D1 and D2 is one token change.
+- Stories affected: 179, in 35 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/add-to-cart.stories.tsx` | 1095:20870, 1095:22102, 1095:26210, 1095:28257, 1127:1444, 1127:1969 | 27 |
+| `components/commerce/address-book-list.stories.tsx` | 1098:76361, 1098:76839, 1098:77198, 1136:10886, 1136:10999 | 6 |
+| `components/commerce/address-book.stories.tsx` | 1098:76839, 1098:78433, 1136:10999, 1136:11153 | 5 |
+| `components/commerce/category-grid.stories.tsx` | 1094:5687, 1094:5729, 1122:195, 1157:41980 | 4 |
+| `components/commerce/collection-carousel.stories.tsx` | 1097:30041, 1129:4170 | 2 |
+| `components/commerce/collection-filters-sheet.stories.tsx` | 1253:44173, 1253:50001 | 2 |
+| `components/commerce/featured-lens-carousel.stories.tsx` | 1094:6449, 1122:282 | 2 |
+| `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 5 |
+| `components/commerce/product-card.stories.tsx` | 1098:70787, 1253:43357 | 14 |
+| `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 4 |
+| `components/commerce/recently-viewed.stories.tsx` | 1097:30455, 1129:4402 | 2 |
+| `components/commerce/shop-by-filter.stories.tsx` | 1094:5744, 1122:366 | 2 |
+| `components/commerce/sticky-action-bar.stories.tsx` | 1097:66572, 1098:71720, 1131:8672, 1135:9156 | 4 |
+| `components/layout/announcement-bar.stories.tsx` | 1095:7806, 1157:42580 | 2 |
+| `components/layout/header.stories.tsx` | 1094:5676, 1095:10773, 1095:15563, 1095:16101, 1095:16576, 1157:42581 | 4 |
+| `components/layout/mobile-nav.stories.tsx` | 1121:66, 1157:43408, 1157:43547, 1157:43827, 1157:43971, 1157:44113 | 5 |
+| `components/layout/site-shell.stories.tsx` | none named | 6 |
+| `components/ui/badge.stories.tsx` | none named | 1 |
+| `components/ui/button.stories.tsx` | none named | 4 |
+| `components/ui/product-tag.stories.tsx` | none named | 1 |
+| `components/ui/sheet.stories.tsx` | 1127:2342, 1135:9691, 1140:12327 | 1 |
+| `features/account-menu/account-menu.stories.tsx` | 1290:26723, 1290:27277, 1290:27831, 1352:24486, 1424:100218, 1424:100758 | 10 |
+| `features/auth/auth-popup.stories.tsx` | 1219:25983, 1219:26335, 1219:26687, 1429:29159, 1429:29206, 1429:29253 | 4 |
+| `features/auth/code-step.stories.tsx` | 1219:29094, 1219:29427, 1430:29308, 1430:29334 | 2 |
+| `features/auth/forgot-password-step.stories.tsx` | 1219:27743, 1219:28076, 1421:27442, 1421:27768, 1421:28417, 1421:28744 | 3 |
+| `features/auth/sign-up-step.stories.tsx` | 1219:27039, 1219:27391, 1430:29144, 1430:29194, 1430:29251 | 2 |
+| `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 3 |
+| `features/toast/toast-host.stories.tsx` | 1098:79034, 1136:11321, 1196:24921, 1221:26842, 1418:26409, 1418:26703 | 6 |
+| `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
+| `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
+| `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 14 |
+| `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
+| `stories/products-home-page.stories.tsx` | 1094:5673, 1122:169 | 2 |
+| `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 5 |
+| `stories/success-page.stories.tsx` | 1097:69421, 1098:77651, 1135:9874 | 4 |
+
+Examples:
+  - `account-accountmenu--loading-desktop`: `<p class="text-body-14">Thêm ngày sinh để nhận quà sinh nhật theo hạng thẻ – tới 50% hoặc 1 đôi lens miễn phí.</p>` (#ffffff on #997e4f, 3.85:1, 10.5pt (14px))
+  - `account-accountmenu--loading-mobile`: `<h3 class="text-title-20 lg:text-title-24">Ưu đãi sinh nhật</h3>` (#ffffff on #997e4f, 3.85:1, 15.0pt (20px))
+  - `account-accountmenu--read-failed-desktop`: `<p class="text-body-14">Thêm ngày sinh để nhận quà sinh nhật theo hạng thẻ – tới 50% hoặc 1 đôi lens miễn phí.</p>` (#ffffff on #997e4f, 3.85:1, 10.5pt (14px))
+
+## D3. Grey `neutral-3` text (placeholders, dates, helper lines)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: `neutral-3` #999999 on white 2.84:1, on `neutral-6` #F5F5F5 2.61:1 (needs 4.5:1)
+- Suggested fix: Darken `--color-neutral-3` to **#707070** (4.95 / 4.54), or draw this text in `neutral-2` #595959 (7.0 / 6.4). `neutral-3` can stay for borders and icons, which need 3:1 (#999 on white is 2.84, so #8C8C8C reaches 3.36).
+- Stories affected: 110, in 26 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/address-form.stories.tsx` | 1098:78433, 1136:11153 | 4 |
+| `components/commerce/checkout-form-sections.stories.tsx` | 1097:66580, 1098:72244, 1133:8462, 1133:8747, 1133:9034 | 4 |
+| `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 4 |
+| `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 1 |
+| `components/commerce/product-description.stories.tsx` | 1096:28941, 1129:4018, 1129:4055 | 1 |
+| `components/commerce/province-ward-select.stories.tsx` | 1098:78433 | 2 |
+| `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 2 |
+| `components/commerce/sticky-action-bar.stories.tsx` | 1097:66572, 1098:71720, 1131:8672, 1135:9156 | 3 |
+| `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 6 |
+| `components/commerce/voucher-popup.stories.tsx` | 1135:9015 | 2 |
+| `components/commerce/voucher-ticket.stories.tsx` | 1097:65807, 1131:8492, 1135:9015, 1196:24876, 1430:29436 | 9 |
+| `components/ui/breadcrumb.stories.tsx` | none named | 2 |
+| `components/ui/tabs.stories.tsx` | 1095:12358, 1125:314 | 2 |
+| `features/auth/auth-popup.stories.tsx` | 1219:25983, 1219:26335, 1219:26687, 1429:29159, 1429:29206, 1429:29253 | 8 |
+| `features/auth/code-step.stories.tsx` | 1219:29094, 1219:29427, 1430:29308, 1430:29334 | 5 |
+| `features/auth/complete-profile-step.stories.tsx` | 1196:24767, 1430:29379 | 2 |
+| `features/auth/forgot-password-step.stories.tsx` | 1219:27743, 1219:28076, 1421:27442, 1421:27768, 1421:28417, 1421:28744 | 2 |
+| `features/auth/sign-up-step.stories.tsx` | 1219:27039, 1219:27391, 1430:29144, 1430:29194, 1430:29251 | 6 |
+| `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 2 |
+| `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 8 |
+| `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
+| `stories/foundations.stories.tsx` | none named | 2 |
+| `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
+| `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
+| `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 5 |
+| `stories/success-page.stories.tsx` | 1097:69421, 1098:77651, 1135:9874 | 3 |
+
+Examples:
+  - `auth-authpopup--default-desktop`: `<p class="text-center text-body-12 text-neutral-3 lg:text-body-14">` (#999999 on #ffffff, 2.84:1, 10.5pt (14px))
+  - `auth-authpopup--default-mobile`: `<p class="text-center text-body-12 text-neutral-3 lg:text-body-14">` (#999999 on #ffffff, 2.84:1, 9.0pt (12px))
+  - `auth-authpopup--filled-desktop`: `<p class="text-center text-body-12 text-neutral-3 lg:text-body-14">` (#999999 on #ffffff, 2.84:1, 10.5pt (14px))
+
+## D4. Blue link text ("Điều kiện", text links)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: `blue` #0890FF on white 3.25:1, on `neutral-6` 2.98:1 (needs 4.5:1)
+- Suggested fix: Darken `--color-blue` to **#0071CE** (4.94 / 4.53).
+- Stories affected: 103, in 18 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/active-filters.stories.tsx` | 1095:10845, 1095:13929, 1095:9685 | 2 |
+| `components/commerce/add-to-cart.stories.tsx` | 1095:20870, 1095:22102, 1095:26210, 1095:28257, 1127:1444, 1127:1969 | 25 |
+| `components/commerce/address-book-trigger.stories.tsx` | 1098:76855, 1136:11020 | 1 |
+| `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 5 |
+| `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 4 |
+| `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 6 |
+| `components/commerce/voucher-popup.stories.tsx` | 1135:9015 | 2 |
+| `components/commerce/voucher-ticket.stories.tsx` | 1097:65807, 1131:8492, 1135:9015, 1196:24876, 1430:29436 | 9 |
+| `components/ui/button.stories.tsx` | none named | 2 |
+| `features/auth/auth-popup.stories.tsx` | 1219:25983, 1219:26335, 1219:26687, 1429:29159, 1429:29206, 1429:29253 | 8 |
+| `features/auth/code-step.stories.tsx` | 1219:29094, 1219:29427, 1430:29308, 1430:29334 | 6 |
+| `features/auth/forgot-password-step.stories.tsx` | 1219:27743, 1219:28076, 1421:27442, 1421:27768, 1421:28417, 1421:28744 | 8 |
+| `features/auth/sign-up-step.stories.tsx` | 1219:27039, 1219:27391, 1430:29144, 1430:29194, 1430:29251 | 6 |
+| `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 2 |
+| `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 6 |
+| `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 2 |
+| `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 5 |
+| `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
+
+Examples:
+  - `auth-authpopup--default-desktop`: `<button type="button" class="group/button inline-...">` (#0890ff on #ffffff, 3.25:1, 12.0pt (16px))
+  - `auth-authpopup--default-mobile`: `<button type="button" class="group/button inline-...">` (#0890ff on #ffffff, 3.25:1, 10.5pt (14px))
+  - `auth-authpopup--filled-desktop`: `<button type="button" class="group/button inline-...">` (#0890ff on #ffffff, 3.25:1, 12.0pt (16px))
+
+## D5. Red text on the pink tag (discount chips such as "-28%")
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: `red-2` #D42E2E on `red-1` #FFD7D7: 3.77:1 (needs 4.5:1)
+- Suggested fix: Darken the chip's text to **#BF2727** (4.51), or lighten `red-1` to about #FFEBEB behind the same red.
+- Also here, not drawn in Figma: the shared `Badge` destructive variant (`bg-destructive/10 text-destructive`, #D42E2E on #F2E1E1 = 3.93:1, story `ui-badge--desktop`), also used in `order-detail-view.tsx` and `order-line-review.tsx`. I tried a white pill with a red border (4.96:1) and reverted it: it changes the look and no frame draws it. Same suggested fix, or the owner picks the look.
+- Stories affected: 45, in 8 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/cart-line-item.stories.tsx` | 1097:65109, 1097:65209, 1131:8099, 1131:8192 | 6 |
+| `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 2 |
+| `components/commerce/product-card.stories.tsx` | 1098:70787, 1253:43357 | 2 |
+| `components/commerce/recently-viewed.stories.tsx` | 1097:30455, 1129:4402 | 2 |
+| `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
+| `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
+| `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 14 |
+| `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 2 |
+
+Examples:
+  - `cart-cartpage--empty-desktop`: `<span class="rounded-full bg-red-1 px-2 py-0.5 text-body-12 text-red-2 lg:text-body-14">-28%</span>` (#d42e2e on #ffd7d7, 3.77:1, 10.5pt (14px))
+  - `cart-cartpage--empty-mobile`: `<span class="rounded-full bg-red-1 px-2 py-0.5 text-body-12 text-red-2 lg:text-body-14">-28%</span>` (#d42e2e on #ffd7d7, 3.77:1, 9.0pt (12px))
+  - `cart-cartpage--guest-with-lines-desktop`: `<span class="rounded-sm bg-red-1 px-1 py-0.5 text-body-12 text-red-2">-28%</span>` (#d42e2e on #ffd7d7, 3.77:1, 9.0pt (12px))
+
+## D6. Light-gold text on the dark-gold panel (product page specs row)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: `primary-3` #C4B08E on `primary-5` #6B4F1D: 3.6:1 (needs 4.5:1)
+- Suggested fix: Draw that text in **#D4C6AD** (4.52), or in `primary-2` #EEE4D1 (6.1).
+- Stories affected: 5, in 2 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/product-description.stories.tsx` | 1096:28941, 1129:4018, 1129:4055 | 3 |
+| `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 2 |
+
+Examples:
+  - `commerce-productdescription--desktop`: `<span class="text-body-12 text-primary-3 lg:text-body-16">thành phần nước</span>` (#c4b08e on #6b4f1d, 3.6:1, 12.0pt (16px))
+  - `commerce-productdescription--desktop-no-picture`: `<span class="text-body-12 text-primary-3 lg:text-body-16">thành phần nước</span>` (#c4b08e on #6b4f1d, 3.6:1, 12.0pt (16px))
+  - `commerce-productdescription--mobile`: `<span class="text-body-12 text-primary-3 lg:text-body-16">thành phần nước</span>` (#c4b08e on #6b4f1d, 3.6:1, 9.0pt (12px))
+
+## D7. White outline button shown on a light sheet (UI kit Buttons frame)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: white on `neutral-6` #F5F5F5: 1.09:1
+- Suggested fix: The `white` tone is meant for dark surfaces; the kit sheet draws it on a light one. Draw the sample on a dark panel (e.g. `neutral-1`), or leave the sample as drawn and keep the story `todo`.
+- Stories affected: 2, in 1 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/ui/button.stories.tsx` | none named | 2 |
+
+Examples:
+  - `ui-button--variants`: `<button type="button" tabindex="0" data-slot="button" data-variant="outline" data-tone="white" data-size="lg" class="gro` (#ffffff on #f5f5f5, 1.09:1, 13.5pt (18px))
+  - `ui-button--variants-mobile`: `<button type="button" tabindex="0" data-slot="button" data-variant="outline" data-tone="white" data-size="lg" class="gro` (#ffffff on #f5f5f5, 1.09:1, 10.5pt (14px))
+
+## D8. Inactive states drawn faded: unusable voucher ticket (50% opacity) and cart line whose product is no longer sold (60% opacity)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: the faded text lands at 1.6:1 to 2.8:1 on white (#ACACAC, #84C8FF, #E58282, #9B9B9B, #CCCCCC)
+- Suggested fix: WCAG 1.4.3 exempts text of an inactive component, but the "Điều kiện" and "Xoá" buttons in those cards still work. Draw the faded card at 100% opacity with the inactive text in `neutral-3`'s darker value (D3's #707070) and keep the radio/checkbox disabled, or move the opacity off the buttons.
+- Stories affected: 19, in 5 story files
+
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/cart-line-item.stories.tsx` | 1097:65109, 1097:65209, 1131:8099, 1131:8192 | 2 |
+| `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 6 |
+| `components/commerce/voucher-popup.stories.tsx` | 1135:9015 | 2 |
+| `components/commerce/voucher-ticket.stories.tsx` | 1097:65807, 1131:8492, 1135:9015, 1196:24876, 1430:29436 | 3 |
+| `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 6 |
+
+Examples:
+  - `cart-cartpage--guest-with-lines-desktop`: `<p class="text-body-12 text-neutral-2 lg:text-body-16">Đơn từ 250.000₫<span> · Mã SUMMER10</span></p>` (#acacac on #ffffff, 2.27:1, 12.0pt (16px))
+  - `cart-cartpage--guest-with-lines-mobile`: `<p class="text-body-12 text-neutral-2 lg:text-body-16">Đơn từ 250.000₫<span> · Mã SUMMER10</span></p>` (#acacac on #ffffff, 2.27:1, 9.0pt (12px))
+  - `cart-cartpage--line-no-longer-sold-desktop`: `<button type="button" aria-label="Xoá Sandkiss · Khoá ẩm 1 tháng" class="flex shrink-0 items-center gap-2 rounded-sm tex` (#e58282 on #ffffff, 2.67:1, 12.0pt (16px))

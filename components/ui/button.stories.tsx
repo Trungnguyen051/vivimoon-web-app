@@ -69,7 +69,10 @@ type Story = StoryObj<typeof meta>;
  *
  * @summary Solid and outline buttons in every tone on desktop.
  */
-export const Variants: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet section="variants" /> };
+export const Variants: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D7); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  globals: { viewport: { value: 'desktop' } }, render: () => <Sheet section="variants" /> };
 
 /**
  * Use to check the kit's Disable colour on a solid and an outline button, at both sizes, drawn at the desktop width.
@@ -83,14 +86,20 @@ export const Disabled: Story = { globals: { viewport: { value: 'desktop' } }, re
  *
  * @summary Link button and icon buttons on desktop.
  */
-export const LinkAndIcons: Story = { globals: { viewport: { value: 'desktop' } }, render: () => <Sheet section="link" /> };
+export const LinkAndIcons: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D4); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  globals: { viewport: { value: 'desktop' } }, render: () => <Sheet section="link" /> };
 
 /**
  * Use to pick a variant and tone: solid and outline in gold, black, white and red, at both sizes, drawn at the mobile width.
  *
  * @summary Solid and outline buttons in every tone on mobile.
  */
-export const VariantsMobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet section="variants" /> };
+export const VariantsMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D7); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  globals: { viewport: { value: 'mobile' } }, render: () => <Sheet section="variants" /> };
 
 /**
  * Use to check the kit's Disable colour on a solid and an outline button, at both sizes, drawn at the mobile width.
@@ -104,4 +113,7 @@ export const DisabledMobile: Story = { globals: { viewport: { value: 'mobile' } 
  *
  * @summary Link button and icon buttons on mobile.
  */
-export const LinkAndIconsMobile: Story = { globals: { viewport: { value: 'mobile' } }, render: () => <Sheet section="link" /> };
+export const LinkAndIconsMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D4); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  globals: { viewport: { value: 'mobile' } }, render: () => <Sheet section="link" /> };

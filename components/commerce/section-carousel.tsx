@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from '@untitledui/icons';
 import { cn } from '@/lib/utils/cn';
 import { LG_UP } from '@/lib/utils/breakpoints';
 import { CarouselDots } from './carousel-dots';
+import { useDesktop } from './use-desktop';
 import type { CarouselLabels } from './hero-carousel';
 
 const NAV = 'flex size-6 items-center justify-center text-neutral-1';
@@ -32,6 +33,7 @@ export function SectionCarousel({
   children: ReactNode;
 }) {
   const titleId = useId();
+  const desktop = useDesktop();
   // A carousel from the kit's desktop breakpoint; below it the row scrolls natively under a finger.
   const [ref, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', active: false, breakpoints: { [LG_UP]: { active: true } } });
   const [selected, setSelected] = useState(0);
@@ -64,7 +66,8 @@ export function SectionCarousel({
       </div>
 
       {/* Bleeds to the page's edges as `PageContainer`'s gutter; the vertical padding keeps the cards' shadows inside the clip. */}
-      <div ref={ref} className="-mx-4 -my-3 snap-x scroll-px-4 overflow-x-auto px-4 py-3 [scrollbar-width:none] md:-mx-10 md:scroll-px-10 md:px-10 lg:mx-0 lg:overflow-clip lg:px-0">
+      {/* Below desktop the row scrolls natively: focusable so the keyboard can scroll it when its items hold no link or button (photos, tone chips). */}
+      <div ref={ref} tabIndex={desktop ? undefined : 0} className="-mx-4 -my-3 snap-x scroll-px-4 overflow-x-auto px-4 py-3 [scrollbar-width:none] md:-mx-10 md:scroll-px-10 md:px-10 lg:mx-0 lg:overflow-clip lg:px-0">
         <div className={cn('flex', rowClassName)}>{children}</div>
       </div>
 

@@ -22,6 +22,8 @@ const slides = featuredLenses.map(({ productId, ...lens }) => {
 
 /** Products Home's "Sản phẩm mới", fed by the mock read: desktop `1094:6449`, mobile `1122:282`. */
 const meta = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/FeaturedLensCarousel',
   component: FeaturedLensCarousel,
   /** Full bleed: `-m-6` undoes the preview's padding, so the section spans the frame as it does on the page. */

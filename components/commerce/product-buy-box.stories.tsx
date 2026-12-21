@@ -26,7 +26,8 @@ const meta = {
   title: 'Commerce/ProductBuyBox',
   component: ProductBuyBox,
   args: { product: lens, locale: 'vi', dict },
-  parameters: { layout: 'padded', nextjs: { appDirectory: true } },
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
+  parameters: { a11y: { test: 'todo' }, layout: 'padded', nextjs: { appDirectory: true } },
   beforeEach: () => {
     useSessionStore.setState({ user: null, status: 'anonymous' });
     useGuestRxStore.setState({ rx: null, loaded: true });

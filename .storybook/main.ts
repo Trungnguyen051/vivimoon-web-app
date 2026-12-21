@@ -4,7 +4,7 @@ import { mergeConfig } from 'vite';
 
 const config: StorybookConfig = {
   stories: ['../components/**/*.stories.tsx', '../features/**/*.stories.tsx', '../stories/**/*.stories.tsx'],
-  addons: ['@storybook/addon-vitest'],
+  addons: ['@storybook/addon-a11y', '@storybook/addon-vitest'],
   framework: '@storybook/nextjs-vite',
   // `.storybook/public` holds `mockServiceWorker.js` (from `npx msw init .storybook/public`), kept out of the app's own public folder.
   staticDirs: ['../public', './public'],
