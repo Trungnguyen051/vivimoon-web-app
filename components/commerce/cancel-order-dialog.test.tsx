@@ -77,6 +77,35 @@ describe('CancelOrderDialog', () => {
   });
 
   describe('"Lý do khác"', () => {
+    it('picked by pointer, puts the cursor in the note box', async () => {
+      const t = getDictionary('vi').orders.cancel;
+      const { dialog } = open();
+      await userEvent.click(dialog().getByRole('radio', { name: t.reasons.other }));
+      expect(dialog().getByRole('textbox', { name: t.noteLabel })).toHaveFocus();
+    });
+
+    // A keyboard user arrowing through the reasons must stay in the radio group, free to arrow back; Tab then goes to the note.
+    it('picked with the arrow keys, keeps focus on the radio, and Tab moves it to the note box', async () => {
+      const t = getDictionary('vi').orders.cancel;
+      const { dialog } = open();
+      const radios = dialog().getAllByRole('radio');
+      // The pop-up puts focus on the picked reason as it opens; start from the reason above "Lý do khác" after that.
+      await vi.waitFor(() => expect(radios[0]).toHaveFocus());
+      act(() => radios[CANCEL_REASONS.length - 2].focus());
+      await userEvent.keyboard('{ArrowDown}');
+      const other = dialog().getByRole('radio', { name: t.reasons.other });
+      expect(other).toBeChecked();
+      expect(other).toHaveFocus();
+      const note = dialog().getByRole('textbox', { name: t.noteLabel });
+      expect(note).not.toHaveFocus();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(radios[CANCEL_REASONS.length - 2]).toHaveFocus();
+      expect(radios[CANCEL_REASONS.length - 2]).toBeChecked();
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.tab();
+      expect(dialog().getByRole('textbox', { name: t.noteLabel })).toHaveFocus();
+    });
+
     it.each(locales)('shows a note box with its placeholder and a counter only while it is picked, in %s', async (locale) => {
       const t = getDictionary(locale).orders.cancel;
       const { dialog } = open(locale);

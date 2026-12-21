@@ -58,16 +58,24 @@ export const FirstReasonDesktop: Story = { ...desktop, play: firstReason };
 /** @summary Use to check the same pop-up on a phone (1355:25985): the 343px pop-up with smaller text and the long second reason on two lines. */
 export const FirstReasonMobile: Story = { ...mobile, play: firstReason };
 
+// By keyboard, as a keyboard user reaches it: arrowing onto "Lý do khác" keeps focus on the radio (free to arrow back), and Tab goes to
+// the note. (Picked by pointer, the note takes focus at once: the unit tests hold that case.)
 const otherReason: Story['play'] = async ({ userEvent }) => {
   await popup();
-  await userEvent.click(screen.getByRole('radio', { name: t.reasons.other }));
+  const first = screen.getByRole('radio', { name: t.reasons['change-product'] });
+  await waitFor(() => expect(first).toHaveFocus());
+  await userEvent.keyboard('{ArrowUp}');
+  const other = screen.getByRole('radio', { name: t.reasons.other });
+  await expect(other).toBeChecked();
+  await expect(other).toHaveFocus();
+  await userEvent.tab();
   const note = screen.getByRole('textbox', { name: t.noteLabel });
   await expect(note).toHaveFocus();
   await userEvent.type(note, 'Không còn nhu cầu mua nữa');
   await expect(screen.getByText(fill(t.noteCount, { count: 'Không còn nhu cầu mua nữa'.length, max: 200 }))).toBeVisible();
 };
 
-/** @summary Use to check "Lý do khác" at 1440 (not drawn; note 1295:29428): the note box opens under the radios with its placeholder, focus and the counter "25/200". */
+/** @summary Use to check "Lý do khác" at 1440 (not drawn; note 1295:29428), reached by keyboard: the note box opens under the radios, Tab puts focus in it, and the counter reads "25/200". */
 export const OtherReasonDesktop: Story = { ...desktop, play: otherReason };
 
 /** @summary Use to check "Lý do khác" on a phone: the box and its counter between the radios and the refund box. */

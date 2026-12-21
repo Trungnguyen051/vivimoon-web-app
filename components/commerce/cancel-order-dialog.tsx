@@ -93,6 +93,10 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
   const [note, setNote] = useState('');
   const [noteMissing, setNoteMissing] = useState(false);
   const [refusal, setRefusal] = useState('');
+  // The note takes focus only when "Lý do khác" is picked by pointer: a keyboard user arrowing through the reasons stays in the
+  // group, free to arrow back, and reaches the note with Tab.
+  const byPointer = useRef(false);
+  const [focusNote, setFocusNote] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -121,10 +125,13 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
         <DialogDescription id={introId}>{dict.intro}</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="grid gap-3 lg:gap-6">
-        <div role="radiogroup" aria-labelledby={introId} className="flex flex-col gap-4">
+        <div
+          role="radiogroup" aria-labelledby={introId} className="flex flex-col gap-4"
+          onPointerDown={() => { byPointer.current = true; }} onKeyDown={() => { byPointer.current = false; }}
+        >
           {CANCEL_REASONS.map((id) => (
             <label key={id} className="flex items-center gap-3 text-body-14 text-neutral-1 lg:text-body-16">
-              <Radio name={name} value={id} checked={reason === id} onChange={() => { setReason(id); setNoteMissing(false); }} />
+              <Radio name={name} value={id} checked={reason === id} onChange={() => { setReason(id); setNoteMissing(false); setFocusNote(byPointer.current); }} />
               {dict.reasons[id]}
             </label>
           ))}
@@ -133,7 +140,7 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
         {reason === 'other' ? (
           <div className="flex flex-col gap-1.5">
             <Input
-              id={noteId} ref={noteRef} autoFocus
+              id={noteId} ref={noteRef} autoFocus={focusNote}
               value={note} maxLength={CANCEL_NOTE_MAX}
               aria-label={dict.noteLabel} placeholder={dict.notePlaceholder}
               aria-invalid={noteMissing ? true : undefined} aria-describedby={noteMissing ? noteErrorId : undefined}
