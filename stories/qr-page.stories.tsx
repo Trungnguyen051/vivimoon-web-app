@@ -48,6 +48,7 @@ const NOW = Date.parse(PLACED) + 8_000;
  * @summary The QR page pending, expired and on a phone with "Xem thêm", at 1440 and 375.
  */
 const meta = {
+  title: 'Checkout/QrPage',
   parameters: { layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/checkout/qr/VVM-ABC123' } } },
   /** `-m-6` undoes the preview's padding, so the page has the screen's full width, its own gutter only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
