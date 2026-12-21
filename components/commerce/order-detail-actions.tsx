@@ -13,7 +13,7 @@ import { isPlainClick, openedFromList } from '@/lib/orders/back-to-list';
 import { contactHotline, contactZalo } from '@/lib/support/contact-channels';
 import { cn } from '@/lib/utils/cn';
 import type { HistoryLine } from './history-lines';
-import { CancelOrderDialog, useReceived, type CancelDict, type ReceivedDict } from './order-actions';
+import { CancelOrderDialog, useReceived, type CancelDict, type ReceivedDict } from './cancel-order-dialog';
 import { useBuyAgain } from './use-buy-again';
 
 /** The order the actions are drawn in (spec #425): the page draws what the order allows, in this order, and holds no status rule. */

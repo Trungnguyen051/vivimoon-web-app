@@ -5,7 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { OrderStatusPill } from '@/components/commerce/order-status-pill';
 import { cartLineOf } from '@/components/commerce/history-cart-line';
 import type { HistoryLine } from '@/components/commerce/history-lines';
-import { CancelOrderDialog, useLiveOrder, useReceived } from '@/components/commerce/order-actions';
+import { CancelOrderDialog, useLiveOrder, useReceived } from '@/components/commerce/cancel-order-dialog';
 import { useBuyAgain } from '@/components/commerce/use-buy-again';
 import { CheckoutOrderLines } from '@/app/[locale]/checkout/(flow)/checkout-order-lines';
 import type { Order } from '@/lib/api/schemas/orders';

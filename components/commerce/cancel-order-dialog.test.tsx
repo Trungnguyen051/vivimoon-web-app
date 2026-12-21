@@ -8,7 +8,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { requests, stubOrderApi } from '@/tests/support/order-api';
-import { CancelOrderDialog, RefreshAfterActions, cancelRequestOf, resetAnsweredActions, useLiveOrder } from './order-actions';
+import { CancelOrderDialog, RefreshAfterActions, cancelRequestOf, resetAnsweredActions, useLiveOrder } from './cancel-order-dialog';
 
 const refreshMock = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) }));

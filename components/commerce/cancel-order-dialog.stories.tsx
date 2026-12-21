@@ -4,7 +4,7 @@ import { expect, fn, screen, waitFor } from 'storybook/test';
 import { fail } from '@/.storybook/handlers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
-import { CancelOrderDialog } from './order-actions';
+import { CancelOrderDialog } from './cancel-order-dialog';
 
 const dict = getDictionary('vi');
 const t = dict.orders.cancel;

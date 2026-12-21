@@ -12,7 +12,7 @@ import { fill } from '@/lib/i18n/fill';
 import { ORDER_TABS, ordersHref, type OrderTab } from '@/lib/orders/display-status';
 import { productListPath } from '@/lib/products/listing-url';
 import { cn } from '@/lib/utils/cn';
-import { RefreshAfterActions } from '@/components/commerce/order-actions';
+import { RefreshAfterActions } from '@/components/commerce/cancel-order-dialog';
 import { OrderCard } from './order-card';
 
 /** What the order history shows: the read's page of orders, each with its catalogue lines, and the tab asked for. */

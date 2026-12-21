@@ -1,6 +1,6 @@
 'use client';
 import type { ComponentProps } from 'react';
-import { RefreshAfterActions, useLiveOrder } from '@/components/commerce/order-actions';
+import { RefreshAfterActions, useLiveOrder } from '@/components/commerce/cancel-order-dialog';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import type { Order } from '@/lib/api/schemas/orders';
 
