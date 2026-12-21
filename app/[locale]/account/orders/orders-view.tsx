@@ -49,7 +49,7 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
         <Tabs value={tab} className="max-lg:sticky max-lg:top-[49px] max-lg:z-30 max-lg:bg-white">
           <TabsList aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
             {ORDER_TABS.map((id) => (
-              <TabsTrigger key={id} value={id} render={<Link href={ordersHref(locale, id)} />} className="-mb-px shrink-0">
+              <TabsTrigger key={id} value={id} nativeButton={false} render={<Link href={ordersHref(locale, id)} />} className="-mb-px shrink-0">
                 {fill(t.tabLabel, { label: label(id), count: counts[id] })}
               </TabsTrigger>
             ))}

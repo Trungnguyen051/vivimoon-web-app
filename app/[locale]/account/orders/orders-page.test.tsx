@@ -87,6 +87,14 @@ describe('the order history page', () => {
     expect(hrefs).toEqual(ORDER_TABS.map((id) => ordersHref('vi', id)));
   });
 
+  it('logs no console error: the tabs are links, which Base UI must be told are not native buttons', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    signIn('u-001');
+    await open('/vi/account/orders');
+    expect(error.mock.calls.map((args) => String(args[0]))).toEqual([]);
+    error.mockRestore();
+  });
+
   it.each(ORDER_TABS)('following the %s tab shows that tab\'s orders and no others', async (tab) => {
     signIn('u-001');
     await open('/vi/account/orders');
