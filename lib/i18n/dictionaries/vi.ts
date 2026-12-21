@@ -396,6 +396,8 @@ export const vi: Dictionary = {
     birthdayOnce: 'Lưu ý: ngày sinh chỉ được chỉnh sửa 1 lần duy nhất',
     birthdayLocked: 'Liên hệ CSKH nếu cần sửa ngày sinh',
     saved: 'Cập nhật thông tin thành công',
+    // No frame draws a failed save: one sentence in the red toast.
+    saveFailed: 'Chưa lưu được thông tin. Vui lòng thử lại.',
     errors: {
       nameRequired: 'Vui lòng nhập thông tin',
       nameLength: 'Họ và tên từ {min} đến {max} ký tự',

@@ -269,14 +269,15 @@ describe('the birthday', () => {
     await waitFor(() => expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ dob: todayIso() }));
   });
 
-  it('shows the API\'s refusal of a future day as a red toast and keeps the form (if the browser check is ever bypassed)', async () => {
+  it('shows the general save failure, not the API\'s English text, when the API refuses a future day, and keeps the form (if the browser check is ever bypassed)', async () => {
     const message = 'Birthday cannot be after today';
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'validation_failed', message } }, 400)));
     const t = ui(noBirthday);
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
     await userEvent.click(saveButton(t));
-    expect(await screen.findByText(message)).toBeVisible();
+    expect(await screen.findByText(t.saveFailed)).toBeVisible();
+    expect(screen.queryByText(message)).toBeNull();
     expect(screen.getByLabelText(t.dob)).toHaveValue('2000-01-02');
     expect(screen.getByRole('button', { name: t.save })).toBeEnabled();
   });
@@ -306,14 +307,15 @@ describe('the birthday', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ name: 'Mai Nguyễn' });
   });
 
-  it('shows the API\'s refusal of a second change as a red toast and keeps the form', async () => {
+  it.each(locales)('words the API\'s refusal of a second change from the dictionary (the locked line) as a red toast and keeps the form, in %s', async (locale) => {
     const message = 'Your birthday can only be changed once. Contact support to change it.';
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'conflict', message, field: 'dob' } }, 409)));
-    const t = ui(member);
+    const t = ui(member, { locale });
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
     await userEvent.click(saveButton(t));
-    expect(await screen.findByText(message)).toBeVisible();
+    expect((await screen.findByText(t.birthdayLocked)).closest('[role=alert]')).not.toBeNull(); // the toast, not the field's note
+    expect(screen.queryByText(message)).toBeNull();
     expect(screen.getByLabelText(t.dob)).toHaveValue('2000-01-02');
     expect(useSessionStore.getState().user?.name).toBe(member.name);
   });
@@ -395,13 +397,14 @@ describe('saving', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the API\'s error as a red toast and keeps the form and what was typed', async () => {
+  it.each(locales)('shows the general save failure from the dictionary, never the API\'s text, as a red toast and keeps the form and what was typed, in %s', async (locale) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'conflict', message: 'That phone or email is already registered' } }, 409)));
-    const t = ui(member);
+    const t = ui(member, { locale });
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
     await userEvent.click(saveButton(t));
-    expect((await screen.findByText('That phone or email is already registered')).closest('[role=alert]')).not.toBeNull(); // the error tone's region
+    expect((await screen.findByText(t.saveFailed)).closest('[role=alert]')).not.toBeNull(); // the error tone's region
+    expect(screen.queryByText('That phone or email is already registered')).toBeNull();
     expect(screen.getByLabelText(t.name)).toHaveValue('Mai Nguyễn');
     expect(saveButton(t)).toBeEnabled();
     expect(useSessionStore.getState().user?.name).toBe(member.name);
@@ -413,7 +416,8 @@ describe('saving', () => {
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
     await userEvent.click(saveButton(t));
-    expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+    expect(await screen.findByText(t.saveFailed)).toBeInTheDocument();
+    expect(screen.queryByText(/Something went wrong/)).toBeNull();
     expect(screen.getByLabelText(t.name)).toBeInTheDocument();
   });
 });

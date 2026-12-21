@@ -71,7 +71,7 @@ function ViewField({ label, value }: { label: string; value: string }) {
  * changed, toasts, and replaces the session store's user so the sidebar and the Account Menu show a new name at once. The birthday
  * is the browser's date input, today at the latest, and is locked when the account says `dobLocked`. `edit="birthday"` opens the
  * form with that field focused. Leaving with unsaved changes asks the browser's own confirm. It holds the profile fields only: the
- * password is not here (ticket #430 adds it).
+ * password is changed from the Account Menu's "Đổi mật khẩu" pop-up (#430).
  */
 export function AccountInfo({ user, dict, genders, edit }: {
   /** The account read; the page holds it as the saved account until a save answers with a newer one. */
@@ -146,7 +146,8 @@ export function AccountInfo({ user, dict, genders, edit }: {
     const result = await once(() => apiRequest<User>('/api/account', { method: 'PATCH', body: patch }));
     if (!result) return;
     if (!result.ok) {
-      showToast('error', result.error.message);
+      // Worded from the code, never the API's own (English) text: the locked birthday has its line, anything else the general one.
+      showToast('error', result.error.code === 'conflict' && result.error.field === 'dob' ? dict.birthdayLocked : dict.saveFailed);
       return;
     }
     setFocusBirthday(false);

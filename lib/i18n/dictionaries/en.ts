@@ -393,6 +393,8 @@ export const en = {
     birthdayOnce: 'Note: your birthday can be edited only once',
     birthdayLocked: 'Contact support if your birthday needs changing',
     saved: 'Your info was updated',
+    // No frame draws a failed save: one sentence in the red toast.
+    saveFailed: 'Could not save your info. Please try again.',
     errors: {
       nameRequired: 'Please fill this in',
       nameLength: 'Full name must be {min} to {max} characters',
