@@ -26,7 +26,7 @@ function order(overrides: Partial<Order> = {}): Order {
     totals: { subtotal: 125_000, discount: 0, appliedVouchers: [], shipping: 0, total: 125_000, currency: 'VND' },
     address: {
       recipient: 'Nguyễn Thị Thu Hà', phone: '0909000000', line1: '123 Nguyễn Huệ',
-      ward: 'Bến Nghé', district: 'Quận 1', province: 'TP.HCM', label: 'home',
+      ward: 'Bến Nghé', province: 'TP.HCM',
     },
     payment: { method: 'qr', status: 'pending' },
     ...overrides,
@@ -126,7 +126,7 @@ describe('OrderDetailView delivery info', () => {
     const d = dict.orderDetail;
     expect(field(d.recipient)).toHaveTextContent('Nguyễn Thị Thu Hà');
     expect(field(d.phone)).toHaveTextContent('0909000000');
-    expect(field(d.address)).toHaveTextContent('123 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM');
+    expect(field(d.address)).toHaveTextContent('123 Nguyễn Huệ, Bến Nghé, TP.HCM');
     expect(field(d.shippingMethod)).toHaveTextContent('Giao hàng nhanh');
     expect(field(d.carrierTrackingCode)).toHaveTextContent('SPX2330404994944');
   });

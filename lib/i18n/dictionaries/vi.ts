@@ -268,7 +268,11 @@ export const vi: Dictionary = {
       failed: 'Chưa tính được phí vận chuyển lúc này. Vui lòng thử lại để đặt hàng.',
     },
     title: 'Thanh toán', recipient: 'Họ và tên', email: 'Email (không bắt buộc)', line1: 'Địa chỉ cụ thể',
-    ward: 'Phường / Xã', district: 'Quận / Huyện', province: 'Tỉnh / Thành phố',
+    ward: 'Phường / Xã', province: 'Tỉnh / Thành phố',
+    locations: {
+      selectProvince: 'Chọn tỉnh / thành phố', selectWard: 'Chọn phường / xã',
+      loadFailed: 'Chưa tải được danh sách địa chỉ.', retry: 'Thử lại',
+    },
     phone: 'Số điện thoại', placeOrder: 'Đặt hàng', placeOrderTotal: 'Đặt hàng · {total}',
     success: 'Cảm ơn bạn! Đơn hàng đã được xác nhận.', orderId: 'Mã đơn hàng',
     signInPrompt: {
@@ -566,9 +570,6 @@ export const vi: Dictionary = {
     title: 'Địa chỉ đã lưu', empty: 'Bạn chưa lưu địa chỉ nào.',
     addNew: 'Thêm địa chỉ mới', edit: 'Sửa', delete: 'Xóa',
     setDefault: 'Đặt làm mặc định', default: 'Mặc định',
-    recipient: 'Tên người nhận', phone: 'Số điện thoại', line1: 'Địa chỉ',
-    ward: 'Phường/Xã', district: 'Quận/Huyện', province: 'Tỉnh/Thành phố', label: 'Loại địa chỉ',
-    labels: { home: 'Nhà riêng', office: 'Văn phòng', other: 'Khác' },
     save: 'Lưu địa chỉ', cancel: 'Hủy',
     errors: { required: 'Bắt buộc' },
   },

@@ -1,3 +1,4 @@
+import { stubFetch, pickPlace } from '@/tests/support/checkout-helpers';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -52,9 +53,7 @@ async function fillRequiredFields() {
   await userEvent.type(screen.getByLabelText('Email (optional)'), 'alice@example.com');
   await enter(screen.getByLabelText('Phone'), '0912345678');
   await enter(screen.getByLabelText('Street address'), '1 Le Loi');
-  await enter(screen.getByLabelText('Ward'), 'Ben Nghe');
-  await enter(screen.getByLabelText('District'), 'District 1');
-  await enter(screen.getByLabelText('Province / City'), 'Ho Chi Minh City');
+  await pickPlace('Hồ Chí Minh', 'Bến Nghé');
 }
 
 beforeEach(() => {
@@ -72,7 +71,7 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
     useCartStore.getState().setBuyNowLine(makeLine({ lineKey: 'buy-now-line', variantId: 'p-hazel-monthly-brown-30', sku: 'SKU-BN' }));
 
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json({ ok: true, data: ORDER_RESPONSE }))); // a fresh Response each call: a body reads once
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
 
     await renderCheckoutPage();
 
@@ -114,7 +113,7 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
     useCartStore.getState().add(makeLine());
 
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(json({ ok: true, data: ORDER_RESPONSE }))); // a fresh Response each call: a body reads once
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
 
     await renderCheckoutPage();
     await fillRequiredFields();

@@ -3,21 +3,17 @@ import type { Order } from '@/lib/api/schemas/orders';
 const HOME_ADDRESS = {
   recipient: 'Nguyễn Thị Mai',
   phone: '0912345678',
-  line1: '12 Le Loi',
-  ward: 'Ben Nghe',
-  district: 'District 1',
-  province: 'Ho Chi Minh City',
-  label: 'home' as const,
+  line1: '12 Lê Lợi',
+  ward: 'Bến Nghé',
+  province: 'Hồ Chí Minh',
 };
 
 const OFFICE_ADDRESS = {
   recipient: 'Trần Khánh Linh',
   phone: '0987654321',
-  line1: '88 Nguyen Hue',
-  ward: 'Ben Thanh',
-  district: 'District 1',
-  province: 'Ho Chi Minh City',
-  label: 'office' as const,
+  line1: '88 Nguyễn Huệ',
+  ward: 'Bến Thành',
+  province: 'Hồ Chí Minh',
 };
 
 /**

@@ -22,7 +22,7 @@ function order(overrides: Partial<PaymentOrder> = {}): PaymentOrder {
     totals: { subtotal: 578_000, discount: 0, appliedVouchers: [], shipping: 0, total: 578_000, currency: 'VND', pointsToEarn: 58 },
     address: {
       recipient: 'Nguyễn Thu Hà', phone: '0912345678', line1: '1 Trần Duy Hưng',
-      ward: 'Dịch Vọng', district: 'Cầu Giấy', province: 'HN', label: 'home',
+      ward: 'Dịch Vọng', province: 'HN',
     },
     shippingMethod: 'standard',
     payment: { method: 'qr', status: 'paid', intent: { id: 'pi-1', method: 'qr', status: 'paid', qrCode: 'vivimoon-qr:pi-1' } },
@@ -148,7 +148,7 @@ describe('SuccessView (#206)', () => {
     const rows = within(info).getAllByRole('term').map((dt) => `${dt.textContent}: ${dt.nextSibling?.textContent}`);
     expect(rows).toEqual([
       'Người nhận: Nguyễn Thu Hà',
-      'Giao tới: Dịch Vọng, Cầu Giấy, HN',
+      'Giao tới: 1 Trần Duy Hưng, Dịch Vọng, HN',
       'Vận chuyển: Giao hàng tiêu chuẩn · dự kiến 02/10',
       'Thanh toán: Chuyển khoản · Đã nhận',
       expect.stringMatching(/^Tổng thanh toán: 578\.000/),

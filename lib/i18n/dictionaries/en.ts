@@ -266,7 +266,11 @@ export const en = {
       failed: 'We could not quote delivery just now. Try again to place your order.',
     },
     title: 'Checkout', recipient: 'Full name', email: 'Email (optional)', line1: 'Street address',
-    ward: 'Ward', district: 'District', province: 'Province / City',
+    ward: 'Ward', province: 'Province / City',
+    locations: {
+      selectProvince: 'Select province / city', selectWard: 'Select ward',
+      loadFailed: 'We could not load the list of places.', retry: 'Try again',
+    },
     phone: 'Phone', placeOrder: 'Place order', placeOrderTotal: 'Place order · {total}',
     success: 'Thank you! Your order is confirmed.', orderId: 'Order ID',
     signInPrompt: {
@@ -566,9 +570,6 @@ export const en = {
     title: 'Saved addresses', empty: 'You have no saved addresses yet.',
     addNew: 'Add a new address', edit: 'Edit', delete: 'Delete',
     setDefault: 'Set as default', default: 'Default',
-    recipient: 'Recipient name', phone: 'Phone', line1: 'Address',
-    ward: 'Ward', district: 'District', province: 'Province', label: 'Label',
-    labels: { home: 'Home', office: 'Office', other: 'Other' },
     save: 'Save address', cancel: 'Cancel',
     errors: { required: 'Required' },
   },
