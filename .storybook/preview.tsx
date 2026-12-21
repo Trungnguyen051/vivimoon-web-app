@@ -4,6 +4,8 @@ import '../app/globals.css';
 import { mswLoader } from 'msw-storybook-addon/csf3';
 import { resetMockAddressesState } from '../lib/api/resources/account/mock';
 import { resetMockAuthState } from '../lib/api/resources/auth/mock';
+import { resetMockOrdersState } from '../lib/api/resources/orders/mock';
+import { resetMockVouchersState } from '../lib/api/resources/vouchers/mock';
 import { useSessionStore } from '../features/session/session-store';
 import { handlers } from './handlers';
 import { viewportOptions } from './viewports';
@@ -30,6 +32,9 @@ const preview: Preview = {
     resetMockAddressesState();
     // Account info saves into the identity mock (a name, a birthday that then locks): each story starts from the seed.
     resetMockAuthState();
+    // A cancel, a received or a saved voucher code stays in the orders and vouchers mocks: each story starts from their seed too.
+    resetMockOrdersState();
+    resetMockVouchersState();
     useSessionStore.setState(useSessionStore.getInitialState(), true);
     msw.use(...handlers);
   },
