@@ -9,7 +9,7 @@ import type { PaymentOrder } from '@/lib/api/schemas/orders';
 
 const dict = getDictionary('vi');
 const t = dict.orderSuccess;
-const CARD = { title: 'Bạn vừa tích 58 điểm', body: 'Điểm có thể được quy ra nhiều quyền lợi' };
+const CARD = { title: 'Bạn sắp lên hạng Vip Vilenser', body: 'Còn 3.750.000đ nữa để lên SVIP Vilenser — giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật' };
 
 function order(overrides: Partial<PaymentOrder> = {}): PaymentOrder {
   return {
