@@ -38,7 +38,7 @@ function AddressBookForm({
 }: {
   address?: SavedAddress;
   dict: Dictionary;
-  onBack: (toast: string) => void;
+  onBack: (toast: string, tone: 'success' | 'neutral') => void;
   onChanged: (list: AddressList) => void;
 }) {
   const t = dict.addressBook;
@@ -69,6 +69,7 @@ function AddressBookForm({
   async function run(
     request: () => Promise<ApiResult<AddressList>>,
     toast: string,
+    tone: 'success' | 'neutral' = 'success',
   ) {
     if (sending.current) return;
     sending.current = true;
@@ -79,7 +80,7 @@ function AddressBookForm({
     setBusy(false);
     if (!result.ok) return setFailure(failureText(result.error.code));
     onChanged(result.data);
-    onBack(toast);
+    onBack(toast, tone);
   }
 
   function save(event: React.FormEvent) {
@@ -160,6 +161,7 @@ function AddressBookForm({
                     { method: 'DELETE' },
                   ),
                 t.removed,
+                'neutral',
               )
             }
           >
@@ -221,9 +223,9 @@ function AddressBookContent({
             address={view.address}
             dict={dict}
             onChanged={setList}
-            onBack={(toast) => {
+            onBack={(toast, tone) => {
               setView({ kind: 'list' });
-              showToast(toast === t.removed ? 'neutral' : 'success', toast); // the delete toast is drawn with the neutral dark border (1098:79034)
+              showToast(tone, toast); // the delete toast is drawn with the neutral dark edge (1098:79034)
             }}
           />
         ) : failed ? (
