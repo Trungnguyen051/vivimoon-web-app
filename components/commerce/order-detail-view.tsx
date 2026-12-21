@@ -17,7 +17,6 @@ import { OrderStatusTimeline } from './order-status-timeline';
 /** A card of the detail: bordered, shadowed from desktop (`Card/1`); the phone's status and delivery cards are flat and 16px round. */
 const CARD = 'overflow-clip border border-neutral-5 bg-white';
 const CARD_TITLE = 'text-body-16 text-neutral-1 lg:text-body-20';
-const noop = () => {};
 
 /**
  * One order in full, as the member's detail (`1295:28765`, `1355:25857`) and the tracking result show it: the back link, the code, the date
@@ -42,7 +41,7 @@ export function OrderDetailView({ order, lines, locale, dict, signedIn, titleAs:
   titleAs?: 'h1' | 'h2';
   /**
    * Gets the order a cancel or "Đã nhận được hàng" answered. A view that shows `actions` (the member's detail, `OrderDetail`) holds the
-   * answer and passes it back as `order`; a read-only view (the tracking result) draws no actions and needs none.
+   * answer and passes it back as `order`; a read-only view (the tracking result) passes none and draws no actions.
    */
   onOrder?: (order: Order) => void;
 }) {
@@ -105,10 +104,13 @@ export function OrderDetailView({ order, lines, locale, dict, signedIn, titleAs:
         </dl>
       </section>
 
-      <OrderDetailActions
-        order={order} actions={order.actions ?? []} lines={lines} locale={locale} onOrder={onOrder ?? noop}
-        dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close }}
-      />
+      {/* Only a view that holds the answer draws actions: a function prop from the tracking page (a Server Component) answers 500. */}
+      {onOrder ? (
+        <OrderDetailActions
+          order={order} actions={order.actions ?? []} lines={lines} locale={locale} onOrder={onOrder}
+          dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close }}
+        />
+      ) : null}
     </div>
   );
 }

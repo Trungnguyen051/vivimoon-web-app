@@ -1,3 +1,4 @@
+import { isValidElement } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -48,13 +49,13 @@ async function renderView(o: Order, { locale = 'vi', signedIn = true, actions = 
   const lines = await withProducts(o.lines);
   // The tracking result's public order has no `actions` at all.
   const { actions: _actions, ...publicOrder } = o;
-  render(<OrderDetailView order={actions ? o : publicOrder} lines={lines} locale={locale} dict={getDictionary(locale)} signedIn={signedIn} />);
+  render(<OrderDetailView order={actions ? o : publicOrder} lines={lines} locale={locale} dict={getDictionary(locale)} signedIn={signedIn} onOrder={actions ? vi.fn() : undefined} />);
 }
 
 /** The detail as a page draws it, for a test that renders it more than once. */
 async function detailElement() {
   const o = order();
-  return <OrderDetailView order={o} lines={await withProducts(o.lines)} locale="vi" dict={getDictionary('vi')} signedIn />;
+  return <OrderDetailView order={o} lines={await withProducts(o.lines)} locale="vi" dict={getDictionary('vi')} signedIn onOrder={vi.fn()} />;
 }
 
 const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent);
@@ -267,6 +268,24 @@ describe('OrderDetailView actions', () => {
     await renderView(order({ status: 'delivered' }), { signedIn: false, actions: false });
     expect(buttons()).toEqual([]);
     expect(document.querySelector('[data-sticky-bar]')).toBeNull();
+  });
+
+  // The tracking page renders the view as a Server Component: a function prop on any element it returns crosses to a client
+  // component and the page answers 500 ("Event handlers cannot be passed to Client Component props"). jsdom never serialises
+  // props, so walk the elements the server would.
+  it('passes no function prop to any element when rendered without `onOrder`, as the tracking page (a Server Component) does', async () => {
+    const { actions: _actions, ...publicOrder } = order({ status: 'delivered' });
+    const tree = OrderDetailView({ order: publicOrder, lines: await withProducts(publicOrder.lines), locale: 'vi', dict: getDictionary('vi'), signedIn: false });
+    const functionProps: string[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!isValidElement(node)) return;
+      const props = node.props as Record<string, unknown>;
+      for (const [key, value] of Object.entries(props)) if (typeof value === 'function') functionProps.push(key);
+      walk(props.children);
+    };
+    walk(tree);
+    expect(functionProps).toEqual([]);
   });
 });
 
