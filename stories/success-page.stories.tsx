@@ -17,7 +17,7 @@ const baseOrder: PaymentOrder = {
 };
 const member: PaymentOrder = {
   ...baseOrder,
-  loyaltyCard: { title: 'Bạn vừa tích 58 điểm', body: 'Điểm có thể được quy ra nhiều quyền lợi & ưu đãi hấp dẫn' },
+  loyaltyCard: { title: 'Bạn sắp lên hạng Vip Vilenser', body: 'Còn 3.750.000đ nữa để lên SVIP Vilenser — giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật' },
 };
 const guest: PaymentOrder = {
   ...baseOrder,
@@ -51,7 +51,7 @@ export const MemberDesktop: Story = {
   args: { order: member },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('#VVM-ABC123')).toBeVisible();
-    await expect(canvas.getByRole('heading', { name: 'Bạn vừa tích 58 điểm' })).toBeVisible();
+    await expect(canvas.getByRole('heading', { name: 'Bạn sắp lên hạng Vip Vilenser' })).toBeVisible();
     await expect(canvas.getByRole('region', { name: t.more })).toBeVisible();
   },
 };

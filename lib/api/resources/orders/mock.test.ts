@@ -87,9 +87,9 @@ describe('mockOrders.place', () => {
     expect(order.guestEmail).toBeUndefined();
   });
 
-  it('writes the success page\'s loyalty card: the points for a member, the tier-up for a guest (ADR 0041)', async () => {
+  it('writes the success page\'s loyalty card: the tier-up for a member and a guest (ADR 0041)', async () => {
     const member = await mockOrders.place(req(), 'user-42');
-    expect(member.loyaltyCard?.title).toBe(`Bạn vừa tích ${member.totals.pointsToEarn} điểm`);
+    expect(member.loyaltyCard?.title).toBe('Bạn sắp lên hạng Vip Vilenser');
     const guest = await mockOrders.place(req(), null);
     expect(guest.loyaltyCard?.title).toBe('Bạn sắp lên hạng Vip Vilenser');
     expect(member).not.toHaveProperty('notificationChannel');

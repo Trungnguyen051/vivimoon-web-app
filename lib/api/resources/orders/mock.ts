@@ -16,11 +16,8 @@ import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 
 /** The loyalty card's words as the frames draw them (ADR 0041, 1098:77651 and 1097:69421); the backend writes these in the real thing. */
+// Members see tier progress too (no points, designer answer 1).
 // shortcut: Vietnamese only, whatever the locale; the backend writes it in the shopper's language.
-const memberCard = (points: number) => ({
-  title: `Bạn vừa tích ${points} điểm`,
-  body: 'Điểm có thể được quy ra nhiều quyền lợi & ưu đãi hấp dẫn',
-});
 const guestCard = {
   title: 'Bạn sắp lên hạng Vip Vilenser',
   body: 'Còn 3.750.000đ nữa để lên SVIP Vilenser — giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật',
@@ -28,7 +25,7 @@ const guestCard = {
 
 /** A member with no points to earn gets no card, and the page leaves it out. */
 const loyaltyCard = (userId: string | null, points: number): { loyaltyCard?: LoyaltyCard } =>
-  userId ? (points > 0 ? { loyaltyCard: memberCard(points) } : {}) : { loyaltyCard: guestCard };
+  userId ? (points > 0 ? { loyaltyCard: guestCard } : {}) : { loyaltyCard: guestCard };
 
 /** Thrown by the mock so the route handler can map it to an envelope. */
 export class OrderError extends Error {
