@@ -37,6 +37,8 @@ type Story = StoryObj<typeof meta>;
  * @summary Active and default tab at desktop width.
  */
 export const Desktop: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   globals: { viewport: { value: 'desktop' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,
 };
@@ -46,6 +48,8 @@ export const Desktop: Story = {
  * @summary Active and default tab at mobile width.
  */
 export const Mobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   globals: { viewport: { value: 'mobile' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,
 };

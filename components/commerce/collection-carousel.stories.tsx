@@ -10,6 +10,8 @@ const related = products.slice(0, 5);
 
 /** "Có thể bạn cũng thích", the product page's related lenses: desktop `1097:30041`, mobile `1129:4170`. */
 const meta = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/CollectionCarousel',
   component: CollectionCarousel,
   args: { title: dict.pdp.related, products: related, locale: 'vi', dict },

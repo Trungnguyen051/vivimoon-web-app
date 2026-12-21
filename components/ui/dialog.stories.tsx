@@ -9,7 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
  */
 const meta = {
   title: 'Kit/Dialog',
-  parameters: { layout: 'fullscreen' },
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1); remove it once fixed.
+  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen' },
 } satisfies Meta;
 export default meta;
 

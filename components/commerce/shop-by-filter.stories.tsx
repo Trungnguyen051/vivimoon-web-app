@@ -24,6 +24,8 @@ const cards = (list: Omit<CountedTile, 'count'>[]) =>
 
 /** Products Home's "Bạn đang tìm lens...", fed by the mock read's tiles: desktop `1094:5744`, mobile `1122:366`. */
 const meta = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/ShopByFilter',
   component: ShopByFilter,
   /** Full bleed: `-m-6` undoes the preview's padding, so the section spans the frame as it does on the page. */

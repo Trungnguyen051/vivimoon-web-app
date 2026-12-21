@@ -55,6 +55,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
 - A page or whole-route story uses `layout: 'fullscreen'` and the route's own padding; it renders at the width the route does. (#384)
 - A play function that scrolls inside a dialog or sheet first waits for focus to land inside it. (#379)
+- Every story passes its accessibility check (`@storybook/addon-a11y`, run by `npx storybook tools test run` and `npm run test:visual`); the fix goes in the component. No rule is turned off in `.storybook/`. A violation drawn by Figma itself is not silenced: its story is `parameters: { a11y: { test: 'todo' } }` with a one-line reason pointing at the issue where the owner rules on it. (#398)
 - Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Auth, Account, Products); `tests/story-titles.test.ts` enforces it.
 
 ## Testing

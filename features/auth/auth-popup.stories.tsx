@@ -21,7 +21,8 @@ const meta = {
   title: 'Auth/AuthPopup',
   component: AuthPopup,
   args: { locale: 'vi', dict: dict.auth, shared: dict, closeLabel: dict.common.close },
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2, D3, D4); remove it once fixed.
+  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useToastStore.setState({ toast: null, open: false });
     useAuthStore.setState({ isOpen: true, step: 'sign-in', openingId: 1, phone: undefined, next: undefined });

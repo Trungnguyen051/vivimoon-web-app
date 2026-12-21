@@ -64,7 +64,8 @@ export function SectionCarousel({
       </div>
 
       {/* Bleeds to the page's edges as `PageContainer`'s gutter; the vertical padding keeps the cards' shadows inside the clip. */}
-      <div ref={ref} className="-mx-4 -my-3 snap-x scroll-px-4 overflow-x-auto px-4 py-3 [scrollbar-width:none] md:-mx-10 md:scroll-px-10 md:px-10 lg:mx-0 lg:overflow-clip lg:px-0">
+      {/* Focusable so the keyboard can scroll it when its items hold no link or button (photos, tone chips). */}
+      <div ref={ref} role="group" aria-labelledby={titleId} tabIndex={0} className="-mx-4 -my-3 snap-x scroll-px-4 overflow-x-auto px-4 py-3 [scrollbar-width:none] md:-mx-10 md:scroll-px-10 md:px-10 lg:mx-0 lg:overflow-clip lg:px-0">
         <div className={cn('flex', rowClassName)}>{children}</div>
       </div>
 

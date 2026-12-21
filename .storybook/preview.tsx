@@ -11,7 +11,17 @@ import { viewportOptions } from './viewports';
 if (typeof document !== 'undefined') document.documentElement.classList.add(utmAvo.variable, mightyWings.variable);
 
 const preview: Preview = {
-  parameters: { layout: 'fullscreen', viewport: { options: viewportOptions } },
+  parameters: {
+    layout: 'fullscreen',
+    viewport: { options: viewportOptions },
+    a11y: {
+      // 'error' fails the story on a violation; the addon's default, 'todo', only warns (#398).
+      test: 'error',
+      // Base UI parks hidden, focusable guard spans (`aria-hidden` + `tabindex=0`) around an open menu to keep focus inside it;
+      // axe reads them as `aria-hidden-focus`. They are the library's, not ours, so they are left out of the scan, not the rule.
+      context: { include: ['body'], exclude: ['[data-base-ui-focus-guard]'] },
+    },
+  },
   // Mock Service Worker answers the browser's `/api/*` requests from the house mocks (#408); a story overrides one in its `beforeEach`.
   loaders: [mswLoader()],
   beforeEach: ({ msw }) => {

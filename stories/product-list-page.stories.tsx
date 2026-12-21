@@ -19,7 +19,8 @@ const PATH = '/vi/collection/all-lenses';
  */
 const meta = {
   title: 'Products/ProductListPage',
-  parameters: { layout: 'fullscreen' },
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D1, D2, D3, D4, D5); remove it once fixed.
+  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen' },
   // The quiz card and the mobile power box's X each hold for the visit; every story starts a new one.
   beforeEach: () => sessionStorage.clear(),
 } satisfies Meta;

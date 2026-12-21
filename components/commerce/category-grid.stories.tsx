@@ -15,6 +15,8 @@ const tiles = (list: PictureTile[]) =>
  * `1122:195`) and the makeup looks (desktop `1094:5729`, mobile `1157:41980`).
  */
 const meta = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (#398 design-violations D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/CategoryGrid',
   component: CategoryGrid,
   /** Full bleed: `-m-6` undoes the preview's padding, so the section spans the frame as it does on the page. */

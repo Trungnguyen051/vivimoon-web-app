@@ -61,6 +61,8 @@ jobs:
   # platform, and fonts and antialiasing differ between platforms, so a Linux runner would
   # find no baselines to compare against. The repo is public, so macOS minutes cost nothing.
   #
+  # The same run is the accessibility check (#398): `.storybook/preview.tsx` sets `a11y.test: 'error'`, so a story with an axe violation fails here.
+  #
   # Not a required check yet (#366). Make it one after it has been seen green across several runs.
   screenshots:
     # Pinned, not macos-latest: a new macOS redraws native controls and text. Move it on purpose, with the baselines.
