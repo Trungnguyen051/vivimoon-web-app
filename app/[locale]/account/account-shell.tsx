@@ -12,10 +12,13 @@ import { cn } from '@/lib/utils/cn';
 import { TierTag } from '@/components/ui/tier';
 import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from '@/features/account-menu/rows';
 import { useSignOut } from '@/features/account-menu/sign-out';
+import { useChangePassword } from '@/features/account-menu/change-password';
+import type { ChangePasswordDict } from '@/features/account-menu/change-password-dict';
 import { useSessionStore } from '@/features/session/session-store';
 
 export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOut'> & {
   close: string;
+  changePassword: ChangePasswordDict;
   tiers: Dictionary['tiers'];
   /** "Chi tiêu thêm {amount} để lên hạng {tier}". */
   toNextTier: string;
@@ -77,16 +80,18 @@ export function AccountShell({
   // A saved name shows at once: the session store's user, which account info replaces on save, over the server's read.
   const sessionName = useSessionStore((s) => s.user?.name);
   const signOut = useSignOut(locale, dict.signOut, dict.close);
-  // Only a page row is marked as the page shown; "Đổi mật khẩu" shares account info's address.
+  const changePassword = useChangePassword(locale, dict.changePassword, dict.close);
+  const onAction = { 'change-password': changePassword.open, 'sign-out': signOut.ask };
+  // Only a page row is marked as the page shown; the actions open pop-ups.
   const isActive = (row: AccountMenuRow) => row.group === 'pages' && pathname.startsWith(rowHref(locale, row.target));
   const rows = (group: AccountMenuRow['group']) =>
-    // Signed out, the frame has nobody to sign out.
-    ACCOUNT_MENU_ROWS.filter((row) => row.group === group && (name !== undefined || row.target !== 'sign-out'));
+    // Signed out, the frame has nobody to sign out or to change a password for.
+    ACCOUNT_MENU_ROWS.filter((row) => row.group === group && (name !== undefined || row.group === 'pages'));
 
   function rowList(group: AccountMenuRow['group']) {
     return rows(group).map((row) => {
       const Icon = row.icon;
-      const out = row.target === 'sign-out';
+      const out = row.id === 'sign-out';
       const active = isActive(row);
       const look = out ? ROW_LOOK.out : active ? ROW_LOOK.active : ROW_LOOK.idle;
       const content = (
@@ -101,8 +106,8 @@ export function AccountShell({
       const rowClass = cn('flex w-full items-center gap-3 rounded-[16px] p-2 text-left', look.row);
       return (
         <li key={row.id}>
-          {out ? (
-            <button type="button" onClick={signOut.ask} className={rowClass}>{content}</button>
+          {row.group === 'actions' ? (
+            <button type="button" onClick={onAction[row.id]} className={rowClass}>{content}</button>
           ) : (
             <Link href={rowHref(locale, row.target)} aria-current={active ? 'page' : undefined} className={rowClass}>
               {content}
@@ -123,6 +128,7 @@ export function AccountShell({
           <ul className="flex flex-col gap-1">{rowList('actions')}</ul>
         </nav>
       </aside>
+      {changePassword.dialog}
       {signOut.dialog}
       <div className="min-w-0 flex-1">{children}</div>
     </div>

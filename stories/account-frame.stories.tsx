@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { AccountTitle } from '@/components/layout/account-frame';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
+import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { useSessionStore } from '@/features/session/session-store';
 
 const dict = getDictionary('vi');
 
@@ -36,7 +38,7 @@ const meta = {
         locale="vi"
         name={name}
         member={member}
-        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
       >
         <div className="flex flex-col gap-4 lg:gap-6">
           <AccountTitle>{dict.account.accountInfo}</AccountTitle>
@@ -86,5 +88,24 @@ export const MobileTopTier: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('navigation')).not.toBeInTheDocument();
+  },
+};
+
+/** @summary Use to check "Đổi mật khẩu" in the sidebar: a button, not a link, opening the 560px pop-up over the page. Frame 1294:27665. */
+export const DesktopChangePassword: Story = {
+  args: { who: 'middle' },
+  globals: { viewport: { value: 'desktop' } },
+  // a11y: 'todo' until the owner rules on the Figma colour contrast of the blue "Quên mật khẩu?" link (docs/reports/a11y-design-violations.md D4); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  // The pop-up reads the account (`GET /api/account`, answered by MSW) for the signed-in member.
+  beforeEach: () => useSessionStore.setState({ user: { id: MEMBERS.middle.id, name: MEMBERS.middle.name, phone: '0912345678' }, status: 'authenticated' }),
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole('link', { name: dict.accountMenu.rows['change-password'] })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: dict.accountMenu.rows['change-password'] }));
+    const popup = await screen.findByRole('dialog', { name: dict.accountMenu.changePassword.title });
+    await waitFor(() => expect(popup).not.toHaveAttribute('data-starting-style'));
+    await screen.findByLabelText(dict.accountMenu.changePassword.next);
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('INPUT'));
+    (document.activeElement as HTMLElement | null)?.blur();
   },
 };

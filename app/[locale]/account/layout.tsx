@@ -4,6 +4,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
 import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
 import { AnnounceTierUp } from '@/features/loyalty/read-loyalty';
+import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { AccountShell } from './account-shell';
 import { AccountSignIn } from './account-sign-in';
 import { readAccount } from './read-account';
@@ -26,7 +27,7 @@ export default async function AccountLayout({
       locale={locale}
       name={user?.name}
       member={loyalty?.member}
-      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
     >
       {/* This read spent any pending tier-up notice, so the frame announces it, as every loyalty read does (#350). */}
       <AnnounceTierUp dict={{ accountMenu: { tierUp: dict.accountMenu.tierUp }, tiers: dict.tiers }} tier={loyalty?.member.tierUp} />

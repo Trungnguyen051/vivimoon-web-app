@@ -6,6 +6,7 @@ import { ACCOUNT_NAME_LENGTH } from '@/lib/api/schemas/account';
 import { genderSchema, type User } from '@/lib/api/schemas/auth';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { fill } from '@/lib/i18n/fill';
+import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatDate, formatPhone, todayIso } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
@@ -457,7 +458,7 @@ describe('the new name', () => {
     const dict = getDictionary('vi');
     useSessionStore.setState({ user: member, status: 'authenticated' });
     render(
-      <AccountShell locale="vi" name={member.name} dict={{ ...dict.accountMenu, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}>
+      <AccountShell locale="vi" name={member.name} dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}>
         <AccountInfo user={member} dict={dict.account} genders={dict.auth.completeProfile.genders} />
       </AccountShell>,
     );

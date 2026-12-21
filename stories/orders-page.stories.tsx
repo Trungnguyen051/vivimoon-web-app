@@ -5,6 +5,7 @@ import { OrdersView } from '@/app/[locale]/account/orders/orders-view';
 import { withProducts } from '@/components/commerce/history-lines';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { mockOrders } from '@/lib/api/resources/orders/mock';
+import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { ORDER_TABS, type OrderTab } from '@/lib/orders/display-status';
@@ -48,7 +49,7 @@ const meta = {
       locale="vi"
       name={NAMES[args.who]}
       member={loaded.member}
-      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
     >
       <OrdersView list={loaded.list} cards={loaded.cards} tab={args.tab} locale="vi" dict={dict} />
     </AccountShell>

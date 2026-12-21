@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales, homePath, type Locale } from '@/lib/i18n/config';
+import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
@@ -41,7 +42,7 @@ function shell(locale: Locale, path = `/${locale}/account/profile`, name = USER.
       locale={locale}
       name={name}
       member={member ?? undefined}
-      dict={{ ...dict.accountMenu, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+      dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
     >
       <p>content</p>
     </AccountShell>,
@@ -69,7 +70,7 @@ describe('AccountShell', () => {
   it.each(locales)('follows each page row to a real account page, in %s', (locale) => {
     const { dict, sidebar } = shell(locale);
     for (const row of ACCOUNT_MENU_ROWS) {
-      if (row.target === 'sign-out') continue;
+      if (row.group === 'actions') continue;
       const href = sidebar.getByRole('link', { name: dict.accountMenu.rows[row.id] }).getAttribute('href')!;
       expect(href).toBe(`/${locale}/account/${row.target}`);
       expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true })), href).not.toBeNull();
@@ -78,9 +79,8 @@ describe('AccountShell', () => {
 
   it.each(ACCOUNT_MENU_ROWS.filter((row) => row.group === 'pages'))('marks the $id row, and no other, on its own page', (page) => {
     const { dict, sidebar } = shell('en', `/en/account/${page.target}`);
-    for (const row of ACCOUNT_MENU_ROWS.filter((r) => r.target !== 'sign-out')) {
+    for (const row of ACCOUNT_MENU_ROWS.filter((r) => r.group === 'pages')) {
       const link = sidebar.getByRole('link', { name: dict.accountMenu.rows[row.id] });
-      // "Change password" shares account info's address but is never the page shown.
       if (row.id === page.id) expect(link).toHaveAttribute('aria-current', 'page');
       else expect(link).not.toHaveAttribute('aria-current');
     }
@@ -90,6 +90,15 @@ describe('AccountShell', () => {
     const { dict, sidebar } = shell('en', '/en/account/orders/o-1');
     expect(sidebar.getByRole('link', { name: dict.accountMenu.rows.orders })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: /^(Account|Tài khoản)$/ })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('opens the change-password pop-up from the sidebar, in %s (#430)', async (locale) => {
+    useSessionStore.setState({ user: USER, status: 'authenticated' });
+    vi.stubGlobal('fetch', vi.fn(async () => json({ id: USER.id, hasPassword: true })));
+    const { dict, sidebar } = shell(locale, `/${locale}/account/orders`);
+    expect(sidebar.queryByRole('link', { name: dict.accountMenu.rows['change-password'] })).not.toBeInTheDocument();
+    await userEvent.click(sidebar.getByRole('button', { name: dict.accountMenu.rows['change-password'] }));
+    expect(await screen.findByRole('dialog', { name: dict.accountMenu.changePassword.title })).toBeInTheDocument();
   });
 
   it.each(locales)('signs out from the sidebar through the one confirm, in %s', async (locale) => {
@@ -179,6 +188,19 @@ describe('AccountLayout', () => {
     selfFetch.mockReset().mockImplementation(answers(memberAt('vilenser')));
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
     expect(useToastStore.getState().open).toBe(false);
+  });
+});
+
+describe('the signed-out frame', () => {
+  it('has no change-password row: nobody to change a password for', () => {
+    const dict = getDictionary('vi');
+    render(
+      <AccountShell locale="vi" dict={{ ...dict.accountMenu, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}>
+        <p>content</p>
+      </AccountShell>,
+    );
+    expect(screen.getByRole('link', { name: dict.accountMenu.rows.orders })).toBeInTheDocument();
+    for (const id of ['change-password', 'sign-out'] as const) expect(screen.queryByRole('button', { name: dict.accountMenu.rows[id] })).not.toBeInTheDocument();
   });
 });
 
