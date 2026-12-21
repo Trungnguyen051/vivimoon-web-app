@@ -14,7 +14,7 @@ const STATUSES = [...new Set(Object.values(DISPLAY_STATUS))];
 const meta = {
   title: 'Commerce/OrderStatusPill',
   component: OrderStatusPill,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5, red text on its tint); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5, red text on its tint, and D9, green text on its tint); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   render: () => (
     <div className="flex flex-wrap gap-2 bg-white p-4">
