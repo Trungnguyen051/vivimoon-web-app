@@ -64,6 +64,13 @@ describe('account routes', () => {
     expect(body.data.name).toBe('Mai Nguyễn');
   });
 
+  it.each(['X', 'A'.repeat(51)])('refuses a name of the wrong length (%#) saying the range', async (name) => {
+    signIn();
+    const res = await PATCH(patch({ name }));
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).toContain('Use 2 to 50 characters');
+  });
+
   it('rejects an invalid email', async () => {
     signIn();
     const res = await PATCH(patch({ email: 'not-an-email' }));

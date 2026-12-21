@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { apiRequest } from '@/lib/api/client';
 import { ACCOUNT_NAME_LENGTH, type AccountPatch } from '@/lib/api/schemas/account';
 import { genderSchema, userSchema, type User } from '@/lib/api/schemas/auth';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 import { formatDate, formatPhone, todayIso } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
@@ -43,7 +45,7 @@ function checkForm(form: FormValues, dict: Dictionary['account']): FieldErrors {
   const errors: FieldErrors = {};
   const name = form.name.trim();
   if (!name) errors.name = dict.errors.nameRequired;
-  else if (name.length < ACCOUNT_NAME_LENGTH.min || name.length > ACCOUNT_NAME_LENGTH.max) errors.name = dict.errors.nameLength;
+  else if (name.length < ACCOUNT_NAME_LENGTH.min || name.length > ACCOUNT_NAME_LENGTH.max) errors.name = fill(dict.errors.nameLength, ACCOUNT_NAME_LENGTH);
   const email = form.email.trim();
   if (email && !userSchema.shape.email.safeParse(email).success) errors.email = dict.errors.email;
   return errors;
@@ -67,7 +69,8 @@ function ViewField({ label, value }: { label: string; value: string }) {
  * "Lưu chỉnh sửa" is off until a field differs from the saved account; saving checks the name and email, then PATCHes only what
  * changed, toasts, and replaces the session store's user so the sidebar and the Account Menu show a new name at once. The birthday
  * is the browser's date input, today at the latest, and is locked when the account says `dobLocked`. `edit="birthday"` opens the
- * form with that field focused. Leaving with unsaved changes asks the browser's own confirm.
+ * form with that field focused. Leaving with unsaved changes asks the browser's own confirm. It holds the profile fields only: the
+ * password is not here (ticket #430 adds it).
  */
 export function AccountInfo({ user, dict, genders, edit }: {
   /** The account read; the page holds it as the saved account until a save answers with a newer one. */
@@ -79,6 +82,8 @@ export function AccountInfo({ user, dict, genders, edit }: {
   edit?: typeof EDIT_BIRTHDAY;
 }) {
   const setUser = useSessionStore((s) => s.setUser);
+  const router = useRouter();
+  const pathname = usePathname();
   const { busy, once } = useOnce();
   const ids = { name: useId(), phone: useId(), email: useId(), dob: useId(), dobNote: useId(), nameError: useId(), emailError: useId() };
   const [saved, setSaved] = useState(user);
@@ -115,11 +120,15 @@ export function AccountInfo({ user, dict, genders, edit }: {
     setErrors(({ name, email }) => ({ name: 'name' in values ? undefined : name, email: 'email' in values ? undefined : email }));
   };
 
+  // Leaving the form drops `?edit=birthday` from the address, so pressing "Thêm ngay" again is a new address and opens the form again.
+  const clearEdit = () => { if (edit !== undefined) router.replace(pathname); };
+
   function cancel() {
     setFocusBirthday(false);
     setForm(toForm(saved));
     setErrors({});
     setEditing(false);
+    clearEdit();
   }
 
   async function save(event: React.FormEvent) {
@@ -144,6 +153,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
     setUser(result.data);
     showToast('success', dict.saved);
     setEditing(false);
+    clearEdit();
   }
 
   const title = (
@@ -196,7 +206,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
               id={ids.name}
               ref={nameRef}
               // Opening the form puts the cursor in it (the birthday instead when asked for and it can take it).
-              autoFocus={!focusBirthday || saved.dobLocked === true}
+              autoFocus={!focusBirthday || saved.dobLocked}
               value={form.name}
               autoComplete="name"
               aria-invalid={errors.name ? true : undefined}
@@ -228,11 +238,11 @@ export function AccountInfo({ user, dict, genders, edit }: {
             <FieldLabel htmlFor={ids.dob}>{dict.dob}</FieldLabel>
             <Input
               id={ids.dob}
-              autoFocus={focusBirthday && saved.dobLocked !== true}
+              autoFocus={focusBirthday && !saved.dobLocked}
               type="date"
               max={today}
               value={form.dob}
-              disabled={saved.dobLocked === true}
+              disabled={saved.dobLocked}
               aria-describedby={ids.dobNote}
               onChange={(event) => change({ dob: event.target.value })}
               // The date shown depends on the viewer's clock, so server and browser may differ by a day around midnight.

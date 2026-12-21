@@ -6,6 +6,7 @@ import { passwordSchema, userSchema } from './auth';
 
 /** The length a member's name may have, after trimming (the design writes 2 to 50); the backend owns the numbers, the form reads them from here. */
 export const ACCOUNT_NAME_LENGTH = { min: 2, max: 50 } as const;
+const NAME_LENGTH_MESSAGE = `Use ${ACCOUNT_NAME_LENGTH.min} to ${ACCOUNT_NAME_LENGTH.max} characters`;
 
 /**
  * Phone is deliberately absent: the client checklist specifies it as the one
@@ -14,7 +15,7 @@ export const ACCOUNT_NAME_LENGTH = { min: 2, max: 50 } as const;
  */
 export const accountPatchSchema = z
   .object({
-    name: z.string().trim().min(ACCOUNT_NAME_LENGTH.min, 'Enter your name').max(ACCOUNT_NAME_LENGTH.max, 'Use at most 50 characters').optional(),
+    name: z.string().trim().min(ACCOUNT_NAME_LENGTH.min, NAME_LENGTH_MESSAGE).max(ACCOUNT_NAME_LENGTH.max, NAME_LENGTH_MESSAGE).optional(),
     email: z.string().email('Enter a valid email address').optional(),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD').optional(),
     password: passwordSchema.optional(),

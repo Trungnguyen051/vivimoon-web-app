@@ -393,7 +393,7 @@ export const vi: Dictionary = {
     saved: 'Cập nhật thông tin thành công',
     errors: {
       nameRequired: 'Vui lòng nhập thông tin',
-      nameLength: 'Họ và tên từ 2 đến 50 ký tự',
+      nameLength: 'Họ và tên từ {min} đến {max} ký tự',
       email: 'Email không đúng định dạng',
     },
   },

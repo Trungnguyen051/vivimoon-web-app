@@ -149,7 +149,7 @@ export const BirthdayLockedDesktop: Story = {
   },
 };
 
-/** @summary The locked birthday on a phone: the same disabled field and line on the edit screen, with the save button off in the bar. */
+/** @summary Use to check the locked birthday on the phone's edit screen: the same disabled field and line, with the save button off in the bar. */
 export const BirthdayLockedMobile: Story = {
   args: { account: 'locked' },
   globals: { viewport: { value: 'mobile' } },

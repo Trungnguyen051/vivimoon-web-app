@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { ACCOUNT_NAME_LENGTH } from '@/lib/api/schemas/account';
 import { genderSchema, type User } from '@/lib/api/schemas/auth';
 import { locales, type Locale } from '@/lib/i18n/config';
+import { fill } from '@/lib/i18n/fill';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatDate, formatPhone, todayIso } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
@@ -14,7 +15,8 @@ import { AccountMenu } from '@/features/account-menu/account-menu';
 import { AccountShell } from './account-shell';
 import { AccountInfo } from './account-info';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/vi/account/profile', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/vi/account/profile', useRouter: () => router }));
 
 const member: User = {
   id: 'u-001', phone: '0912345678', email: 'mai@example.vn', name: 'Mai', createdAt: '2026-01-15T09:00:00.000Z',
@@ -42,6 +44,7 @@ const enterEdit = async (t: ReturnType<typeof getDictionary>['account']) => user
 const saveButton = (t: ReturnType<typeof getDictionary>['account']) => screen.getByRole('button', { name: t.save });
 
 beforeEach(() => {
+  router.replace.mockClear();
   useSessionStore.setState({ user: { id: member.id, name: member.name, phone: member.phone }, status: 'authenticated' });
 });
 afterEach(() => {
@@ -146,7 +149,7 @@ describe('saving checks every field', () => {
       await enterEdit(t);
       fireEvent.change(screen.getByLabelText(t.name), { target: { value: name } });
       await userEvent.click(saveButton(t));
-      expect(screen.getByLabelText(t.name)).toHaveAccessibleDescription(t.errors[key]);
+      expect(screen.getByLabelText(t.name)).toHaveAccessibleDescription(key === 'nameLength' ? fill(t.errors.nameLength, ACCOUNT_NAME_LENGTH) : t.errors[key]);
       expect(screen.getByLabelText(t.name)).toBeInvalid();
       expect(screen.getByLabelText(t.name)).toHaveFocus();
       cleanup();
@@ -265,6 +268,26 @@ describe('?edit=birthday', () => {
   it('focuses the name when the birthday is locked and cannot be focused', () => {
     const t = ui(lockedBirthday, { edit: 'birthday' });
     expect(screen.getByLabelText(t.name)).toHaveFocus();
+  });
+
+  it('drops "edit" from the address on "Huỷ", so pressing "Thêm ngay" again is a new address', async () => {
+    const t = ui(noBirthday, { edit: 'birthday' });
+    await userEvent.click(screen.getByRole('button', { name: t.cancel }));
+    expect(router.replace).toHaveBeenCalledWith('/vi/account/profile');
+  });
+
+  it('drops "edit" from the address after a save, and leaves the address alone when it had none', async () => {
+    vi.stubGlobal('fetch', saves({ name: 'Mai Nguyễn' }));
+    const t = ui(noBirthday, { edit: 'birthday' });
+    await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
+    await userEvent.click(saveButton(t));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/vi/account/profile'));
+    cleanup();
+    router.replace.mockClear();
+    const again = ui(noBirthday);
+    await enterEdit(again);
+    await userEvent.click(screen.getByRole('button', { name: again.cancel }));
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });
 

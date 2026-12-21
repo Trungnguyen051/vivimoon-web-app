@@ -391,7 +391,7 @@ export const en = {
     saved: 'Your info was updated',
     errors: {
       nameRequired: 'Please fill this in',
-      nameLength: 'Full name must be 2 to 50 characters',
+      nameLength: 'Full name must be {min} to {max} characters',
       email: 'The email format is not valid',
     },
   },

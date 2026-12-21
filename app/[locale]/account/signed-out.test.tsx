@@ -38,7 +38,7 @@ const ADDRESSES = readdirSync(ACCOUNT_DIR, { recursive: true, encoding: 'utf8' }
   .filter((file) => basename(file) === 'page.tsx')
   .map((file) => `./${file}`)
   .sort();
-type Page = (props: { params: Promise<Record<string, string>> }) => Promise<unknown>;
+type Page = (props: { params: Promise<Record<string, string>>; searchParams?: Promise<Record<string, string>> }) => Promise<unknown>;
 const loadPage = async (address: string): Promise<Page> => (await import(/* @vite-ignore */ join(process.cwd(), ACCOUNT_DIR, address))).default;
 
 beforeEach(() => {
@@ -62,7 +62,7 @@ describe('every account page, signed out', () => {
     // The API decides: it answers `unauthorized` with no session cookie, or one it no longer knows.
     it.each(ADDRESSES.filter((address) => address !== './page.tsx'))('%s renders no content and redirects nowhere when the API knows no session', async (address) => {
       const Page = await loadPage(address);
-      await expect(Page({ params: Promise.resolve({ locale, id: 'VVM-1', lineKey: 'line-1' }) })).resolves.toBeNull();
+      await expect(Page({ params: Promise.resolve({ locale, id: 'VVM-1', lineKey: 'line-1' }), searchParams: Promise.resolve({}) })).resolves.toBeNull();
     });
 
     // The index only moves the visitor to account info, which then shows the empty frame with the pop-up.
