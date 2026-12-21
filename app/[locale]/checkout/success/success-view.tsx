@@ -72,7 +72,7 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
 
   return (
     <div className="flex w-full flex-col">
-      <section className="flex flex-col items-center gap-3 px-4 py-8 lg:gap-5 lg:px-10 lg:pt-16 lg:pb-12">
+      <section className="flex flex-col items-center gap-3 text-center px-4 py-8 lg:gap-5 lg:px-10 lg:pt-16 lg:pb-12">
         <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:size-24 lg:p-4">
           <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:rounded-4xl lg:bg-primary-2">
             <Pic src="check-mobile.svg" size={28} className="lg:hidden" />
@@ -114,7 +114,7 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
             {/* Pictures, not links, until the addresses arrive (#326). */}
             <div role="group" className="flex gap-3">
               {SOCIALS.map((s) => (
-                <span key={s} role="img" aria-label={t.support.channels[s]} className="contents">
+                <span key={s} role="img" aria-label={t.support.channels[s]} className="flex">
                   {s === 'zalo' ? (
                     <span className={social}><Image src="/success/zalo.png" alt="" width={32} height={32} className="size-6 object-cover lg:size-8" /></span>
                   ) : s === 'tiktok' ? (
