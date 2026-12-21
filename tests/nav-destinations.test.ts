@@ -31,12 +31,12 @@ const menu = await catalog.getProductMenu();
 
 /**
  * Every href the Sản phẩm menu offers, walked from the read: the unfiltered list each group's
- * name and "Xem tất cả" open, the accessory list Phụ kiện's "Xem tất cả" opens, and one per value.
+ * name opens, Products Home, which "Xem tất cả" opens under every group, and one per value.
  */
 function menuHrefs(read: ProductMenu, locale: Locale): string[] {
   return [
     productListPath(locale),
-    `/${locale}/collection/accessories`,
+    `/${locale}/products`,
     ...read.groups.flatMap((group) => group.values.map((value) => menuValueHref(value, locale))),
   ];
 }

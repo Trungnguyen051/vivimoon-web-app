@@ -11,6 +11,7 @@ import { productListPath } from '@/lib/products/listing-url';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { fill } from '@/lib/i18n/fill';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
+import ProductsHomePage from '@/app/[locale]/products/page';
 import { getNavItems } from './nav-items';
 import { menuValueHref, swatchOf } from './facet-value';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
@@ -177,17 +178,24 @@ describe('MegaNav', () => {
       expect(productListPath('vi')).toBe('/vi/collection/all-lenses');
     });
 
-    /** Phụ kiện's opens the accessories list (kit variant 1095:10773); every other group's the unfiltered lens list. */
-    it.each(MENU.groups.map((group) => [group.id, group.id === 'accessories' ? '/vi/collection/accessories' : productListPath('vi')] as const))(
-      'offers "Xem tất cả" under %s, to %s',
-      async (id, href) => {
-        await openProducts();
-        await userEvent.hover(screen.getByRole('link', { name: FACETS[id] }));
-        await screen.findByRole('list', { name: FACETS[id] });
+    /** Whichever group is showing, "Xem tất cả" opens Products Home (spec #436 A1), and the link leads to that page. */
+    describe.each(locales)('in %s', (locale) => {
+      afterEach(() => { pathname.search = ''; });
 
-        expect(screen.getByRole('link', { name: viDict.nav.seeAll })).toHaveAttribute('href', href);
-      },
-    );
+      it.each(MENU.groups.map((group) => group.id))('offers "Xem tất cả" under %s, to Products Home', async (id) => {
+        const dict = getDictionary(locale);
+        await openProducts(locale);
+        await userEvent.hover(screen.getByRole('link', { name: dict.nav.facets[id] }));
+        await screen.findByRole('list', { name: dict.nav.facets[id] });
+
+        const href = screen.getByRole('link', { name: dict.nav.seeAll }).getAttribute('href')!;
+        expect(href).toBe(`/${locale}/products`);
+
+        cleanup();
+        render(await ProductsHomePage({ params: Promise.resolve({ locale }) }));
+        expect(screen.getByRole('heading', { name: dict.home.shopByFilter.byColor })).toBeInTheDocument();
+      });
+    });
 
     /**
      * One DOM serves both input modes, so arrowing must do what hovering does. A separate
