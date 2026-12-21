@@ -67,6 +67,8 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    test-visual <exit code, or "not run: no UI change">
    ```
 
+   An evidence reviewer on Sonnet maps criteria to proof well but does not open the PNGs (the #436 reviewers said so): never report a visual review from it, and keep the owner's by-eye comparison of the stories in `stories.md`.
+
    The orchestrator trusts that line and opens a log only when a code is non-zero; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself.
 
    Skip the merger's second suite run on the integration branch when the merge is a fast-forward of a commit already tested. When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
