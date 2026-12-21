@@ -1,98 +1,141 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QrTransferView, type QrLine } from './qr-transfer-view';
+import { QrTransferView } from './qr-transfer-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
+import type { CartLine } from '@/lib/api/schemas/cart';
+import { useToastStore } from '@/features/toast/toast-store';
+import { atWidth } from '@/tests/at-width';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
-const dict = getDictionary('en');
+const dict = getDictionary('vi');
+const t = dict.qrPayment;
 const PLACED = Date.parse('2026-11-13T10:00:00Z');
 
 function order(overrides: Partial<PaymentOrder['payment']> = {}): PaymentOrder {
   return {
     id: 'o1', code: 'VVM-ABC123', status: 'placed', placedAt: new Date(PLACED).toISOString(),
-    lines: [{ lineKey: 'l1', variantId: 'v1', quantity: 1, unitPrice: 578_000, lineTotal: 578_000, currency: 'VND' }],
-    totals: { subtotal: 578_000, discount: 0, appliedVouchers: [], shipping: 0, total: 578_000, currency: 'VND' },
-    address: {
-      recipient: 'Nguyen Thu Ha', phone: '0912345678', line1: '1 Tran Duy Hung',
-      ward: 'Trung Hoa', province: 'Ha Noi',
-    },
+    lines: [1, 2, 3].map((n) => ({ lineKey: `l${n}`, variantId: `v${n}`, quantity: 1, unitPrice: 100_000, lineTotal: 100_000, currency: 'VND' as const })),
+    totals: { subtotal: 300_000, discount: 30_000, appliedVouchers: [], shipping: 0, total: 270_000, currency: 'VND' },
+    address: { recipient: 'Nguyễn Thu Hà', phone: '0912345678', line1: '1 Trần Duy Hùng', ward: 'Trung Hoà', province: 'Hà Nội' },
     payment: { method: 'qr', status: 'pending', intent: { id: 'pi-1', method: 'qr', status: 'pending', qrCode: 'vivimoon-qr:pi-1' }, ...overrides },
   };
 }
-const LINES: QrLine[] = [{ lineKey: 'l1', title: 'Sandkiss', summary: '1 đôi · L −2.50 · R −3.00', lineTotal: 578_000 }];
+const LINES: CartLine[] = [1, 2, 3].map((n) => ({
+  lineKey: `l${n}`, productId: `p${n}`, variantId: `v${n}`, name: `Kính ${n}`, sku: `sku${n}`, unitPrice: 100_000, currency: 'VND', quantity: 1,
+}));
 
-function renderAt(ms: number, o = order()) {
+function renderAt(ms: number, o = order(), label: string | undefined = 'Hoả tốc (1-2 giờ)') {
   vi.setSystemTime(PLACED + ms);
-  return render(<QrTransferView order={o} lines={LINES} now={PLACED + ms} locale="en" dict={dict} />);
+  return render(<QrTransferView order={o} lines={LINES} shippingLabel={label} now={PLACED + ms} locale="vi" dict={dict} />);
 }
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
+const sent = (fetch: ReturnType<typeof vi.fn>) => JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
 
 describe('QrTransferView', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     push.mockReset();
+    useToastStore.setState({ toast: null, open: false });
+    atWidth(true);
   });
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("counts down from the order's placed time, so a reload resumes it", () => {
     renderAt(8_000);
     expect(screen.getByRole('timer')).toHaveTextContent('14:52');
+    expect(screen.getByText(t.qrPlaceholder)).toBeInTheDocument();
+    expect(screen.getByText(t.scanHint)).toBeInTheDocument();
   });
 
-  it('copies the account number, amount and reference, and announces it', async () => {
+  it('draws no bank details, save-image or switch to COD', () => {
     renderAt(0);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Copy Amount' }));
-    expect(await navigator.clipboard.readText()).toBe('578000');
-    expect(screen.getByText('Amount copied')).toHaveAttribute('role', 'status');
-    await user.click(screen.getByRole('button', { name: 'Copy Transfer reference' }));
-    expect(await navigator.clipboard.readText()).toBe('VVM-ABC123');
-    await user.click(screen.getByRole('button', { name: 'Copy Account number' }));
-    expect(await navigator.clipboard.readText()).toBe('0011002345678');
+    for (const gone of ['Lưu ảnh QR', 'Đổi sang COD', 'Số tài khoản', 'Cần hỗ trợ', 'Giao tới']) expect(screen.queryByText(new RegExp(gone))).toBeNull();
   });
 
-  it('"I\'ve made the transfer" confirms the payment and goes to success', async () => {
-    const fetch = vi.fn(async () => json({ ok: true, data: order({ status: 'paid' }) }));
+  it('"Chuyển khoản thành công" confirms the payment and goes to success', async () => {
+    const fetch = vi.fn(async () => json({ ok: true, data: order() }));
     vi.stubGlobal('fetch', fetch);
     renderAt(0);
-    await userEvent.setup().click(screen.getByRole('button', { name: dict.qrPayment.paid }));
-    expect(JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({ code: 'VVM-ABC123', action: 'confirm' });
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-ABC123'));
+    await userEvent.setup().click(screen.getByRole('button', { name: t.paid }));
+    expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'confirm' });
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/checkout/success?code=VVM-ABC123'));
   });
 
-  it('shows the expired state once the hold is up, without the QR or a confirm button', () => {
+  it('"Huỷ đơn hàng" cancels at once, then lands on the cart with the toast', async () => {
+    const fetch = vi.fn(async () => json({ ok: true, data: { ...order(), status: 'cancelled' } }));
+    vi.stubGlobal('fetch', fetch);
+    renderAt(0);
+    await userEvent.setup().click(screen.getByRole('button', { name: t.cancel }));
+    expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'cancel' });
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
+    expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: 'Đã huỷ đơn hàng' });
+  });
+
+  it('says so when the cancel is refused, and stays', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: false, error: { code: 'conflict', message: 'x' } }, 409)));
+    renderAt(0);
+    await userEvent.setup().click(screen.getByRole('button', { name: t.cancel }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
+    expect(push).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toast).toBeNull();
+  });
+
+  it('shows the expired message once the hold is up, with "Tạo mã QR mới" in place of the confirm and cancel kept', () => {
     renderAt(15 * 60_000);
-    expect(screen.getByRole('alert')).toHaveTextContent(dict.qrPayment.expiredTitle);
-    expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.queryByRole('button', { name: dict.qrPayment.paid })).toBeNull();
-    expect(screen.getByText(dict.qrPayment.expired)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: dict.qrPayment.switchToCod })).toBeEnabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(t.expiredTitle);
+    expect(screen.queryByRole('timer')).toBeNull();
+    expect(screen.queryByRole('button', { name: t.paid })).toBeNull();
+    expect(screen.getByRole('button', { name: t.newQr })).toBeEnabled();
+    expect(screen.getByRole('button', { name: t.cancel })).toBeEnabled();
   });
 
   it('a new QR restarts the countdown', async () => {
     const renewedAt = new Date(PLACED + 20 * 60_000).toISOString();
     vi.stubGlobal('fetch', vi.fn(async () => json({ ok: true, data: order({ renewedAt }) })));
     renderAt(20 * 60_000, order({ status: 'expired' }));
-    await userEvent.setup().click(screen.getByRole('button', { name: dict.qrPayment.newQr }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t.newQr }));
     expect(await screen.findByRole('timer')).toHaveTextContent('15:00');
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('says so when an action fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ ok: false, error: { code: 'conflict', message: 'x' } }, 409)));
+  it('the order card: recipient, phone, address, the option on desktop, the lines and the figures', () => {
     renderAt(0);
-    await userEvent.setup().click(screen.getByRole('button', { name: dict.qrPayment.switchToCod }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(dict.qrPayment.failed);
-    expect(push).not.toHaveBeenCalled();
+    const card = within(screen.getByRole('region', { name: t.card }));
+    expect(card.getByText('Nguyễn Thu Hà')).toBeInTheDocument();
+    expect(card.getByText('0912345678')).toBeInTheDocument();
+    expect(card.getByText('1 Trần Duy Hùng, Trung Hoà, Hà Nội')).toBeInTheDocument();
+    expect(card.getByText('Hoả tốc (1-2 giờ)')).toBeInTheDocument();
+    expect(card.getAllByText(/^Kính \d$/)).toHaveLength(3);
+    expect(card.getByText('Tổng thanh toán').nextSibling).toHaveTextContent('270.000');
+    expect(card.queryByRole('button')).toBeNull();
+  });
+
+  it('desktop holds every line in a card that scrolls them', () => {
+    renderAt(0);
+    expect(screen.getByTestId('qr-lines')).toHaveClass('lg:overflow-y-auto');
+    expect(screen.queryByText(/Xem thêm/)).toBeNull();
+  });
+
+  it('a phone shows two lines and "Xem thêm 1 sản phẩm", which shows the rest and becomes "Thu gọn"', async () => {
+    atWidth(false);
+    renderAt(0);
+    expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(2);
+    expect(screen.queryByText('Hoả tốc (1-2 giờ)')).toBeInTheDocument(); // hidden by CSS below lg, not removed
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Xem thêm 1 sản phẩm' }));
+    expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: t.showLess }));
+    expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(2);
   });
 });

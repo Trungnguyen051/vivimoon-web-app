@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 
 const actionRequestSchema = z.object({ code: z.string().min(1), action: paymentActionSchema });
 
-/** "Tôi đã chuyển khoản", "Đổi sang COD" or a new QR. */
+/** "Chuyển khoản thành công", "Huỷ đơn hàng" (an unpaid QR order, by Order Code alone) or a new QR. */
 export async function POST(request: Request) {
   const parsed = await parseBody(request, actionRequestSchema);
   if (!parsed.ok) return parsed.response;
