@@ -10,7 +10,8 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # repo), steps 4-5 (per-ticket code review, evidence folder with criteria.md,
 # evidence reviewer gate before merge, merger commits the evidence) and the
 # sibling IMPLEMENTER.md (with its "Using less" rules), check-evidence.sh (with its self-check),
-# the merger report form and the Models line.
+# the merger report form and the Models line, and the code-review target
+# (branch range, run from the worktree) in step 7.
 ---
 
 You have been provided a spec. This spec should have tickets associated with it, describing how to implement the spec.
@@ -72,7 +73,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**, on Sonnet.
+7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`. Fix all issues raised by the code review in a single fresh **implementer subagent**, on Sonnet.
 
 8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
