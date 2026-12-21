@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { VouchersView } from '@/app/[locale]/account/vouchers/vouchers-view';
+import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { useCartStore } from '@/features/cart/cart-store';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { mockVouchers } from '@/lib/api/resources/vouchers/mock';
@@ -65,7 +66,7 @@ const meta = {
       locale="vi"
       name={NAME}
       member={loaded.member}
-      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
     >
       <VouchersView wallet={loaded.wallet} tab={args.tab} locale="vi" dict={dict} />
     </AccountShell>
