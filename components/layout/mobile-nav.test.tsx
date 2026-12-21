@@ -143,7 +143,7 @@ describe('MobileNav', () => {
     expect(shown).toEqual(labels);
   });
 
-  it.each(locales)('opens the four Lens Facets from Sản phẩm, then Xem tất cả to the whole product list (%s)', async (locale) => {
+  it.each(locales)('opens the four Lens Facets from Sản phẩm, then Xem tất cả to Products Home (%s)', async (locale) => {
     const dict = getDictionary(locale);
     render(<MobileNav locale={locale} dict={dict} menu={MENU} />);
     await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
@@ -156,8 +156,8 @@ describe('MobileNav', () => {
     const facets = MENU.groups.map((group) => dict.nav.facets[group.id]);
     const start = rows.indexOf(facets[0]);
     expect(rows.slice(start, start + facets.length + 1)).toEqual([...facets, dict.nav.seeAll]);
-    // The unfiltered product list; tests/nav-destinations.test.ts follows the menu's hrefs to a real route.
-    expect(screen.getByRole('link', { name: dict.nav.seeAll })).toHaveAttribute('href', `/${locale}/collection/all-lenses`);
+    // Products Home, as on desktop (spec #436, owner's answer to question 3); tests/nav-destinations.test.ts follows the menu's hrefs to a real route.
+    expect(screen.getByRole('link', { name: dict.nav.seeAll })).toHaveAttribute('href', `/${locale}/products`);
   });
 
   it('leads each plain entry of the menu definition to its page', async () => {

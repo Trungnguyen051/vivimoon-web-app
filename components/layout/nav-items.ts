@@ -20,7 +20,7 @@ export type NavItem =
    * (#87). It carries no items of its own: the four Lens Facets and their values are the
    * catalog's product-menu read (spec #365), handed to the desktop panel and the mobile drawer
    * alike, so the two cannot offer a shopper different things. Its own `href` is Products Home, which the desktop item
-   * links to (spec #326); the mobile row only opens and closes.
+   * links to (spec #326) and both menus' "Xem tất cả" open (spec #436); the mobile row itself only opens and closes.
    */
   | { kind: 'facets'; id: string; label: string; href: string };
 
