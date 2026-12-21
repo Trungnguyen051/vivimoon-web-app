@@ -40,15 +40,15 @@ function changesOf(form: FormValues, saved: User): AccountPatch {
   return patch;
 }
 
-/** The checks on save: the name's length after trimming, the email's format when one is typed, a birthday not after today (a typed one can be). */
-function checkForm(form: FormValues, dict: Dictionary['account'], today: string, dobLocked: boolean | undefined): FieldErrors {
+/** The checks on save: the name's length after trimming, the email's format when one is typed, a birthday being sent not after today (a typed one can be). */
+function checkForm(form: FormValues, patch: AccountPatch, dict: Dictionary['account'], today: string): FieldErrors {
   const errors: FieldErrors = {};
   const name = form.name.trim();
   if (!name) errors.name = dict.errors.nameRequired;
   else if (name.length < ACCOUNT_NAME_LENGTH.min || name.length > ACCOUNT_NAME_LENGTH.max) errors.name = fill(dict.errors.nameLength, ACCOUNT_NAME_LENGTH);
   const email = form.email.trim();
   if (email && !userSchema.shape.email.safeParse(email).success) errors.email = dict.errors.email;
-  if (!dobLocked && form.dob > today) errors.dob = dict.errors.dobFuture;
+  if (patch.dob && patch.dob > today) errors.dob = dict.errors.dobFuture;
   return errors;
 }
 
@@ -136,7 +136,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!dirty) return;
-    const found = checkForm(form, dict, today, saved.dobLocked);
+    const found = checkForm(form, patch, dict, today);
     if (found.name || found.email || found.dob) {
       setErrors(found);
       // The first field with an error; `focus()` scrolls it into view too.

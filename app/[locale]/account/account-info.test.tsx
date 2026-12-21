@@ -248,6 +248,16 @@ describe('the birthday', () => {
     expect(screen.getByLabelText(t.dob)).toBeInvalid();
   });
 
+  it('does not hold a saved day after today against a save that does not send it', async () => {
+    const fetchMock = saves({ name: 'Mai Nguyễn' });
+    vi.stubGlobal('fetch', fetchMock);
+    const t = ui({ ...noBirthday, dob: tomorrow() });
+    await enterEdit(t);
+    await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
+    await userEvent.click(saveButton(t));
+    await waitFor(() => expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ name: 'Mai Nguyễn' }));
+  });
+
   it('saves today as the birthday', async () => {
     const fetchMock = saves({ dob: todayIso(), dobLocked: true });
     vi.stubGlobal('fetch', fetchMock);

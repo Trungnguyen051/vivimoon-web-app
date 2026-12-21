@@ -182,7 +182,7 @@ The account pages show what comes back and hold no rule about orders, vouchers o
 
 - The account says whether its birthday is locked (`dobLocked` on the account read; absent reads as not locked, and the page never infers it from a birthday being present). The first save of a birthday locks it; backend refuses a second change with `conflict` and `field: "dob"`, and the page shows that message as a red toast. Saving the same day again is no change. The mock plays this rule in `mockAuth.updateUser`.
 - A member's name is 2 to 50 characters after trimming; the page checks it before sending and backend checks it again.
-- Backend refuses a birthday after today (a validation error; the birthday stays unlocked), so a future day is never saved and locked. The page checks it before sending too; the mock plays it in `accountPatchSchema`.
+- Backend refuses a birthday after today (a validation error; the birthday stays unlocked), so a future day is never saved and locked. The page checks it before sending too, on the member's own today; backend must allow the member's today in any time zone (the mock allows up to UTC+14) and plays the rule in `accountPatchSchema`.
 - Backend cannot unset an email or a birthday: a patch never clears one. The page treats a cleared email or birthday as no change.
 - Changing a password: backend decides how many wrong tries lock it and for how long (the design writes 5 tries and 15 minutes), returns the message shown, and signs the other devices out. An account without a password sets one without giving a current one.
 - The order list takes a status and a page of 10 and returns the orders, the total and a count for each tab (all, chờ xác nhận, đang giao, đã giao, đã huỷ). Backend decides the order; the mock returns newest first.

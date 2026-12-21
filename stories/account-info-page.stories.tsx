@@ -78,6 +78,18 @@ const saveBadEmail: NonNullable<Story['play']> = async (context) => {
   canvas.getByLabelText(t.emailOptional).blur();
 };
 
+/** Types the day after today into the open birthday and saves, which shows the error under it (no frame draws this one). */
+const saveFutureBirthday: NonNullable<Story['play']> = async (context) => {
+  await openForm(context);
+  const { canvas, userEvent } = context;
+  const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+  await userEvent.type(canvas.getByLabelText(t.dob), tomorrow);
+  await userEvent.click(canvas.getByRole('button', { name: t.save }));
+  await expect(canvas.getByText(t.errors.dobFuture)).toBeVisible();
+  await expect(canvas.getByLabelText(t.dob)).toHaveFocus();
+  canvas.getByLabelText(t.dob).blur();
+};
+
 /** Changes the name, saves through MSW and waits for the view with the toast, held still for the shot. */
 const saveName: NonNullable<Story['play']> = async (context) => {
   await openForm(context);
@@ -127,6 +139,14 @@ export const EditingWithErrorDesktop: Story = {
   parameters: { a11y: { test: 'todo' } },
   globals: { viewport: { value: 'desktop' } },
   play: saveBadEmail,
+};
+
+/** @summary Use to check the birthday field's error on desktop: a day after today typed into the open birthday, "Ngày sinh không được sau hôm nay" under the field in red. No frame draws it (spec story 15). */
+export const BirthdayInFutureDesktop: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  globals: { viewport: { value: 'desktop' } },
+  play: saveFutureBirthday,
 };
 
 /** @summary Use to check the edit screen on a phone: titled "Chỉnh sửa thông tin", one field a row and "Huỷ" with "Lưu chỉnh sửa" in the sticky bar, with the email error shown. Frame 1352:25245. */

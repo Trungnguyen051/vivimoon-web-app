@@ -183,7 +183,7 @@ describe('account routes', () => {
 
     it('refuses a birthday after today with a validation error, and the birthday stays unlocked', async () => {
       signIn('u-002');
-      const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+      const tomorrow = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA');
       const res = await PATCH(patch({ dob: tomorrow }));
       expect(res.status).toBe(400);
       expect((await res.json()).error).toMatchObject({ code: 'validation_failed', message: 'Birthday cannot be after today' });

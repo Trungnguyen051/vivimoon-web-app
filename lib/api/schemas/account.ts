@@ -2,11 +2,12 @@ import { z } from 'zod';
 import { addressSchema } from './checkout';
 import { paymentMethodTypeSchema } from './payments';
 import { defaultRxSchema } from './rx';
-import { todayIso } from '@/lib/utils/format';
 import { passwordSchema, userSchema } from './auth';
 
 /** The length a member's name may have, after trimming (the design writes 2 to 50); the backend owns the numbers, the form reads them from here. */
 export const ACCOUNT_NAME_LENGTH = { min: 2, max: 50 } as const;
+/** The server's clock is not the shopper's: allow today in the furthest-ahead zone (UTC+14), so a member's own today is never refused. */
+const latestBirthday = () => new Date(Date.now() + 14 * 36e5).toISOString().slice(0, 10);
 const NAME_LENGTH_MESSAGE = `Use ${ACCOUNT_NAME_LENGTH.min} to ${ACCOUNT_NAME_LENGTH.max} characters`;
 
 /**
@@ -21,7 +22,7 @@ export const accountPatchSchema = z
     dob: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD')
-      .refine((day) => day <= todayIso(), 'Birthday cannot be after today')
+      .refine((day) => day <= latestBirthday(), 'Birthday cannot be after today')
       .optional(),
     password: passwordSchema.optional(),
     /** Required alongside `password` when the account has one (checked by the resource, which knows). */
