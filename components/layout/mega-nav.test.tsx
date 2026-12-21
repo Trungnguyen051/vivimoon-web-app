@@ -169,13 +169,47 @@ describe('MegaNav', () => {
       );
     });
 
-    it("points every group's name at the unfiltered product list", async () => {
-      await openProducts();
+    /**
+     * A lens group's name opens the unfiltered list at that group's filter section (spec #436 B1),
+     * Phụ kiện's the accessory page (B4). Each address is derived from the read: the group id is
+     * the one its values' filter names, never typed here.
+     */
+    describe.each(locales)('a group name in %s', (locale) => {
+      const dict = getDictionary(locale);
+      const expected = (group: (typeof MENU.groups)[number]) => {
+        const first = group.values[0];
+        return 'filter' in first ? `/${locale}/collection/all-lenses#${first.filter.group}` : `/${locale}/collection/accessories`;
+      };
 
-      for (const group of MENU.groups) {
-        expect(screen.getByRole('link', { name: FACETS[group.id] })).toHaveAttribute('href', productListPath('vi'));
-      }
-      expect(productListPath('vi')).toBe('/vi/collection/all-lenses');
+      afterEach(() => { pathname.search = ''; });
+
+      it.each(MENU.groups.map((group) => group.id))('opens the group %s at its own address', async (id) => {
+        await openProducts(locale);
+        const group = MENU.groups.find((g) => g.id === id)!;
+
+        const href = screen.getByRole('link', { name: dict.nav.facets[id] }).getAttribute('href')!;
+        expect(href).toBe(expected(group));
+        expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
+      });
+
+      it.each(MENU.groups.slice(0, 3).map((group) => group.id))('follows %s to the list with no filter on and its section there', async (id) => {
+        await openProducts(locale);
+        const group = MENU.groups.find((g) => g.id === id)!;
+        const href = screen.getByRole('link', { name: dict.nav.facets[id] }).getAttribute('href')!;
+
+        await follow(href, locale);
+
+        const fragment = new URL(href, 'https://vivimoon.test').hash.slice(1);
+        expect(fragment).toBe('filter' in group.values[0] ? group.values[0].filter.group : '');
+        const section = document.getElementById(fragment)!;
+        expect(section, `the section #${fragment}`).toBeInTheDocument();
+        expect(screen.getByRole('complementary')).toContainElement(section);
+        // No filter on: no chip, and nothing ticked in the column.
+        const chip = fill(dict.collection.removeFilter, { name: '' });
+        expect(screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label')?.startsWith(chip))).toEqual([]);
+        expect(within(screen.getByRole('complementary')).queryAllByRole('checkbox', { checked: true })).toEqual([]);
+        expect(within(screen.getByRole('complementary')).queryAllByRole('button', { pressed: true })).toEqual([]);
+      });
     });
 
     /** Whichever group is showing, "Xem tất cả" opens Products Home (spec #436 A1), and the link leads to that page. */

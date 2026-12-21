@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import type { Locale } from '@/lib/i18n/config';
 import type { ProductMenuGroup } from '@/lib/api/schemas/catalog';
-import { oneFilterHref } from '@/lib/products/listing-url';
+import { oneFilterHref, productListPath } from '@/lib/products/listing-url';
 
 /**
  * What the two surfaces that offer the product menu's values share: the desktop panel and the
@@ -12,10 +12,31 @@ import { oneFilterHref } from '@/lib/products/listing-url';
 /** One value of a product-menu group. */
 export type MenuValue = ProductMenuGroup['values'][number];
 
+/** The accessory page, which with no category is its "all". */
+const accessoriesPath = (locale: Locale) => `/${locale}/collection/accessories`;
+
+/**
+ * The filter column's section id of each lens group in the menu (the column's own group ids; the
+ * menu calls the replacement group `expiry`). Phụ kiện has none: it opens its own page.
+ */
+const SECTION_OF: Record<ProductMenuGroup['id'], string | null> = {
+  color: 'color', expiry: 'replacement', diameter: 'diameter', accessories: null,
+};
+
+/**
+ * The page a group's name opens (spec #436 B1, B4): the product list with no filter on, scrolled
+ * to that group's filter section, or for Phụ kiện the accessory page. The `#fragment` only scrolls;
+ * it is not Listing state (ADR-0036).
+ */
+export const menuGroupHref = (group: ProductMenuGroup['id'], locale: Locale): string => {
+  const section = SECTION_OF[group];
+  return section ? `${productListPath(locale)}#${section}` : accessoriesPath(locale);
+};
+
 /** The page a value opens: the product list with its one filter on, or the accessory page with its category. */
 export const menuValueHref = (value: MenuValue, locale: Locale): string =>
   'category' in value
-    ? `/${locale}/collection/accessories?category=${value.category}`
+    ? `${accessoriesPath(locale)}?category=${value.category}`
     // Built through the Listing URL module, so the menu cannot write a filter the list reads differently.
     : oneFilterHref(locale, value.filter);
 

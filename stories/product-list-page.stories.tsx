@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { fill } from '@/lib/i18n/fill';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
@@ -56,6 +56,19 @@ const defaultPlay: Story['play'] = async ({ canvas }) => {
 
 /** @summary The list as a shopper first opens it on desktop: filter column, Cận mắt pictures, three columns. */
 export const DefaultDesktop: Story = { ...at({}, 'desktop'), play: defaultPlay };
+/**
+ * @summary Where the menu's "Màu sắc" lands on desktop: the list with no filter on, the Màu sắc section of the column to scroll to (`#color`).
+ */
+export const ColorSectionDesktop: Story = {
+  ...at({}, 'desktop'),
+  play: async ({ canvas }) => {
+    // The address `#color` only scrolls (spec #436 B1): no chip, nothing pressed, and the section has its id.
+    const section = within(canvas.getByRole('complementary')).getByRole('button', { name: dict.nav.facets.color }).closest('#color');
+    await expect(section).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
+    await expect(within(section as HTMLElement).queryAllByRole('button', { pressed: true })).toHaveLength(0);
+  },
+};
 /** @summary The list on a phone: "Bộ lọc" and the sort above the view tabs, two columns. */
 export const DefaultMobile: Story = { ...at({}, 'mobile'), play: defaultPlay };
 

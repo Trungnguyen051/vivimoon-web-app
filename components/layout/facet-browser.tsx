@@ -5,8 +5,7 @@ import { ArrowRight } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
-import { productListPath } from '@/lib/products/listing-url';
-import { Swatch, menuValueHref, menuValueId, swatchOf } from './facet-value';
+import { Swatch, menuGroupHref, menuValueHref, menuValueId, swatchOf } from './facet-value';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
@@ -95,7 +94,7 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
               <Link
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
-                href={productListPath(locale)}
+                href={menuGroupHref(facet.id, locale)}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.

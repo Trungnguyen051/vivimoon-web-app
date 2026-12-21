@@ -253,12 +253,14 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
  * Pure: the picks come in through `params` and every pick goes out through `onEdit`, so the column
  * writes it to the address at once and the sheet holds it until "Áp dụng".
  */
-function FilterGroupList({ dict, locale, groups, params, onEdit }: {
+function FilterGroupList({ dict, locale, groups, params, onEdit, anchors }: {
   dict: Dictionary;
   locale: Locale;
   groups: FilterGroup[];
   params: URLSearchParams;
   onEdit: (next: URLSearchParams) => void;
+  /** Each section gets its group's id as an address `#fragment` target (the column only; the sheet is open on top of it, and ids are unique). */
+  anchors?: boolean;
 }) {
   const picked = readListing(params).picked;
   const shown = withOptions(groups);
@@ -270,7 +272,8 @@ function FilterGroupList({ dict, locale, groups, params, onEdit }: {
         const on = (id: string) => picked[group.param].includes(id);
         const toggle = (id: string) => onEdit(toggleValue(params, group.param, id));
         return (
-          <AccordionItem key={group.id} value={group.id} className="border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4">
+          // No `scroll-margin`: the column is sticky at `top-24`, 16px below the 80px header, and a section reached by `#id` lands at the top of the column's own scroll, so the header never covers it (measured at 1440 and 1280, #439).
+          <AccordionItem key={group.id} id={anchors ? group.id : undefined} value={group.id} className="border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4">
             <AccordionTrigger className="py-0 text-body-16 hover:no-underline lg:text-body-18 **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:text-neutral-1">
               {name}
             </AccordionTrigger>
@@ -361,7 +364,7 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
       </div>
       {/* The scrollbar shows on hover and while scrolling, as drawn. */}
       <div className="min-h-0 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--color-neutral-4)_transparent] focus-within:[scrollbar-color:var(--color-neutral-4)_transparent]">
-        <FilterGroupList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} />
+        <FilterGroupList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} anchors />
       </div>
     </div>
   );
