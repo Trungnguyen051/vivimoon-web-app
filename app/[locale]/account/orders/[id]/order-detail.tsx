@@ -1,6 +1,6 @@
 'use client';
 import type { ComponentProps } from 'react';
-import { useLiveOrder } from '@/components/commerce/order-actions';
+import { RefreshAfterActions, useLiveOrder } from '@/components/commerce/order-actions';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import type { Order } from '@/lib/api/schemas/orders';
 
@@ -12,5 +12,10 @@ import type { Order } from '@/lib/api/schemas/orders';
  */
 export function OrderDetail({ order: read, ...view }: { order: Order } & Omit<ComponentProps<typeof OrderDetailView>, 'order' | 'onOrder'>) {
   const [order, setOrder] = useLiveOrder(read);
-  return <OrderDetailView order={order} onOrder={setOrder} {...view} />;
+  return (
+    <>
+      <RefreshAfterActions />
+      <OrderDetailView order={order} onOrder={setOrder} {...view} />
+    </>
+  );
 }

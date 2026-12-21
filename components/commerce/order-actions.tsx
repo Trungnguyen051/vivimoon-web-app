@@ -1,5 +1,6 @@
 'use client';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { InfoCircle } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,13 +34,31 @@ export function cancelRequestOf(reason: CancelReason, note: string): CancelReque
 /** A refusal's words, branching on its error code; any other code is the general line. */
 const refusalLine = (errors: CancelDict['errors'], code: string) => (code === 'conflict' || code === 'not_found' ? errors[code] : errors.failed);
 
+/** How many cancels and receives were answered since this page was loaded; module state, so it survives a client-side navigation and a reload clears it. */
+let answeredActions = 0;
+/** Test helper: forgets the answered actions. */
+export const resetAnsweredActions = () => { answeredActions = 0; };
+
 /**
  * The order a view shows: the server read it was given, until an action answers with a newer one. The answer is dropped when the read changes
  * (a refresh or another page of the list brings a newer read), so a stale answer never covers fresh data.
  */
 export function useLiveOrder<T>(read: T): [T, (answer: T) => void] {
   const [answered, setAnswered] = useState<{ read: T; answer: T } | null>(null);
-  return [answered && answered.read === read ? answered.answer : read, (answer) => setAnswered({ read, answer })];
+  return [answered && answered.read === read ? answered.answer : read, (answer) => { answeredActions += 1; setAnswered({ read, answer }); }];
+}
+
+/**
+ * Read-side guard (CODING_STANDARDS, #417): Back and Forward bring a page from the client's cache, which holds the order as it was before a
+ * cancel or a received. A list or detail that mounts after an action was answered reads the server again once, so it never shows the order
+ * live again. The page where the action happened is already showing the answer and does not refresh.
+ */
+export function RefreshAfterActions() {
+  const router = useRouter();
+  // Once per mount, on purpose: the check is of the page's history, not of anything the component renders.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (answeredActions > 0) router.refresh(); }, []);
+  return null;
 }
 
 /**

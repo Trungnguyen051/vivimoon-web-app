@@ -8,7 +8,10 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { requests, stubOrderApi } from '@/tests/support/order-api';
-import { CancelOrderDialog, cancelRequestOf } from './order-actions';
+import { CancelOrderDialog, RefreshAfterActions, cancelRequestOf, resetAnsweredActions, useLiveOrder } from './order-actions';
+
+const refreshMock = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 
 const ORDER = { id: 'order-seed-1', code: 'VVM-SEED0001' };
 
@@ -182,5 +185,40 @@ describe('cancelRequestOf', () => {
   it('carries the trimmed note for "other", and is null for a blank one', () => {
     expect(cancelRequestOf('other', '  hết nhu cầu ')).toEqual({ reason: 'other', note: 'hết nhu cầu' });
     expect(cancelRequestOf('other', ' \n ')).toBeNull();
+  });
+});
+
+// Read-side guard, client side: Back and Forward bring the order list and detail from the client's cache, as they were before an action.
+describe('RefreshAfterActions', () => {
+  const refresh = refreshMock;
+  beforeEach(() => { refresh.mockClear(); resetAnsweredActions(); });
+
+  function mountAfterAnswer(answer: boolean) {
+    const Live = () => {
+      const [, setOrder] = useLiveOrder({ id: 'o1' });
+      return <button onClick={() => setOrder({ id: 'o1' })}>answer</button>;
+    };
+    return { Live, answer };
+  }
+
+  it('does not refresh a page when no action was answered since the page loaded', () => {
+    render(<RefreshAfterActions />);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('does not refresh the page where the action happened: it shows the answer already', async () => {
+    const { Live } = mountAfterAnswer(true);
+    render(<><RefreshAfterActions /><Live /></>);
+    await userEvent.click(screen.getByRole('button', { name: 'answer' }));
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('refreshes once a list or detail that mounts after an action was answered (Back to a page cached before it)', async () => {
+    const { Live } = mountAfterAnswer(true);
+    const first = render(<Live />);
+    await userEvent.click(screen.getByRole('button', { name: 'answer' }));
+    first.unmount();
+    render(<RefreshAfterActions />);
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
