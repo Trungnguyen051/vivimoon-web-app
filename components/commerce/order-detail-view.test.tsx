@@ -209,19 +209,20 @@ describe('OrderDetailView actions', () => {
   const dict = getDictionary('vi');
   // Every distinct set of actions the mock gives a status, so a new set is a new case.
   const sets = [...new Map(ORDER_STATUSES.map((s) => [ORDER_ACTIONS[s].join(), s])).values()];
-  /** What this ticket draws of each action: "Huỷ đơn hàng" and "Đã nhận được hàng" are the cancel ticket's (#434). */
-  const DRAWN: Record<OrderAction, string | null> = { cancel: null, received: null, return: dict.orderDetail.return.action, 'buy-again': dict.orders.buyAgain };
+  /** The button each action draws. */
+  const DRAWN: Record<OrderAction, string> = { cancel: dict.orders.cancel.action, received: dict.orders.received.action, return: dict.orderDetail.return.action, 'buy-again': dict.orders.buyAgain };
 
-  it.each(sets)('draws the buttons of a %s order\'s actions in the drawn order, and none for an action it does not draw yet', async (status) => {
+  it.each(sets)('draws the buttons of a %s order\'s actions in the drawn order', async (status) => {
     const actions = ORDER_ACTIONS[status];
     await renderView(order({ status, actions }));
-    expect(buttons()).toEqual((['cancel', 'received', 'return', 'buy-again'] as const).filter((a) => actions.includes(a)).map((a) => DRAWN[a]).filter(Boolean));
+    expect(buttons()).toEqual((['cancel', 'received', 'return', 'buy-again'] as const).filter((a) => actions.includes(a)).map((a) => DRAWN[a]));
     expect(document.querySelector('[data-sticky-bar]') !== null).toBe(buttons().length > 0);
   });
 
-  it('shows "Đang đóng gói" (cancel only) with no bar until the cancel ticket draws "Huỷ đơn hàng"', async () => {
+  it('shows "Đang đóng gói" (cancel only) with "Huỷ đơn hàng" alone in the bar, and no "Mua lại"', async () => {
     await renderView(order({ status: 'packed', actions: ['cancel'] }));
-    expect(document.querySelector('[data-sticky-bar]')).toBeNull();
+    expect(buttons()).toEqual([dict.orders.cancel.action]);
+    expect(document.querySelector('[data-sticky-bar]')).not.toBeNull();
     expect(screen.queryByRole('button', { name: dict.orders.buyAgain })).not.toBeInTheDocument();
   });
 

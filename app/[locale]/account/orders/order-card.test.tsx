@@ -1,11 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useToastStore } from '@/features/toast/toast-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { ORDER_ACTIONS } from '@/lib/api/resources/orders/mock';
+import { stubOrderApi, requests } from '@/tests/support/order-api';
+import { withProducts } from '@/components/commerce/history-lines';
+import { mockOrders } from '@/lib/api/resources/orders/mock';
 import { openedFromList } from '@/lib/orders/back-to-list';
 import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { ORDER_STATUSES } from '@/lib/orders/statuses';
@@ -56,15 +59,19 @@ describe('OrderCard buttons per action set', () => {
   // Every distinct set of actions the mock gives a status (the backend's rule), so a new set is a new case.
   const sets = [...new Map(ORDER_STATUSES.map((s) => [ORDER_ACTIONS[s].join(), s])).values()];
 
-  it.each(sets)('draws "Xem chi tiết" always and "Mua lại" only with `buy-again`, in the drawn order, for a %s order', (status) => {
+  it.each(sets)('draws "Xem chi tiết" always, the other buttons only for their action, in the drawn order, for a %s order', (status) => {
     const actions = ORDER_ACTIONS[status];
     for (const locale of locales) {
       const dict = getDictionary(locale);
       const two = [line(1), line(2)];
       const { unmount } = renderCard(order(status, actions, two), two, locale);
-      // The code link, then the buttons. `return` is never on the card (designer answer 5); cancel and received are the cancel ticket's.
+      // The code link, then the buttons: cancel, details, received, buy again (1295:28284). `return` is never on the card (designer answer 5).
       expect(controls(), `${locale} ${status}`).toEqual([
-        fill(dict.orders.card.code, { code: 'VVM-AAA' }), dict.orders.card.details, ...(actions.includes('buy-again') ? [dict.orders.buyAgain] : []),
+        fill(dict.orders.card.code, { code: 'VVM-AAA' }),
+        ...(actions.includes('cancel') ? [dict.orders.cancel.action] : []),
+        dict.orders.card.details,
+        ...(actions.includes('received') ? [dict.orders.received.action] : []),
+        ...(actions.includes('buy-again') ? [dict.orders.buyAgain] : []),
       ]);
       unmount();
     }
@@ -191,5 +198,96 @@ describe('OrderCard links to the detail', () => {
     await user.keyboard('{Control>}');
     await user.click(screen.getByRole('link', { name: getDictionary('vi').orders.card.details }));
     expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe('OrderCard cancel and "Đã nhận được hàng" (spec #425)', () => {
+  const dict = getDictionary('vi');
+  const seeded = async (id: string) => {
+    const read = (await mockOrders.get(id))!;
+    return { read, lines: await withProducts(read.lines) };
+  };
+  const pill = () => document.querySelector('[data-status]')!;
+
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+  it('cancels from the pop-up and shows "Đã huỷ" on the card where it is, with "Mua lại" for the new actions and the toast', async () => {
+    const fetchMock = stubOrderApi();
+    const { read, lines } = await seeded('order-seed-1');
+    renderCard(read, lines);
+    expect(pill()).toHaveAttribute('data-status', 'pending');
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.cancel.action }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.orders.cancel.confirm }));
+    await waitFor(() => expect(pill()).toHaveAttribute('data-status', 'cancelled'));
+    expect(requests(fetchMock)).toEqual([['/api/orders/order-seed-1/cancel', { reason: 'change-product' }]]);
+    expect(screen.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
+    expect(useToastStore.getState().toast).toMatchObject({ tone: 'neutral', message: fill(dict.orders.cancel.done, { code: read.code }) });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    // The trigger is gone: focus lands on the card's "Xem chi tiết", not on the page.
+    await waitFor(() => expect(screen.getByRole('link', { name: dict.orders.card.details })).toHaveFocus());
+  });
+
+  it('a refused cancel leaves the card as it was, with the line in the pop-up', async () => {
+    stubOrderApi(() => ({ ok: false, error: { code: 'conflict', message: 'x' } }));
+    const { read, lines } = await seeded('order-seed-1');
+    renderCard(read, lines);
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.cancel.action }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.orders.cancel.confirm }));
+    expect(await screen.findByText(dict.orders.cancel.errors.conflict)).toBeInTheDocument();
+    expect(pill()).toHaveAttribute('data-status', 'pending');
+  });
+
+  it('marks a shipping order delivered where it is, with no toast', async () => {
+    const fetchMock = stubOrderApi();
+    const { read, lines } = await seeded('order-seed-3');
+    renderCard(read, lines);
+    expect(pill()).toHaveAttribute('data-status', 'shipping');
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.received.action }));
+    await waitFor(() => expect(pill()).toHaveAttribute('data-status', 'delivered'));
+    expect(requests(fetchMock)).toEqual([['/api/orders/order-seed-3/received', undefined]]);
+    expect(screen.queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
+    expect(useToastStore.getState().toast).toBeNull();
+  });
+
+  it.each([['conflict', 'conflict'], ['internal', 'failed']] as const)('a refused "Đã nhận được hàng" (%s) is a red toast and the card stays shipping', async (code, line) => {
+    stubOrderApi(() => ({ ok: false, error: { code, message: 'x' } }));
+    const { read, lines } = await seeded('order-seed-3');
+    renderCard(read, lines);
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.received.action }));
+    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: dict.orders.received.errors[line] }));
+    expect(pill()).toHaveAttribute('data-status', 'shipping');
+    expect(screen.getByRole('button', { name: dict.orders.received.action })).toBeEnabled();
+  });
+
+  // CODING_STANDARDS: a submit handler guards against a double submit with a synchronous ref.
+  it('sends one request for two presses of "Đã nhận được hàng" in the same tick', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const fetchMock = stubOrderApi(async () => { await held; return undefined; });
+    const { read, lines } = await seeded('order-seed-3');
+    renderCard(read, lines);
+    const button = screen.getByRole('button', { name: dict.orders.received.action });
+    act(() => { fireEvent.click(button); fireEvent.click(button); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+    release();
+    await waitFor(() => expect(pill()).toHaveAttribute('data-status', 'delivered'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the answer when the list is read again, so fresh data is never covered by a stale one', async () => {
+    stubOrderApi();
+    const { read, lines } = await seeded('order-seed-3');
+    const { rerender } = renderCard(read, lines);
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.received.action }));
+    await waitFor(() => expect(pill()).toHaveAttribute('data-status', 'delivered'));
+    // The server read again (a refresh): a new read of the order, with the order the backend now has.
+    const fresh = (await mockOrders.get('order-seed-3'))!;
+    rerender(<OrderCard order={fresh} lines={lines} locale="vi" dict={dict} />);
+    expect(pill()).toHaveAttribute('data-status', 'delivered');
+    rerender(<OrderCard order={{ ...fresh, status: 'cancelled', actions: ['buy-again'] }} lines={lines} locale="vi" dict={dict} />);
+    expect(pill()).toHaveAttribute('data-status', 'cancelled');
   });
 });

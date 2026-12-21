@@ -2,10 +2,10 @@ import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { withProducts } from '@/components/commerce/history-lines';
-import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import type { Order } from '@/lib/api/schemas/orders';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../../read-account';
+import { OrderDetail } from './order-detail';
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: raw, id } = await params;
@@ -21,7 +21,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
 
   return (
     <PageTransition>
-      <OrderDetailView order={order} lines={lines} locale={locale} dict={dict} signedIn />
+      <OrderDetail order={order} lines={lines} locale={locale} dict={dict} signedIn />
     </PageTransition>
   );
 }

@@ -452,6 +452,21 @@ export const vi: Dictionary = {
       showMore: { one: 'Xem thêm {count} sản phẩm', other: 'Xem thêm {count} sản phẩm' },
       total: 'Thành tiền:', details: 'Xem chi tiết', detailsShort: 'Chi tiết',
     },
+    /** The cancel pop-up (frames `1295:28995`, `1355:25985`) and the toast of a cancel (`1295:29051`). The note's label and the refusals are not drawn. */
+    cancel: {
+      action: 'Huỷ đơn hàng', actionShort: 'Huỷ đơn',
+      title: 'Huỷ đơn hàng #{code}?', intro: 'Vui lòng cho Vivimoon biết lý do bạn muốn huỷ đơn:',
+      reasons: { 'change-product': 'Muốn đổi sản phẩm / độ cận', 'change-address': 'Muốn đổi địa chỉ hoặc số điện thoại nhận hàng', duplicate: 'Đặt nhầm / đặt trùng đơn', 'better-price': 'Tìm được nơi bán giá tốt hơn', other: 'Lý do khác' },
+      noteLabel: 'Nhập lý do khác', notePlaceholder: 'Nhập lý do (tối đa 200 ký tự)', noteCount: '{count}/{max}', noteRequired: 'Vui lòng nhập thông tin',
+      refund: 'Đơn đã thanh toán qua QR/MoMo sẽ được hoàn tiền về tài khoản trong 3–5 ngày làm việc.',
+      keep: 'Bỏ qua', confirm: 'Huỷ đơn hàng', done: 'Đã huỷ đơn hàng #{code}',
+      errors: { conflict: 'Đơn hàng này không huỷ được nữa. Vui lòng tải lại trang.', not_found: 'Không tìm thấy đơn hàng này.', failed: 'Chưa huỷ được đơn hàng. Vui lòng thử lại.' },
+    },
+    /** "Đã nhận được hàng" (a phone card: "Đã nhận"). No toast on success (none drawn); a refusal is a red toast. */
+    received: {
+      action: 'Đã nhận được hàng', actionShort: 'Đã nhận',
+      errors: { conflict: 'Đơn hàng này không xác nhận được nữa. Vui lòng tải lại trang.', not_found: 'Không tìm thấy đơn hàng này.', failed: 'Chưa xác nhận được. Vui lòng thử lại.' },
+    },
     /** The toast of "Mua lại" when lines were left out. */
     buyAgainLeftOut: { one: '{count} sản phẩm đã hết hàng, chưa được thêm', other: '{count} sản phẩm đã hết hàng, chưa được thêm' },
   },

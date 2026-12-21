@@ -1,10 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { OrderStatusPill } from '@/components/commerce/order-status-pill';
 import { cartLineOf } from '@/components/commerce/history-cart-line';
 import type { HistoryLine } from '@/components/commerce/history-lines';
+import { CancelOrderDialog, useLiveOrder, useReceived } from '@/components/commerce/order-actions';
 import { useBuyAgain } from '@/components/commerce/use-buy-again';
 import { CheckoutOrderLines } from '@/app/[locale]/checkout/(flow)/checkout-order-lines';
 import type { Order } from '@/lib/api/schemas/orders';
@@ -22,14 +23,18 @@ const VISIBLE_LINES = 2;
 /**
  * One order of the order history (`Account/ Order card`, desktop `1295:28419`, mobile `1355:25381`): the code, the status pill, the date
  * and item count, the first two lines as checkout draws them with "Xem thêm" for the rest, the total and the buttons the order allows.
- * The card holds no status rule: it draws "Mua lại" when the order carries `buy-again`, and "Xem chi tiết" always. `cancel` and
- * `received` are drawn by the cancel ticket; `return` is never drawn on the card (designer answer 5). For the member's whole list use
- * `OrdersView`.
+ * The card holds no status rule: it draws "Huỷ đơn hàng" with `cancel` (a pop-up asks why), "Đã nhận được hàng" with `received`, "Mua lại"
+ * with `buy-again`, and "Xem chi tiết" always. `return` is never drawn on the card (designer answer 5). Cancelling or receiving shows the
+ * order the route answered on this card where it is, whatever tab the list is on. For the member's whole list use `OrdersView`.
  *
  * @summary An order of the history: code, pill, date, two lines, total and the buttons its actions allow.
  */
-export function OrderCard({ order, lines, locale, dict }: { order: Order; lines: HistoryLine[]; locale: Locale; dict: Dictionary }) {
+export function OrderCard({ order: read, lines, locale, dict }: { order: Order; lines: HistoryLine[]; locale: Locale; dict: Dictionary }) {
   const t = dict.orders;
+  const [order, setOrder] = useLiveOrder(read);
+  const [cancelling, setCancelling] = useState(false);
+  const detailsRef = useRef<HTMLAnchorElement>(null);
+  const { busy: receiving, received } = useReceived(order.id, setOrder, t.received);
   const [expanded, setExpanded] = useState(false);
   const buyAgain = useBuyAgain(lines, locale, t.buyAgainLeftOut);
 
@@ -47,8 +52,10 @@ export function OrderCard({ order, lines, locale, dict }: { order: Order; lines:
   const gifts = (order.gifts ?? []).filter((g) => !g.forProductId || shownProducts.has(g.forProductId) || !orderProducts.has(g.forProductId));
 
   // The drawn order is cancel, details, received, buy again (1295:28284); the last one drawn is the filled button.
+  const cancelDrawn = order.actions.includes('cancel');
+  const receivedDrawn = order.actions.includes('received');
   const buyAgainDrawn = order.actions.includes('buy-again');
-  const detailsLook = buyAgainDrawn ? 'outline' : 'solid';
+  const detailsLook = receivedDrawn || buyAgainDrawn ? 'outline' : 'solid';
   const wide = 'max-lg:flex-1 lg:w-39';
 
   return (
@@ -84,14 +91,36 @@ export function OrderCard({ order, lines, locale, dict }: { order: Order; lines:
           <span className="text-title-24 text-neutral-1">{formatPrice(order.totals.total, order.totals.currency, locale)}</span>
         </p>
         <div className="flex gap-2 lg:ml-auto">
-          {/* The cancel ticket draws "Huỷ đơn hàng" (`cancel`) before this link and "Đã nhận được hàng" (`received`) after it. */}
-          <Link href={detailHref} onClick={opened} aria-label={t.card.details} className={cn(buttonVariants({ variant: detailsLook, size: 'lg' }), wide)}>
-            <span className="lg:hidden" aria-hidden>{t.card.detailsShort}</span>
-            <span className="max-lg:hidden" aria-hidden>{t.card.details}</span>
+          {cancelDrawn ? (
+            <Button variant="outline" tone="red" size="lg" aria-label={t.cancel.action} className="max-lg:flex-1" onClick={() => setCancelling(true)}>
+              <ShortLabel long={t.cancel.action} short={t.cancel.actionShort} />
+            </Button>
+          ) : null}
+          <Link ref={detailsRef} href={detailHref} onClick={opened} aria-label={t.card.details} className={cn(buttonVariants({ variant: detailsLook, size: 'lg' }), wide)}>
+            <ShortLabel long={t.card.details} short={t.card.detailsShort} />
           </Link>
+          {receivedDrawn ? (
+            <Button size="lg" aria-label={t.received.action} disabled={receiving} className="max-lg:flex-1 lg:min-w-39" onClick={received}>
+              <ShortLabel long={t.received.action} short={t.received.actionShort} />
+            </Button>
+          ) : null}
           {buyAgainDrawn ? <Button size="lg" className={wide} onClick={buyAgain}>{t.buyAgain}</Button> : null}
         </div>
       </div>
+      <CancelOrderDialog
+        order={order} open={cancelling} onOpenChange={setCancelling} onCancelled={setOrder}
+        dict={t.cancel} closeLabel={dict.common.close} finalFocus={() => detailsRef.current}
+      />
     </article>
+  );
+}
+
+/** A button's words per width: the phone card writes the short one ("Huỷ đơn", "Đã nhận"); the button's `aria-label` is the long one. */
+function ShortLabel({ long, short }: { long: string; short: string }) {
+  return (
+    <>
+      <span className="lg:hidden" aria-hidden>{short}</span>
+      <span className="max-lg:hidden" aria-hidden>{long}</span>
+    </>
   );
 }

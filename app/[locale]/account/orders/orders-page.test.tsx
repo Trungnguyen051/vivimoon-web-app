@@ -23,6 +23,7 @@ process.env.AUTH_COOKIE_SECRET = 'test-secret';
 const { GET: listRoute } = await import('@/app/api/orders/route');
 const { GET: detailRoute } = await import('@/app/api/orders/[id]/route');
 const { POST: cancelRoute } = await import('@/app/api/orders/[id]/cancel/route');
+const { POST: receivedRoute } = await import('@/app/api/orders/[id]/received/route');
 vi.mock('@/lib/api/server-fetch', () => ({
   fetchViaSelf: async (path: string) => {
     const detail = /^\/api\/orders\/([^/?]+)$/.exec(path);
@@ -186,7 +187,13 @@ describe('the order history page', () => {
   });
 });
 
-// CODING_STANDARDS: an action that ends an order needs a read-side guard on every page that shows it. The list is a server read.
+// CODING_STANDARDS: an action that ends an order needs a read-side guard on every page that shows it. The list and the detail are server reads.
+const cancel = (id: string) => cancelRoute(
+  new Request('http://localhost', { method: 'POST', body: JSON.stringify({ reason: 'change-product' }) }), { params: Promise.resolve({ id }) },
+);
+const received = (id: string) => receivedRoute(new Request('http://localhost', { method: 'POST' }), { params: Promise.resolve({ id }) });
+const detail = async (id: string) => { render(await OrderDetailPage({ params: Promise.resolve({ locale: 'vi', id }) })); };
+
 describe('the order history after an order is cancelled (read-side guard)', () => {
   it('shows "Đã huỷ" and the cancelled order\'s actions on a reload, with the tab counts moved on', async () => {
     signIn('u-001');
@@ -194,7 +201,7 @@ describe('the order history after an order is cancelled (read-side guard)', () =
     const seed = before.orders.find((o: { id: string }) => o.id === 'order-seed-1');
     expect(seed.actions).toContain('cancel');
 
-    await cancelRoute(new Request('http://localhost', { method: 'POST' }), { params: Promise.resolve({ id: 'order-seed-1' }) });
+    expect((await cancel('order-seed-1')).status).toBe(200);
 
     // A reload, and Back to the same address, are both a fresh read.
     for (let reload = 0; reload < 2; reload++) {
@@ -203,10 +210,55 @@ describe('the order history after an order is cancelled (read-side guard)', () =
       const card = within(cards().find((c) => within(c).queryByText(fill(dict.orders.card.code, { code: 'VVM-SEED0001' })))!);
       expect(card.getByText(dict.orders.display.cancelled)).toBeInTheDocument();
       expect(card.queryByText(dict.orders.display.pending)).not.toBeInTheDocument();
+      expect(card.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
       expect(card.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
     }
     const after = await mockOrders.list('u-001');
     expect(after.counts.cancelled).toBe(before.counts.cancelled + 1);
     expect(after.counts.pending).toBe(before.counts.pending - 1);
+  });
+
+  it.each(['order-seed-1', 'order-seed-2'])('shows the cancelled %s on its detail after Back or a reload: "Đã huỷ", no steps, no "Huỷ đơn hàng"', async (id) => {
+    signIn('u-001');
+    await detail(id);
+    expect(screen.getByRole('button', { name: dict.orders.cancel.action })).toBeInTheDocument();
+    cleanup();
+    expect((await cancel(id)).status).toBe(200);
+    for (let reload = 0; reload < 2; reload++) {
+      cleanup();
+      await detail(id);
+      expect(screen.getByText(dict.orders.display.cancelled)).toHaveAttribute('data-status', 'cancelled');
+      expect(screen.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: dict.orderDetail.status })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
+    }
+  });
+
+  it('a second cancel of the same order is refused, so a stale tab cannot cancel twice', async () => {
+    signIn('u-001');
+    expect((await cancel('order-seed-1')).status).toBe(200);
+    expect((await cancel('order-seed-1')).status).toBe(409);
+  });
+});
+
+describe('the order history after "Đã nhận được hàng" (read-side guard)', () => {
+  it('shows "Đã giao" with no "Đã nhận được hàng" on the list and the detail after a reload', async () => {
+    signIn('u-001');
+    await open('/vi/account/orders');
+    const code = fill(dict.orders.card.code, { code: 'VVM-SEED0003' });
+    const card = () => within(cards().find((c) => within(c).queryByText(code))!);
+    expect(card().getByRole('button', { name: dict.orders.received.action })).toBeInTheDocument();
+    cleanup();
+
+    expect((await received('order-seed-3')).status).toBe(200);
+
+    await open('/vi/account/orders');
+    expect(card().getByText(dict.orders.display.delivered)).toHaveAttribute('data-status', 'delivered');
+    expect(card().queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
+    cleanup();
+    await detail('order-seed-3');
+    expect(screen.getByText(dict.orders.display.delivered, { selector: '[data-status]' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: dict.orderDetail.return.action })).toBeInTheDocument();
   });
 });

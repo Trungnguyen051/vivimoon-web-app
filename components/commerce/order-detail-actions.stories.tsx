@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, fn, screen, waitFor } from 'storybook/test';
 import { mockOrders } from '@/lib/api/resources/orders/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { contactHotline, contactZalo } from '@/lib/support/contact-channels';
@@ -11,17 +11,20 @@ const t = dict.orderDetail;
 
 /**
  * The buttons an order's detail draws for the actions it allows, with the "Hoàn hàng" pop-up: a sticky bar on a phone (`1424:103643`),
- * right-aligned from desktop (`1295:28981`). The delivered order below has `return` and `buy-again`; "Huỷ đơn hàng" and "Đã nhận được hàng" are
- * the cancel ticket's. Whole detail: `Account/OrderDetailPage`.
+ * right-aligned from desktop (`1295:28981`). The delivered order below has `return` and `buy-again`; the packing and shipping stories give
+ * `cancel` and `received`. Whole detail: `Account/OrderDetailPage`.
  *
- * @summary The order detail's action buttons and the "Hoàn hàng" pop-up, at 1440 and 375.
+ * @summary The order detail's action buttons for each action set, and the "Hoàn hàng" pop-up, at 1440 and 375.
  */
 const meta = {
   title: 'Commerce/OrderDetailActions',
   component: OrderDetailActions,
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders/order-seed-4' } } },
-  args: { actions: ['return', 'buy-again'], lines: [], locale: 'vi', dict: { buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, close: dict.common.close } },
+  args: {
+    order: { id: 'order-seed-4', code: 'VVM-DELIVERED' }, onOrder: fn(), actions: ['return', 'buy-again'], lines: [], locale: 'vi',
+    dict: { buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close },
+  },
   loaders: [async () => ({ lines: await withProducts((await mockOrders.get('order-seed-4'))!.lines) })],
   render: (args, { loaded }) => <div className="h-[420px] p-4 lg:p-10"><OrderDetailActions {...args} lines={loaded.lines} /></div>,
 } satisfies Meta<typeof OrderDetailActions>;
@@ -50,6 +53,22 @@ export const BuyAgainOnlyDesktop: Story = {
   args: { actions: ['buy-again'] }, globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('button').map((b) => b.textContent)).toEqual([dict.orders.buyAgain]);
+  },
+};
+
+/** @summary Use to check an order still being packed at 1440: "Huỷ đơn hàng" as a red outline, the only button (1295:28981 draws it beside "Mua lại", which the mock's rule for this status does not allow). */
+export const PackingDesktop: Story = {
+  args: { actions: ['cancel'] }, globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('button').map((b) => b.textContent)).toEqual([dict.orders.cancel.action]);
+  },
+};
+
+/** @summary Use to check a shipping order on a phone: "Đã nhận được hàng" filled in the sticky bar, the only button. */
+export const ShippingMobile: Story = {
+  args: { actions: ['received'] }, globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('button').map((b) => b.textContent)).toEqual([dict.orders.received.action]);
   },
 };
 

@@ -5,10 +5,13 @@ import { locations } from '@/lib/api/resources/locations';
 import { account } from '@/lib/api/resources/account';
 import { AddressError } from '@/lib/api/resources/account/mock';
 import { AuthError } from '@/lib/api/resources/auth/mock';
+import { orders } from '@/lib/api/resources/orders';
+import { OrderError } from '@/lib/api/resources/orders/mock';
 import { vouchers } from '@/lib/api/resources/vouchers';
 import { VoucherSaveError } from '@/lib/api/resources/vouchers/mock';
 import { accountPatchSchema, addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
 import { priceCartRequestSchema, voucherSaveSchema } from '@/lib/api/schemas/cart';
+import { cancelRequestSchema } from '@/lib/api/schemas/orders';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
 import { HTTP_STATUS, type ErrorCode } from '@/lib/api/schemas/common';
 import { useSessionStore } from '@/features/session/session-store';
@@ -45,6 +48,14 @@ async function parsedBody<T extends z.ZodTypeAny>(schema: T, request: Request) {
     return { response: fail('validation_failed', 'Expected a JSON body') };
   }
   return parsed(schema, json);
+}
+
+/** The signed-in member's own order, or the envelope the order routes answer with: `unauthorized`, or `not_found` for another member's. */
+async function ownOrder(id: string) {
+  const userId = sessionUserId();
+  if (!userId) return { response: fail('unauthorized', 'Sign in to change this order') };
+  const order = await orders.get(id);
+  return !order || order.userId !== userId ? { response: fail('not_found', 'Order not found') } : { order };
 }
 
 const addressError = (error: unknown) => {
@@ -141,6 +152,32 @@ export const handlers: HttpHandler[] = [
       return ok(await vouchers.save(userId, body.data.code));
     } catch (error) {
       if (error instanceof VoucherSaveError) return fail(error.code, error.message);
+      throw error;
+    }
+  }),
+
+  // The order's "Huỷ đơn hàng" pop-up: the reason is checked as the route does; the mock refuses an order that cannot be cancelled with `conflict`.
+  http.post('/api/orders/:id/cancel', async ({ request, params }) => {
+    if (!sessionUserId()) return fail('unauthorized', 'Sign in to cancel this order');
+    const body = await parsedBody(cancelRequestSchema, request);
+    if ('response' in body) return body.response;
+    const own = await ownOrder(String(params.id));
+    if ('response' in own) return own.response;
+    try {
+      return ok(await orders.cancel(own.order.id));
+    } catch (error) {
+      if (error instanceof OrderError) return fail(error.code, error.message);
+      throw error;
+    }
+  }),
+  // "Đã nhận được hàng": a shipped or out-for-delivery order becomes delivered, anything else is `conflict`.
+  http.post('/api/orders/:id/received', async ({ params }) => {
+    const own = await ownOrder(String(params.id));
+    if ('response' in own) return own.response;
+    try {
+      return ok(await orders.received(own.order.id));
+    } catch (error) {
+      if (error instanceof OrderError) return fail(error.code, error.message);
       throw error;
     }
   }),

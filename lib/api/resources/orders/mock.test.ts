@@ -339,3 +339,25 @@ describe('mockOrders.place follow-on steps', () => {
     expect((await mockAccount.get('u-001')).preferredPaymentMethod).toBe('cod');
   });
 });
+
+describe('mockOrders.received', () => {
+  beforeEach(() => resetMockOrdersState());
+
+  it('moves a shipped order to delivered and reads back its new actions', async () => {
+    const delivered = await mockOrders.received('order-seed-3');
+    expect(delivered.status).toBe('delivered');
+    expect(delivered.actions).toEqual(['return', 'buy-again']);
+    expect((await mockOrders.get('order-seed-3'))?.status).toBe('delivered');
+  });
+
+  it.each(ORDER_STATUSES)('a %s order is marked received exactly when it allows received', async (status) => {
+    const { orders } = await mockOrders.list('u-001');
+    const seeded = [...orders, ...(await mockOrders.list('u-002')).orders].find((o) => o.status === status)!;
+    if (ALLOWED[status].includes('received')) await expect(mockOrders.received(seeded.id)).resolves.toMatchObject({ status: 'delivered' });
+    else await expect(mockOrders.received(seeded.id)).rejects.toMatchObject({ code: 'conflict' });
+  });
+
+  it('an unknown order is not found', async () => {
+    await expect(mockOrders.received('nope')).rejects.toMatchObject({ code: 'not_found' });
+  });
+});

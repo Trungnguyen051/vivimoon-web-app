@@ -1,5 +1,5 @@
 import { CheckoutOrderLines } from '@/app/[locale]/checkout/(flow)/checkout-order-lines';
-import type { OrderAction, PublicOrder } from '@/lib/api/schemas/orders';
+import type { Order, OrderAction, PublicOrder } from '@/lib/api/schemas/orders';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -16,6 +16,7 @@ import { OrderStatusTimeline } from './order-status-timeline';
 
 /** A card of the detail: bordered, shadowed from desktop (`Card/1`); the phone's status and delivery cards are flat and 16px round. */
 const CARD = 'overflow-clip border border-neutral-5 bg-white';
+const noop = () => {};
 const CARD_TITLE = 'text-body-16 text-neutral-1 lg:text-body-20';
 
 /**
@@ -23,13 +24,14 @@ const CARD_TITLE = 'text-body-16 text-neutral-1 lg:text-body-20';
  * and the status pill, the cards "Trạng thái đơn hàng", "Sản phẩm" with the totals and "Thông tin giao hàng", then the order's actions.
  * It takes the read and its catalogue lines as props (`withProducts`), so a story renders it with mock data, and holds no status rule:
  * the buttons are the `actions` the member's read carries; the tracking result's public order carries none, so it draws no bar.
+ * To show a cancel or a received in place wrap it in `OrderDetail`, which holds the answered order.
  * The back link shows for a signed-in member only.
  *
  * Use `OrderCard` for an order in the history list.
  *
  * @summary The order detail: header, status timeline, lines with totals, delivery card and the allowed actions.
  */
-export function OrderDetailView({ order, lines, locale, dict, signedIn, titleAs: Title = 'h1' }: {
+export function OrderDetailView({ order, lines, locale, dict, signedIn, titleAs: Title = 'h1', onOrder }: {
   /** The member's `Order` or the tracking result's `PublicOrder`; only the first has `actions`. */
   order: PublicOrder & { actions?: OrderAction[] };
   lines: HistoryLine[];
@@ -38,6 +40,11 @@ export function OrderDetailView({ order, lines, locale, dict, signedIn, titleAs:
   signedIn: boolean;
   /** The code's heading level: the tracking page has its own `h1`. */
   titleAs?: 'h1' | 'h2';
+  /**
+   * Gets the order a cancel or "Đã nhận được hàng" answered. A view that shows `actions` (the member's detail, `OrderDetail`) holds the
+   * answer and passes it back as `order`; a read-only view (the tracking result) draws no actions and needs none.
+   */
+  onOrder?: (order: Order) => void;
 }) {
   const t = dict.orderDetail;
   const itemCount = order.lines.reduce((sum, l) => sum + l.quantity, 0);
@@ -99,8 +106,8 @@ export function OrderDetailView({ order, lines, locale, dict, signedIn, titleAs:
       </section>
 
       <OrderDetailActions
-        actions={order.actions ?? []} lines={lines} locale={locale}
-        dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, close: dict.common.close }}
+        order={order} actions={order.actions ?? []} lines={lines} locale={locale} onOrder={onOrder ?? noop}
+        dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close }}
       />
     </div>
   );

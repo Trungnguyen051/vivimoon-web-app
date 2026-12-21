@@ -449,6 +449,19 @@ export const en = {
       showMore: { one: 'Show {count} more item', other: 'Show {count} more items' },
       total: 'Total:', details: 'View details', detailsShort: 'Details',
     },
+    cancel: {
+      action: 'Cancel order', actionShort: 'Cancel',
+      title: 'Cancel order #{code}?', intro: 'Please tell Vivimoon why you want to cancel the order:',
+      reasons: { 'change-product': 'I want to change the product / power', 'change-address': 'I want to change the delivery address or phone number', duplicate: 'Ordered by mistake / ordered twice', 'better-price': 'I found a better price elsewhere', other: 'Other reason' },
+      noteLabel: 'Enter the other reason', notePlaceholder: 'Enter your reason (up to 200 characters)', noteCount: '{count}/{max}', noteRequired: 'Please fill this in',
+      refund: 'Orders paid by QR/MoMo are refunded to your account within 3–5 working days.',
+      keep: 'Keep order', confirm: 'Cancel order', done: 'Order #{code} cancelled',
+      errors: { conflict: 'This order can no longer be cancelled. Please reload the page.', not_found: 'We could not find this order.', failed: 'Could not cancel the order. Please try again.' },
+    },
+    received: {
+      action: 'I received my order', actionShort: 'Received',
+      errors: { conflict: 'This order can no longer be confirmed. Please reload the page.', not_found: 'We could not find this order.', failed: 'Could not confirm. Please try again.' },
+    },
     buyAgainLeftOut: { one: '{count} item is sold out and was not added', other: '{count} items are sold out and were not added' },
   },
   favorites: {

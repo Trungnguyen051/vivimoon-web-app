@@ -14,6 +14,21 @@ export const orderStatusSchema = z.enum(ORDER_STATUSES);
 export const orderActionSchema = z.enum(['cancel', 'received', 'return', 'buy-again']);
 export type OrderAction = z.infer<typeof orderActionSchema>;
 
+/** Why a member cancels (spec #425, frames `1295:28995`, `1355:25985`), in the order the pop-up draws them; the pop-up's words are the dictionary's. */
+export const CANCEL_REASONS = ['change-product', 'change-address', 'duplicate', 'better-price', 'other'] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+/** The most characters the note of "Lý do khác" holds. */
+export const CANCEL_NOTE_MAX = 200;
+
+/** `POST /api/orders/{id}/cancel`: a reason, and a trimmed note of 1 to 200 characters that `other` requires and no other reason carries. */
+export const cancelRequestSchema = z
+  .object({ reason: z.enum(CANCEL_REASONS), note: z.string().trim().min(1).max(CANCEL_NOTE_MAX).optional() })
+  .refine((r) => (r.reason === 'other') === (r.note !== undefined), {
+    message: 'A note goes with the reason "other", and only with it',
+    path: ['note'],
+  });
+export type CancelRequest = z.infer<typeof cancelRequestSchema>;
+
 /** Where the order confirmation goes (ADR-0025). Only the order read still carries it: the request no longer sends one (#411), and the success ticket drops the field. */
 export const notificationChannelSchema = z.enum(['zalo', 'sms', 'email']);
 

@@ -257,6 +257,17 @@ export const mockOrders = {
     return withActions(order);
   },
 
+  /** The member says it arrived: only an order that allows `received` (shipped, out for delivery) becomes delivered; ownership is the route's check. */
+  async received(id: string): Promise<Order> {
+    const order = store.get(id);
+    if (!order) throw new OrderError('order not found', 'not_found');
+    if (!ORDER_ACTIONS[order.status].includes('received')) {
+      throw new OrderError(`a ${order.status} order cannot be marked received`, 'conflict');
+    }
+    order.status = 'delivered';
+    return withActions(order);
+  },
+
   /** Order Lookup (ADR-0022): by Order Code alone, public, leniently normalized. */
   async findByCode(code: string): Promise<StoredOrder | null> {
     const normalized = normalizeOrderCode(code);
