@@ -42,10 +42,12 @@ const PRICED = {
   shipping: 0, total: 270_000, currency: 'VND',
 };
 
+const ORDER = { id: 'o1', code: 'VVM-X', status: 'placed', payment: { method: 'cod', status: 'pending' }, totals: { total: 1, currency: 'VND' } };
+
 type Handler = (body: Record<string, unknown>) => unknown;
 function stub(price: Handler = () => PRICED) {
   const fetchMock = vi.fn().mockImplementation((path: string, init?: RequestInit) =>
-    Promise.resolve(json({ ok: true, data: path === '/api/cart/price' ? price(JSON.parse(init!.body as string)) : {} })));
+    Promise.resolve(json({ ok: true, data: path === '/api/cart/price' ? price(JSON.parse(init!.body as string)) : path === '/api/orders' ? ORDER : {} })));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -98,7 +100,7 @@ describe('Checkout summary — desktop', () => {
     await screen.findByText('Subtotal (3)');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /edit cart/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(dict.returnPolicy.refundWindow)).not.toBeInTheDocument();
+    expect(screen.queryByText(dict.returnPolicy.terms, { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByText(/promo code|change code/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /place order/i })).not.toBeInTheDocument();
   });
@@ -148,6 +150,16 @@ describe('Checkout summary — phone', () => {
 });
 
 describe('Checkout bar', () => {
+  it('closes the sheet when its "Pay" is pressed, so the form’s errors show on the page', async () => {
+    stub();
+    await renderCheckoutPage();
+    await userEvent.click(within(document.querySelector('[data-action-bar]') as HTMLElement).getByRole('button', { name: new RegExp(dict.cart.showDetails) }));
+    const sheet = await screen.findByRole('dialog');
+    await userEvent.click(within(sheet).getByRole('button', { name: dict.checkout.pay }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect((await screen.findAllByText(dict.checkout.errors.required)).length).toBeGreaterThan(0);
+  });
+
   const bar = () => document.querySelector('[data-action-bar]') as HTMLElement;
   const pay = () => within(bar()).getByRole('button', { name: dict.checkout.pay });
 
@@ -228,6 +240,17 @@ describe('The cart’s Voucher pick at checkout', () => {
     await waitFor(() => expect(priceBodies(f).length).toBeGreaterThan(0));
     expect(priceBodies(f).at(-1)).not.toHaveProperty('voucherCode');
     expect(useCartStore.getState().voucherCode).toBe('NEW30');
+    // Places with no code too.
+    await userEvent.type(screen.getByLabelText('Full name'), 'Alice Nguyen');
+    await userEvent.type(screen.getByLabelText('Phone'), '0912345678');
+    await userEvent.type(screen.getByLabelText('Street address'), '1 Le Loi');
+    await userEvent.type(screen.getByLabelText('Ward'), 'Ben Nghe');
+    await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
+    const pay = within(document.querySelector('[data-action-bar]') as HTMLElement).getByRole('button', { name: dict.checkout.pay });
+    await waitFor(() => expect(pay).toBeEnabled());
+    await userEvent.click(pay);
+    await waitFor(() => expect(f.mock.calls.some((c) => c[0] === '/api/orders')).toBe(true));
+    expect(JSON.parse(f.mock.calls.find((c) => c[0] === '/api/orders')![1].body as string)).not.toHaveProperty('voucherCode');
   });
 
   it('clears the cart’s pick when the response refuses it', async () => {

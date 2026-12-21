@@ -183,7 +183,7 @@ export const en = {
     left: 'L', right: 'R',
   },
   cart: {
-    title: 'Your Cart', empty: 'Your cart is empty', subtotal: 'Subtotal',
+    title: 'Your Cart', empty: 'Your cart is empty',
     emptyBrowse: 'Shop now',
     addMoreForFreeship: 'Add more for free shipping', discover: 'Discover products',
     remove: 'Remove', removeLine: 'Remove {name}', removeAll: 'Remove all',
@@ -197,8 +197,7 @@ export const en = {
     priceError: 'We couldn’t update your total. Please try again.',
     titleCount: 'Your Cart ({count})',
     selectAll: 'Select all ({count})', selectLine: 'Select {name}',
-    subtotalCount: 'Subtotal ({count})', voucherRow: 'Voucher {code}',
-    saved: 'You save {amount} · VAT included', vatIncluded: 'VAT included',
+    subtotalCount: 'Subtotal ({count})',
     orderButton: 'Place order', savedBar: 'You save {amount}', retry: 'Try again',
     subtotalItems: { one: 'Subtotal ({count} item)', other: 'Subtotal ({count} items)' }, productDiscount: 'Product discount', voucherCode: 'Voucher ({code})',
     paymentDetails: 'Payment details', showDetails: 'Show payment details',
@@ -478,9 +477,6 @@ export const en = {
   /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
   returnPolicy: {
     terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
-    // The checkout's one-line note; keep its period in step with `terms`.
-    refundWindow: 'Uncomfortable? Refund within 15 days',
-    link: 'Return policy',
   },
   search: {
     resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',

@@ -185,7 +185,7 @@ export const vi: Dictionary = {
     left: 'L', right: 'R',
   },
   cart: {
-    title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống', subtotal: 'Tạm tính',
+    title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống',
     emptyBrowse: 'Mua sắm ngay',
     addMoreForFreeship: 'Mua thêm để được freeship', discover: 'Khám phá sản phẩm',
     remove: 'Xoá', removeLine: 'Xoá {name}', removeAll: 'Xoá tất cả',
@@ -199,8 +199,7 @@ export const vi: Dictionary = {
     priceError: 'Không cập nhật được tổng tiền. Vui lòng thử lại.',
     titleCount: 'Giỏ hàng ({count})',
     selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}',
-    subtotalCount: 'Tạm tính ({count})', voucherRow: 'Voucher {code}',
-    saved: 'Tiết kiệm {amount} · Đã gồm VAT', vatIncluded: 'Đã gồm VAT',
+    subtotalCount: 'Tạm tính ({count})',
     orderButton: 'Đặt hàng', savedBar: 'Tiết kiệm {amount}', retry: 'Thử lại',
     subtotalItems: { one: 'Tạm tính ({count} sản phẩm)', other: 'Tạm tính ({count} sản phẩm)' }, productDiscount: 'Giảm giá sản phẩm', voucherCode: 'Mã giảm giá ({code})',
     paymentDetails: 'Chi tiết thanh toán', showDetails: 'Xem chi tiết thanh toán',
@@ -478,9 +477,6 @@ export const vi: Dictionary = {
   /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
   returnPolicy: {
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
-    // The checkout's one-line note; keep its period in step with `terms`.
-    refundWindow: 'Không êm hoàn tiền trong 15 ngày',
-    link: 'Chính sách đổi trả',
   },
   search: {
     resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',
