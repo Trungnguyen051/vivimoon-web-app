@@ -1,3 +1,4 @@
+import { AddressError } from '@/lib/api/resources/account/mock';
 import { account } from '@/lib/api/resources/account';
 import { addressCreateSchema } from '@/lib/api/schemas/account';
 import { apiOk, apiFail } from '@/lib/api/response';
@@ -17,5 +18,10 @@ export async function POST(request: Request) {
   const parsed = await parseBody(request, addressCreateSchema);
   if (!parsed.ok) return parsed.response;
 
-  return apiOk(await account.addAddress(userId, parsed.data));
+  try {
+    return apiOk(await account.addAddress(userId, parsed.data));
+  } catch (error) {
+    if (error instanceof AddressError) return apiFail(error.code, error.message);
+    throw error;
+  }
 }

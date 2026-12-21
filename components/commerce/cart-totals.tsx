@@ -19,8 +19,7 @@ interface CartTotalsSplit {
  * Frames 1097:65631 (summary card, desktop), 1131:8517 (mobile, which is also the sheet's size) and 1135:9698 (the "Chi tiết thanh toán" sheet, `split`).
  * Every figure is the response's, never worked out here; a figure still `null` shows "—". Default form:
  * "Giảm giá" is the response's total saving. `split` form: the discount is "Giảm giá sản phẩm" and
- * "Mã giảm giá ({code})" instead, in the phone type at every width. Built to be reused by the checkout spec;
- * `OrderSummary` is the checkout's until then.
+ * "Mã giảm giá ({code})" instead, in the phone type at every width. Checkout reuses it.
  */
 export function CartTotals({
   subtotal, subtotalCount, saved, shipping, total, split, currency, locale, dict, className,

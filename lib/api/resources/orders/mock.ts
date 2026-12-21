@@ -8,12 +8,24 @@ import { loyalty } from '@/lib/api/resources/loyalty';
 // The mock itself, not the resource index: account's mock reaches back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { REVIEW_MEDIA_LIMITS, type Review, type ReviewCreate } from '@/lib/api/schemas/catalog';
-import type { Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
+import type { LoyaltyCard, Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
 import { hasLiveReview, reviewableLine } from '@/lib/orders/line-review';
 import { shortName } from '@/lib/products/reviews';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
+
+/** The loyalty card's words as the frames draw them (ADR 0041, 1098:77651 and 1097:69421); the backend writes these in the real thing. */
+// Members see tier progress too (no points, designer answer 1).
+// shortcut: Vietnamese only, whatever the locale; the backend writes it in the shopper's language.
+const guestCard = {
+  title: 'Bạn sắp lên hạng Vip Vilenser',
+  body: 'Còn 3.750.000đ nữa để lên SVIP Vilenser — giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật',
+};
+
+/** A member with no points to earn gets no card, and the page leaves it out. */
+const loyaltyCard = (userId: string | null, points: number): { loyaltyCard?: LoyaltyCard } =>
+  userId ? (points > 0 ? { loyaltyCard: guestCard } : {}) : { loyaltyCard: guestCard };
 
 /** Thrown by the mock so the route handler can map it to an envelope. */
 export class OrderError extends Error {
@@ -82,12 +94,9 @@ export const mockOrders = {
   /**
    * Re-prices server-side (same posture as Task 6's pricing route, asserted
    * again here because this is the call that turns into money) and shipping
-   * is quoted against the submitted address rather than any client fee. No
-   * `optionId` is passed — `pricing.priceCart` auto-selects the cheapest
-   * quoted option itself (M5.4 issue #21), the same "pick automatically,
-   * never make the shopper choose from a checkout-blocking control" posture
-   * as pricing's auto-voucher, and the same selection checkout's price
-   * preview shows before this call ever runs.
+   * is quoted against the submitted address and the picked Shipping Option
+   * rather than any client fee; an option the province does not offer is a
+   * `not_found` from pricing, as for the preview.
    */
   async place(input: PlaceOrderRequest, userId: string | null): Promise<Order> {
     if (input.lines.length === 0) {
@@ -100,9 +109,8 @@ export const mockOrders = {
     const priced = await pricing.priceCart(
       {
         lines: input.lines,
-        shipping: { province: input.address.province, district: input.address.district },
+        shipping: { province: input.address.province, optionId: input.shippingOptionId },
         voucherCode: input.voucherCode,
-        usePoints: input.usePoints,
       },
       userId,
     );
@@ -150,13 +158,11 @@ export const mockOrders = {
       lines,
       totals: {
         subtotal: priced.subtotal,
-        // A Bundle's saving, a Spend Tier's amount off and points spent are money off too, so the order's totals still add up.
-        discount: priced.discount + (priced.bundleSaving ?? 0) + (priced.tierDiscount ?? 0) + (priced.pointsValue ?? 0),
+        // A Bundle's saving and a Spend Tier's amount off are money off too, so the order's totals still add up.
+        discount: priced.discount + (priced.productDiscount ?? 0),
         appliedVouchers: priced.appliedVouchers,
         shipping: priced.shipping,
         total: priced.total,
-        pointsUsed: priced.pointsUsed ?? 0,
-        pointsValue: priced.pointsValue ?? 0,
         pointsToEarn: priced.pointsToEarn ?? 0,
         // Present whenever any line priced, and the guard above means at
         // least one did — an all-unavailable cart never reaches here.
@@ -171,7 +177,7 @@ export const mockOrders = {
         // COD places with no intent (ADR-0025).
         ...(input.paymentMethod === 'cod' ? {} : { intent: await payments.createIntent({ method: input.paymentMethod }) }),
       },
-      notificationChannel: input.notificationChannel,
+      ...loyaltyCard(userId, priced.pointsToEarn ?? 0),
       ...(input.note ? { note: input.note } : {}),
       ...(userId ? { userId } : input.email ? { guestEmail: input.email } : {}),
     };
@@ -186,7 +192,7 @@ export const mockOrders = {
         mockAccount.update(userId, { preferredPaymentMethod: order.payment.method }),
       ]);
     } else {
-      await loyalty.hold(order.address.phone, order).catch(() => {});
+      await loyalty.hold(input.loyaltyPhone, order).catch(() => {});
     }
     return order;
   },
@@ -264,19 +270,19 @@ export const mockOrders = {
   },
 
   /**
-   * The QR page's actions, by Order Code (#205): "Tôi đã chuyển khoản" confirms the
-   * transfer (mocked, no bank webhook), "Đổi sang COD" switches the method, and an
+   * The QR page's actions, by Order Code (#205, #411): "Chuyển khoản thành công" confirms
+   * the transfer (mocked, no bank webhook), "Huỷ đơn hàng" cancels an unpaid QR order, and an
    * expired QR can be renewed. Null for an unknown code.
    */
   async updatePayment(code: string, action: PaymentAction): Promise<Order | null> {
     const order = await mockOrders.findByCode(code);
     if (!order) return null;
     const { payment } = order;
-    if (payment.method !== 'qr' || payment.status === 'paid') {
-      throw new OrderError(`a ${payment.method} ${payment.status} order cannot change its payment`, 'conflict');
+    if (payment.method !== 'qr' || payment.status === 'paid' || order.status === 'cancelled') {
+      throw new OrderError(`a ${order.status === 'cancelled' ? 'cancelled' : `${payment.method} ${payment.status}`} order cannot change its payment`, 'conflict');
     }
-    if (action === 'cod') {
-      order.payment = { method: 'cod', status: 'pending' };
+    if (action === 'cancel') {
+      await mockOrders.cancel(order.id);
     } else if (action === 'confirm') {
       if (payment.status === 'expired') throw new OrderError('this QR has expired', 'conflict');
       payment.status = 'paid';

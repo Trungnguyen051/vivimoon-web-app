@@ -1,42 +1,49 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock, Download, Info, MessageSquare, QrCode } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { CartLine } from '@/lib/api/schemas/cart';
 import type { PaymentAction, PaymentOrder } from '@/lib/api/schemas/orders';
 import { apiRequest } from '@/lib/api/client';
-import { QR_HOLD_MINUTES, qrExpiresAt } from '@/lib/orders/qr-hold';
-import { BANK_TRANSFER, formatAccountNumber } from '@/lib/payments/bank-transfer';
-import { formatPrice } from '@/lib/utils/format';
-import { CopyButton } from '@/components/commerce/copy-button';
+import { qrExpiresAt } from '@/lib/orders/qr-hold';
+import { showToast } from '@/features/toast/toast-store';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { CartTotals } from '@/components/commerce/cart-totals';
+import { useDesktop } from '@/components/commerce/use-desktop';
+import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
-
-/** An order line as the summary shows it; titles and images are looked up by the server page. */
-export type QrLine = { lineKey: string; title: string; image?: string; summary: string | null; lineTotal: number };
+import { CheckoutOrderLines } from '../../checkout-order-lines';
 
 const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
 
+/** Phones show this many lines before "Xem thêm". */
+const COLLAPSED_LINES = 2;
+
 /**
- * "Quét mã để thanh toán" (Figma 59:2 / 206:2158). The countdown runs from the order's
- * own times, so a reload resumes it; `now` is the server's clock for the first render.
+ * @summary The QR payment page from props: the code placeholder, the countdown, "Huỷ đơn hàng" and "Chuyển khoản thành công", beside the order card.
+ *
+ * Frames 1097:69079 (desktop guest), 1098:77598 (desktop member), 1135:9727 (mobile). The countdown runs from the order's own
+ * times, so a reload resumes it; `now` is the server's clock for the first render. `lines` are the order's lines with their
+ * titles and pictures, looked up by the server page; `shippingLabel` is the order's Shipping Option in the shopper's language.
  */
 export function QrTransferView({
-  order: initial, lines, now: serverNow, locale, dict,
-}: { order: PaymentOrder; lines: QrLine[]; now: number; locale: Locale; dict: Dictionary }) {
+  order: initial, lines, shippingLabel, now: serverNow, locale, dict,
+}: { order: PaymentOrder; lines: CartLine[]; shippingLabel?: string; now: number; locale: Locale; dict: Dictionary }) {
   const t = dict.qrPayment;
   const router = useRouter();
+  const desktop = useDesktop();
   const [order, setOrder] = useState(initial);
   const [now, setNow] = useState(serverNow);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const qrRef = useRef<SVGSVGElement>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const remaining = qrExpiresAt(order) - now;
   const expired = order.payment.status === 'expired' || remaining <= 0;
@@ -64,131 +71,122 @@ export function QrTransferView({
       setBusy(false);
       return;
     }
+    if (action === 'cancel') {
+      // The toast store outlives the page, so the cart shows it on arrival.
+      sessionStorage.removeItem('vivimoon-last-order'); // the cancelled order is not a purchase
+      showToast('success', t.cancelled);
+      router.push(`/${locale}/cart`);
+      return;
+    }
     router.push(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
   };
 
-  // shortcut: the mock's `qrCode` is not a VietQR payload, so this draws a placeholder mark
-  // and saves that; render the gateway's real QR image here once one is wired.
-  const saveQr = () => {
-    if (!qrRef.current) return;
-    const blob = new Blob([new XMLSerializer().serializeToString(qrRef.current)], { type: 'image/svg+xml' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${order.code}.svg` });
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-
-  const { currency, total } = order.totals;
-  const price = (n: number) => formatPrice(n, currency, locale);
-  const details = [
-    { label: t.bank, shown: BANK_TRANSFER.bank },
-    { label: t.accountNumber, shown: formatAccountNumber(BANK_TRANSFER.accountNumber), copy: BANK_TRANSFER.accountNumber },
-    { label: t.accountHolder, shown: BANK_TRANSFER.accountHolder },
-    { label: t.amount, shown: price(total), copy: String(total) },
-    { label: t.reference, shown: order.code, copy: order.code },
-  ];
   const { address } = order;
+  const collapsible = !desktop && lines.length > COLLAPSED_LINES;
+  const shown = collapsible && !showAll ? lines.slice(0, COLLAPSED_LINES) : lines;
+  const Chevron = showAll ? ChevronUp : ChevronDown;
+  const info: { key: string; label: string; value: string; desktopOnly?: boolean }[] = [
+    { key: 'recipient', label: t.recipient, value: address.recipient },
+    { key: 'phone', label: t.phone, value: address.phone },
+    { key: 'address', label: t.address, value: [address.line1, address.ward, address.province].join(', ') },
+    ...(shippingLabel ? [{ key: 'shipping', label: t.shipping, value: shippingLabel, desktopOnly: true }] : []),
+  ];
 
   return (
-    <div className="mx-auto grid max-w-[1280px] gap-4 px-4 pt-4 pb-6 md:gap-6 md:px-10 md:pt-10 md:pb-20 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-10">
-      <section aria-labelledby="qr-title" className="flex min-w-0 flex-col items-center gap-5 bg-background px-5 py-8 text-center md:gap-6 md:px-10 md:py-12">
-        <div className="flex flex-col gap-3">
-          <h1 id="qr-title" className="font-heading text-[28px] leading-tight md:text-[40px]">{t.title}</h1>
-          <p className="text-muted-foreground">{t.subtitle}</p>
-        </div>
-
-        {expired ? (
-          <div role="alert" className="flex w-full flex-col items-center gap-2 border bg-muted/60 px-5 py-8">
-            <Clock aria-hidden className="size-8 text-muted-foreground" strokeWidth={1.5} />
-            <p className="font-heading text-2xl">{t.expiredTitle}</p>
-            <p className="max-w-md text-sm text-muted-foreground">{t.expiredBody}</p>
-          </div>
-        ) : (
-          <>
-            <p className="flex items-center gap-2 bg-muted px-4 py-2 text-sm">
-              <Clock aria-hidden className="size-4" strokeWidth={1.5} />
-              {t.expiresIn}
-              <time role="timer" aria-live="off" className="text-base font-semibold tabular-nums">{mmss(remaining)}</time>
-            </p>
-            <figure className="flex flex-col items-center gap-3 border p-4 pb-3">
-              <svg
-                ref={qrRef} role="img" aria-label={fill(t.qrLabel, { code: order.code })} data-qr={order.payment.intent?.qrCode}
-                xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" className="size-52 bg-muted text-foreground md:size-60"
-              >
-                <rect width="240" height="240" fill="#f3f3f3" />
-                <QrCode x="60" y="44" width="120" height="120" strokeWidth={1} color="currentColor" />
-                <text x="120" y="196" textAnchor="middle" fontSize="16" fontFamily="sans-serif" fill="#737373">VietQR</text>
-              </svg>
-              <button type="button" onClick={saveQr} className="flex items-center gap-1.5 text-sm underline underline-offset-4">
-                <Download aria-hidden className="size-4" strokeWidth={1.5} />{t.saveQr}
-              </button>
-            </figure>
-            <dl className="flex w-full flex-col divide-y border px-4 text-left text-sm md:px-6 md:text-base">
-              {details.map((d) => (
-                <div key={d.label} className="flex items-center justify-between gap-3 py-3.5">
-                  <dt className="text-muted-foreground">{d.label}</dt>
-                  <dd className="flex items-center gap-2 text-right font-medium">
-                    <span>{d.shown}</span>
-                    {d.copy ? (
-                      <CopyButton
-                        value={d.copy}
-                        label={fill(t.copy, { label: d.label })}
-                        copiedLabel={fill(t.copied, { label: d.label })}
-                      />
-                    ) : null}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="flex w-full items-start gap-3 bg-muted/60 p-4 text-left text-sm text-muted-foreground">
-              <Info aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
-              {fill(t.note, { n: QR_HOLD_MINUTES })}
-            </p>
-          </>
-        )}
-
-        {error ? <p role="alert" className="text-sm font-medium text-destructive">{t.failed}</p> : null}
-        <div className="grid w-full grid-cols-2 gap-3 md:gap-4">
-          <Button type="button" variant="outline" size="lg" disabled={busy} onClick={() => act('cod')} className="rounded-none px-2 max-md:text-sm">
-            {t.switchToCod}
-          </Button>
-          {expired ? (
-            <Button type="button" size="lg" disabled={busy} onClick={() => act('renew')} className="rounded-none px-2 max-md:text-sm">{t.newQr}</Button>
-          ) : (
-            <Button type="button" size="lg" disabled={busy} onClick={() => act('confirm')} className="rounded-none px-2 max-md:text-sm">{t.paid}</Button>
-          )}
-        </div>
-      </section>
-
-      <aside aria-labelledby="qr-order" className="flex flex-col gap-5 self-start bg-background p-5 md:p-8">
-        <div className="flex flex-col gap-2">
-          <h2 id="qr-order" className="font-heading text-2xl md:text-[28px]">{fill(t.order, { code: order.code })}</h2>
-          <p className="text-sm text-muted-foreground">{expired ? t.expired : t.awaiting}</p>
-        </div>
-        <ul className="flex flex-col max-lg:divide-y lg:gap-4">
-          {lines.map((l) => (
-            <li key={l.lineKey} className="flex items-center gap-3 py-3 first:pt-0 lg:py-0">
-              <span className="relative size-12 shrink-0 overflow-hidden bg-muted">
-                {l.image ? <Image src={l.image} alt="" fill className="object-cover" sizes="48px" /> : null}
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="text-sm font-medium">{l.title}</p>
-                {l.summary ? <p className="text-xs text-muted-foreground">{l.summary}</p> : null}
+    <PageContainer className="pt-5 pb-6 lg:pt-10 lg:pb-20">
+      <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{t.title}</h1>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
+        <section aria-label={t.scanTitle} className="flex min-w-0 flex-col items-center gap-3 text-center max-lg:pt-4 lg:gap-10">
+          <div className="flex flex-col items-center gap-3 lg:gap-4">
+            {expired ? (
+              <div role="alert" className="flex w-full max-w-[560px] flex-col items-center gap-2 rounded-2xl bg-neutral-6 px-5 py-8">
+                <p className="text-body-18 text-neutral-1 lg:text-body-28">{t.expiredTitle}</p>
+                <p className="text-body-14 text-neutral-2 lg:text-body-16">{t.expiredBody}</p>
               </div>
-              <span className="shrink-0 text-sm font-medium tabular-nums lg:hidden">{price(l.lineTotal)}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="flex items-baseline justify-between gap-4 border-t pt-5">
-          <span className="font-medium lg:font-normal lg:text-muted-foreground">{t.total}</span>
-          <span className="text-2xl font-semibold tabular-nums">{price(total)}</span>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {fill(t.deliverTo, { address: [address.recipient, address.phone, `${address.district}, ${address.province}`].join(' · ') })}
-        </p>
-        <Link href={`/${locale}/support`} className="flex items-center gap-2 self-center text-sm underline underline-offset-4 lg:self-start">
-          <MessageSquare aria-hidden className="size-4" strokeWidth={1.5} />{t.help}
-        </Link>
-      </aside>
-    </div>
+            ) : (
+              <>
+                {/* shortcut: a grey placeholder until Vivimoon supplies the code and payment details (owner, on #311); render the gateway's QR here then. */}
+                <div
+                  role="img" aria-label={fill(t.qrLabel, { code: order.code })} data-qr={order.payment.intent?.qrCode}
+                  className="flex size-[220px] items-center justify-center rounded-[20px] bg-neutral-6 text-body-14 text-neutral-3 lg:size-80 lg:rounded-[40px]"
+                >
+                  {t.qrPlaceholder}
+                </div>
+                <p className="flex items-center gap-1.5 rounded-full bg-neutral-6 px-3 py-1.5 text-body-12 text-neutral-2 lg:gap-2 lg:px-4 lg:py-2 lg:text-body-16">
+                  {t.expiresIn}
+                  <time role="timer" aria-live="off" className="text-body-14 text-red-2 tabular-nums lg:text-body-18">{mmss(remaining)}</time>
+                </p>
+              </>
+            )}
+          </div>
+          {expired ? null : (
+            <div className="flex flex-col items-center gap-3 lg:gap-2">
+              <h2 className="text-body-18 text-neutral-1 lg:text-body-28">{t.scanTitle}</h2>
+              <p className="text-body-14 text-neutral-2 lg:text-body-16">{t.scanHint}</p>
+            </div>
+          )}
+          {error ? <p role="alert" className="text-body-14 text-red-2">{t.failed}</p> : null}
+          {/* Cancel first side by side; stacked on a phone with the confirm on top. */}
+          <div className="flex w-full flex-col-reverse gap-2 lg:flex-row lg:justify-center lg:gap-6">
+            <Button type="button" variant="outline" tone="red" size="lg" disabled={busy} onClick={() => setConfirming(true)} className="w-full lg:w-auto">
+              {t.cancel}
+            </Button>
+            {expired ? (
+              <Button type="button" tone="gold" size="lg" disabled={busy} onClick={() => void act('renew')} className="w-full lg:w-auto">{t.newQr}</Button>
+            ) : (
+              <Button type="button" tone="gold" size="lg" disabled={busy} onClick={() => void act('confirm')} className="w-full lg:w-auto">
+                <Check aria-hidden />{t.paid}
+              </Button>
+            )}
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="qr-order"
+          className="flex flex-col gap-4 border-t-8 border-neutral-6 bg-white px-4 py-5 max-lg:-mx-4 lg:gap-5 lg:self-start lg:rounded-[40px] lg:border lg:border-neutral-5 lg:p-8 lg:shadow-[0_0_6px_#00000014]"
+        >
+          <h2 id="qr-order" className="text-body-18 text-neutral-1 lg:text-title-28">{t.card}</h2>
+          <dl className="flex flex-col gap-3 text-body-14 lg:text-body-16">
+            {info.map((row) => (
+              <div key={row.key} className={row.desktopOnly ? 'hidden items-start justify-between gap-4 lg:flex' : 'flex items-start justify-between gap-4'}>
+                <dt className="shrink-0 text-neutral-2">{row.label}</dt>
+                <dd className="max-w-[67%] text-right text-neutral-1">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <hr className="border-0 border-t border-neutral-5" />
+          <div className="lg:max-h-[420px] lg:overflow-y-auto" data-testid="qr-lines">
+            <CheckoutOrderLines lines={shown} priced={order} locale={locale} dict={dict} />
+          </div>
+          {collapsible ? (
+            <button
+              type="button" aria-expanded={showAll} onClick={() => setShowAll((o) => !o)}
+              className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              {showAll ? t.showLess : fill(t.showMore, { n: lines.length - COLLAPSED_LINES })}
+              <Chevron aria-hidden className="size-3.5" />
+            </button>
+          ) : null}
+          <CartTotals
+            subtotal={order.totals.subtotal} subtotalCount={lines.reduce((n, l) => n + l.quantity, 0)}
+            saved={order.totals.discount} shipping={order.totals.shipping} total={order.totals.total}
+            currency={order.totals.currency} locale={locale} dict={dict}
+          />
+        </section>
+      </div>
+      {/* "Huỷ đơn hàng" asks first (owner, on #411), then cancels at once as before. */}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t.cancelTitle}</DialogTitle>
+            <DialogDescription>{t.cancelBody}</DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{t.cancelKeep}</Button>
+            <Button tone="red" className="flex-1" disabled={busy} onClick={() => { setConfirming(false); void act('cancel'); }}>{t.cancel}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </PageContainer>
   );
 }

@@ -79,13 +79,11 @@ export const mockLoyalty = {
   },
 
   /**
-   * Called by the orders mock once an order is placed (ADR-0028). Debits
-   * the points the order spent and credits the points it earned, as two
-   * history entries (GLOSSARY.md "Loyalty").
+   * Called by the orders mock once an order is placed (ADR-0028). Credits
+   * the points the order earned as a history entry (GLOSSARY.md "Loyalty").
    */
   async award(userId: string, order: Order): Promise<LoyaltyEntry[]> {
-    // shortcut: pricing checked the balance before placement, so two orders placed at once can overspend it; enforce in the real ledger.
-    const entries = [-(order.totals.pointsUsed ?? 0), earnedBy(order)].filter((p) => p !== 0).map((p) => entry(p, order));
+    const entries = [earnedBy(order)].filter((p) => p !== 0).map((p) => entry(p, order));
     historyFor(userId).push(...entries);
     spend[userId] = (spend[userId] ?? 0) + order.totals.total;
     return entries;

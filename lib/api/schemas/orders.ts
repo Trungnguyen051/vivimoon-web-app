@@ -3,31 +3,28 @@ import { ORDER_STATUSES } from '@/lib/orders/statuses';
 import { giftLineSchema, priceCartRequestSchema, priceLineInputSchema, pricedLineSchema, pricedCartSchema } from './cart';
 import { currencySchema, lineReviewSchema } from './catalog';
 import { lineRxSchema, purchaseUnitSchema } from './rx';
+import { isPhone } from './auth';
 import { addressSchema } from './checkout';
 import { paymentIntentSchema, paymentMethodTypeSchema, paymentStatusSchema } from './payments';
 
 export const orderStatusSchema = z.enum(ORDER_STATUSES);
 
-/** Where the order confirmation goes (ADR-0025). Stored only; nothing is sent in the mock. */
+/** Where the order confirmation goes (ADR-0025). Only the order read still carries it: the request no longer sends one (#411), and the success ticket drops the field. */
 export const notificationChannelSchema = z.enum(['zalo', 'sms', 'email']);
 
-export const placeOrderRequestSchema = z
-  .object({
-    lines: z.array(priceLineInputSchema).min(1),
-    address: addressSchema,
-    // Optional since ADR-0025: the confirmation goes through `notificationChannel`.
-    email: z.string().email().optional(),
-    notificationChannel: notificationChannelSchema,
-    note: z.string().trim().max(500).optional(),
-    paymentMethod: paymentMethodTypeSchema,
-    // The Voucher picked in the cart, priced exactly as the preview was; a refused one falls back to the best.
-    voucherCode: priceCartRequestSchema.shape.voucherCode,
-    usePoints: priceCartRequestSchema.shape.usePoints,
-  })
-  .refine((v) => v.notificationChannel !== 'email' || v.email, {
-    message: 'The email channel needs an email address',
-    path: ['email'],
-  });
+export const placeOrderRequestSchema = z.object({
+  lines: z.array(priceLineInputSchema).min(1),
+  address: addressSchema,
+  // The phone points are held against, for a guest, and earned on, for a member (ADR-0024).
+  loyaltyPhone: z.string().refine(isPhone, 'Enter a valid Vietnamese phone number'),
+  // The Shipping Option the shopper picked, from the shipping module's options read.
+  shippingOptionId: z.string().min(1),
+  email: z.string().email().optional(),
+  note: z.string().trim().max(500).optional(),
+  paymentMethod: paymentMethodTypeSchema,
+  // The Voucher picked in the cart, priced exactly as the preview was; a refused one falls back to the best.
+  voucherCode: priceCartRequestSchema.shape.voucherCode,
+});
 
 /** `CartLine` + resolved Rx (spec §6) — price fields are the server's, never the client's. */
 export const orderLineSchema = pricedLineSchema.extend({
@@ -44,6 +41,9 @@ export const orderLineSchema = pricedLineSchema.extend({
   review: lineReviewSchema.optional(),
 });
 
+export const loyaltyCardSchema = z.object({ title: z.string().min(1), body: z.string().min(1) });
+export type LoyaltyCard = z.infer<typeof loyaltyCardSchema>;
+
 export const orderSchema = z.object({
   id: z.string(),
   // Random, not sequential — spec §10 designs against order-code enumeration.
@@ -56,7 +56,7 @@ export const orderSchema = z.object({
   // always-empty array, and `currency` is narrowed back to required: an
   // order that priced nothing cannot exist.
   totals: pricedCartSchema
-    .omit({ lines: true, unavailableLines: true, shippingMethod: true, shippingEtaDays: true, pointsBalance: true, pointsUsable: true })
+    .omit({ lines: true, unavailableLines: true, shippingMethod: true, shippingEtaDays: true })
     .extend({ currency: currencySchema }),
   // What the order gets at 0₫ (GLOSSARY.md "Gift"), as pricing reported it at placement.
   gifts: z.array(giftLineSchema).optional(),
@@ -74,8 +74,8 @@ export const orderSchema = z.object({
     // When an expired QR was replaced by a new one; its hold runs from here, not `placedAt` (#205).
     renewedAt: z.string().optional(),
   }),
-  // Optional so orders placed before ADR-0025 stay valid.
-  notificationChannel: notificationChannelSchema.optional(),
+  // Display only (ADR 0041): the success page draws it and derives nothing. Written by the backend in the shopper's language.
+  loyaltyCard: loyaltyCardSchema.optional(),
   note: z.string().optional(),
   // A logged-in shopper's order attaches their user id; a guest's carries the
   // email they gave, if any (optional since ADR-0025).
@@ -87,7 +87,7 @@ export const orderSchema = z.object({
  * What Order Lookup returns to anyone holding the Order Code (ADR-0022): the
  * order minus who owns it and how it was paid — nothing the page shows.
  */
-export const publicOrderSchema = orderSchema.omit({ userId: true, guestEmail: true, payment: true });
+export const publicOrderSchema = orderSchema.omit({ userId: true, guestEmail: true, payment: true, loyaltyCard: true });
 export type PublicOrder = z.infer<typeof publicOrderSchema>;
 
 /**
@@ -98,8 +98,8 @@ export type PublicOrder = z.infer<typeof publicOrderSchema>;
 export const paymentOrderSchema = orderSchema.omit({ userId: true, guestEmail: true });
 export type PaymentOrder = z.infer<typeof paymentOrderSchema>;
 
-/** What the QR page can do to its order's payment (#205). */
-export const paymentActionSchema = z.enum(['confirm', 'cod', 'renew']);
+/** What the QR page can do to its order's payment (#205): "Chuyển khoản thành công", a new code, "Huỷ đơn hàng" (#411). */
+export const paymentActionSchema = z.enum(['confirm', 'renew', 'cancel']);
 export type PaymentAction = z.infer<typeof paymentActionSchema>;
 
 export type NotificationChannel = z.infer<typeof notificationChannelSchema>;

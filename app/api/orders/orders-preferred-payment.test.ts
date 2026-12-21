@@ -27,10 +27,8 @@ const ADDRESS = {
   recipient: 'Alice Nguyen',
   phone: '0900000000',
   line1: '1 Le Loi',
-  ward: 'Ben Nghe',
-  district: 'District 1',
-  province: 'Ho Chi Minh City',
-  label: 'home' as const,
+  ward: 'Bến Nghé',
+  province: 'Hồ Chí Minh',
 };
 
 const LINES = [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, rx: RX }];
@@ -44,7 +42,7 @@ function req(body: unknown): Request {
 }
 
 function validBody(overrides: Record<string, unknown> = {}) {
-  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', notificationChannel: 'zalo', ...overrides };
+  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', loyaltyPhone: '0911111111', shippingOptionId: 'standard', ...overrides };
 }
 
 describe('order placement updates preferred payment method (M5.3, issue #20)', () => {

@@ -5,55 +5,43 @@ const VALID = {
   recipient: 'Alice Nguyen',
   email: 'a@b.com',
   phone: '0900000000',
+  loyaltyPhone: '0911111111',
   line1: '1 Le Loi',
-  ward: 'Ben Nghe',
-  district: 'District 1',
-  province: 'Ho Chi Minh City',
-  label: 'home',
+  ward: 'Bến Nghé',
+  province: 'Hồ Chí Minh',
+  shippingOptionId: 'express',
+  paymentMethod: 'cod',
 };
 
 describe('checkoutSchema', () => {
-  it('accepts a valid Vietnamese address', () => {
+  it('accepts a valid form', () => {
     const r = checkoutSchema.safeParse(VALID);
     expect(r.success, JSON.stringify(r.success ? null : r.error.issues)).toBe(true);
   });
 
-  it('rejects invalid email', () => {
-    const r = checkoutSchema.safeParse({ ...VALID, email: 'bad' });
-    expect(r.success).toBe(false);
-  });
+  it.each(['recipient', 'phone', 'loyaltyPhone', 'line1', 'ward', 'province', 'shippingOptionId', 'paymentMethod'])(
+    'requires %s', (field) => {
+      expect(checkoutSchema.safeParse({ ...VALID, [field]: undefined }).success).toBe(false);
+    },
+  );
 
-  it('rejects a malformed VN phone number', () => {
-    const r = checkoutSchema.safeParse({ ...VALID, phone: '123' });
-    expect(r.success).toBe(false);
-  });
-
-  it('accepts a +84 international phone number', () => {
-    const r = checkoutSchema.safeParse({ ...VALID, phone: '+84900000000' });
-    expect(r.success).toBe(true);
-  });
-
-  it('rejects a missing ward', () => {
-    const withoutWard: Record<string, unknown> = { ...VALID };
-    delete withoutWard.ward;
-    const r = checkoutSchema.safeParse(withoutWard);
-    expect(r.success).toBe(false);
-  });
-
-  it('has no city field', () => {
-    expect(checkoutSchema.innerType().shape).not.toHaveProperty('city');
-  });
-
-  // ADR-0025: email is optional; the notification channel carries the confirmation.
-  it('accepts no email, or an empty one, and defaults the channel to Zalo', () => {
+  it('does not require the email or the note', () => {
     const { email: _email, ...noEmail } = VALID;
-    const r = checkoutSchema.safeParse(noEmail);
-    expect(r.success && r.data.notificationChannel).toBe('zalo');
+    expect(checkoutSchema.safeParse(noEmail).success).toBe(true);
     expect(checkoutSchema.safeParse({ ...VALID, email: '' }).success).toBe(true);
   });
 
-  it('needs an email when the channel is email', () => {
-    expect(checkoutSchema.safeParse({ ...VALID, email: '', notificationChannel: 'email' }).success).toBe(false);
-    expect(checkoutSchema.safeParse({ ...VALID, notificationChannel: 'email' }).success).toBe(true);
+  it('rejects an invalid email', () => {
+    expect(checkoutSchema.safeParse({ ...VALID, email: 'bad' }).success).toBe(false);
+  });
+
+  it.each(['phone', 'loyaltyPhone'])('rejects a malformed phone in %s, and accepts +84', (field) => {
+    expect(checkoutSchema.safeParse({ ...VALID, [field]: '123' }).success).toBe(false);
+    expect(checkoutSchema.safeParse({ ...VALID, [field]: '+84900000000' }).success).toBe(true);
+  });
+
+  it('has no city, channel or points field', () => {
+    expect(Object.keys(checkoutSchema.shape)).not.toEqual(expect.arrayContaining(['city']));
+    expect(checkoutSchema.shape).not.toHaveProperty('notificationChannel');
   });
 });

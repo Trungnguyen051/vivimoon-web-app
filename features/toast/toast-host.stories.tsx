@@ -43,6 +43,8 @@ type Story = StoryObj<typeof meta>;
 const toasts = {
   success: { tone: 'success', message: 'Đăng nhập thành công' },
   error: { tone: 'error', message: 'Đăng nhập thất bại' },
+  removedAddress: { tone: 'neutral', message: 'Đã xoá 1 địa chỉ trong danh sách' },
+  usedAddress: { tone: 'success', message: 'Đã áp dụng địa chỉ của Nguyễn Văn A' },
 } as const satisfies Record<string, { tone: ToastTone; message: string }>;
 
 /** Held still in the store for the screenshot, so agents should not copy it: code calls `showToast`. */
@@ -68,6 +70,11 @@ export const FailureDesktop = showing(toasts.error, 'desktop');
 export const SuccessMobile = showing(toasts.success, 'mobile');
 /** @summary Check this for a failure on a phone, read out as an alert: red, in the same place as a confirmation. Frame 1418:26703. */
 export const FailureMobile = showing(toasts.error, 'mobile');
+
+/** @summary Check this for the Address Book's delete toast on desktop: dark edge, as the Address Book frame draws it. Frame 1098:79034. */
+export const RemovedAddressDesktop = showing(toasts.removedAddress, 'desktop');
+/** @summary Check this for the toast after "Sử dụng" on a phone: green edge, close button. Frame 1136:11321. */
+export const UsedAddressMobile = showing(toasts.usedAddress, 'mobile');
 
 /**
  * @summary Watch the toast enter: each click calls `showToast`, as site code does, and the toast drops 12px and fades in over base.

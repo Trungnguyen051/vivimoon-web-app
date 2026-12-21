@@ -26,7 +26,7 @@ function order(status: Order['status']): Order {
   return {
     id: 'o1', code: 'VVM-AAA', status, placedAt: '2026-01-01T00:00:00Z', lines: [],
     totals: { subtotal: 0, discount: 0, appliedVouchers: [], shipping: 0, total: 625_000, currency: 'VND' },
-    address: { recipient: 'a', phone: '0900000000', line1: 'x', ward: 'w', district: 'd', province: 'p', label: 'home' },
+    address: { recipient: 'a', phone: '0900000000', line1: 'x', ward: 'w', province: 'p', },
     payment: { method: 'qr', status: 'pending' },
   };
 }

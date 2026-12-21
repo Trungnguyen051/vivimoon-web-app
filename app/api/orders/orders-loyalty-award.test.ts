@@ -27,10 +27,8 @@ const ADDRESS = {
   recipient: 'Alice Nguyen',
   phone: '0900000000',
   line1: '1 Le Loi',
-  ward: 'Ben Nghe',
-  district: 'District 1',
-  province: 'Ho Chi Minh City',
-  label: 'home' as const,
+  ward: 'Bến Nghé',
+  province: 'Hồ Chí Minh',
 };
 
 const LINES = [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, rx: RX }];
@@ -44,7 +42,7 @@ function req(body: unknown): Request {
 }
 
 function validBody(overrides: Record<string, unknown> = {}) {
-  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', notificationChannel: 'zalo', ...overrides };
+  return { lines: LINES, address: ADDRESS, email: 'alice@example.com', paymentMethod: 'qr', loyaltyPhone: ADDRESS.phone, shippingOptionId: 'standard', ...overrides };
 }
 
 describe('order placement awards loyalty points (issue #10)', () => {
@@ -65,31 +63,8 @@ describe('order placement awards loyalty points (issue #10)', () => {
     expect(after.balance).toBe(placed.data.totals.pointsToEarn);
   });
 
-  it('debits the points a member spent and credits the points earned, as two history entries', async () => {
-    signIn('u-001'); // 40 seeded points
-    const placed = await (await POST(req(validBody({ usePoints: true })))).json();
-    const { pointsUsed, pointsValue, pointsToEarn, total } = placed.data.totals;
-    expect(pointsUsed).toBe(40);
-    expect(pointsValue).toBe(4_000);
-    expect(pointsToEarn).toBe(Math.floor(total / 10_000));
-
-    const after = await loyalty.get('u-001');
-    const forOrder = after.history.filter((e) => e.orderId === placed.data.id).map((e) => e.points);
-    expect(forOrder.sort((a, b) => a - b)).toEqual([-40, pointsToEarn]);
-    expect(after.balance).toBe(pointsToEarn);
-  });
-
-  it('spends nothing when the member leaves points off', async () => {
-    signIn('u-001');
-    const placed = await (await POST(req(validBody()))).json();
-    expect(placed.data.totals.pointsUsed).toBe(0);
-    expect((await loyalty.get('u-001')).balance).toBe(40 + placed.data.totals.pointsToEarn);
-  });
-
   it('holds a guest order’s points against its phone, credited to no account (ADR-0024)', async () => {
-    const placed = await (await POST(req(validBody({ usePoints: true })))).json();
-    // A guest can't spend: their points are Held Points.
-    expect(placed.data.totals.pointsUsed).toBe(0);
+    const placed = await (await POST(req(validBody()))).json();
     expect((await loyalty.get('u-001')).history).toHaveLength(2); // unchanged seed count
     // The phone was typed as 0900000000; +84 is the same number.
     expect(await loyalty.claimHeld('+84900000000', 'u-claimer')).toBe(placed.data.totals.pointsToEarn);

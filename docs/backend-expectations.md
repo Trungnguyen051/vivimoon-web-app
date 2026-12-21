@@ -12,20 +12,20 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - At most one Voucher applies per order. With no code sent, the best currently valid one is pre-selected; a picked or typed code replaces it. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "auto-applies the best applicable voucher and does not stack")
 - The response lists every currently valid Voucher, member-only ones only for a signed-in member; an expired or used one never applies. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "lists every currently valid Voucher for the radio list")
 - A Bundle's saving applies only when the whole Bundle was added together, once per complete set. The storefront no longer offers a Bundle, so backend decides whether the rule stays. (ADR-0037; GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
-- Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the tiers and the amount left to the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
+- Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the amount still missing for free shipping (`freeShipping`) and the amount off from a `discount` tier inside `productDiscount`; it no longer lists the tiers or the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
 - With no shipping option chosen, the cheapest quoted option for the address is charged, and the response names it. (`pricing/mock.test.ts`, "auto-selecting the cheapest shipping option")
-- The response says what the order earns in points and what a member may spend; a guest never spends. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
+- The response says what the order earns in points (`pointsToEarn`); it no longer says what a member may spend, and the request carries no `usePoints`. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
 
 ## Placing an order
 
 - Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
-- Placing an order awards a member its points, debiting the points spent and crediting the points earned as two history entries. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
+- Placing an order awards a member the points the order earns, as one history entry. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
 - A guest order's points are held against the order's Loyalty Phone and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
 - Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method they paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
 - A failure in awarding or holding points, or in saving the payment method, leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
 - The Order Code is random and unguessable: it is the only credential Order Lookup asks for. (ADR-0022; GLOSSARY "Order Code")
 - A QR or e-wallet order carries a payment intent with either a `qrCode` or a `redirectUrl`; a COD order carries none. (ADR-0007, ADR-0025; `lib/api/resources/payments/mock.test.ts`)
-- A QR order still unpaid when its hold runs out is expired, and can be renewed or switched to COD. (`lib/api/resources/orders/mock-payment.test.ts`)
+- A QR order still unpaid when its hold runs out is expired, and can be renewed or cancelled. There is no switch to COD from the QR page. (`lib/api/resources/orders/mock-payment.test.ts`)
 
 ## Looking an order up
 
@@ -165,12 +165,17 @@ The storefront shows the lines, rows and totals it is given and adds up no money
 - It carries `freeShipping`, the free-shipping threshold and the amount still missing (`missing`), both positive, only while free shipping is not reached. The storefront draws the Freeship bar from these two figures and leaves it out once they are absent. Backend decides the threshold.
 - It lists every Voucher open to the shopper, in the order to show: each with `usable` (absent reads as usable) and, when only spend is missing, `missing`, the amount still needed. Usable ones come first. Each carries its terms as text (`description`, in the shopper's language), which "Điều kiện" shows. Backend decides whether a guest may use a picked or typed code, and refuses a code the shopper outgrew or that expired: the cart then shows the reason and drops its pick, so the best Voucher applies. The storefront keeps the picked code on the device between visits.
 - Backend decides which Gift comes with which line. A Gift tied to a line is shown under it; one tied to none is shown as its own row.
-- Shipping Options (an id and the label shown, such as "Hoả tốc (1-2 giờ)") are available before an address is typed. The fee arrives in the total once the address and the picked option are sent. Backend decides where each option is offered. The mock offers Hoả tốc and Thường.
+- Shipping Options (an id and the label shown, such as "Hoả tốc (1-2 giờ)") are available before an address is typed. The fee arrives in the total once the address and the picked option are sent. Backend decides where each option is offered. The mock offers Hoả tốc and Thường. The storefront reads them on the server from the shipping module's options read (`options(locale)`, a list of `{ id, label }`; no new route) and draws one card each, with the lightning for the id `express` and the truck for any other. The pricing request carries `shipping: { province, optionId }` only once both are picked.
+- Cancelling an order (account cancel or the QR page's cancel) must also undo what placement gave: a member's awarded points and spend, a guest's points held against the Loyalty Phone. The mock does not undo them.
+- Address: no `district`, no `label`.
+- The address list carries the most an account may save (the design writes 10) with the Addresses: `GET /api/account/addresses` answers `{ addresses, limit }`, as do the other address routes. Backend refuses one more with a conflict, and refuses to delete the default Address (the mock answers `conflict`, 409). The Address Book greys "Thêm địa chỉ" at the limit and offers no "Xoá địa chỉ" on the default.
 - `GET /api/locations` supplies the provinces and, for a province, its wards. Addresses have two levels; there is no district.
-- An order carries a Loyalty Phone apart from the recipient's phone. Backend decides what it does, for a guest and for a member. The mock holds a guest's points against it (ADR-0024).
+- An order request carries `loyaltyPhone` (required, a Vietnamese phone) and `shippingOptionId` (required), apart from the recipient's phone. Backend decides what it does, for a guest and for a member. The mock holds a guest's points against it (ADR-0024).
 - The storefront sends no notification channel and no "spend points" flag. Backend decides both.
+- The success read (the order by code) may carry `loyaltyCard`, a title and a body in the shopper's language; the page draws them and works out nothing. Backend decides whether to send it and what it says. The mock sends a member's ("Bạn vừa tích {n} điểm") and a guest's ("Bạn sắp lên hạng Vip Vilenser", the amount left to the next tier). Whoever holds the Order Code reads it (ADR 0022), so what it may tell about the Loyalty Phone's tier, a guest's progress included, is the backend's call. Order Lookup does not carry it. (ADR 0041)
+- The order no longer carries a notification channel.
 - Backend decides when a QR transfer counts as paid. The mock marks it paid when the shopper presses "Chuyển khoản thành công".
-- An unpaid QR order can be cancelled with its Order Code alone, from the QR page. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
+- An unpaid QR order can be cancelled with its Order Code alone, from the QR page (the payment route's `cancel` action; `cod` is gone). The mock allows it for an unpaid QR order, an expired one included, and refuses a paid, COD or already cancelled one. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
 - Backend decides which products fill "Mua thêm để được freeship", "Khám phá sản phẩm" and "Có thể bạn cũng thích". The mock returns best-sellers.
 - The storefront no longer pre-picks a member's last payment method; saving it at placement is the backend's to keep or drop.
 

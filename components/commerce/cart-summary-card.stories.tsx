@@ -51,3 +51,12 @@ export const UnavailableLine: Story = {
     await expect(canvas.getByText(dict.cart.unavailableBlocksCheckout)).toBeVisible();
   },
 };
+
+/** @summary Checkout's phone card "Chi tiết thanh toán" under the form: `flat`, with the title changed, no lines. Frame 1133:8693. */
+export const PaymentDetailsFlat: Story = {
+  args: { title: dict.cart.paymentDetails, flat: true },
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: dict.cart.paymentDetails })).toBeVisible();
+  },
+};

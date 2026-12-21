@@ -116,8 +116,8 @@ export const priceLineInputSchema = z.object({
 
 /**
  * An address to quote shipping for, resolved against the `shipping`
- * resource's own quote for `province`/`district` (Task 8) — `optionId`
- * alone is never trusted; the server looks up `province`/`district` again
+ * resource's own quote for `province` (Task 8) — `optionId`
+ * alone is never trusted; the server looks up `province` again
  * and takes that quote's `fee`, never a number the client sent. `optionId`
  * itself is optional: omitting it (checkout's price preview, and order
  * placement, M5.4 issue #21) auto-selects the cheapest quoted option,
@@ -126,7 +126,6 @@ export const priceLineInputSchema = z.object({
  */
 export const shippingSelectionSchema = z.object({
   province: z.string().min(1),
-  district: z.string().min(1),
   optionId: z.string().min(1).optional(),
 });
 
@@ -135,8 +134,6 @@ export const priceCartRequestSchema = z.object({
   shipping: shippingSelectionSchema.optional(),
   // The Voucher the shopper picked or typed. Absent = the best valid one (GLOSSARY.md "Voucher").
   voucherCode: z.string().trim().min(1).max(40).optional(),
-  // The member's "Dùng N điểm" toggle (GLOSSARY.md "Loyalty"). Ignored for a guest.
-  usePoints: z.boolean().optional(),
 });
 
 /** Why a requested voucher code did not apply. The rest of the price is unaffected. */
@@ -174,20 +171,6 @@ export const freeShippingSchema = z
     missing: z.number().int().positive(),
   })
   .refine((f) => f.missing <= f.threshold, { path: ['missing'], message: 'the amount missing cannot exceed the threshold' });
-
-/** A Spend Tier (GLOSSARY.md): a threshold in the cart's currency and what reaching it unlocks. */
-export const spendTierSchema = z.object({
-  threshold: z.number().int().positive(),
-  reward: z.enum(['freeShipping', 'gift', 'discount']),
-  // The amount off, for a `discount` tier.
-  value: z.number().int().positive().optional(),
-  reached: z.boolean(),
-});
-
-export const nextSpendTierSchema = spendTierSchema.omit({ reached: true }).extend({
-  // What the cart still needs to reach it.
-  remaining: z.number().int().positive(),
-});
 
 /**
  * A Gift (GLOSSARY.md): an item the order gets at 0₫, by a Spend Tier or by
@@ -237,12 +220,6 @@ export const pricedCartSchema = z.object({
   saved: z.number().int().nonnegative().optional(),
   // The free-shipping threshold and what the cart still needs to reach it. Present only while not reached.
   freeShipping: freeShippingSchema.optional(),
-  // Spend Tiers, counted from `bundledSubtotal`. All absent read as "no tiers".
-  spendTiers: z.array(spendTierSchema).optional(),
-  // Absent once every tier is reached.
-  nextSpendTier: nextSpendTierSchema.optional(),
-  // The `discount` tiers' amount off, already taken off `total`.
-  tierDiscount: z.number().int().nonnegative().optional(),
   gifts: z.array(giftLineSchema).optional(),
   shipping: z.number().int().nonnegative(),
   // Id of the shipping option `shipping` was charged for; absent when no
@@ -251,14 +228,7 @@ export const pricedCartSchema = z.object({
   // That option's quoted delivery time, in days.
   shippingEtaDays: z.number().int().positive().optional(),
   total: z.number().int().nonnegative(),
-  // Loyalty (GLOSSARY.md). All absent read as 0. The member's balance; absent for a guest.
-  pointsBalance: z.number().int().nonnegative().optional(),
-  // The most this cart may spend: the 10% cap, and for a member their balance too ("Dùng N điểm").
-  pointsUsable: z.number().int().nonnegative().optional(),
-  // Spent by `usePoints`, and their value in the cart's currency, already taken off `total`.
-  pointsUsed: z.number().int().nonnegative().optional(),
-  pointsValue: z.number().int().nonnegative().optional(),
-  // What paying `total` earns: "Đơn này tích N điểm".
+  // Loyalty (GLOSSARY.md). What paying `total` earns: "Đơn này tích N điểm".
   pointsToEarn: z.number().int().nonnegative().optional(),
   // Absent only when NO line could be priced: currency is read off the
   // catalogue variants, so a cart with nothing priceable has no currency to
@@ -276,8 +246,6 @@ export type PriceCartRequest = z.infer<typeof priceCartRequestSchema>;
 export type PricedLine = z.infer<typeof pricedLineSchema>;
 export type UnavailableLine = z.infer<typeof unavailableLineSchema>;
 export type PricedCart = z.infer<typeof pricedCartSchema>;
-export type SpendTier = z.infer<typeof spendTierSchema>;
-export type NextSpendTier = z.infer<typeof nextSpendTierSchema>;
 export type GiftLine = z.infer<typeof giftLineSchema>;
 export type FreeShipping = z.infer<typeof freeShippingSchema>;
 export type VoucherError = z.infer<typeof voucherErrorSchema>;

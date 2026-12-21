@@ -191,8 +191,8 @@ describe('auth routes', () => {
   it('verifying a phone joins every guest order placed with it, once, and still credits Held Points once (ADR-0026)', async () => {
     const guestOrder = async (phone: string) => (await (await placeOrder(post({
       lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, rx: { sameBothEyes: true, right: { sph: -2.5 }, left: { sph: -2.5 } } }],
-      address: { recipient: 'Mới', phone, line1: '1 Le Loi', ward: 'Ben Nghe', district: 'District 1', province: 'Ho Chi Minh City', label: 'home' },
-      paymentMethod: 'cod', notificationChannel: 'zalo',
+      address: { recipient: 'Mới', phone, line1: '1 Le Loi', ward: 'Bến Nghé', province: 'Hồ Chí Minh', },
+      paymentMethod: 'cod', loyaltyPhone: phone.replace(/[\s.-]/g, ''), shippingOptionId: 'standard',
     }))).json()).data as Order;
     // However the number was typed at checkout, it's the same phone.
     const mine = [await guestOrder('0900 000 005'), await guestOrder('0900.000.005'), await guestOrder('+84-900-000-005')];

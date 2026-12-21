@@ -6,10 +6,10 @@ const REQ: PlaceOrderRequest = {
   lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'single', rx: { sph: -2.5 } }],
   address: {
     recipient: 'Alice Nguyen', phone: '0900000000', line1: '1 Le Loi',
-    ward: 'Ben Nghe', district: 'District 1', province: 'Ho Chi Minh City', label: 'home',
+    ward: 'Bến Nghé', province: 'Hồ Chí Minh',
   },
   paymentMethod: 'qr',
-  notificationChannel: 'zalo',
+  loyaltyPhone: '0911111111', shippingOptionId: 'standard',
 };
 
 const MINUTE = 60_000;
@@ -28,17 +28,27 @@ describe('QR order payment (#205)', () => {
     expect(order.payment.intent?.qrCode).toBeTruthy();
   });
 
-  it('"Tôi đã chuyển khoản" marks the payment paid', async () => {
+  it('"Chuyển khoản thành công" marks the payment paid', async () => {
     const { code } = await mockOrders.place(REQ, null);
     const order = await mockOrders.updatePayment(code, 'confirm');
     expect(order?.payment.status).toBe('paid');
     expect((await mockOrders.findByCode(code))?.payment.status).toBe('paid');
   });
 
-  it('"Đổi sang COD" switches the method and drops the QR intent', async () => {
+  it('"Huỷ đơn hàng" cancels an unpaid QR order, and the order then refuses every payment action', async () => {
     const { code } = await mockOrders.place(REQ, null);
-    const order = await mockOrders.updatePayment(code, 'cod');
-    expect(order?.payment).toEqual({ method: 'cod', status: 'pending' });
+    expect((await mockOrders.updatePayment(code, 'cancel'))?.status).toBe('cancelled');
+    expect((await mockOrders.findByCode(code))?.status).toBe('cancelled');
+    await expect(mockOrders.updatePayment(code, 'confirm')).rejects.toBeInstanceOf(OrderError);
+    await expect(mockOrders.updatePayment(code, 'cancel')).rejects.toBeInstanceOf(OrderError);
+  });
+
+  it('cancels an expired QR order too, and refuses a COD one', async () => {
+    const { code } = await mockOrders.place(REQ, null);
+    vi.setSystemTime(Date.now() + 16 * MINUTE);
+    expect((await mockOrders.updatePayment(code, 'cancel'))?.status).toBe('cancelled');
+    const cod = await mockOrders.place({ ...REQ, paymentMethod: 'cod' }, null);
+    await expect(mockOrders.updatePayment(cod.code, 'cancel')).rejects.toBeInstanceOf(OrderError);
   });
 
   it('expires an unpaid QR order 15 minutes after it was placed', async () => {
@@ -49,11 +59,10 @@ describe('QR order payment (#205)', () => {
     expect((await mockOrders.findByCode(code))?.payment.status).toBe('expired');
   });
 
-  it('refuses to confirm an expired QR, but still lets it switch to COD', async () => {
+  it('refuses to confirm an expired QR', async () => {
     const { code } = await mockOrders.place(REQ, null);
     vi.setSystemTime(Date.now() + 16 * MINUTE);
     await expect(mockOrders.updatePayment(code, 'confirm')).rejects.toBeInstanceOf(OrderError);
-    expect((await mockOrders.updatePayment(code, 'cod'))?.payment).toEqual({ method: 'cod', status: 'pending' });
   });
 
   it('a new QR restarts the 15-minute hold with a fresh intent', async () => {
@@ -75,7 +84,7 @@ describe('QR order payment (#205)', () => {
   it('refuses to change a paid order', async () => {
     const { code } = await mockOrders.place(REQ, null);
     await mockOrders.updatePayment(code, 'confirm');
-    await expect(mockOrders.updatePayment(code, 'cod')).rejects.toBeInstanceOf(OrderError);
+    await expect(mockOrders.updatePayment(code, 'cancel')).rejects.toBeInstanceOf(OrderError);
   });
 
   it('returns null for an unknown Order Code', async () => {

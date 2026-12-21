@@ -12,22 +12,20 @@ const DEBOUNCE_MS = 300;
  * preview and the order placement both build their request from this, so the
  * total shown is priced from the same inputs as the total charged (issue #299).
  */
-export function toPricingFields(lines: CartLine[], voucherCode?: string, usePoints?: boolean) {
+export function toPricingFields(lines: CartLine[], voucherCode?: string) {
   return {
     lines: lines.map((l) => ({ lineKey: l.lineKey, variantId: l.variantId, purchaseUnit: l.purchaseUnit, rx: l.rx, quantity: l.quantity, bundle: l.bundle })),
     ...(voucherCode ? { voucherCode } : {}),
-    ...(usePoints ? { usePoints: true } : {}),
   };
 }
 
 export interface UsePricedCartOptions {
   hydrated: boolean;
   sessionStatus?: SessionStatus;
-  shipping?: { province: string; district: string } | null;
+  /** The province and Shipping Option once both are picked; absent prices without shipping, as the cart does. */
+  shipping?: { province: string; optionId: string };
   /** The Voucher the shopper picked or typed; absent prices with the best one. A change re-prices like a line edit. */
   voucherCode?: string;
-  /** A member's "Dùng N điểm" toggle. A change re-prices like a line edit. */
-  usePoints?: boolean;
 }
 
 export interface UsePricedCartResult {
@@ -86,21 +84,14 @@ export interface UsePricedCartResult {
  * re-fire is immediate, like the first fire, since it's a context change
  * rather than an edit worth debouncing. Omitting the option (tests) makes it always `undefined` and this branch never trips.
  *
- * `shipping` (optional, M5.4 issue #21) is checkout's price preview: `null`
- * means "shipping-aware, but the address isn't complete enough to quote
- * yet" and is treated exactly like `isEmpty` — nothing fires, `result`
- * stays `null` (never a wrong or zero total). A `{ province, district }`
- * value is included in the price request, same as order placement's own
- * `shipping` selection, so the previewed total is the one placement will
- * actually charge. The very first time an address becomes complete is a
- * first fire (immediate), same as the very first price on hydration;
- * every address edit after that debounces like a line edit. Omitting the
- * option entirely (the cart page) never engages any of this — no address
- * exists there (Task 7).
+ * `shipping` (optional) is checkout's selection, sent with the price request once
+ * the province and a Shipping Option are both picked, so the previewed total is the
+ * one placement charges. Until then (and on the cart page) nothing is sent and the
+ * cart prices without shipping. A change re-prices like a line edit, debounced.
  */
 export function usePricedCart(
   lines: CartLine[],
-  { hydrated, sessionStatus, shipping, voucherCode, usePoints }: UsePricedCartOptions,
+  { hydrated, sessionStatus, shipping, voucherCode }: UsePricedCartOptions,
 ): UsePricedCartResult {
   const [result, setResult] = useState<PricedCart | null>(null);
   // The inputs the last settled response (good or failed) was priced for.
@@ -112,19 +103,17 @@ export function usePricedCart(
   const controllerRef = useRef<AbortController | null>(null);
   const prevSessionStatusRef = useRef(sessionStatus);
   const isEmpty = lines.length === 0;
-  const shippingPending = shipping === null;
-  const shippingKey = shipping ? `${shipping.province}|${shipping.district}` : '';
-  const inputs = [lines, shippingKey, voucherCode, usePoints, sessionStatus];
+  const shippingKey = shipping ? `${shipping.province}|${shipping.optionId}` : '';
+  const inputs = [lines, shippingKey, voucherCode, sessionStatus];
   // With nothing to price, forget what was: the next price is a fresh load, even for the same inputs.
-  if (pricedFor && (isEmpty || shippingPending)) setPricedFor(null);
+  if (pricedFor && isEmpty) setPricedFor(null);
 
   useEffect(() => {
-    if (!hydrated || isEmpty || shippingPending) {
-      // Nothing to price, and nothing left in flight for lines/an address
-      // that's no longer there. Reset the first-fire flag too: a repopulated
-      // cart, or an address that just became complete, is a fresh load, not
-      // an edit, and should price immediately rather than sit through a
-      // 300ms debounce. A login with an empty cart lands here too — nothing
+    if (!hydrated || isEmpty) {
+      // Nothing to price, and nothing left in flight for lines that are no
+      // longer there. Reset the first-fire flag too: a repopulated cart is a
+      // fresh load, not an edit, and should price immediately rather than sit
+      // through a 300ms debounce. A login with an empty cart lands here too — nothing
       // to wipe, nothing to error.
       controllerRef.current?.abort();
       isFirstFireRef.current = true;
@@ -144,7 +133,7 @@ export function usePricedCart(
       controllerRef.current = controller;
       apiRequest<PricedCart>('/api/cart/price', {
         method: 'POST',
-        body: { ...toPricingFields(lines, voucherCode, usePoints), ...(shipping ? { shipping } : {}) },
+        body: { ...toPricingFields(lines, voucherCode), ...(shipping ? { shipping } : {}) },
         signal: controller.signal,
       }).then((res) => {
         if (cancelled) return; // superseded by a newer request — drop this response
@@ -169,7 +158,7 @@ export function usePricedCart(
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shippingKey stands in for `shipping` (an object literal, unstable across renders); `inputs` is these same deps
-  }, [lines, hydrated, isEmpty, sessionStatus, shippingPending, shippingKey, voucherCode, usePoints, retryTick]);
+  }, [lines, hydrated, isEmpty, sessionStatus, shippingKey, voucherCode, retryTick]);
 
   const retry = () => {
     retryNowRef.current = true;
@@ -178,13 +167,12 @@ export function usePricedCart(
     setRetryTick((n) => n + 1);
   };
 
-  const pending = isEmpty || shippingPending;
   return {
-    result: pending ? null : result,
-    isPending: hydrated && !pending && !(pricedFor && inputs.every((v, i) => v === pricedFor[i])),
+    result: isEmpty ? null : result,
+    isPending: hydrated && !isEmpty && !(pricedFor && inputs.every((v, i) => v === pricedFor[i])),
     // Nothing is being priced, so nothing is failing — an error from a
     // previous, now-irrelevant cart must not stick to an empty one.
-    isError: pending ? false : isError,
+    isError: isEmpty ? false : isError,
     retry,
   };
 }

@@ -8,11 +8,11 @@ async function placeQr() {
     lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'single', rx: { sph: -2.5 } }],
     address: {
       recipient: 'Alice Nguyen', phone: '0900000000', line1: '1 Le Loi',
-      ward: 'Ben Nghe', district: 'District 1', province: 'Ho Chi Minh City', label: 'home',
+      ward: 'Bến Nghé', province: 'Hồ Chí Minh',
     },
     email: 'alice@example.com',
     paymentMethod: 'qr',
-    notificationChannel: 'zalo',
+    loyaltyPhone: '0911111111', shippingOptionId: 'standard',
   }, 'user-1');
 }
 
@@ -43,16 +43,23 @@ describe('/api/orders/payment', () => {
     expect(body.data.payment.status).toBe('paid');
   });
 
-  it('switches to COD', async () => {
+  it('cancels an unpaid QR order by its code alone', async () => {
     const { code } = await placeQr();
-    const body = await (await post({ code, action: 'cod' })).json();
-    expect(body.data.payment).toEqual({ method: 'cod', status: 'pending' });
+    const body = await (await post({ code, action: 'cancel' })).json();
+    expect(body.data.status).toBe('cancelled');
   });
 
-  it('409s an action the payment no longer allows', async () => {
+  it('409s a QR cancel once the order has shipped', async () => {
+    const { code, id } = await placeQr();
+    (await mockOrders.get(id))!.status = 'shipped';
+    expect((await post({ code, action: 'cancel' })).status).toBe(409);
+  });
+
+  it('409s a cancel the payment no longer allows (already paid), and 400s the dropped cod action', async () => {
     const { code } = await placeQr();
     await post({ code, action: 'confirm' });
-    expect((await post({ code, action: 'cod' })).status).toBe(409);
+    expect((await post({ code, action: 'cancel' })).status).toBe(409);
+    expect((await post({ code, action: 'cod' })).status).toBe(400);
   });
 
   it('400s an unknown action', async () => {

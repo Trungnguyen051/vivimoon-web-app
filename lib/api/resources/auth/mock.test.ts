@@ -226,8 +226,8 @@ describe('mockAuth.verifyOtp follow-on steps', () => {
   const PHONE = '0900000042';
   const guestOrder = () => mockOrders.place({
     lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'single', rx: { sph: -2.5 } }],
-    address: { recipient: 'Mới', phone: PHONE, line1: '1 Le Loi', ward: 'Ben Nghe', district: 'District 1', province: 'Ho Chi Minh City', label: 'home' },
-    paymentMethod: 'cod', notificationChannel: 'zalo',
+    address: { recipient: 'Mới', phone: PHONE, line1: '1 Le Loi', ward: 'Bến Nghé', province: 'Hồ Chí Minh', },
+    paymentMethod: 'cod', loyaltyPhone: PHONE, shippingOptionId: 'standard',
   }, null);
 
   async function signUp() {

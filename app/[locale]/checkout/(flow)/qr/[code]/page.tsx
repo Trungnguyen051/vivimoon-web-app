@@ -7,8 +7,9 @@ import type { ApiResult } from '@/lib/api/client';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import { catalog } from '@/lib/api/resources/catalog';
 import { lensLineOf } from '@/lib/products/lens-line';
-import { formatLineSummary, lineTitle } from '@/components/commerce/line-summary';
-import { QrTransferView, type QrLine } from './qr-transfer-view';
+import { shipping } from '@/lib/api/resources/shipping';
+import type { CartLine } from '@/lib/api/schemas/cart';
+import { QrTransferView } from './qr-transfer-view';
 import { PageTransition } from '@/components/layout/page-transition';
 
 // The Order Code is the credential (ADR-0022) and sits in this URL: keep it out of Referer headers.
@@ -26,30 +27,37 @@ export default async function QrTransferPage({ params }: { params: Promise<{ loc
   const result = (await response.json()) as ApiResult<PaymentOrder>;
   if (!result.ok) throw new Error(`QR order lookup failed: ${result.error.message}`);
   const order = result.data;
+  // A cancelled order has nothing to pay: back to the cart (Back or a reload after "Huỷ đơn hàng").
+  if (order.status === 'cancelled') redirect(`/${locale}/cart`);
   // Nothing left to transfer: a paid or COD order belongs on success.
   if (order.payment.method !== 'qr' || order.payment.status === 'paid') redirect(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
 
-  const lines: QrLine[] = await Promise.all(
-    order.lines.map(async (line) => {
-      const found = await catalog.getVariantById(line.variantId);
-      const product = found?.product;
-      const title = !product
-        ? line.variantId
-        : product.kind === 'accessory'
-          ? product.name
-          : lineTitle({ name: product.name, lensLine: lensLineOf(product.specs.material), replacement: product.replacement }, dict);
-      return {
-        lineKey: line.lineKey, title, image: product?.images[0],
-        summary: formatLineSummary(line, dict), lineTotal: line.lineTotal,
-      };
-    }),
-  );
+  const [lines, shippingOptions] = await Promise.all([
+    Promise.all(
+      order.lines.map(async (line): Promise<CartLine> => {
+        const found = await catalog.getVariantById(line.variantId);
+        const product = found?.product;
+        const base = {
+          lineKey: line.lineKey, productId: product?.id ?? line.variantId, variantId: line.variantId, sku: found?.variant.sku ?? '',
+          unitPrice: line.unitPrice, currency: line.currency, quantity: line.quantity, image: product?.images[0],
+          variantLabel: line.variantLabel, purchaseUnit: line.purchaseUnit, rx: line.rx,
+          name: product?.name ?? line.variantId,
+        };
+        return product && product.kind !== 'accessory'
+          ? { ...base, lensLine: lensLineOf(product.specs.material), replacement: product.replacement }
+          : base;
+      }),
+    ),
+    // The option's label comes from the shipping module's options read (spec #411).
+    shipping.options(locale),
+  ]);
+  const shippingLabel = shippingOptions.find((o) => o.id === order.shippingMethod)?.label;
 
   // A server component renders once per request; this clock seeds the first paint so it hydrates unchanged.
   return (
     <PageTransition>
       {/* eslint-disable-next-line react-hooks/purity */}
-      <QrTransferView order={order} lines={lines} now={Date.now()} locale={locale} dict={dict} />
+      <QrTransferView order={order} lines={lines} shippingLabel={shippingLabel} now={Date.now()} locale={locale} dict={dict} />
     </PageTransition>
   );
 }
