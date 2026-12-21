@@ -124,9 +124,7 @@ describe('the profile card', () => {
   it('fills the bar to the member\'s tier on the track, all of it on the top tier', () => {
     const fills = TIERS.map((tier) => {
       shell('vi', undefined, USER.name, memberAt(tier));
-      // The card's last child is the track, its first child the fill.
-      const bar = screen.getByText(USER.name).parentElement!.parentElement!.lastElementChild!.firstElementChild as HTMLElement;
-      const width = bar.style.width;
+      const width = (screen.getByTestId('tier-progress').firstElementChild as HTMLElement).style.width;
       cleanup();
       return width;
     });
@@ -160,6 +158,16 @@ describe('AccountLayout', () => {
     selfFetch.mockReset().mockImplementation(answers(memberAt(tier, { tierUp: tier })));
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale }) }));
     expect(useToastStore.getState()).toMatchObject({ open: true, toast: { tone: 'success', message: fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }) } });
+  });
+
+  it('does not repeat it when the frame comes back from the router cache (Back) with the spent notice', async () => {
+    selfFetch.mockReset().mockImplementation(answers(memberAt('svip-vilenser', { tierUp: 'svip-vilenser' })));
+    render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
+    expect(useToastStore.getState().open).toBe(true);
+    cleanup();
+    useToastStore.setState({ toast: null, open: false });
+    render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
+    expect(useToastStore.getState().open).toBe(false);
   });
 
   it('shows no toast when the read carries no notice', async () => {

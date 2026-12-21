@@ -3,14 +3,16 @@ import { expect } from 'storybook/test';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { AccountTitle } from '@/components/layout/account-frame';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
-import { users } from '@/content/mock/users';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import type { LoyaltyMember } from '@/lib/api/schemas/loyalty';
 
 const dict = getDictionary('vi');
 
-/** The house mock members: `u-001` is on Vilenser, `u-002` on the top tier. */
-const MEMBERS = { middle: 'u-001', top: 'u-002' } as const;
+/** The house mock members (`content/mock/users.ts`): `u-001` is on Vilenser, `u-002` on the top tier. */
+const MEMBERS = {
+  middle: { id: 'u-001', name: 'Nguyễn Thị Mai' },
+  top: { id: 'u-002', name: 'Trần Khánh Linh' },
+} as const;
+type Who = keyof typeof MEMBERS;
 
 /**
  * The frame every account page sits in, around a sample page, with the loyalty read of a member on a middle tier and on the top
@@ -25,13 +27,10 @@ const meta = {
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   loaders: [
-    async ({ args }) => {
-      const who = MEMBERS[args.who as keyof typeof MEMBERS];
-      return { member: (await mockLoyalty.get(who)).member, name: users.find((u) => u.id === who)!.name };
-    },
+    async ({ args }) => ({ member: (await mockLoyalty.get(MEMBERS[args.who].id)).member, name: MEMBERS[args.who].name }),
   ],
   render: (_args, { loaded }) => {
-    const { member, name } = loaded as { member: LoyaltyMember; name: string };
+    const { member, name } = loaded;
     return (
       <AccountShell
         locale="vi"
@@ -46,12 +45,12 @@ const meta = {
       </AccountShell>
     );
   },
-} satisfies Meta<{ who: keyof typeof MEMBERS }>;
+} satisfies Meta<{ who: Who }>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** @summary The desktop frame for a member on a middle tier: the profile card with the pill, the spend still needed and a part-filled bar, and account info marked in the rows (1293:27231). */
+/** @summary Use to check the sidebar of a member still climbing: the pill, the spend still needed, a part-filled bar and the page shown marked in the rows (1293:27231). */
 export const DesktopMiddleTier: Story = {
   args: { who: 'middle' },
   globals: { viewport: { value: 'desktop' } },
@@ -81,7 +80,7 @@ export const MobileMiddleTier: Story = {
   },
 };
 
-/** @summary The phone frame for a member on the top tier: identical to any other member's, as the sidebar is not drawn on a phone. */
+/** @summary Use to check that the phone frame does not change with the tier: a top-tier member sees the same title bar and no sidebar. */
 export const MobileTopTier: Story = {
   args: { who: 'top' },
   globals: { viewport: { value: 'mobile' } },

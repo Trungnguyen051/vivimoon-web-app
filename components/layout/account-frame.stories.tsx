@@ -18,7 +18,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** @summary The title as a page draws it on a phone: a full-width bar with the page's name and a line under it, no back arrow. */
+/** @summary Use to check an account page's title on a phone: a full-width bar with the page's name and a line under it, no back arrow. */
 export const TitleBarMobile: Story = {
   args: { children: 'Thông tin tài khoản' },
   globals: { viewport: { value: 'mobile' } },
@@ -27,7 +27,7 @@ export const TitleBarMobile: Story = {
   },
 };
 
-/** @summary The same title from the desktop breakpoint: the page's H1, in the large title type. */
+/** @summary Use to check the same title from the desktop breakpoint, where it is the page's H1 in the large title type. */
 export const TitleDesktop: Story = {
   args: { children: 'Thông tin tài khoản' },
   globals: { viewport: { value: 'desktop' } },

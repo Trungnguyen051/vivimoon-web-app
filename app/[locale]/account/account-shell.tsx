@@ -20,6 +20,13 @@ export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOut
   toNextTier: string;
 };
 
+/** How a row looks in each of its three states: the page shown (black), "Đăng xuất" (red), any other. */
+const ROW_LOOK = {
+  active: { row: 'bg-neutral-1 text-white', box: 'bg-white', icon: 'text-neutral-1' },
+  out: { row: 'text-red-2', box: 'bg-red-1', icon: 'text-red-2' },
+  idle: { row: 'text-neutral-1', box: 'bg-neutral-6', icon: '' },
+};
+
 /**
  * The profile card of the sidebar (`1293:27258`): the member's name, the tier pill, what is left to spend for the next tier and
  * a bar. Every figure is the loyalty read's (ADR-0028); the backend gives no spend, so the bar fills to the member's tier on the
@@ -39,7 +46,7 @@ function ProfileCard({ name, member, locale, dict }: { name: string; member?: Lo
         </p>
       ) : null}
       {member ? (
-        <div className="h-1 overflow-clip rounded-[2px] bg-primary-2">
+        <div data-testid="tier-progress" className="h-1 overflow-clip rounded-[2px] bg-primary-2">
           <div className="h-1 rounded-[2px] bg-primary-4" style={{ width: `${share * 100}%` }} />
         </div>
       ) : null}
@@ -79,19 +86,17 @@ export function AccountShell({
       const Icon = row.icon;
       const out = row.target === 'sign-out';
       const active = isActive(row);
+      const look = out ? ROW_LOOK.out : active ? ROW_LOOK.active : ROW_LOOK.idle;
       const content = (
         <>
-          <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', out ? 'bg-red-1' : active ? 'bg-white' : 'bg-neutral-6')}>
-            <Icon className={cn('size-5', out && 'text-red-2', active && 'text-neutral-1')} />
+          <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', look.box)}>
+            <Icon className={cn('size-5', look.icon)} />
           </span>
           <span className="flex-1 text-body-16">{dict.rows[row.id]}</span>
           {group === 'pages' ? <ChevronRight className="size-5 text-neutral-3" /> : null}
         </>
       );
-      const rowClass = cn(
-        'flex w-full items-center gap-3 rounded-[16px] p-2 text-left',
-        out ? 'text-red-2' : active ? 'bg-neutral-1 text-white' : 'text-neutral-1',
-      );
+      const rowClass = cn('flex w-full items-center gap-3 rounded-[16px] p-2 text-left', look.row);
       return (
         <li key={row.id}>
           {out ? (
