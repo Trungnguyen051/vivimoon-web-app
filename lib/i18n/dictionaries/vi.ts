@@ -535,12 +535,20 @@ export const vi: Dictionary = {
     applied: 'Đã áp dụng địa chỉ của {name}', added: 'Đã thêm địa chỉ mới', saved: 'Đã lưu chỉnh sửa',
     refused: 'Không thực hiện được: sổ địa chỉ đã đủ hoặc đây là địa chỉ mặc định.', removed: 'Đã xoá 1 địa chỉ trong danh sách', failed: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
   },
+  /** The account's address page (frames 1297:30498 to 1297:31367, 1357:26991 to 1357:27518). The pop-ups' own words are `addressBook`'s (the form view built for checkout). */
   addresses: {
-    title: 'Địa chỉ đã lưu', empty: 'Bạn chưa lưu địa chỉ nào.',
-    addNew: 'Thêm địa chỉ mới', edit: 'Sửa', delete: 'Xóa',
-    setDefault: 'Đặt làm mặc định', default: 'Mặc định',
-    save: 'Lưu địa chỉ', cancel: 'Hủy',
-    errors: { required: 'Bắt buộc' },
+    title: 'Sổ địa chỉ', listLabel: 'Địa chỉ đã lưu',
+    add: 'Thêm địa chỉ', addMobile: 'Thêm địa chỉ mới', addTitle: 'Thêm địa chỉ mới',
+    limitReached: 'Đã đạt tối đa {limit} địa chỉ',
+    empty: {
+      title: 'Bạn chưa lưu địa chỉ nào',
+      desktopText: 'Lưu địa chỉ để đặt hàng nhanh hơn',
+      mobileText: 'Lưu địa chỉ để đặt hàng nhanh hơn – chọn lại chỉ với 1 chạm khi thanh toán.',
+    },
+    edit: 'Sửa', setDefault: 'Đặt làm mặc định',
+    defaultBadge: 'Địa chỉ mặc định', defaultBadgeShort: 'Mặc định',
+    toasts: { added: 'Thêm địa chỉ thành công', saved: 'Chỉnh sửa địa chỉ thành công', defaultSet: 'Đã đặt làm địa chỉ mặc định' },
+    failed: 'Chưa đặt được địa chỉ mặc định. Vui lòng thử lại.',
   },
   footer: {
     support: 'Hỗ trợ', returnsPolicy: 'Chính sách đổi trả', shippingPolicy: 'Chính sách giao hàng',
