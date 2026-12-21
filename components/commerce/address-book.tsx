@@ -29,15 +29,22 @@ const EMPTY: AddressCreate = {
   province: '',
 };
 
-/** The add / edit view (Figma 1098:78433, 1136:11153): `AddressForm`, the default tick, "Xoá địa chỉ" (never on the default) and the save. */
-function AddressBookForm({
+/**
+ * The add / edit view (Figma 1098:78433, 1136:11153): `AddressForm`, the default tick, "Xoá địa chỉ" (never on the default) and the save.
+ * Exported for the account's address page, which opens it in its own pop-up (spec #425) and passes `toasts` for its own words; the
+ * caller draws the title and the container. A save or a delete answers `onChanged` with the list, then `onBack` with the toast.
+ */
+export function AddressBookForm({
   address,
   dict,
+  toasts,
   onBack,
   onChanged,
 }: {
   address?: SavedAddress;
   dict: Dictionary;
+  /** The toast after a save of an existing Address and of a new one; the Address Book's own words when absent. */
+  toasts?: { saved: string; added: string };
   onBack: (toast: string, tone: 'success' | 'neutral') => void;
   onChanged: (list: AddressList) => void;
 }) {
@@ -104,7 +111,7 @@ function AddressBookForm({
               method: 'POST',
               body: { ...values, ...(promote ? { isDefault: true } : {}) },
             }),
-      address ? t.saved : t.added,
+      address ? (toasts?.saved ?? t.saved) : (toasts?.added ?? t.added),
     );
   }
 

@@ -540,11 +540,18 @@ export const en = {
     refused: 'Not possible: the address book is full or this is the default address.', removed: '1 address deleted from the list', failed: 'Something went wrong. Please try again.',
   },
   addresses: {
-    title: 'Saved addresses', empty: 'You have no saved addresses yet.',
-    addNew: 'Add a new address', edit: 'Edit', delete: 'Delete',
-    setDefault: 'Set as default', default: 'Default',
-    save: 'Save address', cancel: 'Cancel',
-    errors: { required: 'Required' },
+    title: 'Address book', listLabel: 'Saved addresses',
+    add: 'Add address', addMobile: 'Add a new address', addTitle: 'Add a new address',
+    limitReached: 'You have reached the limit of {limit} addresses',
+    empty: {
+      title: 'You have no saved addresses',
+      desktopText: 'Save an address to check out faster',
+      mobileText: 'Save an address to check out faster – pick it again with one tap at checkout.',
+    },
+    edit: 'Edit', setDefault: 'Set as default',
+    defaultBadge: 'Default address', defaultBadgeShort: 'Default',
+    toasts: { added: 'Address added', saved: 'Address updated', defaultSet: 'Default address set' },
+    failed: 'Could not set the default address. Please try again.',
   },
   footer: {
     support: 'Support', returnsPolicy: 'Returns policy', shippingPolicy: 'Shipping policy',

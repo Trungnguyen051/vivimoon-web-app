@@ -55,6 +55,8 @@ const DELETED_NAMES = [
   'OrderActions', 'order-actions', 'backToOrders', 'payOnDelivery',
   // The voucher wallet (#431): the old page's discount label (the wallet's ticket writes the condition as the cart's does) and the mock's one-list validity check.
   'discountLabel', 'isCurrentlyValid',
+  // The address page (#435): the inline-form manager and the old page's dictionary words.
+  'AddressesManager', 'addresses-manager', 'AddressEditor', 'addNew',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
