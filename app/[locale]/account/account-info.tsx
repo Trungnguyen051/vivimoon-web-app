@@ -40,12 +40,15 @@ function changesOf(form: FormValues, saved: User): AccountPatch {
   return patch;
 }
 
-/** The checks on save: the name's length after trimming, the email's format when one is typed, a birthday being sent not after today (a typed one can be). */
+/**
+ * The checks on save: the name's length after trimming when it is being changed (sign-up allows a one-character name, which must not
+ * block saving another field), the email's format when one is typed, a birthday being sent not after today (a typed one can be).
+ */
 function checkForm(form: FormValues, patch: AccountPatch, dict: Dictionary['account'], today: string): FieldErrors {
   const errors: FieldErrors = {};
-  const name = form.name.trim();
-  if (!name) errors.name = dict.errors.nameRequired;
-  else if (name.length < ACCOUNT_NAME_LENGTH.min || name.length > ACCOUNT_NAME_LENGTH.max) errors.name = fill(dict.errors.nameLength, ACCOUNT_NAME_LENGTH);
+  const name = patch.name; // trimmed; absent when the saved name stays
+  if (name === '') errors.name = dict.errors.nameRequired;
+  else if (name !== undefined && (name.length < ACCOUNT_NAME_LENGTH.min || name.length > ACCOUNT_NAME_LENGTH.max)) errors.name = fill(dict.errors.nameLength, ACCOUNT_NAME_LENGTH);
   const email = form.email.trim();
   if (email && !userSchema.shape.email.safeParse(email).success) errors.email = dict.errors.email;
   if (patch.dob && patch.dob > today) errors.dob = dict.errors.dobFuture;

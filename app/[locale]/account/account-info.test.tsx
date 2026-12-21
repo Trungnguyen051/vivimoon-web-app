@@ -161,6 +161,19 @@ describe('saving checks every field', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  // Sign-up allows a one-character name, so a saved name can be out of the 2 to 50 range; it must not block saving another field.
+  it('checks the name only when it was changed: a saved one-character name does not block saving the email', async () => {
+    const fetchMock = saves({ name: 'M', email: 'new@example.vn' });
+    vi.stubGlobal('fetch', fetchMock);
+    const t = ui({ ...member, name: 'M' });
+    await enterEdit(t);
+    fireEvent.change(screen.getByLabelText(t.emailOptional), { target: { value: 'new@example.vn' } });
+    await userEvent.click(saveButton(t));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: 'new@example.vn' });
+    expect(screen.queryByText(fill(t.errors.nameLength, ACCOUNT_NAME_LENGTH))).toBeNull();
+  });
+
   it('accepts the shortest and the longest name', async () => {
     const fetchMock = saves({});
     vi.stubGlobal('fetch', fetchMock);
