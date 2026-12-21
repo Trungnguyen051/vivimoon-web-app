@@ -46,11 +46,13 @@ function memberAt(tier: LoyaltyMember['tier'], extra: Partial<LoyaltyMember> = {
   };
 }
 
+/** The wallet read: the available tab's vouchers (none needed here) and the counts, `available` of them. */
+const wallet = (available: number) => ({ vouchers: [], counts: { available, used: 2, expired: 4 } });
 const ok = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
 const fail = () => new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'boom' } }), { status: 500 });
 
 type Answers = { loyalty?: () => Response; vouchers?: () => Response };
-function network({ loyalty = () => ok({ balance: 0, history: [], member: memberAt('vilenser') }), vouchers = () => ok([{}, {}, {}]) }: Answers = {}) {
+function network({ loyalty = () => ok({ balance: 0, history: [], member: memberAt('vilenser') }), vouchers = () => ok(wallet(3)) }: Answers = {}) {
   const fetchMock = vi.fn(async (path: string) => {
     if (path === '/api/loyalty') return loyalty();
     if (path === '/api/vouchers') return vouchers();
@@ -174,7 +176,7 @@ describe('the tier card', () => {
 
   it.each(['loyalty', 'vouchers'] as const)('shows a failure in its place when the %s read fails, and the rows still work', async (which) => {
     let failing = true;
-    network({ [which]: () => (failing ? fail() : which === 'loyalty' ? ok({ balance: 0, history: [], member: memberAt('vilenser') }) : ok([])) });
+    network({ [which]: () => (failing ? fail() : which === 'loyalty' ? ok({ balance: 0, history: [], member: memberAt('vilenser') }) : ok(wallet(0))) });
     const { dict, menu } = await openMenu();
     expect(await menu.findByRole('alert')).toHaveTextContent(dict.accountMenu.failed);
     expect(menu.queryByRole('link', { name: /loyalty/ })).not.toBeInTheDocument();
@@ -245,8 +247,8 @@ describe('the rows', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it.each([0, 1, 5])('Ví Voucher shows the number of vouchers the wallet returns (%i)', async (count) => {
-    network({ vouchers: () => ok(Array.from({ length: count }, (_, i) => ({ id: `v-${i}` }))) });
+  it.each([0, 1, 5])('Ví Voucher shows the wallet\'s available count, not the other tabs\' (%i)', async (count) => {
+    network({ vouchers: () => ok(wallet(count)) });
     const { dict, menu } = await openMenu();
     const row = menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows.vouchers}`) });
     await waitFor(() => expect(row).toHaveAccessibleName(count ? `${dict.accountMenu.rows.vouchers} ${count}` : dict.accountMenu.rows.vouchers));

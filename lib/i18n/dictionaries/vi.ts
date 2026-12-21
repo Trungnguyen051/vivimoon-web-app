@@ -377,6 +377,11 @@ export const vi: Dictionary = {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
     expires: { one: 'HSD: {count} ngày kể từ hôm nay', other: 'HSD: {count} ngày kể từ hôm nay' },
     conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng', expiresAt: 'Hết hạn lúc {time} {date}',
+    // The wallet's ticket (frames 1296:29766, 1296:30469, 1355:26643): "Dùng", the expiry with a space, the days left in red, what a used one says, and the terms pop-up.
+    use: 'Dùng', walletExpiry: 'HSD {date}',
+    daysLeft: { one: 'Còn {count} ngày', other: 'Còn {count} ngày' },
+    usedOn: 'Đã dùng cho đơn #{code} · {date}', usedPill: 'Đã dùng', expiredPill: 'Hết hạn',
+    termsTitle: 'Điều kiện voucher', useNow: 'Sử dụng ngay',
   },
   account: {
     accountInfo: 'Thông tin tài khoản',
@@ -477,9 +482,23 @@ export const vi: Dictionary = {
     },
     close: 'Đóng quiz',
   },
+  /** The Voucher Wallet page (frames 1296:29425, 1296:29622, 1296:30325, 1296:30483 and the mobile 1355:26393, 1355:26494, 1355:27022, 1355:27125). */
   vouchers: {
-    title: 'Voucher của tôi', empty: 'Hiện chưa có voucher nào khả dụng.',
-    off: 'giảm', freeShipping: 'Miễn phí vận chuyển', minSpend: 'Đơn tối thiểu', expires: 'Hết hạn',
+    title: 'Ví Voucher',
+    tabsLabel: 'Lọc voucher theo trạng thái', tabLabel: '{label} ({count})',
+    tabs: { available: 'Có thể dùng', used: 'Đã dùng', expired: 'Hết hạn' },
+    /** The code box's words per width: the desktop frames and the later mobile frames differ. */
+    code: {
+      label: 'Mã voucher',
+      desktop: { placeholder: 'Nhập mã giảm giá', button: 'Lưu voucher' },
+      mobile: { placeholder: 'Nhập mã voucher', button: 'Lưu' },
+    },
+    empty: {
+      title: 'Ví Voucher đang trống', desktopText: 'Bạn chưa có voucher nào',
+      mobileText: 'Voucher chào mừng, ưu đãi hạng thẻ và quà sinh nhật sẽ tự động vào ví.', shop: 'Mua sắm ngay',
+    },
+    /** "Dùng" with an empty cart: the toast on the product list. */
+    pickedLater: 'Voucher sẽ được chọn sẵn khi thanh toán',
   },
   orderDetail: {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',

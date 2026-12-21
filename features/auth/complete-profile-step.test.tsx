@@ -33,7 +33,7 @@ afterEach(() => {
 function network({ saveFails = false } = {}) {
   const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url === '/api/account') return saveFails ? fail({ code: 'server_error', message: 'Down' }, 500) : ok(SAVED);
-    if (url === '/api/vouchers') return ok([]);
+    if (url === '/api/vouchers') return ok({ vouchers: [], counts: { available: 0, used: 0, expired: 0 } });
     if (url === '/api/loyalty') return fail({ code: 'server_error', message: 'Down' }, 500);
     throw new Error(`unexpected ${url}`);
   });

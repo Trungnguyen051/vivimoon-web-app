@@ -36,7 +36,7 @@ afterEach(() => {
 function network(failing?: '/api/vouchers' | '/api/loyalty') {
   const fetchMock = vi.fn(async (url: string) => {
     if (url === failing) return fail({ code: 'server_error', message: 'Down' }, 500);
-    if (url === '/api/vouchers') return ok(WALLET);
+    if (url === '/api/vouchers') return ok({ vouchers: WALLET, counts: { available: WALLET.length, used: 0, expired: 0 } });
     if (url === '/api/loyalty') return ok({ balance: 0, history: [], member: MEMBER });
     throw new Error(`unexpected ${url}`);
   });

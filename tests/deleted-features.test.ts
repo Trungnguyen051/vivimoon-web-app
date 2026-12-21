@@ -53,6 +53,8 @@ const DELETED_NAMES = [
   'deleteAccount', 'deleteTitle', 'deleteBody', 'signOutDict', 'fmtRx', 'fmtDob',
   // The order detail (#432): the old inline actions with their "back to orders" button and "unavailable" line, the payment step of the timeline.
   'OrderActions', 'order-actions', 'backToOrders', 'payOnDelivery',
+  // The voucher wallet (#431): the old page's discount label (the wallet's ticket writes the condition as the cart's does) and the mock's one-list validity check.
+  'discountLabel', 'isCurrentlyValid',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
