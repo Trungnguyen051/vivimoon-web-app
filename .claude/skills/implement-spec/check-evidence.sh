@@ -36,6 +36,11 @@ if [ -f "$dir/criteria.md" ]; then
   done < <(grep -oE '`[A-Za-z0-9_.-]+\.(txt|md|png|json|log|webm|mp4|html)`' "$dir/criteria.md" | tr -d '`' | sort -u)
 fi
 
+# 1c. code-review.md reviewed a real range: a report that says it was empty came from the wrong checkout.
+if [ -f "$dir/code-review.md" ] && grep -qiE '(range|diff) (was|is) empty|empty (range|diff)|no commits (ahead|in the range)' "$dir/code-review.md"; then
+  fail "code-review.md says the range was empty (rerun code-review as: cd <worktree>, target <integration>...HEAD)"
+fi
+
 # 2. Each check output starts with `HEAD <sha>` of the worktree's HEAD (test-visual.txt only when present).
 head=$(git -C "$wt" rev-parse HEAD) || exit 1
 for f in typecheck lint test test-visual; do
