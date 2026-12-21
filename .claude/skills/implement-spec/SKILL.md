@@ -10,7 +10,7 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # repo), steps 4-5 (per-ticket code review, evidence folder with criteria.md,
 # evidence reviewer gate before merge, merger commits the evidence) and the
 # sibling IMPLEMENTER.md (with its "Using less" rules), check-evidence.sh (with its self-check),
-# the merger report form and the Models line, and the code-review target
+# the merger report form and the Models and effort line, and the code-review target
 # (branch range, run from the worktree) in step 7.
 ---
 
@@ -28,7 +28,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 **Implementer subagents** should be run in the background where possible for maximum concurrency.
 
-**Models:** implementer, merger and fixer subagents run on Sonnet; the code review runs on Opus. Fixing a review's findings is a fixer's job, so it runs on Sonnet too.
+**Models and effort (owner, 21 Dec):** implementer and merger subagents run on Sonnet; the fixer runs on Opus; the code review runs on Opus; trivial chores run on Haiku. Every Sonnet and Opus agent runs at high effort, never medium: the Agent tool has an `effort` parameter, so pass `effort: high` with the `model` wherever a subagent is started (the owner's instruction is the explicit ask that parameter requires).
 
 ## Steps
 
@@ -75,7 +75,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`. Fix all issues raised by the code review in a single fresh **implementer subagent**, on Sonnet.
+7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`. Fix all issues raised by the code review in a single fresh **fixer subagent**, on Opus at `effort: high`.
 
 8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
