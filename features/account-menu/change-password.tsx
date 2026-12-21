@@ -77,6 +77,9 @@ function ChangePasswordDialog({ open, onClose, onForgot, locale, dict, closeLabe
   );
 }
 
+// The frames set the label at 12/16 and 14/20 and the helper 8px under the field; the kit's `leading-snug` and the pull-up under a helper followed by an error line would each move them.
+const LABEL = 'leading-4 lg:leading-5';
+const HELPER = 'nth-last-2:mt-0';
 const CURRENT_ERROR_ID = 'change-password-current-error';
 const NEXT_ERROR_ID = 'change-password-next-error';
 const MISMATCH_ID = 'change-password-mismatch';
@@ -148,7 +151,7 @@ function ChangePasswordForm({ onDone, onForgot, locale, dict }: { onDone: () => 
         <FieldGroup>
           {asksCurrent ? (
             <Field>
-              <FieldLabel htmlFor="change-password-current">{dict.current}</FieldLabel>
+              <FieldLabel htmlFor="change-password-current" className={LABEL}>{dict.current}</FieldLabel>
               <PasswordInput
                 id="change-password-current"
                 autoComplete="current-password"
@@ -167,7 +170,7 @@ function ChangePasswordForm({ onDone, onForgot, locale, dict }: { onDone: () => 
             </Field>
           ) : null}
           <Field>
-            <FieldLabel htmlFor="change-password-next">{dict.next}</FieldLabel>
+            <FieldLabel htmlFor="change-password-next" className={LABEL}>{dict.next}</FieldLabel>
             <PasswordInput
               id="change-password-next"
               autoComplete="new-password"
@@ -181,11 +184,11 @@ function ChangePasswordForm({ onDone, onForgot, locale, dict }: { onDone: () => 
               aria-invalid={refusal?.field === 'next' || undefined}
               aria-describedby={refusal?.field === 'next' ? `change-password-next-rule ${NEXT_ERROR_ID}` : 'change-password-next-rule'}
             />
-            <FieldDescription id="change-password-next-rule">{helper}</FieldDescription>
+            <FieldDescription className={HELPER} id="change-password-next-rule">{helper}</FieldDescription>
             <FieldError live id={NEXT_ERROR_ID}>{refusal?.field === 'next' ? refusal.message : null}</FieldError>
           </Field>
           <Field>
-            <FieldLabel htmlFor="change-password-repeat">{dict.repeat}</FieldLabel>
+            <FieldLabel htmlFor="change-password-repeat" className={LABEL}>{dict.repeat}</FieldLabel>
             <PasswordInput
               id="change-password-repeat"
               autoComplete="new-password"
@@ -200,7 +203,7 @@ function ChangePasswordForm({ onDone, onForgot, locale, dict }: { onDone: () => 
               aria-invalid={mismatch || undefined}
               aria-describedby={mismatch ? `change-password-repeat-rule ${MISMATCH_ID}` : 'change-password-repeat-rule'}
             />
-            <FieldDescription id="change-password-repeat-rule">{helper}</FieldDescription>
+            <FieldDescription className={HELPER} id="change-password-repeat-rule">{helper}</FieldDescription>
             <FieldError live id={MISMATCH_ID}>{mismatch ? dict.mismatch : null}</FieldError>
           </Field>
         </FieldGroup>
