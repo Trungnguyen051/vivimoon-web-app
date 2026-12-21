@@ -29,7 +29,7 @@ const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 lg:px-4';
  * @summary A cart line with its selects, stepper, "Xoá", discount pill, price and Gift.
  */
 export function CartLineItem({
-  line, locale, dict, lineTotal = null, discountPercent, gift, powers = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, ticked, onTick,
+  line, locale, dict, lineTotal = null, discountPercent, gifts = [], powers = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, ticked, onTick,
 }: {
   line: CartLine; locale: Locale; dict: Dictionary;
   /** The cart page's checkbox (GLOSSARY.md "Cart Line"): set both to render it beside the line. */
@@ -41,8 +41,8 @@ export function CartLineItem({
   powers?: LensPower[] | null;
   /** The line's discount percent from the pricing response; no pill without it. */
   discountPercent?: number;
-  /** The Gift tied to this line's product, drawn under it. */
-  gift?: GiftLine;
+  /** The Gifts tied to this line's product, drawn under it. */
+  gifts?: GiftLine[];
   /** Set for an accessory line: its variants feed the line's option picker. */
   accessory?: Accessory;
   onVariant?: (lineKey: string, variant: Variant) => void;
@@ -72,7 +72,8 @@ export function CartLineItem({
             <button
               type="button"
               onClick={() => onRemove(line.lineKey)}
-              className="flex shrink-0 items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:text-body-16"
+              aria-label={fill(dict.cart.removeLine, { name: title })}
+              className="flex shrink-0 items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-lg:tap-44 lg:text-body-16"
             >
               <Trash01 aria-hidden className="size-4 lg:size-6" />
               {dict.cart.remove}
@@ -104,7 +105,7 @@ export function CartLineItem({
           </div>
         </div>
       </div>
-      {gift ? <CartGiftRow gift={gift} dict={dict} className="lg:pl-14" /> : null}
+      {gifts.map((g) => <CartGiftRow key={g.variantId} gift={g} dict={dict} className="lg:pl-14" />)}
     </div>
   );
   if (!onTick) return item;
@@ -122,7 +123,7 @@ export function CartLineItem({
 
 /**
  * A Gift as the frames draw it: its picture, "Quà tặng" and its name. Use it for a Gift tied to no line, on its own row under the
- * list; a Gift tied to a line goes through `CartLineItem`'s `gift` prop.
+ * list; a Gift tied to a line goes through `CartLineItem`'s `gifts` prop.
  *
  * @summary A Gift row of the cart: picture, "Quà tặng" and name.
  */

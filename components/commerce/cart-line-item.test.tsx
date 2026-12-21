@@ -36,7 +36,7 @@ describe('CartLineItem', () => {
     const onRemove = vi.fn();
     const onQty = vi.fn();
     render(<CartLineItem line={line} locale="en" dict={dict} onQty={onQty} onRemove={onRemove} />);
-    await userEvent.click(screen.getByRole('button', { name: dict.cart.remove }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp('^' + dict.cart.remove) }));
     expect(onRemove).toHaveBeenCalledWith(line.lineKey);
     await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
     expect(onQty).toHaveBeenCalledWith(line.lineKey, 3);
@@ -112,7 +112,7 @@ describe('CartLineItem', () => {
 
     it('names "Xoá" with its text, and has a unit select and one power select per eye, left first', () => {
       renderPair();
-      expect(screen.getByRole('button', { name: 'Xoá' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Xoá/ })).toBeInTheDocument();
       expect(screen.getByRole('combobox', { name: viDict.pdp.buyAs })).toHaveTextContent('Mua theo đôi');
       const eyes = screen.getAllByRole('combobox').slice(1);
       expect(eyes.map((e) => e.getAttribute('aria-label'))).toEqual([viDict.rx.leftEye, viDict.rx.rightEye]);
@@ -166,7 +166,7 @@ describe('CartLineItem', () => {
     });
 
     it('draws its Gift under it with "Quà tặng" and the name', () => {
-      renderPair({ gift });
+      renderPair({ gifts: [gift] });
       expect(screen.getByText(viDict.cart.giftLabel)).toBeInTheDocument();
       expect(screen.getByText('Kits yêu mắt')).toBeInTheDocument();
     });
@@ -179,7 +179,7 @@ describe('CartLineItem', () => {
       expect(screen.queryByRole('button', { name: viDict.common.increaseQty })).not.toBeInTheDocument();
       expect(screen.getByText('—')).toBeInTheDocument();
       expect(screen.queryByText('-28%')).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Xoá' }));
+      await userEvent.click(screen.getByRole('button', { name: /^Xoá/ }));
       expect(onRemove).toHaveBeenCalledWith(pair.lineKey);
     });
   });

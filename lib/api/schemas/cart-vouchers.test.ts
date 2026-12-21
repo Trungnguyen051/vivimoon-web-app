@@ -14,6 +14,16 @@ describe('the voucher card fields (spec #399)', () => {
     expect(voucherSchema.safeParse({ ...voucher, missing }).success).toBe(false);
   });
 
+  it('an amount missing only goes with usable: false', () => {
+    expect(voucherSchema.safeParse({ ...voucher, missing: 40_000 }).success).toBe(false);
+    expect(voucherSchema.safeParse({ ...voucher, usable: true, missing: 40_000 }).success).toBe(false);
+  });
+
+  it('freeShipping cannot be missing more than its threshold', () => {
+    expect(freeShippingSchema.safeParse({ threshold: 300_000, missing: 300_000 }).success).toBe(true);
+    expect(freeShippingSchema.safeParse({ threshold: 300_000, missing: 300_001 }).success).toBe(false);
+  });
+
   it('freeShipping needs both figures, both positive whole numbers', () => {
     expect(freeShippingSchema.safeParse({ threshold: 300_000, missing: 110_000 }).success).toBe(true);
     for (const bad of [{ threshold: 300_000 }, { missing: 1 }, { threshold: 0, missing: 1 }, { threshold: 300_000, missing: 0 }, { threshold: 3.5, missing: 1 }]) {

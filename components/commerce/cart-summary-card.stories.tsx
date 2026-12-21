@@ -42,11 +42,12 @@ export const Failed: Story = {
   },
 };
 
-/** @summary A ticked line is no longer sold: the card notes that such lines are not counted. */
+/** @summary A ticked line is no longer sold: the card notes that such lines are not counted and says to remove them to go on. */
 export const UnavailableLine: Story = {
   args: { unavailableNote: true },
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.cart.unavailableNote)).toBeVisible();
+    await expect(canvas.getByText(dict.cart.unavailableBlocksCheckout)).toBeVisible();
   },
 };
