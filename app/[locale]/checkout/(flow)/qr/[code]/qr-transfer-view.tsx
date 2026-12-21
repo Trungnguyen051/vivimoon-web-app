@@ -183,7 +183,7 @@ export function QrTransferView({
           <span className="text-2xl font-semibold tabular-nums">{price(total)}</span>
         </div>
         <p className="text-sm text-muted-foreground">
-          {fill(t.deliverTo, { address: [address.recipient, address.phone, `${address.district}, ${address.province}`].join(' · ') })}
+          {fill(t.deliverTo, { address: [address.recipient, address.phone, [address.line1, address.ward, address.province].join(', ')].join(' · ') })}
         </p>
         <Link href={`/${locale}/support`} className="flex items-center gap-2 self-center text-sm underline underline-offset-4 lg:self-start">
           <MessageSquare aria-hidden className="size-4" strokeWidth={1.5} />{t.help}

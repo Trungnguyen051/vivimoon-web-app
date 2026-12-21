@@ -222,7 +222,7 @@ function OrderInfo({ order, etaDays, locale, dict }: {
   const paymentLine = payment.method === 'cod' ? t.methods.cod : `${t.methods[payment.method]} · ${t.paymentStatus[payment.status]}`;
   const rows: [string, string, boolean?][] = [
     [t.info.recipient, address.recipient],
-    [t.info.address, [address.ward, address.district, address.province].join(', ')],
+    [t.info.address, [address.line1, address.ward, address.province].join(', ')],
     [t.info.shipping, shipping],
     [t.info.payment, paymentLine],
     ...(order.gifts?.length ? [[t.info.gifts, order.gifts.map((g) => g.name).join(', ')] as [string, string]] : []),

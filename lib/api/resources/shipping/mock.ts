@@ -11,13 +11,13 @@ export class ShippingError extends Error {
 
 export const mockShipping = {
   /**
-   * Rates are keyed by province/district only — no weight/volume model in
-   * M2. An unknown province/district gets `defaultShippingOptions` rather
+   * Rates are keyed by province only — no weight/volume model in
+   * M2. An unknown province gets `defaultShippingOptions` rather
    * than an error: a shopper mistyping or picking an address outside the
    * fixture table must still be able to check out.
    */
-  async quote({ province, district }: { province: string; district: string }): Promise<ShippingOption[]> {
-    return shippingRates[`${province}|${district}`] ?? defaultShippingOptions;
+  async quote({ province }: { province: string }): Promise<ShippingOption[]> {
+    return shippingRates[province] ?? defaultShippingOptions;
   },
 };
 

@@ -43,7 +43,7 @@ export async function OrderDetailView({ order, locale, dict, signedIn }: {
   const delivery: [string, string | undefined][] = [
     [dict.orderDetail.recipient, address.recipient],
     [dict.orderDetail.phone, address.phone],
-    [dict.orderDetail.address, [address.line1, address.ward, address.district, address.province].join(', ')],
+    [dict.orderDetail.address, [address.line1, address.ward, address.province].join(', ')],
     [dict.orderDetail.shippingMethod, order.shippingMethod && shippingMethodName(order.shippingMethod, dict)],
     [dict.orderDetail.carrierTrackingCode, order.carrierTrackingCode],
   ];

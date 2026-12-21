@@ -23,7 +23,7 @@ export function toPricingFields(lines: CartLine[], voucherCode?: string, usePoin
 export interface UsePricedCartOptions {
   hydrated: boolean;
   sessionStatus?: SessionStatus;
-  shipping?: { province: string; district: string } | null;
+  shipping?: { province: string } | null;
   /** The Voucher the shopper picked or typed; absent prices with the best one. A change re-prices like a line edit. */
   voucherCode?: string;
   /** A member's "Dùng N điểm" toggle. A change re-prices like a line edit. */
@@ -113,7 +113,7 @@ export function usePricedCart(
   const prevSessionStatusRef = useRef(sessionStatus);
   const isEmpty = lines.length === 0;
   const shippingPending = shipping === null;
-  const shippingKey = shipping ? `${shipping.province}|${shipping.district}` : '';
+  const shippingKey = shipping?.province ?? '';
   const inputs = [lines, shippingKey, voucherCode, usePoints, sessionStatus];
   // With nothing to price, forget what was: the next price is a fresh load, even for the same inputs.
   if (pricedFor && (isEmpty || shippingPending)) setPricedFor(null);

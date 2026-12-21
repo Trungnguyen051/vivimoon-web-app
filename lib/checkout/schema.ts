@@ -1,11 +1,9 @@
 import { z } from 'zod';
 import { isPhone } from '@/lib/api/schemas/auth';
-import { addressLabelSchema } from '@/lib/api/schemas/checkout';
 import { notificationChannelSchema } from '@/lib/api/schemas/orders';
 
 /**
- * Vietnamese addressing — province → district → ward, not `city` (spec §6).
- * District-level granularity is also what makes the shipping quote meaningful.
+ * Vietnamese addressing, two levels: province → ward, as names from `GET /api/locations`.
  * Email is optional (ADR-0025): the confirmation goes through the chosen
  * notification channel, which needs an email only when it *is* email.
  */
@@ -17,9 +15,7 @@ export const checkoutSchema = z
     phone: z.string().refine(isPhone, 'Enter a valid Vietnamese phone number'),
     line1: z.string().min(1),
     ward: z.string().min(1),
-    district: z.string().min(1),
     province: z.string().min(1),
-    label: addressLabelSchema.default('home'),
     note: z.string().max(500).optional(),
     notificationChannel: notificationChannelSchema.default('zalo'),
   })

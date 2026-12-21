@@ -21,9 +21,7 @@ const ADDRESS = {
   phone: '0909000000',
   line1: '1 Test St',
   ward: 'Ward 1',
-  district: 'District 1',
-  province: 'Ho Chi Minh City',
-  label: 'home' as const,
+  province: 'Hồ Chí Minh',
 };
 
 function req(body: unknown, method = 'POST'): Request {

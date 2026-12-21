@@ -8,10 +8,7 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
 
   try {
-    const options = await shipping.quote({
-      province: parsed.data.address.province,
-      district: parsed.data.address.district,
-    });
+    const options = await shipping.quote({ province: parsed.data.address.province });
     return apiOk(options);
   } catch (error) {
     if (error instanceof ShippingError) return apiFail(error.code, error.message);

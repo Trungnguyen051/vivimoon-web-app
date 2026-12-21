@@ -19,7 +19,7 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
     <PageTransition>
       <div className="flex flex-col gap-6">
         <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.addresses.title}</h1>
-        <AddressesManager initialAddresses={addresses} dict={dict.addresses} />
+        <AddressesManager initialAddresses={addresses} dict={dict.addresses} fullDict={dict} />
       </div>
     </PageTransition>
   );

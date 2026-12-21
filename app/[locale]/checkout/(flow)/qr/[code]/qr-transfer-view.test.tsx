@@ -18,7 +18,7 @@ function order(overrides: Partial<PaymentOrder['payment']> = {}): PaymentOrder {
     totals: { subtotal: 578_000, discount: 0, appliedVouchers: [], shipping: 0, total: 578_000, currency: 'VND' },
     address: {
       recipient: 'Nguyen Thu Ha', phone: '0912345678', line1: '1 Tran Duy Hung',
-      ward: 'Trung Hoa', district: 'Cau Giay', province: 'Ha Noi', label: 'home',
+      ward: 'Trung Hoa', province: 'Ha Noi',
     },
     payment: { method: 'qr', status: 'pending', intent: { id: 'pi-1', method: 'qr', status: 'pending', qrCode: 'vivimoon-qr:pi-1' }, ...overrides },
   };

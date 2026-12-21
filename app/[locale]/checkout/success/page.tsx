@@ -27,7 +27,7 @@ async function readOrder(code: string): Promise<PaymentOrder | null> {
 /** The charged option's days to arrive; the order keeps the option's id, not its quote. */
 async function etaDaysOf(order: PaymentOrder): Promise<number | undefined> {
   if (!order.shippingMethod) return undefined;
-  const options = await shipping.quote({ province: order.address.province, district: order.address.district });
+  const options = await shipping.quote({ province: order.address.province });
   return options.find((o) => o.id === order.shippingMethod)?.etaDays;
 }
 

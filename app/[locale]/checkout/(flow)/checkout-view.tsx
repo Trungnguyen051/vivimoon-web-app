@@ -39,11 +39,13 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AddressCards } from './address-cards';
+import { ProvinceWardSelect } from '@/components/commerce/province-ward-select';
+import { useLocations } from '@/features/locations/use-locations';
 import { fill } from '@/lib/i18n/fill';
 import { returnsFaqHref } from '@/lib/support/faq-links';
 
-const ADDRESS_FIELDS = ['recipient', 'phone', 'line1', 'ward', 'district', 'province', 'label'] as const;
-type FieldName = 'recipient' | 'phone' | 'email' | 'province' | 'district' | 'ward' | 'line1' | 'note';
+const ADDRESS_FIELDS = ['recipient', 'phone', 'line1', 'ward', 'province'] as const;
+type FieldName = 'recipient' | 'phone' | 'email' | 'province' | 'ward' | 'line1' | 'note';
 
 /**
  * Where placing an order lands (ADR-0025). QR goes to its transfer page (#205), COD to
@@ -116,7 +118,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
     CheckoutFormInput,
     unknown,
     CheckoutForm
-  >({ resolver: zodResolver(checkoutSchema), defaultValues: { label: 'home', notificationChannel: 'zalo' } });
+  >({ resolver: zodResolver(checkoutSchema), defaultValues: { province: '', ward: '', notificationChannel: 'zalo' } });
 
   // A member's saved Addresses (Figma 58:251): the default is picked on arrival and
   // the chosen card fills the form's address fields, which are then not shown.
@@ -127,7 +129,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   const [addressError, setAddressError] = useState<string | null>(null);
   const [addressBusy, setAddressBusy] = useState(false);
   const fillAddress = (a: Partial<SavedAddress>) => {
-    ADDRESS_FIELDS.forEach((key) => setValue(key, a[key] ?? (key === 'label' ? 'home' : ''), { shouldValidate: isSubmitted }));
+    ADDRESS_FIELDS.forEach((key) => setValue(key, a[key] ?? '', { shouldValidate: isSubmitted }));
   };
   const selectAddress = (a: SavedAddress) => {
     setSelectedAddressId(a.id);
@@ -152,8 +154,8 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
   }, [isMember]);
 
   async function saveAddress() {
-    if (!(await trigger(['recipient', 'phone', 'line1', 'ward', 'district', 'province']))) return;
-    const body = Object.fromEntries(ADDRESS_FIELDS.map((k) => [k, getValues(k) ?? 'home']));
+    if (!(await trigger(['recipient', 'phone', 'line1', 'ward', 'province']))) return;
+    const body = Object.fromEntries(ADDRESS_FIELDS.map((k) => [k, getValues(k) ?? '']));
     const isNew = editing === 'new';
     setAddressBusy(true);
     setAddressError(null);
@@ -180,10 +182,9 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
 
   // Live price preview (issue #21), gated on an address complete enough to quote.
   const watchedProvince = useWatch({ control, name: 'province' });
-  const watchedDistrict = useWatch({ control, name: 'district' });
-  const shippingAddress = watchedProvince && watchedDistrict
-    ? { province: watchedProvince, district: watchedDistrict }
-    : null;
+  const watchedWard = useWatch({ control, name: 'ward' });
+  const locations = useLocations(watchedProvince ?? '');
+  const shippingAddress = watchedProvince ? { province: watchedProvince } : null;
   const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingAddress, voucherCode, usePoints: isMember && usePoints });
   // The server's currency, not the line snapshot (a catalogue currency change).
   const currency = priced?.currency ?? lines[0]?.currency ?? 'VND';
@@ -199,7 +200,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
 
   const labels: Record<FieldName, string> = {
     recipient: t.recipient, phone: t.phone, email: t.email, province: t.province,
-    district: t.district, ward: t.ward, line1: t.line1, note: t.contact.note,
+    ward: t.ward, line1: t.line1, note: t.contact.note,
   };
   const messages: Partial<Record<FieldName, string>> = {
     phone: t.errors.invalidPhone,
@@ -238,11 +239,16 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
         {field('phone', { type: 'tel', autoComplete: 'tel', hint: t.contact.phoneHint })}
       </div>
       {isMember ? null : field('email', { type: 'email', autoComplete: 'email', placeholder: t.contact.emailPlaceholder, required: false })}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-        {field('province', { autoComplete: 'address-level1' })}
-        {field('district', { autoComplete: 'address-level2' })}
-        {field('ward', { autoComplete: 'address-level3', className: 'max-md:col-span-2' })}
-      </div>
+
+      <ProvinceWardSelect
+        province={watchedProvince ?? ''} ward={watchedWard ?? ''} dict={dict}
+        onProvinceChange={(v) => setValue('province', v, { shouldValidate: isSubmitted })}
+        onWardChange={(v) => setValue('ward', v, { shouldValidate: isSubmitted })}
+        provinces={locations.provinces} wards={locations.wards}
+        provincesLoading={locations.provincesLoading} wardsLoading={locations.wardsLoading}
+        failed={locations.failed} onRetry={locations.retry}
+        errors={{ province: errors.province ? t.errors.required : undefined, ward: errors.ward ? t.errors.required : undefined }}
+      />
       {field('line1', { autoComplete: 'street-address', placeholder: t.contact.line1Placeholder })}
     </>
   );
@@ -257,7 +263,7 @@ export function CheckoutView({ locale, dict }: { locale: Locale; dict: Dictionar
         ...toPricingFields(lines, voucherCode, isMember && usePoints),
         address: {
           recipient: data.recipient, phone: data.phone, line1: data.line1,
-          ward: data.ward, district: data.district, province: data.province, label: data.label,
+          ward: data.ward, province: data.province,
         },
         ...(email ? { email } : {}),
         notificationChannel: data.notificationChannel,

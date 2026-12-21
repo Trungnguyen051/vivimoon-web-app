@@ -295,8 +295,7 @@ describe('mockPricing.priceCart', () => {
     // still smaller (min(50.000, 30.000) = 30.000), so the winner doesn't change.
     const result = await mockPricing.priceCart(
       reqWithShipping(UNDER_FREESHIP_LINES, {
-        province: 'Ho Chi Minh City',
-        district: 'District 1',
+        province: 'Hồ Chí Minh',
         optionId: 'standard',
       }),
     );
@@ -308,7 +307,7 @@ describe('mockPricing.priceCart', () => {
   it('names the charged shipping option and its delivery days, from the same selection as the fee', async () => {
     // District 1: cheapest is standard (fee 30.000, etaDays 2).
     const result = await mockPricing.priceCart(
-      reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Ho Chi Minh City', district: 'District 1' }),
+      reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Hồ Chí Minh', }),
     );
     expect(result.shippingMethod).toBe('standard');
     expect(result.shippingEtaDays).toBe(2);
@@ -318,8 +317,7 @@ describe('mockPricing.priceCart', () => {
     await expect(
       mockPricing.priceCart(
         reqWithShipping(UNDER_FREESHIP_LINES, {
-          province: 'Ho Chi Minh City',
-          district: 'District 1',
+          province: 'Hồ Chí Minh',
           optionId: 'not-a-real-option',
         }),
       ),
@@ -333,9 +331,9 @@ describe('mockPricing.priceCart', () => {
 
   describe('auto-selecting the cheapest shipping option when optionId is omitted (M5.4, issue #21)', () => {
     it('charges the cheapest of the quoted options for the address, with no optionId given', async () => {
-      // Ho Chi Minh City|District 1: standard = 30.000, express = 50.000 — cheapest wins.
+      // Hồ Chí Minh|District 1: standard = 30.000, express = 50.000 — cheapest wins.
       const result = await mockPricing.priceCart(
-        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Ho Chi Minh City', district: 'District 1' }),
+        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Hồ Chí Minh', }),
       );
       expect(result.shipping).toBe(30_000);
       expect(result.total).toBe(250_000 + 30_000 - 75_000);
@@ -343,10 +341,10 @@ describe('mockPricing.priceCart', () => {
 
     it('matches exactly what an explicit optionId for the cheapest option would charge', async () => {
       const auto = await mockPricing.priceCart(
-        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Hanoi', district: 'Ba Dinh' }),
+        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Hà Nội' }),
       );
       const explicit = await mockPricing.priceCart(
-        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Hanoi', district: 'Ba Dinh', optionId: 'standard' }),
+        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Hà Nội', optionId: 'standard' }),
       );
       expect(auto.shipping).toBe(explicit.shipping);
       expect(auto.total).toBe(explicit.total);
@@ -354,7 +352,7 @@ describe('mockPricing.priceCart', () => {
 
     it('still resolves a single-option fallback address (unknown province/district) with no optionId', async () => {
       const result = await mockPricing.priceCart(
-        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Nowhere', district: 'Nowhere' }),
+        reqWithShipping(UNDER_FREESHIP_LINES, { province: 'Nowhere', }),
       );
       expect(result.shipping).toBe(30_000); // defaultShippingOptions' one entry
     });
@@ -509,7 +507,7 @@ describe('mockPricing.priceCart — Bundles', () => {
 });
 
 describe('mockPricing.priceCart — Spend Tiers and Gifts', () => {
-  const HCMC = { province: 'Ho Chi Minh City', district: 'District 1' };
+  const HCMC = { province: 'Hồ Chí Minh', };
   const aqua = (quantity: number) => ({ lineKey: 'aqua', variantId: 'p-aqua-daily-30', quantity, ...SINGLE });
 
   it('charges shipping below the free-shipping tier and zeroes it at the tier', async () => {

@@ -6,10 +6,8 @@ const VALID = {
   email: 'a@b.com',
   phone: '0900000000',
   line1: '1 Le Loi',
-  ward: 'Ben Nghe',
-  district: 'District 1',
-  province: 'Ho Chi Minh City',
-  label: 'home',
+  ward: 'Bến Nghé',
+  province: 'Hồ Chí Minh',
 };
 
 describe('checkoutSchema', () => {
