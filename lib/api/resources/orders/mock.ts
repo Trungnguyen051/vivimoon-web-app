@@ -270,8 +270,8 @@ export const mockOrders = {
   },
 
   /**
-   * The QR page's actions, by Order Code (#205): "Tôi đã chuyển khoản" confirms the
-   * transfer (mocked, no bank webhook), "Đổi sang COD" switches the method, and an
+   * The QR page's actions, by Order Code (#205, #411): "Chuyển khoản thành công" confirms
+   * the transfer (mocked, no bank webhook), "Huỷ đơn hàng" cancels an unpaid QR order, and an
    * expired QR can be renewed. Null for an unknown code.
    */
   async updatePayment(code: string, action: PaymentAction): Promise<Order | null> {
