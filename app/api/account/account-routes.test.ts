@@ -115,6 +115,7 @@ describe('account routes', () => {
     signIn();
     const res = await PATCH(patch({ password: 'brandnew1' }));
     expect(res.status).toBe(401);
+    expect((await res.json()).error.code).toBe('wrong_credentials');
   });
 
   it('lets a Google-only account set its first password without a current one', async () => {
@@ -128,11 +129,41 @@ describe('account routes', () => {
     expect((await mockAuth.login({ identifier: 'lan@gmail.com', password: 'brandnew1' })).id).toBe(google.id);
   });
 
-  it('401s a new password with the wrong current password', async () => {
+  it('answers a wrong current password as wrong_credentials, so the client does not read an ended session (#430)', async () => {
     signIn();
     const res = await PATCH(patch({ password: 'brandnew1', currentPassword: 'wrongwrong' }));
     expect(res.status).toBe(401);
-    expect((await res.json()).error.code).toBe('unauthorized');
+    const { error } = await res.json();
+    expect(error.code).toBe('wrong_credentials');
+    expect(error.triesLeft).toBe(4);
+  });
+
+  it('answers the fifth wrong current password, and any after it, with the lock', async () => {
+    signIn();
+    for (let i = 0; i < 4; i++) await PATCH(patch({ password: 'brandnew1', currentPassword: 'wrongwrong' }));
+    for (const currentPassword of ['wrongwrong', 'vivimoon123']) {
+      const res = await PATCH(patch({ password: 'brandnew1', currentPassword }));
+      expect(res.status).toBe(429);
+      const { error } = await res.json();
+      expect(error.code).toBe('rate_limited');
+      expect(error.lockedUntil).toBeTruthy();
+    }
+  });
+
+  it('shares the sign-in tally: the wrong tries lock sign-in too, and a right change clears them', async () => {
+    const { mockAuth } = await import('@/lib/api/resources/auth/mock');
+    signIn();
+    await PATCH(patch({ password: 'brandnew1', currentPassword: 'wrongwrong' }));
+    await expect(mockAuth.login({ identifier: '0912345678', password: 'wrongwrong' })).rejects.toMatchObject({ details: { triesLeft: 3 } });
+    expect((await PATCH(patch({ password: 'brandnew1', currentPassword: 'vivimoon123' }))).status).toBe(200);
+    await expect(mockAuth.login({ identifier: '0912345678', password: 'wrongwrong' })).rejects.toMatchObject({ details: { triesLeft: 4 } });
+  });
+
+  it('409s a new password equal to the current one as same_password', async () => {
+    signIn();
+    const res = await PATCH(patch({ password: 'vivimoon123', currentPassword: 'vivimoon123' }));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatchObject({ code: 'same_password', field: 'password' });
   });
 
   it('changes the password given the right current password', async () => {

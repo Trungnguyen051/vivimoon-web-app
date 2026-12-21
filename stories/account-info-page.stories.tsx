@@ -4,6 +4,7 @@ import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { AccountInfo } from '@/app/[locale]/account/account-info';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
+import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
@@ -46,7 +47,7 @@ const meta = {
         locale="vi"
         name={SAVED.name}
         member={loaded.member}
-        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, tiers: dict.tiers, toNextTier: t.profileCard.toNextTier }}
+        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: t.profileCard.toNextTier }}
       >
         <AccountInfo user={ACCOUNTS[args.account]} dict={t} genders={dict.auth.completeProfile.genders} />
       </AccountShell>

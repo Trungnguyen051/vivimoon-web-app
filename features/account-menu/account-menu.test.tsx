@@ -57,6 +57,7 @@ function network({ loyalty = () => ok({ balance: 0, history: [], member: memberA
     if (path === '/api/loyalty') return loyalty();
     if (path === '/api/vouchers') return vouchers();
     if (path === '/api/auth/logout') return ok({});
+    if (path === '/api/account') return ok({ id: 'u-001', hasPassword: true });
     throw new Error(`unexpected ${path}`);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -229,16 +230,17 @@ describe('the rows', () => {
       ACCOUNT_MENU_ROWS.map((row) => (row.id === 'vouchers' ? `${dict.accountMenu.rows[row.id]} 3` : dict.accountMenu.rows[row.id])),
     );
     for (const row of ACCOUNT_MENU_ROWS) {
-      if (row.target === 'sign-out') continue;
+      if (row.group === 'actions') continue;
       const href = menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows[row.id]}`) }).getAttribute('href')!;
       expect(href).toBe(`/${locale}/account/${row.target}`);
       expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true })), href).not.toBeNull();
     }
-    // Change password is done on the account info page until the Account pages spec.
-    expect(menu.getByRole('link', { name: dict.accountMenu.rows['change-password'] })).toHaveAttribute('href', `/${locale}/account/profile`);
+    // Change password is an action, like "Đăng xuất": no address (#430).
+    expect(menu.queryByRole('link', { name: dict.accountMenu.rows['change-password'] })).not.toBeInTheDocument();
+    expect(menu.getByRole('button', { name: dict.accountMenu.rows['change-password'] })).toBeInTheDocument();
   });
 
-  it.each(ACCOUNT_MENU_ROWS.filter((row) => row.target !== 'sign-out'))('$id closes the menu as it opens its page', async (row) => {
+  it.each(ACCOUNT_MENU_ROWS.filter((row) => row.group === 'pages'))('$id closes the menu as it opens its page', async (row) => {
     network();
     const { dict, menu } = await openMenu();
     await userEvent.click(menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows[row.id]}`) }));
@@ -261,6 +263,16 @@ describe('the rows', () => {
     expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(2);
     expect(screen.getByText(USER.name)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
+  });
+
+  it.each(locales)('"Đổi mật khẩu" opens the change-password pop-up over the menu, in %s (#430)', async (locale) => {
+    const fetchMock = network();
+    const { dict, menu } = await openMenu(locale);
+    await userEvent.click(menu.getByRole('button', { name: dict.accountMenu.rows['change-password'] }));
+    expect(await screen.findByRole('dialog', { name: dict.accountMenu.changePassword.title })).toBeInTheDocument();
+    // The menu stays open behind it, as it does behind the sign-out confirm.
+    expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(2);
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'PATCH' }));
   });
 
   it('shows nothing the frames do not draw', async () => {

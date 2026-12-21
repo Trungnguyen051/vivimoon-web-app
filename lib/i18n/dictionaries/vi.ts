@@ -427,6 +427,18 @@ export const vi: Dictionary = {
       done: 'Đăng xuất thành công',
       failed: 'Chưa đăng xuất được. Vui lòng thử lại.',
     },
+    /** The change-password pop-up (frames 1294:27665, 1352:25462). The helper, "Quên mật khẩu?", the eye's names, the same-password line and the lock's line are `auth`'s: see `changePasswordDict`. */
+    changePassword: {
+      title: 'Đổi mật khẩu',
+      intro: { one: 'Mật khẩu tối thiểu {count} ký tự, gồm chữ và số.', other: 'Mật khẩu tối thiểu {count} ký tự, gồm chữ và số.' },
+      current: 'Mật khẩu hiện tại', next: 'Mật khẩu mới', repeat: 'Nhập lại mật khẩu mới',
+      mismatch: 'Mật khẩu nhập lại không khớp',
+      wrong: 'Sai mật khẩu. Vui lòng thử lại',
+      // No frame draws a failed change: one sentence in the red line.
+      failed: 'Chưa đổi được mật khẩu. Vui lòng thử lại.',
+      submit: 'Cập nhật mật khẩu',
+      done: 'Đổi mật khẩu thành công',
+    },
     tierUp: 'Chúc mừng bạn đã lên hạng {tier}',
   },
   orders: {
