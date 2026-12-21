@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, waitFor } from 'storybook/test';
+import { shippingOptionLabels } from '@/content/mock';
 import CheckoutPage from '@/app/[locale]/checkout/(flow)/page';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -71,6 +72,39 @@ export const GuestWithLinesMobile: Story = {
     await priced(context);
     await expect(context.canvas.getByText(dict.signInBanner.title)).toBeVisible();
   },
+};
+
+/** A guest picks the first shipping option and MoMo: both cards are a gold border on white, at both widths (frame 1098:72279; the mobile frame 1133:9229 is not applied). */
+const picksShippingAndMomo: NonNullable<Story['play']> = async (context) => {
+  const { canvas, userEvent } = context;
+  await priced(context);
+  const shipping = canvas.getByRole('radio', { name: shippingOptionLabels.vi[0].label });
+  const momo = canvas.getByRole('radio', { name: t.payment.methods.ewallet.name });
+  await userEvent.click(shipping);
+  await userEvent.click(momo);
+  for (const radio of [shipping, momo]) {
+    const label = radio.closest('label');
+    if (!label) throw new Error('The radio is not inside its card');
+    const card = getComputedStyle(label);
+    await expect(radio).toBeChecked();
+    // The card's colours transition (`transition-colors`): wait for the end of it.
+    await waitFor(() => expect(card.borderTopColor).toBe('rgb(153, 126, 79)'));
+    await expect(card.backgroundColor).toBe('rgb(255, 255, 255)');
+  }
+};
+
+/** @summary A guest's checkout at 1440 with a Shipping Option and MoMo picked: each picked card is a gold border on white. Frame 1098:72279. */
+export const GuestPicksOptionsDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  beforeEach: checkingOut(null),
+  play: picksShippingAndMomo,
+};
+
+/** @summary The same on a phone: the picked cards are the desktop look, a gold border on white, with no cream fill. Frame 1098:72279 (the mobile frame 1133:9229 is not applied). */
+export const GuestPicksOptionsMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: checkingOut(null),
+  play: picksShippingAndMomo,
 };
 
 /** @summary A member's checkout at 1440: the same page with "Chọn từ địa chỉ đã lưu" at the right of section 1. Frame 1098:76855. */

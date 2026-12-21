@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, waitFor } from 'storybook/test';
 import { Flash } from '@untitledui/icons';
 import { RadioCard } from './radio-card';
 
@@ -23,15 +23,22 @@ export const Off: Story = {
   },
 };
 
-/** @summary The picked option: gold border (Primary/04), cream fill (Primary/01) and the radio on (1098:72279). */
-export const On: Story = {
-  args: { checked: true },
-  globals: { viewport: { value: 'desktop' } },
-  play: async ({ canvas }) => { await expect(canvas.getByRole('radio')).toBeChecked(); },
+/** Browser check (the stories run in Chromium): a picked card has the gold border and no fill, so the white shows. */
+const pickedLook: Story['play'] = async ({ canvas }) => {
+  const label = canvas.getByRole('radio').closest('label');
+  if (!label) throw new Error('The radio is not inside its card');
+  const card = getComputedStyle(label);
+  await expect(canvas.getByRole('radio')).toBeChecked();
+  // The card's colours transition (`transition-colors`): wait for the end of it.
+  await waitFor(() => expect(card.borderTopColor).toBe('rgb(153, 126, 79)'));
+  await expect(card.backgroundColor).toBe('rgb(255, 255, 255)');
 };
 
-/** @summary The picked card on a phone, as drawn: gold border on a cream fill (1133:9229). */
-export const OnMobile: Story = { args: { checked: true }, globals: { viewport: { value: 'mobile' } } };
+/** @summary The picked option: a gold border (Primary/04) on white and the radio on, as frame 1098:72279 draws it. */
+export const On: Story = { args: { checked: true }, globals: { viewport: { value: 'desktop' } }, play: pickedLook };
+
+/** @summary The picked card on a phone: the desktop look, a gold border on white. The mobile frame 1133:9229 draws a cream fill; it is not applied (the designer's answer of 21 Dec: the desktop look on mobile too). */
+export const OnMobile: Story = { args: { checked: true }, globals: { viewport: { value: 'mobile' } }, play: pickedLook };
 
 /** @summary The same card on a phone: 32px tile, 14px label. */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } } };
