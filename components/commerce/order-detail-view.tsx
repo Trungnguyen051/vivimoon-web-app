@@ -119,7 +119,7 @@ export async function OrderDetailView({ order, locale, dict, signedIn }: {
 
       <OrderActions
         lines={lines} locale={locale} signedIn={signedIn}
-        dict={{ backToOrders: dict.orderDetail.backToOrders, buyAgain: dict.orders.buyAgain, unavailable: dict.orders.unavailable, viewCart: dict.orders.viewCart }}
+        dict={{ backToOrders: dict.orderDetail.backToOrders, buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut }}
       />
     </div>
   );

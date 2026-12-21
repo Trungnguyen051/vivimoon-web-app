@@ -45,6 +45,8 @@ const DELETED_NAMES = [
   'reviewableLine', 'ReviewableLine', 'hasLiveReview', 'line-review', 'lineReviewSchema', 'LineReview',
   'reviewCreateSchema', 'ReviewCreate', 'REVIEW_MEDIA_LIMITS', 'REVIEW_TEXT_LIMITS', 'ReviewMediaRef',
   'writeReview', 'getLineReview', 'createReview', 'deleteReview', 'saveReviewMedia', 'getReviewMedia', 'isReviewMediaPublic',
+  // Order history (#429): the old card with its own cancel dialog and status rule; the new `OrderCard` draws what the order's actions allow.
+  'OrderHistoryCard', 'order-history-card',
   'uploadFile', 'moderateReview', 'resetMockReviewsState', 'withWrittenReviews', 'sniffMediaType', 'mp4DurationSeconds', 'review-media',
 ];
 

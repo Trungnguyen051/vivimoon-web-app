@@ -147,7 +147,8 @@ describe('fixture conformance', () => {
   });
 
   it('every order satisfies orderSchema', () => {
-    expectAllValid(orderSchema, orders, 'order');
+    // The seeds are stored orders: the actions are worked out on every read from the status (the mock's rule), so they carry none.
+    expectAllValid(orderSchema.omit({ actions: true }), orders, 'order');
   });
 
   it('order codes are unique', () => {

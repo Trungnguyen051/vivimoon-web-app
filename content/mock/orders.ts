@@ -1,4 +1,4 @@
-import type { Order } from '@/lib/api/schemas/orders';
+import type { StoredOrder } from '@/lib/api/schemas/orders';
 
 const HOME_ADDRESS = {
   recipient: 'Nguyễn Thị Mai',
@@ -21,7 +21,7 @@ const OFFICE_ADDRESS = {
  * split across the two mock users so History and Tracking (#11) have real
  * data to build against without placing any orders by hand.
  */
-export const orders: Order[] = [
+export const orders: StoredOrder[] = [
   {
     id: 'order-seed-1',
     code: 'VVM-SEED0001',

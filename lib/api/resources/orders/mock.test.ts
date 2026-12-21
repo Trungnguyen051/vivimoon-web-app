@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mockOrders, resetMockOrdersState, OrderError } from './mock';
+import { mockOrders, resetMockOrdersState, OrderError, ORDER_ACTIONS } from './mock';
 import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { resetMockAuthState } from '@/lib/api/resources/auth/mock';
-import type { PlaceOrderRequest } from '@/lib/api/schemas/orders';
+import type { OrderAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
+import { ORDER_STATUSES, type OrderStatus } from '@/lib/orders/statuses';
+import { ORDER_TABS, ORDERS_PAGE_SIZE, orderInTab } from '@/lib/orders/display-status';
 
 // Every catalogue product is `requiresRx`, and pricing refuses a line for one
 // without a prescription — so every real-variant fixture line carries this.
@@ -202,37 +204,95 @@ describe('mockOrders.list', () => {
   beforeEach(() => { resetMockOrdersState(); });
 
   it('returns only the seeded orders belonging to the given user', async () => {
-    const list = await mockOrders.list('u-001');
-    expect(list.length).toBeGreaterThan(0);
-    expect(list.every((o) => o.userId === 'u-001')).toBe(true);
+    const { orders } = await mockOrders.list('u-001');
+    expect(orders.length).toBeGreaterThan(0);
+    expect(orders.every((o) => o.userId === 'u-001')).toBe(true);
   });
 
-  it('is empty for a user with no orders', async () => {
-    expect(await mockOrders.list('u-no-orders')).toEqual([]);
+  it('is empty for a user with no orders, with a count of 0 on every tab and one page', async () => {
+    expect(await mockOrders.list('u-no-orders')).toEqual({
+      orders: [], page: 1, pageCount: 1, counts: Object.fromEntries(ORDER_TABS.map((t) => [t, 0])),
+    });
   });
 
   it('surfaces an order placed during the session immediately, most recent first', async () => {
     const placed = await mockOrders.place(req(), 'u-001');
-    const list = await mockOrders.list('u-001');
-    expect(list[0].id).toBe(placed.id);
+    expect((await mockOrders.list('u-001')).orders[0].id).toBe(placed.id);
   });
 
-  it('never returns another user\'s orders', async () => {
-    const list = await mockOrders.list('u-002');
-    expect(list.every((o) => o.userId === 'u-002')).toBe(true);
+  it("never returns another user's orders", async () => {
+    const { orders } = await mockOrders.list('u-002');
+    expect(orders.every((o) => o.userId === 'u-002')).toBe(true);
+  });
+
+  it('counts every tab, "all" included, by the display mapping', async () => {
+    // u-001's seeded orders fit on one page, so the "all" page is the whole history.
+    const { orders, counts } = await mockOrders.list('u-001');
+    for (const tab of ORDER_TABS) expect(counts[tab]).toBe(orders.filter((o) => orderInTab(o.status, tab)).length);
+  });
+
+  it.each(ORDER_TABS)('lists only the orders of the %s tab', async (tab) => {
+    const { orders, counts } = await mockOrders.list('u-001', { tab });
+    expect(orders.length).toBe(counts[tab]);
+    expect(orders.every((o) => orderInTab(o.status, tab))).toBe(true);
+  });
+
+  it('pages by 10, newest first, and clamps a page past the end to the last one', async () => {
+    for (let i = 0; i < 12; i++) await mockOrders.place(req(), 'u-001');
+    const first = await mockOrders.list('u-001');
+    const total = first.counts.all;
+    expect(first.pageCount).toBe(Math.ceil(total / ORDERS_PAGE_SIZE));
+    expect(first.orders).toHaveLength(ORDERS_PAGE_SIZE);
+    const last = await mockOrders.list('u-001', { page: 99 });
+    expect(last.page).toBe(first.pageCount);
+    expect(last.orders).toHaveLength(total - (first.pageCount - 1) * ORDERS_PAGE_SIZE);
+    const everyId = [...first.orders, ...(await mockOrders.list('u-001', { page: 2 })).orders].map((o) => o.placedAt);
+    expect(everyId).toEqual([...everyId].sort().reverse());
   });
 });
 
-describe("mockOrders.cancel", () => {
+// The backend's rule: written out per status here so a change to it is a visible edit of this table.
+const ALLOWED: Record<OrderStatus, OrderAction[]> = {
+  placed: ['cancel'], confirmed: ['cancel'], packed: ['cancel'],
+  shipped: ['received'], out_for_delivery: ['received'],
+  delivered: ['return', 'buy-again'], cancelled: ['buy-again'], returned: [],
+};
+
+describe('the Order Actions an order carries', () => {
   beforeEach(() => resetMockOrdersState());
 
-  it("moves a placed order to cancelled", async () => {
-    expect((await mockOrders.cancel("order-seed-1")).status).toBe("cancelled");
-    expect((await mockOrders.get("order-seed-1"))?.status).toBe("cancelled");
+  it.each(ORDER_STATUSES)('a %s order allows its status\'s actions', async (status) => {
+    const order = (await mockOrders.list('u-001')).orders.find((o) => o.status === status)
+      ?? (await mockOrders.list('u-002')).orders.find((o) => o.status === status);
+    expect(order, `the seeds hold a ${status} order`).toBeDefined();
+    expect(order!.actions).toEqual(ALLOWED[status]);
+    expect((await mockOrders.get(order!.id))!.actions).toEqual(ALLOWED[status]);
   });
 
-  it("refuses a shipped order", async () => {
-    await expect(mockOrders.cancel("order-seed-3")).rejects.toMatchObject({ code: "conflict" });
+  it('a placed order allows cancel the moment it is placed', async () => {
+    expect((await mockOrders.place(req(), 'u-001')).actions).toEqual(['cancel']);
+  });
+
+  it('never offers the retired review action', () => {
+    expect(Object.values(ORDER_ACTIONS).flat()).not.toContain('review');
+  });
+});
+
+describe('mockOrders.cancel', () => {
+  beforeEach(() => resetMockOrdersState());
+
+  it('moves a placed order to cancelled and reads back its new actions', async () => {
+    const cancelled = await mockOrders.cancel('order-seed-1');
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.actions).toEqual(['buy-again']);
+    expect((await mockOrders.get('order-seed-1'))?.status).toBe('cancelled');
+  });
+
+  it.each(ORDER_STATUSES)('a %s order is cancelled exactly when it allows cancel', async (status) => {
+    const { orders } = await mockOrders.list('u-001');
+    const seeded = [...orders, ...(await mockOrders.list('u-002')).orders].find((o) => o.status === status)!;
+    if (ALLOWED[status].includes('cancel')) await expect(mockOrders.cancel(seeded.id)).resolves.toMatchObject({ status: 'cancelled' });
+    else await expect(mockOrders.cancel(seeded.id)).rejects.toMatchObject({ code: 'conflict' });
   });
 });
 
@@ -264,8 +324,8 @@ describe('mockOrders.place follow-on steps', () => {
     vi.spyOn(mockAccount, 'update').mockRejectedValue(new Error('identity down'));
     const mine = await mockOrders.place(req(), 'u-001');
     const guests = await mockOrders.place(req(), null);
-    expect(await mockOrders.get(mine.id)).toBe(mine);
-    expect(await mockOrders.get(guests.id)).toBe(guests);
+    expect(await mockOrders.get(mine.id)).toEqual(mine);
+    expect(await mockOrders.get(guests.id)).toEqual(guests);
   });
 
   it('still saves the payment method when the points step fails', async () => {

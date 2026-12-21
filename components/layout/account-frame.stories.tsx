@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
+import { Package } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
-import { AccountStickyBar, AccountTitle } from './account-frame';
+import { AccountEmptyState, AccountStickyBar, AccountTitle } from './account-frame';
 
 /**
  * The two pieces the account frame gives its pages: the title (a bar on a phone, the H1 on desktop) and the phone's bar of
@@ -70,5 +71,36 @@ export const StickyBarTwoButtons: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('button')).toHaveLength(2);
+  },
+};
+
+const empty = (
+  <AccountEmptyState
+    icon={<Package />} title="Bạn chưa có đơn hàng nào" text="Khám phá các mẫu lens Hàn Quốc chính hãng và đặt đơn đầu tiên của bạn."
+    action={<Button size="lg" className="max-lg:h-12">Mua sắm ngay</Button>}
+  />
+);
+
+/** @summary Use for a page or tab with nothing in it, at 1440: the 96px icon circle, the title, the line and the button, as the order history draws it (1295:28268). */
+export const EmptyStateDesktop: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  args: { children: '' },
+  globals: { viewport: { value: 'desktop' } },
+  render: () => empty,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Bạn chưa có đơn hàng nào' })).toBeVisible();
+  },
+};
+
+/** @summary Use for the same empty state on a phone: the 64px circle, the smaller type and a 48px button (1355:25304). */
+export const EmptyStateMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  args: { children: '' },
+  globals: { viewport: { value: 'mobile' } },
+  render: () => empty,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 2, name: 'Bạn chưa có đơn hàng nào' })).toBeVisible();
   },
 };

@@ -21,7 +21,7 @@ beforeEach(() => {
 
 function order(overrides: Partial<Order> = {}): Order {
   return {
-    id: 'o1', code: 'VVM-TEST0001', status: 'placed', placedAt: '2024-03-15T03:00:00.000Z',
+    id: 'o1', code: 'VVM-TEST0001', status: 'placed', actions: [], placedAt: '2024-03-15T03:00:00.000Z',
     lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, unitPrice: 125_000, lineTotal: 125_000, currency: 'VND' }],
     totals: { subtotal: 125_000, discount: 0, appliedVouchers: [], shipping: 0, total: 125_000, currency: 'VND' },
     address: {

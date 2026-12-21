@@ -426,18 +426,20 @@ export const en = {
     tierUp: 'Congratulations, you have reached {tier}',
   },
   orders: {
-    title: 'Order history', empty: 'You have no orders yet.',
-    code: 'Order', date: 'Date', status: 'Status', total: 'Total',
-    cancelOrder: 'Cancel order', cancelTitle: 'Cancel this order?',
-    cancelBody: 'The order will be cancelled and cannot be restored.', cancelConfirm: 'Yes, cancel order',
-    cancelKeep: 'Keep order', cancelFailed: 'This order can no longer be cancelled.',
-    returnItems: 'Return', buyAgain: 'Buy again',
-    showMore: 'Show {n} more items', showLess: 'Show less', totalItems: 'Total ({n} items)',
-    unavailable: '{n} item(s) are no longer available and were not added to your cart.', viewCart: 'View cart',
+    title: 'Order history', buyAgain: 'Buy again',
     statuses: {
       placed: 'Placed', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped',
       out_for_delivery: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned',
     },
+    display: { pending: 'Pending confirmation', packing: 'Packing', shipping: 'Shipping', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' },
+    tabsLabel: 'Filter by status', allTab: 'All', tabLabel: '{label} ({count})',
+    empty: { title: 'You have no orders yet', text: 'Discover authentic Korean lenses and place your first order.', shop: 'Shop now' },
+    card: {
+      code: 'Order #{code}', placedOn: 'Placed on {date}', items: { one: '{count} item', other: '{count} items' },
+      showMore: { one: 'Show {count} more item', other: 'Show {count} more items' },
+      total: 'Total:', details: 'View details', detailsShort: 'Details',
+    },
+    buyAgainLeftOut: { one: '{count} item is sold out and was not added', other: '{count} items are sold out and were not added' },
   },
   favorites: {
     title: 'Favorites', empty: 'You have no favorites yet.',

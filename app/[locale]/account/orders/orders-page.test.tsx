@@ -1,0 +1,178 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+
+const jar = new Map<string, string>();
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),
+    set: (name: string, value: string) => { jar.set(name, value); },
+    delete: (name: string) => { jar.delete(name); },
+  }),
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/vi/account/orders',
+  notFound: () => { throw new Error('not found'); },
+}));
+process.env.AUTH_COOKIE_SECRET = 'test-secret';
+
+// The detail view is an async server component, which jsdom cannot render: the stub shows which order the destination page read.
+vi.mock('@/components/commerce/order-detail-view', () => ({
+  OrderDetailView: ({ order }: { order: { code: string } }) => <h1>Order {order.code}</h1>,
+}));
+
+// The server page reads through its own route handlers: the real `GET /api/orders` and `GET /api/orders/{id}`.
+const { GET: listRoute } = await import('@/app/api/orders/route');
+const { GET: detailRoute } = await import('@/app/api/orders/[id]/route');
+const { POST: cancelRoute } = await import('@/app/api/orders/[id]/cancel/route');
+vi.mock('@/lib/api/server-fetch', () => ({
+  fetchViaSelf: async (path: string) => {
+    const detail = /^\/api\/orders\/([^/?]+)$/.exec(path);
+    if (detail) return detailRoute(new Request(`http://localhost${path}`), { params: Promise.resolve({ id: detail[1] }) });
+    return listRoute(new Request(`http://localhost${path}`));
+  },
+}));
+
+const { default: OrderHistoryPage } = await import('./page');
+const { default: OrderDetailPage } = await import('./[id]/page');
+const { signSession } = await import('@/lib/auth/cookie');
+const { mockOrders, resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
+const { getDictionary } = await import('@/lib/i18n/dictionaries');
+const { fill } = await import('@/lib/i18n/fill');
+const { ORDER_TABS, DISPLAY_STATUS, orderInTab, ordersHref } = await import('@/lib/orders/display-status');
+const { productListPath } = await import('@/lib/products/listing-url');
+
+const dict = getDictionary('vi');
+const signIn = (userId: string) => jar.set('vivimoon_session', signSession(userId));
+const SINGLE = { purchaseUnit: 'single', rx: { sph: -2.5 } } as const;
+const place = (userId: string) => mockOrders.place({
+  lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, ...SINGLE }],
+  address: { recipient: 'Alice', phone: '0900000000', line1: '1 Le Loi', ward: 'Bến Nghé', province: 'Hồ Chí Minh' },
+  paymentMethod: 'qr', loyaltyPhone: '0911111111', shippingOptionId: 'standard',
+}, userId);
+
+/** Renders the page the way Next does for an address: the path's query becomes `searchParams`. */
+async function open(href: string) {
+  const url = new URL(href, 'http://localhost');
+  render(await OrderHistoryPage({
+    params: Promise.resolve({ locale: 'vi' }),
+    searchParams: Promise.resolve(Object.fromEntries(url.searchParams)),
+  }));
+}
+const tabs = () => within(screen.getByRole('tablist', { name: dict.orders.tabsLabel }));
+const cards = () => screen.queryAllByRole('article');
+
+beforeEach(() => { cleanup(); jar.clear(); resetMockOrdersState(); });
+
+describe('the order history page', () => {
+  it('draws a tab for every display status with its count, and marks the one asked for', async () => {
+    signIn('u-001');
+    const { counts } = await (await listRoute(new Request('http://localhost/api/orders'))).json().then((b) => b.data);
+    await open('/vi/account/orders?status=delivered');
+    for (const tab of ORDER_TABS) {
+      const label = tab === 'all' ? dict.orders.allTab : dict.orders.display[tab];
+      const element = tabs().getByRole('tab', { name: fill(dict.orders.tabLabel, { label, count: counts[tab] }) });
+      expect(element, tab).toHaveAttribute('aria-selected', String(tab === 'delivered'));
+    }
+  });
+
+  it.each(ORDER_TABS)('following the %s tab shows that tab\'s orders and no others', async (tab) => {
+    signIn('u-001');
+    await open('/vi/account/orders');
+    const href = tabs().getAllByRole('tab').map((t) => t.getAttribute('href')).find((h) => h === ordersHref('vi', tab));
+    expect(href).toBeDefined();
+    cleanup();
+    await open(href!);
+    const { orders } = await (await listRoute(new Request(`http://localhost/api/orders?status=${tab}`))).json().then((b) => b.data);
+    expect(cards()).toHaveLength(orders.length);
+    for (const order of orders) {
+      const card = within(cards().find((c) => within(c).queryByText(fill(dict.orders.card.code, { code: order.code })))!);
+      expect(orderInTab(order.status, tab)).toBe(true);
+      expect(card.getByText(dict.orders.display[DISPLAY_STATUS[order.status as keyof typeof DISPLAY_STATUS]])).toBeInTheDocument();
+    }
+  });
+
+  it('reads a malformed status or page as "all" and page 1', async () => {
+    signIn('u-001');
+    await open('/vi/account/orders?status=nope&page=abc');
+    expect(tabs().getByRole('tab', { selected: true })).toHaveTextContent(dict.orders.allTab);
+    expect(cards().length).toBeGreaterThan(0);
+  });
+
+  it('shows the empty state under the tabs for a tab with no orders, and hides the tabs for a member with none', async () => {
+    signIn('u-002'); // seeds: packed, out for delivery, returned; nothing delivered
+    await open('/vi/account/orders?status=delivered');
+    expect(cards()).toEqual([]);
+    expect(screen.getByRole('heading', { name: dict.orders.empty.title })).toBeInTheDocument();
+    expect(tabs().getAllByRole('tab')).toHaveLength(ORDER_TABS.length);
+    cleanup();
+    signIn('u-no-orders');
+    await open('/vi/account/orders');
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: dict.orders.empty.title })).toBeInTheDocument();
+    expect(screen.getByText(dict.orders.empty.text)).toBeInTheDocument();
+  });
+
+  it('"Mua sắm ngay" goes to the product list', async () => {
+    signIn('u-no-orders');
+    await open('/vi/account/orders');
+    expect(screen.getByRole('link', { name: dict.orders.empty.shop })).toHaveAttribute('href', productListPath('vi'));
+  });
+
+  it('pages by 10 under the kit Pagination, each link an address, and follows page 2', async () => {
+    signIn('u-001');
+    for (let i = 0; i < 12; i++) await place('u-001');
+    await open('/vi/account/orders');
+    expect(cards()).toHaveLength(10);
+    const pager = within(screen.getByRole('navigation', { name: dict.collection.pagination.label }));
+    const hrefs = pager.getAllByRole('link').map((l) => l.getAttribute('href'));
+    expect(hrefs).toContain(ordersHref('vi', 'all', 2));
+    cleanup();
+    await open(ordersHref('vi', 'all', 2));
+    const { counts } = await (await listRoute(new Request('http://localhost/api/orders'))).json().then((b) => b.data);
+    expect(cards()).toHaveLength(Math.min(10, counts.all - 10));
+    expect(within(screen.getByRole('navigation', { name: dict.collection.pagination.label })).getByRole('link', { current: 'page' })).toHaveTextContent('2');
+  });
+
+  it('draws no pagination for a single page', async () => {
+    signIn('u-001');
+    await open('/vi/account/orders');
+    expect(screen.queryByRole('navigation', { name: dict.collection.pagination.label })).not.toBeInTheDocument();
+  });
+
+  it('opens the order from "Xem chi tiết" and from its code', async () => {
+    signIn('u-001');
+    await open('/vi/account/orders');
+    const card = within(cards().find((c) => within(c).queryByText(fill(dict.orders.card.code, { code: 'VVM-SEED0004' })))!);
+    const hrefs = [card.getByRole('link', { name: dict.orders.card.details }), card.getByRole('link', { name: fill(dict.orders.card.code, { code: 'VVM-SEED0004' }) })].map((l) => l.getAttribute('href'));
+    expect(hrefs).toEqual(['/vi/account/orders/order-seed-4', '/vi/account/orders/order-seed-4']);
+    cleanup();
+    render(await OrderDetailPage({ params: Promise.resolve({ locale: 'vi', id: 'order-seed-4' }) }));
+    expect(screen.getByRole('heading', { name: 'Order VVM-SEED0004' })).toBeInTheDocument();
+  });
+});
+
+// CODING_STANDARDS: an action that ends an order needs a read-side guard on every page that shows it. The list is a server read.
+describe('the order history after an order is cancelled (read-side guard)', () => {
+  it('shows "Đã huỷ" and the cancelled order\'s actions on a reload, with the tab counts moved on', async () => {
+    signIn('u-001');
+    const before = await (await listRoute(new Request('http://localhost/api/orders'))).json().then((b) => b.data);
+    const seed = before.orders.find((o: { id: string }) => o.id === 'order-seed-1');
+    expect(seed.actions).toContain('cancel');
+
+    await cancelRoute(new Request('http://localhost', { method: 'POST' }), { params: Promise.resolve({ id: 'order-seed-1' }) });
+
+    // A reload, and Back to the same address, are both a fresh read.
+    for (let reload = 0; reload < 2; reload++) {
+      cleanup();
+      await open('/vi/account/orders');
+      const card = within(cards().find((c) => within(c).queryByText(fill(dict.orders.card.code, { code: 'VVM-SEED0001' })))!);
+      expect(card.getByText(dict.orders.display.cancelled)).toBeInTheDocument();
+      expect(card.queryByText(dict.orders.display.pending)).not.toBeInTheDocument();
+      expect(card.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
+    }
+    const after = await mockOrders.list('u-001');
+    expect(after.counts.cancelled).toBe(before.counts.cancelled + 1);
+    expect(after.counts.pending).toBe(before.counts.pending - 1);
+  });
+});
