@@ -1,6 +1,10 @@
 import type { Preview } from '@storybook/nextjs-vite';
 import { utmAvo, mightyWings } from '../app/fonts';
 import '../app/globals.css';
+import { mswLoader } from 'msw-storybook-addon/csf3';
+import { resetMockAddressesState } from '../lib/api/resources/account/mock';
+import { useSessionStore } from '../features/session/session-store';
+import { handlers } from './handlers';
 import { viewportOptions } from './viewports';
 
 // Pop-ups portal out of the story's wrapper, so the font variables also go on <html>, as the root layout does (#276).
@@ -8,6 +12,14 @@ if (typeof document !== 'undefined') document.documentElement.classList.add(utmA
 
 const preview: Preview = {
   parameters: { layout: 'fullscreen', viewport: { options: viewportOptions } },
+  // Mock Service Worker answers the browser's `/api/*` requests from the house mocks (#408); a story overrides one in its `beforeEach`.
+  loaders: [mswLoader()],
+  beforeEach: ({ msw }) => {
+    // The address book and the session are shared by every story of a run: each story starts from the seed, signed out.
+    resetMockAddressesState();
+    useSessionStore.setState(useSessionStore.getInitialState(), true);
+    msw.use(...handlers);
+  },
   decorators: [
     // The root layout puts the font variables on <html>; a story has no layout, so it gets them here.
     // `data-viewport` tells the screenshot test which frame the story selected (vitest.setup.ts).
