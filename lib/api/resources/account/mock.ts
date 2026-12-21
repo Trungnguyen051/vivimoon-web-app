@@ -1,13 +1,14 @@
 import { addresses as seedAddresses, favorites as seedFavorites } from '@/content/mock';
 import { catalog } from '@/lib/api/resources/catalog';
 import { mockAuth, AuthError } from '@/lib/api/resources/auth/mock';
+import { ADDRESS_LIMIT } from '@/lib/api/schemas/account';
 import type { AccountPatch, AddressCreate, AddressPatch, SavedAddress } from '@/lib/api/schemas/account';
 import type { User } from '@/lib/api/schemas/auth';
 import type { Product } from '@/lib/api/schemas/catalog';
 
 /** Thrown by the address-book mock so route handlers can map it to an envelope. */
 export class AddressError extends Error {
-  constructor(message: string, readonly code: 'not_found') {
+  constructor(message: string, readonly code: 'not_found' | 'conflict') {
     super(message);
     this.name = 'AddressError';
   }
@@ -70,6 +71,7 @@ export const mockAccount = {
 
   async addAddress(userId: string, input: AddressCreate): Promise<SavedAddress[]> {
     const list = addressesFor(userId);
+    if (list.length >= ADDRESS_LIMIT) throw new AddressError('Address limit reached', 'conflict');
     // The account's very first saved address has nothing to be "less
     // default" than, so it is promoted automatically rather than leaving a
     // shopper with a saved address book that has no default at all.
@@ -93,9 +95,8 @@ export const mockAccount = {
     const list = addressesFor(userId);
     const idx = list.findIndex((a) => a.id === id);
     if (idx === -1) throw new AddressError('Address not found', 'not_found');
-    const wasDefault = list[idx].isDefault;
+    if (list[idx].isDefault) throw new AddressError('The default address cannot be deleted', 'conflict');
     list.splice(idx, 1);
-    if (wasDefault && list.length > 0) list[list.length - 1].isDefault = true;
     return list;
   },
 

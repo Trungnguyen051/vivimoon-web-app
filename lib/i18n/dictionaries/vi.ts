@@ -530,6 +530,16 @@ export const vi: Dictionary = {
     notFoundAfter: ' không tồn tại. Vui lòng kiểm tra lại hoặc liên hệ Vivimoon để được hỗ trợ.',
     contactSupport: 'Liên hệ hỗ trợ →', backToAccount: '← Quay lại tài khoản',
   },
+  addressBook: {
+    title: 'Sổ địa chỉ', open: 'Chọn từ địa chỉ đã lưu', openShort: 'Chọn địa chỉ đã lưu', close: 'Đóng',
+    recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
+    defaultBadge: 'Địa chỉ mặc định', defaultBadgeShort: 'Mặc định',
+    edit: 'Sửa', use: 'Sử dụng', add: 'Thêm địa chỉ', addNow: 'Thêm địa chỉ ngay', empty: 'Bạn chưa lưu địa chỉ nào',
+    editTitle: 'Sửa địa chỉ', setDefault: 'Đặt làm địa chỉ mặc định', remove: 'Xoá địa chỉ',
+    saveEdit: 'Lưu chỉnh sửa', saveNew: 'Lưu địa chỉ', loadFailed: 'Chưa tải được sổ địa chỉ.', retry: 'Thử lại',
+    applied: 'Đã áp dụng địa chỉ của {name}', added: 'Đã thêm địa chỉ mới', saved: 'Đã lưu chỉnh sửa',
+    removed: 'Đã xoá 1 địa chỉ trong danh sách', failed: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+  },
   addresses: {
     title: 'Địa chỉ đã lưu', empty: 'Bạn chưa lưu địa chỉ nào.',
     addNew: 'Thêm địa chỉ mới', edit: 'Sửa', delete: 'Xóa',

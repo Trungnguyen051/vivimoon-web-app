@@ -1,6 +1,6 @@
 import { account } from '@/lib/api/resources/account';
 import { AddressError } from '@/lib/api/resources/account/mock';
-import { addressPatchSchema } from '@/lib/api/schemas/account';
+import { ADDRESS_LIMIT, addressPatchSchema, type AddressList } from '@/lib/api/schemas/account';
 import { apiOk, apiFail } from '@/lib/api/response';
 import { parseBody } from '@/lib/api/route-helpers';
 import { readSessionUserId } from '@/lib/auth/cookie';
@@ -19,7 +19,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!parsed.ok) return parsed.response;
 
   try {
-    return apiOk(await account.patchAddress(userId, id, parsed.data));
+    return apiOk<AddressList>({ addresses: await account.patchAddress(userId, id, parsed.data), limit: ADDRESS_LIMIT });
   } catch (error) {
     return addressErrorResponse(error);
   }
@@ -31,7 +31,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
   const { id } = await params;
   try {
-    return apiOk(await account.deleteAddress(userId, id));
+    return apiOk<AddressList>({ addresses: await account.deleteAddress(userId, id), limit: ADDRESS_LIMIT });
   } catch (error) {
     return addressErrorResponse(error);
   }

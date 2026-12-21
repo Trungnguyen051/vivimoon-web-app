@@ -1,3 +1,5 @@
+import { AddressError } from '@/lib/api/resources/account/mock';
+import { ADDRESS_LIMIT, type AddressList } from '@/lib/api/schemas/account';
 import { account } from '@/lib/api/resources/account';
 import { addressCreateSchema } from '@/lib/api/schemas/account';
 import { apiOk, apiFail } from '@/lib/api/response';
@@ -7,7 +9,7 @@ import { readSessionUserId } from '@/lib/auth/cookie';
 export async function GET() {
   const userId = await readSessionUserId();
   if (!userId) return apiFail('unauthorized', 'Sign in to view your addresses');
-  return apiOk(await account.listAddresses(userId));
+  return apiOk<AddressList>({ addresses: await account.listAddresses(userId), limit: ADDRESS_LIMIT });
 }
 
 export async function POST(request: Request) {
@@ -17,5 +19,10 @@ export async function POST(request: Request) {
   const parsed = await parseBody(request, addressCreateSchema);
   if (!parsed.ok) return parsed.response;
 
-  return apiOk(await account.addAddress(userId, parsed.data));
+  try {
+    return apiOk<AddressList>({ addresses: await account.addAddress(userId, parsed.data), limit: ADDRESS_LIMIT });
+  } catch (error) {
+    if (error instanceof AddressError) return apiFail(error.code, error.message);
+    throw error;
+  }
 }
