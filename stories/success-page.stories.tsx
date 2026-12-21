@@ -35,6 +35,7 @@ const guest: PaymentOrder = {
  */
 const meta = {
   title: 'Checkout/SuccessPage',
+  component: SuccessView,
   parameters: { layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/checkout/success' } } },
   /** `-m-6` undoes the preview's padding, so the page has the screen's full width, its own gutter only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
