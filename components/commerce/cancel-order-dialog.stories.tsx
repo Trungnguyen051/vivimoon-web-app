@@ -90,8 +90,9 @@ const refused: Story['play'] = async ({ args, userEvent }) => {
   await expect(await screen.findByText(t.errors.conflict)).toHaveAttribute('role', 'alert');
   await expect(args.onCancelled).not.toHaveBeenCalled();
   await expect(screen.getByRole('button', { name: t.confirm })).toBeEnabled();
-  // The frames draw no focus ring: let go of the button before the shot.
-  (document.activeElement as HTMLElement | null)?.blur();
+  // The frames draw no focus ring: move focus to the pop-up itself (a blur would let the focus trap put it back on the first radio, with a ring) and let it settle.
+  screen.getByRole('dialog').focus();
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 };
 
 /** @summary Use to check a refused cancel at 1440 (not drawn): the order can no longer be cancelled, so a red line shows above the buttons and the pop-up stays. */
