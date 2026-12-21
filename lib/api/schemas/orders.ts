@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ORDER_STATUSES } from '@/lib/orders/statuses';
 import { giftLineSchema, priceCartRequestSchema, priceLineInputSchema, pricedLineSchema, pricedCartSchema } from './cart';
-import { currencySchema, lineReviewSchema } from './catalog';
+import { currencySchema } from './catalog';
 import { lineRxSchema, purchaseUnitSchema } from './rx';
 import { isPhone } from './auth';
 import { addressSchema } from './checkout';
@@ -37,8 +37,6 @@ export const orderLineSchema = pricedLineSchema.extend({
   // only when it was above what was charged — so a past order never quotes
   // today's catalogue.
   compareAtUnitPrice: z.number().int().nonnegative().optional(),
-  // Set by the member's order detail only, on lines that can be or were reviewed.
-  review: lineReviewSchema.optional(),
 });
 
 export const loyaltyCardSchema = z.object({ title: z.string().min(1), body: z.string().min(1) });

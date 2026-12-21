@@ -7,10 +7,7 @@ import { payments } from '@/lib/api/resources/payments';
 import { loyalty } from '@/lib/api/resources/loyalty';
 // The mock itself, not the resource index: account's mock reaches back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockAccount } from '@/lib/api/resources/account/mock';
-import { REVIEW_MEDIA_LIMITS, type Review, type ReviewCreate } from '@/lib/api/schemas/catalog';
 import type { LoyaltyCard, Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
-import { hasLiveReview, reviewableLine } from '@/lib/orders/line-review';
-import { shortName } from '@/lib/products/reviews';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
@@ -212,42 +209,6 @@ export const mockOrders = {
   /** Called when an account verifies its phone, alongside crediting Held Points (ADR-0026). Returns how many joined. */
   async joinGuestOrders(phone: string, userId: string): Promise<number> {
     return joinIn(store, phone, userId);
-  },
-
-  /** A member writes a Review of one line of their own delivered, paid order. It waits in Review Moderation. */
-  async writeReview(userId: string, orderId: string, input: ReviewCreate): Promise<Review> {
-    const { lineKey, media: mediaIds, ...fields } = input;
-    const order = store.get(orderId);
-    // Same refusal as the order detail: an order id is no oracle for someone else's purchases.
-    const line = order?.userId === userId ? order.lines.find((l) => l.lineKey === lineKey) : undefined;
-    if (!order || !line) throw new OrderError('Order line not found', 'not_found');
-
-    const reviewable = await reviewableLine(order, line);
-    if (!reviewable) throw new OrderError('Only a delivered, paid lens can be reviewed', 'conflict');
-    if (hasLiveReview(reviewable.review)) throw new OrderError('This line already has a review', 'conflict');
-
-    // Each reference must be a file this member uploaded, and together within a Review's limits.
-    const stored = await Promise.all(mediaIds.map((m) => catalog.getReviewMedia(m)));
-    if (stored.some((m) => m?.userId !== userId)) throw new OrderError('Unknown media', 'validation_failed', 'media');
-    const media = stored.map((m, i) => ({ type: m!.type, url: `/api/reviews/media/${mediaIds[i]}` }));
-    for (const type of ['image', 'video'] as const) {
-      if (media.filter((m) => m.type === type).length > REVIEW_MEDIA_LIMITS[type].maxCount) {
-        throw new OrderError('Up to 5 photos and 1 video', 'validation_failed', 'media');
-      }
-    }
-
-    const { product, variant } = reviewable;
-    const { name } = await mockAccount.get(userId);
-    return catalog.createReview({
-      ...fields,
-      productId: product.id,
-      author: shortName(name),
-      variantLabel: line.variantLabel ?? variant.label ?? variant.colorLabel,
-      media,
-      authorUserId: userId,
-      orderId: order.id,
-      lineKey,
-    });
   },
 
   /** Only a not-yet-packed order can be cancelled; ownership is the route's check. */

@@ -3,8 +3,6 @@ import { mockOrders, resetMockOrdersState, OrderError } from './mock';
 import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { resetMockAuthState } from '@/lib/api/resources/auth/mock';
-import { mockCatalog, resetMockReviewsState } from '@/lib/api/resources/catalog/mock';
-import { REVIEW_MEDIA_LIMITS, type ReviewCreate } from '@/lib/api/schemas/catalog';
 import type { PlaceOrderRequest } from '@/lib/api/schemas/orders';
 
 // Every catalogue product is `requiresRx`, and pricing refuses a line for one
@@ -274,59 +272,5 @@ describe('mockOrders.place follow-on steps', () => {
     vi.spyOn(mockLoyalty, 'award').mockRejectedValue(new Error('ledger down'));
     await mockOrders.place(req({ paymentMethod: 'cod' }), 'u-001');
     expect((await mockAccount.get('u-001')).preferredPaymentMethod).toBe('cod');
-  });
-});
-
-const REVIEW: ReviewCreate = {
-  lineKey: 'l2', rating: 5, subRatings: { comfort: 5 }, tags: ['allDay'], title: 'Êm thật',
-  body: 'Đeo cả ngày đi làm vẫn êm, không khô mắt chút nào.', media: [],
-};
-
-describe('mockOrders.writeReview', () => {
-  beforeEach(() => { resetMockOrdersState(); resetMockReviewsState(); resetMockAuthState(); });
-
-  const upload = async (type: 'image' | 'video', userId = 'u-001') =>
-    (await mockCatalog.saveReviewMedia(userId, type, REVIEW_MEDIA_LIMITS[type].types[0], new Uint8Array(1)))!.id;
-
-  it('puts a Review of a delivered, paid line into Review Moderation, with its media', async () => {
-    const media = [await upload('image'), await upload('video')];
-    const review = await mockOrders.writeReview('u-001', 'order-seed-10', { ...REVIEW, media });
-    expect(review).toMatchObject({ status: 'pending', orderId: 'order-seed-10', lineKey: 'l2', authorUserId: 'u-001' });
-    expect(review.media).toEqual([
-      { type: 'image', url: `/api/reviews/media/${media[0]}` },
-      { type: 'video', url: `/api/reviews/media/${media[1]}` },
-    ]);
-  });
-
-  it("refuses someone else's order line like a missing one", async () => {
-    await expect(mockOrders.writeReview('u-002', 'order-seed-10', REVIEW)).rejects.toMatchObject({ code: 'not_found' });
-    await expect(mockOrders.writeReview('u-001', 'order-seed-10', { ...REVIEW, lineKey: 'l9' })).rejects.toMatchObject({ code: 'not_found' });
-  });
-
-  it('refuses an undelivered line, and a delivered but unpaid one', async () => {
-    await expect(mockOrders.writeReview('u-001', 'order-seed-3', { ...REVIEW, lineKey: 'l1' })).rejects.toMatchObject({ code: 'conflict' }); // shipped
-    await expect(mockOrders.writeReview('u-001', 'order-seed-4', { ...REVIEW, lineKey: 'l1' })).rejects.toMatchObject({ code: 'conflict' }); // QR unpaid
-  });
-
-  it('refuses a second live Review of the same line', async () => {
-    await mockOrders.writeReview('u-001', 'order-seed-10', REVIEW);
-    await expect(mockOrders.writeReview('u-001', 'order-seed-10', REVIEW)).rejects.toBeInstanceOf(OrderError);
-    await expect(mockOrders.writeReview('u-001', 'order-seed-10', REVIEW)).rejects.toMatchObject({ code: 'conflict' });
-  });
-
-  it.each(['image', 'video'] as const)('refuses one %s over the limit', async (type) => {
-    const { maxCount } = REVIEW_MEDIA_LIMITS[type];
-    const atLimit = await Promise.all(Array.from({ length: maxCount }, () => upload(type)));
-    const media = [...atLimit, await upload(type)];
-    await expect(mockOrders.writeReview('u-001', 'order-seed-10', { ...REVIEW, media }))
-      .rejects.toMatchObject({ code: 'validation_failed', field: 'media' });
-    await expect(mockOrders.writeReview('u-001', 'order-seed-10', { ...REVIEW, media: atLimit })).resolves.toBeTruthy();
-  });
-
-  it("refuses media another member uploaded, or that doesn't exist", async () => {
-    for (const media of [[await upload('image', 'u-002')], ['m-missing']]) {
-      await expect(mockOrders.writeReview('u-001', 'order-seed-10', { ...REVIEW, media }))
-        .rejects.toMatchObject({ code: 'validation_failed', field: 'media' });
-    }
   });
 });

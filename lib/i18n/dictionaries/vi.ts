@@ -129,11 +129,6 @@ export const vi: Dictionary = {
       },
     },
   },
-  // The review form's sub-ratings and tags, written from an order in the account.
-  reviews: {
-    subRatings: { comfort: 'Độ êm', colorMatch: 'Màu giống ảnh', easeOfWear: 'Dễ đeo' },
-    tags: { sensitiveEyes: 'Mắt nhạy cảm', allDay: 'Đeo cả ngày', beginner: 'Người mới đeo', myopic: 'Người cận' },
-  },
   pdp: {
     related: 'Có thể bạn cũng thích',
     quantity: 'Số lượng', quantityOf: { single: 'Số lượng (chiếc)', pair: 'Số lượng (đôi)' },
@@ -436,7 +431,7 @@ export const vi: Dictionary = {
     cancelOrder: 'Hủy đơn hàng', cancelTitle: 'Hủy đơn hàng này?',
     cancelBody: 'Đơn hàng sẽ bị hủy và không thể khôi phục.', cancelConfirm: 'Đồng ý hủy đơn',
     cancelKeep: 'Giữ đơn hàng', cancelFailed: 'Đơn hàng này không thể hủy được nữa.',
-    returnItems: 'Trả hàng', review: 'Đánh giá', buyAgain: 'Mua lại',
+    returnItems: 'Trả hàng', buyAgain: 'Mua lại',
     showMore: 'Xem thêm {n} sản phẩm', showLess: 'Thu gọn', totalItems: 'Tổng ({n} sản phẩm)',
     unavailable: '{n} sản phẩm không còn bán nên chưa được thêm vào giỏ hàng.', viewCart: 'Xem giỏ hàng',
     statuses: {
@@ -483,39 +478,6 @@ export const vi: Dictionary = {
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
     shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
     backToOrders: 'Về lịch sử đơn hàng',
-  },
-  writeReview: {
-    title: 'Viết đánh giá', subtitle: 'Chia sẻ cảm nhận để người mua sau chọn lens dễ hơn.',
-    variant: 'Phân loại: {v}',
-    overall: 'Đánh giá chung', star: '{n} trên 5 sao',
-    starWords: { 1: 'Rất tệ', 2: 'Tệ', 3: 'Bình thường', 4: 'Tốt', 5: 'Tuyệt vời' },
-    details: 'Chi tiết', optional: '(không bắt buộc)',
-    tags: 'Bạn là người đeo thế nào?', tagsHint: 'Chọn tối đa 3',
-    titleLabel: 'Tiêu đề', titlePlaceholder: 'Tóm tắt trong một dòng',
-    body: 'Nhận xét', bodyPlaceholder: 'Độ êm, màu lên mắt, đeo được bao lâu…',
-    counter: '{n}/1000 ký tự',
-    media: {
-      label: 'Ảnh và video', hint: 'Tối đa 5 ảnh (JPG, PNG, WEBP, mỗi ảnh 5 MB) và 1 video (MP4, 30 giây, 50 MB).',
-      count: '{images}/5 ảnh · {videos}/1 video', add: 'Thêm ảnh/video',
-      uploading: 'Đang tải lên {name}', uploaded: 'Đã tải lên {name}', removed: 'Đã xóa {name}', failed: 'Không tải lên được {name}',
-      retry: 'Thử lại {name}', retryShort: 'Thử lại', remove: 'Xóa {name}',
-      waiting: 'Đợi ảnh và video tải lên xong', fixFailed: 'Thử lại hoặc xóa tệp tải lên lỗi để gửi',
-      errors: {
-        type: '{name}: chỉ nhận ảnh JPG, PNG, WEBP hoặc video MP4', imageSize: '{name}: mỗi ảnh tối đa 5 MB',
-        videoSize: '{name}: video tối đa 50 MB', imageCount: 'Tối đa 5 ảnh', videoCount: 'Chỉ được thêm 1 video',
-      },
-      reasons: {
-        type: 'Sai định dạng', imageSize: 'Ảnh quá 5 MB', videoSize: 'Video quá 50 MB', duration: 'Video dài quá 30 giây', other: 'Tải lên lỗi',
-      },
-    },
-    submit: 'Gửi đánh giá', sending: 'Đang gửi…',
-    errors: { rating: 'Hãy chọn số sao', bodyShort: 'Viết tối thiểu 20 ký tự (còn {n})', bodyLong: 'Tối đa 1000 ký tự' },
-    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá sẽ được đăng sau khi được duyệt.',
-    backToOrder: 'Về đơn hàng', viewProduct: 'Xem sản phẩm',
-    line: {
-      write: 'Viết đánh giá', pending: 'Đang duyệt', approved: 'Đã đăng', rejected: 'Không được duyệt', rewrite: 'Viết lại',
-      reason: 'Lý do: {reason}', delete: 'Xóa đánh giá', confirmDelete: 'Xóa đánh giá này?', confirm: 'Xóa', cancel: 'Hủy',
-    },
   },
   tracking: {
     title: 'Tra cứu đơn hàng', subtitle: 'Nhập mã đơn hàng của bạn để xem trạng thái giao hàng và thông tin chi tiết.',

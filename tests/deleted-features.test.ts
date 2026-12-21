@@ -39,17 +39,30 @@ const DELETED_NAMES = [
   'maskPhone', 'maskEmail', 'mask-contact', 'PointsBlock', 'OrderInfo', 'FirstWearReads', 'FirstWearRead', 'firstWearReads',
   // The account frame (#426): the mobile hub's `isHub` switch, which went with the menu-only page.
   'isHub',
+  // Writing Reviews is retired (#427): the write page's form and media field, the order line's Review state and its helper,
+  // the schemas and limits, and the mock's write, delete, media and moderation functions.
+  'ReviewForm', 'review-form', 'ReviewMediaField', 'review-media-field', 'OrderLineReview', 'order-line-review',
+  'reviewableLine', 'ReviewableLine', 'hasLiveReview', 'line-review', 'lineReviewSchema', 'LineReview',
+  'reviewCreateSchema', 'ReviewCreate', 'REVIEW_MEDIA_LIMITS', 'REVIEW_TEXT_LIMITS', 'ReviewMediaRef',
+  'writeReview', 'getLineReview', 'createReview', 'deleteReview', 'saveReviewMedia', 'getReviewMedia', 'isReviewMediaPublic',
+  'uploadFile', 'moderateReview', 'resetMockReviewsState', 'withWrittenReviews', 'sniffMediaType', 'mp4DurationSeconds', 'review-media',
 ];
 
-/** Each answers 404: no `route.ts` resolves an `/api` one, no page a path under the locale. Sample values stand in for the dynamic segments. */
+/** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
 const DELETED_ROUTES = [
   '/api/reviews/r1/helpful',
   '/api/products/aqua-daily-clear/reviews',
   '/api/products/aqua-daily-clear/reviews/eligibility',
   '/api/products/aqua-daily-clear/gallery',
-  // The points page (#426); the loyalty read stays for #422.
-  '/account/loyalty',
+  // Writing Reviews (#427).
+  '/api/orders/o1/reviews',
+  '/api/reviews/r1',
+  '/api/reviews/media',
+  '/api/reviews/media/m1',
 ];
+
+/** The write page (#427) and the points page (#426): no `page.tsx` resolves them (the locale is part of the path here). */
+const DELETED_PAGES = ['/en/account/orders/o1/review/l1', '/en/account/loyalty'];
 
 const THIS_FILE = 'tests/deleted-features.test.ts';
 
@@ -70,9 +83,12 @@ describe('deleted features', () => {
     expect(namesIn("<SpendTierProgress />\nimport { x } from './spend-tier-progress';")).toEqual(['SpendTierProgress', 'spend-tier-progress']);
   });
 
-  it.each(DELETED_ROUTES)('%s has no route handler or page', (route) => {
-    const api = route.startsWith('/api/');
-    expect(resolveRoute(api ? 'app' : SEGMENT_ROOT, pathSegments(route, { stripLocale: false }), false, api ? 'route.ts' : 'page.tsx')).toBeNull();
+  it.each(DELETED_ROUTES)('%s has no route handler', (route) => {
+    expect(resolveRoute('app', pathSegments(route, { stripLocale: false }), false, 'route.ts')).toBeNull();
+  });
+
+  it.each(DELETED_PAGES)('%s has no page', (route) => {
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(route, { stripLocale: true }))).toBeNull();
   });
 
   it('reads code, not comments, and whole names only', () => {
@@ -81,7 +97,8 @@ describe('deleted features', () => {
       .toEqual(['HelpfulButton', 'useBuyBoxStore', 'buy-box-store']);
   });
 
-  it('finds a route handler that still exists', () => {
-    expect(resolveRoute('app', pathSegments('/api/reviews/r1', { stripLocale: false }), false, 'route.ts')).not.toBeNull();
+  it('finds a route handler and a page that still exist', () => {
+    expect(resolveRoute('app', pathSegments('/api/orders/o1', { stripLocale: false }), false, 'route.ts')).not.toBeNull();
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments('/en/account/orders/o1', { stripLocale: true }))).not.toBeNull();
   });
 });

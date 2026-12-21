@@ -126,11 +126,6 @@ export const en = {
       },
     },
   },
-  // The review form's sub-ratings and tags, written from an order in the account.
-  reviews: {
-    subRatings: { comfort: 'Comfort', colorMatch: 'Color true to photos', easeOfWear: 'Easy to wear' },
-    tags: { sensitiveEyes: 'Sensitive eyes', allDay: 'All-day wear', beginner: 'First-time wearers', myopic: 'Short-sighted' },
-  },
   pdp: {
     related: 'You might also like',
     quantity: 'Quantity', quantityOf: { single: 'Quantity (lenses)', pair: 'Quantity (pairs)' },
@@ -436,7 +431,7 @@ export const en = {
     cancelOrder: 'Cancel order', cancelTitle: 'Cancel this order?',
     cancelBody: 'The order will be cancelled and cannot be restored.', cancelConfirm: 'Yes, cancel order',
     cancelKeep: 'Keep order', cancelFailed: 'This order can no longer be cancelled.',
-    returnItems: 'Return', review: 'Review', buyAgain: 'Buy again',
+    returnItems: 'Return', buyAgain: 'Buy again',
     showMore: 'Show {n} more items', showLess: 'Show less', totalItems: 'Total ({n} items)',
     unavailable: '{n} item(s) are no longer available and were not added to your cart.', viewCart: 'View cart',
     statuses: {
@@ -483,39 +478,6 @@ export const en = {
     delivery: 'Delivery details', recipient: 'Recipient', phone: 'Phone number', address: 'Address',
     shippingMethod: 'Shipping method', shippingMethods: { standard: 'Standard delivery', express: 'Express delivery' }, carrierTrackingCode: 'Carrier tracking code',
     backToOrders: 'Back to order history',
-  },
-  writeReview: {
-    title: 'Write a review', subtitle: 'Tell the next shopper how these wore for you.',
-    variant: 'Variant: {v}',
-    overall: 'Overall rating', star: '{n} of 5 stars',
-    starWords: { 1: 'Terrible', 2: 'Poor', 3: 'Okay', 4: 'Good', 5: 'Excellent' },
-    details: 'Details', optional: '(optional)',
-    tags: 'Which describes you?', tagsHint: 'Pick up to 3',
-    titleLabel: 'Title', titlePlaceholder: 'Sum it up in a line',
-    body: 'Your review', bodyPlaceholder: 'Comfort, how the colour looks on your eyes, how long you wore them…',
-    counter: '{n}/1000 characters',
-    media: {
-      label: 'Photos and video', hint: 'Up to 5 photos (JPG, PNG, WEBP, 5 MB each) and 1 video (MP4, 30 seconds, 50 MB).',
-      count: '{images}/5 photos · {videos}/1 video', add: 'Add photo/video',
-      uploading: 'Uploading {name}', uploaded: 'Uploaded {name}', removed: 'Removed {name}', failed: 'Couldn’t upload {name}',
-      retry: 'Retry {name}', retryShort: 'Retry', remove: 'Remove {name}',
-      waiting: 'Wait for photos and video to finish uploading', fixFailed: 'Retry or remove the failed upload to send',
-      errors: {
-        type: '{name}: only JPG, PNG, WEBP photos or an MP4 video', imageSize: '{name}: each photo can be up to 5 MB',
-        videoSize: '{name}: the video can be up to 50 MB', imageCount: 'Up to 5 photos', videoCount: 'Only 1 video',
-      },
-      reasons: {
-        type: 'Wrong file type', imageSize: 'Photo over 5 MB', videoSize: 'Video over 50 MB', duration: 'Video over 30 seconds', other: 'Upload failed',
-      },
-    },
-    submit: 'Send review', sending: 'Sending…',
-    errors: { rating: 'Choose a star rating', bodyShort: 'Write at least 20 characters ({n} more)', bodyLong: 'Keep it to 1000 characters' },
-    sentTitle: 'Review sent', sentBody: 'Thank you! We check every review before it is published.',
-    backToOrder: 'Back to the order', viewProduct: 'View product',
-    line: {
-      write: 'Write a review', pending: 'Under review', approved: 'Published', rejected: 'Not approved', rewrite: 'Write again',
-      reason: 'Reason: {reason}', delete: 'Delete review', confirmDelete: 'Delete this review?', confirm: 'Delete', cancel: 'Cancel',
-    },
   },
   tracking: {
     title: 'Track your order', subtitle: 'Enter your order code to see its delivery status and details.',

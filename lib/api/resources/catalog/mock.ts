@@ -1,8 +1,7 @@
-import { products, accessories, collections, reviews } from '@/content/mock';
+import { products, accessories, collections } from '@/content/mock';
 import { LISTING_PAGE_SIZE, parseProductQueryLoose, parseRxPair } from '@/lib/api/schemas/catalog';
 import type {
-  Accessory, CatalogItem, Collection, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Review,
-  ReviewMediaRef, Variant,
+  Accessory, CatalogItem, Collection, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Variant,
 } from '@/lib/api/schemas/catalog';
 import type { LocalizedText } from '@/lib/api/schemas/editorial';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
@@ -84,14 +83,13 @@ export type SearchSuggestions = {
 
 export const mockCatalog = {
   async getProductBySlug(slug: string): Promise<Product | null> {
-    const product = products.find((p) => p.slug === slug);
-    return product ? withWrittenReviews(product) : null;
+    return products.find((p) => p.slug === slug) ?? null;
   },
 
   /** Lenses only: accessories are never listed (Product Kind). Filtered, unpaged, in catalog order unless sorted. */
   async listProducts(query: ProductQuery = {}): Promise<Product[]> {
     const list = products.filter((p) => applies(p, query));
-    return (query.sort ? sortProducts(list, query.sort) : list).map(withWrittenReviews);
+    return (query.sort ? sortProducts(list, query.sort) : list);
   },
 
   /**
@@ -110,7 +108,7 @@ export const mockCatalog = {
     const page = Math.min(query.page ?? 1, Math.max(1, Math.ceil(result.length / LISTING_PAGE_SIZE)));
     return {
       collection,
-      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE).map(withWrittenReviews),
+      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE),
       total: result.length,
       page,
       groups: filterGroups.map((group) => ({ id: group.id, options: listedOptions(group.id) })),
@@ -156,8 +154,7 @@ export const mockCatalog = {
   async getProductsByIds(ids: string[]): Promise<Product[]> {
     return ids
       .map((id) => products.find((p) => p.id === id))
-      .filter((p): p is Product => Boolean(p))
-      .map(withWrittenReviews);
+      .filter((p): p is Product => Boolean(p));
   },
 
   async getRelatedProducts(product: Product, limit = 8): Promise<Product[]> {
@@ -167,51 +164,7 @@ export const mockCatalog = {
           p.id !== product.id &&
           (p.productLine === product.productLine || p.replacement === product.replacement),
       )
-      .slice(0, limit)
-      .map(withWrittenReviews);
-  },
-
-  /** The Review written about one order line, as its writer sees it: the latest that wasn't deleted. Server-only: it carries the writer and order line. */
-  async getLineReview(orderId: string, lineKey: string): Promise<Review | null> {
-    return reviews.findLast((r) => r.orderId === orderId && r.lineKey === lineKey) ?? null;
-  },
-
-  /** A member's new Review, pending Review Moderation. The caller has checked the line may be reviewed. */
-  async createReview(input: Omit<Review, 'id' | 'createdAt' | 'status' | 'source' | 'reason'>): Promise<Review> {
-    const review: Review = {
-      ...input, id: `r-${crypto.randomUUID()}`, createdAt: new Date().toISOString(),
-      status: 'pending', source: 'vivimoon',
-    };
-    reviews.push(pendingUntil(review, Date.now() + AUTO_APPROVE_MS));
-    return review;
-  },
-
-  /** Deletes the member's own Review; false when there is none by that id that they wrote. */
-  async deleteReview(id: string, userId: string): Promise<boolean> {
-    const index = reviews.findIndex((r) => r.id === id && r.authorUserId === userId);
-    if (index === -1) return false;
-    reviews.splice(index, 1);
-    return true;
-  },
-
-  /** Keeps one uploaded photo or video for a Review the member is writing (#228), and says where it's served. */
-  async saveReviewMedia(userId: string, type: ReviewMediaRef['type'], contentType: string, bytes: Uint8Array): Promise<ReviewMediaRef | null> {
-    // Null once the member holds MEDIA_PER_MEMBER files, so one account can't fill the store.
-    if ([...reviewMedia.values()].filter((m) => m.userId === userId).length >= MEDIA_PER_MEMBER) return null;
-    const id = `m-${crypto.randomUUID()}`;
-    reviewMedia.set(id, { userId, type, contentType, bytes });
-    return { id, type, url: `/api/reviews/media/${id}` };
-  },
-
-  /** An uploaded file by its reference, with who uploaded it; null when there's none. */
-  async getReviewMedia(id: string): Promise<StoredMedia | null> {
-    return reviewMedia.get(id) ?? null;
-  },
-
-  /** Whether an uploaded file belongs to an approved Review, so anyone may see it; until then only its uploader may. */
-  async isReviewMediaPublic(id: string): Promise<boolean> {
-    const url = `/api/reviews/media/${id}`;
-    return reviews.some((r) => r.status === 'approved' && r.media.some((m) => m.url === url));
+      .slice(0, limit);
   },
 
   /**
@@ -229,50 +182,3 @@ export const mockCatalog = {
 };
 
 export type Catalog = typeof mockCatalog;
-
-// Review Moderation in the mock: the seed list is the store, mutated in place so every read above sees writes.
-const seedReviews = structuredClone(reviews);
-const AUTO_APPROVE_MS = 60_000;
-// shortcut: uploads live in memory and are never evicted, fine for a mock; real storage is Vivimoon's backend.
-type StoredMedia = { userId: string; type: ReviewMediaRef['type']; contentType: string; bytes: Uint8Array };
-const reviewMedia = new Map<string, StoredMedia>();
-// shortcut: a flat per-member cap and no eviction of files never attached; the real backend should expire unattached uploads.
-const MEDIA_PER_MEMBER = 30;
-
-/** Test helper: restores the seeded Reviews. */
-export function resetMockReviewsState(): void {
-  reviewMedia.clear();
-  reviews.splice(0, reviews.length, ...structuredClone(seedReviews));
-}
-
-/** Test-only hook standing in for the upstream moderation queue: approves or rejects at once. */
-export function moderateReview(id: string, status: 'approved' | 'rejected', reason?: string): void {
-  const review = reviews.find((r) => r.id === id);
-  if (!review) throw new Error(`No review ${id}`);
-  Object.assign(review, { status, reason: status === 'rejected' ? reason : undefined });
-}
-
-/**
- * A new Review reads as approved once `at` passes, evaluated on read since the mock has no scheduler.
- * A status set explicitly (the moderation hook) sticks. Seeded pending Reviews have no clock and stay pending.
- */
-function pendingUntil(review: Review, at: number): Review {
-  let status: Review['status'] = 'pending';
-  return Object.defineProperty(review, 'status', {
-    get: () => (status === 'pending' && Date.now() >= at ? 'approved' : status),
-    set: (next: Review['status']) => { status = next; },
-    enumerable: true, configurable: true,
-  });
-}
-
-/**
- * Cards read a lens's stored rating and count; approved Reviews tied to an order line add to them (#224,
- * story 34). The seeded approved Reviews have none, so they're already in the stored numbers.
- */
-function withWrittenReviews(product: Product): Product {
-  const written = reviews.filter((r) => r.productId === product.id && r.orderId && r.status === 'approved');
-  if (written.length === 0) return product;
-  const reviewCount = product.reviewCount + written.length;
-  const rating = (product.rating * product.reviewCount + written.reduce((sum, r) => sum + r.rating, 0)) / reviewCount;
-  return { ...product, reviewCount, rating };
-}

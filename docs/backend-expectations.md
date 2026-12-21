@@ -30,7 +30,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 ## Looking an order up
 
 - Order Lookup is public and by Order Code alone, read leniently (surrounding spaces, a leading `#`, case); an unknown code is "not found". (ADR-0022; GLOSSARY "Order Lookup")
-- An order read by its internal id belongs to one account; anyone else's id answers as a missing one. (`app/api/orders/[id]/route.ts`; `app/api/orders/[id]/reviews/route.test.ts`, "refuses a line on someone else's order like a missing one")
+- An order read by its internal id belongs to one account; anyone else's id answers as a missing one. (`app/api/orders/[id]/route.ts`)
 - Backend decides what the typed code matches. The field is labelled "Mã đơn hàng/ Mã vận đơn" and the storefront sends what was typed; the mock matches the Order Code only. A waybill code is printed on the parcel and is not secret, so matching it would show the recipient's name, phone and address to anyone who reads a label (ADR-0022).
 - An Order may carry a time for each timeline step and an expected delivery date. The storefront shows them where the design draws them and hides what is absent; whether a step is done comes from the Order, not from a rule in the storefront.
 
@@ -60,10 +60,7 @@ The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
 
 ## Reviews
 
-- A member may review a line of their own order only when the order is delivered and paid and the line is a lens; a Gift is not a line and cannot be reviewed. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses an undelivered line, and a delivered but unpaid one")
-- One live (pending or approved) Review per order line; a rejected or deleted one can be written again. (GLOSSARY "Review"; `orders/mock.test.ts`, "refuses a second live Review of the same line")
-- A new Review is pending until Review Moderation approves or rejects it, is not published until approved, and its writer sees which state it is in and the reason for a rejection. (GLOSSARY "Review Moderation"; `app/api/orders/[id]/reviews/route.test.ts`)
-- A Review carries at most 5 photos (JPEG, PNG or WebP, 5 MB each) and 1 video (MP4, 50 MB, 30 seconds), each a file its writer uploaded. (`REVIEW_MEDIA_LIMITS` in `lib/api/schemas/catalog.ts`; `orders/mock.test.ts`, "refuses one image over the limit")
+- The storefront writes no Reviews: there is no form, upload or delete, and an order's lines carry no Review state. (spec #425, ADR-0026 superseded in part)
 - The storefront no longer sends Helpful Votes and no longer shows review text or ratings on the product page, so it reads neither a product's Reviews nor which lines a member may review of it. (ADR-0037)
 
 ## Search
@@ -186,7 +183,7 @@ The account pages show what comes back and hold no rule about orders, vouchers o
 - The account says whether its birthday is locked. Backend refuses a second change of birthday.
 - Changing a password: backend decides how many wrong tries lock it and for how long (the design writes 5 tries and 15 minutes), returns the message shown, and signs the other devices out. An account without a password sets one without giving a current one.
 - The order list takes a status and a page of 10 and returns the orders, the total and a count for each tab (all, chờ xác nhận, đang giao, đã giao, đã huỷ). Backend decides the order; the mock returns newest first.
-- Each Order carries the Order Actions it allows. Backend decides who may cancel, when a return or a review is offered, and when an unpaid QR or MoMo order is cancelled by itself (the design writes 15 minutes). The mock allows cancel while `placed` or `confirmed`.
+- Each Order carries the Order Actions it allows. Backend decides who may cancel, when a return is offered, and when an unpaid QR or MoMo order is cancelled by itself (the design writes 15 minutes). The mock allows cancel while `placed` or `confirmed`.
 - Each Order carries its subtotal, discount, shipping fee and total, and may carry the sales channel shown as "Nền tảng".
 - Cancelling takes one of five reasons and, for "Lý do khác", up to 200 characters. Backend returns the order's Voucher to the wallet if it is still valid and makes any refund.
 - "Đã nhận được hàng" marks an Order delivered. Backend also does so when the carrier reports delivery.
@@ -209,7 +206,6 @@ These are the mock's placeholders, pending Vivimoon's real rules.
 
 - Loyalty rates: one point per 10.000₫ paid, a point worth 100₫ when spent, at most 10% of the subtotal spent per order. (GLOSSARY "Loyalty"; `lib/loyalty/rules.ts`)
 - Spend Tier thresholds and rewards: free shipping from 300.000₫, a Gift from 500.000₫, 50.000₫ off from 800.000₫. (GLOSSARY "Spend Tier"; `lib/api/resources/pricing/spend-tiers.ts`)
-- The mock approves a pending Review by itself after 60 seconds; real Review Moderation is the backend's. (`AUTO_APPROVE_MS` in `lib/api/resources/catalog/mock.ts`)
 
 ## Open questions for the backend
 

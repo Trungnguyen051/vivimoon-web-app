@@ -52,10 +52,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('every account page, signed out', () => {
-  it('is found by the walk, the index and the order review included, the points page gone', () => {
-    expect(ADDRESSES).toEqual(expect.arrayContaining(['./page.tsx', './profile/page.tsx', './orders/[id]/review/[lineKey]/page.tsx']));
+  it('is found by the walk, the index and the profile included, the points page gone', () => {
+    expect(ADDRESSES).toEqual(expect.arrayContaining(['./page.tsx', './profile/page.tsx']));
     expect(ADDRESSES).not.toContain('./loyalty/page.tsx');
-    expect(ADDRESSES).toHaveLength(8);
+    expect(ADDRESSES).toHaveLength(7);
   });
 
   describe.each(locales)('in %s', (locale) => {

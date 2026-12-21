@@ -37,7 +37,6 @@ export function OrderHistoryCard({
   const shown = expanded ? lines : lines.slice(0, 1);
   const itemCount = lines.reduce((n, l) => n + l.quantity, 0);
   const cancellable = order.status === 'placed' || order.status === 'confirmed';
-  const reviewSlug = lines.find((l) => l.product)?.product?.slug;
 
   const cancel = async () => {
     setBusy(true);
@@ -94,11 +93,8 @@ export function OrderHistoryCard({
         ) : null}
 
         {order.status === 'delivered' ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Link href={returnsFaqHref(locale)} className={cn(buttonVariants({ variant: 'outline' }), 'w-full border-border')}>{t.returnItems}</Link>
-            {reviewSlug ? (
-              <Link href={`/${locale}/product/${reviewSlug}#reviews`} className={cn(buttonVariants({ variant: 'outline' }), 'w-full border-border')}>{t.review}</Link>
-            ) : <span />}
             <Button className="w-full" onClick={buyAgain}>{t.buyAgain}</Button>
           </div>
         ) : null}
