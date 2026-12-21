@@ -31,3 +31,9 @@ export type AccountMenuRow = (typeof ACCOUNT_MENU_ROWS)[number];
 
 /** The address a page row opens. */
 export const rowHref = (locale: Locale, target: Exclude<AccountMenuTarget, 'sign-out'>) => `/${locale}/account/${target}`;
+
+/** The value of `?edit=` that opens account info in edit with the birthday focused: the menu's "Thêm ngay" sets it, the page reads it. */
+export const EDIT_BIRTHDAY = 'birthday';
+
+/** The address the birthday banner's "Thêm ngay" opens. */
+export const birthdayHref = (locale: Locale) => `${rowHref(locale, 'profile')}?edit=${EDIT_BIRTHDAY}`;

@@ -152,6 +152,33 @@ describe('account routes', () => {
     expect((await PATCH(patch({ defaultRx }))).status).toBe(400);
   });
 
+  describe('the birthday is saved once (#428)', () => {
+    it('says a saved birthday is locked, and one never saved is not', async () => {
+      signIn();
+      expect((await (await GET()).json()).data).toMatchObject({ dob: '1998-04-12', dobLocked: true });
+      signIn('u-002');
+      expect((await (await GET()).json()).data.dobLocked).toBeFalsy();
+    });
+
+    it('locks the birthday on its first save and refuses a second change, keeping the first', async () => {
+      signIn('u-002');
+      const first = await (await PATCH(patch({ dob: '2000-01-31' }))).json();
+      expect(first.data).toMatchObject({ dob: '2000-01-31', dobLocked: true });
+
+      const second = await PATCH(patch({ name: 'Linh', dob: '2001-02-01' }));
+      expect(second.status).toBe(409);
+      expect((await second.json()).error).toMatchObject({ code: 'conflict', field: 'dob' });
+      const after = (await (await GET()).json()).data;
+      expect(after.dob).toBe('2000-01-31');
+      expect(after.name).toBe('Trần Khánh Linh'); // the refused patch changed nothing
+    });
+
+    it('accepts the saved day again, so a form that sends every field is not refused', async () => {
+      signIn();
+      expect((await PATCH(patch({ dob: '1998-04-12', name: 'Mai' }))).status).toBe(200);
+    });
+  });
+
   it('401s DELETE without a session', async () => {
     expect((await DELETE(del())).status).toBe(401);
   });

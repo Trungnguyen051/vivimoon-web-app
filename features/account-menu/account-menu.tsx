@@ -15,7 +15,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { LG_UP } from '@/lib/utils/breakpoints';
 import { useSessionStore } from '@/features/session/session-store';
-import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from './rows';
+import { ACCOUNT_MENU_ROWS, birthdayHref, rowHref, type AccountMenuRow } from './rows';
 import { readLoyaltyAndAnnounce } from '@/features/loyalty/read-loyalty';
 import { useSignOut } from './sign-out';
 
@@ -96,7 +96,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
               </div>
               <p className="text-body-14">{t.birthdayBody}</p>
             </div>
-            <Link href={rowHref(locale, 'profile')} onClick={close} className={buttonVariants({ variant: 'outline', tone: 'white', size: 'lg' })}>
+            <Link href={birthdayHref(locale)} onClick={close} className={buttonVariants({ variant: 'outline', tone: 'white', size: 'lg' })}>
               {t.addBirthday}
             </Link>
           </section>

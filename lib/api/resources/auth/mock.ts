@@ -260,10 +260,14 @@ export const mockAuth = {
         throw new AuthError('That phone or email is already registered', 'conflict');
       }
     }
+    // The birthday is saved once: the backend's rule, which the mock plays (a repeat of the saved day is no change).
+    if (patch.dob !== undefined && user.dobLocked && patch.dob !== user.dob) {
+      throw new AuthError('Your birthday can only be changed once. Contact support to change it.', 'conflict', { field: 'dob' });
+    }
     if (patch.password !== undefined && user.password !== undefined && currentPassword !== user.password) {
       throw new AuthError('Your current password is incorrect', 'unauthorized');
     }
-    Object.assign(user, patch);
+    Object.assign(user, patch, patch.dob !== undefined && { dobLocked: true });
     return publicUser(user);
   },
 };

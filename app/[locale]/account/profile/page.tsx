@@ -1,16 +1,22 @@
 import { notFound } from 'next/navigation';
-import { AccountTitle } from '@/components/layout/account-frame';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
+import { firstParam } from '@/lib/utils/search-params';
+import { EDIT_BIRTHDAY } from '@/features/account-menu/rows';
 import { AccountInfo } from '../account-info';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
 
-export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function AccountPage({ params, searchParams }: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  // `?edit=birthday` (the Account Menu's "Thêm ngay") opens the form on the birthday; any other value is ignored.
+  const edit = firstParam((await searchParams).edit) === EDIT_BIRTHDAY ? EDIT_BIRTHDAY : undefined;
 
   const user = await readAccount<User>('/api/account');
   // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
@@ -18,10 +24,8 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
 
   return (
     <PageTransition>
-      <div className="flex w-full flex-col gap-4 lg:gap-6">
-        <AccountTitle>{dict.account.accountInfo}</AccountTitle>
-        <AccountInfo user={user} locale={locale} dict={dict.account} genders={dict.auth.completeProfile.genders} signOutDict={dict.accountMenu.signOut} closeLabel={dict.common.close} />
-      </div>
+      {/* Keyed by the target, so "Thêm ngay" pressed on this page opens the form and does not wait for a remount. */}
+      <AccountInfo key={edit ?? 'view'} user={user} dict={dict.account} genders={dict.auth.completeProfile.genders} edit={edit} />
     </PageTransition>
   );
 }

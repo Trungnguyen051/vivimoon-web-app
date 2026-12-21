@@ -4,7 +4,8 @@ import { pricing, PricingError } from '@/lib/api/resources/pricing';
 import { locations } from '@/lib/api/resources/locations';
 import { account } from '@/lib/api/resources/account';
 import { AddressError } from '@/lib/api/resources/account/mock';
-import { addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
+import { AuthError } from '@/lib/api/resources/auth/mock';
+import { accountPatchSchema, addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
 import { priceCartRequestSchema } from '@/lib/api/schemas/cart';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
 import { HTTP_STATUS, type ErrorCode } from '@/lib/api/schemas/common';
@@ -70,6 +71,20 @@ export const handlers: HttpHandler[] = [
     const province = new URL(request.url).searchParams.get('province');
     if (province === '') return fail('validation_failed', 'province must not be empty', { field: 'province' });
     return ok(province ? await locations.wards(province) : await locations.provinces());
+  }),
+
+  // Account info's save. The mock locks a birthday once saved and refuses a second change, as the route's resource call does.
+  http.patch('/api/account', async ({ request }) => {
+    const userId = sessionUserId();
+    if (!userId) return fail('unauthorized', 'Sign in to update your account');
+    const body = await parsedBody(accountPatchSchema, request);
+    if ('response' in body) return body.response;
+    try {
+      return ok(await account.update(userId, body.data));
+    } catch (error) {
+      if (error instanceof AuthError) return fail(error.code, error.message, error.details);
+      throw error;
+    }
   }),
 
   http.get('/api/account/addresses', async () => {

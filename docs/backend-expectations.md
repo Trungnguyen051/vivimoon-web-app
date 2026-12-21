@@ -180,7 +180,8 @@ The storefront shows the lines, rows and totals it is given and adds up no money
 
 The account pages show what comes back and hold no rule about orders, vouchers or limits. (ADR-0039; GLOSSARY "Order Action", "Voucher Wallet")
 
-- The account says whether its birthday is locked. Backend refuses a second change of birthday.
+- The account says whether its birthday is locked (`dobLocked` on the account read; absent reads as not locked, and the page never infers it from a birthday being present). The first save of a birthday locks it; backend refuses a second change with `conflict` and `field: "dob"`, and the page shows that message as a red toast. Saving the same day again is no change. The mock plays this rule in `mockAuth.updateUser`.
+- A member's name is 2 to 50 characters after trimming; the page checks it before sending and backend checks it again.
 - Changing a password: backend decides how many wrong tries lock it and for how long (the design writes 5 tries and 15 minutes), returns the message shown, and signs the other devices out. An account without a password sets one without giving a current one.
 - The order list takes a status and a page of 10 and returns the orders, the total and a count for each tab (all, chờ xác nhận, đang giao, đã giao, đã huỷ). Backend decides the order; the mock returns newest first.
 - Each Order carries the Order Actions it allows. Backend decides who may cancel, when a return is offered, and when an unpaid QR or MoMo order is cancelled by itself (the design writes 15 minutes). The mock allows cancel while `placed` or `confirmed`.

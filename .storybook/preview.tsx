@@ -3,6 +3,7 @@ import { utmAvo, mightyWings } from '../app/fonts';
 import '../app/globals.css';
 import { mswLoader } from 'msw-storybook-addon/csf3';
 import { resetMockAddressesState } from '../lib/api/resources/account/mock';
+import { resetMockAuthState } from '../lib/api/resources/auth/mock';
 import { useSessionStore } from '../features/session/session-store';
 import { handlers } from './handlers';
 import { viewportOptions } from './viewports';
@@ -27,6 +28,8 @@ const preview: Preview = {
   beforeEach: ({ msw }) => {
     // The address book and the session are shared by every story of a run: each story starts from the seed, signed out.
     resetMockAddressesState();
+    // Account info saves into the identity mock (a name, a birthday that then locks): each story starts from the seed.
+    resetMockAuthState();
     useSessionStore.setState(useSessionStore.getInitialState(), true);
     msw.use(...handlers);
   },

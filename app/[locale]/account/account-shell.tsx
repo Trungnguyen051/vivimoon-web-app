@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils/cn';
 import { TierTag } from '@/components/ui/tier';
 import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from '@/features/account-menu/rows';
 import { useSignOut } from '@/features/account-menu/sign-out';
+import { useSessionStore } from '@/features/session/session-store';
 
 export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOut'> & {
   close: string;
@@ -73,6 +74,8 @@ export function AccountShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  // A saved name shows at once: the session store's user, which account info replaces on save, over the server's read.
+  const sessionName = useSessionStore((s) => s.user?.name);
   const signOut = useSignOut(locale, dict.signOut, dict.close);
   // Only a page row is marked as the page shown; "Đổi mật khẩu" shares account info's address.
   const isActive = (row: AccountMenuRow) => row.group === 'pages' && pathname.startsWith(rowHref(locale, row.target));
@@ -113,7 +116,7 @@ export function AccountShell({
   return (
     <div className="flex w-full flex-col p-4 lg:flex-row lg:items-start lg:gap-10 lg:p-10">
       <aside className="hidden w-80 shrink-0 flex-col gap-4 lg:flex">
-        {name !== undefined && <ProfileCard name={name} member={member} locale={locale} dict={dict} />}
+        {name !== undefined && <ProfileCard name={sessionName ?? name} member={member} locale={locale} dict={dict} />}
         <nav className="flex flex-col gap-1 rounded-[24px] border border-neutral-5 bg-white p-2">
           <ul className="flex flex-col gap-1">{rowList('pages')}</ul>
           <hr className="border-neutral-5" />

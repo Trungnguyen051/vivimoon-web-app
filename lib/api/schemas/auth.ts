@@ -43,6 +43,8 @@ export const userSchema = z.object({
   /** What a greeting calls the member ("Minh Anh"); without it the full name is used. */
   shortName: z.string().min(1).optional(),
   dob: z.string().optional(),
+  /** Whether the birthday is saved for good: the backend refuses a second change. Absent reads as not locked; the page never infers it from `dob`. */
+  dobLocked: z.boolean().optional(),
   avatarUrl: z.string().optional(),
   createdAt: z.string(),
   // Set automatically from whichever method a logged-in shopper's most

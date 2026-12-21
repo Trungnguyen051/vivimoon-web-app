@@ -205,7 +205,8 @@ describe('the birthday banner', () => {
     const { dict, menu } = await openMenu(locale, { ...USER, dob: undefined });
     expect(menu.getByRole('heading', { name: dict.accountMenu.birthdayTitle })).toBeInTheDocument();
     const add = menu.getByRole('link', { name: dict.accountMenu.addBirthday });
-    expect(add).toHaveAttribute('href', `/${locale}/account/profile`);
+    // The page opens in edit with the birthday focused: profile/page.test.tsx follows this link into it.
+    expect(add).toHaveAttribute('href', `/${locale}/account/profile?edit=birthday`);
     await userEvent.click(add);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
