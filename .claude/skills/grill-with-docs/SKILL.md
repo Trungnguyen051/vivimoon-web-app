@@ -9,3 +9,5 @@ description: A relentless interview to sharpen a plan or design, which also crea
 ---
 
 Call the Skill tool twice, for "grilling" and "domain-modeling".
+
+For any anchor, link or control that scrolls, ask "what scrolls: the page or a container, and does the page stay in view?" A scroll target that hides the page title is a product decision, so the owner makes it in the grilling and the spec states it. (#436: the spec said "scrolled to that group's section", the build moved the page 724px, and the owner then asked for column-only scrolling.)
