@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
@@ -35,6 +35,9 @@ export default async function SuccessPage({ params, searchParams }: {
     // The order is placed: a failed row read must not cost the shopper the page, so the row is left out.
     catalog.listProducts({ sort: 'bestselling' }).catch(() => []),
   ]);
+
+  // A cancelled order is not a purchase: same destination as the QR page's cancelled redirect.
+  if (order?.status === 'cancelled') redirect(`/${locale}/cart`);
 
   return (
     <PageTransition>
