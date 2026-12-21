@@ -78,13 +78,12 @@ const saveBadEmail: NonNullable<Story['play']> = async (context) => {
   canvas.getByLabelText(t.emailOptional).blur();
 };
 
-/** Types the day after today into the open birthday and saves, which shows the error under it (no frame draws this one). */
+/** Types a day far after today (a fixed one, so the shot does not change with the date) into the open birthday and saves, which shows the error under it (no frame draws this one). */
 const saveFutureBirthday: NonNullable<Story['play']> = async (context) => {
   await openForm(context);
   const { canvas, userEvent } = context;
-  const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
   // A date input takes a day as one value, not as keys.
-  fireEvent.change(canvas.getByLabelText(t.dob), { target: { value: tomorrow } });
+  fireEvent.change(canvas.getByLabelText(t.dob), { target: { value: '2099-12-31' } });
   await userEvent.click(canvas.getByRole('button', { name: t.save }));
   await expect(canvas.getByText(t.errors.dobFuture)).toBeVisible();
   await expect(canvas.getByLabelText(t.dob)).toHaveFocus();
@@ -142,7 +141,7 @@ export const EditingWithErrorDesktop: Story = {
   play: saveBadEmail,
 };
 
-/** @summary Use to check the birthday field's error on desktop: a day after today typed into the open birthday, "Ngày sinh không được sau hôm nay" under the field in red. No frame draws it (spec story 15). */
+/** @summary Use to check the birthday field's error on desktop: a day long after today typed into the open birthday, "Ngày sinh không được sau hôm nay" under the field in red. No frame draws it (spec story 15). */
 export const BirthdayInFutureDesktop: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
