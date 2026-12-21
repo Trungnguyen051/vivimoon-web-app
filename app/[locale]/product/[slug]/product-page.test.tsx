@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProductPage from './page';
-import { products, reviews } from '@/content/mock';
+import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { buyBoxSpecLine } from '@/lib/products/plp-card';
@@ -396,10 +396,9 @@ describe('buying from the product page', () => {
 /** The frames draw no review list, helpful votes, write button or Bundle block (ADR 0037, #386). */
 describe('a product page', () => {
   it('shows no review, no write or helpful button and no Bundle block', async () => {
-    const product = products.find((p) => p.bundle && reviews.some((r) => r.productId === p.id && r.status === 'approved'))!;
+    const product = products.find((p) => p.bundle)!;
     await renderProduct(product.slug);
 
-    for (const r of reviews.filter((r) => r.productId === product.id)) expect(screen.queryByText(r.body)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /review/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /write a review|helpful/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Buy together and save' })).not.toBeInTheDocument();

@@ -45,9 +45,9 @@ const DELETED_NAMES = [
   'reviewableLine', 'ReviewableLine', 'hasLiveReview', 'line-review', 'lineReviewSchema', 'LineReview',
   'reviewCreateSchema', 'ReviewCreate', 'REVIEW_MEDIA_LIMITS', 'REVIEW_TEXT_LIMITS', 'ReviewMediaRef',
   'writeReview', 'getLineReview', 'createReview', 'deleteReview', 'saveReviewMedia', 'getReviewMedia', 'isReviewMediaPublic',
+  'uploadFile', 'moderateReview', 'resetMockReviewsState', 'withWrittenReviews', 'sniffMediaType', 'mp4DurationSeconds', 'review-media',
   // Order history (#429): the old card with its own cancel dialog and status rule; the new `OrderCard` draws what the order's actions allow.
   'OrderHistoryCard', 'order-history-card',
-  'uploadFile', 'moderateReview', 'resetMockReviewsState', 'withWrittenReviews', 'sniffMediaType', 'mp4DurationSeconds', 'review-media',
   // Account info (#428): the delete-account dialog's strings (`DELETE /api/account` stays, with no screen: ADR 0039), the sign-out
   // button's dictionary prop and the old page's date and Default Rx formatters (`changePassword` and `defaultRx` are too common to guard).
   'deleteAccount', 'deleteTitle', 'deleteBody', 'signOutDict', 'fmtRx', 'fmtDob',

@@ -1,7 +1,6 @@
 export { products } from './products';
 export { accessories } from './accessories';
 export { collections } from './collections';
-export { reviews } from './reviews';
 export { users, type MockUser } from './users';
 export { vouchers, welcomeVoucher, cartVoucher, walletTerms, walletExtras, saveableVouchers, SAVED_DAYS } from './vouchers';
 export { locations } from './locations';
