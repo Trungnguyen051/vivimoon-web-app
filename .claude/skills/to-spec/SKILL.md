@@ -22,7 +22,7 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Before publishing: Every tool, check, addon or script an acceptance criterion names exists in the repo now (`package.json`, `.storybook/main.ts`); if not, the spec lists it as work of its own or drops the words. Done when each named tool has been checked to exist. Before the spec asks for page stories, it states how the page gets its data: a server loader the stories can feed, or a browser `fetch`; for a browser `fetch` it names the mocking tool the stories use, or defers the stories.
+3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Before publishing: Every tool, check, addon or script an acceptance criterion names exists in the repo now (`package.json`, `.storybook/main.ts`); if not, the spec lists it as work of its own or drops the words. Done when each named tool has been checked to exist. A criterion about a sub-pixel move cannot say "nothing else changes" (text re-renders at a half pixel): it says "only these stories' baselines change, and only inside the moved element". (#436) Before the spec asks for page stories, it states how the page gets its data: a server loader the stories can feed, or a browser `fetch`; for a browser `fetch` it names the mocking tool the stories use, or defers the stories.
 
 <spec-template>
 

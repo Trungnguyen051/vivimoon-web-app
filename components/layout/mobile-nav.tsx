@@ -7,7 +7,6 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { getNavItems } from './nav-items';
 import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
-import { productListPath } from '@/lib/products/listing-url';
 import { Swatch, menuValueHref, menuValueId, swatchOf } from './facet-value';
 import { Sheet, SheetClose, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -120,7 +119,7 @@ export function MobileNav({ locale, dict, menu }: { locale: Locale; dict: Dictio
                       ))}
                     </Accordion>
                     <div className="py-3">
-                      <Link href={productListPath(locale)} onClick={close} className={cn(buttonVariants(), 'h-9 w-full text-white')}>
+                      <Link href={item.href} onClick={close} className={cn(buttonVariants(), 'h-9 w-full text-white')}>
                         {dict.nav.seeAll}
                       </Link>
                     </div>

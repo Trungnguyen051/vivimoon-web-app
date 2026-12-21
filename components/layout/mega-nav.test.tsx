@@ -7,10 +7,10 @@ import { MegaNav } from './mega-nav';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { locales, type Locale } from '@/lib/i18n/config';
-import { productListPath } from '@/lib/products/listing-url';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { fill } from '@/lib/i18n/fill';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
+import ProductsHomePage from '@/app/[locale]/products/page';
 import { getNavItems } from './nav-items';
 import { menuValueHref, swatchOf } from './facet-value';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
@@ -168,26 +168,73 @@ describe('MegaNav', () => {
       );
     });
 
-    it("points every group's name at the unfiltered product list", async () => {
-      await openProducts();
+    /**
+     * A lens group's name opens the unfiltered list at that group's filter section (spec #436 B1),
+     * Phụ kiện's the accessory page (B4). Each address is derived from the read: the group id is
+     * the one its values' filter names, never typed here.
+     */
+    describe.each(locales)('a group name in %s', (locale) => {
+      const dict = getDictionary(locale);
+      const expected = (group: (typeof MENU.groups)[number]) => {
+        const first = group.values[0];
+        return 'filter' in first ? `/${locale}/collection/all-lenses#${first.filter.group}` : `/${locale}/collection/accessories`;
+      };
+      const groupHref = (id: (typeof MENU.groups)[number]['id']) => {
+        const href = screen.getByRole('link', { name: dict.nav.facets[id] }).getAttribute('href');
+        if (!href) throw new Error(`The group ${id} is not a link`);
+        return href;
+      };
 
-      for (const group of MENU.groups) {
-        expect(screen.getByRole('link', { name: FACETS[group.id] })).toHaveAttribute('href', productListPath('vi'));
-      }
-      expect(productListPath('vi')).toBe('/vi/collection/all-lenses');
+      afterEach(() => { pathname.search = ''; });
+
+      it.each(MENU.groups.map((group) => group.id))('opens the group %s at its own address', async (id) => {
+        await openProducts(locale);
+        const group = MENU.groups.find((g) => g.id === id);
+        if (!group) throw new Error(`The read has no group ${id}`);
+
+        const href = groupHref(id);
+        expect(href).toBe(expected(group));
+        expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
+      });
+
+      it.each(MENU.groups.filter((group) => 'filter' in group.values[0]).map((group) => group.id))('follows %s to the list with no filter on and its section there', async (id) => {
+        await openProducts(locale);
+        const first = MENU.groups.find((g) => g.id === id)?.values[0];
+        if (!first || !('filter' in first)) throw new Error(`The read has no lens value under ${id}`);
+        const href = groupHref(id);
+
+        await follow(href, locale);
+
+        const fragment = new URL(href, 'https://vivimoon.test').hash.slice(1);
+        expect(fragment).toBe(first.filter.group);
+        const section = document.getElementById(fragment);
+        if (!section) throw new Error(`The list has no section #${fragment}`);
+        expect(screen.getByRole('complementary')).toContainElement(section);
+        // No filter on: no chip, and nothing ticked in the column.
+        const chip = fill(dict.collection.removeFilter, { name: '' });
+        expect(screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label')?.startsWith(chip))).toEqual([]);
+        expect(within(screen.getByRole('complementary')).queryAllByRole('checkbox', { checked: true })).toEqual([]);
+        expect(within(screen.getByRole('complementary')).queryAllByRole('button', { pressed: true })).toEqual([]);
+      });
     });
 
-    /** Phụ kiện's opens the accessories list (kit variant 1095:10773); every other group's the unfiltered lens list. */
-    it.each(MENU.groups.map((group) => [group.id, group.id === 'accessories' ? '/vi/collection/accessories' : productListPath('vi')] as const))(
-      'offers "Xem tất cả" under %s, to %s',
-      async (id, href) => {
-        await openProducts();
-        await userEvent.hover(screen.getByRole('link', { name: FACETS[id] }));
-        await screen.findByRole('list', { name: FACETS[id] });
+    /** Whichever group is showing, "Xem tất cả" opens Products Home (spec #436 A1), and the link leads to that page. */
+    describe.each(locales)('in %s', (locale) => {
+      it.each(MENU.groups.map((group) => group.id))('offers "Xem tất cả" under %s, to Products Home', async (id) => {
+        const dict = getDictionary(locale);
+        await openProducts(locale);
+        await userEvent.hover(screen.getByRole('link', { name: dict.nav.facets[id] }));
+        await screen.findByRole('list', { name: dict.nav.facets[id] });
 
-        expect(screen.getByRole('link', { name: viDict.nav.seeAll })).toHaveAttribute('href', href);
-      },
-    );
+        const href = `/${locale}/products`;
+        expect(screen.getByRole('link', { name: dict.nav.seeAll })).toHaveAttribute('href', href);
+        expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
+
+        cleanup();
+        render(await ProductsHomePage({ params: Promise.resolve({ locale }) }));
+        expect(screen.getByRole('heading', { name: dict.home.shopByFilter.byColor })).toBeInTheDocument();
+      });
+    });
 
     /**
      * One DOM serves both input modes, so arrowing must do what hovering does. A separate

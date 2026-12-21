@@ -5,8 +5,7 @@ import { ArrowRight } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
-import { productListPath } from '@/lib/products/listing-url';
-import { Swatch, menuValueHref, menuValueId, swatchOf } from './facet-value';
+import { Swatch, menuGroupHref, menuValueHref, menuValueId, swatchOf } from './facet-value';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
@@ -36,7 +35,7 @@ const VALUE_TEXT: Record<ProductMenuGroup['id'], string> = {
  * what it means — and the values list is named by the facet it belongs to, so moving into
  * it says whose values these are rather than leaving colour to carry that alone.
  */
-export function FacetBrowser({ locale, dict, menu }: { locale: Locale; dict: Dictionary; menu: ProductMenu }) {
+export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Locale; dict: Dictionary; menu: ProductMenu; seeAllHref: string }) {
   const facets: ProductMenuGroup[] = menu.groups;
   const [active, setActive] = useState(0);
   // The Lens Facet whose values are fading out, stacked under the new ones, for the crossfade.
@@ -95,7 +94,7 @@ export function FacetBrowser({ locale, dict, menu }: { locale: Locale; dict: Dic
               <Link
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
-                href={productListPath(locale)}
+                href={menuGroupHref(facet.id, locale)}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.
@@ -139,9 +138,9 @@ export function FacetBrowser({ locale, dict, menu }: { locale: Locale; dict: Dic
         </ul>
       )}
 
-      {/* Phụ kiện's opens the accessories list (kit variant 1095:10773), every other group's the lens list. */}
+      {/* Products Home, the Sản phẩm item's own address, under every group, Phụ kiện's included (spec #436 A1). */}
       <Link
-        href={activeFacet.id === 'accessories' ? `/${locale}/collection/accessories` : productListPath(locale)}
+        href={seeAllHref}
         className={cn(buttonVariants(), 'col-start-1 row-start-2 self-start justify-self-start')}
       >
         {dict.nav.seeAll}

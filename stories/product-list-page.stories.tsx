@@ -56,6 +56,39 @@ const defaultPlay: Story['play'] = async ({ canvas }) => {
 
 /** @summary The list as a shopper first opens it on desktop: filter column, Cận mắt pictures, three columns. */
 export const DefaultDesktop: Story = { ...at({}, 'desktop'), play: defaultPlay };
+/**
+ * @summary Where the menu's "Màu sắc" lands on desktop: the list with no filter on, the page at the top and the column scrolled inside itself to its Màu sắc section (`#color`).
+ */
+export const ColorSectionDesktop: Story = {
+  ...at({}, 'desktop'),
+  play: async ({ canvas }) => {
+    // The address `#color` only scrolls (spec #436 B1): the section carries its id, no chip shows and nothing is pressed.
+    const section = canvas.getByRole('button', { name: dict.nav.facets.color }).closest('#color');
+    if (!section) throw new Error('The Màu sắc section carries no id "color"');
+    const before = section.getBoundingClientRect().top;
+    // What following the link does: the address gains `#color`. Taken off again after, so no other story starts there.
+    location.hash = 'color';
+    try {
+      // Only the column scrolls (owner, #436): the page stays at the top on every frame, the page's smooth scroll
+      // included, and the section moves up inside the column.
+      let maxScrollY = window.scrollY;
+      for (const end = performance.now() + 1500; performance.now() < end;) {
+        await new Promise(requestAnimationFrame);
+        maxScrollY = Math.max(maxScrollY, window.scrollY);
+      }
+      await expect(maxScrollY).toBe(0);
+      await expect(section.getBoundingClientRect().top).toBeLessThan(before);
+      // It lands on screen, below where the page's 80px header (not drawn here) would cover it.
+      const { top } = section.getBoundingClientRect();
+      await expect(top).toBeGreaterThanOrEqual(80);
+      await expect(top).toBeLessThan(window.innerHeight);
+    } finally {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    await expect(canvas.queryByRole('button', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
+    await expect(canvas.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+  },
+};
 /** @summary The list on a phone: "Bộ lọc" and the sort above the view tabs, two columns. */
 export const DefaultMobile: Story = { ...at({}, 'mobile'), play: defaultPlay };
 

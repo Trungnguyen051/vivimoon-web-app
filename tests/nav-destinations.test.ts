@@ -3,8 +3,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
 import type { ProductMenu } from '@/lib/api/schemas/catalog';
-import { productListPath } from '@/lib/products/listing-url';
-import { menuValueHref, type MenuValue } from '@/components/layout/facet-value';
+import { menuGroupHref, menuValueHref, type MenuValue } from '@/components/layout/facet-value';
 import { getNavItems, type NavItem } from '@/components/layout/nav-items';
 import { footerLinks } from '@/components/layout/footer';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
@@ -30,13 +29,14 @@ import { DELETED_COLLECTION_SLUGS } from './deleted-collections';
 const menu = await catalog.getProductMenu();
 
 /**
- * Every href the Sản phẩm menu offers, walked from the read: the unfiltered list each group's
- * name and "Xem tất cả" open, the accessory list Phụ kiện's "Xem tất cả" opens, and one per value.
+ * Every href the Sản phẩm menu offers, walked from the read: where each group's name leads (the
+ * unfiltered list at its filter section, or the accessory page), Products Home, which "Xem tất cả"
+ * opens under every group, and one per value.
  */
 function menuHrefs(read: ProductMenu, locale: Locale): string[] {
   return [
-    productListPath(locale),
-    `/${locale}/collection/accessories`,
+    ...read.groups.map((group) => menuGroupHref(group.id, locale)),
+    `/${locale}/products`,
     ...read.groups.flatMap((group) => group.values.map((value) => menuValueHref(value, locale))),
   ];
 }

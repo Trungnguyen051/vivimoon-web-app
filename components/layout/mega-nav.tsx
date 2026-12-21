@@ -41,11 +41,12 @@ function currentSection(items: NavItem[], pathname: string, locale: Locale): str
 }
 
 /**
- * Where the panel opens: flush under the header, which sits 22px below the items (an 80px
- * row around a 36px item). Sản phẩm's panel is drawn starting 78px left of the item, Tra cứu's
- * centred under it.
+ * Where the panel opens: flush under the header, which sits 21.5px below the items. The 80px row
+ * centres a 37px item (28 line + 8 padding + 1 underline), so (80 - 37) / 2 = 21.5 (Figma 1094:5676:
+ * row at y 21.5; panel 1095:10791 at y 80). Sản phẩm's panel is drawn starting 78px left of the
+ * item, Tra cứu's centred under it.
  */
-const SIDE_OFFSET = 22;
+const SIDE_OFFSET = 21.5;
 const PANEL_ALIGN = {
   products: { align: 'start', alignOffset: -78 },
   lookup: { align: 'center', alignOffset: 0 },
@@ -116,7 +117,7 @@ export function MegaNav({ locale, dict, menu }: { locale: Locale; dict: Dictiona
                   {item.label}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent className="p-4">
-                  <FacetBrowser locale={locale} dict={dict} menu={menu} />
+                  <FacetBrowser locale={locale} dict={dict} menu={menu} seeAllHref={item.href} />
                 </NavigationMenuContent>
               </>
             ) : item.kind === 'group' ? (

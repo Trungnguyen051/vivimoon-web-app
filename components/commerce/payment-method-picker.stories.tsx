@@ -30,9 +30,9 @@ const errorShown: Story['play'] = async ({ canvas }) => { await expect(canvas.ge
 export const Empty: Story = { globals: desktop, play: nonePicked };
 /** @summary The same on a phone. */
 export const EmptyMobile: Story = { globals: mobile, play: nonePicked };
-/** @summary One method picked. */
+/** @summary One method picked: a gold border on white and the radio on (frame 1098:72279). */
 export const Picked: Story = { args: { value: 'ewallet' }, globals: desktop, play: momoPicked };
-/** @summary One method picked, on a phone. */
+/** @summary One method picked, on a phone: the same gold border on white as desktop, no cream fill (frame 1098:72279; the mobile frame 1133:9229 is not applied). */
 export const PickedMobile: Story = { args: Picked.args, globals: mobile, play: momoPicked };
 /** @summary Nothing picked after "Thanh toán" was pressed: the message in red under the options. */
 export const WithError: Story = { args: withError, globals: desktop, play: errorShown };
