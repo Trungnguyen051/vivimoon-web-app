@@ -7,6 +7,13 @@ describe('display statuses', () => {
     expect(Object.keys(DISPLAY_STATUS).sort()).toEqual([...ORDER_STATUSES].sort());
   });
 
+  it('groups the eight statuses as the frames do (spec #425)', () => {
+    expect(DISPLAY_STATUS).toEqual({
+      placed: 'pending', confirmed: 'packing', packed: 'packing', shipped: 'shipping',
+      out_for_delivery: 'shipping', delivered: 'delivered', cancelled: 'cancelled', returned: 'returned',
+    });
+  });
+
   it.each(ORDER_STATUSES)('lists a %s order under "all" and under its own tab only', (status) => {
     const tabs = ORDER_TABS.filter((tab) => orderInTab(status, tab));
     // A returned order has no tab of its own: "all" alone.
