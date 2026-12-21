@@ -2,9 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProductCard } from './product-card';
-import { CartUpsell } from './cart-upsell';
+import { CollectionCarousel } from './collection-carousel';
 import { useCartStore } from '@/features/cart/cart-store';
-import { useMiniCartStore } from '@/features/cart/mini-cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
@@ -45,7 +44,6 @@ beforeEach(() => {
   push.mockClear();
   onSelect.mockClear();
   useCartStore.setState({ lines: [], hydrated: true, buyNowLine: null });
-  useMiniCartStore.setState({ open: false, added: [] });
   useSessionStore.setState({ user: null, status: 'anonymous' });
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
 });
@@ -93,7 +91,7 @@ describe.each([
     expect(body.getByText(dict.pdp.quantityOf.pair)).toBeInTheDocument();
   });
 
-  it('adds the line at the tap, closes, and opens no mini cart and no toast', async () => {
+  it('adds the line at the tap, closes, and opens no drawer and no toast', async () => {
     renderCard();
     await open();
     await userEvent.click(within(screen.getByRole('group', { name: dict.rx.leftGrid })).getByRole('button', { name: '2.5' }));
@@ -102,7 +100,7 @@ describe.each([
       expect.objectContaining({ variantId: 'v1', purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: 0 } } }),
     ]);
     await gone();
-    expect(useMiniCartStore.getState().open).toBe(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
@@ -191,7 +189,7 @@ describe.each([
 
   it('is the same quick-add as the product card opens', async () => {
     render(
-      <CartUpsell accessories={[]} lenses={[product]} inCart={[]} next={undefined} onAdd={vi.fn()} locale="en" dict={dict} />,
+      <CollectionCarousel title={dict.cart.addMoreForFreeship} products={[product]} locale="en" dict={dict} />,
     );
     await open();
     expect(quickAdd()).toHaveAttribute(attr, value);

@@ -45,7 +45,7 @@ How a lens Cart Line is bought — **single** (1 chiếc: one lens, one `sph`, n
 _Avoid_: Mode, buy-as, pack size
 
 **Product Kind**:
-Whether a Product is a **lens** or an **accessory** (solution, eye drops, case and tools, cleaning combo). Only lenses carry a Product Line, an Rx, a Purchase Unit or appear in collection listings; accessories are sold from the cart, mini cart and bundles.
+Whether a Product is a **lens** or an **accessory** (solution, eye drops, case and tools, cleaning combo). Only lenses carry a Product Line, an Rx, a Purchase Unit or appear in collection listings; accessories are sold from the cart.
 _Avoid_: Category, product type
 
 **Bundle**:

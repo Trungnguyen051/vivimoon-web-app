@@ -96,7 +96,7 @@ describe('useCartStore — persistence', () => {
     expect(store2.getState().lines[0].quantity).toBe(2);
   });
 
-  it('keeps unticked lines across a reload, but not the voucher pick (it may be refused or outgrown)', async () => {
+  it('keeps unticked lines and the voucher pick across a reload', async () => {
     const store = await freshStore();
     await store.persist.rehydrate();
     store.getState().add(makeLine(rxA));
@@ -107,7 +107,37 @@ describe('useCartStore — persistence', () => {
     await store2.persist.rehydrate();
     expect(store2.getState().lines).toHaveLength(2);
     expect(store2.getState().unticked).toEqual([lineKey('v1', rxA)]);
-    expect(store2.getState().voucherCode ?? null).toBeNull();
+    expect(store2.getState().voucherCode).toBe('NEW30');
+  });
+
+  it.each([42, '', null, ['NEW30'], { code: 'NEW30' }])('reads stored junk %j as no pick', async (junk) => {
+    localStorage.setItem(KEY, JSON.stringify({ state: { lines: [], voucherCode: junk }, version: 0 }));
+    const store = await freshStore();
+    await store.persist.rehydrate();
+    expect(store.getState().voucherCode).toBeUndefined();
+  });
+
+  it.each(['remove', 'removeLines'] as const)('drops the pick when %s empties the cart, and keeps it while a line is left', async (how) => {
+    const store = await freshStore();
+    await store.persist.rehydrate();
+    store.getState().add(makeLine(rxA));
+    store.getState().add(makeLine(rxB));
+    store.getState().setVoucherCode('NEW30');
+    const take = (k: string) => (how === 'remove' ? store.getState().remove(k) : store.getState().removeLines([k]));
+    take(lineKey('v1', rxA));
+    expect(store.getState().voucherCode).toBe('NEW30');
+    take(lineKey('v1', rxB));
+    expect(store.getState().voucherCode).toBeUndefined();
+  });
+
+  it('forgets the stored pick when the cart is cleared', async () => {
+    const store = await freshStore();
+    await store.persist.rehydrate();
+    store.getState().setVoucherCode('NEW30');
+    store.getState().clear();
+    const store2 = await freshStore();
+    await store2.persist.rehydrate();
+    expect(store2.getState().voucherCode).toBeUndefined();
   });
 
   it('removes the ordered lines after placement and keeps the unticked one', async () => {

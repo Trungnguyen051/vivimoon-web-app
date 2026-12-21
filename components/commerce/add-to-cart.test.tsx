@@ -7,7 +7,6 @@ import type { BuyBoxPlacement } from './rx-selector';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
-import { useMiniCartStore } from '@/features/cart/mini-cart-store';
 import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales } from '@/lib/i18n/config';
@@ -64,7 +63,6 @@ beforeEach(() => {
   push.mockClear();
   vi.mocked(track).mockClear();
   useCartStore.setState({ lines: [], hydrated: false, buyNowLine: null });
-  useMiniCartStore.setState({ open: false, added: [] });
   useSessionStore.setState({ user: null, status: 'unknown' });
   useGuestRxStore.setState({ rx: null, loaded: false });
 });
@@ -282,11 +280,11 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 2 })]);
   });
 
-  it('opens no mini cart: the line is in the cart at the tap (spec #384, owner ruling of 20 Dec)', async () => {
+  it('opens no drawer: the line is in the cart at the tap (spec #384, owner ruling of 20 Dec)', async () => {
     renderBox();
     await userEvent.click(addButton());
     expect(useCartStore.getState().lines).toHaveLength(1);
-    expect(useMiniCartStore.getState().open).toBe(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   describe('the flight (spec #384)', () => {
@@ -325,7 +323,7 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(useCartStore.getState().lines).toEqual([]);
     expect(useCartStore.getState().buyNowLine).toMatchObject({ variantId: 'v1', purchaseUnit: 'pair', rx: { left: { sph: -2.5 } } });
     expect(push).toHaveBeenCalledWith('/en/checkout');
-    expect(useMiniCartStore.getState().open).toBe(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('sends view_item on open and add_to_cart on each add, as before', async () => {

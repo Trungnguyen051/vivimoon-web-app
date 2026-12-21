@@ -186,8 +186,10 @@ export const vi: Dictionary = {
   },
   cart: {
     title: 'Giỏ hàng', empty: 'Giỏ hàng của bạn đang trống', subtotal: 'Tạm tính',
-    emptyBody: 'Khám phá các mẫu lens Hàn Quốc êm, tự nhiên - hoặc để Vivimoon gợi ý cho bạn.', emptyBrowse: 'Khám phá mẫu lens',
-    checkout: 'Thanh toán', remove: 'Xóa',
+    emptyBrowse: 'Mua sắm ngay',
+    addMoreForFreeship: 'Mua thêm để được freeship', discover: 'Khám phá sản phẩm',
+    remove: 'Xoá', removeLine: 'Xoá {name}', removeAll: 'Xoá tất cả',
+    giftLabel: 'Quà tặng', powersFailed: 'Không tải được các độ cận của sản phẩm. Bạn vẫn có thể chọn, xoá hoặc đặt hàng.',
     accessoryOptions: { volume: 'Dung tích', type: 'Loại' },
     orderSummary: 'Tóm tắt đơn hàng', shipping: 'Phí vận chuyển', free: 'Miễn phí', total: 'Tổng thanh toán',
     discount: 'Giảm giá', bundleSaving: 'Tiết kiệm combo',
@@ -195,19 +197,19 @@ export const vi: Dictionary = {
     unavailableNote: 'Sản phẩm không còn bán không được tính vào tổng cộng.',
     unavailableBlocksCheckout: 'Vui lòng xóa sản phẩm không còn bán để tiếp tục.',
     priceError: 'Không cập nhật được tổng tiền. Vui lòng thử lại.',
-    eyes: { left: 'Mắt trái', right: 'Mắt phải' },
     tierDiscount: 'Ưu đãi đơn từ {threshold}',
-    pointsRow: 'Điểm thưởng', pointsPrompt: 'Đăng nhập để dùng {points} điểm & tích thêm {earn} điểm',
-    titleCount: 'Giỏ hàng ({count})', continueShopping: 'Tiếp tục mua sắm', continueShort: 'Mua tiếp',
-    selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}', nothingSelected: 'Chọn ít nhất một sản phẩm để thanh toán.',
-    gift: 'Quà tặng: {name}', giftWith: 'Quà tặng: {name} (kèm {product})',
+    pointsRow: 'Điểm thưởng',
+    titleCount: 'Giỏ hàng ({count})',
+    selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}',
     giftRows: { product: 'Quà tặng lens 6 tháng', spendTier: 'Quà tặng đơn từ {threshold}' },
-    moveToFavorites: 'Chuyển sản phẩm chưa mua vào Yêu thích', movedToFavorites: 'Đã chuyển {count} sản phẩm vào Yêu thích',
     subtotalCount: 'Tạm tính ({count})', voucherRow: 'Voucher {code}',
     saved: 'Tiết kiệm {amount} · Đã gồm VAT', vatIncluded: 'Đã gồm VAT',
-    proceed: 'Tiến hành thanh toán', paymentMethods: 'Phương thức thanh toán chấp nhận',
-    payments: { cod: 'COD', transfer: 'Chuyển khoản / QR', ewallet: 'Ví điện tử' },
+    orderButton: 'Đặt hàng', savedBar: 'Tiết kiệm {amount}', retry: 'Thử lại',
+    subtotalItems: { one: 'Tạm tính ({count} sản phẩm)', other: 'Tạm tính ({count} sản phẩm)' }, productDiscount: 'Giảm giá sản phẩm', voucherCode: 'Mã giảm giá ({code})',
+    paymentDetails: 'Chi tiết thanh toán', showDetails: 'Xem chi tiết thanh toán',
     voucher: {
+      title: 'Mã giảm giá', viewAll: 'Xem tất cả',
+      popupList: 'Mã ưu đãi dành cho bạn', lastMissing: 'Mua thêm {amount} để sử dụng mã cuối',
       label: 'Mã ưu đãi', placeholder: 'Nhập mã giảm giá', apply: 'Áp dụng', list: 'Voucher khả dụng',
       minSpend: 'Đơn từ {amount}', expires: 'HSD {date}',
       errors: {
@@ -218,29 +220,10 @@ export const vi: Dictionary = {
       },
     },
   },
-  spendTier: {
-    remaining: {
-      freeShipping: 'Mua thêm {amount} để được Freeship',
-      gift: 'Mua thêm {amount} để được tặng Khay đựng',
-      discount: 'Mua thêm {amount} để được giảm {value}',
-    },
-    caption: {
-      freeShipping: 'Freeship cho đơn từ {threshold}',
-      gift: 'Tặng Khay đựng cho đơn từ {threshold}',
-      discount: 'Giảm {value} cho đơn từ {threshold}',
-    },
-    allReached: 'Bạn đã nhận đủ ưu đãi: Freeship, tặng Khay đựng và giảm giá',
-    reached: 'Bạn đã được {rewards}!', and: ' & ',
-    rewards: { freeShipping: 'Freeship', gift: 'quà Khay đựng', discount: 'giảm {value}' },
-    marks: { freeShipping: 'Freeship', gift: 'Tặng khay', discount: 'Giảm {value}' },
-    upsell: { freeShipping: 'Mua thêm để được Freeship', gift: 'Mua thêm để được tặng Khay đựng', discount: 'Mua thêm để được giảm {value}' },
-    upsellDone: 'Có thể bạn cũng cần',
-  },
-  miniCart: {
-    title: 'Giỏ hàng ({count})', close: 'Đóng giỏ hàng',
-    added: 'Đã thêm {item} vào giỏ', addedMany: 'Đã thêm {count} sản phẩm vào giỏ',
-    upsell: 'Thêm để đủ Freeship', addItem: 'Thêm {name} vào giỏ',
-    note: 'Phí vận chuyển & voucher áp dụng ở bước thanh toán', viewCart: 'Xem giỏ hàng',
+  // The cart's Freeship bar and sign-in banner (frames 1097:65896 / 1097:65897, 1131:8457 / 1131:8468).
+  freeship: { remaining: 'Mua thêm {amount} để được Freeship', progress: 'Tiến độ Freeship' },
+  signInBanner: {
+    title: 'Đừng bỏ lỡ ưu đãi', body: 'Đăng nhập để tích điểm và dùng mã giảm giá của bạn ngay', action: 'Đăng nhập',
   },
   /** Trang đặt hàng thành công (#206). */
   orderSuccess: {
@@ -430,7 +413,7 @@ export const vi: Dictionary = {
   voucherTicket: {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
     expires: { one: 'HSD: {count} ngày kể từ hôm nay', other: 'HSD: {count} ngày kể từ hôm nay' },
-    conditions: 'Điều kiện',
+    conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng', expiresAt: 'Hết hạn lúc {time} {date}',
   },
   account: {
     accountInfo: 'Thông tin tài khoản', backToAccount: 'Tài khoản',
@@ -499,11 +482,10 @@ export const vi: Dictionary = {
   quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
   /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
   returnPolicy: {
-    title: 'Không thích đổi luôn · Không êm hoàn tiền',
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Không êm hoàn tiền trong 15 ngày',
-    details: 'Xem chi tiết chính sách', link: 'Chính sách đổi trả',
+    link: 'Chính sách đổi trả',
   },
   search: {
     resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',

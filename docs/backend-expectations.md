@@ -159,10 +159,11 @@ The header and footer show what they are given. The storefront decides no list, 
 
 The storefront shows the lines, rows and totals it is given and adds up no money of its own. (ADR-0003, ADR-0038)
 
-- The pricing response carries, for each line, its discount percent when it has one (the "-28%" mark).
-- It carries one total for "Giảm giá", and that total split into the product discount and the Voucher discount with its code. The mobile "Chi tiết thanh toán" sheet shows the split.
-- It carries the free-shipping threshold and the amount left to reach it. The storefront hides the bar once it is reached. Backend decides the threshold.
-- It lists every Voucher with whether it can be used now and, when it cannot, the amount still missing. Backend decides whether a guest may use a picked or typed code.
+- The pricing response carries, for each line, its discount percent when it has one (the "-28%" mark), a whole number from 1 to 99. The mock copies the product card's percent.
+- The power options of a lens line in the cart come from the product read (`GET /api/products?ids=`, each lens's `powers` with which can be bought now), not from the pricing response. Backend decides which powers can be bought.
+- It carries one total for "Giảm giá" (`saved`), and that total split into the product discount (`productDiscount`, optional: what comes off the subtotal that is not the Voucher) and the Voucher discount (`discount`) with its code in `appliedVouchers`. `saved` is the sum of both. The cart's summary "Giảm giá" and the bar's "Tiết kiệm" both show `saved`; the mobile "Chi tiết thanh toán" sheet shows the split, leaving out a part that is 0 or absent. The mock's product discount is the Bundle saving plus the Spend Tier discount.
+- It carries `freeShipping`, the free-shipping threshold and the amount still missing (`missing`), both positive, only while free shipping is not reached. The storefront draws the Freeship bar from these two figures and leaves it out once they are absent. Backend decides the threshold.
+- It lists every Voucher open to the shopper, in the order to show: each with `usable` (absent reads as usable) and, when only spend is missing, `missing`, the amount still needed. Usable ones come first. Each carries its terms as text (`description`, in the shopper's language), which "Điều kiện" shows. Backend decides whether a guest may use a picked or typed code, and refuses a code the shopper outgrew or that expired: the cart then shows the reason and drops its pick, so the best Voucher applies. The storefront keeps the picked code on the device between visits.
 - Backend decides which Gift comes with which line. A Gift tied to a line is shown under it; one tied to none is shown as its own row.
 - Shipping Options (an id and the label shown, such as "Hoả tốc (1-2 giờ)") are available before an address is typed. The fee arrives in the total once the address and the picked option are sent. Backend decides where each option is offered. The mock offers Hoả tốc and Thường.
 - `GET /api/locations` supplies the provinces and, for a province, its wards. Addresses have two levels; there is no district.

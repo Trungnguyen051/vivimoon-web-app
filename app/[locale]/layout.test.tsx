@@ -22,9 +22,8 @@ vi.mock('@/components/layout/announcement-bar', () => ({ AnnouncementBar: stub('
 vi.mock('@/components/layout/header', () => ({ Header: stub('header') }));
 vi.mock('@/components/layout/footer', () => ({ Footer: stub('footer') }));
 vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-sync') }));
-vi.mock('@/components/commerce/mini-cart', () => ({ MiniCart: stub('mini-cart') }));
 
-const shell = ['bar', 'header', 'mini-cart'];
+const shell = ['bar', 'header'];
 
 async function renderAt(locale: string, pathname: string) {
   nav.pathname = pathname;

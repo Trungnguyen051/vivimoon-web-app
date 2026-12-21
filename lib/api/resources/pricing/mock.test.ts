@@ -114,6 +114,35 @@ describe('mockPricing.priceCart', () => {
       expect(member.vouchers?.map((v) => v.code)).toContain('MEMBER20');
     });
 
+    it('marks a voucher below its minimum spend as not usable with what is missing, and lists usable ones first (spec #399)', async () => {
+      const result = await mockPricing.priceCart(req(BASELINE_LINES)); // 350.000
+      const listed = result.vouchers!;
+      for (const v of listed) {
+        const short = v.minSpend !== undefined && 350_000 < v.minSpend;
+        expect(v.usable !== false).toBe(!short);
+        if (short) expect(v.missing).toBe(v.minSpend! - 350_000);
+        else expect(v).not.toHaveProperty('missing');
+      }
+      expect(listed.find((v) => v.code === 'BIGSPEND')).toMatchObject({ usable: false, missing: 650_000 });
+      // Usable first: no usable voucher follows a greyed one.
+      expect(listed.findIndex((v) => v.usable === false)).toBeGreaterThan(listed.findLastIndex((v) => v.usable !== false));
+    });
+
+    it('lists the drawn voucher VIVI10 from 300.000₫ with an expiry still ahead, and every voucher with terms text', async () => {
+      const result = await mockPricing.priceCart(req(BASELINE_LINES));
+      const drawn = result.vouchers!.find((v) => v.code === 'VIVI10')!;
+      expect(drawn).toMatchObject({ title: 'Giảm 10%, tối đa 10k', minSpend: 300_000 });
+      expect(Date.parse(drawn.expiresAt)).toBeGreaterThan(Date.now());
+      for (const v of result.vouchers!) expect(v.description.trim(), v.code).not.toBe('');
+    });
+
+    it('knows VIVI10 once: listed once, and a typed code takes the cart frames\' 10%, not the welcome voucher\'s 50K', async () => {
+      const result = await mockPricing.priceCart({ ...req(BASELINE_LINES), voucherCode: 'vivi10' });
+      expect(result.vouchers!.filter((v) => v.code === 'VIVI10')).toHaveLength(1);
+      expect(result.appliedVouchers.map((v) => v.code)).toEqual(['VIVI10']);
+      expect(result.discount).toBe(35_000);
+    });
+
     it('applies a valid code in place of the best one, case-insensitively', async () => {
       const result = await priced('new30');
       expect(result.appliedVouchers.map((v) => v.code)).toEqual(['NEW30']);
@@ -412,6 +441,20 @@ describe('mockPricing.priceCart — Loyalty', () => {
 
 // p-aqua-daily's Bundle (content/mock/products.ts): Nước nhỏ mắt 15ml (3) and
 // Khay đựng + dụng cụ (2) at 52 with the lens as a pair (2 x 25): 55 apart, saving 3.
+describe('mockPricing.priceCart — free shipping figures (spec #399)', () => {
+  it('carries the threshold and the amount still missing while the free-shipping tier is not reached', async () => {
+    const result = await mockPricing.priceCart(req(UNDER_FREESHIP_LINES)); // 250.000
+    expect(result.freeShipping).toEqual({ threshold: 300_000, missing: 50_000 });
+  });
+
+  it('carries none once the tier is reached, at the threshold itself', async () => {
+    const at = await mockPricing.priceCart(req([{ lineKey: 'l', variantId: 'p-aqua-daily-30', quantity: 3, ...SINGLE }])); // 375.000
+    expect(at).not.toHaveProperty('freeShipping');
+    const exact = await mockPricing.priceCart(req([{ lineKey: 'l', variantId: 'p-hazel-monthly-brown-30', quantity: 3, ...SINGLE }])); // 300.000
+    expect(exact).not.toHaveProperty('freeShipping');
+  });
+});
+
 describe('mockPricing.priceCart — Bundles', () => {
   const PAIR = { purchaseUnit: 'pair', rx: { left: { sph: -2 }, right: { sph: -2 } } } as const;
   const lens = (extra: object = {}) => ({ lineKey: 'lens', variantId: 'p-aqua-daily-30', quantity: 1, ...PAIR, ...extra });
@@ -425,6 +468,12 @@ describe('mockPricing.priceCart — Bundles', () => {
     expect(result.bundleSaving).toBe(24_000);
     expect(result.bundledSubtotal).toBe(330_000);
     expect(result.total).toBe(330_000 - result.discount);
+  });
+
+  it('splits `saved` into the product discount (Bundle saving) and the Voucher discount', async () => {
+    const result = await mockPricing.priceCart(req([lens(via), drops(via), tray(via)]));
+    expect(result.productDiscount).toBe(24_000);
+    expect(result.productDiscount! + result.discount).toBe(result.saved);
   });
 
   it('saves the same with a single lens: the combo less one lens', async () => {
@@ -521,5 +570,14 @@ describe('mockPricing.priceCart — Spend Tiers and Gifts', () => {
     const at = await mockPricing.priceCart(req([aqua(7)]));
     expect(at.tierDiscount).toBe(50_000);
     expect(at.total).toBe(875_000 - at.discount - 50_000);
+  });
+
+  it('gives a line its product card percent, and none to a product without one (spec #399)', async () => {
+    const result = await mockPricing.priceCart(req([
+      { lineKey: 'hazel', variantId: 'p-sandkiss-brown', quantity: 1, ...SINGLE },
+      { lineKey: 'aqua', variantId: 'p-aqua-daily-30', quantity: 1, ...SINGLE },
+    ]));
+    expect(result.lines.find((l) => l.lineKey === 'hazel')?.discountPercent).toBe(28);
+    expect(result.lines.find((l) => l.lineKey === 'aqua')).not.toHaveProperty('discountPercent');
   });
 });

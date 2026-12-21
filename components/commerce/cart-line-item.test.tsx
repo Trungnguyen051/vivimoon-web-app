@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CartLineItem } from './cart-line-item';
+import { lineTitle } from './line-summary';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { lineKey } from '@/lib/cart/line-key';
 import type { CartLine } from '@/features/cart/cart.types';
@@ -35,10 +36,15 @@ describe('CartLineItem', () => {
     const onRemove = vi.fn();
     const onQty = vi.fn();
     render(<CartLineItem line={line} locale="en" dict={dict} onQty={onQty} onRemove={onRemove} />);
-    await userEvent.click(screen.getByRole('button', { name: dict.cart.remove }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp('^' + dict.cart.remove) }));
     expect(onRemove).toHaveBeenCalledWith(line.lineKey);
     await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
     expect(onQty).toHaveBeenCalledWith(line.lineKey, 3);
+  });
+
+  it('names the line with lineTitle', () => {
+    render(<CartLineItem line={line} locale="en" dict={dict} onQty={vi.fn()} onRemove={vi.fn()} />);
+    expect(screen.getByText(lineTitle(line, dict))).toBeInTheDocument();
   });
 
   it('renders the line summary when the line has a prescription, so two lines of the same variant are distinguishable', () => {
@@ -92,6 +98,89 @@ describe('CartLineItem', () => {
       render(<CartLineItem line={line} accessory={drops} locale="vi" dict={viDict} onQty={vi.fn()} onRemove={vi.fn()} onVariant={vi.fn()} />);
       expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
       expect(screen.getByText('Dung tích 15ml')).toBeInTheDocument();
+    });
+  });
+
+  describe('a lens line as the frames draw it (spec #399)', () => {
+    const viDict = getDictionary('vi');
+    const pairRx = { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: -3 } } as CartLine['rx'];
+    const pair: CartLine = { ...line, lineKey: lineKey('v1', pairRx as RxInput), purchaseUnit: 'pair', rx: pairRx };
+    const powers = [{ sph: 0, available: true }, { sph: -2.5, available: true }, { sph: -3, available: true }, { sph: -3.5, available: false }];
+    const gift = { productId: 'g1', variantId: 'gv1', name: 'Kits yêu mắt', quantity: 1, lineTotal: 0 as const, reason: 'product' as const, forProductId: 'p1' };
+    const renderPair = (props: Partial<Parameters<typeof CartLineItem>[0]> = {}) =>
+      render(<CartLineItem line={pair} locale="vi" dict={viDict} powers={powers} onEdit={vi.fn()} onQty={vi.fn()} onRemove={vi.fn()} {...props} />);
+
+    it('names "Xoá" with its text, and has a unit select and one power select per eye, left first', () => {
+      renderPair();
+      expect(screen.getByRole('button', { name: /^Xoá/ })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: viDict.pdp.buyAs })).toHaveTextContent('Mua theo đôi');
+      const eyes = screen.getAllByRole('combobox').slice(1);
+      expect(eyes.map((e) => e.getAttribute('aria-label'))).toEqual([viDict.rx.leftEye, viDict.rx.rightEye]);
+      expect(eyes.map((e) => e.textContent)).toEqual(['2.5', '3']);
+    });
+
+    it('a single lens has one power select', () => {
+      const single = { ...line, purchaseUnit: 'single' as const, rx: { sph: -2.5 } as CartLine['rx'] };
+      renderPair({ line: single });
+      expect(screen.getByRole('combobox', { name: viDict.pdp.buyAs })).toHaveTextContent('Mua theo chiếc');
+      expect(screen.getAllByRole('combobox')).toHaveLength(2);
+      expect(screen.getByRole('combobox', { name: viDict.rx.power })).toBeInTheDocument();
+    });
+
+    it('offers the lens powers in their order, an unavailable one disabled, and edits the line when one is picked', async () => {
+      const onEdit = vi.fn();
+      renderPair({ onEdit });
+      await userEvent.click(screen.getByRole('combobox', { name: viDict.rx.rightEye }));
+      const options = await screen.findAllByRole('option');
+      expect(options.map((o) => o.textContent)).toEqual(['0', '2.5', '3', '3.5']);
+      expect(options[3]).toHaveAttribute('aria-disabled', 'true');
+      await userEvent.click(options[1]);
+      expect(onEdit).toHaveBeenCalledWith(pair.lineKey, expect.objectContaining({ rx: expect.objectContaining({ right: { sph: -2.5 } }) }));
+    });
+
+    it('switches the unit through the unit select', async () => {
+      const onEdit = vi.fn();
+      renderPair({ onEdit });
+      await userEvent.click(screen.getByRole('combobox', { name: viDict.pdp.buyAs }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Mua theo chiếc' }));
+      expect(onEdit).toHaveBeenCalledWith(pair.lineKey, expect.objectContaining({ purchaseUnit: 'single', rx: { sph: -2.5 } }));
+    });
+
+    it('disables the power selects on the current power while the powers are not loaded, and the line still works', async () => {
+      const onQty = vi.fn();
+      renderPair({ powers: null, onQty });
+      const [left, right] = screen.getAllByRole('combobox').slice(1);
+      expect(left).toBeDisabled();
+      expect(right).toBeDisabled();
+      expect(left).toHaveTextContent('2.5');
+      await userEvent.click(screen.getByRole('button', { name: viDict.common.increaseQty }));
+      expect(onQty).toHaveBeenCalledWith(pair.lineKey, 3);
+    });
+
+    it('shows the pill and the total, and no pill without a percent', () => {
+      const { rerender } = renderPair({ lineTotal: 190_000, discountPercent: 28 });
+      expect(screen.getByText('-28%')).toBeInTheDocument();
+      expect(screen.getByText('190.000₫')).toBeInTheDocument();
+      rerender(<CartLineItem line={pair} locale="vi" dict={viDict} powers={powers} lineTotal={190_000} onQty={vi.fn()} onRemove={vi.fn()} />);
+      expect(screen.queryByText(/^-\d+%$/)).not.toBeInTheDocument();
+    });
+
+    it('draws its Gift under it with "Quà tặng" and the name', () => {
+      renderPair({ gifts: [gift] });
+      expect(screen.getByText(viDict.cart.giftLabel)).toBeInTheDocument();
+      expect(screen.getByText('Kits yêu mắt')).toBeInTheDocument();
+    });
+
+    it('a line no longer sold has no selects, no stepper and "—", and can be removed', async () => {
+      const onRemove = vi.fn();
+      renderPair({ unavailable: true, lineTotal: 190_000, discountPercent: 28, onRemove });
+      expect(screen.getByText(viDict.cart.unavailable)).toBeInTheDocument();
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: viDict.common.increaseQty })).not.toBeInTheDocument();
+      expect(screen.getByText('—')).toBeInTheDocument();
+      expect(screen.queryByText('-28%')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /^Xoá/ }));
+      expect(onRemove).toHaveBeenCalledWith(pair.lineKey);
     });
   });
 });

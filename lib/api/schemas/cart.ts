@@ -79,6 +79,10 @@ export const voucherSchema = z
     status: voucherStatusSchema,
     /** Eligible only for a signed-in shopper (spec §9 guest→member merge). Omitted/false means open to guests too. */
     memberOnly: z.boolean().optional(),
+    /** Whether the cart can use it now; absent reads as usable. */
+    usable: z.boolean().optional(),
+    /** When only spend is missing, the amount still needed to use it. */
+    missing: z.number().int().positive().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.type === 'percent' && v.value > 100) {
@@ -87,6 +91,10 @@ export const voucherSchema = z
         path: ['value'],
         message: 'a percent voucher value cannot exceed 100',
       });
+    }
+    // An amount still missing only means something for a voucher that cannot be used yet.
+    if (v.missing !== undefined && v.usable !== false) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['missing'], message: 'a voucher with an amount missing must have usable: false' });
     }
   });
 
@@ -144,6 +152,8 @@ export const pricedLineSchema = z.object({
   unitPrice: z.number().int().nonnegative(),
   lineTotal: z.number().int().nonnegative(),
   currency: currencySchema,
+  /** The line's "-28%" pill, worked out by the backend; absent shows none (spec #399). */
+  discountPercent: z.number().int().min(1).max(99).optional(),
 });
 
 /**
@@ -156,6 +166,14 @@ export const unavailableLineSchema = z.object({
   lineKey: z.string(),
   variantId: z.string(),
 });
+
+/** What the Freeship bar draws: the threshold and the amount still missing, both positive. */
+export const freeShippingSchema = z
+  .object({
+    threshold: z.number().int().positive(),
+    missing: z.number().int().positive(),
+  })
+  .refine((f) => f.missing <= f.threshold, { path: ['missing'], message: 'the amount missing cannot exceed the threshold' });
 
 /** A Spend Tier (GLOSSARY.md): a threshold in the cart's currency and what reaching it unlocks. */
 export const spendTierSchema = z.object({
@@ -213,8 +231,12 @@ export const pricedCartSchema = z.object({
   vouchers: z.array(voucherSchema).optional(),
   // Present when the request's `voucherCode` was refused; the best Voucher applies instead.
   voucherError: voucherErrorSchema.optional(),
+  // What comes off `subtotal` that is not the Voucher (Bundle saving + Spend Tier discount): the sheet's "Giảm giá sản phẩm". Absent reads as 0.
+  productDiscount: z.number().int().nonnegative().optional(),
   // Bundle saving + voucher discount + tier discount: "Tiết kiệm X". Absent reads as 0.
   saved: z.number().int().nonnegative().optional(),
+  // The free-shipping threshold and what the cart still needs to reach it. Present only while not reached.
+  freeShipping: freeShippingSchema.optional(),
   // Spend Tiers, counted from `bundledSubtotal`. All absent read as "no tiers".
   spendTiers: z.array(spendTierSchema).optional(),
   // Absent once every tier is reached.
@@ -257,4 +279,5 @@ export type PricedCart = z.infer<typeof pricedCartSchema>;
 export type SpendTier = z.infer<typeof spendTierSchema>;
 export type NextSpendTier = z.infer<typeof nextSpendTierSchema>;
 export type GiftLine = z.infer<typeof giftLineSchema>;
+export type FreeShipping = z.infer<typeof freeShippingSchema>;
 export type VoucherError = z.infer<typeof voucherErrorSchema>;

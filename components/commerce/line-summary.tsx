@@ -19,7 +19,7 @@ export function formatLineSummary(line: SummaryLine, dict: Dictionary): string |
 }
 
 /** Just the power part of the summary: "−2.50", "L −2.50 · R −3.00" or "Không độ". */
-export function formatPowers(rx: LineRx, dict: Dictionary): string {
+function formatPowers(rx: LineRx, dict: Dictionary): string {
   if (isSingleRx(rx)) return formatPower(rx.sph, dict);
   if (rx.left.sph === 0 && rx.right.sph === 0) return dict.rx.noPower;
   return `${dict.rx.left} ${power(rx.left.sph)} · ${dict.rx.right} ${power(rx.right.sph)}`;

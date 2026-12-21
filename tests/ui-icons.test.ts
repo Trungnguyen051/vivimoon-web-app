@@ -35,7 +35,6 @@ const PRODUCTS = [
   'app/[locale]/product/[slug]/page.tsx',
   // Header product menu read (#375): every file it touches.
   'components/commerce/add-to-cart.tsx',
-  'components/commerce/cart-upsell.tsx',
   'components/layout/search-box.tsx',
   'app/[locale]/checkout/(flow)/qr/[code]/page.tsx',
   'lib/products/lens-line.ts',
@@ -64,6 +63,11 @@ const PRODUCTS = [
   'components/commerce/buyer-photos.tsx',
   'components/commerce/product-videos.tsx',
   'components/commerce/collection-carousel.tsx',
+  // The cart list (spec #399, #401).
+  'components/commerce/cart-line-item.tsx',
+  'components/commerce/cart-line-item.stories.tsx',
+  'features/cart/use-line-powers.ts',
+  'app/[locale]/cart/cart-view.tsx',
 ];
 
 /**

@@ -184,8 +184,10 @@ export const en = {
   },
   cart: {
     title: 'Your Cart', empty: 'Your cart is empty', subtotal: 'Subtotal',
-    emptyBody: 'Explore soft, natural Korean lenses - or let Vivimoon suggest some for you.', emptyBrowse: 'Explore lenses',
-    checkout: 'Checkout', remove: 'Remove',
+    emptyBrowse: 'Shop now',
+    addMoreForFreeship: 'Add more for free shipping', discover: 'Discover products',
+    remove: 'Remove', removeLine: 'Remove {name}', removeAll: 'Remove all',
+    giftLabel: 'Gift', powersFailed: 'We couldn’t load the lens powers. You can still tick, remove or order.',
     accessoryOptions: { volume: 'Volume', type: 'Type' },
     orderSummary: 'Order summary', shipping: 'Shipping', free: 'Free', total: 'Total',
     discount: 'Discount', bundleSaving: 'Bundle saving',
@@ -193,19 +195,19 @@ export const en = {
     unavailableNote: 'Unavailable items are not included in the total.',
     unavailableBlocksCheckout: 'Remove unavailable items to continue.',
     priceError: 'We couldn’t update your total. Please try again.',
-    eyes: { left: 'Left eye', right: 'Right eye' },
     tierDiscount: 'Orders from {threshold}',
-    pointsRow: 'Reward points', pointsPrompt: 'Sign in to use {points} points & earn {earn} more',
-    titleCount: 'Your Cart ({count})', continueShopping: 'Continue shopping', continueShort: 'Shop more',
-    selectAll: 'Select all ({count})', selectLine: 'Select {name}', nothingSelected: 'Select at least one item to check out.',
-    gift: 'Gift: {name}', giftWith: 'Gift: {name} (with {product})',
+    pointsRow: 'Reward points',
+    titleCount: 'Your Cart ({count})',
+    selectAll: 'Select all ({count})', selectLine: 'Select {name}',
     giftRows: { product: '6-month lens gift', spendTier: 'Gift on orders from {threshold}' },
-    moveToFavorites: 'Move unselected items to Favorites', movedToFavorites: 'Moved {count} item(s) to Favorites',
     subtotalCount: 'Subtotal ({count})', voucherRow: 'Voucher {code}',
     saved: 'You save {amount} · VAT included', vatIncluded: 'VAT included',
-    proceed: 'Proceed to checkout', paymentMethods: 'Accepted payment methods',
-    payments: { cod: 'Cash on delivery', transfer: 'Bank transfer / QR', ewallet: 'E-wallet' },
+    orderButton: 'Place order', savedBar: 'You save {amount}', retry: 'Try again',
+    subtotalItems: { one: 'Subtotal ({count} item)', other: 'Subtotal ({count} items)' }, productDiscount: 'Product discount', voucherCode: 'Voucher ({code})',
+    paymentDetails: 'Payment details', showDetails: 'Show payment details',
     voucher: {
+      title: 'Vouchers', viewAll: 'View all',
+      popupList: 'Offers for you', lastMissing: 'Spend {amount} more to use the last code',
       label: 'Voucher', placeholder: 'Enter a voucher code', apply: 'Apply', list: 'Available vouchers',
       minSpend: 'Orders from {amount}', expires: 'Valid until {date}',
       errors: {
@@ -216,32 +218,10 @@ export const en = {
       },
     },
   },
-  // Spend Tiers (GLOSSARY.md): {amount}, {threshold} and {value} are formatted prices.
-  spendTier: {
-    remaining: {
-      freeShipping: 'Spend {amount} more for free shipping',
-      gift: 'Spend {amount} more for a free lens case',
-      discount: 'Spend {amount} more to get {value} off',
-    },
-    caption: {
-      freeShipping: 'Free shipping on orders from {threshold}',
-      gift: 'A free lens case on orders from {threshold}',
-      discount: '{value} off orders from {threshold}',
-    },
-    allReached: 'You have every reward: free shipping, a free lens case and money off',
-    // "You've got free shipping & a free lens case!" before what is left to the next tier.
-    reached: 'You’ve got {rewards}!', and: ' & ',
-    rewards: { freeShipping: 'free shipping', gift: 'a free lens case', discount: '{value} off' },
-    // Under the bar: each tier's threshold and reward, "300K · Freeship".
-    marks: { freeShipping: 'Free shipping', gift: 'Free case', discount: '{value} off' },
-    upsell: { freeShipping: 'Add more for free shipping', gift: 'Add more for a free lens case', discount: 'Add more to get {value} off' },
-    upsellDone: 'You may also need',
-  },
-  miniCart: {
-    title: 'Cart ({count})', close: 'Close cart',
-    added: 'Added {item} to your cart', addedMany: 'Added {count} items to your cart',
-    upsell: 'Add these for free shipping', addItem: 'Add {name} to cart',
-    note: 'Shipping and vouchers are applied at checkout', viewCart: 'View cart',
+  // {amount} is a formatted price.
+  freeship: { remaining: 'Spend {amount} more for free shipping', progress: 'Free shipping progress' },
+  signInBanner: {
+    title: 'Don’t miss out', body: 'Sign in to earn points and use your vouchers right away', action: 'Sign in',
   },
   /** The order success page (#206). */
   orderSuccess: {
@@ -431,7 +411,7 @@ export const en = {
   voucherTicket: {
     minSpend: 'Orders from {amount}', anyOrder: 'Any order', code: 'Code {code}',
     expires: { one: 'Expires {count} day from today', other: 'Expires {count} days from today' },
-    conditions: 'Conditions',
+    conditions: 'Conditions', expiresOn: 'Valid until {date}', close: 'Close', expiresAt: 'Expires at {time} on {date}',
   },
   account: {
     accountInfo: 'Account info', backToAccount: 'Account',
@@ -502,11 +482,10 @@ export const en = {
   quickAdd: { title: 'Quick add to cart', details: 'View details' },
   /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
   returnPolicy: {
-    title: 'Exchange if you don’t love it · Refund if it isn’t comfortable',
     terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
     // The checkout's one-line note; keep its period in step with `terms`.
     refundWindow: 'Uncomfortable? Refund within 15 days',
-    details: 'See the full policy', link: 'Return policy',
+    link: 'Return policy',
   },
   search: {
     resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',

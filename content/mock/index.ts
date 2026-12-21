@@ -3,7 +3,7 @@ export { accessories } from './accessories';
 export { collections } from './collections';
 export { reviews } from './reviews';
 export { users, type MockUser } from './users';
-export { vouchers, welcomeVoucher } from './vouchers';
+export { vouchers, welcomeVoucher, cartVoucher } from './vouchers';
 export { shippingRates, defaultShippingOptions } from './shipping-rates';
 export { orders } from './orders';
 export { addresses } from './addresses';

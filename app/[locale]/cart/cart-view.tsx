@@ -1,41 +1,40 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Heart, Lock01, RefreshCw01, ShoppingBag01, Stars02 } from '@untitledui/icons';
+import { ShoppingCart01, Trash01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Accessory, Product } from '@/lib/api/schemas/catalog';
-import type { GiftLine } from '@/lib/api/schemas/cart';
-import { apiRequest } from '@/lib/api/client';
 import { useCart } from '@/features/cart/use-cart';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { productListPath } from '@/lib/products/listing-url';
-import { CartLineItem } from '@/components/commerce/cart-line-item';
-import { CartUpsell } from '@/components/commerce/cart-upsell';
-import { OrderSummary } from '@/components/commerce/order-summary';
-import { SpendTierProgress } from '@/components/commerce/spend-tier-progress';
-import { VoucherPicker } from '@/components/commerce/voucher-picker';
+import { CartGiftRow, CartLineItem } from '@/components/commerce/cart-line-item';
+import { useLinePowers } from '@/features/cart/use-line-powers';
+import { CollectionCarousel } from '@/components/commerce/collection-carousel';
+import { CartSummaryCard } from '@/components/commerce/cart-summary-card';
+import { CartTotals } from '@/components/commerce/cart-totals';
+import { StickyActionBar } from '@/components/commerce/sticky-action-bar';
+import { VoucherCard } from '@/components/commerce/voucher-card';
+import { useShownError } from '@/components/commerce/voucher-code-box';
+import { VoucherPopup } from '@/components/commerce/voucher-popup';
+import { useDesktop } from '@/components/commerce/use-desktop';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
-import { formatPrice } from '@/lib/utils/format';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
-import { returnsFaqHref } from '@/lib/support/faq-links';
 
 export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   locale: Locale; dict: Dictionary; accessories?: Accessory[];
-  /** Lenses the "Mua thêm" row may offer. */
+  /** The product row under the cart: the page's server read of best-selling lenses. */
   lenses?: Product[];
 }) {
   const {
-    lines, tickedLines, hydrated, count, currency, add, updateQty, remove, edit, tick, tickAll, removeLines,
+    lines, tickedLines, hydrated, count, currency, updateQty, remove, clear, edit, tick, tickAll,
     voucherCode, setVoucherCode,
   } = useCart();
   const sessionStatus = useSessionStore((s) => s.status);
@@ -45,15 +44,20 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   // `memberOnly` voucher apply the moment a shopper signs in without a
   // page reload.
   // Only ticked lines are priced (GLOSSARY.md "Cart Line"); an unticked one shows no total.
-  const { result, isError } = usePricedCart(tickedLines, { hydrated, sessionStatus, voucherCode });
+  const { result, isError, isPending, retry } = usePricedCart(tickedLines, { hydrated, sessionStatus, voucherCode });
   // Lines the catalogue can no longer price (ADR-0012). Excluded from every
   // total server-side; here they stay visible and removable so nothing the
   // shopper put in their cart disappears without them seeing it.
   const unavailableKeys = new Set(result?.unavailableLines?.map((l) => l.lineKey) ?? []);
   const tickedKeys = new Set(tickedLines.map((l) => l.lineKey));
   const { track } = useAnalytics();
-  const [moved, setMoved] = useState<number | null>(null);
-  const price = (n: number) => formatPrice(n, result?.currency ?? currency, locale);
+  const [popupOpen, setPopupOpen] = useState(false);
+  const desktop = useDesktop();
+  // Growing to desktop closes the pop-up for good: shrinking back must not reopen it.
+  if (desktop && popupOpen) setPopupOpen(false);
+  // One refusal reason for the card and the pop-up, so typing or picking in either clears both.
+  const [shownError, clearShownError] = useShownError(result?.voucherError);
+  const powers = useLinePowers(lines.filter((l) => l.rx).map((l) => l.productId));
 
   // `view_cart` fires exactly once per cart view, the moment the first server
   // price answers — not on every re-price, or a rapid `+` click would fire a
@@ -73,35 +77,33 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
 
+  // A refused pick is cleared, so the best voucher applies from then on; the card keeps showing its reason.
+  const refusedCode = result?.voucherError?.code;
+  useEffect(() => {
+    if (refusedCode && voucherCode?.toUpperCase() === refusedCode.toUpperCase()) setVoucherCode(undefined);
+  }, [refusedCode, voucherCode, setVoucherCode]);
+
   const handleRemove = (key: string) => {
     const line = lines.find((l) => l.lineKey === key);
     if (line) {
       track({
         name: 'remove_from_cart',
-        params: { currency: line.currency, value: line.unitPrice, items: cartLinesToGa4Items([line]) },
+        params: { currency: line.currency, value: line.unitPrice * line.quantity, items: cartLinesToGa4Items([line]) },
       });
     }
     remove(key);
   };
 
-  // Members move unticked lenses to Favorites; a guest signs in first, over the cart. Accessories stay in the
-  // cart: Favorites lists catalog lenses only, so one moved there would silently disappear.
-  const movable = lines.filter((l) => !tickedKeys.has(l.lineKey) && l.rx);
-  async function moveToFavorites() {
-    if (sessionStatus !== 'authenticated') {
-      openAuth('sign-in');
-      return;
+  // "Xoá tất cả" sends one `remove_from_cart` with every line (spec #399), then empties the cart.
+  const handleRemoveAll = () => {
+    if (lines.length > 0) {
+      track({
+        name: 'remove_from_cart',
+        params: { currency: lines[0].currency, value: lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0), items: cartLinesToGa4Items(lines) },
+      });
     }
-    const ids = [...new Set(movable.map((l) => l.productId))];
-    const results = await Promise.all(
-      ids.map((productId) => apiRequest('/api/account/favorites', { method: 'POST', body: { productId } })),
-    );
-    // Only lines whose favorite was saved leave the cart: a failed save loses nothing.
-    const saved = new Set(ids.filter((_, i) => results[i].ok));
-    const gone = movable.filter((l) => saved.has(l.productId));
-    removeLines(gone.map((l) => l.lineKey));
-    setMoved(gone.length);
-  }
+    clear();
+  };
 
   // The cart lives in localStorage behind zustand `persist` with
   // `skipHydration: true` — unreadable until rehydrate() runs. Gate on
@@ -126,34 +128,30 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
   if (lines.length === 0) {
     return (
-      <PageContainer>
-        <Empty className="py-24">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ShoppingBag01 />
-            </EmptyMedia>
-            <EmptyTitle>{dict.cart.empty}</EmptyTitle>
-            <EmptyDescription>{dict.cart.emptyBody}</EmptyDescription>
-          </EmptyHeader>
-          {/* The way on (Figma 64:708): the lens listing. The frame's second, the scored quiz, is gone (spec #365). */}
-          <EmptyContent className="flex-row flex-wrap justify-center">
-            <Link href={productListPath(locale)} className={buttonVariants({ size: 'lg' })}>
-              {dict.cart.emptyBrowse}
-            </Link>
-          </EmptyContent>
-        </Empty>
+      <PageContainer className="pb-20">
+        <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{fill(dict.cart.titleCount, { count: 0 })}</h1>
+        {/* As 1131:7777 and 1098:69992 draw it. The way on opens the product list (ADR 0033). */}
+        <div className="flex flex-col items-center gap-3 py-10 lg:gap-6 lg:pb-20 lg:pt-6">
+          <div className="flex size-18 items-center justify-center rounded-full bg-primary-1 lg:size-24">
+            <div className="flex items-center justify-center lg:size-16 lg:rounded-full lg:bg-primary-2">
+              <ShoppingCart01 aria-hidden className="size-8 text-neutral-1" />
+            </div>
+          </div>
+          <p className="text-body-14 text-neutral-2 lg:text-body-18 lg:text-neutral-1">{dict.cart.empty}</p>
+          <Link href={productListPath(locale)} className={buttonVariants({ size: 'lg', className: 'max-lg:h-9 max-lg:px-4 max-lg:text-body-14' })}>
+            {dict.cart.emptyBrowse}
+          </Link>
+        </div>
+        <CollectionCarousel title={dict.cart.discover} products={lenses} locale={locale} dict={dict} />
       </PageContainer>
     );
   }
 
   const gifts = result?.gifts ?? [];
-  const giftTitle = (g: GiftLine) => {
-    const forLine = g.forProductId ? tickedLines.find((l) => l.productId === g.forProductId) : undefined;
-    if (!forLine) return fill(dict.cart.gift, { name: g.name });
-    const product = [forLine.name, forLine.replacement && dict.filters.replacements[forLine.replacement]].filter(Boolean).join(' ');
-    return fill(dict.cart.giftWith, { name: g.name, product });
-  };
-  const giftThreshold = result?.spendTiers?.find((t) => t.reward === 'gift')?.threshold ?? 0;
+  // A Gift tied to a ticked line's product sit under the first such line; any other is its own row.
+  const giftLine = (productId: string) => tickedLines.find((l) => l.productId === productId)?.lineKey;
+  const giftsFor = (lineKey: string) => gifts.filter((g) => g.forProductId && giftLine(g.forProductId) === lineKey);
+  const looseGifts = gifts.filter((g) => !g.forProductId || !giftLine(g.forProductId));
   const appliedVoucher = result?.appliedVouchers[0];
   const tickedCount = tickedLines.reduce((sum, l) => sum + l.quantity, 0);
   const allTicked = tickedLines.length === lines.length;
@@ -161,38 +159,44 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   return (
     <>
       <PageContainer className="pb-12 md:pb-20">
-        <div className="flex items-end justify-between gap-4 pb-6">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
-            {fill(dict.cart.titleCount, { count })}
-          </h1>
-          <Link href={`/${locale}`} className="flex items-center gap-1.5 pb-1 text-sm underline underline-offset-4 md:text-base">
-            <ChevronLeft aria-hidden className="hidden size-4 md:block" />
-            <span className="hidden md:inline">{dict.cart.continueShopping}</span>
-            <span className="md:hidden">{dict.cart.continueShort}</span>
-          </Link>
-        </div>
+        <h1 className="pb-6 text-title-20 lg:text-title-48">
+          {fill(dict.cart.titleCount, { count })}
+        </h1>
 
         <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
           <div className="min-w-0">
-            {result ? (
-              <SpendTierProgress
-                next={result.nextSpendTier} tiers={result.spendTiers} currency={result.currency ?? currency} locale={locale} dict={dict}
-                className="gap-3 rounded-lg p-4 md:p-5"
-              />
-            ) : null}
 
-            <label className="flex cursor-pointer items-center gap-3 border-b py-5 text-sm md:text-base">
-              <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
-              {fill(dict.cart.selectAll, { count: lines.length })}
-            </label>
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-6 py-4">
+              <label className="flex cursor-pointer items-center gap-3 text-body-14 lg:text-body-16">
+                <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
+                {fill(dict.cart.selectAll, { count: lines.length })}
+              </label>
+              <button
+                type="button"
+                onClick={handleRemoveAll}
+                className="flex items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-lg:tap-44 lg:text-body-16"
+              >
+                <Trash01 aria-hidden className="size-4 lg:size-6" />
+                {dict.cart.removeAll}
+              </button>
+            </div>
+
+            {/* Mounted before its text arrives, so a failed read is announced. */}
+            <p role="status" className={powers.status === 'failed' ? 'py-3 text-body-14 text-destructive' : undefined}>
+              {powers.status === 'failed' ? dict.cart.powersFailed : null}
+            </p>
 
             {lines.map((l) => {
               const pricedLine = result?.lines.find((pl) => pl.lineKey === l.lineKey);
+              const isTicked = tickedKeys.has(l.lineKey);
               return (
                 <CartLineItem key={l.lineKey} line={pricedLine ? { ...l, currency: pricedLine.currency } : l} locale={locale} dict={dict}
-                  ticked={tickedKeys.has(l.lineKey)}
+                  ticked={isTicked}
                   onTick={tick}
-                  lineTotal={pricedLine?.lineTotal ?? null}
+                  lineTotal={isTicked ? pricedLine?.lineTotal ?? null : null}
+                  discountPercent={isTicked ? pricedLine?.discountPercent : undefined}
+                  gifts={giftsFor(l.lineKey)}
+                  powers={powers.status === 'ready' ? powers.byProduct[l.productId] ?? null : null}
                   unavailable={unavailableKeys.has(l.lineKey)}
                   onQty={(key, q) => (q < 1 ? handleRemove(key) : updateQty(key, q))}
                   onRemove={handleRemove}
@@ -203,115 +207,67 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
               );
             })}
 
-            {gifts.map((g) => (
-              <div key={g.variantId} className="mt-4 flex items-center gap-4 rounded-lg bg-muted/60 p-4 sm:pl-9">
-                <span className="relative size-16 shrink-0 overflow-hidden rounded-md bg-background">
-                  {g.image ? <Image src={g.image} alt="" fill className="object-cover" sizes="64px" /> : null}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-                  <span className="font-medium">{giftTitle(g)}</span>
-                  {g.description ? <span className="text-muted-foreground">{g.description}</span> : null}
-                </span>
-                <span className="self-start text-sm font-semibold tabular-nums sm:self-center">{price(0)}</span>
-              </div>
+            {looseGifts.map((g) => (
+              <div key={g.variantId} className="border-b border-neutral-6 py-4"><CartGiftRow gift={g} dict={dict} /></div>
             ))}
-
-            <div className="flex flex-col gap-1 py-5">
-              <button
-                type="button"
-                onClick={moveToFavorites}
-                disabled={sessionStatus === 'authenticated' && movable.length === 0}
-                className="flex w-fit items-center gap-2 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Heart aria-hidden className="size-5" />
-                {dict.cart.moveToFavorites}
-              </button>
-              {moved !== null ? (
-                <p role="status" className="text-sm">{fill(dict.cart.movedToFavorites, { count: moved })}</p>
-              ) : null}
-            </div>
           </div>
 
-          <OrderSummary
-            className="gap-5 rounded-lg bg-muted/60 py-6 ring-0 max-lg:bg-transparent max-lg:[--card-spacing:0px] md:py-8 lg:[--card-spacing:--spacing(8)] [&_[data-slot=card-footer]]:border-0 [&_[data-slot=card-footer]]:bg-transparent [&_[data-slot=card-footer]]:pt-0 [&_[data-slot=card-title]]:text-2xl"
-            subtotal={result?.subtotal ?? null}
-            subtotalLabel={fill(dict.cart.subtotalCount, { count: tickedCount })}
-            bundleSaving={result?.bundleSaving}
-            gifts={gifts.map((g) => ({
-              label: g.reason === 'product'
-                ? dict.cart.giftRows.product
-                : fill(dict.cart.giftRows.spendTier, { threshold: price(giftThreshold) }),
-              name: g.name,
-            }))}
-            discount={result?.discount ?? null}
-            discountLabel={appliedVoucher ? fill(dict.cart.voucherRow, { code: appliedVoucher.code }) : undefined}
-            tierDiscount={result?.tierDiscount}
-            spendTiers={result?.spendTiers}
-            shipping={result?.shipping ?? null}
-            total={result?.total ?? null}
-            saved={result?.saved}
+          <div className="flex min-w-0 flex-col gap-6">
+          <VoucherCard
+            vouchers={result?.vouchers ?? []}
+            applied={appliedVoucher?.code}
+            error={shownError}
+            onClearError={clearShownError}
+            freeShipping={result?.freeShipping}
+            guest={sessionStatus === 'anonymous'}
+            onPick={setVoucherCode}
+            onSignIn={() => openAuth('sign-in')}
+            onViewAll={() => setPopupOpen(true)}
             currency={result?.currency ?? currency} locale={locale} dict={dict}
-            ctaHref={`/${locale}/checkout`} ctaLabel={dict.cart.proceed}
-            ctaIcon={<Lock01 aria-hidden className="size-4.5" />}
-            note={unavailableKeys.size > 0 ? dict.cart.unavailableNote : undefined}
-            // Checkout is blocked, not silently partial: order placement
-            // refuses an unavailable line anyway (ADR-0012), so sending the
-            // shopper on would only fail later, further from the fix.
-            ctaBlockedReason={
-              tickedLines.length === 0
-                ? dict.cart.nothingSelected
-                : unavailableKeys.size > 0
-                  ? dict.cart.unavailableBlocksCheckout
-                  : isError ? dict.cart.priceError : undefined
-            }
-            footer={(
-              <>
-                <ul aria-label={dict.cart.paymentMethods} className="flex flex-wrap justify-center gap-2 lg:justify-start">
-                  {(['cod', 'transfer', 'ewallet'] as const).map((m) => (
-                    <li key={m} className="rounded-md border bg-background px-2 py-0.5 text-xs">{dict.cart.payments[m]}</li>
-                  ))}
-                </ul>
-                <div className="flex flex-col gap-1.5 rounded-lg bg-background px-4 py-3">
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    <RefreshCw01 aria-hidden className="size-4.5 shrink-0" />
-                    {dict.returnPolicy.title}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{dict.returnPolicy.terms}</p>
-                  <Link href={returnsFaqHref(locale, 'dieu-kien-doi-tra')} className="w-fit text-xs underline underline-offset-4">
-                    {dict.returnPolicy.details}
-                  </Link>
-                </div>
-              </>
-            )}
-          >
-            <p className="text-sm font-medium">{dict.cart.voucher.label}</p>
-            <VoucherPicker
-              vouchers={result?.vouchers ?? []}
-              applied={appliedVoucher?.code}
-              error={result?.voucherError}
-              onChoose={setVoucherCode}
-              currency={result?.currency ?? currency} locale={locale} dict={dict}
-            />
-            {sessionStatus === 'anonymous' && result?.pointsUsable ? (
-              <button
-                type="button"
-                onClick={() => openAuth('sign-in')}
-                className="flex w-full items-center gap-3 rounded-lg bg-background px-4 py-3 text-left text-sm"
-              >
-                <Stars02 aria-hidden className="size-4.5 shrink-0" />
-                <span className="min-w-0 flex-1">
-                  {fill(dict.cart.pointsPrompt, { points: result.pointsUsable, earn: result.pointsToEarn ?? 0 })}
-                </span>
-                <ChevronRight aria-hidden className="size-4 shrink-0" />
-              </button>
-            ) : null}
-          </OrderSummary>
+          />
+          <VoucherPopup
+            open={popupOpen && !desktop} onOpenChange={setPopupOpen}
+            vouchers={result?.vouchers ?? []}
+            applied={appliedVoucher?.code}
+            error={shownError}
+            onClearError={clearShownError}
+            guest={sessionStatus === 'anonymous'}
+            onPick={setVoucherCode}
+            onSignIn={() => { setPopupOpen(false); openAuth('sign-in'); }}
+            currency={result?.currency ?? currency} locale={locale} dict={dict}
+          />
+          <CartSummaryCard
+            subtotal={result?.subtotal ?? null} subtotalCount={tickedCount}
+            saved={result ? result.saved ?? 0 : null}
+            shipping={result?.shipping ?? null} total={result?.total ?? null}
+            failed={isError} onRetry={retry} unavailableNote={unavailableKeys.size > 0}
+            currency={result?.currency ?? currency} locale={locale} dict={dict}
+          />
+          </div>
+        </div>
+        {/* The title follows the response: while it carries free-shipping figures the row is the way to reach them. */}
+        <div className="mt-10 lg:mt-20">
+          <CollectionCarousel
+            title={result?.freeShipping ? dict.cart.addMoreForFreeship : dict.cart.discover}
+            products={lenses} locale={locale} dict={dict}
+          />
         </div>
       </PageContainer>
 
-      <CartUpsell
-        accessories={accessories} lenses={lenses} inCart={lines.map((l) => l.productId)}
-        next={result?.nextSpendTier} onAdd={add} locale={locale} dict={dict}
+      {/* The only way on. Disabled with nothing ticked, with a ticked line no longer sold, and while the total shown is not current (#299, ADR 0038). */}
+      <StickyActionBar
+        total={result?.total ?? null} saved={result?.saved ?? 0}
+        label={dict.cart.orderButton} href={`/${locale}/checkout`}
+        disabled={tickedLines.length === 0 || unavailableKeys.size > 0 || isPending || isError}
+        currency={result?.currency ?? currency} locale={locale} dict={dict}
+        details={(
+          <CartTotals
+            split={{ productDiscount: result?.productDiscount, voucherDiscount: result?.discount, voucherCode: appliedVoucher?.code }}
+            subtotal={result?.subtotal ?? null} subtotalCount={tickedCount}
+            shipping={result?.shipping ?? null} total={result?.total ?? null}
+            currency={result?.currency ?? currency} locale={locale} dict={dict}
+          />
+        )}
       />
     </>
   );

@@ -45,6 +45,13 @@ const CONVERTED = [
   'features/auth/complete-profile-step.tsx',
   'features/auth/welcome-step.tsx',
   'components/commerce/voucher-ticket.tsx',
+  'components/commerce/cart-totals.tsx',
+  'components/commerce/cart-totals.stories.tsx',
+  'components/commerce/cart-summary-card.stories.tsx',
+  'components/commerce/sticky-action-bar.stories.tsx',
+  'stories/cart-page.stories.tsx',
+  'components/commerce/cart-summary-card.tsx',
+  'components/commerce/sticky-action-bar.tsx',
   'features/auth/forgot-password-step.tsx',
   'features/account-menu/account-menu.tsx',
   'features/account-menu/rows.ts',
@@ -124,11 +131,29 @@ const CONVERTED = [
   'components/commerce/recently-viewed.tsx',
   'components/commerce/recently-viewed.stories.tsx',
   'features/recently-viewed/recently-viewed.ts',
+  // The cart's "Mã giảm giá" card (#402).
+  'components/commerce/voucher-card.tsx',
+  'components/commerce/voucher-card.stories.tsx',
+  'components/commerce/voucher-ticket.stories.tsx',
+  'components/commerce/freeship-progress.tsx',
+  'components/commerce/freeship-progress.stories.tsx',
+  'components/commerce/sign-in-banner.tsx',
+  'components/commerce/sign-in-banner.stories.tsx',
   // The card picture morph (#393).
   'components/commerce/picture-morph.tsx',
   'components/commerce/product-card.tsx',
   // The whole product page (#394).
   'stories/product-page.stories.tsx',
+  // The cart list (spec #399, #401).
+  'components/commerce/cart-line-item.tsx',
+  'components/commerce/cart-line-item.stories.tsx',
+  'features/cart/use-line-powers.ts',
+  'app/[locale]/cart/cart-view.tsx',
+  // The mobile voucher pop-up (#404).
+  'components/commerce/voucher-popup.tsx',
+  'components/commerce/voucher-popup.stories.tsx',
+  'components/commerce/voucher-code-box.tsx',
+  'components/commerce/voucher-code-box.stories.tsx',
 ];
 
 /**
