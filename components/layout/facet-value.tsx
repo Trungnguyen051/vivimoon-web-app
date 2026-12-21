@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import type { Locale } from '@/lib/i18n/config';
-import type { FilterGroupId, ProductMenuGroup } from '@/lib/api/schemas/catalog';
+import type { ProductMenuGroup } from '@/lib/api/schemas/catalog';
 import { oneFilterHref, productListPath } from '@/lib/products/listing-url';
 
 /**
@@ -17,9 +17,13 @@ const accessoriesPath = (locale: Locale) => `/${locale}/collection/accessories`;
 
 /**
  * The filter column's section id of each lens group in the menu (the column's own group ids; the
- * menu calls the replacement group `expiry`). Phụ kiện has none: it opens its own page.
+ * menu calls the replacement group `expiry`). Phụ kiện has none: it opens its own page. Typed from
+ * the filter group the schema gives each group's values, so the two cannot drift; not read from the
+ * values themselves, because a group may come with none.
  */
-const SECTION_OF: Record<ProductMenuGroup['id'], FilterGroupId | null> = {
+const SECTION_OF: {
+  [G in ProductMenuGroup as G['id']]: G['values'][number] extends { filter: { group: infer F } } ? F : null;
+} = {
   color: 'color', expiry: 'replacement', diameter: 'diameter', accessories: null,
 };
 

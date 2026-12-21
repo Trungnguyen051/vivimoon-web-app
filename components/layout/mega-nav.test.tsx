@@ -179,29 +179,36 @@ describe('MegaNav', () => {
         const first = group.values[0];
         return 'filter' in first ? `/${locale}/collection/all-lenses#${first.filter.group}` : `/${locale}/collection/accessories`;
       };
+      const groupHref = (id: (typeof MENU.groups)[number]['id']) => {
+        const href = screen.getByRole('link', { name: dict.nav.facets[id] }).getAttribute('href');
+        if (!href) throw new Error(`The group ${id} is not a link`);
+        return href;
+      };
 
       afterEach(() => { pathname.search = ''; });
 
       it.each(MENU.groups.map((group) => group.id))('opens the group %s at its own address', async (id) => {
         await openProducts(locale);
-        const group = MENU.groups.find((g) => g.id === id)!;
+        const group = MENU.groups.find((g) => g.id === id);
+        if (!group) throw new Error(`The read has no group ${id}`);
 
-        const href = screen.getByRole('link', { name: dict.nav.facets[id] }).getAttribute('href')!;
+        const href = groupHref(id);
         expect(href).toBe(expected(group));
         expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
       });
 
       it.each(MENU.groups.filter((group) => 'filter' in group.values[0]).map((group) => group.id))('follows %s to the list with no filter on and its section there', async (id) => {
         await openProducts(locale);
-        const group = MENU.groups.find((g) => g.id === id)!;
-        const href = screen.getByRole('link', { name: dict.nav.facets[id] }).getAttribute('href')!;
+        const first = MENU.groups.find((g) => g.id === id)?.values[0];
+        if (!first || !('filter' in first)) throw new Error(`The read has no lens value under ${id}`);
+        const href = groupHref(id);
 
         await follow(href, locale);
 
         const fragment = new URL(href, 'https://vivimoon.test').hash.slice(1);
-        expect(fragment).toBe('filter' in group.values[0] ? group.values[0].filter.group : '');
-        const section = document.getElementById(fragment)!;
-        expect(section, `the section #${fragment}`).toBeInTheDocument();
+        expect(fragment).toBe(first.filter.group);
+        const section = document.getElementById(fragment);
+        if (!section) throw new Error(`The list has no section #${fragment}`);
         expect(screen.getByRole('complementary')).toContainElement(section);
         // No filter on: no chip, and nothing ticked in the column.
         const chip = fill(dict.collection.removeFilter, { name: '' });

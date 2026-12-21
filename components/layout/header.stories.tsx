@@ -79,8 +79,7 @@ export const MobileWithCount: Story = { globals: { viewport: { value: 'mobile' }
 
 /** The open panel hangs from the header with no line of the page between them (#440). */
 async function expectPanelFlushUnderHeader() {
-  // The popup has no data-slot of its own, so it is found through its content and its rounded bottom.
-  const panel = document.querySelector('[data-slot="navigation-menu-content"]')?.closest('[class*="rounded-b-3xl"]');
+  const panel = document.querySelector('[data-slot="navigation-menu-popup"]');
   const header = document.querySelector('header');
   if (!panel || !header) throw new Error('The open panel or the header is missing');
   // The popup fades in over `base`; its edges are placed from the first frame, so no wait is needed.

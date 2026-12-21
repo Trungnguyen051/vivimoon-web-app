@@ -64,9 +64,13 @@ export const ColorSectionDesktop: Story = {
   play: async ({ canvas }) => {
     // The address `#color` only scrolls (spec #436 B1): the section carries its id, no chip shows and nothing is pressed.
     const section = canvas.getByRole('button', { name: dict.nav.facets.color }).closest('#color');
-    await expect(section).toBeInTheDocument();
+    if (!section) throw new Error('The Màu sắc section carries no id "color"');
     // What following the link does: the browser scrolls the section into view.
-    section?.scrollIntoView({ behavior: 'instant' });
+    section.scrollIntoView({ behavior: 'instant' });
+    // It lands on screen, below where the page's 80px header (not drawn here) would cover it.
+    const { top } = section.getBoundingClientRect();
+    await expect(top).toBeGreaterThanOrEqual(80);
+    await expect(top).toBeLessThan(window.innerHeight);
     await expect(canvas.queryByRole('button', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
     await expect(canvas.queryAllByRole('button', { pressed: true })).toHaveLength(0);
   },
