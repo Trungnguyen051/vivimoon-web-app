@@ -10,7 +10,6 @@ import { sourceFiles, isStory, isTest } from './source-files';
 /** On master without stories when this check arrived (#384 retro); none was written then. */
 const WHEN = 'predates the check; no stories yet';
 const NO_STORIES: Record<string, string> = {
-  'components/commerce/address-book.tsx': 'reads and writes the address routes with fetch itself; waits for #408 (MSW). Its list is in address-book-list.stories.tsx, its form in address-form.stories.tsx',
   'components/commerce/article-cards.tsx': WHEN,
   'components/commerce/favorite-button.tsx': WHEN,
   'components/commerce/guide-feedback.tsx': WHEN,

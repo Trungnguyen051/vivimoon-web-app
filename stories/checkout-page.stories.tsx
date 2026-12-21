@@ -1,0 +1,108 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen, waitFor } from 'storybook/test';
+import CheckoutPage from '@/app/[locale]/checkout/(flow)/page';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { lineKey } from '@/lib/cart/line-key';
+import { formatPrice } from '@/lib/utils/format';
+import { useCartStore } from '@/features/cart/cart-store';
+import { useSessionStore } from '@/features/session/session-store';
+import type { CartLine } from '@/features/cart/cart.types';
+
+const dict = getDictionary('vi');
+const t = dict.checkout;
+
+const lens = (await mockCatalog.getProductBySlug('sandkiss'))!;
+const variant = lens.variants[0];
+const rx = { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: -3 } } as const;
+/** A pair of the Sandkiss lens: priced by `POST /api/cart/price`, which Mock Service Worker answers from the pricing mock. */
+const lensLine: CartLine = {
+  lineKey: lineKey(variant.id, rx), productId: lens.id, variantId: variant.id, name: lens.name, sku: variant.sku, color: variant.colorLabel,
+  unitPrice: variant.price * 2, currency: 'VND', quantity: 1, image: lens.images[0], purchaseUnit: 'pair', rx, lensLine: 'moisture', replacement: lens.replacement,
+};
+const member = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678', email: 'mai@example.vn' };
+
+const checkingOut = (user: typeof member | null) => () => {
+  useSessionStore.setState(user ? { user, status: 'authenticated' } : { user: null, status: 'anonymous' });
+  useCartStore.setState({ lines: [lensLine], unticked: [], voucherCode: undefined, buyNowLine: null, hydrated: true });
+};
+
+/**
+ * The whole checkout page as the server renders it (the shipping options come from the mock read), under the route's
+ * own padding. The order summary reads `POST /api/cart/price`, the province and ward selects `GET /api/locations` and a
+ * member's Address Book `/api/account/addresses`, all from the browser: Mock Service Worker answers them from the house
+ * mocks (`.storybook/handlers.ts`). Guest `1097:66580` / `1133:8462`; member `1098:76855` / `1136:11020`.
+ *
+ * @summary The whole checkout page for the by-eye check: a guest's and a member's form with one priced lens pair, at 1440 and 375.
+ */
+const meta = {
+  title: 'Checkout/CheckoutPage',
+  parameters: { layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/checkout' } } },
+  /** `-m-6` undoes the preview's padding, so the page has the screen's full width, its own gutter only. */
+  decorators: [(Story) => <div className="-m-6"><Story /></div>],
+  loaders: [async () => ({ page: await CheckoutPage({ params: Promise.resolve({ locale: 'vi' }) }) })],
+  render: (_, { loaded }) => <div>{loaded.page}</div>,
+} satisfies Meta;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+/** The order summary has the server's price: the lens pair's line total is on the page. */
+const priced: NonNullable<Story['play']> = async ({ canvas }) => {
+  await waitFor(() => expect(canvas.getAllByText(formatPrice(lensLine.unitPrice, 'VND', 'vi')).length).toBeGreaterThan(0));
+};
+
+/** @summary A guest's checkout at 1440: the empty form, the shipping and payment choices and the priced summary. Frame 1097:66580. */
+export const GuestWithLinesDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  beforeEach: checkingOut(null),
+  play: async (context) => {
+    await priced(context);
+    await expect(context.canvas.queryByRole('button', { name: dict.addressBook.open })).toBeNull();
+  },
+};
+
+/** @summary A guest's checkout on a phone, with the sign-in banner above the form. Frame 1133:8462. */
+export const GuestWithLinesMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: checkingOut(null),
+  play: async (context) => {
+    await priced(context);
+    await expect(context.canvas.getByText(dict.signInBanner.title)).toBeVisible();
+  },
+};
+
+/** @summary A member's checkout at 1440: the same page with "Chọn từ địa chỉ đã lưu" at the right of section 1. Frame 1098:76855. */
+export const MemberWithLinesDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  beforeEach: checkingOut(member),
+  play: async (context) => {
+    await priced(context);
+    await expect(context.canvas.getByRole('button', { name: dict.addressBook.open })).toBeVisible();
+  },
+};
+
+/** @summary A member's checkout on a phone, with "Chọn địa chỉ đã lưu" and no sign-in banner. Frame 1136:11020. */
+export const MemberWithLinesMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: checkingOut(member),
+  play: async (context) => {
+    await priced(context);
+    await expect(context.canvas.getByRole('button', { name: dict.addressBook.openShort })).toBeVisible();
+  },
+};
+
+/** @summary A member opens the Address Book and taps "Sử dụng" on the default Address: the pop-up closes and the form holds that Address, its ward read from `/api/locations`, at 1440. */
+export const MemberUsesSavedAddressDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  beforeEach: checkingOut(member),
+  play: async ({ canvas, userEvent }) => {
+    await priced({ canvas } as never);
+    await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.open }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click((await screen.findAllByRole('button', { name: dict.addressBook.use }))[0]);
+    await waitFor(() => expect(dialog).not.toBeVisible());
+    await expect(canvas.getByLabelText(t.recipient)).toHaveValue('Nguyễn Thị Mai');
+    await expect(canvas.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
+  },
+};

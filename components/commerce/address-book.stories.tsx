@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, fn, screen, waitFor } from 'storybook/test';
+import { http } from 'msw';
+import { fail } from '@/.storybook/handlers';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { useSessionStore } from '@/features/session/session-store';
+import { AddressBook } from './address-book';
+
+const dict = getDictionary('vi');
+const t = dict.addressBook;
+
+/**
+ * The member's Address Book pop-up, open (frames `1098:76839` list and `1098:78433` edit at 1440; `1136:10999` and
+ * `1136:11153` at 375). It reads and writes `/api/account/addresses` from the browser: Mock Service Worker answers
+ * from the account mock, which starts each story with the seed member's two saved Addresses.
+ *
+ * @summary The Address Book pop-up: the list, the edit and add views, and a failed load, at 1440 and 375.
+ */
+const meta = {
+  title: 'Commerce/AddressBook',
+  component: AddressBook,
+  args: { open: true, onOpenChange: fn(), onUse: fn(), dict },
+  render: function Render(args) {
+    const [open, setOpen] = useState(args.open);
+    return <AddressBook {...args} open={open} onOpenChange={setOpen} />;
+  },
+  beforeEach: () => useSessionStore.setState({ user: { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678' }, status: 'authenticated' }),
+} satisfies Meta<typeof AddressBook>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const desktop = { globals: { viewport: { value: 'desktop' } } } as const;
+const mobile = { globals: { viewport: { value: 'mobile' } } } as const;
+
+/** The pop-up portals out of the story's canvas: wait for its title, then for the list the browser read. */
+const listShown = (badge: string): NonNullable<Story['play']> => async () => {
+  await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
+  await expect(await screen.findByText('12 Lê Lợi, Bến Nghé, Hồ Chí Minh')).toBeVisible();
+  await expect(screen.getByText(badge)).toBeVisible();
+};
+
+/** Opens the second (not default) Address's edit view, where "Xoá địa chỉ" shows. */
+const editShown = (badge: string): NonNullable<Story['play']> => async (context) => {
+  const { userEvent } = context;
+  await listShown(badge)(context);
+  await userEvent.click(screen.getAllByRole('button', { name: t.edit })[1]);
+  await expect(await screen.findByRole('heading', { name: t.editTitle })).toBeVisible();
+  await expect(screen.getByRole('button', { name: t.remove })).toBeVisible();
+};
+
+/** @summary The member's two saved Addresses, the default badged, each with "Sửa" and "Sử dụng", at 1440. Frame 1098:76839. */
+export const ListDesktop: Story = { ...desktop, play: listShown(t.defaultBadge) };
+
+/** @summary The same list on a phone. Frame 1136:10999. */
+export const ListMobile: Story = { ...mobile, play: listShown(t.defaultBadgeShort) };
+
+/** @summary "Sửa địa chỉ" for a non-default Address: the form, the default tick, "Xoá địa chỉ" and "Lưu chỉnh sửa", at 1440. Frame 1098:78433. */
+export const EditDesktop: Story = { ...desktop, play: editShown(t.defaultBadge) };
+
+/** @summary The same edit view on a phone. Frame 1136:11153. */
+export const EditMobile: Story = { ...mobile, play: editShown(t.defaultBadgeShort) };
+
+/** @summary "Thêm địa chỉ": the empty form with "Lưu địa chỉ" and no "Xoá địa chỉ", at 1440. */
+export const AddDesktop: Story = {
+  ...desktop,
+  play: async (context) => {
+    await listShown(t.defaultBadge)(context);
+    await context.userEvent.click(screen.getByRole('button', { name: t.add }));
+    await expect(await screen.findByRole('button', { name: t.saveNew })).toBeVisible();
+    await expect(screen.queryByRole('button', { name: t.remove })).toBeNull();
+  },
+};
+
+/** @summary The book's read fails: "Chưa tải được sổ địa chỉ." with "Thử lại", at 1440 (not drawn; today's behaviour). */
+export const LoadFailedDesktop: Story = {
+  ...desktop,
+  beforeEach: ({ msw }) => msw.use(http.get('/api/account/addresses', () => fail('upstream_unavailable', 'Address book is down'))),
+  play: async () => {
+    await expect(await screen.findByText(new RegExp(t.loadFailed))).toBeVisible();
+    await expect(screen.getByRole('button', { name: t.retry })).toBeVisible();
+  },
+};

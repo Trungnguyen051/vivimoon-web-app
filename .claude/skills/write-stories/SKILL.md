@@ -17,4 +17,4 @@ Run `npx storybook skills write-stories` in a command of its own, without `head`
 
 ## Project note: where page data comes from
 
-A page that is a server component feeds its stories from `lib/api/resources/*/mock`. A page that prices or loads in the browser with `fetch` waits for the mocking tool chosen in #408 (link its ADR here when it lands); until then it gets page tests, not stories. Do not replace `fetch` or add a dependency for it here.
+A page that is a server component feeds its stories from `lib/api/resources/*/mock`. A page or pop-up that loads or prices in the browser with `fetch` (through `apiRequest`) is answered by Mock Service Worker, from the same mocks: the default handlers are in `.storybook/handlers.ts` and apply to every story ([ADR 0042](../../../docs/adr/0042-storybook-answers-the-browsers-requests-with-msw-from-the-house-mocks.md)). To mock a request in a story, override a handler with `msw.use(http.get(...))` in the story's `beforeEach`; to serve a new route, add its handler to `handlers.ts`. Do not replace `fetch`, and do not write response JSON in a story beyond the error a story forces.

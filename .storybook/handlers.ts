@@ -1,0 +1,101 @@
+import { http, HttpResponse, type HttpHandler } from 'msw';
+import { catalog } from '@/lib/api/resources/catalog';
+import { pricing, PricingError } from '@/lib/api/resources/pricing';
+import { locations } from '@/lib/api/resources/locations';
+import { account } from '@/lib/api/resources/account';
+import { AddressError, resetMockAddressesState } from '@/lib/api/resources/account/mock';
+import { addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
+import { priceCartRequestSchema } from '@/lib/api/schemas/cart';
+import { productQuerySchema } from '@/lib/api/schemas/catalog';
+import { HTTP_STATUS, type ErrorCode } from '@/lib/api/schemas/common';
+import { useSessionStore } from '@/features/session/session-store';
+import type { z } from 'zod';
+
+/**
+ * The browser-side reads and writes a story can trigger, answered from the same house mocks the app's route
+ * handlers call (`lib/api/resources/*`), in the same `{ ok, data }` envelope. A story overrides one with
+ * `msw.use(...)` in its `beforeEach` (see `failPricing`); anything else a story needs is added here, not
+ * written as JSON in the story. The route files themselves import `next/headers`, which a browser cannot,
+ * so these are thin copies of them: schema, then resource call, then the envelope. The signed-in shopper is
+ * the session store's user, where the real routes read the session cookie.
+ */
+const ok = (data: unknown) => HttpResponse.json({ ok: true, data });
+export const fail = (code: ErrorCode, message: string) =>
+  HttpResponse.json({ ok: false, error: { code, message } }, { status: HTTP_STATUS[code] });
+
+const sessionUserId = () => useSessionStore.getState().user?.id ?? null;
+
+/** The schema's parse of `input`, or the 400 envelope the routes' `parseBody`/`parseQuery` send. */
+function parsed<T extends z.ZodTypeAny>(schema: T, input: unknown): { data: z.infer<T> } | { response: Response } {
+  const result = schema.safeParse(input);
+  if (result.success) return { data: result.data };
+  return { response: fail('validation_failed', result.error.issues[0].message) };
+}
+
+const addressError = (error: unknown) => {
+  if (error instanceof AddressError) return fail(error.code, error.message);
+  throw error;
+};
+
+export const handlers: HttpHandler[] = [
+  http.post('/api/cart/price', async ({ request }) => {
+    const body = parsed(priceCartRequestSchema, await request.json());
+    if ('response' in body) return body.response;
+    try {
+      return ok(await pricing.priceCart(body.data, sessionUserId()));
+    } catch (error) {
+      if (error instanceof PricingError) return fail(error.code, error.message);
+      throw error;
+    }
+  }),
+
+  http.get('/api/products', async ({ request }) => {
+    const query = parsed(productQuerySchema, Object.fromEntries(new URL(request.url).searchParams));
+    return 'response' in query ? query.response : ok(await catalog.getListing(query.data));
+  }),
+
+  http.get('/api/locations', async ({ request }) => {
+    const province = new URL(request.url).searchParams.get('province');
+    if (province === '') return fail('validation_failed', 'province must not be empty');
+    return ok(province ? await locations.wards(province) : await locations.provinces());
+  }),
+
+  http.get('/api/account/addresses', async () => {
+    const userId = sessionUserId();
+    return userId ? ok(await account.listAddresses(userId)) : fail('unauthorized', 'Sign in to view your addresses');
+  }),
+  http.post('/api/account/addresses', async ({ request }) => {
+    const userId = sessionUserId();
+    if (!userId) return fail('unauthorized', 'Sign in to add an address');
+    const body = parsed(addressCreateSchema, await request.json());
+    if ('response' in body) return body.response;
+    try {
+      return ok(await account.addAddress(userId, body.data));
+    } catch (error) {
+      return addressError(error);
+    }
+  }),
+  http.patch('/api/account/addresses/:id', async ({ request, params }) => {
+    const userId = sessionUserId();
+    if (!userId) return fail('unauthorized', 'Sign in to update your address');
+    const body = parsed(addressPatchSchema, await request.json());
+    if ('response' in body) return body.response;
+    try {
+      return ok(await account.patchAddress(userId, String(params.id), body.data));
+    } catch (error) {
+      return addressError(error);
+    }
+  }),
+  http.delete('/api/account/addresses/:id', async ({ params }) => {
+    const userId = sessionUserId();
+    if (!userId) return fail('unauthorized', 'Sign in to delete your address');
+    try {
+      return ok(await account.deleteAddress(userId, String(params.id)));
+    } catch (error) {
+      return addressError(error);
+    }
+  }),
+];
+
+/** The address book is in-memory state shared by every story of a run: each story starts from the seed. */
+export const resetMockState = resetMockAddressesState;
