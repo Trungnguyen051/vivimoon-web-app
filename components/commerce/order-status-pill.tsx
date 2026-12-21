@@ -21,7 +21,7 @@ const LOOK: Record<DisplayStatus, string> = {
  *
  * Use the kit `Badge` for a small label that is not an order status.
  *
- * @summary The order status pill of the order card and the order detail.
+ * @summary The order status pill of the order card.
  */
 export function OrderStatusPill({ status, label, className }: { status: DisplayStatus; label: string; className?: string }) {
   return (
