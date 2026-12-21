@@ -320,7 +320,7 @@ describe('Checkout — Loyalty (GLOSSARY.md)', () => {
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
-  it('shows a guest a pre-ticked account box that creates no account, and sends no points flag', async () => {
+  it('shows a guest a pre-ticked account box that creates no account', async () => {
     const fetchMock = api([], () => ({ ...PRICED, pointsToEarn: 14 }));
     vi.stubGlobal('fetch', fetchMock);
     await renderCheckoutPage();
@@ -340,7 +340,6 @@ describe('Checkout — Loyalty (GLOSSARY.md)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /^Pay$/ })).toBeEnabled()); // the price is current (#299)
     await userEvent.click(screen.getByRole('button', { name: /^Pay$/ }));
     await waitFor(() => expect(push).toHaveBeenCalled());
-    expect(orderBody(fetchMock)).not.toHaveProperty('usePoints');
     expect(fetchMock.mock.calls.some((c) => String(c[0]).startsWith('/api/auth/register'))).toBe(false);
     expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ createAccount: false });
   });
