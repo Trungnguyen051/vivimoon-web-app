@@ -35,6 +35,7 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
   const t = dict.addresses;
   const desktop = useDesktop();
   const { busy, once } = useOnce();
+  // shortcut: the list is state seeded from the server read and follows each route's answer; a later server re-read (router.refresh) is not adopted, upgrade if another screen starts to refresh this page.
   const [list, setList] = useState(initial);
   const [editing, setEditing] = useState<Editing | null>(null);
   const { addresses, limit } = list;
