@@ -83,6 +83,10 @@ _Avoid_: Order number, order ID (the internal `id` is a different thing)
 Something a shopper may do to an Order now: cancel, confirm it was received, return, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
 _Avoid_: Order button, status rule
 
+**Display Status**:
+One of the five names an Order shows on its pill and its tab in the order history: Chờ xác nhận, Đang đóng gói, Đang giao, Đã giao, Đã huỷ. Each covers one or two of the eight order statuses by one mapping (ADR-0039); a returned Order keeps its own label and has no tab.
+_Avoid_: Tab status, status group
+
 **Order Lookup**:
 The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link.
 _Avoid_: Tracking link, track request

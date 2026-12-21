@@ -1,52 +1,35 @@
 import { notFound } from 'next/navigation';
-import { Package } from '@untitledui/icons';
-import { AccountTitle } from '@/components/layout/account-frame';
-import { OrderHistoryCard } from '@/components/commerce/order-history-card';
 import { withProducts } from '@/components/commerce/history-lines';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { PageTransition } from '@/components/layout/page-transition';
+import type { OrderList } from '@/lib/api/schemas/orders';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import type { Order } from '@/lib/api/schemas/orders';
-import { PageTransition } from '@/components/layout/page-transition';
+import { parseOrderPage, parseOrderTab } from '@/lib/orders/display-status';
+import { firstParam } from '@/lib/utils/search-params';
 import { readAccount } from '../read-account';
+import { OrdersView } from './orders-view';
 
-export default async function OrderHistoryPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale: raw } = await params;
+/** `/account/orders?status=&page=`: the tab and the page are the address, so Back returns to them (ADR 0039). */
+export default async function OrderHistoryPage({ params, searchParams }: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ locale: raw }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
   const dict = getDictionary(locale);
+  const tab = parseOrderTab(firstParam(query.status));
+  const page = parseOrderPage(firstParam(query.page));
 
-  const orders = await readAccount<Order[]>('/api/orders');
+  const list = await readAccount<OrderList>(`/api/orders?status=${tab}&page=${page}`);
   // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
-  if (!orders) return null;
+  if (!list) return null;
+  const { orders, ...rest } = list;
   const cards = await Promise.all(orders.map(async (order) => ({ order, lines: await withProducts(order.lines) })));
 
   return (
     <PageTransition>
-      <>
-        <div className="flex flex-col gap-4 lg:gap-6">
-          <AccountTitle>{dict.orders.title}</AccountTitle>
-
-          {orders.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Package />
-                </EmptyMedia>
-                <EmptyTitle>{dict.orders.empty}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {cards.map(({ order, lines }) => (
-                <li key={order.id}>
-                  <OrderHistoryCard order={order} lines={lines} locale={locale} dict={dict} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </>
+      <OrdersView list={rest} cards={cards} tab={tab} locale={locale} dict={dict} />
     </PageTransition>
   );
 }

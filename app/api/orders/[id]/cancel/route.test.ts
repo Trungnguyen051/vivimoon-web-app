@@ -17,7 +17,7 @@ function signIn(userId = 'u-001') { jar.set('vivimoon_session', signSession(user
 function params(id: string) { return { params: Promise.resolve({ id }) }; }
 const post = (id: string) => POST(new Request('http://x', { method: 'POST' }), params(id));
 
-// Seeds (u-001): 1 placed, 2 confirmed, 3 shipped, 4 delivered, 5 cancelled.
+// Seeds (u-001): 1 placed, 2 confirmed, 3 shipped, 4 delivered, 5 cancelled; (u-002): 6 packed.
 describe('POST /api/orders/[id]/cancel', () => {
   beforeEach(() => { jar.clear(); resetMockOrdersState(); });
 
@@ -28,6 +28,13 @@ describe('POST /api/orders/[id]/cancel', () => {
   it.each(['order-seed-1', 'order-seed-2'])('cancels %s (placed/confirmed)', async (id) => {
     signIn();
     const res = await post(id);
+    expect(res.status).toBe(200);
+    expect((await res.json()).data.status).toBe('cancelled');
+  });
+
+  it('cancels a packed order too (designer answer 6), as the one rule behind the order\'s `cancel` action', async () => {
+    signIn('u-002');
+    const res = await post('order-seed-6');
     expect(res.status).toBe(200);
     expect((await res.json()).data.status).toBe('cancelled');
   });

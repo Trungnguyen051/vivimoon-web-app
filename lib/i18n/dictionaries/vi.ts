@@ -425,18 +425,23 @@ export const vi: Dictionary = {
     tierUp: 'Chúc mừng bạn đã lên hạng {tier}',
   },
   orders: {
-    title: 'Lịch sử đơn hàng', empty: 'Bạn chưa có đơn hàng nào.',
-    code: 'Đơn hàng', date: 'Ngày đặt', status: 'Trạng thái', total: 'Tổng cộng',
-    cancelOrder: 'Hủy đơn hàng', cancelTitle: 'Hủy đơn hàng này?',
-    cancelBody: 'Đơn hàng sẽ bị hủy và không thể khôi phục.', cancelConfirm: 'Đồng ý hủy đơn',
-    cancelKeep: 'Giữ đơn hàng', cancelFailed: 'Đơn hàng này không thể hủy được nữa.',
-    returnItems: 'Trả hàng', buyAgain: 'Mua lại',
-    showMore: 'Xem thêm {n} sản phẩm', showLess: 'Thu gọn', totalItems: 'Tổng ({n} sản phẩm)',
-    unavailable: '{n} sản phẩm không còn bán nên chưa được thêm vào giỏ hàng.', viewCart: 'Xem giỏ hàng',
+    title: 'Lịch sử đơn hàng', buyAgain: 'Mua lại',
+    /** The statuses an order read still names (the detail's pill and timeline, until the detail ticket redraws them). */
     statuses: {
       placed: 'Đã đặt', confirmed: 'Đã xác nhận', packed: 'Đã đóng gói', shipped: 'Đang vận chuyển',
       out_for_delivery: 'Đang giao hàng', delivered: 'Đã giao', cancelled: 'Đã hủy', returned: 'Đã hoàn trả',
     },
+    /** The five display statuses of the pills and tabs (ADR 0039), and the label a returned order keeps (1295:28284, 1355:25320). */
+    display: { pending: 'Chờ xác nhận', packing: 'Đang đóng gói', shipping: 'Đang giao', delivered: 'Đã giao', cancelled: 'Đã huỷ', returned: 'Đã hoàn hàng' },
+    tabsLabel: 'Lọc theo trạng thái', allTab: 'Tất cả', tabLabel: '{label} ({count})',
+    empty: { title: 'Bạn chưa có đơn hàng nào', text: 'Khám phá các mẫu lens Hàn Quốc chính hãng và đặt đơn đầu tiên của bạn.', shop: 'Mua sắm ngay' },
+    card: {
+      code: 'Đơn hàng #{code}', placedOn: 'Đặt ngày {date}', items: { one: '{count} sản phẩm', other: '{count} sản phẩm' },
+      showMore: { one: 'Xem thêm {count} sản phẩm', other: 'Xem thêm {count} sản phẩm' },
+      total: 'Thành tiền:', details: 'Xem chi tiết', detailsShort: 'Chi tiết',
+    },
+    /** The toast of "Mua lại" when lines were left out. */
+    buyAgainLeftOut: { one: '{count} sản phẩm đã hết hàng, chưa được thêm', other: '{count} sản phẩm đã hết hàng, chưa được thêm' },
   },
   favorites: {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
