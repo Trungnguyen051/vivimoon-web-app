@@ -364,7 +364,7 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
    * load, on `hashchange` (a typed hash, Back and Forward), and when Next changes the address without
    * one (a link where only the hash moves), which the Navigation API sees. A frame later, so it runs
    * after the scroll the browser or Next does to the hash.
-   * shortcut: without the Navigation API, a link that only moves the hash leaves the column where it is; drop the check once every supported browser has it.
+   * shortcut: without the Navigation API, a link that only moves the hash (the menu link used on the list itself) resets the column to its top (scrollTop 0, not the section), because Next's own scroll stops at the top; a typed hash, a direct load and Back still work, and the page never moves. Drop the check once every supported browser has it.
    */
   useEffect(() => {
     const land = () => requestAnimationFrame(() => {
