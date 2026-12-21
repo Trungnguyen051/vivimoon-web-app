@@ -198,7 +198,7 @@ export const WalletUsedMobile: Story = { ...at('mobile'), ...walletUsed };
 export const WalletExpiredDesktop: Story = { ...at('desktop'), ...walletExpired };
 /** @summary The expired card on a phone. Not drawn in a frame. */
 export const WalletExpiredMobile: Story = { ...at('mobile'), ...walletExpired };
-/** @summary "Điều kiện" on a wallet card opens "Điều kiện voucher": the ticket again, the terms as a list and "Sử dụng ngay". Frame 1296:30483. */
+/** @summary "Điều kiện" on a wallet card opens "Điều kiện voucher": the ticket again, the terms as a list and "Sử dụng ngay"; the ticket has its own "Dùng" and an inert "Điều kiện". Frame 1296:30483. */
 export const WalletTermsDesktop: Story = { ...at('desktop'), ...walletTerms };
 /** @summary The terms pop-up on a phone, 343px wide. Frame 1355:27125. */
 export const WalletTermsMobile: Story = { ...at('mobile'), ...walletTerms };

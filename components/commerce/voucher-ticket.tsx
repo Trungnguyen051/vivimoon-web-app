@@ -85,9 +85,9 @@ export function VoucherTicket({
     : undefined;
   const walletExpiry = fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) });
   // The pop-up's "Dùng" and "Sử dụng ngay" both close it and hand the voucher on.
-  const useFromPopup = onUse ? (v: Voucher) => {
+  const useFromPopup = onUse ? () => {
     setOpen(false);
-    onUse(v);
+    onUse(voucher);
   } : undefined;
 
   return (
@@ -164,7 +164,7 @@ export function VoucherTicket({
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent closeLabel={dict.close} className="max-lg:gap-4">
             <DialogTitle>{dict.termsTitle}</DialogTitle>
-            <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement="terms" onUse={useFromPopup} />
+            <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement="terms" onUse={useFromPopup} usedHref={usedHref} />
             <DialogDescription render={<div />} className="text-neutral-2">
               {voucher.terms?.length ? (
                 <ul className="flex list-disc flex-col gap-2 pl-5 max-lg:text-body-14">
@@ -177,7 +177,7 @@ export function VoucherTicket({
             {active ? (
               <Button
                 type="button" tone="gold" size="lg" className="w-full" disabled={!useFromPopup}
-                onClick={() => useFromPopup?.(voucher)}
+                onClick={useFromPopup}
               >
                 {dict.useNow}
               </Button>

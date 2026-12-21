@@ -214,6 +214,14 @@ describe('in the Voucher Wallet', () => {
     expect(within(dialog).queryByRole('button', { name: dict.useNow })).not.toBeInTheDocument();
   });
 
+  it('draws the pop-up ticket of a used voucher with the order it went to, as the card does', async () => {
+    const dict = getDictionary('vi').voucherTicket;
+    wallet(USED, 'vi');
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    expect(within(dialog).getByRole('link', { name: /VV001240/ })).toHaveAttribute('href', '/orders/order-9');
+  });
+
   it('shows the voucher\'s description when it has no terms', async () => {
     const dict = getDictionary('vi').voucherTicket;
     wallet({ ...ACTIVE, terms: undefined, description: 'Mô tả của voucher.' }, 'vi');

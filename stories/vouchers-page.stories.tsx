@@ -7,7 +7,7 @@ import { useCartStore } from '@/features/cart/cart-store';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { walletTerms } from '@/content/mock/vouchers';
 import { mockVouchers } from '@/lib/api/resources/vouchers/mock';
-import type { Wallet } from '@/lib/api/schemas/cart';
+import type { Voucher, Wallet } from '@/lib/api/schemas/cart';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { WALLET_TABS, walletTabRecord, type WalletTab } from '@/lib/vouchers/wallet';
@@ -121,10 +121,11 @@ const expired: Story = {
 
 const terms: Story = {
   args: { tab: 'available' },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, loaded }) => {
     // SUMMER10 is a voucher with `terms`: the pop-up lists them (the first voucher has none and shows its description).
-    const summer = canvas.getByText('Giảm 10% đơn từ 250K').closest('li')!;
-    await userEvent.click(within(summer).getByRole('button', { name: dict.voucherTicket.conditions }));
+    const summer = loaded.wallet.vouchers.findIndex((v: Voucher) => v.code === 'SUMMER10');
+    await expect(summer).toBeGreaterThanOrEqual(0);
+    await userEvent.click(canvas.getAllByRole('button', { name: dict.voucherTicket.conditions })[summer]);
     await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
     const dialog = within(screen.getByRole('dialog'));
     await expect(dialog.getAllByRole('listitem')).toHaveLength(walletTerms.SUMMER10.length);
