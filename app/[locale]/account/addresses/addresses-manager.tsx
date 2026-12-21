@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { MapPin, Pencil, Plus } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
-import type { AddressCreate, SavedAddress } from '@/lib/api/schemas/account';
+import type { AddressCreate, AddressList, SavedAddress } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,39 +79,39 @@ export function AddressesManager({ initialAddresses, dict, fullDict }: { initial
   async function handleCreate(form: FormState) {
     setBusy(true);
     setError(null);
-    const result = await apiRequest<SavedAddress[]>('/api/account/addresses', { method: 'POST', body: form });
+    const result = await apiRequest<AddressList>('/api/account/addresses', { method: 'POST', body: form });
     setBusy(false);
     if (!result.ok) return setError(result.error.message);
-    setAddresses(result.data);
+    setAddresses(result.data.addresses);
     setEditingId(null);
   }
 
   async function handleEdit(id: string, form: FormState) {
     setBusy(true);
     setError(null);
-    const result = await apiRequest<SavedAddress[]>(`/api/account/addresses/${id}`, { method: 'PATCH', body: form });
+    const result = await apiRequest<AddressList>(`/api/account/addresses/${id}`, { method: 'PATCH', body: form });
     setBusy(false);
     if (!result.ok) return setError(result.error.message);
-    setAddresses(result.data);
+    setAddresses(result.data.addresses);
     setEditingId(null);
   }
 
   async function handleSetDefault(id: string) {
     setBusy(true);
     setError(null);
-    const result = await apiRequest<SavedAddress[]>(`/api/account/addresses/${id}`, { method: 'PATCH', body: { isDefault: true } });
+    const result = await apiRequest<AddressList>(`/api/account/addresses/${id}`, { method: 'PATCH', body: { isDefault: true } });
     setBusy(false);
     if (!result.ok) return setError(result.error.message);
-    setAddresses(result.data);
+    setAddresses(result.data.addresses);
   }
 
   async function handleDelete(id: string) {
     setBusy(true);
     setError(null);
-    const result = await apiRequest<SavedAddress[]>(`/api/account/addresses/${id}`, { method: 'DELETE' });
+    const result = await apiRequest<AddressList>(`/api/account/addresses/${id}`, { method: 'DELETE' });
     setBusy(false);
     if (!result.ok) return setError(result.error.message);
-    setAddresses(result.data);
+    setAddresses(result.data.addresses);
   }
 
   return (
@@ -138,7 +138,7 @@ export function AddressesManager({ initialAddresses, dict, fullDict }: { initial
                   fullDict={fullDict} initial={toFormState(address)} dict={dict} busy={busy}
                   onSubmit={(form) => handleEdit(address.id, form)}
                   onCancel={() => setEditingId(null)}
-                  onDelete={() => handleDelete(address.id)}
+                  onDelete={address.isDefault ? undefined : () => handleDelete(address.id)}
                 />
               </li>
             ) : (

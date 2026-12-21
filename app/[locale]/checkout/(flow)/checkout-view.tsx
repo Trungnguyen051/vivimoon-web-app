@@ -16,6 +16,7 @@ import { showToast } from '@/features/toast/toast-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
 import { apiRequest } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
+import type { SavedAddress } from '@/lib/api/schemas/account';
 import type { ShippingOptionLabel } from '@/lib/api/schemas/checkout';
 import { CartSummaryCard } from '@/components/commerce/cart-summary-card';
 import { CartTotals } from '@/components/commerce/cart-totals';
@@ -27,6 +28,8 @@ import { PageContainer } from '@/components/layout/page-container';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocations } from '@/features/locations/use-locations';
 import { fillCount } from '@/lib/i18n/fill';
+import { AddressBook } from '@/components/commerce/address-book';
+import { AddressBookTrigger } from '@/components/commerce/address-book-trigger';
 import { CheckoutOrderLines } from './checkout-order-lines';
 
 /** The fields in the order they sit on the page: the first one with an error is the one focused. */
@@ -98,6 +101,16 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       ? t.errors.required
       : name === 'email' ? t.errors.invalidEmail : name === 'phone' || name === 'loyaltyPhone' ? t.errors.invalidPhone : t.errors.required;
   }
+
+  // "Sử dụng" fills the form from the Address and the Loyalty Phone and email from the account; typing afterwards saves nothing.
+  const sessionUser = useSessionStore((s) => s.user);
+  const [bookOpen, setBookOpen] = useState(false);
+  const useAddress = (a: SavedAddress) => {
+    const opts = { shouldValidate: isSubmitted };
+    setValue('recipient', a.recipient, opts); setValue('phone', a.phone, opts);
+    setValue('province', a.province, opts); setValue('ward', a.ward, opts); setValue('line1', a.line1, opts);
+    setValue('loyaltyPhone', sessionUser?.phone ?? '', opts); setValue('email', sessionUser?.email ?? '', opts);
+  };
 
   const locations = useLocations(fields.province);
   // The shipping selection reaches pricing once both are picked; before that it prices without shipping, as the cart does.
@@ -225,6 +238,12 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
           <form id="checkout-form" onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)} noValidate>
             <CheckoutFormSections
               values={fields} errors={fieldErrors} onChange={setField} dict={dict}
+              addressBook={sessionStatus === 'authenticated' ? (
+                <>
+                  <AddressBookTrigger dict={dict} onClick={() => setBookOpen(true)} />
+                  <AddressBook open={bookOpen} onOpenChange={setBookOpen} onUse={useAddress} dict={dict} />
+                </>
+              ) : null}
               locations={locations} shippingOptions={shippingOptions}
               shippingOptionId={optionId} onShippingOption={(id) => setValue('shippingOptionId', id, { shouldValidate: isSubmitted })}
               paymentMethod={values.paymentMethod}

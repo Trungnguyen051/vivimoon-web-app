@@ -270,3 +270,30 @@ describe('Checkout form: placing the order', () => {
     expect(push).not.toHaveBeenCalled();
   });
 });
+
+describe('Checkout form: the Address Book link', () => {
+  const MAI = { id: 'addr-1', recipient: 'Mai', phone: '0911111111', line1: '12 Lê Lợi', ward: 'Bến Nghé', province: 'Hồ Chí Minh', isDefault: true };
+  const book = () => stubFetch((path: string) => Promise.resolve(json({ ok: true, data: path === '/api/account/addresses' ? { addresses: [MAI], limit: 10 } : path === '/api/cart/price' ? PRICED : {} })));
+
+  it('is for a member only', async () => {
+    api();
+    await renderCheckoutPage();
+    expect(screen.queryByRole('button', { name: dict.addressBook.open })).not.toBeInTheDocument();
+  });
+
+  it('fills the form from "Use", takes the Loyalty Phone and email from the account, and says so', async () => {
+    book();
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'mai@example.vn' }, status: 'authenticated' });
+    await renderCheckoutPage();
+    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(await screen.findByRole('button', { name: dict.addressBook.use }));
+    expect(screen.getByLabelText(t.recipient)).toHaveValue('Mai');
+    expect(screen.getByLabelText(t.phone)).toHaveValue('0911111111');
+    expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue('0912345678');
+    expect(screen.getByLabelText(t.email)).toHaveValue('mai@example.vn');
+    expect(screen.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
+    expect(screen.getByLabelText(t.province)).toHaveTextContent('Hồ Chí Minh');
+    expect(screen.getByLabelText(t.ward)).toHaveTextContent('Bến Nghé');
+    expect(useToastStore.getState().toast?.message).toBe('Applied the address of Mai');
+  });
+});
