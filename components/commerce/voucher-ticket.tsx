@@ -17,7 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 /**
  * Where a ticket is drawn: the sign-up welcome step, a row of the cart's "Mã giảm giá" card, the mobile voucher pop-up, a card of
- * the Voucher Wallet, or the wallet's terms pop-up (the same card, read only).
+ * the Voucher Wallet, or the wallet's terms pop-up (the same card again, its "Điều kiện" drawn but inert).
  */
 type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup' | 'wallet' | 'terms';
 
@@ -36,7 +36,8 @@ type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup' | 'wallet' | 'terms';
  * the condition and code on both widths, "HSD {date}" or, in red, "Còn {n} ngày · HSD {date}" when `daysLeft` is there, "Điều kiện"
  * and "Dùng" (`onUse`). A used one is faded with the order it went to (a link to `usedHref`) and a grey "Đã dùng" pill; an expired one
  * is faded with a grey "Hết hạn" pill. Its "Điều kiện" opens the wallet's terms pop-up (`1296:30483`, `1355:27125`): the ticket
- * again without its two actions, the voucher's `terms` as a list (its description when it has none) and "Sử dụng ngay" on a usable one.
+ * again as the frames draw it (its own "Điều kiện", inert as the terms are already open, and "Dùng", which does what "Sử dụng ngay" does),
+ * the voucher's `terms` as a list (its description when it has none) and "Sử dụng ngay" on a usable one.
  */
 export function VoucherTicket({
   voucher,
@@ -83,6 +84,11 @@ export function VoucherTicket({
     ? { href: usedHref, text: fill(dict.usedOn, { code: voucher.usedOn.orderCode, date: formatDate(voucher.usedOn.usedAt) }) }
     : undefined;
   const walletExpiry = fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) });
+  // The pop-up's "Dùng" and "Sử dụng ngay" both close it and hand the voucher on.
+  const useFromPopup = onUse ? (v: Voucher) => {
+    setOpen(false);
+    onUse(v);
+  } : undefined;
 
   return (
     <div className={cn('flex w-full', greyed && 'opacity-50', wallet && 'drop-shadow-[0_0_6px_#00000014]')}>
@@ -123,7 +129,10 @@ export function VoucherTicket({
                   : inCart ? fill(dict.expiresOn, { date: formatDate(voucher.expiresAt) }) : fillCount(dict.expires, daysLeft, locale)}
               </p>
             )}
-            {terms ? null : (
+            {terms ? (
+              // Drawn as the frame has it; the terms are already open, so it does nothing.
+              <span className="shrink-0 whitespace-nowrap text-blue">{dict.conditions}</span>
+            ) : (
               <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="shrink-0 whitespace-nowrap text-blue hover:underline max-lg:tap-44">
                 {dict.conditions}
               </button>
@@ -142,7 +151,7 @@ export function VoucherTicket({
             aria-labelledby={titleId}
           />
         ) : null}
-        {placement === 'wallet' ? (
+        {wallet ? (
           active ? (
             <Button type="button" size="sm" tone="gold" aria-describedby={titleId} disabled={!onUse} onClick={() => onUse?.(voucher)}>{dict.use}</Button>
           ) : (
@@ -155,7 +164,7 @@ export function VoucherTicket({
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent closeLabel={dict.close} className="max-lg:gap-4">
             <DialogTitle>{dict.termsTitle}</DialogTitle>
-            <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement="terms" />
+            <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement="terms" onUse={useFromPopup} />
             <DialogDescription render={<div />} className="text-neutral-2">
               {voucher.terms?.length ? (
                 <ul className="flex list-disc flex-col gap-2 pl-5 max-lg:text-body-14">
@@ -167,11 +176,8 @@ export function VoucherTicket({
             </DialogDescription>
             {active ? (
               <Button
-                type="button" tone="gold" size="lg" className="w-full" disabled={!onUse}
-                onClick={() => {
-                  setOpen(false);
-                  onUse?.(voucher);
-                }}
+                type="button" tone="gold" size="lg" className="w-full" disabled={!useFromPopup}
+                onClick={() => useFromPopup?.(voucher)}
               >
                 {dict.useNow}
               </Button>

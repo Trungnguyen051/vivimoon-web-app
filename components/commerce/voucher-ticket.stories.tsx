@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, screen, waitFor } from 'storybook/test';
+import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { cartVoucher, welcomeVoucher } from '@/content/mock/vouchers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatDate } from '@/lib/utils/format';
@@ -13,7 +13,7 @@ const dict = getDictionary('vi');
  * has its "Điều kiện", which opens the voucher's terms.
  */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3, D4, D8); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4, D8); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   title: 'Commerce/VoucherTicket',
   component: VoucherTicket,
@@ -152,6 +152,8 @@ const walletTerms: Story = {
     await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
     await expect(screen.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
     await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow })).toBeVisible();
+    // The pop-up draws the ticket again with its own "Dùng" (and an inert "Điều kiện").
+    await expect(within(screen.getByRole('dialog')).getByRole('button', { name: dict.voucherTicket.use })).toBeVisible();
   },
 };
 

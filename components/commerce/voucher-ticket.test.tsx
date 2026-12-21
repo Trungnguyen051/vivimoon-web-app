@@ -135,12 +135,14 @@ describe('in the Voucher Wallet', () => {
     expect(onUse).toHaveBeenCalledWith(ACTIVE);
   });
 
-  it('turns "Dùng" and "Sử dụng ngay" off while there is no `onUse`', async () => {
+  it('turns "Dùng" (card and pop-up) and "Sử dụng ngay" off while there is no `onUse`', async () => {
     const dict = getDictionary('vi').voucherTicket;
     wallet(ACTIVE, 'vi');
     expect(screen.getByRole('button', { name: dict.use })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
-    expect(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.useNow })).toBeDisabled();
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: dict.useNow })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: dict.use })).toBeDisabled();
   });
 
   it.each(locales)('writes "Còn {n} ngày · HSD {date}" in red when the API sends daysLeft, in %s', (locale) => {
@@ -183,11 +185,22 @@ describe('in the Voucher Wallet', () => {
     const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
     const items = within(within(dialog).getByRole('list')).getAllByRole('listitem').map((li) => li.textContent);
     expect(items).toEqual(ACTIVE.terms);
-    // The ticket again, read only: its title, and neither "Điều kiện" nor "Dùng" a second time.
+    // The ticket again as the frames draw it: its title, its own "Điều kiện" (drawn, inert) and "Dùng".
     expect(within(dialog).getByText(ACTIVE.title)).toBeInTheDocument();
+    expect(within(dialog).getByText(dict.conditions)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: dict.conditions })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: dict.use })).not.toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: dict.useNow }));
+    expect(onUse).toHaveBeenCalledWith(ACTIVE);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('the pop-up ticket\'s "Dùng" does what "Sử dụng ngay" does: hands the voucher on and closes the pop-up', async () => {
+    const dict = getDictionary('vi').voucherTicket;
+    const onUse = vi.fn();
+    wallet(ACTIVE, 'vi', { onUse });
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    await userEvent.click(within(dialog).getByRole('button', { name: dict.use }));
     expect(onUse).toHaveBeenCalledWith(ACTIVE);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

@@ -192,7 +192,7 @@ describe('the voucher wallet page', () => {
 });
 
 describe('"Dùng" and "Sử dụng ngay"', () => {
-  const use = async (via: 'ticket' | 'terms') => {
+  const use = async (via: 'ticket' | 'terms' | 'popup-ticket') => {
     await open('/vi/account/vouchers');
     const { vouchers } = await read('available');
     const first = vouchers[0];
@@ -201,12 +201,14 @@ describe('"Dùng" and "Sử dụng ngay"', () => {
       await userEvent.click(ticket.getByRole('button', { name: dict.voucherTicket.use }));
     } else {
       await userEvent.click(ticket.getByRole('button', { name: dict.voucherTicket.conditions }));
-      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.voucherTicket.useNow }));
+      const dialog = await screen.findByRole('dialog');
+      // The pop-up's own ticket carries a "Dùng" that does what "Sử dụng ngay" does.
+      await userEvent.click(within(dialog).getByRole('button', { name: via === 'terms' ? dict.voucherTicket.useNow : dict.voucherTicket.use }));
     }
     return first.code as string;
   };
 
-  it.each(['ticket', 'terms'] as const)('with lines in the cart, picks the code and opens the cart, with no toast (%s)', async (via) => {
+  it.each(['ticket', 'terms', 'popup-ticket'] as const)('with lines in the cart, picks the code and opens the cart, with no toast (%s)', async (via) => {
     signIn('u-001');
     useCartStore.setState({ lines: [line(1)] });
     const code = await use(via);
@@ -216,7 +218,7 @@ describe('"Dùng" and "Sử dụng ngay"', () => {
     expect(resolveRoute(SEGMENT_ROOT, pathSegments('/vi/cart', { stripLocale: true }))).not.toBeNull();
   });
 
-  it.each(['ticket', 'terms'] as const)('with an empty cart, picks the code, opens the product list and toasts that it will be picked at checkout (%s)', async (via) => {
+  it.each(['ticket', 'terms', 'popup-ticket'] as const)('with an empty cart, picks the code, opens the product list and toasts that it will be picked at checkout (%s)', async (via) => {
     signIn('u-001');
     const code = await use(via);
     expect(useCartStore.getState().voucherCode).toBe(code);
@@ -231,7 +233,9 @@ describe('"Dùng" and "Sử dụng ngay"', () => {
     await open('/vi/account/vouchers');
     for (const button of within(tickets()[0]).getAllByRole('button', { name: dict.voucherTicket.use })) expect(button).toBeDisabled();
     await userEvent.click(within(tickets()[0]).getByRole('button', { name: dict.voucherTicket.conditions }));
-    expect(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.voucherTicket.useNow })).toBeDisabled();
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: dict.voucherTicket.useNow })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: dict.voucherTicket.use })).toBeDisabled();
     expect(useCartStore.getState().voucherCode).toBeUndefined();
     expect(nav.push).not.toHaveBeenCalled();
   });

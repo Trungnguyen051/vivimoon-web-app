@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { VouchersView } from '@/app/[locale]/account/vouchers/vouchers-view';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { useCartStore } from '@/features/cart/cart-store';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
+import { walletTerms } from '@/content/mock/vouchers';
 import { mockVouchers } from '@/lib/api/resources/vouchers/mock';
 import type { Wallet } from '@/lib/api/schemas/cart';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -121,10 +122,15 @@ const expired: Story = {
 const terms: Story = {
   args: { tab: 'available' },
   play: async ({ canvas }) => {
-    const [first] = canvas.getAllByRole('button', { name: dict.voucherTicket.conditions });
-    await userEvent.click(first);
+    // SUMMER10 is a voucher with `terms`: the pop-up lists them (the first voucher has none and shows its description).
+    const summer = canvas.getByText('Giảm 10% đơn từ 250K').closest('li')!;
+    await userEvent.click(within(summer).getByRole('button', { name: dict.voucherTicket.conditions }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
-    await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow })).toBeVisible();
+    const dialog = within(screen.getByRole('dialog'));
+    await expect(dialog.getAllByRole('listitem')).toHaveLength(walletTerms.SUMMER10.length);
+    await expect(dialog.getByRole('button', { name: dict.voucherTicket.useNow })).toBeVisible();
+    // The pop-up draws the ticket again with its own "Dùng" (and an inert "Điều kiện").
+    await expect(dialog.getByRole('button', { name: dict.voucherTicket.use })).toBeVisible();
   },
 };
 
