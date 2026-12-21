@@ -23,12 +23,15 @@ export const Off: Story = {
   },
 };
 
-/** @summary The picked option: a dark outline and the radio on. */
+/** @summary The picked option: gold border (Primary/04), cream fill (Primary/01) and the radio on (1098:72279). */
 export const On: Story = {
   args: { checked: true },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => { await expect(canvas.getByRole('radio')).toBeChecked(); },
 };
+
+/** @summary The picked card on a phone, as drawn: gold border on a cream fill (1133:9229). */
+export const OnMobile: Story = { args: { checked: true }, globals: { viewport: { value: 'mobile' } } };
 
 /** @summary The same card on a phone: 32px tile, 14px label. */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } } };
