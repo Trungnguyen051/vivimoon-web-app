@@ -10,7 +10,7 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # repo), steps 4-5 (per-ticket code review, evidence folder with criteria.md,
 # evidence reviewer gate before merge, merger commits the evidence) and the
 # sibling IMPLEMENTER.md (with its "Using less" rules), check-evidence.sh (with its self-check),
-# the merger report form and the Models line, and the code-review target
+# the merger report form and the Models and effort line, and the code-review target
 # (branch range, run from the worktree) in step 7.
 ---
 
@@ -28,7 +28,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 **Implementer subagents** should be run in the background where possible for maximum concurrency.
 
-**Models:** implementer, merger and fixer subagents run on Sonnet; the code review runs on Opus. Fixing a review's findings is a fixer's job, so it runs on Sonnet too.
+**Models and effort (owner, 21 Dec):** implementer and merger subagents run on Sonnet; the fixer runs on Opus; the code review runs on Opus; trivial chores run on Haiku. Every Sonnet and Opus agent runs at high effort, never medium: the Agent tool has an `effort` parameter, so pass `effort: high` with the `model` wherever a subagent is started (the owner's instruction is the explicit ask that parameter requires).
 
 ## Steps
 
@@ -38,7 +38,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 3. Create the integration branch in its own worktree, `git -C <repo> worktree add -b <branch> <repo>/.claude/worktrees/integration`; every merge happens there. Make every worktree with `git -C <repo> worktree add`. Run `git init` in the shared evidence directory, so a lost folder comes back from git. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets. Keep the progress comment on the spec as `progress.md` in the evidence directory and push it whole each time (`gh api -X PATCH repos/<owner>/<repo>/issues/comments/<id> -F body=@progress.md`), not edited in place. At build start, ask the owner once whether master may be merged into the integration branch at quiet points. The orchestrating session runs that merge itself, and a subagent runs the checks and the push. A subagent never starts a master merge.
 
-4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch, briefed with [IMPLEMENTER.md](IMPLEMENTER.md) plus the per-build facts (ticket number, spec, integration branch, evidence folder). Each implementer subagent:
+4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch, briefed with [IMPLEMENTER.md](IMPLEMENTER.md) plus the per-build facts (ticket number, spec, integration branch, evidence folder) and the Figma file key and node ids from the ticket, with the line "reading the frames is not optional". Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `implement` to build the ticket (TDD, commit, `code-review`, commit the fixes);
    - merges the integration branch tip into its own branch;
@@ -53,7 +53,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    An implementer stopped by a usage limit is resumed with SendMessage, not restarted.
 
-   Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents.
+   Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents. A change from outside the build (a resumed or messaged agent, an owner decision) goes through the build session as a ticket-sized note in `notes/index.md`, never as a push to the integration branch, so reviews and evidence cover it. When an owner decision conflicts with a spec or ticket line, edit that line on the issue.
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
 
@@ -69,11 +69,13 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    The orchestrator trusts that line and opens a log only when a code is non-zero; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself.
 
-   When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
+   Skip the merger's second suite run on the integration branch when the merge is a fast-forward of a commit already tested. When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
+
+   Wait for an agent by its completion notification; never start an agent just to wait.
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`. Fix all issues raised by the code review in a single fresh **implementer subagent**, on Sonnet.
+7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`. Fix all issues raised by the code review in a single fresh **fixer subagent**, on Opus at `effort: high`.
 
 8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 

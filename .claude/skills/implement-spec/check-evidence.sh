@@ -24,7 +24,7 @@ fi
 if [ ! -f "$dir/criteria.md" ]; then fail "criteria.md is missing"
 else
   while IFS= read -r c; do
-    grep -qF -- "$c" "$dir/criteria.md" || fail "criteria.md does not quote: $c"
+    grep -qF -- "$c" "$dir/criteria.md" || fail "criteria.md does not quote: $c (restore the quote from the ticket; edit proof lines only, never the quoted criterion)"
   done < <(printf '%s\n' "$body" | sed -n 's/^[[:space:]]*- \[[ xX]\] //p' | tr -d '\r')
 fi
 
@@ -32,7 +32,7 @@ fi
 if [ -f "$dir/criteria.md" ]; then
   ph=$(grep -nE 'Proof:[[:space:]]*\[[ xX]?\]|TODO|TBD' "$dir/criteria.md") && fail "criteria.md has a placeholder: $ph"
   while IFS= read -r f; do
-    [ -e "$dir/$f" ] || fail "criteria.md cites $f, which is not in the folder"
+    [ -e "$dir/$f" ] || fail "criteria.md cites $f, which is not in the folder (save the file in the folder root first, or cite it without backticks; pictures go in the root, not a subfolder)"
   done < <(grep -oE '`[A-Za-z0-9_.-]+\.(txt|md|png|json|log|webm|mp4|html)`' "$dir/criteria.md" | tr -d '`' | sort -u)
 fi
 
