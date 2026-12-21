@@ -2,7 +2,7 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Radio } from '@/components/ui/radio';
 import Image from 'next/image';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   rxFilterCleared,
   useDefaultRx,
@@ -357,13 +357,35 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
   powers: number[];
 }) {
   const { params, navigate } = useSetParams();
+  const column = useRef<HTMLDivElement>(null);
+  /**
+   * A group's address (`#color`) scrolls this column alone; the page stays at the top (owner, #436).
+   * The browser on a direct load and Next on a link (`scrollIntoView()`) would scroll the page too.
+   * A layout effect, so each section's `scrollIntoView` is replaced before Next's scroll handler,
+   * an ancestor, runs in the same commit.
+   */
+  useLayoutEffect(() => {
+    const box = column.current;
+    if (!box) return;
+    const sections = [...box.querySelectorAll<HTMLElement>('[data-slot="accordion-item"][id]')];
+    for (const section of sections) {
+      section.scrollIntoView = () => {
+        window.scrollTo(0, 0);
+        box.scrollTop += section.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      };
+    }
+    const land = () => sections.find((section) => `#${section.id}` === location.hash)?.scrollIntoView();
+    land();
+    window.addEventListener('hashchange', land);
+    return () => window.removeEventListener('hashchange', land);
+  }, []);
   return (
     <div className="flex max-h-full min-h-0 flex-col">
       <div className="mb-4 shrink-0">
         <AddressPowerBox dict={dict} powers={powers} />
       </div>
       {/* The scrollbar shows on hover and while scrolling, as drawn. */}
-      <div className="min-h-0 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--color-neutral-4)_transparent] focus-within:[scrollbar-color:var(--color-neutral-4)_transparent]">
+      <div ref={column} className="min-h-0 overflow-y-auto [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--color-neutral-4)_transparent] focus-within:[scrollbar-color:var(--color-neutral-4)_transparent]">
         <FilterGroupList dict={dict} locale={locale} groups={groups} params={params} onEdit={navigate} anchors />
       </div>
     </div>

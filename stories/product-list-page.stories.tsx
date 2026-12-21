@@ -57,7 +57,7 @@ const defaultPlay: Story['play'] = async ({ canvas }) => {
 /** @summary The list as a shopper first opens it on desktop: filter column, Cận mắt pictures, three columns. */
 export const DefaultDesktop: Story = { ...at({}, 'desktop'), play: defaultPlay };
 /**
- * @summary Where the menu's "Màu sắc" lands on desktop: the list with no filter on, scrolled to the Màu sắc section of the column (`#color`).
+ * @summary Where the menu's "Màu sắc" lands on desktop: the list with no filter on, the page at the top and the column scrolled inside itself to its Màu sắc section (`#color`).
  */
 export const ColorSectionDesktop: Story = {
   ...at({}, 'desktop'),
@@ -65,10 +65,14 @@ export const ColorSectionDesktop: Story = {
     // The address `#color` only scrolls (spec #436 B1): the section carries its id, no chip shows and nothing is pressed.
     const section = canvas.getByRole('button', { name: dict.nav.facets.color }).closest('#color');
     if (!section) throw new Error('The Màu sắc section carries no id "color"');
-    // What following the link does: the browser scrolls the section into view.
+    const before = section.getBoundingClientRect().top;
+    // What following the link does: Next scrolls the section into view.
     section.scrollIntoView({ behavior: 'instant' });
-    // It lands on screen, below where the page's 80px header (not drawn here) would cover it.
+    // Only the column scrolls (owner, #436): the page stays at the top and the section moves up inside the column.
+    await expect(window.scrollY).toBe(0);
     const { top } = section.getBoundingClientRect();
+    await expect(top).toBeLessThan(before);
+    // It lands on screen, below where the page's 80px header (not drawn here) would cover it.
     await expect(top).toBeGreaterThanOrEqual(80);
     await expect(top).toBeLessThan(window.innerHeight);
     await expect(canvas.queryByRole('button', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
