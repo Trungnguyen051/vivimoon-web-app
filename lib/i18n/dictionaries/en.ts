@@ -382,7 +382,9 @@ export const en = {
     conditions: 'Conditions', expiresOn: 'Valid until {date}', close: 'Close', expiresAt: 'Expires at {time} on {date}',
   },
   account: {
-    accountInfo: 'Account info', backToAccount: 'Account',
+    accountInfo: 'Account info',
+    // The sidebar's profile card (frame 1293:27258).
+    profileCard: { toNextTier: 'Spend {amount} more to reach {tier}' },
     title: 'My account',
     phone: 'Phone', email: 'Email', name: 'Full name', dob: 'Birthday', gender: 'Gender',
     personalInfo: 'Personal info', edit: 'Edit', cancel: 'Cancel',
@@ -472,10 +474,6 @@ export const en = {
   vouchers: {
     title: 'My vouchers', empty: 'You have no vouchers available right now.',
     off: 'off', freeShipping: 'Free shipping', minSpend: 'Min. spend', expires: 'Expires',
-  },
-  loyalty: {
-    title: 'Loyalty', balance: 'Points balance', historyTitle: 'History',
-    empty: 'No loyalty activity yet.',
   },
   orderDetail: {
     title: 'Order', placedOn: 'Placed on', status: 'Order status',

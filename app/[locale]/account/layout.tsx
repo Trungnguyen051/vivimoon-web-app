@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
+import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
+import { AnnounceTierUp } from '@/features/loyalty/read-loyalty';
 import { AccountShell } from './account-shell';
 import { AccountSignIn } from './account-sign-in';
 import { readAccount } from './read-account';
@@ -16,14 +18,18 @@ export default async function AccountLayout({
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
   const dict = getDictionary(locale);
-  const user = await readAccount<User>('/api/account');
+  // The profile card's tier part is the loyalty read the Account Menu reads; both answer `null` with no session.
+  const [user, loyalty] = await Promise.all([readAccount<User>('/api/account'), readAccount<LoyaltyBalance>('/api/loyalty')]);
 
   return (
     <AccountShell
       locale={locale}
       name={user?.name}
-      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, backToAccount: dict.account.backToAccount, close: dict.common.close }}
+      member={loyalty?.member}
+      dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
     >
+      {/* This read spent any pending tier-up notice, so the frame announces it, as every loyalty read does (#350). */}
+      <AnnounceTierUp dict={{ accountMenu: { tierUp: dict.accountMenu.tierUp }, tiers: dict.tiers }} tier={loyalty?.member.tierUp} />
       {/* Signed out: the empty frame, with the pop-up over it (spec #343). */}
       {user ? children : <AccountSignIn locale={locale} />}
     </AccountShell>

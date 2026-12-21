@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { AccountTitle } from '@/components/layout/account-frame';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
@@ -17,7 +18,8 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
 
   return (
     <PageTransition>
-      <div className="w-full">
+      <div className="flex w-full flex-col gap-4 lg:gap-6">
+        <AccountTitle>{dict.account.accountInfo}</AccountTitle>
         <AccountInfo user={user} locale={locale} dict={dict.account} genders={dict.auth.completeProfile.genders} signOutDict={dict.accountMenu.signOut} closeLabel={dict.common.close} />
       </div>
     </PageTransition>

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { AccountTitle } from '@/components/layout/account-frame';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { AddressList } from '@/lib/api/schemas/account';
@@ -17,8 +18,8 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
 
   return (
     <PageTransition>
-      <div className="flex flex-col gap-6">
-        <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.addresses.title}</h1>
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <AccountTitle>{dict.addresses.title}</AccountTitle>
         <AddressesManager initialAddresses={addresses.addresses} dict={dict.addresses} fullDict={dict} />
       </div>
     </PageTransition>

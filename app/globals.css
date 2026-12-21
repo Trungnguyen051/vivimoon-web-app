@@ -143,8 +143,9 @@
 
 /* The phone's product page keeps room under its footer for the bar fixed to the bottom (#390): 84px as
    1129:4487 draws it, plus the safe area under it. The bar in AddToCart takes its height from the same
-   variable, so the room always equals the bar. Outside the base layer, so no unlayered body padding can override it. */
-body:has([data-buy-bar]) {
+   variable, so the room always equals the bar. Outside the base layer, so no unlayered body padding can override it.
+   The account pages' sticky bar of buttons (#426) is drawn 84px too (1352:25374), so it shares the variable. */
+body:has([data-buy-bar], [data-sticky-bar]) {
   --buy-bar-height: calc(84px + env(safe-area-inset-bottom));
   /* `!important`: a host's own body padding (Storybook's fullscreen layout, two classes) would otherwise win and the bar would cover the page's end. */
   @apply max-lg:pb-(--buy-bar-height)!;

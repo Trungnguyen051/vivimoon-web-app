@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Ticket } from 'lucide-react';
+import { Ticket01 } from '@untitledui/icons';
+import { AccountTitle } from '@/components/layout/account-frame';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,6 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empt
 import { formatPrice, toIntlLocale } from '@/lib/utils/format';
 import type { Voucher } from '@/lib/api/schemas/cart';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
 
@@ -35,48 +34,42 @@ export default async function VouchersPage({ params }: { params: Promise<{ local
 
   return (
     <PageTransition>
-      <PageContainer>
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-12">
-          <h1 className="text-3xl font-semibold tracking-tight">{dict.vouchers.title}</h1>
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <AccountTitle>{dict.vouchers.title}</AccountTitle>
 
-          {vouchers.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Ticket />
-                </EmptyMedia>
-                <EmptyTitle>{dict.vouchers.empty}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {vouchers.map((v) => (
-                <li key={v.code}>
-                  <Card>
-                    <CardContent className="flex flex-col gap-2 py-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-semibold tracking-wide">{v.code}</span>
-                        <Badge>{discountLabel(v, locale, dict.vouchers)}</Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{v.description}</p>
-                      <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
-                        {v.minSpend !== undefined ? (
-                          <span>{dict.vouchers.minSpend}: {formatPrice(v.minSpend, 'VND', locale)}</span>
-                        ) : null}
-                        <span>{dict.vouchers.expires}: {formatDate(v.expiresAt, locale)}</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <Link href={`/${locale}/account`} className="text-sm text-muted-foreground underline underline-offset-4">
-            {dict.account.title}
-          </Link>
-        </div>
-      </PageContainer>
+        {vouchers.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <Ticket01 />
+              </EmptyMedia>
+              <EmptyTitle>{dict.vouchers.empty}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {vouchers.map((v) => (
+              <li key={v.code}>
+                <Card>
+                  <CardContent className="flex flex-col gap-2 py-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-semibold tracking-wide">{v.code}</span>
+                      <Badge>{discountLabel(v, locale, dict.vouchers)}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{v.description}</p>
+                    <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+                      {v.minSpend !== undefined ? (
+                        <span>{dict.vouchers.minSpend}: {formatPrice(v.minSpend, 'VND', locale)}</span>
+                      ) : null}
+                      <span>{dict.vouchers.expires}: {formatDate(v.expiresAt, locale)}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </PageTransition>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sourceFiles, withoutComments } from './source-files';
-import { pathSegments, resolveRoute } from './route-tree';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from './route-tree';
 
 /**
  * What spec #384 deletes from the product page and quick-add (ADR 0037). A ticket that removes
@@ -37,14 +37,18 @@ const DELETED_NAMES = [
   // The QR page (#417): the bank-transfer details module, its account-number format and the QR page's save-image and COD switch.
   'BANK_TRANSFER', 'formatAccountNumber', 'bank-transfer', 'saveQr', 'switchToCod',
   'maskPhone', 'maskEmail', 'mask-contact', 'PointsBlock', 'OrderInfo', 'FirstWearReads', 'FirstWearRead', 'firstWearReads',
+  // The account frame (#426): the mobile hub's `isHub` switch, which went with the menu-only page.
+  'isHub',
 ];
 
-/** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */
+/** Each answers 404: no `route.ts` resolves an `/api` one, no page a path under the locale. Sample values stand in for the dynamic segments. */
 const DELETED_ROUTES = [
   '/api/reviews/r1/helpful',
   '/api/products/aqua-daily-clear/reviews',
   '/api/products/aqua-daily-clear/reviews/eligibility',
   '/api/products/aqua-daily-clear/gallery',
+  // The points page (#426); the loyalty read stays for #422.
+  '/account/loyalty',
 ];
 
 const THIS_FILE = 'tests/deleted-features.test.ts';
@@ -66,8 +70,9 @@ describe('deleted features', () => {
     expect(namesIn("<SpendTierProgress />\nimport { x } from './spend-tier-progress';")).toEqual(['SpendTierProgress', 'spend-tier-progress']);
   });
 
-  it.each(DELETED_ROUTES)('%s has no route handler', (route) => {
-    expect(resolveRoute('app', pathSegments(route, { stripLocale: false }), false, 'route.ts')).toBeNull();
+  it.each(DELETED_ROUTES)('%s has no route handler or page', (route) => {
+    const api = route.startsWith('/api/');
+    expect(resolveRoute(api ? 'app' : SEGMENT_ROOT, pathSegments(route, { stripLocale: false }), false, api ? 'route.ts' : 'page.tsx')).toBeNull();
   });
 
   it('reads code, not comments, and whole names only', () => {

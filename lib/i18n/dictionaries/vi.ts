@@ -384,7 +384,9 @@ export const vi: Dictionary = {
     conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng', expiresAt: 'Hết hạn lúc {time} {date}',
   },
   account: {
-    accountInfo: 'Thông tin tài khoản', backToAccount: 'Tài khoản',
+    accountInfo: 'Thông tin tài khoản',
+    // The sidebar's profile card (frame 1293:27258).
+    profileCard: { toNextTier: 'Chi tiêu thêm {amount} để lên hạng {tier}' },
     title: 'Tài khoản của tôi',
     phone: 'Số điện thoại', email: 'Email', name: 'Họ và tên', dob: 'Ngày sinh', gender: 'Giới tính',
     personalInfo: 'Thông tin cá nhân', edit: 'Chỉnh sửa', cancel: 'Hủy',
@@ -472,10 +474,6 @@ export const vi: Dictionary = {
   vouchers: {
     title: 'Voucher của tôi', empty: 'Hiện chưa có voucher nào khả dụng.',
     off: 'giảm', freeShipping: 'Miễn phí vận chuyển', minSpend: 'Đơn tối thiểu', expires: 'Hết hạn',
-  },
-  loyalty: {
-    title: 'Điểm thưởng', balance: 'Số điểm hiện có', historyTitle: 'Lịch sử',
-    empty: 'Chưa có hoạt động tích điểm.',
   },
   orderDetail: {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',

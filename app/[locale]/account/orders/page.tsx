@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
-import { PackageOpen } from 'lucide-react';
+import { Package } from '@untitledui/icons';
+import { AccountTitle } from '@/components/layout/account-frame';
 import { OrderHistoryCard } from '@/components/commerce/order-history-card';
 import { withProducts } from '@/components/commerce/history-lines';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -23,14 +24,14 @@ export default async function OrderHistoryPage({ params }: { params: Promise<{ l
   return (
     <PageTransition>
       <>
-        <div className="flex flex-col gap-8">
-          <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.orders.title}</h1>
+        <div className="flex flex-col gap-4 lg:gap-6">
+          <AccountTitle>{dict.orders.title}</AccountTitle>
 
           {orders.length === 0 ? (
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <PackageOpen />
+                  <Package />
                 </EmptyMedia>
                 <EmptyTitle>{dict.orders.empty}</EmptyTitle>
               </EmptyHeader>

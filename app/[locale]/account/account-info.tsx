@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Minus, Pencil, Plus } from 'lucide-react';
+import { Edit01, Minus, Plus } from '@untitledui/icons';
 import { apiRequest, type ApiResult } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
 import { genderSchema, type User } from '@/lib/api/schemas/auth';
@@ -51,7 +51,7 @@ function Section({ title, editLabel, onEdit, children }: { title: string; editLa
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <h3 className="font-medium">{title}</h3>
-        <Button type="button" variant="ghost" size="icon" aria-label={`${editLabel} ${title}`} onClick={onEdit}><Pencil /></Button>
+        <Button type="button" variant="ghost" size="icon" aria-label={`${editLabel} ${title}`} onClick={onEdit}><Edit01 /></Button>
       </div>
       {children}
     </section>
@@ -163,8 +163,6 @@ export function AccountInfo({ user, locale, dict, genders, signOutDict, closeLab
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold uppercase tracking-wide">{dict.accountInfo}</h2>
-
       <Section title={dict.personalInfo} editLabel={dict.edit} onEdit={() => edit('personal')}>
         {editing === 'personal' ? (
           <div className="flex flex-col gap-4">

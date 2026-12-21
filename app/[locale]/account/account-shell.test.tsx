@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales, homePath, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+import { formatPrice } from '@/lib/utils/format';
+import { TIERS, type LoyaltyBalance, type LoyaltyMember, type Tier } from '@/lib/api/schemas/loyalty';
 import { useSessionStore } from '@/features/session/session-store';
+import { useToastStore } from '@/features/toast/toast-store';
 import { ACCOUNT_MENU_ROWS } from '@/features/account-menu/rows';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { AccountShell } from './account-shell';
@@ -22,11 +26,22 @@ vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: selfFetch }));
 const USER = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678', createdAt: '2026-01-15T09:00:00.000Z' };
 const json = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
 
-function shell(locale: Locale, path = `/${locale}/account`, name = USER.name) {
+/** The loyalty read's member part for a tier: the next tier and what it takes, absent on the top one. */
+function memberAt(tier: Tier, extra: Partial<LoyaltyMember> = {}): LoyaltyMember {
+  const next = TIERS[TIERS.indexOf(tier) + 1];
+  return { tier, tiers: [...TIERS], ...(next ? { next: { tier: next, remaining: 2_850_000 } } : {}), topTierBenefit: 'Giảm 15%', ...extra };
+}
+
+function shell(locale: Locale, path = `/${locale}/account/profile`, name = USER.name, member: LoyaltyMember | null = memberAt('vilenser')) {
   nav.path = path;
   const dict = getDictionary(locale);
   render(
-    <AccountShell locale={locale} name={name} dict={{ ...dict.accountMenu, backToAccount: dict.account.backToAccount, close: dict.common.close }}>
+    <AccountShell
+      locale={locale}
+      name={name}
+      member={member ?? undefined}
+      dict={{ ...dict.accountMenu, close: dict.common.close, tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier }}
+    >
       <p>content</p>
     </AccountShell>,
   );
@@ -36,6 +51,7 @@ function shell(locale: Locale, path = `/${locale}/account`, name = USER.name) {
 beforeEach(() => {
   nav.push.mockReset();
   nav.refresh.mockReset();
+  useToastStore.setState({ toast: null, open: false });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,10 +60,9 @@ describe('AccountShell', () => {
     const { dict, sidebar } = shell(locale);
     const names = sidebar.getAllByRole('listitem').map((li) => li.textContent);
     expect(names).toEqual(ACCOUNT_MENU_ROWS.map((row) => dict.accountMenu.rows[row.id]));
-    // What the design does not draw: no member-since line, no order count, no Favourites row.
+    // What the design does not draw: no member-since line, no order count.
     expect(screen.queryByText(/2026/)).not.toBeInTheDocument(); // the member-since date (createdAt)
     expect(sidebar.queryByText(/\d/)).not.toBeInTheDocument();
-    expect(sidebar.queryByRole('link', { name: dict.favorites.title })).not.toBeInTheDocument();
   });
 
   it.each(locales)('follows each page row to a real account page, in %s', (locale) => {
@@ -60,18 +75,20 @@ describe('AccountShell', () => {
     }
   });
 
-  it('marks account info on the hub, and the matching row on a sub-page, which gets a back link', () => {
-    const { dict, sidebar } = shell('en');
-    expect(sidebar.getByRole('link', { name: dict.accountMenu.rows['account-info'] })).toHaveAttribute('aria-current', 'page');
-    // "Change password" shares account info's address but is never the page shown.
-    expect(sidebar.getByRole('link', { name: dict.accountMenu.rows['change-password'] })).not.toHaveAttribute('aria-current');
+  it.each(ACCOUNT_MENU_ROWS.filter((row) => row.group === 'pages'))('marks the $id row, and no other, on its own page', (page) => {
+    const { dict, sidebar } = shell('en', `/en/account/${page.target}`);
+    for (const row of ACCOUNT_MENU_ROWS.filter((r) => r.target !== 'sign-out')) {
+      const link = sidebar.getByRole('link', { name: dict.accountMenu.rows[row.id] });
+      // "Change password" shares account info's address but is never the page shown.
+      if (row.id === page.id) expect(link).toHaveAttribute('aria-current', 'page');
+      else expect(link).not.toHaveAttribute('aria-current');
+    }
   });
 
-  it('highlights the matching row on a sub-page, which also gets a back link', () => {
+  it('marks the page row on a sub-page, and offers no way back to a menu-only page', () => {
     const { dict, sidebar } = shell('en', '/en/account/orders/o-1');
     expect(sidebar.getByRole('link', { name: dict.accountMenu.rows.orders })).toHaveAttribute('aria-current', 'page');
-    expect(sidebar.getByRole('link', { name: dict.accountMenu.rows['account-info'] })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: dict.account.backToAccount })).toHaveAttribute('href', '/en/account');
+    expect(screen.queryByRole('link', { name: /^(Account|Tài khoản)$/ })).not.toBeInTheDocument();
   });
 
   it.each(locales)('signs out from the sidebar through the one confirm, in %s', async (locale) => {
@@ -90,12 +107,65 @@ describe('AccountShell', () => {
   });
 });
 
+describe('the profile card', () => {
+  it.each(locales.flatMap((locale) => TIERS.map((tier) => [locale, tier] as const)))(
+    'in %s shows the name, the %s pill and, below the top tier, what is left to spend',
+    (locale, tier) => {
+      const member = memberAt(tier);
+      const { dict } = shell(locale, undefined, USER.name, member);
+      const card = screen.getByText(USER.name).parentElement!.parentElement!;
+      expect(within(card).getByText(dict.tiers[tier])).toBeInTheDocument();
+      const spend = member.next && fill(dict.account.profileCard.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] });
+      if (spend) expect(within(card).getByText(spend)).toBeInTheDocument();
+      else expect(within(card).queryByText(/\d/)).not.toBeInTheDocument();
+    },
+  );
+
+  it('fills the bar to the member\'s tier on the track, all of it on the top tier', () => {
+    const fills = TIERS.map((tier) => {
+      shell('vi', undefined, USER.name, memberAt(tier));
+      // The card's last child is the track, its first child the fill.
+      const bar = screen.getByText(USER.name).parentElement!.parentElement!.lastElementChild!.firstElementChild as HTMLElement;
+      const width = bar.style.width;
+      cleanup();
+      return width;
+    });
+    expect(fills).toEqual(TIERS.map((_, i) => `${(i / (TIERS.length - 1)) * 100}%`));
+    expect(fills.at(-1)).toBe('100%');
+  });
+
+  it('shows the name alone when there is no loyalty read to give a tier', () => {
+    const { dict } = shell('vi', undefined, USER.name, null);
+    expect(screen.getByText(USER.name)).toBeInTheDocument();
+    for (const tier of TIERS) expect(screen.queryByText(dict.tiers[tier])).not.toBeInTheDocument();
+  });
+});
+
+const answers = (member: LoyaltyMember) => async (path: string) => {
+  if (path === '/api/account') return json(USER);
+  if (path === '/api/loyalty') return json({ balance: 0, history: [], member } satisfies LoyaltyBalance);
+  throw new Error(`unexpected read ${path}`);
+};
+
 describe('AccountLayout', () => {
-  it('reads the account only, not the orders for a count', async () => {
-    selfFetch.mockImplementation(async () => json(USER));
+  it('reads the account and the loyalty read, not the orders for a count', async () => {
+    selfFetch.mockReset().mockImplementation(answers(memberAt('vilenser')));
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
-    expect(selfFetch.mock.calls.map(([path]) => path)).toEqual(['/api/account']);
-    expect(screen.getByRole('heading', { name: USER.name })).toBeInTheDocument();
+    expect(selfFetch.mock.calls.map(([path]) => path).sort()).toEqual(['/api/account', '/api/loyalty']);
+    expect(screen.getByText(USER.name)).toBeInTheDocument();
+  });
+
+  it.each([['en', 'vilenser'], ['vi', 'vip-vilenser']] as const)('announces the tier-up its read carries, in %s', async (locale, tier) => {
+    const dict = getDictionary(locale);
+    selfFetch.mockReset().mockImplementation(answers(memberAt(tier, { tierUp: tier })));
+    render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale }) }));
+    expect(useToastStore.getState()).toMatchObject({ open: true, toast: { tone: 'success', message: fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }) } });
+  });
+
+  it('shows no toast when the read carries no notice', async () => {
+    selfFetch.mockReset().mockImplementation(answers(memberAt('vilenser')));
+    render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
+    expect(useToastStore.getState().open).toBe(false);
   });
 });
 

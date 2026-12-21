@@ -27,6 +27,7 @@ const selfFetch = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: selfFetch }));
 
 const USER = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678', createdAt: '2026-01-15T09:00:00.000Z' };
+const MEMBER = { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vilenser', remaining: 1_500_000 }, topTierBenefit: 'Giảm 15%' };
 const unauthorized = () =>
   new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'Sign in first' } }), { status: 401 });
 const ok = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
@@ -51,16 +52,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('every account page, signed out', () => {
-  it('is found by the walk, the hub and the order review included', () => {
+  it('is found by the walk, the index and the order review included, the points page gone', () => {
     expect(ADDRESSES).toEqual(expect.arrayContaining(['./page.tsx', './profile/page.tsx', './orders/[id]/review/[lineKey]/page.tsx']));
-    expect(ADDRESSES).toHaveLength(9);
+    expect(ADDRESSES).not.toContain('./loyalty/page.tsx');
+    expect(ADDRESSES).toHaveLength(8);
   });
 
   describe.each(locales)('in %s', (locale) => {
     // The API decides: it answers `unauthorized` with no session cookie, or one it no longer knows.
-    it.each(ADDRESSES)('%s renders no content and redirects nowhere when the API knows no session', async (address) => {
+    it.each(ADDRESSES.filter((address) => address !== './page.tsx'))('%s renders no content and redirects nowhere when the API knows no session', async (address) => {
       const Page = await loadPage(address);
       await expect(Page({ params: Promise.resolve({ locale, id: 'VVM-1', lineKey: 'line-1' }) })).resolves.toBeNull();
+    });
+
+    // The index only moves the visitor to account info, which then shows the empty frame with the pop-up.
+    it('/account moves on to account info, where the empty frame shows', async () => {
+      const Page = await loadPage('./page.tsx');
+      await expect(Page({ params: Promise.resolve({ locale }) })).rejects.toMatchObject({ digest: expect.stringContaining(`/${locale}/account/profile`) });
     });
   });
 });
@@ -131,7 +139,7 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     await waitFor(() => expect(nav.refresh).toHaveBeenCalledOnce());
     expect(nav.push).not.toHaveBeenCalled();
     // The refresh renders the same address again, now with the session.
-    selfFetch.mockImplementation(async () => ok(USER));
+    selfFetch.mockImplementation(async (path: string) => ok(path === '/api/loyalty' ? { balance: 0, history: [], member: MEMBER } : USER));
     view.rerender(await AccountLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
     expect(screen.getByTestId('page')).toBeInTheDocument();
     expect(screen.getByText(USER.name)).toBeInTheDocument();

@@ -2,89 +2,122 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ChevronRight } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { LoyaltyMember } from '@/lib/api/schemas/loyalty';
+import { fill } from '@/lib/i18n/fill';
+import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
-import { ACCOUNT_MENU_ROWS, rowHref } from '@/features/account-menu/rows';
+import { TierTag } from '@/components/ui/tier';
+import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from '@/features/account-menu/rows';
 import { useSignOut } from '@/features/account-menu/sign-out';
 
-export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOut'> & { backToAccount: string; close: string };
+export type AccountShellDict = Pick<Dictionary['accountMenu'], 'rows' | 'signOut'> & {
+  close: string;
+  tiers: Dictionary['tiers'];
+  /** "Chi tiêu thêm {amount} để lên hạng {tier}". */
+  toNextTier: string;
+};
 
 /**
- * @summary The frame of every /account page, with the Account Menu's rows as its sidebar; pages get it by living under /account, and the header's menu is `AccountMenu`.
+ * The profile card of the sidebar (`1293:27258`): the member's name, the tier pill, what is left to spend for the next tier and
+ * a bar. Every figure is the loyalty read's (ADR-0028); the backend gives no spend, so the bar fills to the member's tier on the
+ * track of tiers, all of it on the top tier, which says no "chi tiêu thêm".
+ */
+function ProfileCard({ name, member, locale, dict }: { name: string; member?: LoyaltyMember; locale: Locale; dict: AccountShellDict }) {
+  const share = member ? member.tiers.indexOf(member.tier) / (member.tiers.length - 1) : 0;
+  return (
+    <div className="flex flex-col gap-2 rounded-[24px] bg-primary-1 p-6">
+      <div className="flex items-center gap-1">
+        <span className="min-w-0 truncate text-body-16 text-neutral-1">{name}</span>
+        {member ? <TierTag tier={member.tier} className="shrink-0">{dict.tiers[member.tier]}</TierTag> : null}
+      </div>
+      {member?.next ? (
+        <p className="text-body-12 text-neutral-2">
+          {fill(dict.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] })}
+        </p>
+      ) : null}
+      {member ? (
+        <div className="h-1 overflow-clip rounded-[2px] bg-primary-2">
+          <div className="h-1 rounded-[2px] bg-primary-4" style={{ width: `${share * 100}%` }} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * @summary The frame of every /account page, with the profile card and the Account Menu's rows as its desktop sidebar; pages get it by living under /account, and the header's menu is `AccountMenu`.
  *
- * Shared frame for every /account page: a sidebar from md up, and on mobile
- * /account itself is the menu while sub-pages show a back link instead. The rows are the
- * Account Menu's one list (spec #343).
- * Which one is on screen is decided by CSS from the pathname, so there is no
- * viewport check in JS. A sub-page plugs in by simply living under /account:
- * the layout wraps it, and the row whose path prefix matches is highlighted.
+ * Shared frame for every /account page (`1293:27258`): from the desktop breakpoint a 320-wide
+ * sidebar, with the profile card over the Account Menu's one list of rows (ADR 0035), the page shown marked;
+ * on a phone no sidebar, and each page draws its own title bar (`AccountTitle`). A page plugs in by simply
+ * living under /account: the layout wraps it, and the row whose path prefix matches is marked.
  */
 export function AccountShell({
-  locale, name, dict, children,
+  locale, name, member, dict, children,
 }: {
   locale: Locale;
   /** The member's name over the rows; absent in the signed-out frame, which shows no account data. */
   name?: string;
+  /** The loyalty read's member part; absent when there is none to show (signed out). */
+  member?: LoyaltyMember;
   dict: AccountShellDict;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const base = `/${locale}/account`;
-  const isHub = pathname === base;
   const signOut = useSignOut(locale, dict.signOut, dict.close);
   // Only a page row is marked as the page shown; "Đổi mật khẩu" shares account info's address.
-  const isActive = (row: (typeof ACCOUNT_MENU_ROWS)[number]) =>
-    row.group === 'pages' &&
-    (pathname.startsWith(rowHref(locale, row.target)) || (isHub && row.id === 'account-info'));
-  const rowClass = 'flex w-full items-center gap-3 border-l-2 border-transparent px-3 py-4 text-left text-sm md:py-3';
+  const isActive = (row: AccountMenuRow) => row.group === 'pages' && pathname.startsWith(rowHref(locale, row.target));
+  const rows = (group: AccountMenuRow['group']) =>
+    // Signed out, the frame has nobody to sign out.
+    ACCOUNT_MENU_ROWS.filter((row) => row.group === group && (name !== undefined || row.target !== 'sign-out'));
+
+  function rowList(group: AccountMenuRow['group']) {
+    return rows(group).map((row) => {
+      const Icon = row.icon;
+      const out = row.target === 'sign-out';
+      const active = isActive(row);
+      const content = (
+        <>
+          <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', out ? 'bg-red-1' : active ? 'bg-white' : 'bg-neutral-6')}>
+            <Icon className={cn('size-5', out && 'text-red-2', active && 'text-neutral-1')} />
+          </span>
+          <span className="flex-1 text-body-16">{dict.rows[row.id]}</span>
+          {group === 'pages' ? <ChevronRight className="size-5 text-neutral-3" /> : null}
+        </>
+      );
+      const rowClass = cn(
+        'flex w-full items-center gap-3 rounded-[16px] p-2 text-left',
+        out ? 'text-red-2' : active ? 'bg-neutral-1 text-white' : 'text-neutral-1',
+      );
+      return (
+        <li key={row.id}>
+          {out ? (
+            <button type="button" onClick={signOut.ask} className={rowClass}>{content}</button>
+          ) : (
+            <Link href={rowHref(locale, row.target)} aria-current={active ? 'page' : undefined} className={rowClass}>
+              {content}
+            </Link>
+          )}
+        </li>
+      );
+    });
+  }
 
   return (
-    <div className="flex w-full flex-col gap-6 px-4 py-6 md:flex-row md:items-start md:gap-9 md:px-10 md:py-10">
-      {!isHub && (
-        <Link href={base} className="flex items-center gap-2 text-sm text-muted-foreground md:hidden">
-          <ArrowLeft className="size-4" />
-          {dict.backToAccount}
-        </Link>
-      )}
-      <aside className={cn('w-full md:block md:w-64 md:shrink-0', !isHub && 'hidden')}>
-        {name && <h2 className="text-2xl font-semibold uppercase tracking-tight">{name}</h2>}
-        <hr className="my-6 border-border" />
-        <nav>
-          <ul className="flex flex-col">
-            {/* Signed out, the frame has nobody to sign out. */}
-            {ACCOUNT_MENU_ROWS.filter((row) => name !== undefined || row.target !== 'sign-out').map((row) => {
-              const Icon = row.icon;
-              const content = (
-                <>
-                  <Icon className="size-5" />
-                  <span className="flex-1">{dict.rows[row.id]}</span>
-                  <ArrowRight className="size-4" />
-                </>
-              );
-              const active = isActive(row);
-              return (
-                <li key={row.id} className="border-b border-border last:border-b-0 md:border-b-0">
-                  {row.target === 'sign-out' ? (
-                    <button type="button" onClick={signOut.ask} className={rowClass}>{content}</button>
-                  ) : (
-                    <Link
-                      href={rowHref(locale, row.target)}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(rowClass, active && 'md:border-primary md:bg-primary/10 md:text-primary')}
-                    >
-                      {content}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+    <div className="flex w-full flex-col p-4 lg:flex-row lg:items-start lg:gap-10 lg:p-10">
+      <aside className="hidden w-80 shrink-0 flex-col gap-4 lg:flex">
+        {name !== undefined && <ProfileCard name={name} member={member} locale={locale} dict={dict} />}
+        <nav className="flex flex-col gap-1 rounded-[24px] border border-neutral-5 bg-white p-2">
+          <ul className="flex flex-col gap-1">{rowList('pages')}</ul>
+          <hr className="border-neutral-5" />
+          <ul className="flex flex-col gap-1">{rowList('actions')}</ul>
         </nav>
       </aside>
       {signOut.dialog}
-      <div className={cn('min-w-0 flex-1 border border-border p-4 md:p-6', isHub && 'hidden md:block')}>{children}</div>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
