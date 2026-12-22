@@ -5,7 +5,7 @@ import { pricing } from '@/lib/api/resources/pricing';
 import { catalog } from '@/lib/api/resources/catalog';
 import { payments } from '@/lib/api/resources/payments';
 // The mocks themselves, not the resource indexes: they reach back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
-import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
+import { addSpend } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOrderRequest, StoredOrder } from '@/lib/api/schemas/orders';
 import type { OrderStatus } from '@/lib/orders/statuses';
@@ -239,7 +239,7 @@ export const mockOrders = {
     return order ? withActions(order) : null;
   },
 
-  /** Called when an account verifies its phone, (ADR-0026). Returns how many joined. */
+  /** Called when an account verifies its phone (ADR-0026). Returns how many joined. */
   async joinGuestOrders(phone: string, userId: string): Promise<number> {
     return joinIn(store, phone, userId);
   },
@@ -267,7 +267,7 @@ export const mockOrders = {
       throw new OrderError(`a ${order.status} order cannot be marked received`, 'conflict');
     }
     order.status = 'delivered';
-    mockLoyalty.addSpend(loyaltyPhones.get(order.id) ?? order.address.phone, order.totals.total);
+    addSpend(loyaltyPhones.get(order.id) ?? order.address.phone, order.totals.total);
     return withActions(order);
   },
 

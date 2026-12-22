@@ -1,4 +1,4 @@
-import { memberSpend as seedSpend, users as seedUsers } from '@/content/mock';
+import { phoneSpend as seedSpend, users as seedUsers } from '@/content/mock';
 // The mock itself, not the resource index: auth's mock reaches back here through orders', and an index evaluated mid-cycle reads its mock before it exists.
 import { mockAuth } from '@/lib/api/resources/auth/mock';
 import { TIERS as TIER_IDS, type LoyaltyMember, type LoyaltyRead, type Tier } from '@/lib/api/schemas/loyalty';
@@ -41,24 +41,26 @@ function memberFor(userId: string, total: number): LoyaltyMember {
   };
 }
 
+// The two below are the mock backend's own, so they stay off `mockLoyalty`, the shape a real adapter has to match.
+
+/** A Loyalty Phone's total spend: what decides its tier. */
+export function spendOf(phone: string): number {
+  return spend.get(phoneKey(phone)) ?? 0;
+}
+
+/**
+ * Called by the orders mock when an order becomes delivered (ADR-0028, ADR-0044).
+ * shortcut: nothing takes spend back, since no mock order returns after delivery; a backend does (ADR-0044).
+ */
+export function addSpend(phone: string, total: number): void {
+  spend.set(phoneKey(phone), spendOf(phone) + total);
+}
+
 export const mockLoyalty = {
   /** The member's read, from their account phone's spend. It spends a pending tier-up notice, so only the loyalty route calls it. */
   async get(userId: string): Promise<LoyaltyRead> {
     const phone = (await mockAuth.getUserById(userId))?.phone;
-    return { member: memberFor(userId, phone ? this.spendOf(phone) : 0) };
-  },
-
-  /** A Loyalty Phone's total spend: what decides its tier. */
-  spendOf(phone: string): number {
-    return spend.get(phoneKey(phone)) ?? 0;
-  },
-
-  /**
-   * Called by the orders mock when an order becomes delivered (ADR-0028, ADR-0044).
-   * shortcut: nothing takes spend back, since no mock order returns after delivery; a backend does (ADR-0044).
-   */
-  addSpend(phone: string, total: number): void {
-    spend.set(phoneKey(phone), this.spendOf(phone) + total);
+    return { member: memberFor(userId, phone ? spendOf(phone) : 0) };
   },
 };
 

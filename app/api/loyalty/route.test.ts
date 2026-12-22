@@ -11,7 +11,7 @@ process.env.AUTH_COOKIE_SECRET = 'test-secret';
 
 const { GET } = await import('./route');
 const { signSession } = await import('@/lib/auth/cookie');
-const { mockLoyalty, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
+const { addSpend, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
 const { tiers } = await import('@/components/ui/tier');
 const { loyaltyReadSchema, tierSchema } = await import('@/lib/api/schemas/loyalty');
 const { users } = await import('@/content/mock');
@@ -22,7 +22,7 @@ const minSpend: Record<Tier, number> = { thuong: 0, vilenser: 1_500_000, 'vip-vi
 const TOP_BENEFIT = 'Giảm 15% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật';
 
 /** Delivers `total` to the account's phone, the way the orders mock does on "Đã nhận được hàng". */
-const spend = (userId: string, total: number) => mockLoyalty.addSpend(users.find((u) => u.id === userId)!.phone, total);
+const spend = (userId: string, total: number) => addSpend(users.find((u) => u.id === userId)!.phone, total);
 const member = async () => loyaltyReadSchema.parse((await (await GET()).json()).data).member;
 /** A seeded member with no spend yet. */
 const FRESH = 'u-003';

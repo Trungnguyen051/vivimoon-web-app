@@ -8,7 +8,7 @@ export { shippingRates, defaultShippingOptions, shippingOptionLabels } from './s
 export { orders } from './orders';
 export { addresses } from './addresses';
 export { favorites } from './favorites';
-export { memberSpend } from './loyalty';
+export { phoneSpend } from './loyalty';
 export { articles } from './articles';
 export { makeupLooks } from './makeup-looks';
 export { faqEntries } from './support';

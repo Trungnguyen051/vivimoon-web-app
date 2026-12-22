@@ -46,7 +46,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** @summary A member's order success at 1440: the points earned in the loyalty card. */
+/** @summary A member's order success at 1440: tier progress in the loyalty card. */
 export const MemberDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   args: { order: member },

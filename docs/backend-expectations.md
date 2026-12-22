@@ -20,7 +20,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
 - There are no points (ADR-0044). Placing an order counts nothing toward a tier: its total counts once, when the order becomes delivered, toward the Loyalty Phone it was placed with. (ADR-0044; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "spend toward the tier")
 - A member's tier is the tier of their account's phone, so a guest's delivered orders count for them once they sign up with that phone. An order with no Loyalty Phone counts toward its recipient's phone. (ADR-0044; `app/api/auth/auth-routes.test.ts`, "gives a new account the tier of its phone's delivered orders")
-- Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method they paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
+- Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method a member paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
 - A failure in saving the payment method leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
 - The Order Code is random and unguessable: it is the only credential Order Lookup asks for. (ADR-0022; GLOSSARY "Order Code")
 - A QR or e-wallet order carries a payment intent with either a `qrCode` or a `redirectUrl`; a COD order carries none. (ADR-0007, ADR-0025; `lib/api/resources/payments/mock.test.ts`)
@@ -206,7 +206,6 @@ The About page shows what it is given and holds no text, figure or picture of it
 
 These are the mock's placeholders, pending Vivimoon's real rules.
 
-- Member tier thresholds: Thường 0₫, Vilenser 1.500.000₫, Vip Vilenser 5.000.000₫, SVip Vilenser 10.000.000₫. (GLOSSARY "Loyalty"; `lib/api/resources/loyalty/mock.ts`)
 - Spend Tier thresholds and rewards: free shipping from 300.000₫, a Gift from 500.000₫, 50.000₫ off from 800.000₫. (GLOSSARY "Spend Tier"; `lib/api/resources/pricing/spend-tiers.ts`)
 
 ## Open questions for the backend

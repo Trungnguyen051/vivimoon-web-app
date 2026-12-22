@@ -25,7 +25,7 @@ const { POST: otpRequest } = await import('./otp/request/route');
 const { POST: otpVerify } = await import('./otp/verify/route');
 const { POST: passwordReset } = await import('./password/reset/route');
 const { resetMockAuthState, MAX_TRIES, LOCK_MS } = await import('@/lib/api/resources/auth/mock');
-const { mockLoyalty, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
+const { addSpend, mockLoyalty, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
 const { resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
 const { GET: listOrders, POST: placeOrder } = await import('../orders/route');
 const { GET: orderDetail } = await import('../orders/[id]/route');
@@ -170,10 +170,10 @@ describe('auth routes', () => {
   });
 
   it("gives a new account the tier of its phone's delivered orders (ADR-0044)", async () => {
-    mockLoyalty.addSpend('0900 000 004', 1_600_000); // typed with spaces at checkout
+    addSpend('0900 000 004', 1_600_000); // typed with spaces at checkout
     const { data } = await (await register(post({ phone: '+84900000004', name: 'Mới', password: 'abcdefg1' }))).json();
     const { data: verified } = await (await otpVerify(post({ otpId: data.otpId, code: data.devCode }))).json();
-    expect((await mockLoyalty.get(verified.user.id)).member.tier).toBe('vilenser');
+    expect((await mockLoyalty.get(verified.user.id)).member).toMatchObject({ tier: 'vilenser', tierUp: 'vilenser' });
   });
 
   it('verifying a phone joins every guest order placed with it, once (ADR-0026)', async () => {

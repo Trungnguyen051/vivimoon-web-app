@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mockOrders, resetMockOrdersState, OrderError, ORDER_ACTIONS } from './mock';
-import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
+import { mockLoyalty, resetMockLoyaltyState, spendOf } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { resetMockAuthState } from '@/lib/api/resources/auth/mock';
 import type { OrderAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
@@ -337,30 +337,30 @@ describe('spend toward the tier', () => {
     const order = await sentOut({}, null, status);
     await mockOrders.received(order.id).catch(() => {});
     await mockOrders.received(order.id).catch(() => {});
-    expect(mockLoyalty.spendOf(LOYALTY_PHONE)).toBe(ORDER_ACTIONS[status].includes('received') ? order.totals.total : 0);
+    expect(spendOf(LOYALTY_PHONE)).toBe(ORDER_ACTIONS[status].includes('received') ? order.totals.total : 0);
   });
 
   it('counts nothing on placement, or for a cancelled order', async () => {
     const order = await mockOrders.place(req(), null);
-    expect(mockLoyalty.spendOf(LOYALTY_PHONE)).toBe(0);
+    expect(spendOf(LOYALTY_PHONE)).toBe(0);
     await mockOrders.cancel(order.id);
-    expect(mockLoyalty.spendOf(LOYALTY_PHONE)).toBe(0);
+    expect(spendOf(LOYALTY_PHONE)).toBe(0);
   });
 
   it("counts toward the Loyalty Phone, not the recipient's or the account's", async () => {
-    const before = mockLoyalty.spendOf('0912345678');
+    const before = spendOf('0912345678');
     const order = await sentOut({}, 'u-001');
     await mockOrders.received(order.id);
-    expect(mockLoyalty.spendOf(LOYALTY_PHONE)).toBe(order.totals.total);
-    expect(mockLoyalty.spendOf(ADDRESS.phone)).toBe(0);
-    expect(mockLoyalty.spendOf('0912345678')).toBe(before);
+    expect(spendOf(LOYALTY_PHONE)).toBe(order.totals.total);
+    expect(spendOf(ADDRESS.phone)).toBe(0);
+    expect(spendOf('0912345678')).toBe(before);
   });
 
   it('counts an older order with no Loyalty Phone toward its recipient', async () => {
-    const before = mockLoyalty.spendOf('0912345678');
+    const before = spendOf('0912345678');
     const seeded = (await mockOrders.get('order-seed-3'))!;
     await mockOrders.received(seeded.id);
-    expect(mockLoyalty.spendOf(seeded.address.phone)).toBe(before + seeded.totals.total);
+    expect(spendOf(seeded.address.phone)).toBe(before + seeded.totals.total);
   });
 
   it("raises a member's tier when the delivered order takes their phone past a threshold", async () => {
