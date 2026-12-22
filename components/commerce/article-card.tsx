@@ -21,7 +21,10 @@ export function ArticleCard({ article, locale, readingTime, words = '' }: {
   locale: Locale;
   /** The dictionary's `articles.readingTime`, "{count} phút đọc". */
   readingTime: Dictionary['articles']['readingTime'];
-  /** The typed words of a Search, coloured in the title wherever they appear; leave out anywhere else. */
+  /**
+   * The typed words of a Search, coloured in the title wherever they appear, as the results draw it (`1336:33405`, `1351:24038`);
+   * leave out on the Knowledge list, where the title is one colour (`1090:1435`).
+   */
   words?: string;
 }) {
   return (

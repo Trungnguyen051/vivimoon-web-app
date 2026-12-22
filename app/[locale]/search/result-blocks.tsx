@@ -15,7 +15,10 @@ import { productListPath } from '@/lib/products/listing-url';
 import { cn } from '@/lib/utils/cn';
 
 type BlockProps = {
-  /** The heading is drawn on "Tất cả" only; on a kind's own tab it still names the block for a screen reader. */
+  /**
+   * The heading is drawn on "Tất cả" only (`1336:33257`, `1351:23903`); a kind's own tab draws none (`1336:33415`, `1336:33557`,
+   * `1351:24048`, `1351:24173`), where it still names the block for a screen reader.
+   */
   headed: boolean;
   /**
    * The heading sits closer to its block: 16px, 8 on a phone, as the pages with a kind or everything missing draw it

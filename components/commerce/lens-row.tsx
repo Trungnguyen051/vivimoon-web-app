@@ -18,7 +18,10 @@ export function LensRow({ lens, locale, dict, words = '', ...link }: PanelLinkPr
   lens: Product;
   locale: Locale;
   dict: Dictionary;
-  /** The typed words of a Search, coloured in the name wherever they appear; leave out anywhere else. */
+  /**
+   * The typed words of a Search, coloured in the name wherever they appear, as the suggestions draw it (`1334:33654`, `1350:23703`);
+   * leave out before typing, where the name is one colour (`1334:33240`, `1350:23624`).
+   */
   words?: string;
 }) {
   return (
