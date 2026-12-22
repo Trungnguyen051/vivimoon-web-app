@@ -12,7 +12,7 @@ const config: StorybookConfig = {
   // ("reading 'useMemo'", #370, #372). Listed, they are bundled before the first test.
   // `node:crypto` is aliased for the house mocks the MSW handlers run in the browser (`.storybook/node-crypto.ts`, #408).
   viteFinal: (config) => mergeConfig(config, {
-    optimizeDeps: { include: ['embla-carousel-react', 'react-hook-form', '@hookform/resolvers/zod'] },
+    optimizeDeps: { include: ['embla-carousel-react', 'input-otp', 'react-hook-form', '@hookform/resolvers/zod'] },
     resolve: { alias: { 'node:crypto': path.resolve(import.meta.dirname, 'node-crypto.ts') } },
   }),
 };

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle } from '@untitledui/icons';
+import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import {
   OTP_LENGTH, type OtpChallenge, type OtpChannel, type OtpPurpose, type OtpVerifyResult,
 } from '@/lib/api/schemas/auth';
@@ -15,7 +16,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { OtpBox } from '@/components/ui/otp-box';
+import { InputOTP, InputOTPSlot } from '@/components/ui/input-otp';
 import { useAuthStore } from './auth-store';
 import { linkClass, lockedLine } from './step-parts';
 import { useOnce } from './use-once';
@@ -25,7 +26,6 @@ type Dict = Dictionary['auth'];
 /** The countdown before a new code can be asked for (spec #343, "Code step"). */
 const RESEND_AFTER_S = 60;
 
-const EMPTY = Array<string>(OTP_LENGTH).fill('');
 const ERROR_ID = 'code-error';
 
 /** The red line, from the error's code: a wrong code with the tries left, a send lock with its time, or `otherwise` (a failed send or a failed check). */
@@ -42,7 +42,7 @@ const requestCode = (phone: string, purpose: OtpPurpose) => (channel: OtpChannel
  * @summary The pop-up's shared code step, for any flow that proves a phone; the step that sends the first code renders it and moves there with `go('otp')`.
  *
  * "Xác thực số điện thoại" (frames 1219:29094 desktop, 1430:29308 mobile): names the channel the
- * API reported and the phone, six boxes with the first focused, "Xác nhận" off until six digits.
+ * API reported and the phone, one field drawn as six boxes with the first focused, "Xác nhận" off until six digits.
  * A 60 second countdown, then "Gửi lại mã" (same channel) or "Nhận mã qua SMS"; each restarts it.
  * A wrong code shows the tries left and does not bring the resend row forward (designer gap 8).
  * "Đổi số điện thoại" returns to the step that opened it. It knows nothing of the flow it
@@ -80,11 +80,11 @@ export function CodeStep({
 }) {
   const back = useAuthStore((s) => s.back);
   const [challenge, setChallenge] = useState(firstChallenge);
-  const [digits, setDigits] = useState(() => EMPTY.map((_, i) => code[i] ?? ''));
+  const [value, setValue] = useState(code);
   const [secondsLeft, setSecondsLeft] = useState(startAt);
   const [error, setError] = useState(() => (refusal ? refusalLine(refusal, locale, dict.code, dict.code.failed) : null));
   const { busy, once } = useOnce();
-  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  const field = useRef<HTMLInputElement>(null);
 
   // Restarts with each new code.
   useEffect(() => {
@@ -92,16 +92,7 @@ export function CodeStep({
     return () => clearInterval(timer);
   }, [challenge.otpId]);
 
-  const value = digits.join('');
   const ready = value.length === OTP_LENGTH && !busy;
-
-  function fillFrom(at: number, chars: string) {
-    const next = [...digits];
-    for (let i = 0; i < chars.length && at + i < OTP_LENGTH; i++) next[at + i] = chars[i];
-    setDigits(next);
-    setError(null);
-    boxes.current[Math.min(at + chars.length, OTP_LENGTH - 1)]?.focus();
-  }
 
   /** One request at a time, verify or resend; a refusal fills the red line, `failed` when its code has no line of its own. */
   async function run<T>(request: () => Promise<ApiResult<T>>, failed: string, done: (data: T) => void) {
@@ -114,10 +105,10 @@ export function CodeStep({
   function resend(channel: OtpChannel) {
     return run(() => send(channel), dict.code.sendFailed, (next) => {
       setChallenge(next);
-      setDigits(EMPTY);
+      setValue('');
       setError(null);
       setSecondsLeft(RESEND_AFTER_S);
-      boxes.current[0]?.focus();
+      field.current?.focus();
     });
   }
 
@@ -153,37 +144,27 @@ export function CodeStep({
       ) : null}
 
       <div className="flex flex-col gap-4">
-        <div role="group" aria-label={dict.otpCode} className="flex justify-between lg:justify-start lg:gap-3">
-          {digits.map((digit, i) => (
-            <OtpBox
-              key={i}
-              ref={(el) => {
-                boxes.current[i] = el;
-              }}
-              inputMode="numeric"
-              autoComplete={i === 0 ? 'one-time-code' : 'off'}
-              aria-label={fill(dict.otpDigit, { n: i + 1 })}
-              aria-describedby={error ? ERROR_ID : undefined}
-              className="h-13 w-11 lg:h-16 lg:w-14"
-              value={digit}
-              onChange={(event) => {
-                const typed = event.target.value.replace(/\D/g, '').slice(-1);
-                if (typed) fillFrom(i, typed);
-                else {
-                  setDigits(digits.map((d, j) => (j === i ? '' : d)));
-                  setError(null);
-                }
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Backspace' && !digit && i > 0) boxes.current[i - 1]?.focus();
-              }}
-              onPaste={(event) => {
-                event.preventDefault();
-                fillFrom(0, event.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH));
-              }}
-            />
+        <InputOTP
+          ref={field}
+          maxLength={OTP_LENGTH}
+          pattern={REGEXP_ONLY_DIGITS}
+          aria-label={dict.otpCode}
+          aria-describedby={error ? ERROR_ID : undefined}
+          value={value}
+          onChange={(next) => {
+            setValue(next);
+            setError(null);
+          }}
+          // A pasted code replaces what is typed; spaces and dashes are dropped before it is counted.
+          onPasteCapture={(event) => {
+            if (/\d/.test(event.clipboardData.getData('text'))) event.currentTarget.select();
+          }}
+          pasteTransformer={(text) => text.replace(/\D/g, '')}
+        >
+          {Array.from({ length: OTP_LENGTH }, (_, i) => (
+            <InputOTPSlot key={i} index={i} />
           ))}
-        </div>
+        </InputOTP>
 
         {/* With its icon, and Body 14 at both widths, as the code step's frames draw it. */}
         <FieldError live id={ERROR_ID} className="flex items-center gap-2 text-body-14">

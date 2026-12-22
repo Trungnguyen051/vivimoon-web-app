@@ -97,7 +97,7 @@ export const pluralOf = (locale: Locale, forms: { one: string; other: string }, 
   fill(new Intl.PluralRules(locale === 'vi' ? 'vi-VN' : 'en-US').select(count) === 'one' ? forms.one : forms.other, { count });
 
 export const confirmButton = (dict: Dict) => screen.getByRole('button', { name: dict.auth.code.submit });
-export const box = (dict: Dict, n: number) => screen.getByLabelText(fill(dict.auth.otpDigit, { n }));
+export const codeField = (dict: Dict) => screen.getByLabelText<HTMLInputElement>(dict.auth.otpCode);
 export const signUpButton = (dict: Dict) => screen.getByRole('button', { name: dict.auth.signUp.submit });
 
 export async function fillSignUp(dict: Dict, { name = NAME, phone = NEW_PHONE, password = NEW_PASSWORD } = {}) {
