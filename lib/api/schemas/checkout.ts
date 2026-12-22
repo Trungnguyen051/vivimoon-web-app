@@ -15,6 +15,11 @@ export const addressSchema = z.object({
   province: z.string().min(1),
 });
 
+/** `GET /api/checkout`: what a member's checkout starts with. The backend picks the Address; the page only fills it in (ADR 0038, 0041). */
+export const checkoutReadSchema = z.object({
+  address: addressSchema.extend({ email: z.string().email().optional() }).optional(),
+});
+
 /** One selectable shipping option returned by a quote. */
 export const shippingOptionSchema = z.object({
   id: z.string().min(1),
@@ -42,6 +47,7 @@ export const shippingQuoteRequestSchema = z.object({
 export const shippingQuoteResponseSchema = z.array(shippingOptionSchema);
 
 export type Address = z.infer<typeof addressSchema>;
+export type CheckoutRead = z.infer<typeof checkoutReadSchema>;
 export type ShippingOptionLabel = z.infer<typeof shippingOptionLabelSchema>;
 export type ShippingOption = z.infer<typeof shippingOptionSchema>;
 export type ShippingQuoteRequest = z.infer<typeof shippingQuoteRequestSchema>;

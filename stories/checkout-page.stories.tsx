@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, waitFor } from 'storybook/test';
+import { http, HttpResponse } from 'msw';
 import { shippingOptionLabels } from '@/content/mock';
 import CheckoutPage from '@/app/[locale]/checkout/(flow)/page';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
@@ -26,6 +27,12 @@ const member = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678', e
 const checkingOut = (user: typeof member | null) => () => {
   useSessionStore.setState(user ? { user, status: 'authenticated' } : { user: null, status: 'anonymous' });
   useCartStore.setState({ lines: [lensLine], unticked: [], voucherCode: undefined, buyNowLine: null, hydrated: true });
+};
+
+/** A member the checkout read has no Address for (none saved, no past Order): the form stays empty. */
+const nothingToFill: NonNullable<Story['beforeEach']> = ({ msw }) => {
+  checkingOut(member)();
+  msw.use(http.get('/api/checkout', () => HttpResponse.json({ ok: true, data: {} })));
 };
 
 /**
@@ -107,20 +114,45 @@ export const GuestPicksOptionsMobile: Story = {
   play: picksShippingAndMomo,
 };
 
-/** @summary A member's checkout at 1440: the same page with "Chọn từ địa chỉ đã lưu" at the right of section 1. Frame 1098:76855. */
-export const MemberWithLinesDesktop: Story = {
+/** The member's default Address is in the form, its ward read from `/api/locations`. */
+const filled: NonNullable<Story['play']> = async (context) => {
+  const { canvas } = context;
+  await priced(context);
+  await waitFor(() => expect(canvas.getByLabelText(t.recipient)).toHaveValue('Nguyễn Thị Mai'));
+  await expect(canvas.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
+  // The ward list is read from `/api/locations` after the province is set: wait for it, or the shot misses it.
+  await waitFor(() => expect(canvas.getByLabelText(t.province)).toHaveTextContent('Hồ Chí Minh'));
+  await waitFor(() => expect(canvas.getByLabelText(t.ward)).toHaveTextContent('Bến Nghé'));
+};
+
+/** @summary A member's checkout at 1440 as it arrives: filled with the Address the checkout read carries. Frame 1098:77692. */
+export const MemberFilledDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   beforeEach: checkingOut(member),
+  play: filled,
+};
+
+/** @summary The same on a phone. Frame 1136:11321, without its toast. */
+export const MemberFilledMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: checkingOut(member),
+  play: filled,
+};
+
+/** @summary A member with no Address to fill in, at 1440: the empty form with "Chọn từ địa chỉ đã lưu" at the right of section 1. Frame 1098:76855. */
+export const MemberWithLinesDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  beforeEach: nothingToFill,
   play: async (context) => {
     await priced(context);
     await expect(context.canvas.getByRole('button', { name: dict.addressBook.open })).toBeVisible();
   },
 };
 
-/** @summary A member's checkout on a phone, with "Chọn địa chỉ đã lưu" and no sign-in banner. Frame 1136:11020. */
+/** @summary The same on a phone, with "Chọn địa chỉ đã lưu" and no sign-in banner. Frame 1136:11020. */
 export const MemberWithLinesMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  beforeEach: checkingOut(member),
+  beforeEach: nothingToFill,
   play: async (context) => {
     await priced(context);
     await expect(context.canvas.getByRole('button', { name: dict.addressBook.openShort })).toBeVisible();
@@ -130,7 +162,7 @@ export const MemberWithLinesMobile: Story = {
 /** @summary A member opens the Address Book and taps "Sử dụng" on the default Address: the pop-up closes and the form holds that Address, its ward read from `/api/locations`, at 1440. */
 export const MemberUsesSavedAddressDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  beforeEach: checkingOut(member),
+  beforeEach: nothingToFill,
   play: async (context) => {
     const { canvas, userEvent } = context;
     await priced(context);
