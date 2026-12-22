@@ -141,7 +141,8 @@ describe('POST /api/loyalty/lookup', () => {
       expect(result.tiers).toEqual(table.map(({ id, minSpend }) => ({ id, minSpend })));
       const next = table[i + 1];
       if (!next) {
-        expect(result.topTierBenefit).toContain(`${row.discountPercent}%`);
+        expect(result.topTierBenefit).toContain(`Giảm ${row.discountPercent}% mọi đơn hàng`);
+        expect(result.topTierBenefit).toContain(row.birthdayOffer.kind === 'free' ? 'Miễn phí 1 đôi lens' : 'cho 01 đôi lens');
         continue;
       }
       expect(result.next).toMatchObject({ tier: next.id, remaining: next.minSpend - row.minSpend });

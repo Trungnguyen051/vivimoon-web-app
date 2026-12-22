@@ -20,13 +20,18 @@ const TIERS = TIER_IDS.map((id) => ({ id, ...TIER_TERMS[id] }));
 const BIRTHDAY_PAIR = '01 đôi lens 6 tháng vào tháng sinh nhật';
 /** What reaching a tier gives, as "Còn … nữa để lên … — " goes on (Figma 1007:3392), in the terms of the tier table. */
 function benefitOf({ discountPercent, birthdayOffer }: (typeof TIERS)[number]): string {
-  const birthday =
-    birthdayOffer.kind === 'percent' ? `giảm ${birthdayOffer.percent}% cho ${BIRTHDAY_PAIR}`
-    : birthdayOffer.kind === 'free' ? `được tặng ${BIRTHDAY_PAIR}`
-    : 'ưu đãi sinh nhật theo chương trình chung';
-  return `giảm ${discountPercent}% mọi đơn và ${birthday}`;
+  const discount = `giảm ${discountPercent}% mọi đơn và `;
+  switch (birthdayOffer.kind) {
+    case 'general': return `${discount}ưu đãi sinh nhật theo chương trình chung`;
+    case 'percent': return `${discount}giảm ${birthdayOffer.percent}% cho ${BIRTHDAY_PAIR}`;
+    case 'free': return `${discount}được tặng ${BIRTHDAY_PAIR}`;
+    default: return birthdayOffer satisfies never;
+  }
 }
-const TOP_TIER_BENEFIT = `Giảm ${TIERS[TIERS.length - 1].discountPercent}% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật`;
+const TOP_TIER = TIERS[TIERS.length - 1];
+/** The Account Menu's own line, as drawn for a free pair. */
+const TOP_TIER_BENEFIT =
+  TOP_TIER.birthdayOffer.kind === 'free' ? `Giảm ${TOP_TIER.discountPercent}% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật` : benefitOf(TOP_TIER);
 const rankFor = (total: number) => TIERS.findLastIndex((t) => total >= t.minSpend);
 
 // Total spend by normalised Loyalty Phone, and by userId the rank of the tier last announced. A seeded

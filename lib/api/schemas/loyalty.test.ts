@@ -60,6 +60,7 @@ describe('loyaltyClubSchema', () => {
   it.each([
     ['a tier missing', table.slice(1)],
     ['a tier twice', [table[0], table[0], ...table.slice(2)]],
+    ['two tiers in the wrong order', [{ ...table[0], id: tiers[1] }, { ...table[1], id: tiers[0] }, ...table.slice(2)]],
     ['a tier that starts no higher than the one before', table.map((row) => ({ ...row, minSpend: 0 }))],
     ['a discount over 100%', [{ ...table[0], discountPercent: 101 }, ...table.slice(1)]],
     ['a birthday offer of 0%', [{ ...table[0], birthdayOffer: { kind: 'percent', percent: 0 } }, ...table.slice(1)]],

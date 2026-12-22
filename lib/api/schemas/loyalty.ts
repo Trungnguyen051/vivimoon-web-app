@@ -87,8 +87,8 @@ export const loyaltyClubSchema = z.object({
       }),
     )
     .length(tierSchema.options.length)
-    .refine((tiers) => new Set(tiers.map((t) => t.id)).size === tiers.length && tiers.every((t, i) => i === 0 || t.minSpend > tiers[i - 1].minSpend), {
-      message: 'tiers are distinct, each starting above the one before',
+    .refine((tiers) => tiers.every((t, i) => t.id === TIERS[i] && (i === 0 || t.minSpend > tiers[i - 1].minSpend)), {
+      message: 'the four tiers in order, each starting above the one before',
     }),
 });
 

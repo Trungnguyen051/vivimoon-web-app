@@ -9,15 +9,14 @@ const card = 'flex h-30 w-60 shrink-0 snap-start items-center justify-center rou
  * A row wider than the screen, under the page's gutter. The cards here are plain boxes; the real ones are lens cards, tiles
  * and tier cards.
  *
- * @summary The sideways-scrolling row on a phone: plain, with its bar, and named for the keyboard.
+ * @summary The sideways-scrolling row plain, with its phone bar, and named for the keyboard.
  */
 const meta = {
   title: 'Commerce/SwipeRow',
   component: SwipeRow,
-  globals: { viewport: { value: 'mobile' } },
   args: { className: 'gap-3', children: CARDS.map((name) => <div key={name} className={card}>{name}</div>) },
-  /** `-mx-2` leaves the page's own 16px gutter, which the row bleeds over. */
-  decorators: [(Story) => <div className="-mx-2"><Story /></div>],
+  /** The page's own gutter, 16px on a phone and 40px on desktop, which the row bleeds over. */
+  decorators: [(Story) => <div className="-mx-2 md:mx-4"><Story /></div>],
 } satisfies Meta<typeof SwipeRow>;
 
 export default meta;
@@ -25,6 +24,7 @@ type Story = StoryObj<typeof meta>;
 
 /** @summary Use when every card is a link: Tab goes through the cards and scrolls the row with it. */
 export const LinkedCards: Story = {
+  globals: { viewport: { value: 'mobile' } },
   args: { children: CARDS.map((name) => <a key={name} href="#card" className={card}>{name}</a>) },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('group')).not.toBeInTheDocument();
@@ -34,6 +34,7 @@ export const LinkedCards: Story = {
 
 /** @summary Use `label` when no card holds a link or button: the row itself takes focus, and the arrow keys scroll it. */
 export const NamedRow: Story = {
+  globals: { viewport: { value: 'mobile' } },
   args: { label: 'Tất cả hạng thẻ' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
@@ -41,7 +42,19 @@ export const NamedRow: Story = {
   },
 };
 
-/** @summary Use `progress` for the drawn bar under the row on a phone (`1157:42065`). */
+/** @summary Use `progress` for the drawn bar under the row on a phone (`1157:42065`); it goes from `lg` up. */
 export const WithProgress: Story = {
+  globals: { viewport: { value: 'mobile' } },
   args: { label: 'Tất cả hạng thẻ', progress: true },
+};
+
+/** @summary Use for a row wider than the page at 1440: it bleeds over the 40px gutter and scrolls, with no bar. */
+export const Desktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  args: { label: 'Tất cả hạng thẻ', progress: true, children: [...CARDS, ...CARDS].map((name, i) => <div key={i} className={card}>{name}</div>) },
+  play: async ({ canvas }) => {
+    const row = canvas.getByRole('group', { name: 'Tất cả hạng thẻ' });
+    await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
 };

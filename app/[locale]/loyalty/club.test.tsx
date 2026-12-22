@@ -82,10 +82,12 @@ describe('the member club on the Loyalty Lookup page', () => {
   it('goes back to the form, with focus in its field, from the second', async () => {
     const { auth, loyaltyClub } = await open();
     const scrolled: Element[] = [];
+    // jsdom has none to spy on.
     Element.prototype.scrollIntoView = function () { scrolled.push(this); };
     await userEvent.click(screen.getByRole('button', { name: loyaltyClub.banner.lookUp }));
     const field = screen.getByRole<HTMLInputElement>('textbox', { name: auth.phone });
     expect(field).toHaveFocus();
     expect(scrolled).toEqual([field.form]);
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 });

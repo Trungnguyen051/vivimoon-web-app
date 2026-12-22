@@ -543,6 +543,7 @@ export const en = {
     card: { name: 'Name', phone: 'Phone number', memberSince: 'Member since' },
     totalSpend: 'Total spend',
   },
+  // "Points" as in the frames' Vietnamese, until the designer renames them (#422).
   loyaltyClub: {
     reasons: {
       title: 'Why join Vivimoon Club?',
