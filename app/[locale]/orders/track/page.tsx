@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
-import { readSessionUserId } from '@/lib/auth/cookie';
 import type { ApiResult } from '@/lib/api/client';
 import { normalizeOrderCode, type PublicOrder } from '@/lib/api/schemas/orders';
 import { withProducts } from '@/components/commerce/history-lines';
@@ -37,15 +36,12 @@ export default async function TrackOrderPage({ params, searchParams }: {
 
   const query = (await searchParams).code;
   const typed = (Array.isArray(query) ? query[0] : query)?.trim() ?? '';
-  const [order, signedIn] = await Promise.all([
-    normalizeOrderCode(typed) ? lookUpOrder(typed) : undefined,
-    readSessionUserId().then(Boolean),
-  ]);
+  const order = normalizeOrderCode(typed) ? await lookUpOrder(typed) : undefined;
   const lines = order ? await withProducts(order.lines) : [];
 
   return (
     <PageTransition>
-      <TrackOrderView order={order} lines={lines} typed={typed} signedIn={signedIn} locale={locale} dict={getDictionary(locale)} />
+      <TrackOrderView order={order} lines={lines} typed={typed} locale={locale} dict={getDictionary(locale)} />
     </PageTransition>
   );
 }

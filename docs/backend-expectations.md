@@ -31,7 +31,8 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - Order Lookup is public and by Order Code alone, read leniently (surrounding spaces, a leading `#`, case); an unknown code is "not found". (ADR-0022; GLOSSARY "Order Lookup")
 - An order read by its internal id belongs to one account; anyone else's id answers as a missing one. (`app/api/orders/[id]/route.ts`)
 - Backend decides what the typed code matches. The field is labelled "Mã đơn hàng/ Mã vận đơn" and the storefront sends what was typed; the mock matches the Order Code only. A waybill code is printed on the parcel and is not secret, so matching it would show the recipient's name, phone and address to anyone who reads a label (ADR-0022).
-- An Order may carry a time for each timeline step and an expected delivery date. The storefront shows them where the design draws them and hides what is absent; whether a step is done comes from the Order, not from a rule in the storefront.
+- Order Lookup's answer may carry `paid`: whether the order is paid. It is optional and display-only (ADR 0041): on a phone the tracking result draws "Đã thanh toán" as a step and ticks it only when `paid` is true; absent or false it stays empty while the later steps go on. The page takes the other steps from the Order's status and never works out whether it is paid. Backend decides when an Order counts as paid, a cash-on-delivery one included. The mock sends whether the payment's status is `paid`. (`app/api/orders/track/track-routes.test.ts`)
+- Order Lookup's answer always carries `ownedByViewer`: whether the signed-in member owns the Order, worked out by backend from the session. The tracking result draws its one button, to the Order's full page, only when it is true, and compares no ids. A visitor, another member and a guest Order nobody has joined get false. The lookup itself needs no session. (ADR-0039; `app/api/orders/track/track-routes.test.ts`)
 
 ## Verifying a phone
 

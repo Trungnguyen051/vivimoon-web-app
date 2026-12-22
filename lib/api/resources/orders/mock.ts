@@ -7,7 +7,7 @@ import { payments } from '@/lib/api/resources/payments';
 // The mocks themselves, not the resource indexes: they reach back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
 import { addSpend } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
-import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOrderRequest, StoredOrder } from '@/lib/api/schemas/orders';
+import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOrderRequest, PublicOrder, StoredOrder } from '@/lib/api/schemas/orders';
 import type { OrderStatus } from '@/lib/orders/statuses';
 import { ORDERS_PAGE_SIZE, orderInTab, tabRecord, type OrderTab } from '@/lib/orders/display-status';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
@@ -280,7 +280,13 @@ export const mockOrders = {
     return withActions(order);
   },
 
-  /** Order Lookup (ADR-0022): by Order Code alone, public, leniently normalized. */
+  /** Order Lookup (ADR-0022): by Order Code alone, public; `viewerId` is the session's member, who may own the order. */
+  async lookUp(code: string, viewerId: string | null): Promise<PublicOrder | null> {
+    const order = await mockOrders.findByCode(code);
+    return order && { ...order, paid: order.payment.status === 'paid', ownedByViewer: order.userId === viewerId };
+  },
+
+  /** The stored order by its Order Code, leniently normalized. */
   async findByCode(code: string): Promise<StoredOrder | null> {
     const normalized = normalizeOrderCode(code);
     if (!normalized) return null;

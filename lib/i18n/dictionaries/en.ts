@@ -512,7 +512,7 @@ export const en = {
   },
   orderDetail: {
     title: 'Order', placedOn: 'Placed on', status: 'Order status',
-    receivedStep: 'Received',
+    receivedStep: 'Received', placedStep: 'Order placed', paidStep: 'Paid', paidStepOpen: 'not done yet',
     lineItems: 'Items',
     delivery: 'Delivery details', recipient: 'Recipient', phone: 'Phone number', address: 'Address',
     shippingMethod: 'Shipping method', shippingMethods: { standard: 'Standard delivery', express: 'Express delivery' }, carrierTrackingCode: 'Carrier tracking code',
@@ -532,6 +532,7 @@ export const en = {
     notFoundTitle: 'Order not found',
     notFoundBody: 'This order code does not exist. Please check the code again or contact Vivimoon support for help.',
     contactSupport: 'Contact support',
+    openOrder: 'View order details', openOrderDesktop: 'Order details',
   },
   addressBook: {
     title: 'Address book', open: 'Choose from saved addresses', openShort: 'Choose a saved address', close: 'Close',

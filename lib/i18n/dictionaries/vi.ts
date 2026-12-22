@@ -521,8 +521,12 @@ export const vi: Dictionary = {
   },
   orderDetail: {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',
-    /** The timeline's last step reads "Đã nhận" on desktop (1295:28765) and the display status "Đã giao" on a phone (1355:25857); the other steps are the display statuses. */
-    receivedStep: 'Đã nhận',
+    /**
+     * The timeline's steps that are not display statuses. `receivedStep` is the last one of the detail on desktop (1295:28902) and of the
+     * tracking result on a phone (2301:66696), which also draws `placedStep` and `paidStep`; `paidStepOpen` is what a screen reader hears
+     * after `paidStep` while the order is not paid.
+     */
+    receivedStep: 'Đã nhận', placedStep: 'Đã đặt hàng', paidStep: 'Đã thanh toán', paidStepOpen: 'chưa hoàn tất',
     lineItems: 'Sản phẩm',
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
     shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
@@ -543,6 +547,7 @@ export const vi: Dictionary = {
     notFoundTitle: 'Không tìm thấy đơn hàng',
     notFoundBody: 'Mã đơn hàng không tồn tại. Vui lòng kiểm tra lại mã hoặc liên hệ bộ phận hỗ trợ của Vivimoon để được giúp đỡ.',
     contactSupport: 'Liên hệ hỗ trợ',
+    openOrder: 'Xem chi tiết đơn hàng', openOrderDesktop: 'Chi tiết đơn hàng',
   },
   addressBook: {
     title: 'Sổ địa chỉ', open: 'Chọn từ địa chỉ đã lưu', openShort: 'Chọn địa chỉ đã lưu', close: 'Đóng',

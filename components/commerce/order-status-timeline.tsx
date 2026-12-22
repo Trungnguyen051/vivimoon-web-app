@@ -1,39 +1,69 @@
 import { Check } from '@untitledui/icons';
 import { cn } from '@/lib/utils/cn';
-import { DISPLAY_STATUS } from '@/lib/orders/display-status';
+import { DISPLAY_STATUS, type DisplayStatus } from '@/lib/orders/display-status';
 import type { OrderStatus } from '@/lib/orders/statuses';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
-/** The four steps of an order's way to the door, the display statuses in the order they happen (ADR 0039). */
-const STEPS = ['pending', 'packing', 'shipping', 'delivered'] as const;
+/** Where an order is drawn in full: the member's detail (`1295:28765`, `1355:25857`) or the tracking result (`1075:1526`, `2301:66689`). */
+export type OrderPlace = 'detail' | 'tracking';
+
+/** One step: its words on each width; `desktop: null` is a step only a phone draws. */
+type Step = { id: DisplayStatus | 'paid'; phone: string; desktop: string | null };
+
+/** The steps of each place, in the order they happen (ADR 0039) and the words of its own frames. */
+function stepsOf(place: OrderPlace, dict: Dictionary): Step[] {
+  const { pending, packing, shipping, delivered } = dict.orders.display;
+  const { placedStep, paidStep, receivedStep } = dict.orderDetail;
+  const between: Step[] = [
+    { id: 'packing', phone: packing, desktop: packing },
+    { id: 'shipping', phone: shipping, desktop: shipping },
+  ];
+  return place === 'detail'
+    ? [{ id: 'pending', phone: pending, desktop: pending }, ...between, { id: 'delivered', phone: delivered, desktop: receivedStep }]
+    : [
+        { id: 'pending', phone: placedStep, desktop: pending },
+        { id: 'paid', phone: paidStep, desktop: null },
+        ...between,
+        { id: 'delivered', phone: receivedStep, desktop: delivered },
+      ];
+}
 
 /**
- * An order's progress as four steps: Chờ xác nhận, Đang đóng gói, Đang giao, then "Đã nhận" on desktop and "Đã giao" on a phone,
- * each as its frame writes it (desktop `1295:28902`, mobile `1355:25891`). Across on desktop, down on a phone. Steps before the
- * current one are filled with a tick, the current one is a ring with a dot, the rest are empty. The step comes from the display
- * status, so the two carrier legs read as "Đang giao". A cancelled or returned order is not a point on the way: it draws nothing
- * (its pill says it). It holds no payment step: the order read has no payment on the tracking result.
+ * An order's progress as steps, across on desktop and down on a phone, each place and width in its own frame's words. The member's
+ * detail has four (desktop `1295:28902`, mobile `1355:25891`); the tracking result four on desktop (`1329:71554`) and five on a phone
+ * (`2301:66696`), with "Đã thanh toán" among them. Steps before the current one are filled with a tick, the current one is a ring with a
+ * dot, the rest are empty. The step comes from the display status, so the two carrier legs read as "Đang giao"; "Đã thanh toán" comes
+ * from `paid` alone. A cancelled or returned order is not a point on the way: it draws nothing (its pill says it).
  *
  * Use `OrderStatusPill` for the status as a label.
  *
- * @summary The order's four-step timeline: across on desktop, down on a phone.
+ * @summary The order's timeline: across on desktop, down on a phone, for the member's detail and the tracking result.
  */
-export function OrderStatusTimeline({ status, dict, className }: { status: OrderStatus; dict: Dictionary; className?: string }) {
-  const current = STEPS.indexOf(DISPLAY_STATUS[status] as (typeof STEPS)[number]);
+export function OrderStatusTimeline({ place, status, paid = false, dict, className }: {
+  /** The detail's frames (`1295:28902`, `1355:25891`) and the tracking result's (`1329:71554`, `2301:66696`) draw different steps. */
+  place: OrderPlace;
+  status: OrderStatus;
+  /** Ticks the tracking result's "Đã thanh toán"; the detail draws no such step. */
+  paid?: boolean;
+  dict: Dictionary;
+  className?: string;
+}) {
+  const steps = stepsOf(place, dict);
+  const current = steps.findIndex(({ id }) => id === DISPLAY_STATUS[status]);
   if (current < 0) return null;
 
   return (
     <ol aria-label={dict.orderDetail.status} className={cn('flex flex-col lg:flex-row', className)}>
-      {STEPS.map((step, i) => {
-        const state = i < current ? 'done' : i === current ? 'current' : 'upcoming';
-        const last = i === STEPS.length - 1;
-        // The line before a step is dark once the way has reached it, the line after it once it is done.
+      {steps.map(({ id, phone, desktop }, i) => {
+        const state = i === current ? 'current' : (id === 'paid' ? paid : i < current) ? 'done' : 'upcoming';
+        const last = i === steps.length - 1;
+        // The lines follow the way, not the ticks: dark before a step once the way has reached it, after it once the way has passed it.
         const before = i <= current ? 'bg-neutral-1' : 'bg-neutral-5';
         const after = i < current ? 'bg-neutral-1' : 'bg-neutral-5';
         return (
           <li
-            key={step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}
-            className="flex gap-3 lg:flex-1 lg:flex-col lg:items-center"
+            key={id} data-state={state} aria-current={state === 'current' ? 'step' : undefined}
+            className={cn('flex gap-3 lg:flex-1 lg:flex-col lg:items-center', desktop === null && 'lg:hidden')}
           >
             {/* The marker with its lines: a column on a phone (the line under the marker), a row on desktop (a line each side). */}
             <span aria-hidden className="flex flex-col items-center lg:w-full lg:flex-row">
@@ -52,12 +82,14 @@ export function OrderStatusTimeline({ status, dict, className }: { status: Order
               <span className={cn('h-4 w-0.5 lg:h-0.5 lg:w-auto lg:flex-1', after, last && 'max-lg:hidden lg:invisible')} />
             </span>
             <span className={cn('pt-0.5 text-body-14 lg:w-full lg:pt-0 lg:text-center lg:text-body-16', state === 'upcoming' ? 'text-neutral-3' : 'text-neutral-1')}>
-              {last ? (
+              {desktop === null || desktop === phone ? phone : (
                 <>
-                  <span className="lg:hidden">{dict.orders.display[step]}</span>
-                  <span className="max-lg:hidden">{dict.orderDetail.receivedStep}</span>
+                  <span className="lg:hidden">{phone}</span>
+                  <span className="max-lg:hidden">{desktop}</span>
                 </>
-              ) : dict.orders.display[step]}
+              )}
+              {/* Its place among the ticked steps would read as paid. */}
+              {id === 'paid' && !paid ? <span className="sr-only"> ({dict.orderDetail.paidStepOpen})</span> : null}
             </span>
           </li>
         );

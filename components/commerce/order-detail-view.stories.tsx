@@ -9,11 +9,11 @@ import { OrderDetailView } from './order-detail-view';
 const dict = getDictionary('vi');
 
 /**
- * One order in full, as the member's detail and the tracking result draw it (`1295:28765`, `1355:25857`). These stories show the **tracking
- * result's** use: the public order has no `actions`, so no buttons and no sticky bar, and no back link for a visitor who is not signed in
- * (designer answer 9). For the member's detail with its buttons, around the account frame, see `Account/OrderDetailPage`.
+ * One order in full, as the member's detail and the tracking result draw it. These stories show the **tracking result's** use for someone
+ * who does not own the order (`1075:1526`, `2301:66689`): no back link, no Order Actions and no button (ADR 0039). For its owner's one
+ * button see `Lookups/TrackOrderPage`; for the member's detail with its buttons, around the account frame, `Account/OrderDetailPage`.
  *
- * @summary The order detail as the tracking result draws it: no actions, no back link, at 1440 and 375.
+ * @summary The order as the tracking result draws it for a visitor: no actions, no back link, at 1440 and 375.
  */
 const meta = {
   title: 'Commerce/OrderDetailView',
@@ -21,20 +21,19 @@ const meta = {
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
   loaders: [
     async () => {
-      // The tracking result is the public order: the owner's `actions` are not on it.
-      const { actions: _actions, ...order } = (await mockOrders.get('order-seed-3'))!;
+      const order = (await mockOrders.lookUp('VVM-SEED0003', null))!;
       return { order, lines: await withProducts(order.lines) };
     },
   ],
   render: (_args, { loaded }) => (
-    <div className="mx-auto w-full max-w-[1000px] p-4 lg:p-10">
-      <OrderDetailView order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} signedIn={false} titleAs="h2" />
+    <div className="mx-auto w-full max-w-[800px] px-4 pt-6 pb-10 lg:px-0 lg:pt-12 lg:pb-20">
+      <OrderDetailView place="tracking" order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} />
     </div>
   ),
   play: async ({ canvas, loaded }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: loaded.order.code }) })).toBeVisible();
     await expect(canvas.queryAllByRole('button')).toHaveLength(0);
-    await expect(canvas.queryByRole('link', { name: dict.orders.title })).not.toBeInTheDocument();
+    await expect(canvas.queryAllByRole('link')).toHaveLength(0);
     await expect(document.querySelector('[data-sticky-bar]')).toBeNull();
   },
 } satisfies Meta;

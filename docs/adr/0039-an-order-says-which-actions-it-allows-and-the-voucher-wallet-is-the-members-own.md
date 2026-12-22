@@ -42,3 +42,8 @@ We chose:
 - "Hoàn hàng" opens the contact-support pop-up, not the returns policy page.
 - The order card leaves `return` to the detail page.
 - The mock may cancel a `packed` order as well as `placed` and `confirmed`.
+
+## Amendment (spec #466, designer answer 9, owner, 21 Dec)
+
+- The tracking result draws no Order Actions. "The order card, the order detail and the tracking result draw the allowed ones" now names the first two only, and Order Lookup's public order carries no `actions`.
+- The signed-in member who owns the order gets one button there, a link to its order detail ("Chi tiết đơn hàng", on a phone "Xem chi tiết đơn hàng"), where the actions are. Anyone else gets none. Whether the viewer owns it is the read's (`ownedByViewer`); the page compares no ids.
