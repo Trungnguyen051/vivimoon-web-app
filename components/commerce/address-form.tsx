@@ -16,7 +16,7 @@ export type AddressFieldName = keyof AddressFields;
  * Address Book and the account address page.
  */
 export function AddressForm({
-  values, errors = {}, onChange, locations, dict, idPrefix = '', stacked = false, marks = true, provincePlaceholder, showEmail = false,
+  values, errors = {}, onChange, locations, dict, idPrefix = '', marks = true, provincePlaceholder, showEmail = false,
 }: {
   values: AddressFields;
   errors?: Partial<Record<AddressFieldName, string>>;
@@ -24,12 +24,10 @@ export function AddressForm({
   locations: Pick<ProvinceWardSelectProps, 'provinces' | 'wards' | 'provincesLoading' | 'wardsLoading' | 'failed' | 'onRetry'>;
   dict: Dictionary;
   idPrefix?: string;
-  /** The account pop-up's layout: recipient over phone, and on a phone province over ward. */
-  stacked?: boolean;
   /** Whether a phone writes " *" after the labels. */
   marks?: boolean;
   provincePlaceholder?: string;
-  /** The optional email under the phone: only the account's desktop edit pop-up draws it (`1297:31072`). */
+  /** The optional email under the phone, drawn by the edit frames (`1098:78433`, `1136:11153`, `1297:31072`). */
   showEmail?: boolean;
 }) {
   const t = dict.checkout;
@@ -50,13 +48,13 @@ export function AddressForm({
   };
   return (
     <FieldGroup>
-      <div className={cn('grid gap-4', !stacked && 'sm:grid-cols-2')}>
+      <div className="grid gap-4">
         {text('recipient', { autoComplete: 'name', placeholder: t.contact.recipientPlaceholder })}
         {text('phone', { type: 'tel', autoComplete: 'tel', placeholder: t.contact.phonePlaceholder })}
         {showEmail ? text('email', { type: 'email', autoComplete: 'email', placeholder: t.contact.emailPlaceholder }) : null}
       </div>
       <ProvinceWardSelect
-        {...locations} idPrefix={idPrefix} dict={dict} stacked={stacked} marks={marks} provincePlaceholder={provincePlaceholder}
+        {...locations} idPrefix={idPrefix} dict={dict} stacked marks={marks} provincePlaceholder={provincePlaceholder}
         province={values.province} ward={values.ward}
         onProvinceChange={(v) => onChange('province', v)} onWardChange={(v) => onChange('ward', v)}
         errors={{ province: errors.province, ward: errors.ward }}

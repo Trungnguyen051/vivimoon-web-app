@@ -49,15 +49,18 @@ export function AddressBookForm({
   toasts?: { saved: string; added: string };
   onBack: (toast: string, tone: 'success' | 'neutral') => void;
   onChanged: (list: AddressList) => void;
-  /** Draws the account page's pop-up (`1297:30926`, `1297:31072`, `1357:27166`, `1357:27320`) instead of the checkout's view; `onCancel` is its "Huỷ". */
+  /**
+   * Where the account page's frames (`1297:30926`, `1297:31072`, `1357:27166`, `1357:27320`) differ from checkout's (`1098:78433`,
+   * `1136:11153`): "Huỷ" and the button label on add, the delete confirm, gold buttons and no email on a phone; `onCancel` is its "Huỷ".
+   */
   account?: { onCancel: () => void };
 }) {
   const t = dict.addressBook;
   const desktop = useDesktop();
-  // The account frames draw "Huỷ" and "Xoá địa chỉ" red on desktop and gold on a phone.
+  // The account frames draw "Huỷ" and "Xoá địa chỉ" red on desktop and gold on a phone; checkout's are red on both.
   const quietTone = account && !desktop ? 'gold' : 'red';
-  // Drawn by the account's desktop edit frame only; where it is not shown it is not sent, so a saved one stays.
-  const showEmail = Boolean(account && address && desktop);
+  // Drawn by every edit frame but the account's phone one; where it is not shown it is not sent, so a saved one stays.
+  const showEmail = Boolean(address && (desktop || !account));
   const [confirming, setConfirming] = useState(false);
   const [values, setValues] = useState<AddressCreate>(
     address
@@ -155,10 +158,9 @@ export function AddressBookForm({
         </Alert>
       ) : null}
       <AddressForm
-        stacked={Boolean(account)}
         showEmail={showEmail}
-        // The account's edit frame on a phone (1357:27320) writes no " *"; its add frame does.
-        marks={!account || !address}
+        // The phone edit frames (1136:11153, 1357:27320) write no " *"; the add view does.
+        marks={!address}
         provincePlaceholder={account && !desktop ? dict.addresses.selectProvinceShort : undefined}
         values={values}
         errors={errors}
@@ -178,8 +180,8 @@ export function AddressBookForm({
       />
       <label className="text-body-14 text-neutral-1 lg:text-body-16 flex items-center gap-2">
         <Checkbox
-          // The account's desktop edit frame (1297:31072) draws it round.
-          className={account && address ? 'lg:[&>input]:rounded-full' : undefined}
+          // The desktop edit frames (1098:78433, 1297:31072) draw it round.
+          className={address ? 'lg:[&>input]:rounded-full' : undefined}
           checked={makeDefault}
           disabled={address?.isDefault}
           onChange={(e) => setMakeDefault(e.target.checked)}

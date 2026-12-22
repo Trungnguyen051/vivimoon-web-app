@@ -22,7 +22,7 @@ export interface ProvinceWardSelectProps {
   /** Id prefix, so two forms on a page keep their labels apart. */
   idPrefix?: string;
   className?: string;
-  /** The account pop-up's phone frames: the two selects one under the other. */
+  /** The address pop-up's phone frames: the two selects one under the other. */
   stacked?: boolean;
   /** Whether a phone writes " *" after the labels; desktop never does. */
   marks?: boolean;

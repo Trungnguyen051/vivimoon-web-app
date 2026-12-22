@@ -20,6 +20,7 @@ const one = await import('@/app/api/account/addresses/[id]/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockAddressesState } = await import('@/lib/api/resources/account/mock');
 const { AddressBook } = await import('./address-book');
+const { mockAccount } = await import('@/lib/api/resources/account/mock');
 
 const dict = getDictionary('en');
 const t = dict.addressBook;
@@ -84,7 +85,6 @@ describe('AddressBook', () => {
 
   it('turns "Add address" off at the limit', async () => {
     const { ADDRESS_LIMIT } = await import('@/lib/api/schemas/account');
-    const { mockAccount } = await import('@/lib/api/resources/account/mock');
     for (let i = 2; i < ADDRESS_LIMIT; i++) await mockAccount.addAddress('u-001', { recipient: 'X', phone: '0900000000', line1: `${i}`, ward: 'W', province: 'P' });
     render(<Harness />);
     expect(await screen.findByRole('button', { name: t.add })).toBeDisabled();
@@ -114,7 +114,6 @@ describe('AddressBook', () => {
     await enter(screen.getByLabelText('Street address'), '5 Pasteur');
     await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
     expect(screen.getByText(dict.checkout.errors.invalidPhone)).toBeInTheDocument();
-    const { mockAccount } = await import('@/lib/api/resources/account/mock');
     expect((await mockAccount.listAddresses('u-001')).addresses).toHaveLength(2);
   });
 
@@ -133,7 +132,6 @@ describe('AddressBook', () => {
   });
 
   it('shows the dictionary\'s words, not the route\'s, when a save is refused', async () => {
-    const { mockAccount } = await import('@/lib/api/resources/account/mock');
     const { ADDRESS_LIMIT } = await import('@/lib/api/schemas/account');
     render(<Harness />);
     await userEvent.click(await screen.findByRole('button', { name: t.add }));
@@ -178,5 +176,18 @@ describe('AddressBook', () => {
     expect(screen.getByText('12 Lê Lợi, Bến Nghé, Hồ Chí Minh')).toBeInTheDocument();
     expect(lastToast()?.message).toBe(t.removed);
     expect(lastToast()?.tone).toBe('neutral');
+  });
+
+  it.each([['desktop', true], ['phone', false]])('shows and saves an Address\'s email on %s', async (_, wide) => {
+    atWidth(wide);
+    await mockAccount.patchAddress('u-001', 'addr-seed-2', { email: 'mai@example.vn' });
+    render(<Harness />);
+    await userEvent.click(within(await card('88 Nguyễn Huệ, Bến Thành, Hồ Chí Minh')).getByRole('button', { name: t.edit }));
+    const field = screen.getByLabelText(dict.checkout.email);
+    expect(field).toHaveValue('mai@example.vn');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'moi@example.vn');
+    await userEvent.click(screen.getByRole('button', { name: t.saveEdit }));
+    await waitFor(async () => expect((await mockAccount.listAddresses('u-001')).addresses[1].email).toBe('moi@example.vn'));
   });
 });
