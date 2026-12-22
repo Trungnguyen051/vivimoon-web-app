@@ -25,4 +25,10 @@ while IFS= read -r shot; do
 done < <(find "$from" -type f \( -name '*-actual-chromium-linux.png' -o -name '*-reference-chromium-linux.png' \) | sort)
 echo "$count picture(s) put in place from run $run. A size change has no diff picture: compare the two by eye."
 # A PR that changes a baseline waits for the owner, so one that was set to merge itself no longer may.
-if [ "$count" -gt 0 ] && gh pr merge --disable-auto > /dev/null 2>&1; then echo "Auto-merge is off for this branch's PR: it now waits for the owner (docs/agents/checks.md)."; fi
+if [ "$count" -gt 0 ]; then
+  if gh pr merge --disable-auto > /dev/null 2>&1; then
+    echo "Auto-merge is off for this branch's PR: it now waits for the owner (docs/agents/checks.md)."
+  else
+    echo "Could not turn auto-merge off (expected when this branch has no PR). If it has a PR set to merge itself, run 'gh pr merge --disable-auto' before you push." >&2
+  fi
+fi

@@ -29,7 +29,7 @@ for _ in $(seq 90); do
   id=
   sleep 2
 done
-[ -n "$id" ] || { echo "ci-run: the run for $branch at $sha never showed up" >&2; exit 2; }
+[ -n "$id" ] || { echo "ci-run: the run for $branch at $sha never showed up (a PR that conflicts with its base gets no run)" >&2; exit 2; }
 
 gh run watch "$id" --interval 20 > /dev/null || true
 echo "HEAD $sha"

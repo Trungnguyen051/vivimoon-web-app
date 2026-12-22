@@ -8,7 +8,7 @@ mkdir "$work/bin" "$work/repo"
 cat > "$work/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 # gh pr merge --disable-auto: noted, so the check below can see it was asked.
-if [ "$1 $2" = "pr merge" ]; then echo "$*" > "$GH_CALLS"; exit 0; fi
+if [ "$1 $2" = "pr merge" ]; then echo "$*" > "$GH_CALLS"; exit "${GH_MERGE_EXIT:-0}"; fi
 # gh run download <run> --pattern <p> --dir <dir>
 dir=${*: -1}
 a="$dir/picture-changes-1/components/commerce/card.stories.tsx"
@@ -35,4 +35,6 @@ grep -q '^new      stories/__screenshots__/home.stories.tsx/Mobile-1-chromium-li
 grep -q '^2 picture(s) put in place from run 123' <<< "$out" || fail "the count is printed"
 [ "$(cat "$work/calls")" = "pr merge --disable-auto" ] || fail "auto-merge is turned off for the branch's PR"
 grep -q '^Auto-merge is off' <<< "$out" || fail "turning auto-merge off is reported"
+warned=$(GH_MERGE_EXIT=1 GH_CALLS="$work/calls" PATH="$work/bin:$PATH" "$here/accept-pictures.sh" 123 2>&1 >/dev/null)
+grep -q '^Could not turn auto-merge off' <<< "$warned" || fail "a switch-off that failed is said out loud"
 echo "accept-pictures OK"

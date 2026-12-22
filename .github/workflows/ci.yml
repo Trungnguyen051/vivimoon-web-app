@@ -126,5 +126,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, and the suites were skipped only for documents
-        if: needs.static.result != 'success' || (needs.changes.outputs.code != 'false' && (needs.unit.result != 'success' || needs.pictures.result != 'success'))
+        # always(): without it a step is skipped in a cancelled run, and a job of skipped steps is green.
+        if: always() && (needs.static.result != 'success' || (needs.changes.outputs.code != 'false' && (needs.unit.result != 'success' || needs.pictures.result != 'success')))
         run: exit 1
