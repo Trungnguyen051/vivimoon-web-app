@@ -2,7 +2,7 @@ import { phoneHolder, phoneSpend as seedSpend, users as seedUsers } from '@/cont
 // The mocks themselves, not the resource indexes: both reach back here, and an index evaluated mid-cycle reads its mock before it exists.
 import { accountByPhone, lookupTokenOpens, mockAuth } from '@/lib/api/resources/auth/mock';
 import { ordersToward } from '@/lib/api/resources/orders/mock';
-import { TIERS as TIER_IDS, type LoyaltyLookup, type LoyaltyLookupRequest, type LoyaltyMember, type LoyaltyRead, type Tier } from '@/lib/api/schemas/loyalty';
+import { TIERS as TIER_IDS, type LoyaltyClub, type LoyaltyLookup, type LoyaltyLookupRequest, type LoyaltyMember, type LoyaltyRead, type Tier } from '@/lib/api/schemas/loyalty';
 import { phoneKey } from '@/lib/api/schemas/auth';
 
 /**
@@ -10,14 +10,23 @@ import { phoneKey } from '@/lib/api/schemas/auth';
  * "Loyalty Lookup"). PROVISIONAL, as the backend decides tiers, what counts as spend and when a
  * rise is announced: this mock counts the delivered orders' totals, per Loyalty Phone.
  */
-const TIER_TERMS: Record<Tier, { minSpend: number; /** What reaching it gives, as "Còn … nữa để lên … — " goes on (Figma 1007:3392, from the tier table 1007:3034). */ benefit: string }> = {
-  thuong: { minSpend: 0, benefit: 'ưu đãi sinh nhật theo chương trình chung' },
-  vilenser: { minSpend: 1_500_000, benefit: 'giảm 5% mọi đơn và giảm 20% cho 01 đôi lens 6 tháng vào tháng sinh nhật' },
-  'vip-vilenser': { minSpend: 5_000_000, benefit: 'giảm 10% mọi đơn và giảm 50% cho 01 đôi lens 6 tháng vào tháng sinh nhật' },
-  'svip-vilenser': { minSpend: 10_000_000, benefit: 'giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật' },
+const TIER_TERMS: Record<Tier, Omit<LoyaltyClub['tiers'][number], 'id'>> = {
+  thuong: { minSpend: 0, discountPercent: 0, birthdayOffer: { kind: 'general' } },
+  vilenser: { minSpend: 1_500_000, discountPercent: 5, birthdayOffer: { kind: 'percent', percent: 20 } },
+  'vip-vilenser': { minSpend: 5_000_000, discountPercent: 10, birthdayOffer: { kind: 'percent', percent: 50 } },
+  'svip-vilenser': { minSpend: 10_000_000, discountPercent: 15, birthdayOffer: { kind: 'free' } },
 };
-const TIERS = TIER_IDS.map((tier) => ({ tier, ...TIER_TERMS[tier] }));
-const TOP_TIER_BENEFIT = 'Giảm 15% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật';
+const TIERS = TIER_IDS.map((id) => ({ id, ...TIER_TERMS[id] }));
+const BIRTHDAY_PAIR = '01 đôi lens 6 tháng vào tháng sinh nhật';
+/** What reaching a tier gives, as "Còn … nữa để lên … — " goes on (Figma 1007:3392), in the terms of the tier table. */
+function benefitOf({ discountPercent, birthdayOffer }: (typeof TIERS)[number]): string {
+  const birthday =
+    birthdayOffer.kind === 'percent' ? `giảm ${birthdayOffer.percent}% cho ${BIRTHDAY_PAIR}`
+    : birthdayOffer.kind === 'free' ? `được tặng ${BIRTHDAY_PAIR}`
+    : 'ưu đãi sinh nhật theo chương trình chung';
+  return `giảm ${discountPercent}% mọi đơn và ${birthday}`;
+}
+const TOP_TIER_BENEFIT = `Giảm ${TIERS[TIERS.length - 1].discountPercent}% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật`;
 const rankFor = (total: number) => TIERS.findLastIndex((t) => total >= t.minSpend);
 
 // Total spend by normalised Loyalty Phone, and by userId the rank of the tier last announced. A seeded
@@ -35,13 +44,13 @@ export function resetMockLoyaltyState(): void {
 /** From a total to the tier it holds, and the way to the next; the top tier has no next. */
 function standingOf(total: number) {
   const rank = rankFor(total);
-  const { tier, minSpend } = TIERS[rank];
+  const { id: tier, minSpend } = TIERS[rank];
   const next = TIERS[rank + 1];
   return {
     rank,
     tier,
     ...(next && {
-      next: { tier: next.tier, remaining: next.minSpend - total, benefit: next.benefit },
+      next: { tier: next.id, remaining: next.minSpend - total, benefit: benefitOf(next) },
       progress: (total - minSpend) / (next.minSpend - minSpend),
     }),
   };
@@ -54,7 +63,7 @@ function memberFor(userId: string, total: number): LoyaltyMember {
   announced.set(userId, rank);
   return {
     tier,
-    tiers: TIERS.map((t) => t.tier),
+    tiers: [...TIER_IDS],
     ...(next ? { next: { tier: next.tier, remaining: next.remaining }, progress } : {}),
     topTierBenefit: TOP_TIER_BENEFIT,
     ...(risen ? { tierUp: tier } : {}),
@@ -91,6 +100,11 @@ export function addSpend(phone: string, total: number): void {
 }
 
 export const mockLoyalty = {
+  /** The member club's content, the same for everyone: a server read. */
+  async club(): Promise<LoyaltyClub> {
+    return { tiers: TIERS };
+  },
+
   /** The member's read, from their account phone's spend. It spends a pending tier-up notice, so only the loyalty route calls it. */
   async get(userId: string): Promise<LoyaltyRead> {
     const phone = (await mockAuth.getUserById(userId))?.phone;
@@ -112,7 +126,7 @@ export const mockLoyalty = {
       phone: key,
       ...holderOf(key),
       tier,
-      tiers: TIERS.map((t) => ({ id: t.tier, minSpend: t.minSpend })),
+      tiers: TIERS.map(({ id, minSpend }) => ({ id, minSpend })),
       totalSpend,
       updatedAt: new Date().toISOString(),
       ...(next ? { next, progress } : { topTierBenefit: TOP_TIER_BENEFIT }),

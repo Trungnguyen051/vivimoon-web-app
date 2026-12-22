@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loyaltyLookupSchema, loyaltyMemberSchema } from './loyalty';
+import { loyaltyClubSchema, loyaltyLookupSchema, loyaltyMemberSchema } from './loyalty';
 import { tiers } from '@/components/ui/tier';
 
 const vilenser = { tier: 'vilenser', tiers, next: { tier: 'vip-vilenser', remaining: 2_850_000 }, topTierBenefit: 'Giảm 15% mọi đơn hàng' };
@@ -49,4 +49,19 @@ describe('loyaltyLookupSchema', () => {
   ])('refuses %s', (_, l) => {
     expect(lookupOk(l)).toBe(false);
   });
+});
+
+describe('loyaltyClubSchema', () => {
+  const table = tiers.map((id, i) => ({ id, minSpend: i * 1_000_000, discountPercent: i * 5, birthdayOffer: { kind: 'general' } }));
+  const parses = (rows: object[]) => loyaltyClubSchema.safeParse({ tiers: rows }).success;
+
+  it('takes the four tiers, lowest first', () => expect(parses(table)).toBe(true));
+
+  it.each([
+    ['a tier missing', table.slice(1)],
+    ['a tier twice', [table[0], table[0], ...table.slice(2)]],
+    ['a tier that starts no higher than the one before', table.map((row) => ({ ...row, minSpend: 0 }))],
+    ['a discount over 100%', [{ ...table[0], discountPercent: 101 }, ...table.slice(1)]],
+    ['a birthday offer of 0%', [{ ...table[0], birthdayOffer: { kind: 'percent', percent: 0 } }, ...table.slice(1)]],
+  ])('refuses %s', (_, rows) => expect(parses(rows)).toBe(false));
 });

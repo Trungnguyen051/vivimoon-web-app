@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { ShieldTick, Star04, Stars01 } from '@untitledui/icons';
 import { apiRequest } from '@/lib/api/client';
 import { isPhone, type OtpChallenge } from '@/lib/api/schemas/auth';
-import type { LoyaltyLookup } from '@/lib/api/schemas/loyalty';
+import type { LoyaltyClub, LoyaltyLookup } from '@/lib/api/schemas/loyalty';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
+import { ClubReasons } from '@/components/commerce/club-reasons';
+import { JoinBanner } from '@/components/commerce/join-banner';
 import { LookupHelper, LookupHero } from '@/components/commerce/lookup-hero';
 import { MemberCard } from '@/components/commerce/member-card';
+import { TierTable } from '@/components/commerce/tier-table';
 import { PageContainer } from '@/components/layout/page-container';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -19,7 +22,7 @@ import { StepPopup } from '@/features/auth/step-popup';
 import { greetingName, lockedLine } from '@/features/auth/step-parts';
 import { useOnce } from '@/features/auth/use-once';
 
-type LoyaltyDict = Pick<Dictionary, 'loyaltyLookup' | 'auth' | 'tiers'> & {
+type LoyaltyDict = Pick<Dictionary, 'loyaltyLookup' | 'loyaltyClub' | 'auth' | 'tiers'> & {
   /** The code pop-up's X. */
   close: string;
   /** The red line for a phone that is not a Vietnamese mobile. */
@@ -30,13 +33,13 @@ const ERROR_ID = 'loyalty-phone-error';
 const HELPER_ID = 'loyalty-phone-helper';
 
 /**
- * @summary The Loyalty Lookup page: a phone, its code, and the member card and total spend they open.
+ * @summary The Loyalty Lookup page: a phone, its code, and the member card and total spend they open, and the member club.
  *
  * The hero with its phone form, the code pop-up, and the result under them (`972:5076`, `1007:622`,
  * `1007:1778`, `1007:2635`, `1007:3305`; phone `1139:11805`, `1140:11944`, `1140:12757`). The read decides whether a code is
- * needed: it refuses a phone nobody proved with `phone_unverified`, the same for every number.
+ * needed: it refuses a phone nobody proved with `phone_unverified`, the same for every number. Under them, always, the club.
  */
-export function LoyaltyView({ locale, dict }: { locale: Locale; dict: LoyaltyDict }) {
+export function LoyaltyView({ locale, dict, club }: { locale: Locale; dict: LoyaltyDict; /** The server's club content. */ club: LoyaltyClub }) {
   const t = dict.loyaltyLookup;
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<{ message: string; invalid?: boolean } | null>(null);
@@ -86,6 +89,12 @@ export function LoyaltyView({ locale, dict }: { locale: Locale; dict: LoyaltyDic
   function closeCode() {
     awaitedOtp.current = null;
     setCodeOpen(false);
+  }
+
+  /** "Tra cứu hạng" in the join banner. The form goes to the middle of the screen, clear of the sticky header. */
+  function backToForm() {
+    field.current?.form?.scrollIntoView?.({ block: 'center' });
+    field.current?.focus({ preventScroll: true });
   }
 
   function onSubmit(event: React.FormEvent) {
@@ -177,6 +186,10 @@ export function LoyaltyView({ locale, dict }: { locale: Locale; dict: LoyaltyDic
           </PageContainer>
         </section>
       ) : null}
+
+      <ClubReasons dict={dict.loyaltyClub.reasons} />
+      <TierTable tiers={club.tiers} locale={locale} dict={dict.loyaltyClub.tiers} tierNames={dict.tiers} />
+      <JoinBanner dict={dict.loyaltyClub.banner} shopHref={`/${locale}/products`} onLookUp={backToForm} />
     </>
   );
 }

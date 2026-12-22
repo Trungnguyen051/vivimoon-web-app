@@ -16,9 +16,9 @@ const { POST: otpRequest } = await import('@/app/api/auth/otp/request/route');
 const { POST: otpVerify } = await import('@/app/api/auth/otp/verify/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { accountByPhone, LOOKUP_TTL_MS, resetMockAuthState } = await import('@/lib/api/resources/auth/mock');
-const { addSpend, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
+const { addSpend, mockLoyalty, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
 const { mockOrders, ordersToward, resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
-const { loyaltyLookupSchema, TIERS } = await import('@/lib/api/schemas/loyalty');
+const { loyaltyClubSchema, loyaltyLookupSchema, TIERS } = await import('@/lib/api/schemas/loyalty');
 
 /** The thresholds the design draws (1007:3380). */
 const MIN_SPEND = { thuong: 0, vilenser: 1_500_000, 'vip-vilenser': 5_000_000, 'svip-vilenser': 10_000_000 };
@@ -121,6 +121,32 @@ describe('POST /api/loyalty/lookup', () => {
       expect(result.next?.tier).toBe(TIERS[i + 1]);
       expect(result.progress).toBe(TIERS[i + 1] ? 0 : undefined);
       expect(result.topTierBenefit).toEqual(TIERS[i + 1] ? undefined : expect.any(String));
+    }
+  });
+
+  it('says what the club table says, for every tier: its threshold, and what the next tier gives', async () => {
+    const table = loyaltyClubSchema.parse(await mockLoyalty.club()).tiers;
+    // The words of the table as drawn (1007:3034).
+    expect(table).toEqual([
+      { id: 'thuong', minSpend: 0, discountPercent: 0, birthdayOffer: { kind: 'general' } },
+      { id: 'vilenser', minSpend: 1_500_000, discountPercent: 5, birthdayOffer: { kind: 'percent', percent: 20 } },
+      { id: 'vip-vilenser', minSpend: 5_000_000, discountPercent: 10, birthdayOffer: { kind: 'percent', percent: 50 } },
+      { id: 'svip-vilenser', minSpend: 10_000_000, discountPercent: 15, birthdayOffer: { kind: 'free' } },
+    ]);
+    for (const [i, row] of table.entries()) {
+      resetMockLoyaltyState();
+      if (row.minSpend) addSpend(UNKNOWN, row.minSpend);
+      const result = await read(UNKNOWN);
+      expect(result.tier).toBe(row.id);
+      expect(result.tiers).toEqual(table.map(({ id, minSpend }) => ({ id, minSpend })));
+      const next = table[i + 1];
+      if (!next) {
+        expect(result.topTierBenefit).toContain(`${row.discountPercent}%`);
+        continue;
+      }
+      expect(result.next).toMatchObject({ tier: next.id, remaining: next.minSpend - row.minSpend });
+      expect(result.next?.benefit).toContain(`giảm ${next.discountPercent}% mọi đơn`);
+      expect(result.next?.benefit).toContain(next.birthdayOffer.kind === 'percent' ? `giảm ${next.birthdayOffer.percent}% cho 01 đôi lens` : 'được tặng 01 đôi lens');
     }
   });
 
