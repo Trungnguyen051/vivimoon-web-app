@@ -55,7 +55,8 @@ export function LoyaltyView({ locale, dict }: { locale: Locale; dict: LoyaltyDic
   const awaitingCode = useRef(false);
 
   useEffect(() => {
-    if (result) heading.current?.focus();
+    // In a microtask, to come after the one in which a pop-up that closed just before gives focus back.
+    if (result) queueMicrotask(() => heading.current?.focus());
   }, [result]);
 
   /** Asks for a phone's result; a refusal sends a code and opens the pop-up. Any answer but a result hides the one shown. */

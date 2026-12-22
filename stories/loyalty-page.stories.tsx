@@ -1,0 +1,165 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import { sentCode } from '@/.storybook/handlers';
+import { holdCountdown } from '@/.storybook/hold-countdown';
+import { LoyaltyView } from '@/app/[locale]/loyalty/loyalty-view';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+
+const dict = getDictionary('vi');
+const t = dict.loyaltyLookup;
+
+/** Seeded phones: a guest with 6.250.000₫, as the frames draw; a Vilenser and an SVip Vilenser member; one with no delivered order. */
+const PHONES = { vip: '0938123123', vilenser: '0912345678', svip: '0987654321', none: '0977000111' };
+
+/**
+ * The Loyalty Lookup page under the route's own padding. The lookup, the code request and the code check are answered by Mock
+ * Service Worker from the house mocks (`.storybook/handlers.ts`): a story types a phone, and the code that was sent. Desktop
+ * `972:5076` (form), `1007:622` (filled), `1007:1778` and `1007:2635` (pop-up), `1007:3305` (result); phone `1139:11805`,
+ * `1140:11944`, `2301:66366`, `2301:66394`, `1140:12757`. "Tải lại", the spend track and the club sections come with later tickets of #466.
+ *
+ * @summary The loyalty lookup page from an empty form to its result, at 1440 and 375.
+ */
+const meta = {
+  title: 'Lookups/LoyaltyPage',
+  component: LoyaltyView,
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
+  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/loyalty' } } },
+  /** `-m-6` undoes the preview's padding: the hero's band runs edge to edge. */
+  decorators: [(Story) => <div className="-m-6 flex min-h-[720px] flex-col"><Story /></div>],
+  beforeEach: () => holdCountdown(),
+  args: {
+    locale: 'vi',
+    dict: { loyaltyLookup: t, auth: dict.auth, tiers: dict.tiers, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone },
+  },
+} satisfies Meta<typeof LoyaltyView>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
+const phoneField = () => screen.getByRole('textbox', { name: dict.auth.phone });
+const noSidewaysScroll = () => expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+
+async function fillPhone(phone: string) {
+  await userEvent.type(phoneField(), phone);
+}
+/** To the code pop-up, which portals out of the story's canvas. */
+async function toCode(phone: string) {
+  await fillPhone(phone);
+  await userEvent.click(screen.getByRole('button', { name: t.submit }));
+  await screen.findByRole('dialog', { name: dict.auth.code.title });
+  await waitFor(() => expect(screen.getByLabelText(dict.auth.otpCode)).toHaveFocus());
+}
+async function typeCode(code: string) {
+  await userEvent.type(screen.getByLabelText(dict.auth.otpCode), code);
+  await userEvent.click(screen.getByRole('button', { name: dict.auth.code.submit }));
+}
+/** The whole flow, to the result under the form. */
+async function toResult(phone: string, greeting: string, texts: string[]) {
+  await toCode(phone);
+  await typeCode(sentCode);
+  const heading = await screen.findByRole('heading', { level: 2, name: greeting });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await expect(heading).toHaveFocus();
+  for (const text of [phone, ...texts]) await expect(screen.getByText(text)).toBeVisible();
+  await noSidewaysScroll();
+}
+
+const form: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { level: 1, name: t.title })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: t.submit })).toBeEnabled();
+    await noSidewaysScroll();
+  },
+};
+/** @summary Use for the page as it opens at 1440 (`972:5076`): the button is gold before anything is typed, as drawn. */
+export const FormDesktop: Story = { ...at('desktop'), ...form };
+/** @summary Use for the page as it opens on a phone (`1139:11805`). */
+export const FormMobile: Story = { ...at('mobile'), ...form };
+
+const filled: Story = {
+  play: async () => {
+    await fillPhone(PHONES.vip);
+    await expect(phoneField()).toHaveValue('0938 123 123');
+  },
+};
+/** @summary Use for a typed phone at 1440 (`1007:622`), grouped as the sign-in pop-up's field groups it. */
+export const FilledDesktop: Story = { ...at('desktop'), ...filled };
+/** @summary Use for a typed phone on a phone (`1140:11944`). */
+export const FilledMobile: Story = { ...at('mobile'), ...filled };
+
+const invalid: Story = {
+  play: async ({ canvas }) => {
+    await fillPhone('09381');
+    await userEvent.click(canvas.getByRole('button', { name: t.submit }));
+    const line = canvas.getByRole('alert');
+    await expect(line).toHaveTextContent(dict.checkout.errors.invalidPhone);
+    await expect(getComputedStyle(line).color).toBe('rgb(212, 46, 46)');
+  },
+};
+/** @summary Use for a number that is not a Vietnamese mobile at 1440: refused before a code is sent. No frame draws it. */
+export const InvalidDesktop: Story = { ...at('desktop'), ...invalid };
+/** @summary Use for a number that is not a Vietnamese mobile on a phone. */
+export const InvalidMobile: Story = { ...at('mobile'), ...invalid };
+
+const codePopup: Story = {
+  play: async () => {
+    await toCode(PHONES.vip);
+    await expect(screen.getByText(/0938 123 123/)).toBeVisible();
+    await expect(screen.getByRole('button', { name: dict.auth.code.submit })).toBeDisabled();
+  },
+};
+/** @summary Use for the code pop-up over the page at 1440 (`1007:1778`): the sign-in pop-up's code step, centred. */
+export const CodeDesktop: Story = { ...at('desktop'), ...codePopup };
+/** @summary Use for the code pop-up on a phone (`2301:66366`): centred too, not a bottom sheet. */
+export const CodeMobile: Story = { ...at('mobile'), ...codePopup };
+
+const wrongCode: Story = {
+  play: async () => {
+    await toCode(PHONES.vip);
+    // As drawn, unless that happens to be the code that was sent.
+    await typeCode(sentCode === '482913' ? '482914' : '482913');
+    await expect(await screen.findByText(fill(dict.auth.code.wrongCode.other, { count: 4 }))).toBeVisible();
+  },
+};
+/** @summary Use for a wrong code at 1440 (`1007:2635`): the tries left, and the pop-up stays. */
+export const WrongCodeDesktop: Story = { ...at('desktop'), ...wrongCode };
+/** @summary Use for a wrong code on a phone (`2301:66394`). */
+export const WrongCodeMobile: Story = { ...at('mobile'), ...wrongCode };
+
+const result: Story = {
+  play: async () => toResult(PHONES.vip, 'Xin chào, Minh Anh', ['Nguyễn Minh Anh', '03/2025', 'Vip Vilenser', '6.250.000₫']),
+};
+/** @summary Use for the result at 1440 (`1007:3305`): greeting, Vip Vilenser card and total spend. */
+export const ResultDesktop: Story = { ...at('desktop'), ...result };
+/** @summary Use for the result on a phone (`1140:12757`). */
+export const ResultMobile: Story = { ...at('mobile'), ...result };
+
+const vilenser: Story = {
+  play: async () => toResult(PHONES.vilenser, 'Xin chào, Nguyễn Thị Mai', ['Nguyễn Thị Mai', 'Vilenser', '2.150.000₫']),
+};
+/** @summary Use for a Vilenser's result at 1440; no frame draws this card (designer gap). */
+export const VilenserDesktop: Story = { ...at('desktop'), ...vilenser };
+/** @summary Use for a Vilenser's result on a phone. */
+export const VilenserMobile: Story = { ...at('mobile'), ...vilenser };
+
+const svip: Story = {
+  play: async () => toResult(PHONES.svip, 'Xin chào, Trần Khánh Linh', ['Trần Khánh Linh', 'SVip Vilenser', '12.000.000₫']),
+};
+/** @summary Use for the top tier's result at 1440; no frame draws this card (designer gap). */
+export const SvipVilenserDesktop: Story = { ...at('desktop'), ...svip };
+/** @summary Use for the top tier's result on a phone. */
+export const SvipVilenserMobile: Story = { ...at('mobile'), ...svip };
+
+const noOrder: Story = {
+  play: async () => {
+    await toResult(PHONES.none, 'Xin chào', ['Thường', '0₫']);
+    await expect(screen.queryByText(t.card.name)).not.toBeInTheDocument();
+    await expect(screen.queryByText(t.card.memberSince)).not.toBeInTheDocument();
+  },
+};
+/** @summary Use for a phone with no delivered order at 1440: Thường, 0₫ and the phone only, not an error. */
+export const NoDeliveredOrderDesktop: Story = { ...at('desktop'), ...noOrder };
+/** @summary Use for a phone with no delivered order on a phone. */
+export const NoDeliveredOrderMobile: Story = { ...at('mobile'), ...noOrder };

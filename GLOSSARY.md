@@ -100,7 +100,7 @@ A member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser), 
 _Avoid_: Rewards, points, points program
 
 **Loyalty Lookup**:
-The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account.
+The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account; the code opens that phone only, for a limited time, and a signed-in member's own phone needs none.
 _Avoid_: Points lookup, tier check
 
 **Account Menu**:
