@@ -104,7 +104,7 @@ The public page where a phone number, once verified by a one-time code, shows th
 _Avoid_: Points lookup, tier check
 
 **Account Menu**:
-The panel a signed-in shopper opens from the header's account icon: a greeting, the member tier card, the birthday banner while the account has no birthday, and one list of rows (account info, order history, voucher wallet, address book, change password, sign out). The account pages' sidebar is built from the same list. It is the only account menu on mobile.
+The panel a signed-in shopper opens from the header's account icon: a greeting, the member tier card, the birthday banner while the account has no birthday, and one list of rows (account info, order history, voucher wallet, address book, favourites, change password, sign out). The account pages' sidebar is built from the same list. It is the only account menu on mobile.
 _Avoid_: Account hub, side menu (in code), account drawer
 
 **Held Points**:

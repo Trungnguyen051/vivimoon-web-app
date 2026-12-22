@@ -415,7 +415,7 @@ export const vi: Dictionary = {
     birthdayBody: 'Thêm ngày sinh để nhận quà sinh nhật theo hạng thẻ – tới 50% hoặc 1 đôi lens miễn phí.',
     addBirthday: 'Thêm ngay',
     rows: {
-      'account-info': 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', vouchers: 'Ví Voucher', addresses: 'Sổ địa chỉ',
+      'account-info': 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', vouchers: 'Ví Voucher', addresses: 'Sổ địa chỉ', favorites: 'Yêu thích',
       'change-password': 'Đổi mật khẩu', 'sign-out': 'Đăng xuất',
     },
     failed: 'Chưa tải được hạng thẻ và voucher của bạn.',

@@ -50,6 +50,7 @@ const state = (who: keyof typeof MOCK, hasBirthday: boolean): Story => ({
     if (hasBirthday) await expect(banner).not.toBeInTheDocument();
     else await expect(banner).toBeVisible();
     await expect(screen.getByRole('link', { name: `${dict.accountMenu.rows.vouchers} 1` })).toBeVisible();
+    await expect(screen.getByRole('link', { name: dict.accountMenu.rows.favorites })).toBeVisible();
     // The sheet focuses its X on opening; a tap leaves no ring there, and the frames draw none.
     await waitFor(() => expect(screen.getByRole('button', { name: dict.common.close })).toHaveFocus());
     screen.getByRole('button', { name: dict.common.close }).blur();

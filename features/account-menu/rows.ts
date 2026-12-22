@@ -1,11 +1,11 @@
-import { Key01, LogOut01, MarkerPin01, Receipt, Ticket01, User01 } from '@untitledui/icons';
+import { Heart, Key01, LogOut01, MarkerPin01, Receipt, Ticket01, User01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 type AccountMenuRowId = keyof Dictionary['accountMenu']['rows'];
 
 /** Where a row leads: an account page under `/{locale}/account/`, or the action it runs (a pop-up, over the page the member is on). */
-type AccountMenuTarget = 'profile' | 'orders' | 'vouchers' | 'addresses' | 'change-password' | 'sign-out';
+type AccountMenuTarget = 'profile' | 'orders' | 'vouchers' | 'addresses' | 'favorites' | 'change-password' | 'sign-out';
 
 /**
  * The one list of Account Menu rows (GLOSSARY "Account Menu", spec #343): the menu and the
@@ -17,6 +17,7 @@ export const ACCOUNT_MENU_ROWS = [
   { id: 'orders', icon: Receipt, target: 'orders', group: 'pages' },
   { id: 'vouchers', icon: Ticket01, target: 'vouchers', group: 'pages' },
   { id: 'addresses', icon: MarkerPin01, target: 'addresses', group: 'pages' },
+  { id: 'favorites', icon: Heart, target: 'favorites', group: 'pages' },
   { id: 'change-password', icon: Key01, target: 'change-password', group: 'actions' },
   { id: 'sign-out', icon: LogOut01, target: 'sign-out', group: 'actions' },
 ] as const satisfies readonly {
