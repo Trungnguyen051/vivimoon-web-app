@@ -5,6 +5,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import type { OtpChallenge } from '@/lib/api/schemas/auth';
 import type { ApiError } from '@/lib/api/schemas/common';
+import { LG_UP } from '@/lib/utils/breakpoints';
 import { useAuthStore } from './auth-store';
 import { AuthPopupFrame } from './auth-popup';
 import { CodeStep } from './code-step';
@@ -71,7 +72,12 @@ const wrongCode: Story = {
     // As the frames draw it, no box holds focus: wait for the pop-up to focus the first, then let go.
     await waitFor(() => expect(field()).toHaveFocus());
     field().blur();
-    await expect(screen.getByRole('alert')).toHaveTextContent(fill(dict.auth.code.wrongCode.other, { count: MOCK.wrongCode.triesLeft }));
+    const line = screen.getByRole('alert');
+    await expect(line).toHaveTextContent(fill(dict.auth.code.wrongCode.other, { count: MOCK.wrongCode.triesLeft }));
+    // Body 12 on a phone and Body 14 on desktop, beside a 20px icon.
+    const { fontSize, lineHeight } = getComputedStyle(line);
+    const iconWidth = getComputedStyle(line.querySelector('svg')!).width;
+    await expect([fontSize, lineHeight, iconWidth]).toEqual(window.matchMedia(LG_UP).matches ? ['14px', '20px', '20px'] : ['12px', '16px', '20px']);
     await expect(confirm()).toBeEnabled();
   },
 };

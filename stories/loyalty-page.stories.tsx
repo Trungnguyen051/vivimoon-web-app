@@ -5,6 +5,7 @@ import { holdCountdown } from '@/.storybook/hold-countdown';
 import { LoyaltyView } from '@/app/[locale]/loyalty/loyalty-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { LG_UP } from '@/lib/utils/breakpoints';
 
 const dict = getDictionary('vi');
 const t = dict.loyaltyLookup;
@@ -121,6 +122,11 @@ const wrongCode: Story = {
     // As drawn, unless that happens to be the code that was sent.
     await typeCode(sentCode === '482913' ? '482914' : '482913');
     await expect(await screen.findByText(fill(dict.auth.code.wrongCode.other, { count: 4 }))).toBeVisible();
+    const line = screen.getByRole('alert');
+    // Body 12 on a phone and Body 14 on desktop, beside a 20px icon.
+    const { fontSize, lineHeight } = getComputedStyle(line);
+    const iconWidth = getComputedStyle(line.querySelector('svg')!).width;
+    await expect([fontSize, lineHeight, iconWidth]).toEqual(window.matchMedia(LG_UP).matches ? ['14px', '20px', '20px'] : ['12px', '16px', '20px']);
     // The button is off while the code is checked, and the browser takes its focus a frame later or not at all: settle it for the picture.
     (document.activeElement as HTMLElement).blur();
     await expect(document.body).toHaveFocus();

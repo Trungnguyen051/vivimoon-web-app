@@ -177,11 +177,10 @@ export function CodeStep({
           ))}
         </InputOTP>
 
-        {/* With its icon, and Body 14 at both widths, as the code step's frames draw it. */}
-        <FieldError live id={ERROR_ID} className="flex items-center gap-2 text-body-14">
+        <FieldError live id={ERROR_ID} className="flex items-center gap-2">
           {error ? (
             <>
-              <AlertCircle aria-hidden className="size-6 shrink-0 lg:size-5" />
+              <AlertCircle aria-hidden className="size-5 shrink-0" />
               <span>{error}</span>
             </>
           ) : null}
