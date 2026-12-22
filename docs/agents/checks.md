@@ -11,13 +11,13 @@ Run only:
 - the repo-wide guards: `npx vitest run --project unit tests`. They read the whole source (a banned word, a missing title), so `--changed` cannot tell that your change touches them. About 6 seconds;
 - the story files you wrote or changed: `npx vitest run --project storybook <story files>`. It takes seconds and checks the play function, accessibility and layout. It compares no picture and writes none.
 
-Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here. They are CI's.
+Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here, nor `npx storybook tools test run` without story files (it runs every story). They are CI's.
 
 ## In CI (`.github/workflows/ci.yml`)
 
-- It runs on every PR and on `master` after each merge. For a pushed branch with no PR (a ticket branch): `scripts/ci-run.sh <branch>`, in the background. It takes about 3 minutes and prints `HEAD <sha>`, the run's link and its result.
+- It runs on every PR and on `master` after each merge. `scripts/ci-run.sh <branch>`, in the background, waits for a pushed branch's run and prints `HEAD <sha>`, the run's link and its result (about 3 minutes). With an open PR it waits for the PR's own run; with none (a ticket branch) it asks for one.
 - Jobs, side by side: `static` (typecheck, lint), `unit` in 3 batches, `pictures` in 4 batches, and `checks`, which passes only when the others did. `checks` is the one check `master` requires.
-- A PR that changes only documents (`docs/`, `.claude/`, `*.md`) skips `unit` and `pictures`.
+- A PR that changes only documents (`docs/`, `*.md`) skips `unit` and `pictures`. `.claude/` is code.
 - Read a red run with `gh run view <id> --log-failed`, narrowed with grep; never the whole log.
 
 ## Pictures
@@ -33,6 +33,7 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 Does the PR add, change or remove a baseline? `git diff --name-only origin/master...HEAD -- '*__screenshots__*'`
 
 - **It does:** the PR waits for the owner. Tell them which stories changed; they compare them in Storybook with the Figma frames. Once they approve, run `gh pr merge <n> --auto --squash` at once, without asking again. If a check then fails, tell them.
-- **It does not:** run `gh pr merge <n> --auto --squash` when you open the PR. It merges when `checks` passes.
+- **It does not:** run `gh pr merge <n> --auto --squash` once the PR is open and ready (not a draft). It merges when `checks` passes.
+- **It did not, and now it will:** before you push a commit that adds, changes or removes a baseline to a PR already set to merge itself, turn that off: `gh pr merge <n> --disable-auto`. `scripts/accept-pictures.sh` does it for you; a baseline you delete by hand does not. A new story has no baseline until CI has drawn one, so a PR with a new or changed story always ends up here.
 
 Never merge past a red check (`--admin`), and never switch a required check off to get a PR in. `master` does not require a branch to be up to date: the run on `master` after a merge is the alarm for two PRs that clash, and a red `master` is fixed before anything else merges.

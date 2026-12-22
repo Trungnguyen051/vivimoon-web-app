@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts the pictures a CI run drew for its failing and new stories in place as their baselines: nothing is shot twice, and
 # no machine but CI draws a baseline (docs/agents/checks.md). Open every diff it lists before you commit. A picture you
-# did not mean to change is a bug in your change, not a baseline to accept.
+# did not mean to change is a bug in your change, not a baseline to accept. It also turns auto-merge off for the branch's PR.
 # Usage: scripts/accept-pictures.sh <run id>, from the repo root.     Self-check: scripts/accept-pictures.test.sh
 set -euo pipefail
 run=${1:?usage: accept-pictures.sh <run id>}
@@ -24,3 +24,5 @@ while IFS= read -r shot; do
   count=$((count + 1))
 done < <(find "$from" -type f \( -name '*-actual-chromium-linux.png' -o -name '*-reference-chromium-linux.png' \) | sort)
 echo "$count picture(s) put in place from run $run. A size change has no diff picture: compare the two by eye."
+# A PR that changes a baseline waits for the owner, so one that was set to merge itself no longer may.
+if [ "$count" -gt 0 ] && gh pr merge --disable-auto > /dev/null 2>&1; then echo "Auto-merge is off for this branch's PR: it now waits for the owner (docs/agents/checks.md)."; fi

@@ -7,6 +7,8 @@ mkdir "$work/bin" "$work/repo"
 
 cat > "$work/bin/gh" <<'EOF'
 #!/usr/bin/env bash
+# gh pr merge --disable-auto: noted, so the check below can see it was asked.
+if [ "$1 $2" = "pr merge" ]; then echo "$*" > "$GH_CALLS"; exit 0; fi
 # gh run download <run> --pattern <p> --dir <dir>
 dir=${*: -1}
 a="$dir/picture-changes-1/components/commerce/card.stories.tsx"
@@ -22,7 +24,7 @@ chmod +x "$work/bin/gh"
 cd "$work/repo"
 mkdir -p components/commerce/__screenshots__/card.stories.tsx
 echo old-look > components/commerce/__screenshots__/card.stories.tsx/Default-1-chromium-linux.png
-out=$(PATH="$work/bin:$PATH" "$here/accept-pictures.sh" 123)
+out=$(GH_CALLS="$work/calls" PATH="$work/bin:$PATH" "$here/accept-pictures.sh" 123)
 
 fail() { echo "FAIL: $1"; echo "$out"; exit 1; }
 [ "$(cat components/commerce/__screenshots__/card.stories.tsx/Default-1-chromium-linux.png)" = new-look ] || fail "a changed picture replaces its baseline"
@@ -31,4 +33,6 @@ fail() { echo "FAIL: $1"; echo "$out"; exit 1; }
 grep -q '^changed  components/commerce/__screenshots__/card.stories.tsx/Default-1-chromium-linux.png  diff: .*Default-1-diff-chromium-linux.png$' <<< "$out" || fail "a changed picture is listed with its diff"
 grep -q '^new      stories/__screenshots__/home.stories.tsx/Mobile-1-chromium-linux.png$' <<< "$out" || fail "a new picture is listed"
 grep -q '^2 picture(s) put in place from run 123' <<< "$out" || fail "the count is printed"
+[ "$(cat "$work/calls")" = "pr merge --disable-auto" ] || fail "auto-merge is turned off for the branch's PR"
+grep -q '^Auto-merge is off' <<< "$out" || fail "turning auto-merge off is reported"
 echo "accept-pictures OK"

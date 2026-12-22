@@ -23,5 +23,4 @@ A page that is a server component feeds its stories from `lib/api/resources/*/mo
 
 - Set `title: 'Area/Name'` in every story file's meta, which is the opposite of upstream's "leave `title` out": `tests/story-titles.test.ts` fails without it.
 - A story that shows a clock or countdown freezes `Date.now` in its `beforeEach`; otherwise its baseline differs by a few pixels from run to run.
-- Tune the CSS before the first baseline. A spacing change after it invalidates the baseline: delete and regenerate that file's baselines in the same commit.
-- A visual run on a single story file needs `-u <name>` once per new story, then a second run without it. The first run only "fails" because the baseline was just written.
+- Baselines are drawn by CI, never on this machine: a story run here compares no picture. A new or changed story's baseline comes from `scripts/accept-pictures.sh <run id>` after CI's `pictures` job has drawn it ([checks](../../../docs/agents/checks.md), "Pictures"). Tune the CSS before that first baseline.

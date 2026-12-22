@@ -32,7 +32,7 @@ concurrency:
 # the time to a green PR is the slowest batch, about 3 minutes, not the sum. Together the batches run every test.
 jobs:
   # Tells `unit` and `pictures` whether a PR changes anything but documents: no document is tested or drawn in a story.
-  # A rename counts on both sides, so code moved into docs/ still runs the suites.
+  # A rename counts on both sides, so code moved into docs/ still runs the suites. `.claude/` is code: a unit test reads its hooks.
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -46,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}/files" --jq '.[] | .filename, (.previous_filename // empty)')
-          if grep -qvE '^(docs|\.claude)/|\.md$' <<< "$files"; then echo code=true; else echo code=false; fi | tee -a "$GITHUB_OUTPUT"
+          if grep -qvE '^docs/|\.md$' <<< "$files"; then echo code=true; else echo code=false; fi | tee -a "$GITHUB_OUTPUT"
 
   # Each gate is its own step so a red run names which one failed in the UI
   # rather than making someone open the log to find out.
@@ -119,11 +119,12 @@ jobs:
           include-hidden-files: true
 
   # The one check `master` requires. It always runs, so a documents-only PR, where the suites are skipped, can merge.
+  # A skipped suite passes only there: a run cancelled before the suites started skips them too, and must not read as green.
   checks:
     if: always()
-    needs: [static, unit, pictures]
+    needs: [changes, static, unit, pictures]
     runs-on: ubuntu-latest
     steps:
-      - name: Every job passed or was skipped
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      - name: Every job passed, and the suites were skipped only for documents
+        if: needs.static.result != 'success' || (needs.changes.outputs.code != 'false' && (needs.unit.result != 'success' || needs.pictures.result != 'success'))
         run: exit 1
