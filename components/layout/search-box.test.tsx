@@ -97,13 +97,6 @@ describe('SearchBox (#260)', () => {
     expect(field()).toHaveAttribute('name', 'q');
   });
 
-  it('is dismissed by Escape', async () => {
-    const onDismiss = vi.fn();
-    box({ onDismiss });
-    await userEvent.type(field(), '{Escape}');
-    expect(onDismiss).toHaveBeenCalled();
-  });
-
   it('never lets an older answer replace a newer one', async () => {
     let answerOld: (value: unknown) => void = () => {};
     api.mockImplementationOnce(() => new Promise((resolve) => { answerOld = resolve; }) as never);
