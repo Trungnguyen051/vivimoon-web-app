@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { LISTING_SORTS, listingSortSchema } from '@/lib/api/schemas/catalog';
+import { LISTING_SORTS, listingSortSchema, type ListingSort as Sort } from '@/lib/api/schemas/catalog';
 import { CARD_VIEWS, type CardView } from '@/lib/products/plp-card';
 import { setSort, setView } from '@/lib/products/listing-url';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -63,28 +63,35 @@ export const LISTING_GRID_CLASS =
   'gap-x-2 gap-y-4 max-lg:grid-flow-row-dense md:grid-cols-2 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-10 lg:group-data-[filters=hidden]/listing:grid-cols-4';
 
 /**
- * The six sorts in the kit's Select, "Mặc định" first (1253:54208). `default` is the Listing's own
- * order and never written to the address.
+ * The product list's six sorts in the kit's Select, "Mặc định" first (1253:54208), or the five of the search
+ * results' Lens tab. `default` is the list's own order and never written to the address; a sort that is not
+ * offered reads as it.
  *
- * @summary The product list's sort dropdown; for any other choice from a list use the kit's Select.
+ * @summary The sort dropdown of a list of lenses; for any other choice from a list use the kit's Select.
  */
-export function ListingSort({ dict, className }: { dict: Dictionary; className?: string }) {
+export function ListingSort({ dict, sorts = LISTING_SORTS, className }: {
+  dict: Dictionary;
+  /** The sorts offered, in order: Search offers its own (`1336:33969`). */
+  sorts?: readonly Sort[];
+  className?: string;
+}) {
   const { params, listing, navigate } = useSetParams();
+  const asked = listing.query.sort;
   return (
     <Select
-      value={listing.query.sort ?? 'default'}
+      value={asked && sorts.includes(asked) ? asked : 'default'}
       onValueChange={(value) => {
         const sort = listingSortSchema.safeParse(value);
         if (sort.success) navigate(setSort(params, sort.data));
       }}
-      items={Object.fromEntries(LISTING_SORTS.map((s) => [s, dict.filters.sorts[s]]))}
+      items={Object.fromEntries(sorts.map((s) => [s, dict.filters.sorts[s]]))}
     >
       <SelectTrigger aria-label={dict.filters.sort} className={cn('min-w-30 lg:w-60', className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
-          {LISTING_SORTS.map((s) => (
+          {sorts.map((s) => (
             <SelectItem key={s} value={s}>{dict.filters.sorts[s]}</SelectItem>
           ))}
         </SelectGroup>

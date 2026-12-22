@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { articles, products } from '@/content/mock';
-import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_TABS, searchOpeningSchema, searchResultsSchema } from '@/lib/api/schemas/search';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_TABS, searchOpeningSchema, searchResultsSchema } from '@/lib/api/schemas/search';
 import { locales } from '@/lib/i18n/config';
+import { withLongResults } from '@/tests/long-results';
 import { mockSearch } from './mock';
 
 const titles = async (q: string) => (await mockSearch.getResults({ q, tab: 'blog' })).articles.map((a) => a.title.vi);
@@ -37,7 +39,7 @@ describe('the Search results read', () => {
     expect(wearing.articles.map((a) => a.title.vi)).toContain('Mắt nhạy cảm có đeo lens màu được không?');
 
     expect(await mockSearch.getResults({ q: 'kính râm', tab: 'all' }))
-      .toEqual({ lenses: [], lensTotal: 0, articles: [], articleTotal: 0 });
+      .toEqual({ lenses: [], lensTotal: 0, articles: [], articleTotal: 0, page: 1 });
   });
 
   it('matches an Article on its title, not its excerpt, whatever the accents, capitals and word order', async () => {
@@ -53,6 +55,35 @@ describe('the Search results read', () => {
     const dates = (await mockSearch.getResults({ q: 'lens', tab: 'blog' })).articles.map((a) => a.publishedAt);
     expect(dates).toEqual([...dates].sort().reverse());
   });
+
+  it.each(SEARCH_SORTS)('orders every lens found by %s', async (sort) => {
+    const slugs = async (q: string) => (await mockSearch.getResults({ q, tab: 'lens', sort })).lenses.map((lens) => lens.slug);
+    const listed = await mockCatalog.listProducts({ sort });
+    expect(await slugs('lens')).toEqual(listed.map((lens) => lens.slug));
+    // "gray" finds lenses by name and by colour: the default puts the named ones first, any other sort does not.
+    const gray = await slugs('gray');
+    const isNamed = (slug: string) => listed.find((lens) => lens.slug === slug)!.name.includes('Gray');
+    const found = listed.map((lens) => lens.slug).filter((slug) => gray.includes(slug));
+    expect(gray).toEqual(sort === 'default' ? [...found.filter(isNamed), ...found.filter((slug) => !isNamed(slug))] : found);
+  });
+
+  it.each(['lens', 'blog'] as const)('answers any page of the %s tab, and a page past the last with the last', (tab) => withLongResults(async () => {
+    const kind = tab === 'lens' ? 'lenses' : 'articles';
+    const size = SEARCH_PAGE_SIZES[tab][kind];
+    const first = searchResultsSchema.parse(await mockSearch.getResults({ q: 'lens', tab }));
+    const total = tab === 'lens' ? first.lensTotal : first.articleTotal;
+    const last = Math.ceil(total / size);
+    expect(last).toBeGreaterThan(2);
+    const seen: string[] = [];
+    for (let page = 1; page <= last; page++) {
+      const found = await mockSearch.getResults({ q: 'lens', tab, page });
+      expect(found.page).toBe(page);
+      expect(found[kind]).toHaveLength(page < last ? size : total - size * (last - 1));
+      seen.push(...found[kind].map((item) => item.slug));
+    }
+    expect(new Set(seen).size).toBe(total);
+    expect(await mockSearch.getResults({ q: 'lens', tab, page: 99 })).toEqual(await mockSearch.getResults({ q: 'lens', tab, page: last }));
+  }));
 
   it('takes 1 to 100 characters, trimmed', async () => {
     expect((await mockSearch.getResults({ q: '  gray  ', tab: 'all' })).articleTotal).toBe(2);

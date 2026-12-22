@@ -4,6 +4,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
 import { LISTING_PAGE_SIZE } from '@/lib/api/schemas/catalog';
 import { SearchLg } from '@untitledui/icons';
+import { PageNumbers } from '@/components/commerce/page-numbers';
 import { ProductGrid } from '@/components/commerce/product-grid';
 import { collectionListId } from '@/lib/analytics/list-id';
 import {
@@ -16,9 +17,6 @@ import { cardImage } from '@/lib/products/plp-card';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
 import { readSearch, searchHref } from '@/lib/search/search-url';
 import { discovery } from '@/lib/api/resources/discovery';
-import {
-  Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
-} from '@/components/ui/pagination';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -50,14 +48,12 @@ export default async function CollectionPage({
   if (!answer) notFound();
   const quiz = await discovery.getQuizDefinition();
   const { collection, products, total, page, groups, powers } = answer;
-  const pageCount = Math.ceil(total / LISTING_PAGE_SIZE);
 
   // Every card shows the chosen view's picture, which comes with the lens.
   const images = Object.fromEntries(products.map((p) => [p.id, cardImage(p, view)]));
   const title = collection.title[l];
 
   const unfilteredHref = `/${l}/collection/${slug}`;
-  const pageHref = (n: number) => listingHref(unfilteredHref, setPage(listing.params, n));
 
   return (
     <PageTransition>
@@ -120,32 +116,13 @@ export default async function CollectionPage({
               className={LISTING_GRID_CLASS}
             />
           )}
-          {pageCount > 1 ? (
-              // shortcut: every page number is drawn; add the kit's ellipsis when a Collection runs past about seven pages.
-              <Pagination aria-label={dict.collection.pagination.label} className="pt-6">
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      render={<Link href={pageHref(Math.max(1, page - 1))} />}
-                      aria-label={dict.collection.pagination.previous}
-                      disabled={page === 1}
-                    />
-                  </PaginationItem>
-                  {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
-                    <PaginationItem key={n}>
-                      <PaginationLink render={<Link href={pageHref(n)} />} isActive={n === page}>{n}</PaginationLink>
-                    </PaginationItem>
-                  ))}
-                  <PaginationItem>
-                    <PaginationNext
-                      render={<Link href={pageHref(Math.min(pageCount, page + 1))} />}
-                      aria-label={dict.collection.pagination.next}
-                      disabled={page === pageCount}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            ) : null}
+          <PageNumbers
+            page={page}
+            pageCount={Math.ceil(total / LISTING_PAGE_SIZE)}
+            hrefFor={(n) => listingHref(unfilteredHref, setPage(listing.params, n))}
+            dict={dict}
+            className="pt-6"
+          />
         </ListingFrame>
       </PageContainer>
     </PageTransition>

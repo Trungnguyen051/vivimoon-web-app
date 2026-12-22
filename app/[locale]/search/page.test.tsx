@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event';
 import SearchPage, { generateMetadata } from './page';
 import { mockSearch } from '@/lib/api/resources/search/mock';
 import { editorial } from '@/lib/api/resources/editorial';
-import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_TABS, type SearchTab } from '@/lib/api/schemas/search';
+import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_TABS, type SearchTab } from '@/lib/api/schemas/search';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { readingMinutes } from '@/lib/editorial/reading-time';
 import { formatDate } from '@/lib/utils/format';
+import { withLongResults } from '@/tests/long-results';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const track = vi.hoisted(() => vi.fn());
@@ -17,9 +18,14 @@ vi.mock('@/lib/analytics/analytics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/analytics/analytics')>()),
   track,
 }));
+/** The address the page is open at: what the sort control reads and edits. */
+let at = new URL('https://vivimoon.test');
+const push = vi.fn();
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => at.pathname,
+  useSearchParams: () => at.searchParams,
 }));
 
 /** What the route is asked for at an address, as Next hands it over. */
@@ -36,6 +42,7 @@ const propsAt = (address: string) => {
 };
 async function open(address: string) {
   cleanup();
+  at = new URL(address, 'https://vivimoon.test');
   return render(await SearchPage(propsAt(address)));
 }
 
@@ -46,6 +53,8 @@ const tabName = (locale: Locale, tab: SearchTab, count: number) => {
 };
 const lensSlugs = () =>
   [...document.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')].map((a) => a.getAttribute('href')!.split('/product/')[1]);
+const pager = (locale: Locale) => screen.queryByRole('navigation', { name: getDictionary(locale).collection.pagination.label });
+const pageNumbers = (locale: Locale) => within(pager(locale)!).getAllByRole('link').filter((a) => /^\d+$/.test(a.textContent!));
 const articleLinks = () => screen.queryAllByRole('link').filter((a) => a.getAttribute('href')!.includes('/articles/'));
 
 describe.each(locales)('the results page (%s)', (locale) => {
@@ -89,6 +98,78 @@ describe.each(locales)('the results page (%s)', (locale) => {
       expect(articleLinks()).toHaveLength(Math.min(SEARCH_PAGE_SIZES[tab].articles, articleTotal));
     }
   });
+
+  const sortBox = () => screen.queryByRole('combobox', { name: dict.filters.sort });
+
+  it('sorts the Lens tab by the product list’s sorts without "discount", each in the address and back on page 1', () => withLongResults(async () => {
+    await open(`/${locale}/search?q=lens&tab=lens`);
+    expect(sortBox()).toHaveTextContent(dict.filters.sorts.default);
+    await userEvent.click(sortBox()!);
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(
+      (['default', 'bestselling', 'price-asc', 'price-desc', 'newest'] as const).map((sort) => dict.filters.sorts[sort]),
+    );
+
+    for (const sort of SEARCH_SORTS) {
+      await open(`/${locale}/search?q=lens&tab=lens&sort=${sort === 'newest' ? 'price-asc' : 'newest'}&page=2`);
+      push.mockClear();
+      await userEvent.click(sortBox()!);
+      await userEvent.click(await screen.findByRole('option', { name: dict.filters.sorts[sort] }));
+      const next = push.mock.lastCall![0] as string;
+      expect(next).toBe(`/${locale}/search?q=lens&tab=lens${sort === 'default' ? '' : `&sort=${sort}`}`);
+      await open(next);
+      expect(sortBox()).toHaveTextContent(dict.filters.sorts[sort]);
+      expect(lensSlugs()).toEqual((await mockSearch.getResults({ q: 'lens', tab: 'lens', sort })).lenses.map((lens) => lens.slug));
+    }
+  }));
+
+  it('draws the sort above found lenses on the Lens tab only', async () => {
+    for (const [query, shown] of [['q=gray&tab=lens', true], ['q=gray', false], ['q=gray&tab=blog', false], ['q=đeo lens&tab=lens', false]] as const) {
+      await open(`/${locale}/search?${query}`);
+      expect(sortBox() !== null, query).toBe(shown);
+    }
+  });
+
+  it.each(['lens', 'blog'] as const)('numbers the pages of the %s tab, each number followed to its page with the sort kept', (tab) => withLongResults(async () => {
+    const sorted = tab === 'lens' ? '&sort=price-asc' : '';
+    const first = `/${locale}/search?q=lens&tab=${tab}${sorted}`;
+    const shown = () => (tab === 'lens' ? lensSlugs() : articleLinks().map((a) => a.getAttribute('href')!.split('/articles/')[1]));
+    const answer = async (page: number) => {
+      const found = await mockSearch.getResults({ q: 'lens', tab, page, sort: tab === 'lens' ? 'price-asc' : undefined });
+      return (tab === 'lens' ? found.lenses : found.articles).map((item) => item.slug);
+    };
+    await open(first);
+    const hrefs = pageNumbers(locale).map((a) => a.getAttribute('href')!);
+    expect(hrefs).toEqual([first, `${first}&page=2`, `${first}&page=3`]);
+    for (const [i, href] of hrefs.entries()) {
+      await open(href);
+      expect(within(pager(locale)!).getByRole('link', { current: 'page' })).toHaveTextContent(String(i + 1));
+      expect(shown()).toEqual(await answer(i + 1));
+    }
+    // Past the last page: the last one, as on the product list.
+    await open(`${first}&page=99`);
+    expect(within(pager(locale)!).getByRole('link', { current: 'page' })).toHaveTextContent('3');
+    expect(shown()).toEqual(await answer(3));
+  }));
+
+  it('draws no page numbers for one page, nor on "Tất cả"', async () => {
+    for (const tab of ['lens', 'blog']) {
+      await open(`/${locale}/search?q=lens&tab=${tab}`);
+      expect(pager(locale), tab).toBeNull();
+    }
+    await withLongResults(async () => {
+      await open(`/${locale}/search?q=lens&page=2`);
+      expect(pager(locale)).toBeNull();
+      expect(lensSlugs()).toEqual((await mockSearch.getResults({ q: 'lens', tab: 'all' })).lenses.map((lens) => lens.slug));
+    });
+  });
+
+  it('reads a sort or a page that is not valid as absent', () => withLongResults(async () => {
+    await open(`/${locale}/search?q=lens&tab=lens&sort=discount&page=abc`);
+    expect(sortBox()).toHaveTextContent(dict.filters.sorts.default);
+    expect(within(pager(locale)!).getByRole('link', { current: 'page' })).toHaveTextContent('1');
+    expect(lensSlugs()).toEqual((await mockSearch.getResults({ q: 'lens', tab: 'lens' })).lenses.map((lens) => lens.slug));
+    expect(pageNumbers(locale)[1]).toHaveAttribute('href', `/${locale}/search?q=lens&tab=lens&page=2`);
+  }));
 
   it('reads an unknown tab as "Tất cả"', async () => {
     await open(`/${locale}/search?q=gray&tab=guides`);
