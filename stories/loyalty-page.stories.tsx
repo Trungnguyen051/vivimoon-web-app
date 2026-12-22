@@ -121,6 +121,9 @@ const wrongCode: Story = {
     // As drawn, unless that happens to be the code that was sent.
     await typeCode(sentCode === '482913' ? '482914' : '482913');
     await expect(await screen.findByText(fill(dict.auth.code.wrongCode.other, { count: 4 }))).toBeVisible();
+    // The button is off while the code is checked, and the browser takes its focus a frame later or not at all: settle it for the picture.
+    (document.activeElement as HTMLElement).blur();
+    await expect(document.body).toHaveFocus();
   },
 };
 /** @summary Use for a wrong code at 1440 (`1007:2635`): the tries left, and the pop-up stays. */
