@@ -59,6 +59,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - An MDX docs page states its values in the file itself; values rendered from an import are invisible to agents.
 - A story drawn for one width sets its viewport in the story: `globals.viewport`, using the shared desktop and mobile viewports in `.storybook/preview`. (#336)
 - A page or whole-route story uses `layout: 'fullscreen'` and the route's own padding; it renders at the width the route does. (#384)
+- A page story taller than 4,000px has a full-size story for each of its sections: its own baseline is saved scaled down to 4,000px, where a small change can pass. (#466)
 - A play function that scrolls inside a dialog or sheet first waits for focus to land inside it. (#379)
 - Every story passes its accessibility check (`@storybook/addon-a11y`, run by `npx storybook tools test run` and CI's `pictures` job); the fix goes in the component. No rule is turned off in `.storybook/` (the one scan exclusion is Base UI's own `data-base-ui-focus-guard` spans). A violation drawn by Figma itself is not silenced: its story is `parameters: { a11y: { test: 'todo' } }` with a one-line reason naming its entry in `docs/reports/a11y-design-violations.md`, where the owner rules on it; the `todo` goes when the entry is settled. (#398)
 - A baseline picture is drawn by CI and put in place with `scripts/accept-pictures.sh`; none is drawn or updated on another machine (`docs/agents/checks.md`).
