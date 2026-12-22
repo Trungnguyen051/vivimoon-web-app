@@ -1,11 +1,12 @@
 import Image from 'next/image';
-import Link, { type LinkProps } from 'next/link';
+import Link from 'next/link';
 import type { Product } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { matchedParts } from '@/lib/text/matched-parts';
 import { cardImage, DEFAULT_CARD_VIEW, specLine } from '@/lib/products/plp-card';
 import { formatPrice } from '@/lib/utils/format';
+import type { PanelLinkProps } from './panel-link';
 
 /**
  * One lens as a row in the search panel ("Search/ Product row", `1333:1339`): picture, name, spec line and the lens's card
@@ -13,7 +14,7 @@ import { formatPrice } from '@/lib/utils/format';
  *
  * @summary A lens as a small row with its picture, spec line and price, opening its page.
  */
-export function LensRow({ lens, locale, dict, words = '', ...link }: Pick<LinkProps, 'replace' | 'onNavigate'> & {
+export function LensRow({ lens, locale, dict, words = '', ...link }: PanelLinkProps & {
   lens: Product;
   locale: Locale;
   dict: Dictionary;

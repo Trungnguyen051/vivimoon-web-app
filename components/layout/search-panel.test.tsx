@@ -12,6 +12,7 @@ import { SEARCH_MAX_LENGTH, type SearchSuggestions } from '@/lib/api/schemas/sea
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
+import { readingMinutes } from '@/lib/editorial/reading-time';
 import { specLine } from '@/lib/products/plp-card';
 import { readSearch } from '@/lib/search/search-url';
 import { formatPrice } from '@/lib/utils/format';
@@ -367,6 +368,9 @@ describe('what the panel suggests while typing (#490)', () => {
     expect(panel.getByText(fillCount(t.count, found.articleTotal, locale))).toBeInTheDocument();
     const lens = found.lenses[0];
     expect(panel.getAllByRole('link')[found.keywords.length]).toHaveTextContent(formatPrice(lens.cardPrice!.price, lens.cardPrice!.currency, locale), { normalizeWhitespace: false });
+    const [article] = found.articles;
+    const minutes = fill(dict.articles.readingTime, { count: readingMinutes(article.body[locale]) });
+    expect(panel.getAllByRole('link')[found.keywords.length + found.lenses.length]).toHaveTextContent(`${article.title[locale]}${t.article} · ${minutes}`);
     expect(panel.getByRole('status')).toBeEmptyDOMElement();
   });
 
@@ -435,8 +439,14 @@ describe('what the panel suggests while typing (#490)', () => {
     expect(panel.getByRole('status')).toBe(region);
     expect(region).toHaveTextContent(t.nothing);
     expect([headings(), hrefs()]).toEqual([[], []]);
+    // Emptied for the next words, so nothing suggested again is read out again.
+    type('kính râm đen');
+    expect(region).toBeEmptyDOMElement();
+    expect(headings()).toEqual([]);
+    await wait(300);
+    expect(region).toHaveTextContent(t.nothing);
     fireEvent.submit(field.closest('form')!);
-    expect(nav.push.mock.lastCall![0]).toBe(`/${locale}/search?${new URLSearchParams({ q: 'kính râm' })}`);
+    expect(nav.push.mock.lastCall![0]).toBe(`/${locale}/search?${new URLSearchParams({ q: 'kính râm đen' })}`);
   });
 
   it.each(locales)('says in one line that the request failed, still searches, and suggests again for the next words (%s)', async (locale) => {

@@ -499,7 +499,7 @@ export const vi: Dictionary = {
     panel: {
       back: 'Quay lại', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá tất cả', removeRecent: 'Xoá “{q}” khỏi tìm kiếm gần đây', bestSellers: 'Bán chạy',
       /** While typing (`1334:33654`, `1350:23703`); the lens and Article headings carry `tabs`. */
-      suggestedKeywords: 'Gợi ý từ khoá', count: { one: '{count} kết quả', other: '{count} kết quả' }, fill: 'Điền “{q}” vào ô tìm kiếm',
+      suggestedKeywords: 'Gợi ý từ khoá', count: { one: '{count} kết quả', other: '{count} kết quả' }, fill: 'Điền “{q}” vào ô tìm kiếm', article: 'Bài viết',
       /** Read out to a screen reader only: the frames draw nothing (`1334:34060`, `1350:23775`). */
       nothing: 'Không có gợi ý',
       failed: 'Không tải được gợi ý. Nhấn Enter để tìm.',

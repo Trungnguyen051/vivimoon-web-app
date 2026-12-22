@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import Link, { type LinkProps } from 'next/link';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Clock, SearchMd, XClose } from '@untitledui/icons';
 import { ArticleRow } from '@/components/commerce/article-row';
 import { KeywordRow } from '@/components/commerce/keyword-row';
 import { LensRow } from '@/components/commerce/lens-row';
+import type { PanelLinkProps } from '@/components/commerce/panel-link';
 import { PopularKeywordChip } from '@/components/commerce/popular-keyword-chip';
 import { SearchField } from '@/components/commerce/search-field';
 import { Button } from '@/components/ui/button';
@@ -26,9 +27,6 @@ const HEADING = 'text-body-16 text-neutral-1 lg:text-body-18';
 /** How long typing has to stop before the panel asks for suggestions, in ms (note `1350:23863`). */
 const SUGGEST_AFTER = 300;
 
-/** What every link of the panel does besides opening its page. */
-type PanelLink = Pick<LinkProps, 'replace' | 'onNavigate'>;
-
 /** Keeps the cursor in the field, and a phone's keyboard up, while a control under it is pressed. */
 const keepCursor = (e: { preventDefault: () => void }) => e.preventDefault();
 
@@ -40,7 +38,7 @@ function OpeningContent({ opening, locale, dict, link }: {
   opening: SearchOpening;
   locale: Locale;
   dict: Dictionary;
-  link: PanelLink;
+  link: PanelLinkProps;
 }) {
   const t = dict.search.panel;
   const [recent, setRecent] = useState(readRecentSearches);
@@ -121,7 +119,7 @@ function Suggestions({ words, found, locale, dict, link, onFill }: {
   found: SearchSuggestions;
   locale: Locale;
   dict: Dictionary;
-  link: PanelLink;
+  link: PanelLinkProps;
   /** Puts a keyword in the field. */
   onFill: (keyword: string) => void;
 }) {
@@ -181,7 +179,7 @@ function PanelContent({ opening, locale, dict, link, onSearch }: {
   opening: SearchOpening;
   locale: Locale;
   dict: Dictionary;
-  link: PanelLink;
+  link: PanelLinkProps;
   /** Opens the results for the words. */
   onSearch: (words: string) => void;
 }) {
@@ -227,7 +225,8 @@ function PanelContent({ opening, locale, dict, link, onSearch }: {
       </div>
       {/* There from the start, so what it comes to say is read out. A failure shows; "nothing suggested" is only heard. */}
       <p role="status" className={failed ? 'px-4 pt-5 pb-6 text-body-16 text-neutral-2 lg:px-10 lg:pt-7 lg:pb-8' : 'sr-only'}>
-        {failed ? t.failed : nothing ? t.nothing : null}
+        {/* Emptied while other words are asked for, so a second "nothing" is read out as well. */}
+        {failed ? t.failed : nothing && answer.words === words ? t.nothing : null}
       </p>
       {answer === null ? <OpeningContent opening={opening} locale={locale} dict={dict} link={link} /> : null}
       {answer?.found && !nothing ? (

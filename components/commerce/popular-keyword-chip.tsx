@@ -1,6 +1,7 @@
-import Link, { type LinkProps } from 'next/link';
+import Link from 'next/link';
 import type { Locale } from '@/lib/i18n/config';
 import { searchHref } from '@/lib/search/search-url';
+import type { PanelLinkProps } from './panel-link';
 
 /**
  * One popular keyword, a link to its results ("Search/ Chip", Phổ biến, `1333:1330`). Lay several out in a wrapping row, 8px
@@ -8,7 +9,7 @@ import { searchHref } from '@/lib/search/search-url';
  *
  * @summary A popular keyword's chip, opening its results.
  */
-export function PopularKeywordChip({ keyword, locale, ...link }: Pick<LinkProps, 'replace' | 'onNavigate'> & {
+export function PopularKeywordChip({ keyword, locale, ...link }: PanelLinkProps & {
   /** The words to search for, shown as they are. */
   keyword: string;
   locale: Locale;

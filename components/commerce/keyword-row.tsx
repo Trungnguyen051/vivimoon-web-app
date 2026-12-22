@@ -1,9 +1,10 @@
-import Link, { type LinkProps } from 'next/link';
+import Link from 'next/link';
 import { ArrowUpRight, SearchLg } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { searchHref } from '@/lib/search/search-url';
+import type { PanelLinkProps } from './panel-link';
 
 /**
  * One suggested keyword in the search panel ("Search/ Suggestion", `1333:1333`): its words open that Search's results at
@@ -11,7 +12,7 @@ import { searchHref } from '@/lib/search/search-url';
  *
  * @summary A keyword suggestion: words that search, and an arrow that only fills the field.
  */
-export function KeywordRow({ keyword, locale, dict, onFill, ...link }: Pick<LinkProps, 'replace' | 'onNavigate'> & {
+export function KeywordRow({ keyword, locale, dict, onFill, ...link }: PanelLinkProps & {
   /** The words to search for, shown as they are. */
   keyword: string;
   locale: Locale;
