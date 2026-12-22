@@ -8,6 +8,9 @@ import SearchPage from './page';
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  // The Lens tab's sort reads the address.
+  usePathname: () => '/vi/search',
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 beforeEach(() => localStorage.clear());
