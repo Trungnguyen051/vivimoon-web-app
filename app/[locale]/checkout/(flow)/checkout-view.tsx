@@ -104,8 +104,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   // "Sử dụng" fills the form from the Address and the Loyalty Phone from the account; typing afterwards saves nothing.
   const sessionUser = useSessionStore((s) => s.user);
   const [bookOpen, setBookOpen] = useState(false);
-  const applyAddress = (a: NonNullable<CheckoutRead['address']>) => {
-    const opts = { shouldValidate: isSubmitted };
+  const applyAddress = (a: NonNullable<CheckoutRead['address']>, shouldValidate = isSubmitted) => {
+    const opts = { shouldValidate };
     setValue('recipient', a.recipient, opts); setValue('phone', a.phone, opts);
     setValue('province', a.province, opts); setValue('ward', a.ward, opts); setValue('line1', a.line1, opts);
     // Only what there is: a blank would wipe what the shopper typed.
@@ -119,7 +119,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     void apiRequest<unknown>('/api/checkout').then((read) => {
       const address = read.ok ? checkoutReadSchema.safeParse(read.data).data?.address : undefined;
       const typed = getValues(['recipient', 'phone', 'loyaltyPhone', 'email', 'province', 'ward', 'line1']).some(Boolean);
-      if (!stale && address && !typed) applyAddress(address);
+      // Always revalidated: this closure's `isSubmitted` predates a "Pay" pressed while the read was in flight.
+      if (!stale && address && !typed) applyAddress(address, true);
     });
     return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps

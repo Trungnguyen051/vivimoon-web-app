@@ -151,6 +151,18 @@ describe("Checkout form: a member's Address from the checkout read", () => {
     expect(screen.getByLabelText(t.line1)).toHaveValue('');
   });
 
+  it('clears the errors of the fields it fills when "Pay" was pressed before the read answered', async () => {
+    let answer!: (data: unknown) => void;
+    api(undefined, () => new Promise((resolve) => { answer = resolve; }));
+    signedIn();
+    await renderCheckoutPage();
+    await userEvent.click(pay());
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveAttribute('aria-invalid', 'true'));
+    await act(async () => { answer({ address: ADDRESS }); });
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).not.toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.getByLabelText(t.phone)).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('fills an untouched form when the shopper signs in on checkout', async () => {
     api(undefined, () => ({ address: ADDRESS }));
     await renderCheckoutPage();
