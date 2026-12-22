@@ -7,10 +7,9 @@ import { payments } from '@/lib/api/resources/payments';
 import { loyalty } from '@/lib/api/resources/loyalty';
 // The mock itself, not the resource index: account's mock reaches back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockAccount } from '@/lib/api/resources/account/mock';
-import { REVIEW_MEDIA_LIMITS, type Review, type ReviewCreate } from '@/lib/api/schemas/catalog';
-import type { LoyaltyCard, Order, PaymentAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
-import { hasLiveReview, reviewableLine } from '@/lib/orders/line-review';
-import { shortName } from '@/lib/products/reviews';
+import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOrderRequest, StoredOrder } from '@/lib/api/schemas/orders';
+import type { OrderStatus } from '@/lib/orders/statuses';
+import { ORDERS_PAGE_SIZE, orderInTab, tabRecord, type OrderTab } from '@/lib/orders/display-status';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
@@ -35,6 +34,9 @@ export class OrderError extends Error {
   }
 }
 
+/** The sales channel the mock sends on every order (ADR 0041, display only): the storefront. */
+const SALES_CHANNEL = 'Website';
+
 // In-memory state, keyed by order id. Resets on every server restart, which
 // is correct for a mock. `place()` writes into it; `list()` (and #11's
 // `get()`/tracking methods) read from it — same mutable-mock-state
@@ -45,6 +47,30 @@ export class OrderError extends Error {
 // (#11's status updates) corrupt the shared fixture and survive a reset.
 let store = seededStore();
 
+/**
+ * The Order Actions each status allows: the backend's rule, which the pages never hold (ADR 0039, backend-expectations
+ * "Account pages"). A packed order can still be cancelled (designer answer 6); a returned one allows nothing.
+ */
+export const ORDER_ACTIONS: Record<OrderStatus, OrderAction[]> = {
+  placed: ['cancel'],
+  confirmed: ['cancel', 'buy-again'],
+  packed: ['cancel', 'buy-again'],
+  shipped: ['received'],
+  out_for_delivery: ['received'],
+  delivered: ['return', 'buy-again'],
+  cancelled: ['buy-again'],
+  returned: [],
+};
+
+/** An order as the API reads it: the stored order plus the actions its status allows. */
+const withActions = (order: StoredOrder): Order => ({ ...order, actions: ORDER_ACTIONS[order.status] });
+
+/** As the history list reads it: an order that can still be cancelled offers no buy-again there, only on its detail (note `1355:26380`). */
+const asListed = (order: StoredOrder): Order => {
+  const read = withActions(order);
+  return read.actions.includes('cancel') ? { ...read, actions: read.actions.filter((a) => a !== 'buy-again') } : read;
+};
+
 /** Test helper — restores the fixture state between cases. */
 export function resetMockOrdersState(): void {
   store = seededStore();
@@ -54,14 +80,14 @@ export function resetMockOrdersState(): void {
  * The seed orders, with ADR-0026's one-time backfill already applied: the accounts that verified a
  * phone before joining shipped are the seeded ones, and building the store is the mock's release step.
  */
-function seededStore(): Map<string, Order> {
-  const seeded = new Map<string, Order>(seedOrders.map((o) => [o.id, structuredClone(o)]));
+function seededStore(): Map<string, StoredOrder> {
+  const seeded = new Map<string, StoredOrder>(seedOrders.map((o) => [o.id, { ...structuredClone(o), salesChannel: SALES_CHANNEL }]));
   for (const u of seedUsers) if (u.phone) joinIn(seeded, u.phone, u.id);
   return seeded;
 }
 
 /** Joins every guest order placed with this phone to the account, for good (ADR-0026). Joined orders have a userId, so a second call finds nothing. */
-function joinIn(orders: Map<string, Order>, phone: string, userId: string): number {
+function joinIn(orders: Map<string, StoredOrder>, phone: string, userId: string): number {
   const key = phoneKey(phone);
   const joining = [...orders.values()].filter((o) => !o.userId && phoneKey(o.address.phone) === key);
   for (const o of joining) o.userId = userId;
@@ -150,7 +176,7 @@ export const mockOrders = {
       }),
     );
 
-    const order: Order = {
+    const order: StoredOrder = {
       id: randomId('order'),
       code: randomOrderCode(),
       status: 'placed',
@@ -171,6 +197,7 @@ export const mockOrders = {
       ...(priced.gifts?.length ? { gifts: priced.gifts } : {}),
       address: input.address,
       ...(priced.shippingMethod ? { shippingMethod: priced.shippingMethod } : {}),
+      salesChannel: SALES_CHANNEL,
       payment: {
         method: input.paymentMethod,
         status: 'pending',
@@ -194,19 +221,30 @@ export const mockOrders = {
     } else {
       await loyalty.hold(input.loyaltyPhone, order).catch(() => {});
     }
-    return order;
+    return withActions(order);
   },
 
-  /** A logged-in shopper's order history, most recently placed first. */
-  async list(userId: string): Promise<Order[]> {
-    return [...store.values()]
-      .filter((o) => o.userId === userId)
-      .sort((a, b) => b.placedAt.localeCompare(a.placedAt));
+  /**
+   * A logged-in shopper's order history: one tab's page of 10, most recently placed first, and the count of every
+   * tab. A page past the end answers the last one, so a stale address never shows an empty list.
+   */
+  async list(userId: string, { tab = 'all', page = 1 }: { tab?: OrderTab; page?: number } = {}): Promise<OrderList> {
+    const mine = [...store.values()].filter((o) => o.userId === userId).sort((a, b) => b.placedAt.localeCompare(a.placedAt));
+    const inTab = mine.filter((o) => orderInTab(o.status, tab));
+    const pageCount = Math.max(1, Math.ceil(inTab.length / ORDERS_PAGE_SIZE));
+    const shown = Math.min(Math.max(1, page), pageCount);
+    return {
+      orders: inTab.slice((shown - 1) * ORDERS_PAGE_SIZE, shown * ORDERS_PAGE_SIZE).map(asListed),
+      page: shown,
+      pageCount,
+      counts: tabRecord((t) => mine.filter((o) => orderInTab(o.status, t)).length),
+    };
   },
 
   /** Looked up by id alone — the route handler is what enforces ownership (issue #11). */
   async get(id: string): Promise<Order | null> {
-    return store.get(id) ?? null;
+    const order = store.get(id);
+    return order ? withActions(order) : null;
   },
 
   /** Called when an account verifies its phone, alongside crediting Held Points (ADR-0026). Returns how many joined. */
@@ -214,55 +252,30 @@ export const mockOrders = {
     return joinIn(store, phone, userId);
   },
 
-  /** A member writes a Review of one line of their own delivered, paid order. It waits in Review Moderation. */
-  async writeReview(userId: string, orderId: string, input: ReviewCreate): Promise<Review> {
-    const { lineKey, media: mediaIds, ...fields } = input;
-    const order = store.get(orderId);
-    // Same refusal as the order detail: an order id is no oracle for someone else's purchases.
-    const line = order?.userId === userId ? order.lines.find((l) => l.lineKey === lineKey) : undefined;
-    if (!order || !line) throw new OrderError('Order line not found', 'not_found');
-
-    const reviewable = await reviewableLine(order, line);
-    if (!reviewable) throw new OrderError('Only a delivered, paid lens can be reviewed', 'conflict');
-    if (hasLiveReview(reviewable.review)) throw new OrderError('This line already has a review', 'conflict');
-
-    // Each reference must be a file this member uploaded, and together within a Review's limits.
-    const stored = await Promise.all(mediaIds.map((m) => catalog.getReviewMedia(m)));
-    if (stored.some((m) => m?.userId !== userId)) throw new OrderError('Unknown media', 'validation_failed', 'media');
-    const media = stored.map((m, i) => ({ type: m!.type, url: `/api/reviews/media/${mediaIds[i]}` }));
-    for (const type of ['image', 'video'] as const) {
-      if (media.filter((m) => m.type === type).length > REVIEW_MEDIA_LIMITS[type].maxCount) {
-        throw new OrderError('Up to 5 photos and 1 video', 'validation_failed', 'media');
-      }
-    }
-
-    const { product, variant } = reviewable;
-    const { name } = await mockAccount.get(userId);
-    return catalog.createReview({
-      ...fields,
-      productId: product.id,
-      author: shortName(name),
-      variantLabel: line.variantLabel ?? variant.label ?? variant.colorLabel,
-      media,
-      authorUserId: userId,
-      orderId: order.id,
-      lineKey,
-    });
-  },
-
-  /** Only a not-yet-packed order can be cancelled; ownership is the route's check. */
+  /** Only an order that allows `cancel` (up to packed) can be cancelled; ownership is the route's check. */
   async cancel(id: string): Promise<Order> {
     const order = store.get(id);
     if (!order) throw new OrderError('order not found', 'validation_failed');
-    if (order.status !== 'placed' && order.status !== 'confirmed') {
+    if (!ORDER_ACTIONS[order.status].includes('cancel')) {
       throw new OrderError(`a ${order.status} order cannot be cancelled`, 'conflict');
     }
     order.status = 'cancelled';
-    return order;
+    return withActions(order);
+  },
+
+  /** The member says it arrived: only an order that allows `received` (shipped, out for delivery) becomes delivered; ownership is the route's check. */
+  async received(id: string): Promise<Order> {
+    const order = store.get(id);
+    if (!order) throw new OrderError('order not found', 'not_found');
+    if (!ORDER_ACTIONS[order.status].includes('received')) {
+      throw new OrderError(`a ${order.status} order cannot be marked received`, 'conflict');
+    }
+    order.status = 'delivered';
+    return withActions(order);
   },
 
   /** Order Lookup (ADR-0022): by Order Code alone, public, leniently normalized. */
-  async findByCode(code: string): Promise<Order | null> {
+  async findByCode(code: string): Promise<StoredOrder | null> {
     const normalized = normalizeOrderCode(code);
     if (!normalized) return null;
     const order = [...store.values()].find((o) => o.code.toUpperCase() === normalized);
@@ -274,7 +287,7 @@ export const mockOrders = {
    * the transfer (mocked, no bank webhook), "Huỷ đơn hàng" cancels an unpaid QR order, and an
    * expired QR can be renewed. Null for an unknown code.
    */
-  async updatePayment(code: string, action: PaymentAction): Promise<Order | null> {
+  async updatePayment(code: string, action: PaymentAction): Promise<StoredOrder | null> {
     const order = await mockOrders.findByCode(code);
     if (!order) return null;
     const { payment } = order;
@@ -302,7 +315,7 @@ export const mockOrders = {
  * A QR order still awaiting its transfer when the hold runs out is expired (#205).
  * Applied on read: the mock has no scheduler, and a real backend would do this itself.
  */
-function expireStaleQr(order: Order): Order {
+function expireStaleQr(order: StoredOrder): StoredOrder {
   const { payment } = order;
   if (order.status === 'placed' && payment.method === 'qr' && payment.status === 'pending' && Date.now() >= qrExpiresAt(order)) {
     payment.status = 'expired';

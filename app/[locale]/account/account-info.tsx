@@ -1,273 +1,285 @@
 'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Minus, Pencil, Plus } from 'lucide-react';
-import { apiRequest, type ApiResult } from '@/lib/api/client';
-import { useSessionStore } from '@/features/session/session-store';
-import { genderSchema, type User } from '@/lib/api/schemas/auth';
-import type { AccountPatch } from '@/lib/api/schemas/account';
+import { useEffect, useId, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { apiRequest } from '@/lib/api/client';
+import { ACCOUNT_NAME_LENGTH, type AccountPatch } from '@/lib/api/schemas/account';
+import { genderSchema, userSchema, type User } from '@/lib/api/schemas/auth';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import type { Locale } from '@/lib/i18n/config';
-import { useSignOut, type SignOutDict } from '@/features/account-menu/sign-out';
+import { fill } from '@/lib/i18n/fill';
+import { cn } from '@/lib/utils/cn';
+import { formatDate, formatPhone, todayIso } from '@/lib/utils/format';
+import { useSessionStore } from '@/features/session/session-store';
+import { showToast } from '@/features/toast/toast-store';
+import { useOnce } from '@/features/auth/use-once';
+import { EDIT_BIRTHDAY } from '@/features/account-menu/rows';
+import { AccountStickyBar, AccountTitle } from '@/components/layout/account-frame';
 import { Button } from '@/components/ui/button';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { defaultRxPowers } from '@/lib/api/schemas/rx';
+import { Radio } from '@/components/ui/radio';
 
-// The Default Rx range (myopia only, saved below zero), ascending: -10.00 to 0.00 in 0.25 steps,
-// as complete profile offers it. The Account pages spec redraws this page.
-const STEPS = defaultRxPowers().map((p) => -p || 0).reverse();
+type Gender = (typeof genderSchema.options)[number];
+/** What the form holds: the member's fields as text, `''` for none. */
+type FormValues = { name: string; email: string; dob: string; gender: Gender | '' };
+type FieldErrors = Partial<Record<'name' | 'email' | 'dob', string>>;
 
-function Stepper({ label, value, onChange, dict }: { label: string; value: number; onChange: (v: number) => void; dict: Dictionary['account']['defaultRx'] }) {
-  const i = Math.max(0, STEPS.findLastIndex((s) => s <= value));
-  return (
-    <div className="flex flex-1 flex-col items-center gap-2">
-      <span className="text-sm">{label}</span>
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="icon" aria-label={`${dict.increase} ${label}`} disabled={i >= STEPS.length - 1} onClick={() => onChange(STEPS[i + 1])}><Plus /></Button>
-        <output aria-label={label} className="w-14 text-center tabular-nums">{value.toFixed(2)}</output>
-        <Button type="button" variant="outline" size="icon" aria-label={`${dict.decrease} ${label}`} disabled={i === 0} onClick={() => onChange(STEPS[i - 1])}><Minus /></Button>
-      </div>
-    </div>
-  );
+const toForm = (user: User): FormValues => ({ name: user.name, email: user.email ?? '', dob: user.dob ?? '', gender: user.gender ?? '' });
+
+/**
+ * What differs from the saved account, as the PATCH body. A field cannot be emptied (the API has no way to unset an email or a
+ * birthday), so an emptied one counts as unchanged; a locked birthday is never sent.
+ */
+function changesOf(form: FormValues, saved: User): AccountPatch {
+  const patch: AccountPatch = {};
+  const name = form.name.trim();
+  if (name !== saved.name) patch.name = name;
+  const email = form.email.trim();
+  if (email && email !== (saved.email ?? '')) patch.email = email;
+  if (!saved.dobLocked && form.dob && form.dob !== (saved.dob ?? '')) patch.dob = form.dob;
+  if (form.gender && form.gender !== saved.gender) patch.gender = form.gender;
+  return patch;
 }
 
-const dash = '—';
-const fmtRx = (v: number) => (v === 0 ? '0' : v.toFixed(2).replace('-', '−'));
-const fmtDob = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : dash);
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b py-3 text-sm last:border-b-0">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  );
+/**
+ * The checks on save: the name's length after trimming when it is being changed (sign-up allows a one-character name, which must not
+ * block saving another field), the email's format when one is typed, a birthday being sent not after today (a typed one can be).
+ */
+function checkForm(form: FormValues, patch: AccountPatch, dict: Dictionary['account'], today: string): FieldErrors {
+  const errors: FieldErrors = {};
+  const name = patch.name; // trimmed; absent when the saved name stays
+  if (name === '') errors.name = dict.errors.nameRequired;
+  else if (name !== undefined && (name.length < ACCOUNT_NAME_LENGTH.min || name.length > ACCOUNT_NAME_LENGTH.max)) errors.name = fill(dict.errors.nameLength, ACCOUNT_NAME_LENGTH);
+  const email = form.email.trim();
+  if (email && !userSchema.shape.email.safeParse(email).success) errors.email = dict.errors.email;
+  if (patch.dob && patch.dob > today) errors.dob = dict.errors.dobFuture;
+  return errors;
 }
 
-function Section({ title, editLabel, onEdit, children }: { title: string; editLabel: string; onEdit: () => void; children: React.ReactNode }) {
+const DASH = '—';
+
+function ViewField({ label, value }: { label: string; value: string }) {
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h3 className="font-medium">{title}</h3>
-        <Button type="button" variant="ghost" size="icon" aria-label={`${editLabel} ${title}`} onClick={onEdit}><Pencil /></Button>
-      </div>
-      {children}
-    </section>
+    <div className="flex min-w-0 flex-col gap-0.5 lg:gap-0">
+      <dt className="text-body-14 text-neutral-3">{label}</dt>
+      <dd className="text-body-16 text-neutral-1">{value}</dd>
+    </div>
   );
 }
 
 /**
- * @summary The account info page's body: the member's details, each section editable in place, with password, sign-out and delete; for the header's quick view use `AccountMenu`.
+ * @summary The account info page's body: the member's details read-only with "Chỉnh sửa", and the one edit form (in the card on desktop, its own screen with a sticky bar on a phone); the page is a server read plus this.
+ *
+ * Desktop `1293:27231` (view), `1293:27490` (editing), `1293:27728` (saved); mobile `1352:25169`, `1352:25245`, `1352:25375`.
+ * "Lưu chỉnh sửa" is off until a field differs from the saved account; saving checks the name, email and that a typed birthday is not after today, then PATCHes only what
+ * changed, toasts, and replaces the session store's user so the sidebar and the Account Menu show a new name at once. The birthday
+ * is the browser's date input, today at the latest, and is locked when the account says `dobLocked`. `edit="birthday"` opens the
+ * form with that field focused. Leaving with unsaved changes asks the browser's own confirm. It holds the profile fields only: the
+ * password is changed from the Account Menu's "Đổi mật khẩu" pop-up (#430).
  */
-export function AccountInfo({ user, locale, dict, genders, signOutDict, closeLabel }: {
+export function AccountInfo({ user, dict, genders, edit }: {
+  /** The account read; the page holds it as the saved account until a save answers with a newer one. */
   user: User;
-  locale: Locale;
   dict: Dictionary['account'];
   /** The gender words, complete profile's (`auth.completeProfile.genders`), so they are written once. */
   genders: Dictionary['auth']['completeProfile']['genders'];
-  signOutDict: SignOutDict;
-  /** The sign-out confirm's X: it shows only an icon. */
-  closeLabel: string;
+  /** `?edit=birthday`: open in edit with the birthday focused. */
+  edit?: typeof EDIT_BIRTHDAY;
 }) {
-  const router = useRouter();
   const setUser = useSessionStore((s) => s.setUser);
-  const clear = useSessionStore((s) => s.clear);
-  const [current, setCurrent] = useState(user);
-  const [editing, setEditing] = useState<'personal' | 'account' | null>(null);
-  const [form, setForm] = useState({ name: '', gender: '', dob: '', email: '', left: 0, right: 0 });
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [pwOpen, setPwOpen] = useState(false);
-  const [pw, setPw] = useState({ current: '', next: '' });
-  const [pwError, setPwError] = useState<string | null>(null);
-  const [delOpen, setDelOpen] = useState(false);
-  const [delPw, setDelPw] = useState('');
+  const router = useRouter();
+  const pathname = usePathname();
+  const { busy, once } = useOnce();
+  const ids = { name: useId(), phone: useId(), email: useId(), dob: useId(), dobNote: useId(), nameError: useId(), emailError: useId(), dobError: useId() };
+  const [saved, setSaved] = useState(user);
+  const [editing, setEditing] = useState(edit !== undefined);
+  const [form, setForm] = useState(() => toForm(user));
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const dobRef = useRef<HTMLInputElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  // `?edit=birthday` focuses the birthday the first time the form opens only; a later opening starts on the name.
+  const [focusBirthday, setFocusBirthday] = useState(edit === EDIT_BIRTHDAY);
+  const wasEditing = useRef(false);
+  const [today] = useState(todayIso);
 
-  function edit(section: 'personal' | 'account') {
-    setError(null);
-    setForm({
-      name: current.name, gender: current.gender ?? '', dob: current.dob ?? '', email: current.email ?? '',
-      left: current.defaultRx?.left ?? 0, right: current.defaultRx?.right ?? 0,
-    });
-    setEditing(section);
+  const patch = changesOf(form, saved);
+  const dirty = Object.keys(patch).length > 0;
+
+  // Leaving the form puts focus back on "Chỉnh sửa", so a keyboard user is not dropped on the page. (Entering it focuses by `autoFocus`.)
+  useEffect(() => {
+    if (editing) wasEditing.current = true;
+    else if (wasEditing.current) editButtonRef.current?.focus();
+  }, [editing]);
+
+  // The browser's own confirm when leaving with changes that are not saved.
+  useEffect(() => {
+    if (!editing || !dirty) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [editing, dirty]);
+
+  const change = (values: Partial<FormValues>) => {
+    setForm({ ...form, ...values });
+    setErrors(({ name, email, dob }) => ({ name: 'name' in values ? undefined : name, email: 'email' in values ? undefined : email, dob: 'dob' in values ? undefined : dob }));
+  };
+
+  // Leaving the form drops `?edit=birthday` from the address, so pressing "Thêm ngay" again is a new address and opens the form again.
+  const clearEdit = () => { if (edit !== undefined) router.replace(pathname); };
+
+  function cancel() {
+    setFocusBirthday(false);
+    setForm(toForm(saved));
+    setErrors({});
+    setEditing(false);
+    clearEdit();
   }
 
-  async function patch(body: AccountPatch): Promise<boolean> {
-    setBusy(true);
-    const result = await apiRequest<User>('/api/account', { method: 'PATCH', body });
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error.message);
-      return false;
-    }
-    setCurrent(result.data);
-    setUser(result.data);
-    return true;
-  }
-
-  async function savePersonal() {
-    if (!form.name.trim()) return setError(dict.errors.name);
-    const body: AccountPatch = { name: form.name.trim() };
-    // An untouched 0/0 must not turn into a saved Default Rx.
-    if (current.defaultRx || form.left || form.right) body.defaultRx = { left: form.left, right: form.right };
-    if (form.gender) body.gender = form.gender as (typeof genderSchema.options)[number];
-    if (form.dob) body.dob = form.dob;
-    if (await patch(body)) setEditing(null);
-  }
-
-  async function saveAccount() {
-    if (!form.email) return setEditing(null);
-    if (await patch({ email: form.email })) setEditing(null);
-  }
-
-  async function changePassword(event: React.FormEvent) {
+  async function save(event: React.FormEvent) {
     event.preventDefault();
-    const hasPassword = current.hasPassword !== false;
-    if (pw.next.length < 8) return setPwError(dict.errors.password);
-    if (hasPassword && !pw.current) return setPwError(dict.errors.currentPassword);
-    setPwError(null);
-    setBusy(true);
-    const result = await apiRequest<User>('/api/account', {
-      method: 'PATCH',
-      body: { password: pw.next, ...(hasPassword && { currentPassword: pw.current }) },
-    });
-    setBusy(false);
-    if (!result.ok) return setPwError(result.error.message);
-    setCurrent(result.data);
+    if (!dirty) return;
+    const found = checkForm(form, patch, dict, today);
+    if (found.name || found.email || found.dob) {
+      setErrors(found);
+      // The first field with an error; `focus()` scrolls it into view too.
+      (found.name ? nameRef : found.email ? emailRef : dobRef).current?.focus();
+      return;
+    }
+    const result = await once(() => apiRequest<User>('/api/account', { method: 'PATCH', body: patch }));
+    if (!result) return;
+    if (!result.ok) {
+      // Worded from the code, never the API's own (English) text: the locked birthday has its line, anything else the general one.
+      showToast('error', result.error.code === 'conflict' && result.error.field === 'dob' ? dict.birthdayLocked : dict.saveFailed);
+      return;
+    }
+    setFocusBirthday(false);
+    setSaved(result.data);
+    setForm(toForm(result.data));
     setUser(result.data);
-    setPw({ current: '', next: '' });
-    setPwOpen(false);
+    showToast('success', dict.saved);
+    setEditing(false);
+    clearEdit();
   }
 
-  async function leave(request: () => Promise<ApiResult<unknown>>) {
-    setBusy(true);
-    const result = await request();
-    setBusy(false);
-    if (!result.ok) return setError(result.error.message);
-    clear();
-    router.push(`/${locale}`);
-    router.refresh();
-  }
-  const signOut = useSignOut(locale, signOutDict, closeLabel);
-  const deleteAccount = () => leave(() => apiRequest('/api/account', { method: 'DELETE', body: { currentPassword: delPw } }));
-
-  const actions = (save: () => void) => (
-    <div className="flex gap-3">
-      <Button type="button" variant="outline" className="flex-1" onClick={() => setEditing(null)}>{dict.cancel}</Button>
-      <Button type="button" className="flex-1" disabled={busy} onClick={save}>{dict.save}</Button>
-    </div>
+  const title = (
+    <AccountTitle>
+      {editing ? (
+        <>
+          {/* One heading, named by the width: the edit screen's title on a phone, the page's own on desktop. */}
+          <span className="lg:hidden">{dict.editTitle}</span>
+          <span className="max-lg:hidden">{dict.accountInfo}</span>
+        </>
+      ) : dict.accountInfo}
+    </AccountTitle>
   );
-  const errorAlert = error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>;
+
+  if (!editing) {
+    return (
+      <div className="flex w-full flex-col gap-4 lg:gap-6">
+        {title}
+        <section aria-label={dict.personalInfo} className="flex flex-col gap-4 rounded-[16px] border border-neutral-5 bg-white p-5 lg:gap-6 lg:rounded-[24px] lg:p-8">
+          <dl className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+            <ViewField label={dict.name} value={saved.name || DASH} />
+            <ViewField label={dict.phone} value={saved.phone ? formatPhone(saved.phone) : DASH} />
+            <ViewField label={dict.email} value={saved.email ?? DASH} />
+            <ViewField label={dict.dob} value={saved.dob ? formatDate(saved.dob) : DASH} />
+            <ViewField label={dict.gender} value={saved.gender ? genders[saved.gender] : DASH} />
+          </dl>
+          {/* A pill across the card on a phone, the gold button at its right on desktop (`1352:25220`, `1293:27402`). */}
+          <Button
+            ref={editButtonRef}
+            type="button"
+            size="lg"
+            className="max-lg:h-12 max-lg:w-full max-lg:bg-transparent max-lg:text-primary-4 max-lg:shadow-none lg:self-end"
+            onClick={() => setEditing(true)}
+          >
+            {dict.edit}
+          </Button>
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold uppercase tracking-wide">{dict.accountInfo}</h2>
-
-      <Section title={dict.personalInfo} editLabel={dict.edit} onEdit={() => edit('personal')}>
-        {editing === 'personal' ? (
-          <div className="flex flex-col gap-4">
-            {errorAlert}
-            <label className="grid gap-1.5 text-sm">
-              {dict.name}
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            </label>
-            <fieldset className="flex gap-4 text-sm">
-              <legend className="mb-1.5">{dict.gender}</legend>
-              {genderSchema.options.map((g) => (
-                <label key={g} className="flex items-center gap-1.5">
-                  <input type="radio" name="gender" value={g} checked={form.gender === g} onChange={() => setForm({ ...form, gender: g })} />
-                  {genders[g]}
+    <div className="flex w-full flex-col gap-4 lg:gap-6">
+      {title}
+      <form onSubmit={save} noValidate className="flex flex-col gap-4 lg:gap-6 lg:rounded-[24px] lg:border lg:border-neutral-5 lg:bg-white lg:p-8">
+        <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+          <Field>
+            <FieldLabel htmlFor={ids.name}>{dict.name}</FieldLabel>
+            <Input
+              id={ids.name}
+              ref={nameRef}
+              // Opening the form puts the cursor in it (the birthday instead when asked for and it can take it).
+              autoFocus={!focusBirthday || saved.dobLocked}
+              value={form.name}
+              autoComplete="name"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? ids.nameError : undefined}
+              onChange={(event) => change({ name: event.target.value })}
+            />
+            <FieldError live id={ids.nameError}>{errors.name}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={ids.phone}>{dict.phone}</FieldLabel>
+            {/* The phone is the sign-in: locked, the frames' grey field. */}
+            <Input id={ids.phone} value={formatPhone(saved.phone)} disabled readOnly className="disabled:bg-neutral-6" />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={ids.email}>{dict.emailOptional}</FieldLabel>
+            <Input
+              id={ids.email}
+              ref={emailRef}
+              type="email"
+              autoComplete="email"
+              value={form.email}
+              aria-invalid={errors.email ? true : undefined}
+              aria-describedby={errors.email ? ids.emailError : undefined}
+              onChange={(event) => change({ email: event.target.value })}
+            />
+            <FieldError live id={ids.emailError}>{errors.email}</FieldError>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={ids.dob}>{dict.dob}</FieldLabel>
+            <Input
+              id={ids.dob}
+              ref={dobRef}
+              autoFocus={focusBirthday && !saved.dobLocked}
+              type="date"
+              max={today}
+              value={form.dob}
+              disabled={saved.dobLocked}
+              aria-invalid={errors.dob ? true : undefined}
+              aria-describedby={errors.dob ? `${ids.dobError} ${ids.dobNote}` : ids.dobNote}
+              onChange={(event) => change({ dob: event.target.value })}
+              // The date shown depends on the viewer's clock, so server and browser may differ by a day around midnight.
+              suppressHydrationWarning
+              // Empty, the browser's own "dd/mm/yyyy" takes the placeholder grey the frames draw.
+              className={cn(form.dob ? undefined : 'text-neutral-3', 'disabled:bg-neutral-6')}
+            />
+            <FieldError live id={ids.dobError}>{errors.dob}</FieldError>
+            <FieldDescription id={ids.dobNote}>{saved.dobLocked ? dict.birthdayLocked : dict.birthdayOnce}</FieldDescription>
+          </Field>
+          <fieldset className="lg:col-span-2">
+            <legend className="mb-3 text-body-12 text-neutral-1 lg:text-body-14">{dict.gender}</legend>
+            <div className="flex gap-8">
+              {genderSchema.options.map((gender) => (
+                <label key={gender} className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
+                  <Radio name="gender" value={gender} checked={form.gender === gender} onChange={() => change({ gender })} />
+                  {genders[gender]}
                 </label>
               ))}
-            </fieldset>
-            <label className="grid gap-1.5 text-sm">
-              {dict.dob}
-              <Input type="date" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} />
-            </label>
-            <div className="flex gap-4" role="group" aria-label={dict.defaultRx.title}>
-              <Stepper label={dict.defaultRx.rightEye} value={form.right} onChange={(right) => setForm({ ...form, right })} dict={dict.defaultRx} />
-              <Stepper label={dict.defaultRx.leftEye} value={form.left} onChange={(left) => setForm({ ...form, left })} dict={dict.defaultRx} />
             </div>
-            {actions(savePersonal)}
-          </div>
-        ) : (
-          <dl>
-            <Row label={dict.name} value={current.name || dash} />
-            <Row label={dict.gender} value={current.gender ? genders[current.gender] : dash} />
-            <Row label={dict.dob} value={fmtDob(current.dob)} />
-            <Row label={dict.defaultRx.rightEye} value={current.defaultRx ? fmtRx(current.defaultRx.right) : dash} />
-            <Row label={dict.defaultRx.leftEye} value={current.defaultRx ? fmtRx(current.defaultRx.left) : dash} />
-          </dl>
-        )}
-      </Section>
+          </fieldset>
+        </div>
 
-      <Section title={dict.accountInfo} editLabel={dict.edit} onEdit={() => edit('account')}>
-        {editing === 'account' ? (
-          <div className="flex flex-col gap-4">
-            {errorAlert}
-            <label className="grid gap-1.5 text-sm">
-              {dict.email}
-              <Input type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-            </label>
-            {actions(saveAccount)}
-          </div>
-        ) : (
-          <dl>
-            <Row label={dict.phone} value={current.phone || dash} />
-            {current.email && <Row label={dict.email} value={current.email} />}
-          </dl>
-        )}
-      </Section>
-
-      {editing === null && errorAlert}
-      <Button type="button" size="lg" className="w-full" onClick={() => { setPwError(null); setPw({ current: '', next: '' }); setPwOpen(true); }}>{dict.changePassword}</Button>
-      <div className="grid grid-cols-2 gap-3">
-        <Button type="button" variant="outline" disabled={busy} onClick={signOut.ask}>{dict.signOut}</Button>
-        {signOut.dialog}
-        <Button type="button" variant="outline" tone="red" onClick={() => { setDelPw(''); setError(null); setDelOpen(true); }}>{dict.deleteAccount}</Button>
-      </div>
-
-      <Dialog open={pwOpen} onOpenChange={setPwOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle>{dict.changePassword}</DialogTitle></DialogHeader>
-          <form onSubmit={changePassword} noValidate className="flex flex-col gap-4">
-            {pwError && <p role="alert" className="text-sm text-destructive">{pwError}</p>}
-            {current.hasPassword !== false && (
-              <label className="grid gap-1.5 text-sm">
-                {dict.currentPassword}
-                <Input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-              </label>
-            )}
-            <label className="grid gap-1.5 text-sm">
-              {dict.newPassword}
-              <Input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
-            </label>
-            <Button type="submit" disabled={busy}>{dict.save}</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={delOpen} onOpenChange={setDelOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{dict.deleteTitle}</DialogTitle>
-            <DialogDescription>{dict.deleteBody}</DialogDescription>
-          </DialogHeader>
-          {errorAlert}
-          {current.hasPassword !== false && (
-            <label className="grid gap-1.5 text-sm">
-              {dict.currentPassword}
-              <Input type="password" autoComplete="current-password" value={delPw} onChange={(e) => setDelPw(e.target.value)} />
-            </label>
-          )}
-          <div className="flex gap-3">
-            <Button type="button" variant="outline" className="flex-1" onClick={() => setDelOpen(false)}>{dict.cancel}</Button>
-            <Button type="button" variant="outline" tone="red" className="flex-1" disabled={busy} onClick={deleteAccount}>{dict.deleteAccount}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        {/* The frame's sticky bar on a phone; from desktop the same two buttons sit at the right of the card, so there is one set in the page. */}
+        <AccountStickyBar className="lg:static lg:z-auto lg:flex lg:h-auto lg:justify-end lg:gap-2 lg:bg-transparent lg:p-0 lg:shadow-none">
+          <Button type="button" size="lg" variant="outline" tone="red" onClick={cancel}>{dict.cancel}</Button>
+          <Button type="submit" size="lg" disabled={!dirty || busy} className="flex-1 max-lg:h-12 lg:flex-none">{dict.save}</Button>
+        </AccountStickyBar>
+      </form>
     </div>
   );
 }

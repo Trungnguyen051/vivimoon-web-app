@@ -5,6 +5,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { LG_UP } from '@/lib/utils/breakpoints';
+import { useSessionStore } from '@/features/session/session-store';
 import { showToast } from '@/features/toast/toast-store';
 import { CLOSING_FAILS, useAuthStore } from './auth-store';
 import { SignInStep } from './sign-in-step';
@@ -59,7 +60,8 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
   function onOpenChange(open: boolean, { reason }: { reason: string }) {
     if (open) return;
     if (reason !== 'close-press' && !(reason === 'escape-key' && window.matchMedia(LG_UP).matches)) return;
-    if (CLOSING_FAILS[step]) {
+    // A member already signed in (the forgot-password step handed over from "Đổi mật khẩu") abandons nothing: no failure toast.
+    if (CLOSING_FAILS[step] && useSessionStore.getState().status !== 'authenticated') {
       showToast('error', dict.signInFailed);
       close();
       // A router move, so the toast survives it (#344); an address on this site only, as `next` is.

@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { apiRequest, type ApiResult } from '@/lib/api/client';
 import { isPhone } from '@/lib/api/schemas/auth';
+import { savedAddressSchema } from '@/lib/api/schemas/account';
 import type {
   AddressCreate,
   AddressList,
@@ -19,6 +20,8 @@ import { AddressForm, type AddressFieldName } from './address-form';
 import { AddressBookList } from './address-book-list';
 import { useDesktop } from './use-desktop';
 
+// Both halves of the phone footer are equal (1136:11153): 24px of padding would let the longer label push its half wider.
+const footerButton = 'max-lg:flex-1 max-lg:px-3';
 type View = { kind: 'list' } | { kind: 'form'; address?: SavedAddress };
 const FIELDS = ['recipient', 'phone', 'line1', 'ward', 'province'] as const;
 const EMPTY: AddressCreate = {
@@ -29,24 +32,44 @@ const EMPTY: AddressCreate = {
   province: '',
 };
 
-/** The add / edit view (Figma 1098:78433, 1136:11153): `AddressForm`, the default tick, "Xoá địa chỉ" (never on the default) and the save. */
-function AddressBookForm({
+/**
+ * The add / edit view (Figma 1098:78433, 1136:11153): `AddressForm`, the default tick, "Xoá địa chỉ" (never on the default) and the save.
+ * Exported for the account's address page, which opens it in its own pop-up (spec #425) and passes `toasts` for its own words; the
+ * caller draws the title and the container. A save or a delete answers `onChanged` with the list, then `onBack` with the toast.
+ */
+export function AddressBookForm({
   address,
   dict,
+  toasts,
   onBack,
   onChanged,
+  account,
 }: {
   address?: SavedAddress;
   dict: Dictionary;
+  /** The toast after a save of an existing Address and of a new one; the Address Book's own words when absent. */
+  toasts?: { saved: string; added: string };
   onBack: (toast: string, tone: 'success' | 'neutral') => void;
   onChanged: (list: AddressList) => void;
+  /**
+   * Where the account page's frames (`1297:30926`, `1297:31072`, `1357:27166`, `1357:27320`) differ from checkout's (`1098:78433`,
+   * `1136:11153`): "Huỷ" and the button label on add, the delete confirm, gold buttons and no email on a phone; `onCancel` is its "Huỷ".
+   */
+  account?: { onCancel: () => void };
 }) {
   const t = dict.addressBook;
+  const desktop = useDesktop();
+  // The account frames draw "Huỷ" and "Xoá địa chỉ" red on desktop and gold on a phone; checkout's are red on both.
+  const quietTone = account && !desktop ? 'gold' : 'red';
+  // Drawn by every edit frame but the account's phone one; where it is not shown it is not sent, so a saved one stays.
+  const showEmail = Boolean(address && (desktop || !account));
+  const [confirming, setConfirming] = useState(false);
   const [values, setValues] = useState<AddressCreate>(
     address
       ? {
           recipient: address.recipient,
           phone: address.phone,
+          email: address.email ?? '',
           line1: address.line1,
           ward: address.ward,
           province: address.province,
@@ -78,7 +101,11 @@ function AddressBookForm({
     const result = await request();
     sending.current = false;
     setBusy(false);
-    if (!result.ok) return setFailure(failureText(result.error.code));
+    if (!result.ok) {
+      // The failure is said on the form, so the delete confirm closes over it.
+      setConfirming(false);
+      return setFailure(failureText(result.error.code));
+    }
     onChanged(result.data);
     onBack(toast, tone);
   }
@@ -90,21 +117,34 @@ function AddressBookForm({
       if (!values[key].trim()) next[key] = dict.checkout.errors.required;
     if (!next.phone && !isPhone(values.phone))
       next.phone = dict.checkout.errors.invalidPhone;
+    const { email = '', ...fields } = values;
+    if (showEmail && email && !savedAddressSchema.shape.email.safeParse(email).success)
+      next.email = dict.checkout.errors.invalidEmail;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
+    const sent = showEmail ? { ...fields, email } : fields;
     const promote = makeDefault && !address?.isDefault;
     void run(
       () =>
         address
           ? apiRequest<AddressList>(`/api/account/addresses/${address.id}`, {
               method: 'PATCH',
-              body: { ...values, ...(promote ? { isDefault: true } : {}) },
+              body: { ...sent, ...(promote ? { isDefault: true } : {}) },
             })
           : apiRequest<AddressList>('/api/account/addresses', {
               method: 'POST',
-              body: { ...values, ...(promote ? { isDefault: true } : {}) },
+              body: { ...sent, ...(promote ? { isDefault: true } : {}) },
             }),
-      address ? t.saved : t.added,
+      address ? (toasts?.saved ?? t.saved) : (toasts?.added ?? t.added),
+    );
+  }
+
+  /** Acts at once at checkout (ADR 0038); the account page asks first. */
+  function remove() {
+    void run(
+      () => apiRequest<AddressList>(`/api/account/addresses/${address!.id}`, { method: 'DELETE' }),
+      t.removed,
+      'neutral',
     );
   }
 
@@ -120,6 +160,10 @@ function AddressBookForm({
         </Alert>
       ) : null}
       <AddressForm
+        showEmail={showEmail}
+        // The phone edit frames (1136:11153, 1357:27320) write no " *"; the add view does.
+        marks={!address}
+        provincePlaceholder={account && !desktop ? dict.addresses.selectProvinceShort : undefined}
         values={values}
         errors={errors}
         dict={dict}
@@ -138,6 +182,8 @@ function AddressBookForm({
       />
       <label className="text-body-14 text-neutral-1 lg:text-body-16 flex items-center gap-2">
         <Checkbox
+          // The desktop edit frames (1098:78433, 1297:31072) draw it round.
+          className={address ? 'lg:[&>input]:rounded-full' : undefined}
           checked={makeDefault}
           disabled={address?.isDefault}
           onChange={(e) => setMakeDefault(e.target.checked)}
@@ -145,25 +191,20 @@ function AddressBookForm({
         {t.setDefault}
       </label>
       <div className="flex gap-3 lg:justify-end lg:gap-2.5">
+        {account && !address ? (
+          <Button type="button" variant="outline" tone={quietTone} size="lg" className={footerButton} onClick={account.onCancel}>
+            {dict.addresses.cancel}
+          </Button>
+        ) : null}
         {address && !address.isDefault ? (
           <Button
             type="button"
             variant="outline"
-            tone="red"
+            tone={quietTone}
             size="lg"
             disabled={busy}
-            className="max-lg:flex-1"
-            onClick={() =>
-              void run(
-                () =>
-                  apiRequest<AddressList>(
-                    `/api/account/addresses/${address.id}`,
-                    { method: 'DELETE' },
-                  ),
-                t.removed,
-                'neutral',
-              )
-            }
+            className={footerButton}
+            onClick={account ? () => setConfirming(true) : remove}
           >
             {t.remove}
           </Button>
@@ -172,11 +213,28 @@ function AddressBookForm({
           type="submit"
           size="lg"
           disabled={busy}
-          className="max-lg:flex-1"
+          className={footerButton}
         >
-          {address ? t.saveEdit : t.saveNew}
+          {address ? t.saveEdit : account ? dict.addresses.addSubmit : t.saveNew}
         </Button>
       </div>
+      {account && address ? (
+        // `1297:31145`, `1357:27392`; a press outside does not close it (note `1297:31603`).
+        <Dialog open={confirming} onOpenChange={setConfirming} disablePointerDismissal>
+          <DialogContent closeLabel={dict.addressBook.close} className="lg:max-w-[480px]">
+            <DialogTitle>{dict.addresses.deleteConfirm.title}</DialogTitle>
+            <DialogDescription>{fill(dict.addresses.deleteConfirm.body, { name: address.recipient })}</DialogDescription>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" size="lg" className="flex-1" onClick={() => setConfirming(false)}>
+                {dict.addresses.deleteConfirm.cancel}
+              </Button>
+              <Button type="button" tone="red" size="lg" className="flex-1" disabled={busy} onClick={remove}>
+                {t.remove}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </form>
   );
 }
@@ -268,7 +326,7 @@ function AddressBookContent({
  * The Address Book pop-up (Figma 1098:76839 and 1136:10999): the member's saved Addresses, with add, edit,
  * set-default and delete in the same pop-up. "Sử dụng" hands the Address to `onUse` and closes; saving or
  * deleting returns to the list with a toast. Reads and writes `/api/account/addresses`. Built once for checkout
- * and the account pages; a delete acts at once (ADR 0038).
+ * and the account pages; a delete here acts at once, the account page's edit pop-up asks first (ADR 0038).
  *
  * @summary Pop-up listing a member's saved Addresses, with add, edit, set default and delete.
  */

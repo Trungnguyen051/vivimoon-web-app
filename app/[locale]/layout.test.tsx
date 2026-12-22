@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { homePath, locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { showToast, useToastStore } from '@/features/toast/toast-store';
+import { showToast } from '@/features/toast/toast-store';
+import { resetToasts } from '@/tests/toasts';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
 import LocaleLayout from './layout';
 import HomePage from './home/page';
@@ -71,7 +73,7 @@ describe('LocaleLayout', () => {
 
   // The toast host is real here: it sits outside the shell's "not on Home" check (spec #343).
   it.each(locales)('shows a toast on Home in %s, with its close button named in that locale', async (locale) => {
-    useToastStore.setState({ toast: null, open: false });
+    resetToasts();
     await renderAt(locale, `/${locale}/home`);
     act(() => showToast('error', 'Đăng nhập thất bại'));
     expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
@@ -80,7 +82,7 @@ describe('LocaleLayout', () => {
 
   // The pop-up is real here too, mounted once beside the toast host, outside the "not on Home" check (spec #343).
   it.each(locales)('opens the sign-in pop-up on Home in %s, and closing it there shows the red toast', async (locale) => {
-    useToastStore.setState({ toast: null, open: false });
+    resetToasts();
     useAuthStore.setState({ isOpen: false });
     await renderAt(locale, `/${locale}/home`);
     const dict = getDictionary(locale);
@@ -102,8 +104,19 @@ describe('LocaleLayout', () => {
     expect(window.location.search).toBe('');
   });
 
+  // `AnnounceTierUp` does this on /account: the host must be listening before the page's own effects run.
+  it('shows a toast that a page raises as it mounts', async () => {
+    function Toasts() {
+      useEffect(() => showToast('error', 'Đăng nhập thất bại'), []);
+      return null;
+    }
+    nav.pathname = '/vi/account';
+    render(await LocaleLayout({ children: <Toasts />, params: Promise.resolve({ locale: 'vi' }) }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+  });
+
   it.each(locales)('keeps a toast set just before a move to another page in %s', async (locale) => {
-    useToastStore.setState({ toast: null, open: false });
+    resetToasts();
     const { rerender } = await renderAt(locale, `/${locale}/account`);
     act(() => showToast('error', 'Đăng nhập thất bại'));
     nav.pathname = `/${locale}/home`;

@@ -8,6 +8,7 @@ const ok = (m: object) => loyaltyMemberSchema.safeParse(m).success;
 describe('loyaltyMemberSchema', () => {
   it('accepts a member below the top tier, and the top tier without a next one', () => {
     expect(ok(vilenser)).toBe(true);
+    expect(ok({ ...vilenser, progress: 0.19 })).toBe(true);
     expect(ok({ ...vilenser, tier: 'svip-vilenser', next: undefined, tierUp: 'svip-vilenser' })).toBe(true);
   });
 
@@ -16,6 +17,8 @@ describe('loyaltyMemberSchema', () => {
     ['no next tier below the top', { ...vilenser, next: undefined }],
     ['a next tier on the top tier', { ...vilenser, tier: 'svip-vilenser' }],
     ['a tier-up to a tier the member is not on', { ...vilenser, tierUp: 'thuong' }],
+    ['a progress above 1', { ...vilenser, progress: 1.2 }],
+    ['a negative progress', { ...vilenser, progress: -0.1 }],
     ['a tier listed twice', { ...vilenser, tiers: ['thuong', 'vilenser', 'vilenser', 'svip-vilenser'] }],
     ['fewer than four tiers', { ...vilenser, tiers: tiers.slice(0, 3) }],
   ])('refuses %s', (_, member) => {

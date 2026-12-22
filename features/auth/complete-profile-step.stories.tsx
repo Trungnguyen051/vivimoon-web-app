@@ -3,7 +3,6 @@ import { expect, screen, waitFor } from 'storybook/test';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { useSessionStore } from '@/features/session/session-store';
-import { useToastStore } from '@/features/toast/toast-store';
 import { useAuthStore } from './auth-store';
 import { AuthPopup } from './auth-popup';
 
@@ -25,7 +24,6 @@ const meta = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
-    useToastStore.setState({ toast: null, open: false });
     useSessionStore.getState().setUser(MEMBER);
     useAuthStore.setState({ isOpen: true, step: 'complete-profile', from: 'otp', openingId: 1, phone: MEMBER.phone, next: undefined });
   },

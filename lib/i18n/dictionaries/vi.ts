@@ -13,7 +13,7 @@ export const vi: Dictionary = {
   },
   common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
-    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', image: 'Ảnh', close: 'Đóng' },
+    mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', image: 'Ảnh', close: 'Đóng', notifications: 'Thông báo' },
   announcement: {
     freeShipping: 'MIỄN PHÍ VẬN CHUYỂN ĐƠN TỪ 300.000₫',
     authentic: 'LENS HÀN QUỐC CHÍNH HÃNG',
@@ -128,11 +128,6 @@ export const vi: Dictionary = {
         saveFailed: 'Chưa lưu được độ cận của bạn. Vui lòng thử lại.',
       },
     },
-  },
-  // The review form's sub-ratings and tags, written from an order in the account.
-  reviews: {
-    subRatings: { comfort: 'Độ êm', colorMatch: 'Màu giống ảnh', easeOfWear: 'Dễ đeo' },
-    tags: { sensitiveEyes: 'Mắt nhạy cảm', allDay: 'Đeo cả ngày', beginner: 'Người mới đeo', myopic: 'Người cận' },
   },
   pdp: {
     related: 'Có thể bạn cũng thích',
@@ -381,24 +376,32 @@ export const vi: Dictionary = {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
     expires: { one: 'HSD: {count} ngày kể từ hôm nay', other: 'HSD: {count} ngày kể từ hôm nay' },
     conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng', expiresAt: 'Hết hạn lúc {time} {date}',
+    // The wallet's ticket (frames 1296:29766, 1296:30469, 1355:26643): "Dùng", the expiry with a space, the days left in red, what a used one says, and the terms pop-up.
+    use: 'Dùng', walletExpiry: 'HSD {date}',
+    daysLeft: { one: 'Còn {count} ngày', other: 'Còn {count} ngày' },
+    usedOn: 'Đã dùng cho đơn #{code} · {date}', usedPill: 'Đã dùng', expiredPill: 'Hết hạn',
+    termsTitle: 'Điều kiện voucher', useNow: 'Sử dụng ngay',
   },
   account: {
-    accountInfo: 'Thông tin tài khoản', backToAccount: 'Tài khoản',
+    accountInfo: 'Thông tin tài khoản',
+    // The sidebar's profile card (frame 1293:27258).
+    profileCard: { toNextTier: 'Chi tiêu thêm {amount} để lên hạng {tier}' },
     title: 'Tài khoản của tôi',
     phone: 'Số điện thoại', email: 'Email', name: 'Họ và tên', dob: 'Ngày sinh', gender: 'Giới tính',
-    personalInfo: 'Thông tin cá nhân', edit: 'Chỉnh sửa', cancel: 'Hủy',
-    currentPassword: 'Mật khẩu hiện tại', newPassword: 'Mật khẩu mới',
-    changePassword: 'Đổi mật khẩu', signOut: 'Đăng xuất', deleteAccount: 'Xóa tài khoản',
-    deleteTitle: 'Xóa tài khoản của bạn?', deleteBody: 'Tài khoản, địa chỉ và danh sách yêu thích sẽ bị xóa vĩnh viễn. Không thể hoàn tác.',
-    save: 'Lưu thay đổi',
-    // The Default Rx steppers; the gender words are complete profile's (auth.completeProfile.genders).
-    defaultRx: { title: 'Độ cận mặc định', leftEye: 'Mắt trái', rightEye: 'Mắt phải', increase: 'Tăng', decrease: 'Giảm' },
+    personalInfo: 'Thông tin cá nhân', edit: 'Chỉnh sửa', cancel: 'Huỷ', save: 'Lưu chỉnh sửa',
+    // The edit screen (frames 1293:27490, 1352:25245); the gender words are complete profile's (auth.completeProfile.genders).
+    editTitle: 'Chỉnh sửa thông tin',
+    emailOptional: 'Email (không bắt buộc)',
+    birthdayOnce: 'Lưu ý: ngày sinh chỉ được chỉnh sửa 1 lần duy nhất',
+    birthdayLocked: 'Liên hệ CSKH nếu cần sửa ngày sinh',
+    saved: 'Cập nhật thông tin thành công',
+    // No frame draws a failed save: one sentence in the red toast.
+    saveFailed: 'Chưa lưu được thông tin. Vui lòng thử lại.',
     errors: {
-      email: 'Nhập địa chỉ email hợp lệ',
-      name: 'Nhập họ và tên',
-      password: 'Dùng ít nhất 8 ký tự',
-      currentPassword: 'Nhập mật khẩu hiện tại',
-      summary: 'Vui lòng sửa các mục sau để lưu.',
+      nameRequired: 'Vui lòng nhập thông tin',
+      nameLength: 'Họ và tên từ {min} đến {max} ký tự',
+      email: 'Email không đúng định dạng',
+      dobFuture: 'Ngày sinh không được sau hôm nay',
     },
   },
   tiers: {
@@ -425,21 +428,48 @@ export const vi: Dictionary = {
       done: 'Đăng xuất thành công',
       failed: 'Chưa đăng xuất được. Vui lòng thử lại.',
     },
+    /** The change-password pop-up (frames 1294:27665, 1352:25462). The helper, "Quên mật khẩu?", the eye's names, the same-password line and the lock's line are `auth`'s: see `changePasswordDict`. */
+    changePassword: {
+      title: 'Đổi mật khẩu',
+      intro: { one: 'Mật khẩu tối thiểu {count} ký tự, gồm chữ và số.', other: 'Mật khẩu tối thiểu {count} ký tự, gồm chữ và số.' },
+      current: 'Mật khẩu hiện tại', next: 'Mật khẩu mới', repeat: 'Nhập lại mật khẩu mới',
+      mismatch: 'Mật khẩu nhập lại không khớp',
+      wrong: 'Sai mật khẩu. Vui lòng thử lại',
+      // No frame draws a failed change: one sentence in the red line.
+      failed: 'Chưa đổi được mật khẩu. Vui lòng thử lại.',
+      submit: 'Cập nhật mật khẩu',
+      done: 'Đổi mật khẩu thành công',
+    },
     tierUp: 'Chúc mừng bạn đã lên hạng {tier}',
   },
   orders: {
-    title: 'Lịch sử đơn hàng', empty: 'Bạn chưa có đơn hàng nào.',
-    code: 'Đơn hàng', date: 'Ngày đặt', status: 'Trạng thái', total: 'Tổng cộng',
-    cancelOrder: 'Hủy đơn hàng', cancelTitle: 'Hủy đơn hàng này?',
-    cancelBody: 'Đơn hàng sẽ bị hủy và không thể khôi phục.', cancelConfirm: 'Đồng ý hủy đơn',
-    cancelKeep: 'Giữ đơn hàng', cancelFailed: 'Đơn hàng này không thể hủy được nữa.',
-    returnItems: 'Trả hàng', review: 'Đánh giá', buyAgain: 'Mua lại',
-    showMore: 'Xem thêm {n} sản phẩm', showLess: 'Thu gọn', totalItems: 'Tổng ({n} sản phẩm)',
-    unavailable: '{n} sản phẩm không còn bán nên chưa được thêm vào giỏ hàng.', viewCart: 'Xem giỏ hàng',
-    statuses: {
-      placed: 'Đã đặt', confirmed: 'Đã xác nhận', packed: 'Đã đóng gói', shipped: 'Đang vận chuyển',
-      out_for_delivery: 'Đang giao hàng', delivered: 'Đã giao', cancelled: 'Đã hủy', returned: 'Đã hoàn trả',
+    title: 'Lịch sử đơn hàng', buyAgain: 'Mua lại',
+    /** The five display statuses of the pills and tabs (ADR 0039), and the label a returned order keeps (1295:28284, 1355:25320). */
+    display: { pending: 'Chờ xác nhận', packing: 'Đang đóng gói', shipping: 'Đang giao', delivered: 'Đã giao', cancelled: 'Đã huỷ', returned: 'Đã hoàn hàng' },
+    tabsLabel: 'Lọc theo trạng thái', allTab: 'Tất cả', tabLabel: '{label} ({count})',
+    empty: { title: 'Bạn chưa có đơn hàng nào', text: 'Khám phá các mẫu lens Hàn Quốc chính hãng và đặt đơn đầu tiên của bạn.', shop: 'Mua sắm ngay' },
+    card: {
+      code: 'Đơn hàng #{code}', placedOn: 'Đặt ngày {date}', items: { one: '{count} sản phẩm', other: '{count} sản phẩm' },
+      showMore: { one: 'Xem thêm {count} sản phẩm', other: 'Xem thêm {count} sản phẩm' },
+      total: 'Thành tiền:', details: 'Xem chi tiết', detailsShort: 'Chi tiết',
     },
+    /** The cancel pop-up (frames `1295:28995`, `1355:25985`) and the toast of a cancel (`1295:29051`). The note's label and the refusals are not drawn. */
+    cancel: {
+      action: 'Huỷ đơn hàng', actionShort: 'Huỷ đơn',
+      title: 'Huỷ đơn hàng #{code}?', intro: 'Vui lòng cho Vivimoon biết lý do bạn muốn huỷ đơn:',
+      reasons: { 'change-product': 'Muốn đổi sản phẩm / độ cận', 'change-address': 'Muốn đổi địa chỉ hoặc số điện thoại nhận hàng', duplicate: 'Đặt nhầm / đặt trùng đơn', 'better-price': 'Tìm được nơi bán giá tốt hơn', other: 'Lý do khác' },
+      noteLabel: 'Nhập lý do khác', notePlaceholder: 'Nhập lý do (tối đa 200 ký tự)', noteCount: '{count}/{max}', noteRequired: 'Vui lòng nhập thông tin',
+      refund: 'Đơn đã thanh toán qua QR/MoMo sẽ được hoàn tiền về tài khoản trong 3–5 ngày làm việc.',
+      keep: 'Bỏ qua', confirm: 'Huỷ đơn hàng', done: 'Đã huỷ đơn hàng #{code}',
+      errors: { conflict: 'Đơn hàng này không huỷ được nữa. Vui lòng tải lại trang.', not_found: 'Không tìm thấy đơn hàng này.', failed: 'Chưa huỷ được đơn hàng. Vui lòng thử lại.' },
+    },
+    /** "Đã nhận được hàng" (a phone card: "Đã nhận"). No toast on success (none drawn); a refusal is a red toast. */
+    received: {
+      action: 'Đã nhận được hàng', actionShort: 'Đã nhận',
+      errors: { conflict: 'Đơn hàng này không xác nhận được nữa. Vui lòng tải lại trang.', not_found: 'Không tìm thấy đơn hàng này.', failed: 'Chưa xác nhận được. Vui lòng thử lại.' },
+    },
+    /** The toast of "Mua lại" when lines were left out. */
+    buyAgainLeftOut: { one: '{count} sản phẩm đã hết hàng, chưa được thêm', other: '{count} sản phẩm đã hết hàng, chưa được thêm' },
   },
   favorites: {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
@@ -468,54 +498,39 @@ export const vi: Dictionary = {
     },
     close: 'Đóng quiz',
   },
+  /** The Voucher Wallet page (frames 1296:29425, 1296:29622, 1296:30325, 1296:30483 and the mobile 1355:26393, 1355:26494, 1355:27022, 1355:27125). */
   vouchers: {
-    title: 'Voucher của tôi', empty: 'Hiện chưa có voucher nào khả dụng.',
-    off: 'giảm', freeShipping: 'Miễn phí vận chuyển', minSpend: 'Đơn tối thiểu', expires: 'Hết hạn',
-  },
-  loyalty: {
-    title: 'Điểm thưởng', balance: 'Số điểm hiện có', historyTitle: 'Lịch sử',
-    empty: 'Chưa có hoạt động tích điểm.',
+    title: 'Ví Voucher',
+    tabsLabel: 'Lọc voucher theo trạng thái', tabLabel: '{label} ({count})',
+    tabs: { available: 'Có thể dùng', used: 'Đã dùng', expired: 'Hết hạn' },
+    /** The code box's words per width: the desktop frames and the later mobile frames differ. */
+    code: {
+      label: 'Mã voucher',
+      desktop: { placeholder: 'Nhập mã giảm giá', button: 'Lưu voucher' },
+      mobile: { placeholder: 'Nhập mã voucher', button: 'Lưu' },
+      errors: { not_found: 'Mã không tồn tại hoặc đã hết hạn', conflict: 'Mã này đã có trong ví' },
+    },
+    /** The green toast of a saved code, and the red one for any other failure of the save. */
+    saved: 'Đã lưu mã {code} vào Ví Voucher', saveFailed: 'Chưa lưu được mã. Vui lòng thử lại.',
+    empty: {
+      title: 'Ví Voucher đang trống', desktopText: 'Bạn chưa có voucher nào',
+      mobileText: 'Voucher chào mừng, ưu đãi hạng thẻ và quà sinh nhật sẽ tự động vào ví.', shop: 'Mua sắm ngay',
+    },
+    /** "Dùng" with an empty cart: the toast on the product list. */
+    pickedLater: 'Voucher sẽ được chọn sẵn khi thanh toán',
   },
   orderDetail: {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',
-    steps: { placed: 'Đã đặt hàng', confirmed: 'Đã xác nhận', packed: 'Đang đóng gói', shipping: 'Đang giao', delivered: 'Đã nhận' },
-    paid: 'Đã thanh toán', payOnDelivery: 'Thanh toán khi nhận',
-    lineItems: 'Sản phẩm', totalLabel: 'Tổng số tiền', items: 'sản phẩm',
+    /** The timeline's last step reads "Đã nhận" on desktop (1295:28765) and the display status "Đã giao" on a phone (1355:25857); the other steps are the display statuses. */
+    receivedStep: 'Đã nhận',
+    lineItems: 'Sản phẩm',
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
     shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
-    backToOrders: 'Về lịch sử đơn hàng',
-  },
-  writeReview: {
-    title: 'Viết đánh giá', subtitle: 'Chia sẻ cảm nhận để người mua sau chọn lens dễ hơn.',
-    variant: 'Phân loại: {v}',
-    overall: 'Đánh giá chung', star: '{n} trên 5 sao',
-    starWords: { 1: 'Rất tệ', 2: 'Tệ', 3: 'Bình thường', 4: 'Tốt', 5: 'Tuyệt vời' },
-    details: 'Chi tiết', optional: '(không bắt buộc)',
-    tags: 'Bạn là người đeo thế nào?', tagsHint: 'Chọn tối đa 3',
-    titleLabel: 'Tiêu đề', titlePlaceholder: 'Tóm tắt trong một dòng',
-    body: 'Nhận xét', bodyPlaceholder: 'Độ êm, màu lên mắt, đeo được bao lâu…',
-    counter: '{n}/1000 ký tự',
-    media: {
-      label: 'Ảnh và video', hint: 'Tối đa 5 ảnh (JPG, PNG, WEBP, mỗi ảnh 5 MB) và 1 video (MP4, 30 giây, 50 MB).',
-      count: '{images}/5 ảnh · {videos}/1 video', add: 'Thêm ảnh/video',
-      uploading: 'Đang tải lên {name}', uploaded: 'Đã tải lên {name}', removed: 'Đã xóa {name}', failed: 'Không tải lên được {name}',
-      retry: 'Thử lại {name}', retryShort: 'Thử lại', remove: 'Xóa {name}',
-      waiting: 'Đợi ảnh và video tải lên xong', fixFailed: 'Thử lại hoặc xóa tệp tải lên lỗi để gửi',
-      errors: {
-        type: '{name}: chỉ nhận ảnh JPG, PNG, WEBP hoặc video MP4', imageSize: '{name}: mỗi ảnh tối đa 5 MB',
-        videoSize: '{name}: video tối đa 50 MB', imageCount: 'Tối đa 5 ảnh', videoCount: 'Chỉ được thêm 1 video',
-      },
-      reasons: {
-        type: 'Sai định dạng', imageSize: 'Ảnh quá 5 MB', videoSize: 'Video quá 50 MB', duration: 'Video dài quá 30 giây', other: 'Tải lên lỗi',
-      },
-    },
-    submit: 'Gửi đánh giá', sending: 'Đang gửi…',
-    errors: { rating: 'Hãy chọn số sao', bodyShort: 'Viết tối thiểu 20 ký tự (còn {n})', bodyLong: 'Tối đa 1000 ký tự' },
-    sentTitle: 'Đã gửi đánh giá', sentBody: 'Cảm ơn bạn! Đánh giá sẽ được đăng sau khi được duyệt.',
-    backToOrder: 'Về đơn hàng', viewProduct: 'Xem sản phẩm',
-    line: {
-      write: 'Viết đánh giá', pending: 'Đang duyệt', approved: 'Đã đăng', rejected: 'Không được duyệt', rewrite: 'Viết lại',
-      reason: 'Lý do: {reason}', delete: 'Xóa đánh giá', confirmDelete: 'Xóa đánh giá này?', confirm: 'Xóa', cancel: 'Hủy',
+    salesChannel: 'Nền tảng',
+    /** `return`: "Hoàn hàng" opens the contact-support pop-up (spec #425, designer answer 7); no frame draws it, so its wording is the spec's. */
+    return: {
+      action: 'Hoàn hàng', title: 'Hoàn hàng', text: 'Vui lòng liên hệ CSKH của Vivimoon để được hỗ trợ hoàn hàng.',
+      hotline: 'Hotline', zalo: 'Chat Zalo',
     },
   },
   tracking: {
@@ -536,12 +551,22 @@ export const vi: Dictionary = {
     applied: 'Đã áp dụng địa chỉ của {name}', added: 'Đã thêm địa chỉ mới', saved: 'Đã lưu chỉnh sửa',
     refused: 'Không thực hiện được: sổ địa chỉ đã đủ hoặc đây là địa chỉ mặc định.', removed: 'Đã xoá 1 địa chỉ trong danh sách', failed: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
   },
+  /** The account's address page (frames 1297:30498 to 1297:31367, 1357:26991 to 1357:27518). The pop-ups' own words are `addressBook`'s (the form view built for checkout). */
   addresses: {
-    title: 'Địa chỉ đã lưu', empty: 'Bạn chưa lưu địa chỉ nào.',
-    addNew: 'Thêm địa chỉ mới', edit: 'Sửa', delete: 'Xóa',
-    setDefault: 'Đặt làm mặc định', default: 'Mặc định',
-    save: 'Lưu địa chỉ', cancel: 'Hủy',
-    errors: { required: 'Bắt buộc' },
+    title: 'Sổ địa chỉ', listLabel: 'Địa chỉ đã lưu',
+    add: 'Thêm địa chỉ', addMobile: 'Thêm địa chỉ mới', addTitle: 'Thêm địa chỉ mới',
+    cancel: 'Huỷ', addSubmit: 'Thêm địa chỉ', selectProvinceShort: 'Chọn tỉnh/ thành',
+    deleteConfirm: { title: 'Xoá địa chỉ này?', body: 'Địa chỉ của {name} sẽ bị xoá khỏi Sổ địa chỉ. Thao tác này không thể hoàn tác.', cancel: 'Bỏ qua' },
+    limitReached: 'Đã đạt tối đa {limit} địa chỉ',
+    empty: {
+      title: 'Bạn chưa lưu địa chỉ nào',
+      desktopText: 'Lưu địa chỉ để đặt hàng nhanh hơn',
+      mobileText: 'Lưu địa chỉ để đặt hàng nhanh hơn – chọn lại chỉ với 1 chạm khi thanh toán.',
+    },
+    edit: 'Sửa', setDefault: 'Đặt làm mặc định',
+    defaultBadge: 'Địa chỉ mặc định', defaultBadgeShort: 'Mặc định',
+    toasts: { added: 'Thêm địa chỉ thành công', saved: 'Chỉnh sửa địa chỉ thành công', defaultSet: 'Đã đặt làm địa chỉ mặc định' },
+    failed: 'Chưa đặt được địa chỉ mặc định. Vui lòng thử lại.',
   },
   footer: {
     support: 'Hỗ trợ', returnsPolicy: 'Chính sách đổi trả', shippingPolicy: 'Chính sách giao hàng',

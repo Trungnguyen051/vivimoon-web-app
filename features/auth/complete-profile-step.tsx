@@ -6,6 +6,7 @@ import { genderSchema, type User } from '@/lib/api/schemas/auth';
 import { defaultRxPowers } from '@/lib/api/schemas/rx';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { todayIso } from '@/lib/utils/format';
 import { Button } from '@/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -53,6 +54,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
   const go = useAuthStore((s) => s.go);
   const [values, setValues] = useState(START);
   const [failed, setFailed] = useState(false);
+  const [today] = useState(todayIso);
   const { busy, once } = useOnce();
   const ids = { rx: useId(), left: useId(), right: useId(), dob: useId(), error: useId() };
 
@@ -103,6 +105,8 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
           <Input
             id={ids.dob}
             type="date"
+            // A birthday after today is refused by the API, failing the whole step: the picker stops at today, as account info's does.
+            max={today}
             value={values.dob}
             onChange={(event) => edit({ dob: event.target.value })}
             // Empty, the browser's own "dd/mm/yyyy" takes the placeholder grey the frames draw.

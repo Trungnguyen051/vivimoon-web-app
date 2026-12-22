@@ -12,6 +12,7 @@ vi.mock('next/headers', () => ({
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
 
 const { GET, PATCH, DELETE } = await import('./route');
+const { todayIso } = await import('@/lib/utils/format');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockAuthState } = await import('@/lib/api/resources/auth/mock');
 
@@ -64,6 +65,13 @@ describe('account routes', () => {
     expect(body.data.name).toBe('Mai Nguyễn');
   });
 
+  it.each(['X', 'A'.repeat(51)])('refuses a name of the wrong length (%#) saying the range', async (name) => {
+    signIn();
+    const res = await PATCH(patch({ name }));
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(await res.json())).toContain('Use 2 to 50 characters');
+  });
+
   it('rejects an invalid email', async () => {
     signIn();
     const res = await PATCH(patch({ email: 'not-an-email' }));
@@ -107,6 +115,7 @@ describe('account routes', () => {
     signIn();
     const res = await PATCH(patch({ password: 'brandnew1' }));
     expect(res.status).toBe(401);
+    expect((await res.json()).error.code).toBe('wrong_credentials');
   });
 
   it('lets a Google-only account set its first password without a current one', async () => {
@@ -120,11 +129,41 @@ describe('account routes', () => {
     expect((await mockAuth.login({ identifier: 'lan@gmail.com', password: 'brandnew1' })).id).toBe(google.id);
   });
 
-  it('401s a new password with the wrong current password', async () => {
+  it('answers a wrong current password as wrong_credentials, so the client does not read an ended session (#430)', async () => {
     signIn();
     const res = await PATCH(patch({ password: 'brandnew1', currentPassword: 'wrongwrong' }));
     expect(res.status).toBe(401);
-    expect((await res.json()).error.code).toBe('unauthorized');
+    const { error } = await res.json();
+    expect(error.code).toBe('wrong_credentials');
+    expect(error.triesLeft).toBe(4);
+  });
+
+  it('answers the fifth wrong current password, and any after it, with the lock', async () => {
+    signIn();
+    for (let i = 0; i < 4; i++) await PATCH(patch({ password: 'brandnew1', currentPassword: 'wrongwrong' }));
+    for (const currentPassword of ['wrongwrong', 'vivimoon123']) {
+      const res = await PATCH(patch({ password: 'brandnew1', currentPassword }));
+      expect(res.status).toBe(429);
+      const { error } = await res.json();
+      expect(error.code).toBe('rate_limited');
+      expect(error.lockedUntil).toBeTruthy();
+    }
+  });
+
+  it('shares the sign-in tally: the wrong tries lock sign-in too, and a right change clears them', async () => {
+    const { mockAuth } = await import('@/lib/api/resources/auth/mock');
+    signIn();
+    await PATCH(patch({ password: 'brandnew1', currentPassword: 'wrongwrong' }));
+    await expect(mockAuth.login({ identifier: '0912345678', password: 'wrongwrong' })).rejects.toMatchObject({ details: { triesLeft: 3 } });
+    expect((await PATCH(patch({ password: 'brandnew1', currentPassword: 'vivimoon123' }))).status).toBe(200);
+    await expect(mockAuth.login({ identifier: '0912345678', password: 'wrongwrong' })).rejects.toMatchObject({ details: { triesLeft: 4 } });
+  });
+
+  it('409s a new password equal to the current one as same_password', async () => {
+    signIn();
+    const res = await PATCH(patch({ password: 'vivimoon123', currentPassword: 'vivimoon123' }));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatchObject({ code: 'same_password', field: 'password' });
   });
 
   it('changes the password given the right current password', async () => {
@@ -150,6 +189,43 @@ describe('account routes', () => {
   it.each([{ left: 1, right: -1 }, { left: -1, right: 0.5 }, { left: -1.1, right: -1 }])('rejects Default Rx %j', async (defaultRx) => {
     signIn();
     expect((await PATCH(patch({ defaultRx }))).status).toBe(400);
+  });
+
+  describe('the birthday is saved once (#428)', () => {
+    it('says a saved birthday is locked, and one never saved is not', async () => {
+      signIn();
+      expect((await (await GET()).json()).data).toMatchObject({ dob: '1998-04-12', dobLocked: true });
+      signIn('u-002');
+      expect((await (await GET()).json()).data.dobLocked).toBeFalsy();
+    });
+
+    it('locks the birthday on its first save and refuses a second change, keeping the first', async () => {
+      signIn('u-002');
+      const first = await (await PATCH(patch({ dob: '2000-01-31' }))).json();
+      expect(first.data).toMatchObject({ dob: '2000-01-31', dobLocked: true });
+
+      const second = await PATCH(patch({ name: 'Linh', dob: '2001-02-01' }));
+      expect(second.status).toBe(409);
+      expect((await second.json()).error).toMatchObject({ code: 'conflict', field: 'dob' });
+      const after = (await (await GET()).json()).data;
+      expect(after.dob).toBe('2000-01-31');
+      expect(after.name).toBe('Trần Khánh Linh'); // the refused patch changed nothing
+    });
+
+    it('refuses a birthday after today with a validation error, and the birthday stays unlocked', async () => {
+      signIn('u-002');
+      const tomorrow = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA');
+      const res = await PATCH(patch({ dob: tomorrow }));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatchObject({ code: 'validation_failed', message: 'Birthday cannot be after today' });
+      expect((await (await GET()).json()).data.dobLocked).toBeFalsy();
+      expect((await PATCH(patch({ dob: todayIso() }))).status).toBe(200);
+    });
+
+    it('accepts the saved day again, so a form that sends every field is not refused', async () => {
+      signIn();
+      expect((await PATCH(patch({ dob: '1998-04-12', name: 'Mai' }))).status).toBe(200);
+    });
   });
 
   it('401s DELETE without a session', async () => {

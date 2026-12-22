@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Heart } from '@untitledui/icons';
+import { AccountTitle } from '@/components/layout/account-frame';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -21,8 +22,8 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
   return (
     <PageTransition>
       <>
-        <div className="flex flex-col gap-8">
-          <h1 className="text-lg font-semibold uppercase tracking-wide">{dict.favorites.title}</h1>
+        <div className="flex flex-col gap-4 lg:gap-6">
+          <AccountTitle>{dict.favorites.title}</AccountTitle>
 
           {products.length === 0 ? (
             <Empty>

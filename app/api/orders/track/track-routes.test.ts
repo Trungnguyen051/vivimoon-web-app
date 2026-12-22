@@ -28,6 +28,12 @@ describe('GET /api/orders/track?code=', () => {
     expect(body.data).not.toHaveProperty('payment');
   });
 
+  it('keeps the sales channel and carries no Order Actions (the tracking result draws "Nền tảng" and no buttons)', async () => {
+    const body = await (await lookup('VVM-SEED0001')).json();
+    expect(body.data.salesChannel).toBe('Website');
+    expect(body.data).not.toHaveProperty('actions');
+  });
+
   it('tolerates a leading #, lowercase and stray spaces', async () => {
     const res = await lookup('  #vvm-seed0001 ');
     expect(res.status).toBe(200);

@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import type { OrderStatus } from '@/lib/orders/statuses';
+import type { OrderTab } from '@/lib/orders/display-status';
 
 // Every catalogue product is `requiresRx`, and pricing refuses a line for one
 // without a prescription — so every real-variant fixture line carries this.
@@ -18,7 +20,9 @@ process.env.AUTH_COOKIE_SECRET = 'test-secret';
 const { GET, POST } = await import('./route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { envelopeSchema } = await import('@/lib/api/schemas/common');
-const { orderSchema } = await import('@/lib/api/schemas/orders');
+const { orderSchema, orderListSchema } = await import('@/lib/api/schemas/orders');
+const { ORDER_ACTIONS } = await import('@/lib/api/resources/orders/mock');
+const { ORDER_TABS, ORDERS_PAGE_SIZE, orderInTab } = await import('@/lib/orders/display-status');
 const { resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
 
 function signIn(userId = 'u-001') { jar.set('vivimoon_session', signSession(userId)); }
@@ -51,52 +55,105 @@ function validBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const get = (query = '') => GET(new Request(`http://localhost/api/orders${query}`));
+type Listed = { orders: { id: string; status: OrderStatus; userId?: string; actions: string[] }[]; page: number; pageCount: number; counts: Record<OrderTab, number> };
+const read = async (query = '') => (await (await get(query)).json()).data as Listed;
+
 describe('GET /api/orders', () => {
   beforeEach(() => { jar.clear(); resetMockOrdersState(); });
 
   it('redirects a signed-out visitor to unauthorized', async () => {
-    const res = await GET();
+    const res = await get();
     const body = await res.json();
     expect(res.status).toBe(401);
     expect(body.error.code).toBe('unauthorized');
   });
 
-  it("returns the signed-in shopper's seeded orders without placing any", async () => {
+  it("returns the signed-in shopper's seeded orders as a page without placing any", async () => {
     signIn('u-001');
-    const res = await GET();
+    const res = await get();
     const body = await res.json();
     expect(res.status).toBe(200);
-    expect(body.data.length).toBeGreaterThan(0);
-    for (const order of body.data) {
-      const result = orderSchema.safeParse(order);
-      expect(result.success, JSON.stringify(result.success ? null : result.error.issues)).toBe(true);
-      expect(order.userId).toBe('u-001');
+    expect(orderListSchema.safeParse(body.data).success).toBe(true);
+    expect(body.data.orders.length).toBeGreaterThan(0);
+    expect(body.data.page).toBe(1);
+    for (const order of body.data.orders) expect(order.userId).toBe('u-001');
+  });
+
+  it('carries on every order the actions its status allows', async () => {
+    signIn('u-001');
+    const { orders } = await read();
+    const seen = new Set(orders.map((o) => o.status));
+    for (const status of seen) {
+      const actions = orders.filter((o) => o.status === status).map((o) => o.actions);
+      expect(new Set(actions.map((a) => a.join())).size, `every ${status} order allows the same actions`).toBe(1);
+      // Except buy-again beside a cancel, which only the detail offers.
+      const allowed = ORDER_ACTIONS[status];
+      expect(actions[0]).toEqual(allowed.includes('cancel') ? ['cancel'] : allowed);
     }
+    expect(seen.size, 'the seeds cover several statuses').toBeGreaterThan(3);
+  });
+
+  it('answers a count for every tab, "all" included, that matches what the tab lists', async () => {
+    signIn('u-001');
+    const { counts } = await read();
+    expect(Object.keys(counts).sort()).toEqual([...ORDER_TABS].sort());
+    for (const tab of ORDER_TABS) {
+      const listed = await read(`?status=${tab}`);
+      expect(listed.orders.length, tab).toBe(counts[tab]);
+      expect(listed.orders.every((o) => orderInTab(o.status, tab)), tab).toBe(true);
+    }
+  });
+
+  it('reads a malformed or absent status as "all" and a malformed page as 1', async () => {
+    signIn('u-001');
+    const all = await read();
+    for (const query of ['?status=nope', '?status=', '?status=all&status=cancelled&page=-3', '?page=abc', '?page=0', '?page=1.5', '?status=pending&status=all']) {
+      const result = await read(query);
+      expect(result.page, query).toBe(1);
+      if (query.includes('nope') || query === '?status=' || query.startsWith('?page')) expect(result.orders.map((o) => o.id), query).toEqual(all.orders.map((o) => o.id));
+    }
+    // A repeated param reads as its first value.
+    expect((await read('?status=pending&status=all')).orders.every((o) => orderInTab(o.status, 'pending'))).toBe(true);
+  });
+
+  it('pages by 10, and the page past the end answers the last one', async () => {
+    signIn('u-001');
+    for (let i = 0; i < 12; i++) await POST(req(validBody()));
+    const first = await read();
+    expect(first.orders).toHaveLength(ORDERS_PAGE_SIZE);
+    expect(first.pageCount).toBe(Math.ceil(first.counts.all / ORDERS_PAGE_SIZE));
+    expect(first.pageCount).toBeGreaterThan(1);
+    const second = await read('?page=2');
+    expect(second.page).toBe(2);
+    expect(new Set([...first.orders, ...second.orders].map((o) => o.id)).size).toBe(first.orders.length + second.orders.length);
+    expect((await read('?page=99')).page).toBe(first.pageCount);
   });
 
   it('includes, once, the guest order placed with the phone a seeded account verified before joining shipped (ADR-0026 backfill)', async () => {
     signIn('u-001'); // verified 0912345678; the seeded guest order typed it as "0912 345 678"
-    const ids = async () => ((await (await GET()).json()).data as { id: string }[]).map((o) => o.id);
+    const ids = async () => (await read()).orders.map((o) => o.id);
     // Read twice: the backfill must not join or list it a second time.
-    for (let read = 0; read < 2; read++) expect((await ids()).filter((id) => id === 'order-seed-9')).toEqual(['order-seed-9']);
+    for (let r = 0; r < 2; r++) expect((await ids()).filter((id) => id === 'order-seed-9')).toEqual(['order-seed-9']);
     signIn('u-002');
     expect(await ids()).not.toContain('order-seed-9');
   });
 
   it('is empty, not an error, for a user with no orders', async () => {
     signIn('u-no-orders');
-    const res = await GET();
+    const res = await get();
     const body = await res.json();
     expect(res.status).toBe(200);
-    expect(body.data).toEqual([]);
+    expect(body.data.orders).toEqual([]);
+    expect(body.data.counts.all).toBe(0);
   });
 
-  it('shows an order placed during the session immediately after placement', async () => {
+  it('shows an order placed during the session immediately after placement, with its actions', async () => {
     signIn('u-001');
     const placed = await (await POST(req(validBody()))).json();
-    const res = await GET();
-    const body = await res.json();
-    expect(body.data.some((o: { id: string }) => o.id === placed.data.id)).toBe(true);
+    expect(orderSchema.safeParse(placed.data).success).toBe(true);
+    expect(placed.data.actions).toEqual(['cancel']);
+    expect((await read()).orders.some((o) => o.id === placed.data.id)).toBe(true);
   });
 });
 

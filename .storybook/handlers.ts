@@ -4,8 +4,14 @@ import { pricing, PricingError } from '@/lib/api/resources/pricing';
 import { locations } from '@/lib/api/resources/locations';
 import { account } from '@/lib/api/resources/account';
 import { AddressError } from '@/lib/api/resources/account/mock';
-import { addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
-import { priceCartRequestSchema } from '@/lib/api/schemas/cart';
+import { AuthError } from '@/lib/api/resources/auth/mock';
+import { orders } from '@/lib/api/resources/orders';
+import { OrderError } from '@/lib/api/resources/orders/mock';
+import { vouchers } from '@/lib/api/resources/vouchers';
+import { VoucherSaveError } from '@/lib/api/resources/vouchers/mock';
+import { accountPatchSchema, addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
+import { priceCartRequestSchema, voucherSaveSchema } from '@/lib/api/schemas/cart';
+import { cancelRequestSchema } from '@/lib/api/schemas/orders';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
 import { HTTP_STATUS, type ErrorCode } from '@/lib/api/schemas/common';
 import { useSessionStore } from '@/features/session/session-store';
@@ -44,6 +50,14 @@ async function parsedBody<T extends z.ZodTypeAny>(schema: T, request: Request) {
   return parsed(schema, json);
 }
 
+/** The signed-in member's own order, or the envelope the order routes answer with: `unauthorized`, or `not_found` for another member's. */
+async function ownOrder(id: string) {
+  const userId = sessionUserId();
+  if (!userId) return { response: fail('unauthorized', 'Sign in to change this order') };
+  const order = await orders.get(id);
+  return !order || order.userId !== userId ? { response: fail('not_found', 'Order not found') } : { order };
+}
+
 const addressError = (error: unknown) => {
   if (error instanceof AddressError) return fail(error.code, error.message);
   throw error;
@@ -70,6 +84,26 @@ export const handlers: HttpHandler[] = [
     const province = new URL(request.url).searchParams.get('province');
     if (province === '') return fail('validation_failed', 'province must not be empty', { field: 'province' });
     return ok(province ? await locations.wards(province) : await locations.provinces());
+  }),
+
+  // The account read the change-password pop-up makes to learn whether the account has a password.
+  http.get('/api/account', async () => {
+    const userId = sessionUserId();
+    return userId ? ok(await account.get(userId)) : fail('unauthorized', 'Sign in to view your account');
+  }),
+
+  // Account info's save and the change-password pop-up's send. The mock locks a birthday once saved and answers a wrong current password and a lock, as the route's resource call does.
+  http.patch('/api/account', async ({ request }) => {
+    const userId = sessionUserId();
+    if (!userId) return fail('unauthorized', 'Sign in to update your account');
+    const body = await parsedBody(accountPatchSchema, request);
+    if ('response' in body) return body.response;
+    try {
+      return ok(await account.update(userId, body.data));
+    } catch (error) {
+      if (error instanceof AuthError) return fail(error.code, error.message, error.details);
+      throw error;
+    }
   }),
 
   http.get('/api/account/addresses', async () => {
@@ -105,6 +139,46 @@ export const handlers: HttpHandler[] = [
       return ok(await account.deleteAddress(userId, String(params.id)));
     } catch (error) {
       return addressError(error);
+    }
+  }),
+
+  // The Voucher Wallet's "Lưu voucher": the mock keeps the saved code for the signed-in member, or answers not_found / conflict as the route does.
+  http.post('/api/vouchers', async ({ request }) => {
+    const userId = sessionUserId();
+    if (!userId) return fail('unauthorized', 'Sign in to save a voucher');
+    const body = await parsedBody(voucherSaveSchema, request);
+    if ('response' in body) return body.response;
+    try {
+      return ok(await vouchers.save(userId, body.data.code));
+    } catch (error) {
+      if (error instanceof VoucherSaveError) return fail(error.code, error.message);
+      throw error;
+    }
+  }),
+
+  // The order's "Huỷ đơn hàng" pop-up: the reason is checked as the route does; the mock refuses an order that cannot be cancelled with `conflict`.
+  http.post('/api/orders/:id/cancel', async ({ request, params }) => {
+    if (!sessionUserId()) return fail('unauthorized', 'Sign in to cancel this order');
+    const body = await parsedBody(cancelRequestSchema, request);
+    if ('response' in body) return body.response;
+    const own = await ownOrder(String(params.id));
+    if ('response' in own) return own.response;
+    try {
+      return ok(await orders.cancel(own.order.id));
+    } catch (error) {
+      if (error instanceof OrderError) return fail(error.code, error.message);
+      throw error;
+    }
+  }),
+  // "Đã nhận được hàng": a shipped or out-for-delivery order becomes delivered, anything else is `conflict`.
+  http.post('/api/orders/:id/received', async ({ params }) => {
+    const own = await ownOrder(String(params.id));
+    if ('response' in own) return own.response;
+    try {
+      return ok(await orders.received(own.order.id));
+    } catch (error) {
+      if (error instanceof OrderError) return fail(error.code, error.message);
+      throw error;
     }
   }),
 ];

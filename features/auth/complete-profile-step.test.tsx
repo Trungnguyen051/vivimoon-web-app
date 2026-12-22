@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
 import { fill } from '@/lib/i18n/fill';
 import { defaultRxPowers } from '@/lib/api/schemas/rx';
+import { todayIso } from '@/lib/utils/format';
 import { useSessionStore, type SessionUser } from '@/features/session/session-store';
 import { atWidth } from '@/tests/at-width';
 import { NAME, NEW_USER, fail, ok, open, redLine, renderPopup, resetPopup, toast, type Dict } from '@/tests/auth-popup';
@@ -33,7 +34,7 @@ afterEach(() => {
 function network({ saveFails = false } = {}) {
   const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url === '/api/account') return saveFails ? fail({ code: 'server_error', message: 'Down' }, 500) : ok(SAVED);
-    if (url === '/api/vouchers') return ok([]);
+    if (url === '/api/vouchers') return ok({ vouchers: [], counts: { available: 0, used: 0, expired: 0 } });
     if (url === '/api/loyalty') return fail({ code: 'server_error', message: 'Down' }, 500);
     throw new Error(`unexpected ${url}`);
   });
@@ -73,6 +74,8 @@ describe('complete profile', () => {
     const t = dict.auth.completeProfile;
 
     expect(screen.getByLabelText(t.dob)).toHaveAttribute('type', 'date');
+    // A birthday after today is refused by the API, which would fail the whole step: the picker stops at today, as account info's does.
+    expect(screen.getByLabelText(t.dob)).toHaveAttribute('max', todayIso());
     await waitFor(() => expect(screen.getByLabelText(t.dob)).toHaveFocus());
     const genders = within(screen.getByRole('group', { name: t.gender })).getAllByRole('radio');
     expect(genders.map((r) => r.closest('label')!.textContent)).toEqual([t.genders.female, t.genders.male, t.genders.other]);
@@ -183,7 +186,7 @@ describe('complete profile', () => {
     else await userEvent.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast().open).toBe(false);
+    expect(toast()).toBeUndefined();
     expect(useAuthStore.getState().step).toBe('complete-profile');
     expect(urls(fetchMock)).not.toContain('/api/vouchers');
     expect(router.refresh).toHaveBeenCalledOnce();

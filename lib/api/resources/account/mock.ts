@@ -34,9 +34,9 @@ function addressesFor(userId: string): SavedAddress[] {
   return (addressStore[userId] ??= []);
 }
 
-/** What every address read answers: the Addresses and the most an account may save (the backend's number). */
+/** What every address read answers: the Addresses, the default first (the stored order otherwise), and the most an account may save (the backend's number). */
 function withLimit(addresses: SavedAddress[]): AddressList {
-  return { addresses, limit: ADDRESS_LIMIT };
+  return { addresses: [...addresses].sort((a, b) => Number(b.isDefault) - Number(a.isDefault)), limit: ADDRESS_LIMIT };
 }
 
 // Same in-memory, reset-on-restart shape as the address book above.
@@ -82,6 +82,7 @@ export const mockAccount = {
     // shopper with a saved address book that has no default at all.
     const { isDefault, ...fields } = input;
     if (isDefault) for (const a of list) a.isDefault = false;
+    if (!fields.email) delete fields.email;
     list.push({ ...fields, id: randomAddressId(), isDefault: Boolean(isDefault) || list.length === 0 });
     return withLimit(list);
   },
@@ -92,6 +93,7 @@ export const mockAccount = {
     if (!record) throw new AddressError('Address not found', 'not_found');
     const { isDefault, ...fields } = patch;
     Object.assign(record, fields);
+    if (record.email === '') delete record.email;
     if (isDefault) {
       for (const a of list) a.isDefault = a.id === id;
     }

@@ -8,7 +8,7 @@ import { en } from '@/lib/i18n/dictionaries/en';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { useFavoritesStore } from '@/features/account/favorites-store';
 
 const push = vi.fn();
@@ -32,7 +32,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   useSessionStore.setState({ user: null, status: 'anonymous' });
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   useFavoritesStore.setState({ removed: new Set() });
 });
 
@@ -73,7 +73,7 @@ describe('FavoriteButton', () => {
       : ok([])));
     renderHeart(locale);
     await userEvent.click(heart(locale));
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: getDictionary(locale).favorites.saveFailed });
+    expect(lastToast()).toMatchObject({ tone: 'error', message: getDictionary(locale).favorites.saveFailed });
     expect(heart(locale)).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -83,7 +83,7 @@ describe('FavoriteButton', () => {
     renderHeart();
     await userEvent.click(heart());
     await authDialog();
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 
   it('records a saved removal, and forgets it when the lens is hearted again', async () => {

@@ -7,10 +7,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
-import { products, accessories, collections, reviews, users, vouchers, orders, articles } from '@/content/mock';
+import { products, accessories, collections, users, vouchers, orders, articles } from '@/content/mock';
 import { quiz } from '@/content/mock/quiz';
 import {
-  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema, reviewSchema,
+  FILTER_GROUP_IDS, productSchema, accessorySchema, collectionSchema, filterGroupSchema,
 } from '@/lib/api/schemas/catalog';
 import { filterGroups } from '@/content/mock/filter-groups';
 import { quizDefinitionSchema, productsHomeSchema } from '@/lib/api/schemas/discovery';
@@ -37,7 +37,6 @@ describe('fixture conformance', () => {
   it('has fixtures to check', () => {
     expect(products.length).toBeGreaterThan(0);
     expect(collections.length).toBeGreaterThan(0);
-    expect(reviews.length).toBeGreaterThan(0);
     expect(vouchers.length).toBeGreaterThan(0);
     expect(orders.length).toBeGreaterThan(0);
   });
@@ -65,21 +64,11 @@ describe('fixture conformance', () => {
     for (const g of filterGroups) expect(new Set(g.options.map((o) => o.id)).size, g.id).toBe(g.options.length);
   });
 
-  it('every review satisfies reviewSchema', () => {
-    expectAllValid(reviewSchema, reviews, 'review');
-  });
-
   it('collection productIds all resolve to a real product', () => {
     const ids = new Set(products.map((p) => p.id));
     const dangling = collections.flatMap((c) =>
       c.productIds.filter((id) => !ids.has(id)).map((id) => `${c.slug} -> ${id}`),
     );
-    expect(dangling).toEqual([]);
-  });
-
-  it('review productIds all resolve to a real product', () => {
-    const ids = new Set(products.map((p) => p.id));
-    const dangling = reviews.filter((r) => !ids.has(r.productId)).map((r) => r.id);
     expect(dangling).toEqual([]);
   });
 
@@ -147,7 +136,8 @@ describe('fixture conformance', () => {
   });
 
   it('every order satisfies orderSchema', () => {
-    expectAllValid(orderSchema, orders, 'order');
+    // The seeds are stored orders: the actions are worked out on every read from the status (the mock's rule), so they carry none.
+    expectAllValid(orderSchema.omit({ actions: true }), orders, 'order');
   });
 
   it('order codes are unique', () => {

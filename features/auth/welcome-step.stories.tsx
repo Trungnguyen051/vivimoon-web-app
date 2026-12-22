@@ -4,7 +4,6 @@ import { vouchers, welcomeVoucher } from '@/content/mock/vouchers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { useSessionStore } from '@/features/session/session-store';
-import { useToastStore } from '@/features/toast/toast-store';
 import { useAuthStore } from './auth-store';
 import { AuthPopupFrame } from './auth-popup';
 import { WelcomeStep, type WelcomeReads } from './welcome-step';
@@ -39,7 +38,6 @@ const meta = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
-    useToastStore.setState({ toast: null, open: false });
     useSessionStore.getState().setUser(MOCK.member);
     useAuthStore.setState({ isOpen: true, step: 'welcome', from: 'complete-profile', openingId: 1, phone: MOCK.member.phone, next: undefined });
   },

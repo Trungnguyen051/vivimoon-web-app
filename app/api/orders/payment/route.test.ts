@@ -50,8 +50,8 @@ describe('/api/orders/payment', () => {
   });
 
   it('409s a QR cancel once the order has shipped', async () => {
-    const { code, id } = await placeQr();
-    (await mockOrders.get(id))!.status = 'shipped';
+    const { code } = await placeQr();
+    (await mockOrders.findByCode(code))!.status = 'shipped';
     expect((await post({ code, action: 'cancel' })).status).toBe(409);
   });
 

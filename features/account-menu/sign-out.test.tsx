@@ -9,7 +9,7 @@ import type { CartLine } from '@/features/cart/cart.types';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
+import { resetToasts } from '@/tests/toasts';
 import { atWidth } from '@/tests/at-width';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 
@@ -55,7 +55,7 @@ async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
   render(
     <>
       <Header locale={locale} dict={dict} menu={MENU} />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>,
   );
   await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
@@ -70,7 +70,7 @@ beforeEach(() => {
   nav.refresh.mockReset();
   useSessionStore.setState({ user: USER, status: 'authenticated' });
   useCartStore.setState({ lines: [LINE], hydrated: true, voucherCode: 'VIVI50' });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   useAuthStore.setState({ isOpen: false });
 });
 afterEach(() => {
@@ -143,7 +143,7 @@ describe('confirming', () => {
       expect(useCartStore.getState().voucherCode).toBeUndefined();
       expect(await screen.findByText(dict.accountMenu.signOut.done)).toBeVisible();
       // Announced: by the time it shows, no pop-up hides the toast's region from screen readers.
-      expect(screen.getAllByRole('status').some((el) => el.textContent === dict.accountMenu.signOut.done)).toBe(true);
+      expect(screen.getByRole('region', { name: dict.common.notifications })).toHaveTextContent(dict.accountMenu.signOut.done);
       if (home) expect(nav.push).toHaveBeenCalledWith(homePath(locale));
       else expect(nav.push).not.toHaveBeenCalled();
       expect(nav.refresh).toHaveBeenCalled();

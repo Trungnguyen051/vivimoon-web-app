@@ -28,15 +28,14 @@ let announcedHere: Tier | undefined;
 /**
  * @summary Shows the tier-up toast for a loyalty read made on the server, which spent the notice; a read in the browser goes through `readLoyaltyAndAnnounce` instead.
  *
- * Renders nothing; announces once, when the page mounts.
+ * Renders nothing; announces each new `tier` it gets, on mount and when a `router.refresh()` brings the read that spent the notice
+ * (signing in from the account pop-up, a cancel, a sign-out), once per tier per tab.
  */
 export function AnnounceTierUp({ dict, tier }: { dict: TierUpDict; /** The read's `member.tierUp`: absent, nothing shows. */ tier?: Tier }) {
   useEffect(() => {
     if (!tier || tier === announcedHere) return;
     announcedHere = tier;
     announce(dict, tier);
-    // Once per page: the notice is spent with the read that rendered it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [dict, tier]);
   return null;
 }

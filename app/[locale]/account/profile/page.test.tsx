@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { locales } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import type { User } from '@/lib/api/schemas/auth';
+import { AccountMenuPanel } from '@/features/account-menu/account-menu';
+import AccountPage from './page';
+
+const selfFetch = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: selfFetch }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/vi/account/profile',
+  notFound: vi.fn(),
+}));
+
+const account: User = { id: 'u-001', phone: '0912345678', name: 'Mai', createdAt: '2026-01-15T09:00:00.000Z' };
+
+beforeEach(() => {
+  selfFetch.mockImplementation(async () => new Response(JSON.stringify({ ok: true, data: account })));
+});
+
+/** The page as the server renders it for an address's query string. */
+const pageAt = (locale: string, query: string) => {
+  const sp = new URLSearchParams(query);
+  // Next hands a repeated key over as an array.
+  const searchParams = Object.fromEntries([...new Set(sp.keys())].map((key) => [key, sp.getAll(key).length > 1 ? sp.getAll(key) : sp.get(key)!]));
+  return AccountPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(searchParams) });
+};
+
+describe('the account info page', () => {
+  it.each(locales)('opens in edit with the birthday focused when the Account Menu\'s "Thêm ngay" is followed, in %s', async (locale) => {
+    const dict = getDictionary(locale);
+    const menu = render(
+      <AccountMenuPanel
+        open onOpenChange={vi.fn()} onRetry={vi.fn()} locale={locale} dict={dict}
+        name={account.name} hasBirthday={false} reads="loading"
+      />,
+    );
+    const href = screen.getByRole('link', { name: dict.accountMenu.addBirthday }).getAttribute('href')!;
+    menu.unmount();
+
+    const target = new URL(href, 'http://localhost');
+    expect(target.pathname).toBe(`/${locale}/account/profile`);
+    render(await pageAt(locale, target.search));
+    expect(screen.getByLabelText(dict.account.dob)).toHaveFocus();
+  });
+
+  it('shows the view for a plain address, and ignores any other value of "edit"', async () => {
+    const dict = getDictionary('vi');
+    for (const query of ['', 'edit=name', 'edit=', 'edit=Birthday']) {
+      const { unmount } = render(await pageAt('vi', query));
+      expect(screen.getByRole('button', { name: dict.account.edit }), query).toBeInTheDocument();
+      expect(screen.queryByLabelText(dict.account.dob), query).toBeNull();
+      unmount();
+    }
+  });
+
+  it('reads the first of a repeated "edit"', async () => {
+    render(await pageAt('vi', 'edit=birthday&edit=name'));
+    expect(screen.getByLabelText(getDictionary('vi').account.dob)).toHaveFocus();
+  });
+
+  it('renders nothing for a visitor with no session, for the layout to cover with the sign-in pop-up', async () => {
+    selfFetch.mockImplementation(async () => new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'Sign in' } })));
+    expect(await pageAt('vi', '')).toBeNull();
+  });
+});

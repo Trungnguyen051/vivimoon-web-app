@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { OrderDetailView } from '@/components/commerce/order-detail-view';
+import { withProducts } from '@/components/commerce/history-lines';
 import type { Order } from '@/lib/api/schemas/orders';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../../read-account';
+import { OrderDetail } from './order-detail';
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: raw, id } = await params;
@@ -16,13 +17,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
   // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
   if (!order) return null;
 
+  const lines = await withProducts(order.lines);
+
   return (
     <PageTransition>
-      <>
-        <div className="mx-auto w-full max-w-[720px]">
-          <OrderDetailView order={order} locale={locale} dict={dict} signedIn />
-        </div>
-      </>
+      <OrderDetail order={order} lines={lines} locale={locale} dict={dict} signedIn />
     </PageTransition>
   );
 }

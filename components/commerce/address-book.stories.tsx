@@ -48,6 +48,7 @@ const editShown = (badge: string): NonNullable<Story['play']> => async (context)
   await userEvent.click(screen.getAllByRole('button', { name: t.edit })[1]);
   await expect(await screen.findByRole('heading', { name: t.editTitle })).toBeVisible();
   await expect(screen.getByRole('button', { name: t.remove })).toBeVisible();
+  await expect(screen.getByLabelText(dict.checkout.email)).toBeInTheDocument();
 };
 
 /** @summary The member's two saved Addresses, the default badged, each with "Sửa" and "Sử dụng", at 1440. Frame 1098:76839. */
@@ -62,7 +63,7 @@ export const ListMobile: Story = {
   parameters: { a11y: { test: 'todo' } },
   ...mobile, play: listShown(t.defaultBadgeShort) };
 
-/** @summary "Sửa địa chỉ" for a non-default Address: the form, the default tick, "Xoá địa chỉ" and "Lưu chỉnh sửa", at 1440. Frame 1098:78433. */
+/** @summary "Sửa địa chỉ" for a non-default Address: the form with its email, the round default tick, "Xoá địa chỉ" and "Lưu chỉnh sửa", at 1440. Frame 1098:78433. */
 export const EditDesktop: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },

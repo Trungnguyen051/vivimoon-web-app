@@ -242,7 +242,7 @@ describe('mockAuth.verifyOtp follow-on steps', () => {
     const user = await signUp();
     expect((await mockLoyalty.get(user.id)).balance).toBe(order.totals.pointsToEarn);
     expect(order.totals.pointsToEarn).toBeGreaterThan(0);
-    expect((await mockOrders.list(user.id)).map((o) => o.id)).toEqual([order.id]);
+    expect((await mockOrders.list(user.id)).orders.map((o) => o.id)).toEqual([order.id]);
   });
 
   it('claims nothing twice: a later OTP sign-in finds no Held Points left', async () => {
@@ -263,7 +263,7 @@ describe('mockAuth.verifyOtp follow-on steps', () => {
     const order = await guestOrder();
     vi.spyOn(mockLoyalty, 'claimHeld').mockRejectedValue(new Error('ledger down'));
     const user = await signUp();
-    expect((await mockOrders.list(user.id)).map((o) => o.id)).toEqual([order.id]);
+    expect((await mockOrders.list(user.id)).orders.map((o) => o.id)).toEqual([order.id]);
   });
 
   it('leaves a reset challenge alone: it signs no one in', async () => {

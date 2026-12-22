@@ -1,6 +1,6 @@
 import { loyaltyHistory as seedHistory, memberSpend as seedSpend } from '@/content/mock';
 import { TIERS as TIER_IDS, type LoyaltyBalance, type LoyaltyEntry, type LoyaltyMember, type Tier } from '@/lib/api/schemas/loyalty';
-import type { Order } from '@/lib/api/schemas/orders';
+import type { StoredOrder } from '@/lib/api/schemas/orders';
 import { phoneKey } from '@/lib/api/schemas/auth';
 import { pointsEarnedFor } from '@/lib/loyalty/rules';
 
@@ -43,7 +43,7 @@ function memberFor(userId: string): LoyaltyMember {
   return {
     tier: TIERS[rank].tier,
     tiers: TIERS.map((t) => t.tier),
-    ...(next ? { next: { tier: next.tier, remaining: next.minSpend - total } } : {}),
+    ...(next ? { next: { tier: next.tier, remaining: next.minSpend - total }, progress: (total - TIERS[rank].minSpend) / (next.minSpend - TIERS[rank].minSpend) } : {}),
     topTierBenefit: TOP_TIER_BENEFIT,
     ...(risen ? { tierUp: TIERS[rank].tier } : {}),
   };
@@ -59,12 +59,12 @@ function randomEntryId(): string {
   return `loy-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function entry(points: number, order: Order): LoyaltyEntry {
+function entry(points: number, order: StoredOrder): LoyaltyEntry {
   return { id: randomEntryId(), points, description: `Order ${order.code}`, orderId: order.id, createdAt: new Date().toISOString() };
 }
 
 /** Pricing's figure; an order placed before #204 has none, so it is earned by today's rule. */
-const earnedBy = (order: Order) => order.totals.pointsToEarn ?? pointsEarnedFor(order.totals.total);
+const earnedBy = (order: StoredOrder) => order.totals.pointsToEarn ?? pointsEarnedFor(order.totals.total);
 
 export const mockLoyalty = {
   /** The member's read: it spends a pending tier-up notice, so only the loyalty route calls it. */
@@ -82,7 +82,7 @@ export const mockLoyalty = {
    * Called by the orders mock once an order is placed (ADR-0028). Credits
    * the points the order earned as a history entry (GLOSSARY.md "Loyalty").
    */
-  async award(userId: string, order: Order): Promise<LoyaltyEntry[]> {
+  async award(userId: string, order: StoredOrder): Promise<LoyaltyEntry[]> {
     const entries = [earnedBy(order)].filter((p) => p !== 0).map((p) => entry(p, order));
     historyFor(userId).push(...entries);
     spend[userId] = (spend[userId] ?? 0) + order.totals.total;
@@ -90,7 +90,7 @@ export const mockLoyalty = {
   },
 
   /** A guest order's points, held against its phone until an account verifies it (ADR-0024). */
-  async hold(phone: string, order: Order): Promise<void> {
+  async hold(phone: string, order: StoredOrder): Promise<void> {
     const points = earnedBy(order);
     if (points === 0) return;
     const key = phoneKey(phone);

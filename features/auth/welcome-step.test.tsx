@@ -36,7 +36,7 @@ afterEach(() => {
 function network(failing?: '/api/vouchers' | '/api/loyalty') {
   const fetchMock = vi.fn(async (url: string) => {
     if (url === failing) return fail({ code: 'server_error', message: 'Down' }, 500);
-    if (url === '/api/vouchers') return ok(WALLET);
+    if (url === '/api/vouchers') return ok({ vouchers: WALLET, counts: { available: WALLET.length, used: 0, expired: 0 } });
     if (url === '/api/loyalty') return ok({ balance: 0, history: [], member: MEMBER });
     throw new Error(`unexpected ${url}`);
   });
@@ -89,7 +89,7 @@ describe('welcome', () => {
       expect(resolveRoute(SEGMENT_ROOT, pathSegments(`/${locale}/account/vouchers`, { stripLocale: true }))).not.toBeNull();
       await userEvent.click(wallet);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(toast().open).toBe(false);
+      expect(toast()).toBeUndefined();
     },
   );
 
@@ -109,7 +109,7 @@ describe('welcome', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(router.push).not.toHaveBeenCalled();
-    expect(toast().open).toBe(false);
+    expect(toast()).toBeUndefined();
   });
 
   it('goes to next on "Mua sắm ngay", when the pop-up was opened with one', async () => {
@@ -129,6 +129,6 @@ describe('welcome', () => {
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(`/${locale}/loyalty`, { stripLocale: true }))).not.toBeNull();
     await userEvent.click(link);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast().open).toBe(false);
+    expect(toast()).toBeUndefined();
   });
 });

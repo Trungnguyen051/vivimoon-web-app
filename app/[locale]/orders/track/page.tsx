@@ -8,6 +8,7 @@ import { fetchViaSelf } from '@/lib/api/server-fetch';
 import { readSessionUserId } from '@/lib/auth/cookie';
 import type { ApiResult } from '@/lib/api/client';
 import { normalizeOrderCode, type PublicOrder } from '@/lib/api/schemas/orders';
+import { withProducts } from '@/components/commerce/history-lines';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import { OrderLookupForm } from '@/components/commerce/order-lookup-form';
 import { PageTransition } from '@/components/layout/page-transition';
@@ -44,6 +45,7 @@ export default async function TrackOrderPage({ params, searchParams }: {
     normalizeOrderCode(typed) ? lookUpOrder(typed) : undefined,
     readSessionUserId().then(Boolean),
   ]);
+  const lines = order ? await withProducts(order.lines) : [];
 
   return (
     <PageTransition>
@@ -87,7 +89,7 @@ export default async function TrackOrderPage({ params, searchParams }: {
           </div>
         ) : (
           <div className="mx-auto w-full max-w-[720px] px-4 py-10">
-            <OrderDetailView order={order} locale={locale} dict={dict} signedIn={signedIn} />
+            <OrderDetailView order={order} lines={lines} locale={locale} dict={dict} signedIn={signedIn} titleAs="h2" />
           </div>
         )}
       </div>

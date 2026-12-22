@@ -1,4 +1,5 @@
 import type { Voucher } from '@/lib/api/schemas/cart';
+import { DAY_MS } from '@/lib/vouchers/wallet';
 
 /**
  * Mock vouchers (spec §6). `POST /api/cart/price` auto-selects the single
@@ -132,3 +133,63 @@ export const welcomeVoucher: Omit<Voucher, 'expiresAt'> = {
   minSpend: 300_000,
   status: 'active',
 };
+
+/**
+ * The codes a member can type into the wallet's box ("Lưu voucher") and keep, by code; every other code is unknown or expired
+ * (`not_found`). `VIVI15` is the saved-code frame's (1296:30085, 1355:26833: "Giảm 15%, tối đa 40K", "Đơn từ 350K · Mã VIVI15"). The mock stamps the
+ * expiry `SAVED_DAYS` after the save, so it never goes stale.
+ */
+export const saveableVouchers: Record<string, Omit<Voucher, 'expiresAt'>> = {
+  VIVI15: {
+    code: 'VIVI15', title: 'Giảm 15%, tối đa 40K', description: 'Giảm 15% tối đa 40.000₫ cho đơn hàng từ 350.000₫.',
+    type: 'percent', value: 15, minSpend: 350_000, status: 'active',
+  },
+  THANKYOU20: {
+    code: 'THANKYOU20', title: 'Giảm 20K cho mọi đơn', description: 'Giảm 20.000₫ cho đơn hàng từ 150.000₫.',
+    type: 'fixed', value: 20_000, minSpend: 150_000, status: 'active',
+  },
+};
+export const SAVED_DAYS = 30;
+
+/**
+ * The terms the wallet's pop-up lists, by voucher code, in the frames' words (Figma 1296:30529, 1355:27161): scope, minimum order,
+ * the discount, who may use it, and the expiry. A voucher with no entry sends no `terms`, so the pop-up shows its description.
+ */
+export const walletTerms: Record<string, string[]> = {
+  SUMMER10: [
+    'Áp dụng cho tất cả lens và phụ kiện Vivimoon.',
+    'Giá trị đơn tối thiểu 250.000₫ (tính sau giảm giá sản phẩm, trước phí vận chuyển).',
+    'Giảm 10% / đơn.',
+    'Mỗi tài khoản dùng 1 lần. Không áp dụng cùng voucher giảm giá khác (được dùng cùng voucher Freeship).',
+  ],
+  FREESHIP: ['Áp dụng cho mọi đơn hàng đã có địa chỉ giao hàng.', 'Dùng được cùng voucher giảm giá khác.'],
+  VIVI10: ['Áp dụng cho đơn đầu tiên của tài khoản.', 'Giá trị đơn tối thiểu 300.000₫ (tính sau giảm giá sản phẩm, trước phí vận chuyển).', 'Giảm 50.000₫ / đơn.'],
+};
+
+/**
+ * What only a seeded account's wallet holds beside `vouchers` (never priced by the cart): one voucher a couple of days from expiry
+ * (the frames' "Còn 2 ngày"), one expired, and, when the account has a delivered order, one used on it. Stamped from the start of
+ * today (UTC) when the wallet is read, so its dates never go stale and two reads in one day agree. The titles and amounts are the frames' ("Freeship tối đa 30K",
+ * "Giảm 20%, tối đa 50K", "Giảm 30K cho đơn đầu tiên").
+ */
+export function walletExtras(now: number, deliveredOrder: { id: string; code: string } | undefined): Voucher[] {
+  const today = Math.floor(now / DAY_MS) * DAY_MS;
+  const iso = (ms: number) => new Date(ms).toISOString();
+  return [
+    {
+      code: 'FREESHIP30', title: 'Freeship tối đa 30K', description: 'Miễn phí vận chuyển tối đa 30.000₫ cho đơn từ 300.000₫.',
+      type: 'shipping', value: 30_000, minSpend: 300_000, expiresAt: iso(today + 2 * DAY_MS), status: 'active',
+    },
+    {
+      code: 'VIVI20', title: 'Giảm 20%, tối đa 50K', description: 'Giảm 20% tối đa 50.000₫ cho đơn hàng từ 500.000₫.',
+      type: 'percent', value: 20, minSpend: 500_000, expiresAt: iso(today - 20 * DAY_MS), status: 'expired',
+    },
+    ...(deliveredOrder
+      ? [{
+          code: 'NEWUSED30', title: 'Giảm 30K cho đơn đầu tiên', description: 'Giảm 30.000₫ cho đơn hàng đầu tiên từ 199.000₫.',
+          type: 'fixed' as const, value: 30_000, minSpend: 199_000, expiresAt: iso(today + 60 * DAY_MS), status: 'used' as const,
+          usedOn: { orderId: deliveredOrder.id, orderCode: deliveredOrder.code, usedAt: iso(today - 30 * DAY_MS) },
+        }]
+      : []),
+  ];
+}

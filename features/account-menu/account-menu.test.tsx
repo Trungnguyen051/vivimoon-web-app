@@ -10,7 +10,7 @@ import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { useSessionStore, type SessionUser } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { atWidth } from '@/tests/at-width';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { ACCOUNT_MENU_ROWS } from './rows';
@@ -46,15 +46,18 @@ function memberAt(tier: LoyaltyMember['tier'], extra: Partial<LoyaltyMember> = {
   };
 }
 
+/** The wallet read: the available tab's vouchers (none needed here) and the counts, `available` of them. */
+const wallet = (available: number) => ({ vouchers: [], counts: { available, used: 2, expired: 4 } });
 const ok = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
 const fail = () => new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'boom' } }), { status: 500 });
 
 type Answers = { loyalty?: () => Response; vouchers?: () => Response };
-function network({ loyalty = () => ok({ balance: 0, history: [], member: memberAt('vilenser') }), vouchers = () => ok([{}, {}, {}]) }: Answers = {}) {
+function network({ loyalty = () => ok({ balance: 0, history: [], member: memberAt('vilenser') }), vouchers = () => ok(wallet(3)) }: Answers = {}) {
   const fetchMock = vi.fn(async (path: string) => {
     if (path === '/api/loyalty') return loyalty();
     if (path === '/api/vouchers') return vouchers();
     if (path === '/api/auth/logout') return ok({});
+    if (path === '/api/account') return ok({ id: 'u-001', hasPassword: true });
     throw new Error(`unexpected ${path}`);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -66,7 +69,7 @@ function Page({ locale }: { locale: Locale }) {
   return (
     <>
       <Header locale={locale} dict={dict} menu={MENU} />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   );
 }
@@ -84,7 +87,7 @@ beforeEach(() => {
   nav.pathname = '/vi/about';
   nav.push.mockReset();
   nav.refresh.mockReset();
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
 });
 afterEach(() => {
   useSessionStore.setState({ user: null, status: 'unknown' });
@@ -173,7 +176,7 @@ describe('the tier card', () => {
 
   it.each(['loyalty', 'vouchers'] as const)('shows a failure in its place when the %s read fails, and the rows still work', async (which) => {
     let failing = true;
-    network({ [which]: () => (failing ? fail() : which === 'loyalty' ? ok({ balance: 0, history: [], member: memberAt('vilenser') }) : ok([])) });
+    network({ [which]: () => (failing ? fail() : which === 'loyalty' ? ok({ balance: 0, history: [], member: memberAt('vilenser') }) : ok(wallet(0))) });
     const { dict, menu } = await openMenu();
     expect(await menu.findByRole('alert')).toHaveTextContent(dict.accountMenu.failed);
     expect(menu.queryByRole('link', { name: /loyalty/ })).not.toBeInTheDocument();
@@ -205,7 +208,8 @@ describe('the birthday banner', () => {
     const { dict, menu } = await openMenu(locale, { ...USER, dob: undefined });
     expect(menu.getByRole('heading', { name: dict.accountMenu.birthdayTitle })).toBeInTheDocument();
     const add = menu.getByRole('link', { name: dict.accountMenu.addBirthday });
-    expect(add).toHaveAttribute('href', `/${locale}/account/profile`);
+    // The page opens in edit with the birthday focused: profile/page.test.tsx follows this link into it.
+    expect(add).toHaveAttribute('href', `/${locale}/account/profile?edit=birthday`);
     await userEvent.click(add);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -226,24 +230,25 @@ describe('the rows', () => {
       ACCOUNT_MENU_ROWS.map((row) => (row.id === 'vouchers' ? `${dict.accountMenu.rows[row.id]} 3` : dict.accountMenu.rows[row.id])),
     );
     for (const row of ACCOUNT_MENU_ROWS) {
-      if (row.target === 'sign-out') continue;
+      if (row.group === 'actions') continue;
       const href = menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows[row.id]}`) }).getAttribute('href')!;
       expect(href).toBe(`/${locale}/account/${row.target}`);
       expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true })), href).not.toBeNull();
     }
-    // Change password is done on the account info page until the Account pages spec.
-    expect(menu.getByRole('link', { name: dict.accountMenu.rows['change-password'] })).toHaveAttribute('href', `/${locale}/account/profile`);
+    // Change password is an action, like "Đăng xuất": no address (#430).
+    expect(menu.queryByRole('link', { name: dict.accountMenu.rows['change-password'] })).not.toBeInTheDocument();
+    expect(menu.getByRole('button', { name: dict.accountMenu.rows['change-password'] })).toBeInTheDocument();
   });
 
-  it.each(ACCOUNT_MENU_ROWS.filter((row) => row.target !== 'sign-out'))('$id closes the menu as it opens its page', async (row) => {
+  it.each(ACCOUNT_MENU_ROWS.filter((row) => row.group === 'pages'))('$id closes the menu as it opens its page', async (row) => {
     network();
     const { dict, menu } = await openMenu();
     await userEvent.click(menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows[row.id]}`) }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it.each([0, 1, 5])('Ví Voucher shows the number of vouchers the wallet returns (%i)', async (count) => {
-    network({ vouchers: () => ok(Array.from({ length: count }, (_, i) => ({ id: `v-${i}` }))) });
+  it.each([0, 1, 5])('Ví Voucher shows the wallet\'s available count, not the other tabs\' (%i)', async (count) => {
+    network({ vouchers: () => ok(wallet(count)) });
     const { dict, menu } = await openMenu();
     const row = menu.getByRole('link', { name: new RegExp(`^${dict.accountMenu.rows.vouchers}`) });
     await waitFor(() => expect(row).toHaveAccessibleName(count ? `${dict.accountMenu.rows.vouchers} ${count}` : dict.accountMenu.rows.vouchers));
@@ -260,6 +265,16 @@ describe('the rows', () => {
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });
 
+  it.each(locales)('"Đổi mật khẩu" opens the change-password pop-up over the menu, in %s (#430)', async (locale) => {
+    const fetchMock = network();
+    const { dict, menu } = await openMenu(locale);
+    await userEvent.click(menu.getByRole('button', { name: dict.accountMenu.rows['change-password'] }));
+    expect(await screen.findByRole('dialog', { name: dict.accountMenu.changePassword.title })).toBeInTheDocument();
+    // The menu stays open behind it, as it does behind the sign-out confirm.
+    expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(2);
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'PATCH' }));
+  });
+
   it('shows nothing the frames do not draw', async () => {
     network();
     const { menu } = await openMenu('vi');
@@ -274,7 +289,7 @@ describe('the tier-up notice', () => {
       network({ loyalty: () => ok({ balance: 0, history: [], member: memberAt(tier, { tierUp: tier }) }) });
       const { dict } = await openMenu(locale);
       const status = await screen.findByText(fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }));
-      expect(status.closest('[role="status"]')).not.toBeNull();
+      expect(status.closest('[aria-live="polite"]')).not.toBeNull();
     },
   );
 
@@ -282,6 +297,6 @@ describe('the tier-up notice', () => {
     network();
     const { dict, menu } = await openMenu();
     await menu.findByRole('link', { name: new RegExp(dict.tiers['vip-vilenser']) });
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 });

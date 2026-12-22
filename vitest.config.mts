@@ -27,6 +27,8 @@ export default defineConfig({
         // Stories run in a real browser and each is compared against its stored screenshot.
         plugins: [storybookTest({ configDir: path.join(import.meta.dirname, '.storybook') })],
         resolve: { alias },
+        // Found late (only the toast host imports it), Vite would pre-bundle it mid-run and reload, emptying the stories then running.
+        optimizeDeps: { include: ['@base-ui/react/toast'] },
         test: {
           name: 'storybook',
           // Every file shares one browser frame and each test resizes it; in parallel they race.

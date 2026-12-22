@@ -141,10 +141,35 @@
   }
 }
 
+/* The site header's height on a phone: py-1, a size-10 button and a 1px border, 49px at the default font size. The order history's tabs
+   stick at that offset. */
+:root {
+  --site-header-height: calc(3rem + 1px);
+}
+
+/* Phone order history (`ScrollAwayRow`): the header and the tabs slide off together on the way down and back on the way up. Both stay
+   while keyboard focus is inside them and while the header's menu or search is open. The margin keeps a focused element in
+   the list out from under the two (WCAG 2.4.11). Not `scroll-padding` on the page: focus inside the two would then scroll it to the top.
+   Under reduced motion the rule at the end of this file cuts the slide. */
+@media (width < 64rem) {
+  [data-scroll-away] ~ * :is(a, button) {
+    scroll-margin-top: calc(var(--site-header-height) + 34px);
+  }
+  :root:has([data-scroll-away]) :is([data-site-header], [data-scroll-away]) {
+    transition: translate var(--transition-duration-base) var(--ease-out);
+  }
+  :root[data-scrolled-away]:not(:has([data-site-header] :focus-visible, [data-scroll-away] :focus-visible, [data-site-header] [aria-expanded='true']))
+    :is([data-site-header], [data-scroll-away]) {
+    translate: 0 calc(-1 * var(--scrolled-away));
+    transition-timing-function: var(--ease-in-out);
+  }
+}
+
 /* The phone's product page keeps room under its footer for the bar fixed to the bottom (#390): 84px as
    1129:4487 draws it, plus the safe area under it. The bar in AddToCart takes its height from the same
-   variable, so the room always equals the bar. Outside the base layer, so no unlayered body padding can override it. */
-body:has([data-buy-bar]) {
+   variable, so the room always equals the bar. Outside the base layer, so no unlayered body padding can override it.
+   The account pages' sticky bar of buttons (#426) is drawn 84px too (1352:25374), so it shares the variable. */
+body:has([data-buy-bar], [data-sticky-bar]) {
   --buy-bar-height: calc(84px + env(safe-area-inset-bottom));
   /* `!important`: a host's own body padding (Storybook's fullscreen layout, two classes) would otherwise win and the bar would cover the page's end. */
   @apply max-lg:pb-(--buy-bar-height)!;

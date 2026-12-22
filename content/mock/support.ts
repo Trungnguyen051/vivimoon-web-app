@@ -586,7 +586,7 @@ export const faqEntries: FaqEntry[] = [
       ],
     },
     links: [
-      { href: '/account/loyalty', label: { vi: 'Xem điểm của tôi', en: 'See your points' } },
+      { href: '/loyalty', label: { vi: 'Xem điểm của tôi', en: 'See your points' } },
     ],
   },
   {

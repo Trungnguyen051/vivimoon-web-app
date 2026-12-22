@@ -201,7 +201,7 @@ describe('auth routes', () => {
     const { data } = await (await register(post({ phone: '0900000005', name: 'Mới', password: 'abcdefg1' }))).json();
     const { data: verified } = await (await otpVerify(post({ otpId: data.otpId, code: data.devCode }))).json();
     const userId = verified.user.id;
-    const historyIds = async () => ((await (await listOrders()).json()).data as Order[]).map((o) => o.id).sort();
+    const historyIds = async () => ((await (await listOrders(new Request('http://x/api/orders'))).json()).data.orders as Order[]).map((o) => o.id).sort();
     const detail = (id: string) => orderDetail(post({}), { params: Promise.resolve({ id }) });
 
     expect(await historyIds()).toEqual(mine.map((o) => o.id).sort());

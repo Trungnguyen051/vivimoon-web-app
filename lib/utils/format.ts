@@ -62,3 +62,8 @@ export function formatDate(date: string): string {
 export function formatPhone(digits: string): string {
   return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)].filter(Boolean).join(' ');
 }
+
+/** Today on the shopper's own calendar as "2026-12-21": the latest day a date input may take. */
+export function todayIso(): string {
+  return new Date().toLocaleDateString('en-CA');
+}

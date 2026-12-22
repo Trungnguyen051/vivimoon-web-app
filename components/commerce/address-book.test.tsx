@@ -6,7 +6,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { atWidth } from '@/tests/at-width';
 import { enter } from '@/tests/enter';
 import { pickPlace, stubFetch } from '@/tests/support/checkout-helpers';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import type { SavedAddress } from '@/lib/api/schemas/account';
 
 // The real address routes over the mock store, reached through a stubbed fetch.
@@ -20,6 +20,7 @@ const one = await import('@/app/api/account/addresses/[id]/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockAddressesState } = await import('@/lib/api/resources/account/mock');
 const { AddressBook } = await import('./address-book');
+const { mockAccount } = await import('@/lib/api/resources/account/mock');
 
 const dict = getDictionary('en');
 const t = dict.addressBook;
@@ -42,7 +43,7 @@ const card = async (name: string) => (await screen.findByText(name)).closest('li
 beforeEach(() => {
   jar.set('vivimoon_session', signSession('u-001'));
   resetMockAddressesState();
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   used.mockClear();
   atWidth(true);
   stubFetch(routes);
@@ -70,8 +71,8 @@ describe('AddressBook', () => {
     await userEvent.click(within(await card('88 Nguyễn Huệ, Bến Thành, Hồ Chí Minh')).getByRole('button', { name: t.use }));
     expect(used).toHaveBeenCalledWith(expect.objectContaining({ id: 'addr-seed-2' }));
     expect(screen.queryByRole('heading', { name: t.title })).not.toBeInTheDocument();
-    expect(useToastStore.getState().toast?.message).toBe('Applied the address of Nguyễn Thị Mai');
-    expect(useToastStore.getState().toast?.tone).toBe('success');
+    expect(lastToast()?.message).toBe('Applied the address of Nguyễn Thị Mai');
+    expect(lastToast()?.tone).toBe('success');
   });
 
   it('shows the empty state for an account with no Addresses, and adds one from it', async () => {
@@ -84,7 +85,6 @@ describe('AddressBook', () => {
 
   it('turns "Add address" off at the limit', async () => {
     const { ADDRESS_LIMIT } = await import('@/lib/api/schemas/account');
-    const { mockAccount } = await import('@/lib/api/resources/account/mock');
     for (let i = 2; i < ADDRESS_LIMIT; i++) await mockAccount.addAddress('u-001', { recipient: 'X', phone: '0900000000', line1: `${i}`, ward: 'W', province: 'P' });
     render(<Harness />);
     expect(await screen.findByRole('button', { name: t.add })).toBeDisabled();
@@ -100,7 +100,7 @@ describe('AddressBook', () => {
     await enter(screen.getByLabelText('Street address'), '5 Pasteur');
     await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
     expect(await screen.findByText('5 Pasteur, Bến Nghé, Hồ Chí Minh')).toBeInTheDocument();
-    expect(useToastStore.getState().toast?.message).toBe(t.added);
+    expect(lastToast()?.message).toBe(t.added);
   });
 
   it('says what is missing, refuses a phone checkout would refuse, and saves nothing', async () => {
@@ -114,7 +114,6 @@ describe('AddressBook', () => {
     await enter(screen.getByLabelText('Street address'), '5 Pasteur');
     await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
     expect(screen.getByText(dict.checkout.errors.invalidPhone)).toBeInTheDocument();
-    const { mockAccount } = await import('@/lib/api/resources/account/mock');
     expect((await mockAccount.listAddresses('u-001')).addresses).toHaveLength(2);
   });
 
@@ -133,7 +132,6 @@ describe('AddressBook', () => {
   });
 
   it('shows the dictionary\'s words, not the route\'s, when a save is refused', async () => {
-    const { mockAccount } = await import('@/lib/api/resources/account/mock');
     const { ADDRESS_LIMIT } = await import('@/lib/api/schemas/account');
     render(<Harness />);
     await userEvent.click(await screen.findByRole('button', { name: t.add }));
@@ -158,7 +156,7 @@ describe('AddressBook', () => {
     const edited = await screen.findByText('99 Hai Bà Trưng, Bến Thành, Hồ Chí Minh');
     expect(within(edited.closest('li') as HTMLElement).getByText(t.defaultBadge)).toBeInTheDocument();
     expect(screen.getAllByText(t.defaultBadge)).toHaveLength(1);
-    expect(useToastStore.getState().toast?.message).toBe(t.saved);
+    expect(lastToast()?.message).toBe(t.saved);
   });
 
   it('gives the default Address a ticked, disabled box and no delete', async () => {
@@ -176,7 +174,20 @@ describe('AddressBook', () => {
     await userEvent.click(screen.getByRole('button', { name: t.remove }));
     await waitFor(() => expect(screen.queryByText('88 Nguyễn Huệ, Bến Thành, Hồ Chí Minh')).not.toBeInTheDocument());
     expect(screen.getByText('12 Lê Lợi, Bến Nghé, Hồ Chí Minh')).toBeInTheDocument();
-    expect(useToastStore.getState().toast?.message).toBe(t.removed);
-    expect(useToastStore.getState().toast?.tone).toBe('neutral');
+    expect(lastToast()?.message).toBe(t.removed);
+    expect(lastToast()?.tone).toBe('neutral');
+  });
+
+  it.each([['desktop', true], ['phone', false]])('shows and saves an Address\'s email on %s', async (_, wide) => {
+    atWidth(wide);
+    await mockAccount.patchAddress('u-001', 'addr-seed-2', { email: 'mai@example.vn' });
+    render(<Harness />);
+    await userEvent.click(within(await card('88 Nguyễn Huệ, Bến Thành, Hồ Chí Minh')).getByRole('button', { name: t.edit }));
+    const field = screen.getByLabelText(dict.checkout.email);
+    expect(field).toHaveValue('mai@example.vn');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'moi@example.vn');
+    await userEvent.click(screen.getByRole('button', { name: t.saveEdit }));
+    await waitFor(async () => expect((await mockAccount.listAddresses('u-001')).addresses[1].email).toBe('moi@example.vn'));
   });
 });

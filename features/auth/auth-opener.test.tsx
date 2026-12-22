@@ -60,7 +60,7 @@ function land(href: string, locale: Locale) {
     <>
       <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
       <AuthOpener />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>,
   );
   return dict;

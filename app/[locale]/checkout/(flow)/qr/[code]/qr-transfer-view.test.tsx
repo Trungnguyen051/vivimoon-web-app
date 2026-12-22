@@ -5,7 +5,7 @@ import { QrTransferView } from './qr-transfer-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import type { CartLine } from '@/lib/api/schemas/cart';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { atWidth } from '@/tests/at-width';
 
 const push = vi.fn();
@@ -42,7 +42,7 @@ describe('QrTransferView', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     push.mockReset();
-    useToastStore.setState({ toast: null, open: false });
+    resetToasts();
     atWidth(true);
   });
   afterEach(() => {
@@ -95,7 +95,7 @@ describe('QrTransferView', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
     expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'cancel' });
     await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: 'Đã huỷ đơn hàng' });
+    expect(lastToast()).toMatchObject({ tone: 'success', message: 'Đã huỷ đơn hàng' });
   });
 
   it('a cancel drops the purchase snapshot so the success page cannot report it', async () => {
@@ -117,7 +117,7 @@ describe('QrTransferView', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
     expect(push).not.toHaveBeenCalled();
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 
   it('shows the expired message once the hold is up, with "Tạo mã QR mới" in place of the confirm and cancel kept', () => {

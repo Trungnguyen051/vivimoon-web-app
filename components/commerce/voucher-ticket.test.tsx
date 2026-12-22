@@ -110,3 +110,124 @@ describe('VoucherTicket', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 });
+
+describe('in the Voucher Wallet', () => {
+  const ACTIVE: Voucher = { ...WELCOME, terms: ['Áp dụng cho mọi lens.', 'Mỗi tài khoản dùng 1 lần.'], expiresAt: '2099-12-31T00:00:00.000Z' };
+  const SOON: Voucher = { ...ACTIVE, daysLeft: 2 };
+  const USED: Voucher = { ...ACTIVE, status: 'used', usedOn: { orderId: 'order-9', orderCode: 'VV001240', usedAt: '2026-11-15T05:00:00.000Z' } };
+  const EXPIRED: Voucher = { ...ACTIVE, status: 'expired', expiresAt: '2020-01-01T00:00:00.000Z' };
+  const STATES = { active: ACTIVE, soon: SOON, used: USED, expired: EXPIRED } as const;
+  const wallet = (voucher: Voucher, locale: 'vi' | 'en', extra: Partial<React.ComponentProps<typeof VoucherTicket>> = {}) =>
+    render(<VoucherTicket voucher={voucher} locale={locale} dict={getDictionary(locale).voucherTicket} placement="wallet" usedHref="/orders/order-9" {...extra} />);
+
+  it.each(locales)('writes title, condition and code on both widths, "HSD {date}", "Điều kiện" and "Dùng" for a usable voucher, in %s', async (locale) => {
+    const dict = getDictionary(locale).voucherTicket;
+    const onUse = vi.fn();
+    wallet(ACTIVE, locale, { onUse });
+    expect(screen.getByText(ACTIVE.title)).toBeInTheDocument();
+    const second = screen.getByText(fill(dict.minSpend, { amount: formatPrice(300_000, 'VND', locale) }), { exact: false });
+    expect(second).toHaveTextContent(`· ${fill(dict.code, { code: 'VIVI10' })}`);
+    expect(screen.getByText(`· ${fill(dict.code, { code: 'VIVI10' })}`, { exact: false })).not.toHaveClass('lg:hidden');
+    expect(screen.getByText(fill(dict.walletExpiry, { date: formatDate(ACTIVE.expiresAt) }))).not.toHaveClass('text-red-2');
+    expect(screen.getByRole('button', { name: dict.conditions })).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: dict.use }));
+    expect(onUse).toHaveBeenCalledWith(ACTIVE);
+  });
+
+  it('turns "Dùng" (card and pop-up) and "Sử dụng ngay" off while there is no `onUse`', async () => {
+    const dict = getDictionary('vi').voucherTicket;
+    wallet(ACTIVE, 'vi');
+    expect(screen.getByRole('button', { name: dict.use })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: dict.useNow })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: dict.use })).toBeDisabled();
+  });
+
+  it.each(locales)('writes "Còn {n} ngày · HSD {date}" in red when the API sends daysLeft, in %s', (locale) => {
+    const dict = getDictionary(locale).voucherTicket;
+    wallet(SOON, locale);
+    const line = screen.getByText(`${fillCount(dict.daysLeft, 2, locale)} · ${fill(dict.walletExpiry, { date: formatDate(SOON.expiresAt) })}`);
+    expect(line).toHaveClass('text-red-2');
+  });
+
+  it.each(locales)('fades a used voucher: the order it went to as a link, a grey "Đã dùng" pill and no "Dùng", in %s', (locale) => {
+    const dict = getDictionary(locale).voucherTicket;
+    wallet(USED, locale);
+    const link = screen.getByRole('link', { name: fill(dict.usedOn, { code: 'VV001240', date: formatDate(USED.usedOn!.usedAt) }) });
+    expect(link).toHaveAttribute('href', '/orders/order-9');
+    expect(screen.getByText(dict.usedPill)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: dict.use })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: dict.conditions })).toBeInTheDocument();
+  });
+
+  it.each(locales)('fades an expired voucher: its HSD and a grey "Hết hạn" pill, no "Dùng", in %s', (locale) => {
+    const dict = getDictionary(locale).voucherTicket;
+    wallet(EXPIRED, locale);
+    expect(screen.getByText(fill(dict.walletExpiry, { date: formatDate(EXPIRED.expiresAt) }))).toBeInTheDocument();
+    expect(screen.getByText(dict.expiredPill)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: dict.use })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('an expired voucher is not red, even if the read carries daysLeft', () => {
+    const dict = getDictionary('vi').voucherTicket;
+    wallet({ ...EXPIRED, daysLeft: 1 }, 'vi');
+    expect(screen.getByText(fill(dict.walletExpiry, { date: formatDate(EXPIRED.expiresAt) }))).not.toHaveClass('text-red-2');
+  });
+
+  it.each(locales)('opens the terms pop-up from "Điều kiện" with the ticket, the terms as a list and "Sử dụng ngay" for a usable one, in %s', async (locale) => {
+    const dict = getDictionary(locale).voucherTicket;
+    const onUse = vi.fn();
+    wallet(ACTIVE, locale, { onUse });
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    const items = within(within(dialog).getByRole('list')).getAllByRole('listitem').map((li) => li.textContent);
+    expect(items).toEqual(ACTIVE.terms);
+    // The ticket again as the frames draw it: its title, its own "Điều kiện" (drawn, inert) and "Dùng".
+    expect(within(dialog).getByText(ACTIVE.title)).toBeInTheDocument();
+    expect(within(dialog).getByText(dict.conditions)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: dict.conditions })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: dict.useNow }));
+    expect(onUse).toHaveBeenCalledWith(ACTIVE);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('the pop-up ticket\'s "Dùng" does what "Sử dụng ngay" does: hands the voucher on and closes the pop-up', async () => {
+    const dict = getDictionary('vi').voucherTicket;
+    const onUse = vi.fn();
+    wallet(ACTIVE, 'vi', { onUse });
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    await userEvent.click(within(dialog).getByRole('button', { name: dict.use }));
+    expect(onUse).toHaveBeenCalledWith(ACTIVE);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it.each(['used', 'expired'] as const)('opens the terms of a %s voucher without "Sử dụng ngay"', async (state) => {
+    const dict = getDictionary('vi').voucherTicket;
+    wallet(STATES[state], 'vi');
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(ACTIVE.terms!.length);
+    expect(within(dialog).queryByRole('button', { name: dict.useNow })).not.toBeInTheDocument();
+  });
+
+  it('draws the pop-up ticket of a used voucher with the order it went to, as the card does', async () => {
+    const dict = getDictionary('vi').voucherTicket;
+    wallet(USED, 'vi');
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    expect(within(dialog).getByRole('link', { name: /VV001240/ })).toHaveAttribute('href', '/orders/order-9');
+  });
+
+  it('shows the voucher\'s description when it has no terms', async () => {
+    const dict = getDictionary('vi').voucherTicket;
+    wallet({ ...ACTIVE, terms: undefined, description: 'Mô tả của voucher.' }, 'vi');
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    expect(within(dialog).getByText('Mô tả của voucher.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('list')).not.toBeInTheDocument();
+  });
+});

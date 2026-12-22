@@ -67,11 +67,21 @@ describe('GET /api/loyalty', () => {
       expect(await member()).toEqual({
         tier,
         tiers,
-        ...(next ? { next: { tier: next, remaining: minSpend[next] - minSpend[tier] } } : {}),
+        ...(next ? { next: { tier: next, remaining: minSpend[next] - minSpend[tier] }, progress: 0 } : {}),
         topTierBenefit: TOP_BENEFIT,
         ...(i > 0 ? { tierUp: tier } : {}),
       });
     }
+  });
+
+  it('reports progress as the share of the way from the member\'s tier to the next, and none on the top tier', async () => {
+    signIn('u-halfway');
+    await spend('u-halfway', minSpend.vilenser + (minSpend['vip-vilenser'] - minSpend.vilenser) / 2);
+    expect((await member()).progress).toBe(0.5);
+    signIn('u-001'); // seeded 2.150.000₫: 650.000₫ of the 3.500.000₫ between Vilenser and Vip Vilenser
+    expect((await member()).progress).toBeCloseTo(650_000 / 3_500_000);
+    signIn('u-002');
+    expect((await member()).progress).toBeUndefined();
   });
 
   it('has members that draw each Account Menu frame: Thường, Vilenser and the top tier', async () => {

@@ -130,6 +130,48 @@ describe('useCartStore — persistence', () => {
     expect(store.getState().voucherCode).toBeUndefined();
   });
 
+  describe('a code picked on an empty cart (the wallet\'s "Dùng", spec #425)', () => {
+    it('is kept when the first line is added, and when a second one follows', async () => {
+      const store = await freshStore();
+      await store.persist.rehydrate();
+      store.getState().setVoucherCode('NEW30');
+      expect(store.getState().voucherCode).toBe('NEW30');
+      store.getState().add(makeLine(rxA));
+      expect(store.getState().voucherCode).toBe('NEW30');
+      store.getState().add(makeLine(rxB));
+      expect(store.getState().voucherCode).toBe('NEW30');
+    });
+
+    it('is kept across a reload with no line in the cart, and still there when the first line is added', async () => {
+      const store = await freshStore();
+      await store.persist.rehydrate();
+      store.getState().setVoucherCode('NEW30');
+      const store2 = await freshStore();
+      await store2.persist.rehydrate();
+      expect(store2.getState().lines).toHaveLength(0);
+      expect(store2.getState().voucherCode).toBe('NEW30');
+      store2.getState().add(makeLine(rxA));
+      expect(store2.getState().voucherCode).toBe('NEW30');
+    });
+
+    it('is kept when it is picked before the stored cart has loaded', async () => {
+      localStorage.setItem(KEY, JSON.stringify({ state: { lines: [], voucherCode: 'OLD' }, version: 0 }));
+      const store = await freshStore();
+      store.getState().setVoucherCode('NEW30');
+      await store.persist.rehydrate();
+      expect(store.getState().voucherCode).toBe('NEW30');
+    });
+
+    it('goes when the line that followed it is removed, as for any pick', async () => {
+      const store = await freshStore();
+      await store.persist.rehydrate();
+      store.getState().setVoucherCode('NEW30');
+      store.getState().add(makeLine(rxA));
+      store.getState().remove(lineKey('v1', rxA));
+      expect(store.getState().voucherCode).toBeUndefined();
+    });
+  });
+
   it('forgets the stored pick when the cart is cleared', async () => {
     const store = await freshStore();
     await store.persist.rehydrate();

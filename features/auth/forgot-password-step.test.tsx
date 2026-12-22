@@ -75,7 +75,7 @@ describe('the forgot-password step', () => {
     await userEvent.click(back);
     expect(within(dialog).getByRole('heading', { name: dict.auth.signInTitle })).toBeInTheDocument();
     expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(PHONE));
-    expect(toast().open).toBe(false);
+    expect(toast()).toBeUndefined();
   });
 
   it('keeps "Gửi mã OTP" off until the phone has 10 digits, so nothing is sent before', async () => {
@@ -248,7 +248,7 @@ describe('the new-password step', () => {
     expect(useSessionStore.getState()).toMatchObject({ user: USER, status: 'authenticated' });
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByText(dict.auth.reset.done).closest('[role="status"]')).not.toBeNull();
+    expect(screen.getByText(dict.auth.reset.done).closest('[aria-live="polite"]')).not.toBeNull();
   });
 
   it('goes to next after a new password, when the pop-up was opened with one', async () => {
@@ -315,7 +315,7 @@ describe('closing during forgot password', () => {
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast()).toMatchObject({ open: true, toast: { tone: 'error', message: dict.auth.signInFailed } });
+    expect(toast()).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/password/reset');
     expect(useSessionStore.getState().status).toBe('anonymous');
   });

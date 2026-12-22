@@ -1,6 +1,10 @@
 import { catalog } from '@/lib/api/resources/catalog';
 import type { OrderLine } from '@/lib/api/schemas/orders';
-import type { HistoryLine } from './order-history-card';
+
+/** An order line plus the catalogue facts the card shows; `product` is null once the variant is gone (ADR-0012). */
+export type HistoryLine = OrderLine & {
+  product: { id: string; slug: string; name: string; image?: string; sku: string; color?: string; compareAtPrice?: number; price: number } | null;
+};
 
 /** Catalogue facts per order line, looked up server-side; money stays the order's own, `product` is null once the variant is gone (ADR-0012). */
 export async function withProducts(lines: OrderLine[]): Promise<HistoryLine[]> {

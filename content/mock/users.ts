@@ -12,6 +12,7 @@ export const users: MockUser[] = [
     email: 'mai@example.vn',
     name: 'Nguyễn Thị Mai',
     dob: '1998-04-12',
+    dobLocked: true,
     createdAt: '2026-01-15T09:00:00.000Z',
     password: 'vivimoon123',
   },

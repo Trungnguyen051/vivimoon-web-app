@@ -17,7 +17,7 @@ A shopper's saved list of Product references. A favorite whose Product has since
 _Avoid_: Wishlist, saved items
 
 **Address**:
-A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It carries no email. Exactly one saved Address is the account's default, and the first one saved becomes it. The default cannot be deleted; the shopper makes another Address the default first (ADR-0039), so an account with saved Addresses is never left without one. The backend sets how many an account may save.
+A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It may carry an email, which is optional. Exactly one saved Address is the account's default, and the first one saved becomes it. The default cannot be deleted; the shopper makes another Address the default first (ADR-0039), so an account with saved Addresses is never left without one. The backend sets how many an account may save.
 _Avoid_: Shipping address, delivery address (same concept — Address)
 
 **Address Book**:
@@ -80,8 +80,12 @@ The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bear
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
 
 **Order Action**:
-Something a shopper may do to an Order now: cancel, confirm it was received, return, review, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
+Something a shopper may do to an Order now: cancel, confirm it was received, return, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
 _Avoid_: Order button, status rule
+
+**Display Status**:
+One of the five names an Order shows on its pill and its tab in the order history: Chờ xác nhận, Đang đóng gói, Đang giao, Đã giao, Đã huỷ. Each covers one or two of the eight order statuses by one mapping (ADR-0039); a returned Order keeps its own label and has no tab.
+_Avoid_: Tab status, status group
 
 **Order Lookup**:
 The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link.
@@ -116,7 +120,7 @@ A way to deliver an order that the shopper picks at checkout, such as Hoả tố
 _Avoid_: Shipping method (in copy), delivery type
 
 **Review**:
-A shopper's rating and write-up of a product. It either comes from a marketplace listing (a Mirrored Review) or was written on Vivimoon by a member about a delivered, paid order line they bought, including guest orders that joined their account (ADR-0026). One live (pending or approved) Review per order line; a rejected or deleted one can be written again. Gifts can't be reviewed. A member may delete their own Review but not edit it. Reviews are written from the order in the account; the product page shows only buyers' photos (ADR-0037).
+A shopper's rating and write-up of a product, copied from a marketplace listing (a Mirrored Review). Members no longer write Reviews on Vivimoon (ADR-0026, superseded in part); the product page shows only buyers' photos (ADR-0037).
 _Avoid_: Rating (that's one field of a Review), comment
 
 **Mirrored Review**:
@@ -124,7 +128,7 @@ A Review copied from a Shopee or TikTok listing, keeping its source.
 _Avoid_: Imported review, external review
 
 **Review Moderation**:
-The check every Review written on Vivimoon passes before it is published. It is pending until approved or rejected, and the writer sees which. A rejected Review can be written again.
+The check every Review written on Vivimoon passed before it was published. Retired with writing Reviews (spec #425); the term stays for the stored `status` of a Review.
 _Avoid_: Approval (on its own), review queue
 
 **Eye Enlargement**:

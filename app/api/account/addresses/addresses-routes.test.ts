@@ -91,6 +91,18 @@ describe('account address routes', () => {
     expect(body.data.addresses.find((a: { id: string }) => a.id === 'addr-seed-2').isDefault).toBe(true);
   });
 
+  it('answers the default first on every read, the others in the order they were added', async () => {
+    signIn();
+    const firstIds = async (response: Response) => (await response.json()).data.addresses.map((a: { id: string }) => a.id);
+    const added = await (await POST(req(ADDRESS))).json();
+    const newId = added.data.addresses[2].id;
+    expect(added.data.addresses.map((a: { isDefault: boolean }) => a.isDefault)).toEqual([true, false, false]);
+    expect(await firstIds(await PATCH(req({ isDefault: true }, 'PATCH'), params(newId)))).toEqual([newId, 'addr-seed-1', 'addr-seed-2']);
+    expect(await firstIds(await GET())).toEqual([newId, 'addr-seed-1', 'addr-seed-2']);
+    expect(await firstIds(await POST(req({ ...ADDRESS, isDefault: true })))).toHaveLength(4);
+    expect((await (await GET()).json()).data.addresses[0].line1).toBe(ADDRESS.line1);
+  });
+
   it('404s patching an address that does not belong to anyone', async () => {
     signIn();
     expect((await PATCH(req({ isDefault: true }, 'PATCH'), params('addr-nope'))).status).toBe(404);

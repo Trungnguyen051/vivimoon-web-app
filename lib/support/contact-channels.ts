@@ -49,6 +49,12 @@ const CHANNELS = {
   instagram: { id: 'instagram', value: '@vivimoon' },
 } as const satisfies Record<ContactChannelId, ContactChannel>;
 
+/**
+ * Zalo chat, opened on the hotline's number (spec #425): provisional with the hotline, which Vivimoon still has to settle.
+ * Not one of the hub's channels (the hub labels each by `ContactChannelId`): only the order detail's "Hoàn hàng" pop-up reads it.
+ */
+const ZALO = { id: 'zalo', value: HOTLINE, href: `https://zalo.me/${HOTLINE.replace(/\D/g, '')}` } as const;
+
 /** The order the hub draws them in. */
 export const CONTACT_CHANNELS: ContactChannel[] = [
   CHANNELS.hotline, CHANNELS.email, CHANNELS.facebook, CHANNELS.instagram,
@@ -57,6 +63,8 @@ export const CONTACT_CHANNELS: ContactChannel[] = [
 /** The two the footer shows, read from the same place the hub renders. */
 export const contactHotline = () => CHANNELS.hotline;
 export const contactEmail = () => CHANNELS.email;
+/** Zalo, for the pop-up of the order detail's "Hoàn hàng". */
+export const contactZalo = () => ZALO;
 
 /** The two showrooms the footer draws. An address is what a reader sees, in either locale. */
 export const STORES = [

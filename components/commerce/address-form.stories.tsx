@@ -36,6 +36,7 @@ const mobile = { viewport: { value: 'mobile' } };
 const editPlay: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getByLabelText(t.recipient)).toHaveValue(FILLED.recipient);
   await expect(canvas.getByLabelText(t.ward)).toBeEnabled();
+  await expect(canvas.getByLabelText(t.email)).toBeVisible();
 };
 const addPlay: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getByLabelText(t.recipient)).toHaveValue('');
@@ -46,9 +47,9 @@ const errorsPlay: Story['play'] = async ({ canvas }) => {
 };
 
 /** @summary Use it to edit a saved Address: every field filled, the ward list of its province open to pick from. */
-export const Edit: Story = { globals: desktop, play: editPlay };
+export const Edit: Story = { args: { showEmail: true }, globals: desktop, play: editPlay };
 /** @summary The same edit form on a phone. */
-export const EditMobile: Story = { globals: mobile, play: editPlay };
+export const EditMobile: Story = { args: Edit.args, globals: mobile, play: editPlay };
 /** @summary Use it to add an Address: empty fields, and the ward disabled until a province is picked. */
 export const Add: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.

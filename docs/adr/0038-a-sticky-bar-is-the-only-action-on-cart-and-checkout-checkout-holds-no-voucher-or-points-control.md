@@ -13,7 +13,7 @@ We chose:
 - **A Voucher is picked in the cart only.** The picked code is saved with the cart, so it survives a reload on the way to checkout. The account wallet's "Dùng" sets the same slot and sign-out clears it. Checkout shows the discount it is given and has no voucher control.
 - **Checkout has no points switch.** The storefront no longer says whether points are spent; the backend decides.
 - **Checkout is one form for guest and member**: recipient name, recipient phone, Loyalty Phone, email, Tỉnh/Thành phố, Phường/Xã, street, note. It starts empty for a member too.
-- **An Address has two levels**, Tỉnh/Thành phố and Phường/Xã, picked from `GET /api/locations`. It drops `district` and `label` and carries no email; the email on the form belongs to the order.
+- **An Address has two levels**, Tỉnh/Thành phố and Phường/Xã, picked from `GET /api/locations`. It drops `district` and `label`; the email on the checkout form belongs to the order (the saved Address's own is in the amendment below).
 - **One Address Book**, a pop-up with a list, add, edit, delete and set-default, built once and used by checkout and the account pages. At checkout "Sử dụng" fills the form; typing in the form saves nothing to the book.
 - **Shipping is a choice the shopper makes** between the options the backend offers, with nothing picked at first. So is payment: COD, QR or MoMo. The last method used is no longer pre-picked.
 - **The Loyalty Phone is its own order field** (see the note on ADR-0024).
@@ -28,7 +28,8 @@ Where the shell shows on these pages is ADR-0034.
 
 - A member can no longer choose to spend points, change a Voucher at checkout, or get the default address filled in without opening the Address Book.
 - The QR page shows no bank name, account number, amount or transfer note and has no "save image". A shopper on a phone cannot scan their own screen; this is with the designer.
-- "Xoá tất cả", a line's "Xoá", "Xoá địa chỉ" and "Huỷ đơn hàng" act at once. No confirm step is drawn.
+- "Xoá tất cả", a line's "Xoá", checkout's "Xoá địa chỉ" and "Huỷ đơn hàng" act at once. No confirm step is drawn.
+- Amended 22 Dec 2026 (spec #425, owner): on the account's address page "Xoá địa chỉ" asks first (`1297:31145`, `1357:27392`), and an Address may carry an optional email, typed in that page's desktop edit pop-up (`1297:31072`). Checkout's frames draw no confirm, so its Address Book is unchanged.
 - The cart advertises only free shipping. Other Spend Tiers still apply when the backend applies them.
 - The success page no longer shows the order's details, its status, a sign-up panel or the first-wear reads. Order details are reached from "Theo dõi đơn hàng".
 - The storefront adds up no money (ADR-0003): the discount total, its split, the line's discount percent and the free-shipping amount left all come in the pricing response, listed in `docs/backend-expectations.md`.

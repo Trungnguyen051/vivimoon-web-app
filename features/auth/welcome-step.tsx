@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiRequest } from '@/lib/api/client';
-import type { Voucher } from '@/lib/api/schemas/cart';
+import type { Voucher, Wallet } from '@/lib/api/schemas/cart';
 import type { Tier } from '@/components/ui/tier';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -50,7 +50,7 @@ export function WelcomeStep({ locale, dict, shared, reads: given }: {
   useEffect(() => {
     if (given) return;
     let live = true;
-    apiRequest<Voucher[]>('/api/vouchers').then((r) => live && setReads((s) => (r.ok ? { ...s, vouchers: r.data } : { ...s, failed: true })));
+    apiRequest<Wallet>('/api/vouchers').then((r) => live && setReads((s) => (r.ok ? { ...s, vouchers: r.data.vouchers } : { ...s, failed: true })));
     readLoyaltyAndAnnounce(shared).then((r) => live && setReads((s) => (r.ok ? { ...s, tier: r.data.member.tier } : { ...s, failed: true })));
     return () => {
       live = false;

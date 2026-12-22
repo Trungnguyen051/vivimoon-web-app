@@ -260,10 +260,25 @@ export const mockAuth = {
         throw new AuthError('That phone or email is already registered', 'conflict');
       }
     }
-    if (patch.password !== undefined && user.password !== undefined && currentPassword !== user.password) {
-      throw new AuthError('Your current password is incorrect', 'unauthorized');
+    // The birthday is saved once: the backend's rule, which the mock plays (a repeat of the saved day is no change).
+    if (patch.dob !== undefined && user.dobLocked && patch.dob !== user.dob) {
+      throw new AuthError('Your birthday can only be changed once. Contact support to change it.', 'conflict', { field: 'dob' });
     }
-    Object.assign(user, patch);
+    if (patch.password !== undefined && user.password !== undefined) {
+      // A wrong current password is `wrong_credentials`, not `unauthorized`: the browser client reads that as an ended session. It counts on the sign-in tally (the design writes 5 tries, 15 minutes).
+      const key = identityKey(user.phone || user.email || user.id);
+      checkLock(loginTally, key);
+      if (currentPassword !== user.password) {
+        const triesLeft = tally(loginTally, key);
+        checkLock(loginTally, key); // the failure that used the last try answers with the lock
+        throw new AuthError('Your current password is incorrect', 'wrong_credentials', { triesLeft });
+      }
+      if (patch.password === user.password) {
+        throw new AuthError('The new password is the same as the old one', 'same_password', { field: 'password' });
+      }
+      loginTally.delete(key);
+    }
+    Object.assign(user, patch, patch.dob !== undefined && { dobLocked: true });
     return publicUser(user);
   },
 };

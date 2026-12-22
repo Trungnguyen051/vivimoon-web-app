@@ -7,6 +7,7 @@ export const addresses: Record<string, SavedAddress[]> = {
       id: 'addr-seed-1',
       recipient: 'Nguyễn Thị Mai',
       phone: '0912345678',
+      email: 'mai@example.vn',
       line1: '12 Lê Lợi',
       ward: 'Bến Nghé',
       province: 'Hồ Chí Minh',
