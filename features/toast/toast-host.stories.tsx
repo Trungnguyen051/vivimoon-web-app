@@ -84,20 +84,27 @@ const showing = (toast: Mock, viewport: 'desktop' | 'mobile'): Story => ({
   play: async (context) => {
     await raise(context, [toast]);
     await expect(context.canvas.getByRole('button', { name: dict.common.close })).toBeVisible();
+    // The frames' width and inset.
+    await waitFor(() => {
+      const [box] = boxes();
+      expect(box.width).toBeCloseTo(viewport === 'desktop' ? 349 : 343, 0);
+      expect(window.innerWidth - box.right).toBeCloseTo(viewport === 'desktop' ? 40 : 16, 0);
+    });
   },
 });
 
-/** Three at once: the newest on top, 8px apart, none over another or over the header. */
+/** Four raised, three shown: the newest on top, 8px apart, and the fourth unseen below them, over none. */
 const stacked = (viewport: 'desktop' | 'mobile'): Story => ({
   tags: ['!manifest'],
   parameters: todo,
   globals: { viewport: { value: viewport } },
   play: async (context) => {
-    await raise(context, [toasts.success, toasts.error, toasts.removedAddress]);
+    await raise(context, [toasts.usedAddress, toasts.success, toasts.error, toasts.removedAddress]);
     await waitFor(() => {
-      const [top, middle, bottom] = boxes();
+      const [top, middle, bottom, unseen] = boxes();
       expect(middle.top).toBeCloseTo(top.bottom + 8, 0);
       expect(bottom.top).toBeCloseTo(middle.bottom + 8, 0);
+      expect(unseen.top).toBeGreaterThanOrEqual(bottom.bottom);
     });
     const first = document.querySelector('[data-toasts] > [role="group"]')!;
     await expect(first).toHaveTextContent(toasts.removedAddress.message);
@@ -152,9 +159,9 @@ export const FailureMobile = showing(toasts.error, 'mobile');
 export const RemovedAddressDesktop = showing(toasts.removedAddress, 'desktop');
 /** @summary Check this for the toast after "Sử dụng" on a phone: green edge, close button. Frame 1136:11321. */
 export const UsedAddressMobile = showing(toasts.usedAddress, 'mobile');
-/** @summary Check this for three toasts at once on desktop: newest on top, 8px apart, the stack under the header. */
+/** @summary Check this for more toasts than the three shown, on desktop: newest on top, 8px apart, the stack under the header. */
 export const StackedDesktop = stacked('desktop');
-/** @summary Check this for three toasts at once on a phone: newest on top, 8px apart, the stack under the header. */
+/** @summary Check this for more toasts than the three shown, on a phone: newest on top, 8px apart, the stack under the header. */
 export const StackedMobile = stacked('mobile');
 /** @summary Check this for a toast on a scrolled desktop page: it follows the stuck header up. */
 export const ScrolledDesktop = scrolled('desktop');

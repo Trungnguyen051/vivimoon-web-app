@@ -38,6 +38,13 @@ function ToastStack({ label, closeLabel }: ToastHostProps) {
   const { toasts, close } = BaseToast.useToastManager();
   const viewport = useRef<HTMLDivElement>(null);
   const showing = toasts.length > 0;
+  const finger = useRef(false);
+
+  // Base UI holds the timers after a finger's swipe or tap until the next tap elsewhere. Lifting the finger counts as leaving; said
+  // again on click, which comes after the mouse events a browser imitates for a tap (they read as hovering).
+  const lifted = (event: React.SyntheticEvent) => {
+    if (finger.current) event.currentTarget.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+  };
 
   // Read every frame while a toast is up: a scroll, a resize, a page change and a page with no header all move the edge.
   useLayoutEffect(() => {
@@ -58,6 +65,9 @@ function ToastStack({ label, closeLabel }: ToastHostProps) {
       ref={viewport}
       data-toasts
       aria-label={label}
+      onPointerDown={(event) => { finger.current = event.pointerType === 'touch'; }}
+      onPointerUp={lifted}
+      onClick={lifted}
       className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4 lg:right-10 lg:left-auto lg:items-end lg:px-0"
     >
       {toasts.map((toast) => (
@@ -79,15 +89,17 @@ function ToastStack({ label, closeLabel }: ToastHostProps) {
               onClose={() => close(toast.id)}
               closeLabel={closeLabel}
               className={cn(
-                'pointer-events-auto w-full max-w-[343px] touch-none select-none lg:w-full lg:max-w-[349px]',
+                // A set width from `lg`: the stack there is only as wide as its toasts, so a share of it would shrink them.
+                'pointer-events-auto w-full max-w-[343px] touch-none select-none lg:w-[349px] lg:max-w-full',
                 // Drops 12px and fades in over base, fades out over fast (#310); a swipe follows the finger and leaves the way it went.
                 '[transform:translate(var(--toast-swipe-movement-x),var(--toast-swipe-movement-y))] transition-[opacity,translate,transform] duration-base ease-out',
                 'data-starting-style:-translate-y-3 data-starting-style:opacity-0',
                 'data-ending-style:-translate-y-3 data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out',
                 'data-ending-style:data-[swipe-direction=up]:-translate-y-full',
                 'data-ending-style:data-[swipe-direction=right]:translate-x-full data-ending-style:data-[swipe-direction=right]:translate-y-0',
-                // Past the limit a toast leaves the stack until there is room again.
-                'data-limited:pointer-events-none data-limited:absolute data-limited:opacity-0',
+                // Past the limit a toast is unseen until there is room again. It keeps its place at the bottom: taken out of the
+                // column it would jump over the newest.
+                'data-limited:pointer-events-none data-limited:opacity-0',
               )}
             >
               <BaseToast.Title render={<span />} />

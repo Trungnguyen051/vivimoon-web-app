@@ -4,7 +4,8 @@ import { toastTones, toastRole } from '@/components/ui/toast';
 import { TOAST_VISIBLE_MS, showToast } from './toast-store';
 import { ToastHost } from './toast-host';
 
-// Where the stack sits, how toasts stack, swipe and motion need layout: the Shell/ToastHost stories prove them in a browser.
+// Where the stack sits, how wide a toast is and how toasts stack need layout: the Shell/ToastHost stories prove them in a browser.
+// Swipe and the motion itself have no automated test.
 const host = () => render(<ToastHost label="Thông báo" closeLabel="Đóng" />);
 const region = () => screen.getByRole('region', { name: 'Thông báo' });
 /** The toasts in the stack, top first. */
@@ -61,6 +62,35 @@ describe('ToastHost', () => {
     fireEvent.mouseLeave(stack()[0]);
     later(TOAST_VISIBLE_MS);
     expect(messages()).toEqual([]);
+  });
+
+  // As a browser orders a finger: pointer down and up, then (for a tap) the imitated mouse events and the click.
+  it.each(['swipe', 'tap'])('starts the timer again after a finger\'s %s', (gesture) => {
+    host();
+    act(() => showToast('success', 'first'));
+    const toast = stack()[0];
+    const finger = (type: string) => fireEvent(toast, Object.assign(new MouseEvent(type, { bubbles: true }), { pointerType: 'touch' }));
+    finger('pointerdown');
+    if (gesture === 'swipe') fireEvent.mouseEnter(toast);
+    finger('pointerup');
+    if (gesture === 'tap') {
+      fireEvent.mouseEnter(toast);
+      fireEvent.click(toast);
+      // Base UI calls any click in jsdom a keyboard focus, which pauses by itself; a browser does not.
+      fireEvent.blur(toast);
+    }
+    later(TOAST_VISIBLE_MS);
+    expect(messages()).toEqual([]);
+  });
+
+  // The classes are the whole check: jsdom runs no transition, and reduced motion is the global rule's (tests/motion.test.ts).
+  it('drops 12px and fades in over base, and fades out over fast (#310)', () => {
+    host();
+    act(() => showToast('success', 'first'));
+    expect(stack()[0]).toHaveClass(
+      'duration-base', 'ease-out', 'data-starting-style:-translate-y-3', 'data-starting-style:opacity-0',
+      'data-ending-style:opacity-0', 'data-ending-style:duration-fast', 'data-ending-style:ease-in-out',
+    );
   });
 
   it('closes only the toast whose button is pressed', () => {

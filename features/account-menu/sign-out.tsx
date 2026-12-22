@@ -44,7 +44,7 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
   async function signOut() {
     const result = await once(() => apiRequest('/api/auth/logout', { method: 'POST' }));
     if (!result) return;
-    // Said inside the confirm: a toast would sit under the pop-up's modal layer, hidden from screen readers.
+    // Said inside the confirm, where the shopper is looking, not in a toast.
     setFailed(!result.ok);
     if (!result.ok) return;
     setAsking(false);
