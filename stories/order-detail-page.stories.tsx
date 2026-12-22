@@ -146,7 +146,7 @@ const receives: Story['play'] = async (context) => {
   await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orderDetail.receivedStep);
   await expect(canvas.queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
   await expect(canvas.getByRole('button', { name: t.return.action })).toBeVisible();
-  await expect(document.querySelector('[data-toasts] > *')).toBeNull();
+  await expect(document.querySelector('[data-slot="toast"]')).toBeNull();
 };
 
 /** @summary Use to check "Đã nhận được hàng" at 1440: the shipping order becomes "Đã giao" where it is (the pill, the last step, "Hoàn hàng" and "Mua lại"), with no toast. */

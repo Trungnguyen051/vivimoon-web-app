@@ -33,6 +33,7 @@ const CONVERTED = [
   // Sign-in pop-up and account menu (spec #343).
   'features/toast/toast-host.tsx',
   'features/toast/toast-store.ts',
+  'components/ui/toast.tsx',
   'components/ui/dialog.tsx',
   'features/auth/auth-store.ts',
   'features/auth/auth-popup.tsx',

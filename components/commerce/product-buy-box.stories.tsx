@@ -109,6 +109,6 @@ export const NoToastDesktop: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.common.addToCart }));
     await expect(useCartStore.getState().lines).toHaveLength(1);
-    await expect(document.querySelector('[data-toasts] > *')).toBeNull();
+    await expect(document.querySelector('[data-slot="toast"]')).toBeNull();
   },
 };

@@ -53,7 +53,7 @@ type Mock = (typeof toasts)[keyof typeof toasts];
 type Play = Parameters<NonNullable<Story['play']>>[0];
 
 /** The toasts' boxes on screen, top one first. */
-const boxes = () => [...document.querySelectorAll('[data-toasts] > [role="group"]')].map((toast) => toast.getBoundingClientRect());
+const boxes = () => [...document.querySelectorAll('[data-slot="toast"]')].map((toast) => toast.getBoundingClientRect());
 
 /** Waits for the top toast to sit 8px under the header's bottom edge, or under the screen's top with no header. */
 const underHeader = () =>
@@ -67,7 +67,7 @@ async function raise({ canvas, userEvent }: Play, list: Mock[]) {
   for (const [i, toast] of list.entries()) {
     showToast(toast.tone, toast.message);
     // An error is written twice (the box and the urgent announcement), so take the one in the stack.
-    const [shown] = await canvas.findAllByText(toast.message, { selector: '[data-toasts] > * span' });
+    const [shown] = await canvas.findAllByText(toast.message, { selector: '[data-slot="toast-title"]' });
     if (i === 0) await userEvent.hover(shown);
   }
   await underHeader();
@@ -106,7 +106,7 @@ const stacked = (viewport: 'desktop' | 'mobile'): Story => ({
       expect(bottom.top).toBeCloseTo(middle.bottom + 8, 0);
       expect(unseen.top).toBeGreaterThanOrEqual(bottom.bottom);
     });
-    const first = document.querySelector('[data-toasts] > [role="group"]')!;
+    const first = document.querySelector('[data-slot="toast"]')!;
     await expect(first).toHaveTextContent(toasts.removedAddress.message);
   },
 });

@@ -146,7 +146,7 @@ const receives: Story['play'] = async ({ canvas }) => {
   await expect(await canvas.findByText(t.display.delivered, { selector: '[data-status]' })).toBeVisible();
   await expect(canvas.queryByRole('button', { name: t.received.action })).not.toBeInTheDocument();
   await expect(canvas.getByRole('button', { name: t.buyAgain })).toBeVisible();
-  await expect(document.querySelector('[data-toasts] > *')).toBeNull();
+  await expect(document.querySelector('[data-slot="toast"]')).toBeNull();
 };
 
 /** @summary Use to check "Đã nhận được hàng" at 1440: the shipping card becomes "Đã giao" where it is, with "Mua lại"; no toast is drawn. */

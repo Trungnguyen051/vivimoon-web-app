@@ -289,7 +289,7 @@ describe('the birthday', () => {
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
     await userEvent.click(saveButton(t));
-    expect(await screen.findByText(t.saveFailed, { selector: '[data-toasts] span' })).toBeVisible();
+    expect(await screen.findByText(t.saveFailed, { selector: '[data-slot="toast-title"]' })).toBeVisible();
     expect(screen.queryByText(message)).toBeNull();
     expect(screen.getByLabelText(t.dob)).toHaveValue('2000-01-02');
     expect(screen.getByRole('button', { name: t.save })).toBeEnabled();
@@ -429,7 +429,7 @@ describe('saving', () => {
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
     await userEvent.click(saveButton(t));
-    expect(await screen.findByText(t.saveFailed, { selector: '[data-toasts] span' })).toBeInTheDocument();
+    expect(await screen.findByText(t.saveFailed, { selector: '[data-slot="toast-title"]' })).toBeInTheDocument();
     expect(screen.queryByText(/Something went wrong/)).toBeNull();
     expect(screen.getByLabelText(t.name)).toBeInTheDocument();
   });
