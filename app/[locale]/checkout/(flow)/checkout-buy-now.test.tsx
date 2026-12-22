@@ -9,9 +9,6 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/features/cart/cart.types';
 
-// Heavy integration: every case renders the whole checkout page and places an order; a busy full run needs more than 5 s.
-vi.setConfig({ testTimeout: 15_000 });
-
 vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 // `use(params)` suspends on first render even for an already-resolved

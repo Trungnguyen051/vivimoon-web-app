@@ -75,5 +75,12 @@ for p in "$dir"/*.jpg "$dir"/*.jpeg; do [ -e "$p" ] && fail "$(basename "$p") is
 if git -C "$wt" diff --name-only "$(git -C "$wt" merge-base HEAD "${BASE:-origin/master}")" HEAD | grep -q '\.stories\.tsx$'; then
   [ -f "$dir/stories.md" ] || fail "the diff changes stories and stories.md is missing"
 fi
+[ ! -f "$dir/stories.md" ] || grep -q '^## For the owner' "$dir/stories.md" || fail "stories.md has no '## For the owner' section (choices to confirm and known differences, or \"none\")"
+
+# 5. Every screenshot call says what running transitions do, so none is shot half way through one.
+for p in "$dir"/*.mjs; do
+  [ -e "$p" ] || continue
+  [ "$(grep -o 'animations:' "$p" | wc -l)" -ge "$(grep -oF '.screenshot(' "$p" | wc -l)" ] || fail "$(basename "$p") has a screenshot() without animations: 'disabled' (add it to each call and shoot again)"
+done
 
 [ "$fails" -eq 0 ] && echo "evidence OK" || exit 1
