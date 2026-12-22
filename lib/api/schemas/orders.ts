@@ -146,7 +146,7 @@ export type Order = z.infer<typeof orderSchema>;
 
 /**
  * Order Lookup input (ADR-0022): trimmed, one leading `#` dropped (the page's
- * placeholder shows codes as `#VVM-…`), uppercased. Empty means no code.
+ * placeholder shows a code with a `#`), uppercased. Empty means no code.
  */
 export function normalizeOrderCode(raw: string): string {
   return raw.trim().replace(/^#/, '').trim().toUpperCase();

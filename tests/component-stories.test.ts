@@ -18,7 +18,6 @@ const NO_STORIES: Record<string, string> = {
   'components/commerce/listing-frame.tsx': WHEN,
   'components/commerce/makeup-looks.tsx': WHEN,
   'components/commerce/newsletter-signup.tsx': WHEN,
-  'components/commerce/order-lookup-form.tsx': WHEN,
   'components/commerce/picture-morph.tsx': WHEN,
   'components/commerce/product-grid.tsx': WHEN,
   'components/commerce/reading-theme-chips.tsx': WHEN,
