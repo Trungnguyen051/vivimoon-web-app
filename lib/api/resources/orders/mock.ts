@@ -65,6 +65,12 @@ export const ORDER_ACTIONS: Record<OrderStatus, OrderAction[]> = {
 /** An order as the API reads it: the stored order plus the actions its status allows. */
 const withActions = (order: StoredOrder): Order => ({ ...order, actions: ORDER_ACTIONS[order.status] });
 
+/** As the history list reads it: an order that can still be cancelled offers no buy-again there, only on its detail (note `1355:26380`). */
+const asListed = (order: StoredOrder): Order => {
+  const read = withActions(order);
+  return read.actions.includes('cancel') ? { ...read, actions: read.actions.filter((a) => a !== 'buy-again') } : read;
+};
+
 /** Test helper — restores the fixture state between cases. */
 export function resetMockOrdersState(): void {
   store = seededStore();
@@ -228,7 +234,7 @@ export const mockOrders = {
     const pageCount = Math.max(1, Math.ceil(inTab.length / ORDERS_PAGE_SIZE));
     const shown = Math.min(Math.max(1, page), pageCount);
     return {
-      orders: inTab.slice((shown - 1) * ORDERS_PAGE_SIZE, shown * ORDERS_PAGE_SIZE).map(withActions),
+      orders: inTab.slice((shown - 1) * ORDERS_PAGE_SIZE, shown * ORDERS_PAGE_SIZE).map(asListed),
       page: shown,
       pageCount,
       counts: tabRecord((t) => mine.filter((o) => orderInTab(o.status, t)).length),

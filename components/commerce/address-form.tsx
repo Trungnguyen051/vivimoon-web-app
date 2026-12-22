@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils/cn';
 import { ProvinceWardSelect, type ProvinceWardSelectProps } from './province-ward-select';
 
 export type AddressFields = {
-  recipient: string; phone: string; line1: string; ward: string; province: string;
+  recipient: string; phone: string; email?: string; line1: string; ward: string; province: string;
 };
 export type AddressFieldName = keyof AddressFields;
 
@@ -16,7 +16,7 @@ export type AddressFieldName = keyof AddressFields;
  * Address Book and the account address page.
  */
 export function AddressForm({
-  values, errors = {}, onChange, locations, dict, idPrefix = '', stacked = false, marks = true, provincePlaceholder,
+  values, errors = {}, onChange, locations, dict, idPrefix = '', stacked = false, marks = true, provincePlaceholder, showEmail = false,
 }: {
   values: AddressFields;
   errors?: Partial<Record<AddressFieldName, string>>;
@@ -29,17 +29,19 @@ export function AddressForm({
   /** Whether a phone writes " *" after the labels. */
   marks?: boolean;
   provincePlaceholder?: string;
+  /** The optional email under the phone: only the account's desktop edit pop-up draws it (`1297:31072`). */
+  showEmail?: boolean;
 }) {
   const t = dict.checkout;
-  const text = (name: 'recipient' | 'phone' | 'line1', opts: { type?: string; autoComplete?: string; placeholder?: string } = {}) => {
+  const text = (name: 'recipient' | 'phone' | 'email' | 'line1', opts: { type?: string; autoComplete?: string; placeholder?: string } = {}) => {
     const id = `${idPrefix}${name}`;
     const error = errors[name];
     return (
       <Field data-invalid={Boolean(error) || undefined} className="gap-2">
-        <FieldLabel htmlFor={id} className={cn(marks && "after:-ml-1.5 after:content-['*'] lg:after:content-none")}>{t[name]}</FieldLabel>
+        <FieldLabel htmlFor={id} className={cn(marks && name !== 'email' && "after:-ml-1.5 after:content-['*'] lg:after:content-none")}>{t[name]}</FieldLabel>
         <Input
           id={id} type={opts.type ?? 'text'} autoComplete={opts.autoComplete} placeholder={opts.placeholder}
-          value={values[name]} onChange={(e) => onChange(name, e.target.value)}
+          value={values[name] ?? ''} onChange={(e) => onChange(name, e.target.value)}
           aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined}
         />
         {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
@@ -51,6 +53,7 @@ export function AddressForm({
       <div className={cn('grid gap-4', !stacked && 'sm:grid-cols-2')}>
         {text('recipient', { autoComplete: 'name', placeholder: t.contact.recipientPlaceholder })}
         {text('phone', { type: 'tel', autoComplete: 'tel', placeholder: t.contact.phonePlaceholder })}
+        {showEmail ? text('email', { type: 'email', autoComplete: 'email', placeholder: t.contact.emailPlaceholder }) : null}
       </div>
       <ProvinceWardSelect
         {...locations} idPrefix={idPrefix} dict={dict} stacked={stacked} marks={marks} provincePlaceholder={provincePlaceholder}

@@ -87,7 +87,9 @@ describe('GET /api/orders', () => {
     for (const status of seen) {
       const actions = orders.filter((o) => o.status === status).map((o) => o.actions);
       expect(new Set(actions.map((a) => a.join())).size, `every ${status} order allows the same actions`).toBe(1);
-      expect(actions[0]).toEqual(ORDER_ACTIONS[status]);
+      // Except buy-again beside a cancel, which only the detail offers.
+      const allowed = ORDER_ACTIONS[status];
+      expect(actions[0]).toEqual(allowed.includes('cancel') ? ['cancel'] : allowed);
     }
     expect(seen.size, 'the seeds cover several statuses').toBeGreaterThan(3);
   });

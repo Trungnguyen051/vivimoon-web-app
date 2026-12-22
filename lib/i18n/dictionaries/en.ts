@@ -545,6 +545,7 @@ export const en = {
     title: 'Address book', listLabel: 'Saved addresses',
     add: 'Add address', addMobile: 'Add a new address', addTitle: 'Add a new address',
     cancel: 'Cancel', addSubmit: 'Add address', selectProvinceShort: 'Select province',
+    deleteConfirm: { title: 'Delete this address?', body: 'The address of {name} will be removed from your address book. This cannot be undone.', cancel: 'Cancel' },
     limitReached: 'You have reached the limit of {limit} addresses',
     empty: {
       title: 'You have no saved addresses',

@@ -39,17 +39,21 @@ export type AccountPatch = z.infer<typeof accountPatchSchema>;
 
 /** A shopper's saved shipping address (M3.3, issue #7) — `addressSchema` plus book-keeping fields. */
 export const savedAddressSchema = addressSchema.extend({
+  email: z.string().email().optional(),
   id: z.string(),
   isDefault: z.boolean(),
 });
 
 /** POST /api/account/addresses body — same shape as checkout's address, no id yet; `isDefault: true` makes it the default. */
-export const addressCreateSchema = addressSchema.extend({ isDefault: z.literal(true).optional() });
+/** `''` is "no email": on create it is not stored, on a patch it removes the one held. */
+const addressEmail = z.union([z.literal(''), z.string().email()]).optional();
+
+export const addressCreateSchema = addressSchema.extend({ email: addressEmail, isDefault: z.literal(true).optional() });
 
 /** PATCH /api/account/addresses/:id body — any address field, and/or a default-promotion flag. */
 export const addressPatchSchema = addressSchema
   .partial()
-  .extend({ isDefault: z.literal(true).optional() })
+  .extend({ email: addressEmail, isDefault: z.literal(true).optional() })
   .refine((v) => Object.values(v).some((x) => x !== undefined), {
     message: 'Nothing to update',
   });

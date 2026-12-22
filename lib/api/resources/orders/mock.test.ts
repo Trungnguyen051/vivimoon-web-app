@@ -265,7 +265,8 @@ describe('the Order Actions an order carries', () => {
     const order = (await mockOrders.list('u-001')).orders.find((o) => o.status === status)
       ?? (await mockOrders.list('u-002')).orders.find((o) => o.status === status);
     expect(order, `the seeds hold a ${status} order`).toBeDefined();
-    expect(order!.actions).toEqual(ALLOWED[status]);
+    // The list offers no buy-again while the order can still be cancelled (note 1355:26380); the detail does.
+    expect(order!.actions).toEqual(ALLOWED[status].includes('cancel') ? ['cancel'] : ALLOWED[status]);
     expect((await mockOrders.get(order!.id))!.actions).toEqual(ALLOWED[status]);
   });
 

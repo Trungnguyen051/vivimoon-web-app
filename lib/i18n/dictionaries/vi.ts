@@ -557,6 +557,7 @@ export const vi: Dictionary = {
     title: 'Sổ địa chỉ', listLabel: 'Địa chỉ đã lưu',
     add: 'Thêm địa chỉ', addMobile: 'Thêm địa chỉ mới', addTitle: 'Thêm địa chỉ mới',
     cancel: 'Huỷ', addSubmit: 'Thêm địa chỉ', selectProvinceShort: 'Chọn tỉnh/ thành',
+    deleteConfirm: { title: 'Xoá địa chỉ này?', body: 'Địa chỉ của {name} sẽ bị xoá khỏi Sổ địa chỉ. Thao tác này không thể hoàn tác.', cancel: 'Bỏ qua' },
     limitReached: 'Đã đạt tối đa {limit} địa chỉ',
     empty: {
       title: 'Bạn chưa lưu địa chỉ nào',

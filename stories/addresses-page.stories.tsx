@@ -32,10 +32,10 @@ const THIRD = { recipient: 'Trần Thu Hà', phone: '0912345678', line1: '45 Tr�
  * `1297:31367`; mobile: `1357:26991`, `1357:27037`, `1357:27166`, `1357:27243`, `1357:27320`, `1357:27424`, `1357:27518`. The limit with its
  * tooltip is not drawn in any frame (the rule note `1297:31589` writes it). The pop-ups are the checkout Address Book's form view (built in
  * #416), so their labels and buttons are that view's, not the account frames' variants. The pop-ups' requests (`POST`, `PATCH`,
- * `DELETE /api/account/addresses`) are answered by Mock Service Worker from the account mock (`.storybook/handlers.ts`); the confirm
- * pop-ups (`1297:31145`, `1357:27392`) are not built (designer answer 11).
+ * `DELETE /api/account/addresses`) are answered by Mock Service Worker from the account mock (`.storybook/handlers.ts`). "Xoá địa chỉ"
+ * opens the confirm pop-up (`1297:31145`, `1357:27392`) first.
  *
- * @summary The address page at 1440 and 375: empty, three Addresses, at the limit with the tooltip open, the add pop-up with errors, the edit pop-up of a non-default and of the default, and after a delete or an edit with the toast.
+ * @summary The address page at 1440 and 375: empty, three Addresses, at the limit with the tooltip open, the add pop-up with errors, the edit pop-up of a non-default and of the default, the delete confirm, and after a delete or an edit with the toast.
  */
 const meta = {
   title: 'Account/AddressesPage',
@@ -164,12 +164,27 @@ const edit = (index: number, isDefault: boolean): Story => ({
 const editNonDefault = edit(1, false);
 const editDefault = edit(0, true);
 
+/** Opens the third card's edit pop-up, presses "Xoá địa chỉ" and answers the confirm pop-up. */
+async function askToDelete(canvas: Canvas, user: Parameters<NonNullable<Story['play']>>[0]['userEvent']) {
+  await user.click(cardOf(canvas, 2).getByRole('button', { name: t.edit }));
+  const dialog = await popUp(book.editTitle);
+  await user.click(dialog.getByRole('button', { name: book.remove }));
+  return popUp(t.deleteConfirm.title);
+}
+
+const confirmDelete: Story = {
+  args: { state: 'three' },
+  play: async ({ canvas, userEvent: user }) => {
+    const confirm = await askToDelete(canvas, user);
+    await expect(confirm.getByRole('button', { name: t.deleteConfirm.cancel })).toBeVisible();
+  },
+};
+
 const deleted: Story = {
   args: { state: 'three' },
   play: async ({ canvas, userEvent: user }) => {
-    await user.click(cardOf(canvas, 2).getByRole('button', { name: t.edit }));
-    const dialog = await popUp(book.editTitle);
-    await user.click(dialog.getByRole('button', { name: book.remove }));
+    const confirm = await askToDelete(canvas, user);
+    await user.click(confirm.getByRole('button', { name: book.remove }));
     await popUpGone();
     await waitFor(() => expect(cards(canvas)).toHaveLength(2));
     await keepToast(book.removed);
@@ -220,6 +235,10 @@ export const EditNonDefaultMobile: Story = { ...mobile, ...editNonDefault };
 export const EditDefaultDesktop: Story = { ...desktop, ...editDefault };
 /** @summary Use to check the edit pop-up of the default Address on a phone. No frame draws this. */
 export const EditDefaultMobile: Story = { ...mobile, ...editDefault };
+/** @summary Use to check the delete confirm at 1440: "Xoá địa chỉ này?" over the list, "Bỏ qua" and the red "Xoá địa chỉ" (1297:31145). */
+export const ConfirmDeleteDesktop: Story = { ...desktop, ...confirmDelete };
+/** @summary Use to check the delete confirm on a phone (1357:27392). */
+export const ConfirmDeleteMobile: Story = { ...mobile, ...confirmDelete };
 /** @summary Use to check the list after a delete at 1440: two cards and the neutral toast "Đã xoá 1 địa chỉ trong danh sách" (1297:31177). */
 export const DeletedDesktop: Story = { ...desktop, ...deleted };
 /** @summary Use to check the list after a delete on a phone (1357:27424). */

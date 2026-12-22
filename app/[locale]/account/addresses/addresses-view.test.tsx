@@ -148,13 +148,52 @@ describe('the address page', () => {
     expect(screen.queryByRole('button', { name: book.remove })).not.toBeInTheDocument();
   });
 
-  it('deletes from the edit pop-up at once, with the neutral toast', async () => {
+  it('asks before it deletes: "Bỏ qua" keeps what was typed, the confirm deletes with the neutral toast', async () => {
     await open();
     await userEvent.click(within(cards()[1]).getByRole('button', { name: t.edit }));
+    await userEvent.type(screen.getByLabelText(dict.checkout.line1), ' B');
     await userEvent.click(screen.getByRole('button', { name: book.remove }));
+    const confirm = await screen.findByRole('dialog', { name: t.deleteConfirm.title });
+    expect(within(confirm).getByText(fill(t.deleteConfirm.body, { name: 'Nguyễn Thị Mai' }))).toBeInTheDocument();
+    await userEvent.click(within(confirm).getByRole('button', { name: t.deleteConfirm.cancel }));
+    expect(screen.getByLabelText(dict.checkout.line1)).toHaveValue('88 Nguyễn Huệ B');
+    await userEvent.click(screen.getByRole('button', { name: book.remove }));
+    await userEvent.click(within(await screen.findByRole('dialog', { name: t.deleteConfirm.title })).getByRole('button', { name: book.remove }));
     await waitFor(() => expect(cards()).toHaveLength(1));
     expect(screen.queryByText(MAI_OTHER)).not.toBeInTheDocument();
     expect(lastToast()).toMatchObject({ message: book.removed, tone: 'neutral' });
+  });
+
+  it('saves the email from the desktop edit pop-up, refuses a bad one and removes a cleared one', async () => {
+    const emailOf = async () => (await mockAccount.listAddresses(WHO)).addresses[1].email;
+    const save = async (value: string) => {
+      await userEvent.click(within(cards()[1]).getByRole('button', { name: t.edit }));
+      const field = screen.getByLabelText(dict.checkout.email);
+      await userEvent.clear(field);
+      if (value) await userEvent.type(field, value);
+      await userEvent.click(screen.getByRole('button', { name: book.saveEdit }));
+    };
+    await open();
+    await save('mai@');
+    expect(screen.getByText(dict.checkout.errors.invalidEmail)).toBeInTheDocument();
+    await userEvent.clear(screen.getByLabelText(dict.checkout.email));
+    await userEvent.type(screen.getByLabelText(dict.checkout.email), 'mai@example.vn');
+    await userEvent.click(screen.getByRole('button', { name: book.saveEdit }));
+    await waitFor(async () => expect(await emailOf()).toBe('mai@example.vn'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await save('');
+    await waitFor(async () => expect(await emailOf()).toBeUndefined());
+  });
+
+  it('draws no email on a phone, and a save there keeps the one held', async () => {
+    await mockAccount.patchAddress(WHO, 'addr-seed-2', { email: 'keep@example.vn' });
+    atWidth(false);
+    await open();
+    await userEvent.click(within(cards()[1]).getByRole('button', { name: t.edit }));
+    expect(screen.queryByLabelText(dict.checkout.email)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: book.saveEdit }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect((await mockAccount.listAddresses(WHO)).addresses[1].email).toBe('keep@example.vn');
   });
 
   it('does not close the pop-up on a press outside it', async () => {

@@ -336,15 +336,15 @@
     "semantic_hash": "e337dcc7b7b3cc468e1af0f5c17aca4f"
   },
   "lib/i18n/dictionaries/en.ts": {
-    "mtime": 1797920918.9631045,
-    "seen": 1797921686.129639,
-    "ast_hash": "71aaa7eac9101081c806e06bc49dbdad",
+    "mtime": 1797924371.805374,
+    "seen": 1797924948.476741,
+    "ast_hash": "acf517c4afa81e4211ac155c05ac384e",
     "semantic_hash": ""
   },
   "lib/i18n/dictionaries/vi.ts": {
-    "mtime": 1797920918.9628143,
-    "seen": 1797921686.1296399,
-    "ast_hash": "ff3fb7d94ec3dd389d8788240e7a1304",
+    "mtime": 1797924371.8045266,
+    "seen": 1797924948.4767418,
+    "ast_hash": "f6f8291af6322d5b90f6de7fc0f55c02",
     "semantic_hash": ""
   },
   "lib/types/collection.ts": {
@@ -426,9 +426,9 @@
     "semantic_hash": "02fc19ad21338c2ab820a70136310db4"
   },
   "vitest.config.mts": {
-    "mtime": 1797907636.5920036,
-    "seen": 1797920854.406713,
-    "ast_hash": "f7a393d3469ea34f811512b64995d886",
+    "mtime": 1797921884.4707036,
+    "seen": 1797924948.476823,
+    "ast_hash": "15e2e0e923867e9c914eab8e94a713bc",
     "semantic_hash": ""
   },
   "vitest.setup.ts": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797846785.2223377,
-    "seen": 1797920854.4067268,
-    "ast_hash": "8811e8a340bb0b0abc34bea82a51d340",
+    "mtime": 1797921884.4663603,
+    "seen": 1797924948.4768388,
+    "ast_hash": "44d4a54ca402e7042e089e000df4f5cc",
     "semantic_hash": ""
   },
   "README.md": {
@@ -966,15 +966,15 @@
     "semantic_hash": "0251afef620fd9df1c64d60a1b822dde"
   },
   "lib/api/resources/account/mock.ts": {
-    "mtime": 1797867640.1558557,
-    "seen": 1797920854.4065778,
-    "ast_hash": "f1d4e3baf843b94bf30c69c5d0b14548",
+    "mtime": 1797924371.7690196,
+    "seen": 1797924948.476674,
+    "ast_hash": "c0c8dd37c6e111be25800d6fadc6a1be",
     "semantic_hash": ""
   },
   "lib/api/schemas/account.ts": {
-    "mtime": 1797856229.1249204,
-    "seen": 1797920854.4066062,
-    "ast_hash": "3100a4bd1add9cb1413c4d6cd83d5174",
+    "mtime": 1797924371.767367,
+    "seen": 1797924948.476707,
+    "ast_hash": "fd41dacc654e2e39c139f86996aa7609",
     "semantic_hash": ""
   },
   "proxy.ts": {
@@ -1218,9 +1218,9 @@
     "semantic_hash": ""
   },
   "app/api/orders/route.test.ts": {
-    "mtime": 1797855243.6600728,
-    "seen": 1797920854.4062998,
-    "ast_hash": "b519a6cac35d60ded33f91553bcf85b6",
+    "mtime": 1797924586.251296,
+    "seen": 1797924948.476379,
+    "ast_hash": "0911b797ab44998da7cd4c7cfba07896",
     "semantic_hash": ""
   },
   "app/api/orders/route.ts": {
@@ -1236,15 +1236,15 @@
     "semantic_hash": ""
   },
   "lib/api/resources/orders/mock.test.ts": {
-    "mtime": 1797920924.522175,
-    "seen": 1797921686.1295621,
-    "ast_hash": "15f2c26c99409a918d5c6f29dceca464",
+    "mtime": 1797924398.3779457,
+    "seen": 1797924948.476693,
+    "ast_hash": "362288744188ad53fe47cd608945879a",
     "semantic_hash": ""
   },
   "lib/api/resources/orders/mock.ts": {
-    "mtime": 1797920918.9634452,
-    "seen": 1797921686.1295629,
-    "ast_hash": "2b67dabc00200ee7f61ddc4a2730ac79",
+    "mtime": 1797924371.8071425,
+    "seen": 1797924948.476693,
+    "ast_hash": "a2336f96dfddccabf49aa343b862b8c4",
     "semantic_hash": ""
   },
   "lib/api/schemas/orders.ts": {
@@ -1452,9 +1452,9 @@
     "semantic_hash": ""
   },
   "content/mock/addresses.ts": {
-    "mtime": 1797846785.59787,
-    "seen": 1797920854.4065092,
-    "ast_hash": "3e5149d121a0bda121bb6ada4783618b",
+    "mtime": 1797924371.7700248,
+    "seen": 1797924948.476597,
+    "ast_hash": "8d9e5085651c4fd3d247b263f3d03df4",
     "semantic_hash": ""
   },
   "content/mock/favorites.ts": {
@@ -1548,9 +1548,9 @@
     "semantic_hash": ""
   },
   ".claude/skills/implement/SKILL.md": {
-    "mtime": 1797846785.2158744,
-    "seen": 1797920854.4067168,
-    "ast_hash": "b04af4fa26e81377cae51c3b69704904",
+    "mtime": 1797921884.462833,
+    "seen": 1797924948.4768279,
+    "ast_hash": "ecdca14101ee1455829c11d8f0324304",
     "semantic_hash": ""
   },
   ".claude/skills/to-spec/SKILL.md": {
@@ -2298,9 +2298,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1797846785.2194011,
-    "seen": 1797920854.4067252,
-    "ast_hash": "63861f2ad3829a8f1fb87d74db4e64c6",
+    "mtime": 1797921884.464194,
+    "seen": 1797924948.4768372,
+    "ast_hash": "2f4a4ecf1dd678b93fa4d2a7b104ed7e",
     "semantic_hash": ""
   },
   "app/[locale]/support/hub.test.tsx": {
@@ -2844,9 +2844,9 @@
     "semantic_hash": ""
   },
   ".storybook/vitest.setup.ts": {
-    "mtime": 1797846785.2219553,
-    "seen": 1797920854.406194,
-    "ast_hash": "47e2dae5a5f4478923a9bfd00c44c49e",
+    "mtime": 1797921884.465261,
+    "seen": 1797924948.476256,
+    "ast_hash": "4dfd3fa2f163a6a1e0960f1a7b95914d",
     "semantic_hash": ""
   },
   "app/fonts.ts": {
@@ -3156,9 +3156,9 @@
     "semantic_hash": ""
   },
   ".claude/skills/implement-spec/SKILL.md": {
-    "mtime": 1797878341.6331851,
-    "seen": 1797920854.4067159,
-    "ast_hash": "839113a200c1b65e5628e67bbfab0f45",
+    "mtime": 1797921884.4621935,
+    "seen": 1797924948.476827,
+    "ast_hash": "01f058cbc516de2a23c522b274677bde",
     "semantic_hash": ""
   },
   ".claude/skills/retro/SKILL.md": {
@@ -3192,9 +3192,9 @@
     "semantic_hash": ""
   },
   "GLOSSARY.md": {
-    "mtime": 1797855243.6517684,
-    "seen": 1797920854.406728,
-    "ast_hash": "f186cbd9492bc475953c69ce37fa6316",
+    "mtime": 1797924371.8115978,
+    "seen": 1797924948.47684,
+    "ast_hash": "d33d3b9e0dce2843f96e9ad6adcbcdf8",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/power-chip.stories.tsx/Desktop-1-chromium-darwin.png": {
@@ -3510,9 +3510,9 @@
     "semantic_hash": ""
   },
   "docs/backend-expectations.md": {
-    "mtime": 1797921066.3402736,
-    "seen": 1797921686.129857,
-    "ast_hash": "b9229c95eda05bafd3e43de0d4822e6d",
+    "mtime": 1797924391.3017874,
+    "seen": 1797924948.476882,
+    "ast_hash": "5db7d4f1305569da737a9982f7b2250c",
     "semantic_hash": ""
   },
   "lib/i18n/fill.test.ts": {
@@ -3744,9 +3744,9 @@
     "semantic_hash": ""
   },
   "docs/adr/0038-a-sticky-bar-is-the-only-action-on-cart-and-checkout-checkout-holds-no-voucher-or-points-control.md": {
-    "mtime": 1797846785.6046083,
-    "seen": 1797920854.406755,
-    "ast_hash": "d5a5fc0b70b7551a7d5ca39549e31e2e",
+    "mtime": 1797924378.2721798,
+    "seen": 1797924948.4768739,
+    "ast_hash": "90479ab13c692e955ac79c4b9005d652",
     "semantic_hash": ""
   },
   "docs/adr/0039-an-order-says-which-actions-it-allows-and-the-voucher-wallet-is-the-members-own.md": {
@@ -4350,9 +4350,9 @@
     "semantic_hash": ""
   },
   ".claude/skills/implement-spec/IMPLEMENTER.md": {
-    "mtime": 1797878341.63255,
-    "seen": 1797920854.406715,
-    "ast_hash": "e2262c15c3e03d293c1721cf44c618da",
+    "mtime": 1797921884.4470906,
+    "seen": 1797924948.4768262,
+    "ast_hash": "ab3cea26eb21caf4a5ecab77b25715f8",
     "semantic_hash": ""
   },
   ".claude/skills/storybook-setup/SKILL.md": {
@@ -4938,9 +4938,9 @@
     "semantic_hash": ""
   },
   "components/commerce/address-book.tsx": {
-    "mtime": 1797920918.9617918,
-    "seen": 1797921686.129101,
-    "ast_hash": "aeac047527749639ed00318d325a1975",
+    "mtime": 1797924371.7797453,
+    "seen": 1797924948.476405,
+    "ast_hash": "c823b82ab5eac707d264fe662e6543e0",
     "semantic_hash": ""
   },
   "components/commerce/address-form.stories.tsx": {
@@ -4950,9 +4950,9 @@
     "semantic_hash": ""
   },
   "components/commerce/address-form.tsx": {
-    "mtime": 1797920918.9612806,
-    "seen": 1797921686.1291032,
-    "ast_hash": "217738f156babc935f85550e4d7ef853",
+    "mtime": 1797924371.7744555,
+    "seen": 1797924948.476407,
+    "ast_hash": "6bb8eb3c53af95b4edde53f6e0faf59f",
     "semantic_hash": ""
   },
   "components/commerce/beginner-faq.stories.tsx": {
@@ -5226,9 +5226,9 @@
     "semantic_hash": ""
   },
   "components/commerce/product-videos.stories.tsx": {
-    "mtime": 1797846785.5205085,
-    "seen": 1797920854.406398,
-    "ast_hash": "a5ca44eab30824db05d4b68d5a75b602",
+    "mtime": 1797921884.4681804,
+    "seen": 1797924948.4764822,
+    "ast_hash": "94fed9790aaa988de40610b9b7a310e5",
     "semantic_hash": ""
   },
   "components/commerce/province-ward-select.stories.tsx": {
@@ -5364,9 +5364,9 @@
     "semantic_hash": ""
   },
   "components/commerce/tv-carousel.stories.tsx": {
-    "mtime": 1797846785.534213,
-    "seen": 1797920854.4064288,
-    "ast_hash": "5c1659ff47170a5c92e4e77ac107c26d",
+    "mtime": 1797921884.4699104,
+    "seen": 1797924948.476511,
+    "ast_hash": "9e854b0ca6a5d5f9ea9c1d2990a38be3",
     "semantic_hash": ""
   },
   "components/commerce/tv-carousel.test.tsx": {
@@ -7740,15 +7740,15 @@
     "semantic_hash": ""
   },
   "app/[locale]/account/addresses/addresses-view.test.tsx": {
-    "mtime": 1797920924.522373,
-    "seen": 1797921686.128903,
-    "ast_hash": "5bc977d0c0a52c95c677efba70ff9dbc",
+    "mtime": 1797924391.3025174,
+    "seen": 1797924948.4762702,
+    "ast_hash": "e0ae4e744353c3b5f1d794d7b32e8095",
     "semantic_hash": ""
   },
   "app/[locale]/account/addresses/addresses-view.tsx": {
-    "mtime": 1797920918.9624596,
-    "seen": 1797921686.128905,
-    "ast_hash": "1aa0b5140091735b92cfe8bc31248a3d",
+    "mtime": 1797924371.7807088,
+    "seen": 1797924948.4762712,
+    "ast_hash": "a1e6c84db3f41758f8afd7d8fed91ebe",
     "semantic_hash": ""
   },
   "app/[locale]/account/orders/[id]/order-detail.test.tsx": {
@@ -7770,9 +7770,9 @@
     "semantic_hash": ""
   },
   "app/[locale]/account/orders/order-card.tsx": {
-    "mtime": 1797921439.2298496,
-    "seen": 1797921686.1289191,
-    "ast_hash": "bd14e04b769e7317223701626574e7cc",
+    "mtime": 1797924371.808752,
+    "seen": 1797924948.4762821,
+    "ast_hash": "9ec84158745d844265b179e273efc339",
     "semantic_hash": ""
   },
   "app/[locale]/account/orders/orders-page.test.tsx": {
@@ -7992,9 +7992,9 @@
     "semantic_hash": ""
   },
   "stories/addresses-page.stories.tsx": {
-    "mtime": 1797920918.9643803,
-    "seen": 1797921686.129705,
-    "ast_hash": "852c2e86870e27f06bc68ac4cbe9fa4e",
+    "mtime": 1797924586.2520015,
+    "seen": 1797924948.4767842,
+    "ast_hash": "950287db5d50d4e0a8bf9f1f8c3dcf7b",
     "semantic_hash": ""
   },
   "stories/checkout-page.stories.tsx": {
@@ -8382,9 +8382,9 @@
     "semantic_hash": ""
   },
   "features/account-menu/__screenshots__/account-menu.stories.tsx/Change-Password-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797858515.974898,
-    "seen": 1797920854.407043,
-    "ast_hash": "a3426899a7921137d32f6b50e598ead5",
+    "mtime": 1797922175.02646,
+    "seen": 1797924948.4771898,
+    "ast_hash": "aebdc6ae089481016d1bf55d34ba1970",
     "semantic_hash": ""
   },
   "features/account-menu/__screenshots__/change-password.stories.tsx/Empty-Desktop-1-chromium-darwin.png": {
@@ -8640,9 +8640,9 @@
     "semantic_hash": ""
   },
   "stories/__screenshots__/addresses-page.stories.tsx/Edit-Default-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797921371.567799,
-    "seen": 1797921686.130605,
-    "ast_hash": "87d68d02244c76748fc491d914efb252",
+    "mtime": 1797924894.135178,
+    "seen": 1797924948.477368,
+    "ast_hash": "3df0b7c9417713627adc85f7cc9df430",
     "semantic_hash": ""
   },
   "stories/__screenshots__/addresses-page.stories.tsx/Edit-Default-Mobile-1-chromium-darwin.png": {
@@ -8652,9 +8652,9 @@
     "semantic_hash": ""
   },
   "stories/__screenshots__/addresses-page.stories.tsx/Edit-Non-Default-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797921370.0528195,
-    "seen": 1797921686.130608,
-    "ast_hash": "9a3d8a327c290161078efed67756c536",
+    "mtime": 1797924893.3567264,
+    "seen": 1797924948.47737,
+    "ast_hash": "e2b163183a77be4a1a3760a8f3385bd2",
     "semantic_hash": ""
   },
   "stories/__screenshots__/addresses-page.stories.tsx/Edit-Non-Default-Mobile-1-chromium-darwin.png": {
@@ -8982,27 +8982,27 @@
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/All-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797921352.812694,
-    "seen": 1797921686.130683,
-    "ast_hash": "c85eca29dc73592da9e13a8a233e7fa1",
+    "mtime": 1797924879.1235332,
+    "seen": 1797924948.477417,
+    "ast_hash": "c0eac6ab57a64b1a9784598475eb68a4",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/All-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797921445.448621,
-    "seen": 1797921686.130684,
-    "ast_hash": "0bafd54428b203ceea11c5c9d00fae18",
+    "mtime": 1797924879.7402005,
+    "seen": 1797924948.477418,
+    "ast_hash": "35a7aeb8ac59ea5e5faaeb58ac0c1ee4",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Cancel-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797921361.4752383,
-    "seen": 1797921686.1306849,
-    "ast_hash": "e0f5ec3f8b30a70afdebc94520eabe65",
+    "mtime": 1797924886.2329895,
+    "seen": 1797924948.477418,
+    "ast_hash": "67fd14b815902d1636e7fc84476a64d2",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Cancel-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797921453.072227,
-    "seen": 1797921686.130686,
-    "ast_hash": "32fd2141675084259e3891715894d466",
+    "mtime": 1797924886.9027452,
+    "seen": 1797924948.477419,
+    "ast_hash": "134c295a5ee730d16d0e57ae987b7fc1",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Delivered-Tab-Desktop-1-chromium-darwin.png": {
@@ -9042,33 +9042,33 @@
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Received-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797921363.3872318,
-    "seen": 1797921686.130694,
-    "ast_hash": "0edb4f78f14050df90f098e2f6f77d29",
+    "mtime": 1797924888.1068792,
+    "seen": 1797924948.4774241,
+    "ast_hash": "618882041748f060951c60cc56665129",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Received-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797921454.2917922,
-    "seen": 1797921686.1306949,
-    "ast_hash": "602b105eb5d1d7f8e51cabe9ae4f73dd",
+    "mtime": 1797924888.7246275,
+    "seen": 1797924948.4774249,
+    "ast_hash": "737c83326ca9dcb3f131fba709be145a",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Scrolling-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797921448.84938,
-    "seen": 1797921686.130697,
-    "ast_hash": "849b72a47d465d2dfa03a105fb9fad45",
+    "mtime": 1797924881.6999907,
+    "seen": 1797924948.4774258,
+    "ast_hash": "af033caa7b77021ca3f642ea8caa13a7",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Second-Page-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797921359.0742826,
-    "seen": 1797921686.130698,
-    "ast_hash": "d3330c90e7db10fef82a4ca660f0c06e",
+    "mtime": 1797924883.9152808,
+    "seen": 1797924948.4774258,
+    "ast_hash": "12442d21a9888e710055c885a46a1af3",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Second-Page-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797921451.110149,
-    "seen": 1797921686.130699,
-    "ast_hash": "5d034173d67a5432dccbb2c34903ee1c",
+    "mtime": 1797924884.4901123,
+    "seen": 1797924948.477427,
+    "ast_hash": "e8604d7ac894c9c4a69090928552b0ab",
     "semantic_hash": ""
   },
   "stories/__screenshots__/orders-page.stories.tsx/Tab-With-No-Orders-Desktop-1-chromium-darwin.png": {
@@ -9162,9 +9162,9 @@
     "semantic_hash": ""
   },
   "stories/__screenshots__/vouchers-page.stories.tsx/Terms-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797920777.2425067,
-    "seen": 1797920854.407268,
-    "ast_hash": "b0544df5482676f09718c7850a92387b",
+    "mtime": 1797922166.5612497,
+    "seen": 1797924948.477462,
+    "ast_hash": "287dbca76f99fb1119c321ddd2a30c26",
     "semantic_hash": ""
   },
   "stories/__screenshots__/vouchers-page.stories.tsx/Typing-Desktop-1-chromium-darwin.png": {
@@ -9201,6 +9201,30 @@
     "mtime": 1797920775.930967,
     "seen": 1797920854.4072719,
     "ast_hash": "b91ece42e3e542b10ced23e9d3921f16",
+    "semantic_hash": ""
+  },
+  ".storybook/first-frame.ts": {
+    "mtime": 1797921884.4646447,
+    "seen": 1797924948.476247,
+    "ast_hash": "15c93808a772a35a1650ec45e25be533",
+    "semantic_hash": ""
+  },
+  "docs/agents/context-rules.md": {
+    "mtime": 1797921884.4702961,
+    "seen": 1797924948.4768791,
+    "ast_hash": "947c7260e81a7e057f97ec912fe658e3",
+    "semantic_hash": ""
+  },
+  "stories/__screenshots__/addresses-page.stories.tsx/Confirm-Delete-Desktop-1-chromium-darwin.png": {
+    "mtime": 1797924614.7638233,
+    "seen": 1797924948.477365,
+    "ast_hash": "676542ea17d728dec6a8548777f23629",
+    "semantic_hash": ""
+  },
+  "stories/__screenshots__/addresses-page.stories.tsx/Confirm-Delete-Mobile-1-chromium-darwin.png": {
+    "mtime": 1797924615.1292293,
+    "seen": 1797924948.477366,
+    "ast_hash": "d068c93fdea5ef3a1baab4dbd8b13861",
     "semantic_hash": ""
   }
 }

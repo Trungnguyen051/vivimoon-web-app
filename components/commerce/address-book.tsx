@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { apiRequest, type ApiResult } from '@/lib/api/client';
 import { isPhone } from '@/lib/api/schemas/auth';
+import { savedAddressSchema } from '@/lib/api/schemas/account';
 import type {
   AddressCreate,
   AddressList,
@@ -55,11 +56,15 @@ export function AddressBookForm({
   const desktop = useDesktop();
   // The account frames draw "Huỷ" and "Xoá địa chỉ" red on desktop and gold on a phone.
   const quietTone = account && !desktop ? 'gold' : 'red';
+  // Drawn by the account's desktop edit frame only; where it is not shown it is not sent, so a saved one stays.
+  const showEmail = Boolean(account && address && desktop);
+  const [confirming, setConfirming] = useState(false);
   const [values, setValues] = useState<AddressCreate>(
     address
       ? {
           recipient: address.recipient,
           phone: address.phone,
+          email: address.email ?? '',
           line1: address.line1,
           ward: address.ward,
           province: address.province,
@@ -91,7 +96,11 @@ export function AddressBookForm({
     const result = await request();
     sending.current = false;
     setBusy(false);
-    if (!result.ok) return setFailure(failureText(result.error.code));
+    if (!result.ok) {
+      // The failure is said on the form, so the delete confirm closes over it.
+      setConfirming(false);
+      return setFailure(failureText(result.error.code));
+    }
     onChanged(result.data);
     onBack(toast, tone);
   }
@@ -103,21 +112,34 @@ export function AddressBookForm({
       if (!values[key].trim()) next[key] = dict.checkout.errors.required;
     if (!next.phone && !isPhone(values.phone))
       next.phone = dict.checkout.errors.invalidPhone;
+    const { email = '', ...fields } = values;
+    if (showEmail && email && !savedAddressSchema.shape.email.safeParse(email).success)
+      next.email = dict.checkout.errors.invalidEmail;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
+    const sent = showEmail ? { ...fields, email } : fields;
     const promote = makeDefault && !address?.isDefault;
     void run(
       () =>
         address
           ? apiRequest<AddressList>(`/api/account/addresses/${address.id}`, {
               method: 'PATCH',
-              body: { ...values, ...(promote ? { isDefault: true } : {}) },
+              body: { ...sent, ...(promote ? { isDefault: true } : {}) },
             })
           : apiRequest<AddressList>('/api/account/addresses', {
               method: 'POST',
-              body: { ...values, ...(promote ? { isDefault: true } : {}) },
+              body: { ...sent, ...(promote ? { isDefault: true } : {}) },
             }),
       address ? (toasts?.saved ?? t.saved) : (toasts?.added ?? t.added),
+    );
+  }
+
+  /** Acts at once at checkout (ADR 0038); the account page asks first. */
+  function remove() {
+    void run(
+      () => apiRequest<AddressList>(`/api/account/addresses/${address!.id}`, { method: 'DELETE' }),
+      t.removed,
+      'neutral',
     );
   }
 
@@ -134,6 +156,7 @@ export function AddressBookForm({
       ) : null}
       <AddressForm
         stacked={Boolean(account)}
+        showEmail={showEmail}
         // The account's edit frame on a phone (1357:27320) writes no " *"; its add frame does.
         marks={!account || !address}
         provincePlaceholder={account && !desktop ? dict.addresses.selectProvinceShort : undefined}
@@ -177,17 +200,7 @@ export function AddressBookForm({
             size="lg"
             disabled={busy}
             className="max-lg:flex-1"
-            onClick={() =>
-              void run(
-                () =>
-                  apiRequest<AddressList>(
-                    `/api/account/addresses/${address.id}`,
-                    { method: 'DELETE' },
-                  ),
-                t.removed,
-                'neutral',
-              )
-            }
+            onClick={account ? () => setConfirming(true) : remove}
           >
             {t.remove}
           </Button>
@@ -201,6 +214,23 @@ export function AddressBookForm({
           {address ? t.saveEdit : account ? dict.addresses.addSubmit : t.saveNew}
         </Button>
       </div>
+      {account && address ? (
+        // `1297:31145`, `1357:27392`; a press outside does not close it (note `1297:31603`).
+        <Dialog open={confirming} onOpenChange={setConfirming} disablePointerDismissal>
+          <DialogContent closeLabel={dict.addressBook.close} className="lg:max-w-[480px]">
+            <DialogTitle>{dict.addresses.deleteConfirm.title}</DialogTitle>
+            <DialogDescription>{fill(dict.addresses.deleteConfirm.body, { name: address.recipient })}</DialogDescription>
+            <div className="flex gap-3">
+              <Button type="button" variant="outline" size="lg" className="flex-1" onClick={() => setConfirming(false)}>
+                {dict.addresses.deleteConfirm.cancel}
+              </Button>
+              <Button type="button" tone="red" size="lg" className="flex-1" disabled={busy} onClick={remove}>
+                {t.remove}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </form>
   );
 }
@@ -292,7 +322,7 @@ function AddressBookContent({
  * The Address Book pop-up (Figma 1098:76839 and 1136:10999): the member's saved Addresses, with add, edit,
  * set-default and delete in the same pop-up. "Sử dụng" hands the Address to `onUse` and closes; saving or
  * deleting returns to the list with a toast. Reads and writes `/api/account/addresses`. Built once for checkout
- * and the account pages; a delete acts at once (ADR 0038).
+ * and the account pages; a delete here acts at once, the account page's edit pop-up asks first (ADR 0038).
  *
  * @summary Pop-up listing a member's saved Addresses, with add, edit, set default and delete.
  */

@@ -97,8 +97,7 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
           <span className="text-body-16 text-neutral-2">{t.card.total}</span>
           <span className="text-title-24 text-neutral-1">{formatPrice(order.totals.total, order.totals.currency, locale)}</span>
         </p>
-        {/* A packing order draws three: a phone narrows their padding so they stay inside the card. */}
-        <div className={cn('flex gap-2 lg:ml-auto', cancelDrawn && buyAgainDrawn && 'max-lg:*:px-2')}>
+        <div className="flex gap-2 lg:ml-auto">
           {cancelDrawn ? (
             <Button variant="outline" tone="red" size="lg" aria-label={t.cancel.action} className="max-lg:flex-1" onClick={() => setCancelling(true)}>
               <ShortLabel long={t.cancel.action} short={t.cancel.actionShort} />

@@ -17,7 +17,7 @@ A shopper's saved list of Product references. A favorite whose Product has since
 _Avoid_: Wishlist, saved items
 
 **Address**:
-A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It carries no email. Exactly one saved Address is the account's default, and the first one saved becomes it. The default cannot be deleted; the shopper makes another Address the default first (ADR-0039), so an account with saved Addresses is never left without one. The backend sets how many an account may save.
+A shopper's saved Vietnamese shipping address, in two levels: Tỉnh/Thành phố and Phường/Xã, then the street (ADR-0038). It may carry an email, which is optional. Exactly one saved Address is the account's default, and the first one saved becomes it. The default cannot be deleted; the shopper makes another Address the default first (ADR-0039), so an account with saved Addresses is never left without one. The backend sets how many an account may save.
 _Avoid_: Shipping address, delivery address (same concept — Address)
 
 **Address Book**:

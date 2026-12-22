@@ -88,7 +88,8 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
         {/* At most 90% of the screen's height, as Figma note 1297:31603 writes (90vh; dvh so a phone's browser bar does not cut it); the form scrolls inside. */}
         <DialogContent
           closeLabel={dict.addressBook.close}
-          className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-[343px] lg:max-w-[640px] lg:gap-6 lg:p-8"
+          // The delete confirm is drawn over the list alone (`1297:31145`), so this pop-up hides under it and keeps what was typed.
+          className="data-nested-dialog-open:invisible max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] sm:max-w-[343px] lg:max-w-[640px] lg:gap-6 lg:p-8"
         >
           {editing ? (
             <>
