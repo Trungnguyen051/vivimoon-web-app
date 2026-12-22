@@ -29,7 +29,8 @@ export function Toast({
   closeLabel,
   className,
   children,
-}: {
+  ...props
+}: Omit<React.ComponentProps<"div">, "children"> & {
   /** Edge colour and live-region role: `error` announces as an alert, the others as status. */
   tone?: ToastTone
   className?: string
@@ -47,6 +48,8 @@ export function Toast({
         tones[tone],
         className
       )}
+      // Last, so a host that renders this box as its own element (`ToastHost`) brings its handlers and role.
+      {...props}
     >
       <p className="min-w-0 flex-1 break-words">{children}</p>
       {onClose ? (

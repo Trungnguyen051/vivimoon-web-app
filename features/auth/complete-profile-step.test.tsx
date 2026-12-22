@@ -186,7 +186,7 @@ describe('complete profile', () => {
     else await userEvent.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast().open).toBe(false);
+    expect(toast()).toBeUndefined();
     expect(useAuthStore.getState().step).toBe('complete-profile');
     expect(urls(fetchMock)).not.toContain('/api/vouchers');
     expect(router.refresh).toHaveBeenCalledOnce();

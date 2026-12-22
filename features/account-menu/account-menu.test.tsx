@@ -10,7 +10,7 @@ import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { useSessionStore, type SessionUser } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { atWidth } from '@/tests/at-width';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { ACCOUNT_MENU_ROWS } from './rows';
@@ -69,7 +69,7 @@ function Page({ locale }: { locale: Locale }) {
   return (
     <>
       <Header locale={locale} dict={dict} menu={MENU} />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   );
 }
@@ -87,7 +87,7 @@ beforeEach(() => {
   nav.pathname = '/vi/about';
   nav.push.mockReset();
   nav.refresh.mockReset();
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
 });
 afterEach(() => {
   useSessionStore.setState({ user: null, status: 'unknown' });
@@ -289,7 +289,7 @@ describe('the tier-up notice', () => {
       network({ loyalty: () => ok({ balance: 0, history: [], member: memberAt(tier, { tierUp: tier }) }) });
       const { dict } = await openMenu(locale);
       const status = await screen.findByText(fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }));
-      expect(status.closest('[role="status"]')).not.toBeNull();
+      expect(status.closest('[aria-live="polite"]')).not.toBeNull();
     },
   );
 
@@ -297,6 +297,6 @@ describe('the tier-up notice', () => {
     network();
     const { dict, menu } = await openMenu();
     await menu.findByRole('link', { name: new RegExp(dict.tiers['vip-vilenser']) });
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 });

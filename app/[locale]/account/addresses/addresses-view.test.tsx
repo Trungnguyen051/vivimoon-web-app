@@ -7,7 +7,7 @@ import { fill } from '@/lib/i18n/fill';
 import { atWidth } from '@/tests/at-width';
 import { enter } from '@/tests/enter';
 import { pickPlace, stubFetch } from '@/tests/support/checkout-helpers';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 
 // The real address routes over the mock store, reached through a stubbed fetch.
 const jar = new Map<string, string>();
@@ -52,7 +52,7 @@ beforeEach(() => {
   cleanup();
   jar.set('vivimoon_session', signSession(WHO));
   resetMockAddressesState();
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   atWidth(true);
   stubFetch(routes);
 });
@@ -95,14 +95,14 @@ describe('the address page', () => {
     expect(sent).toEqual([{ isDefault: true }]);
     expect(within(cards()[0]).getByText(t.defaultBadge)).toBeInTheDocument();
     expect(screen.getAllByText(t.defaultBadge)).toHaveLength(1);
-    expect(useToastStore.getState().toast).toMatchObject({ message: t.toasts.defaultSet, tone: 'success' });
+    expect(lastToast()).toMatchObject({ message: t.toasts.defaultSet, tone: 'success' });
   });
 
   it('a refused "Đặt làm mặc định" toasts red and keeps the list', async () => {
     stubFetch((path, init) => (init?.method === 'PATCH' ? Response.json({ ok: false, error: { code: 'not_found', message: 'gone' } }, { status: 404 }) : routes(path, init)));
     await open();
     await userEvent.click(within(cards()[1]).getByRole('button', { name: t.setDefault }));
-    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ message: t.failed, tone: 'error' }));
+    await waitFor(() => expect(lastToast()).toMatchObject({ message: t.failed, tone: 'error' }));
     expect(within(cards()[0]).getByText(MAI_DEFAULT)).toBeInTheDocument();
   });
 
@@ -120,7 +120,7 @@ describe('the address page', () => {
     expect(await screen.findByText('5 Pasteur, Bến Nghé, Hồ Chí Minh')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.addTitle })).not.toBeInTheDocument();
     expect(cards()).toHaveLength(3);
-    expect(useToastStore.getState().toast).toMatchObject({ message: t.toasts.added, tone: 'success' });
+    expect(lastToast()).toMatchObject({ message: t.toasts.added, tone: 'success' });
   });
 
   it('edits an Address where it is, with its toast; the default has no delete', async () => {
@@ -132,7 +132,7 @@ describe('the address page', () => {
     await enter(street, '99 Hai Bà Trưng');
     await userEvent.click(screen.getByRole('button', { name: book.saveEdit }));
     await waitFor(() => expect(within(cards()[1]).getByText('99 Hai Bà Trưng, Bến Thành, Hồ Chí Minh')).toBeInTheDocument());
-    expect(useToastStore.getState().toast).toMatchObject({ message: t.toasts.saved, tone: 'success' });
+    expect(lastToast()).toMatchObject({ message: t.toasts.saved, tone: 'success' });
 
     await userEvent.click(within(cards()[0]).getByRole('button', { name: t.edit }));
     expect(screen.queryByRole('button', { name: book.remove })).not.toBeInTheDocument();
@@ -144,7 +144,7 @@ describe('the address page', () => {
     await userEvent.click(screen.getByRole('button', { name: book.remove }));
     await waitFor(() => expect(cards()).toHaveLength(1));
     expect(screen.queryByText(MAI_OTHER)).not.toBeInTheDocument();
-    expect(useToastStore.getState().toast).toMatchObject({ message: book.removed, tone: 'neutral' });
+    expect(lastToast()).toMatchObject({ message: book.removed, tone: 'neutral' });
   });
 
   it('does not close the pop-up on a press outside it', async () => {

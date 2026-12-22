@@ -46,7 +46,7 @@ const { formatDate } = await import('@/lib/utils/format');
 const { WALLET_TABS, walletHref } = await import('@/lib/vouchers/wallet');
 const { productListPath } = await import('@/lib/products/listing-url');
 const { useCartStore } = await import('@/features/cart/cart-store');
-const { useToastStore } = await import('@/features/toast/toast-store');
+const { lastToast, resetToasts } = await import('@/tests/toasts');
 const { atWidth } = await import('@/tests/at-width');
 const { SEGMENT_ROOT, pathSegments, resolveRoute } = await import('@/tests/route-tree');
 const { walletTerms } = await import('@/content/mock');
@@ -77,7 +77,7 @@ beforeEach(() => {
   nav.push.mockReset();
   nav.refresh.mockReset();
   useCartStore.setState({ lines: [], unticked: [], voucherCode: undefined, hydrated: true });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   atWidth(true);
 });
 
@@ -216,7 +216,7 @@ describe('"Dùng" and "Sử dụng ngay"', () => {
     const code = await use(via);
     expect(useCartStore.getState().voucherCode).toBe(code);
     expect(nav.push).toHaveBeenCalledWith('/vi/cart');
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
     expect(resolveRoute(SEGMENT_ROOT, pathSegments('/vi/cart', { stripLocale: true }))).not.toBeNull();
   });
 
@@ -225,7 +225,7 @@ describe('"Dùng" and "Sử dụng ngay"', () => {
     const code = await use(via);
     expect(useCartStore.getState().voucherCode).toBe(code);
     expect(nav.push).toHaveBeenCalledWith(productListPath('vi'));
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'neutral', message: t.pickedLater });
+    expect(lastToast()).toMatchObject({ tone: 'neutral', message: t.pickedLater });
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(productListPath('vi'), { stripLocale: true }))).not.toBeNull();
   });
 
@@ -293,7 +293,7 @@ describe('saving a code', () => {
     expect(box()).toBeInvalid();
     expect(box()).toHaveAccessibleDescription(line);
     expect(box()).toHaveValue(code);
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
     expect(nav.refresh).not.toHaveBeenCalled();
     await type('1');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -309,7 +309,7 @@ describe('saving a code', () => {
     await userEvent.click(press());
     await waitFor(() => expect(box()).toHaveValue(''));
     expect(sent).toEqual([{ code: 'vivi15' }]);
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: fill(t.saved, { code: 'VIVI15' }) });
+    expect(lastToast()).toMatchObject({ tone: 'success', message: fill(t.saved, { code: 'VIVI15' }) });
     expect(box()).toHaveFocus();
     expect(press()).toBeDisabled();
     expect(nav.refresh).toHaveBeenCalledTimes(1);
@@ -357,7 +357,7 @@ describe('saving a code', () => {
     await open('/vi/account/vouchers');
     await type('VIVI15');
     await userEvent.click(press());
-    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: t.saveFailed }));
+    await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: t.saveFailed }));
     expect(box()).toHaveValue('VIVI15');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(nav.refresh).not.toHaveBeenCalled();

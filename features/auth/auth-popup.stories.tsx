@@ -3,7 +3,6 @@ import { expect, screen, waitFor } from 'storybook/test';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatPhone } from '@/lib/utils/format';
 import type { ApiError } from '@/lib/api/schemas/common';
-import { useToastStore } from '@/features/toast/toast-store';
 import { useAuthStore } from './auth-store';
 import { AuthPopup, AuthPopupFrame } from './auth-popup';
 import { SignInStep } from './sign-in-step';
@@ -24,7 +23,6 @@ const meta = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
-    useToastStore.setState({ toast: null, open: false });
     useAuthStore.setState({ isOpen: true, step: 'sign-in', openingId: 1, phone: undefined, next: undefined });
   },
   // The page behind is an empty one; only the pop-up is under check.

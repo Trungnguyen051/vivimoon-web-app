@@ -9,7 +9,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
 import { TIERS, type LoyaltyBalance, type LoyaltyMember, type Tier } from '@/lib/api/schemas/loyalty';
 import { useSessionStore } from '@/features/session/session-store';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { ACCOUNT_MENU_ROWS } from '@/features/account-menu/rows';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { AccountShell } from './account-shell';
@@ -53,7 +53,7 @@ function shell(locale: Locale, path = `/${locale}/account/profile`, name = USER.
 beforeEach(() => {
   nav.push.mockReset();
   nav.refresh.mockReset();
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -182,17 +182,17 @@ describe('AccountLayout', () => {
     const dict = getDictionary(locale);
     selfFetch.mockReset().mockImplementation(answers(memberAt(tier, { tierUp: tier })));
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale }) }));
-    expect(useToastStore.getState()).toMatchObject({ open: true, toast: { tone: 'success', message: fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }) } });
+    expect(lastToast()).toMatchObject({ tone: 'success', message: fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }) });
   });
 
   it('does not repeat it when the frame comes back from the router cache (Back) with the spent notice', async () => {
     selfFetch.mockReset().mockImplementation(answers(memberAt('svip-vilenser', { tierUp: 'svip-vilenser' })));
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
-    expect(useToastStore.getState().open).toBe(true);
+    expect(lastToast()).toBeDefined();
     cleanup();
-    useToastStore.setState({ toast: null, open: false });
+    resetToasts();
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
-    expect(useToastStore.getState().open).toBe(false);
+    expect(lastToast()).toBeUndefined();
   });
 
   it('still renders the page when the loyalty read fails: the card shows the name without the tier figures', async () => {
@@ -214,19 +214,19 @@ describe('AccountLayout', () => {
     const dict = getDictionary('vi');
     selfFetch.mockReset().mockImplementation(async () => new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'Sign in first' } }), { status: 401 }));
     const view = render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
-    expect(useToastStore.getState().open).toBe(false);
+    expect(lastToast()).toBeUndefined();
     for (const tier of ['vilenser', 'vip-vilenser'] as const) {
       selfFetch.mockReset().mockImplementation(answers(memberAt(tier, { tierUp: tier })));
       view.rerender(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
-      expect(useToastStore.getState()).toMatchObject({ open: true, toast: { message: fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }) } });
-      useToastStore.setState({ toast: null, open: false });
+      expect(lastToast()).toMatchObject({ message: fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }) });
+      resetToasts();
     }
   });
 
   it('shows no toast when the read carries no notice', async () => {
     selfFetch.mockReset().mockImplementation(answers(memberAt('vilenser')));
     render(await AccountLayout({ children: <p>content</p>, params: Promise.resolve({ locale: 'vi' }) }));
-    expect(useToastStore.getState().open).toBe(false);
+    expect(lastToast()).toBeUndefined();
   });
 });
 

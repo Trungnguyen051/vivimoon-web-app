@@ -9,7 +9,7 @@ import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { AuthPopup } from '@/features/auth/auth-popup';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { SEGMENT_ROOT } from '@/tests/route-tree';
 import AccountLayout from './layout';
 
@@ -47,7 +47,7 @@ beforeEach(() => {
   selfFetch.mockReset().mockImplementation(async () => unauthorized());
   useAuthStore.setState({ isOpen: false, step: 'sign-in', phone: undefined, next: undefined });
   useSessionStore.setState({ user: null, status: 'anonymous' });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -82,7 +82,7 @@ async function renderAccount(locale: Locale, path = `/${locale}/account/orders`)
     <>
       {layout}
       <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>,
   );
   return { dict, view };
@@ -111,12 +111,12 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
       <>
         {await AccountLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) })}
         <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
-        <ToastHost closeLabel={dict.common.close} />
+        <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
       </>,
     );
     await waitFor(() => expect(useAuthStore.getState()).toMatchObject({ isOpen: true, step: 'sign-in', leaveTo: homePath(locale) }));
     expect(screen.getByRole('dialog')).toHaveAccessibleName(dict.auth.signInTitle);
-    expect(useToastStore.getState().open).toBe(false);
+    expect(lastToast()).toBeUndefined();
   });
 
   it('closing sends the visitor to Home, where the red toast shows', async () => {
@@ -125,7 +125,7 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     act(() => screen.getByRole('button', { name: dict.common.close }).click());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(nav.push).toHaveBeenCalledWith(homePath(locale));
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
+    expect(lastToast()).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
   });
 
   it('signing in keeps the visitor on that exact address, which then shows the page', async () => {

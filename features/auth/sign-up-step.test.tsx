@@ -224,7 +224,7 @@ describe('the code step, after sign-up', () => {
     expect(body(fetchMock, 1)).toEqual({ otpId: CHALLENGE.otpId, code: '123456' });
     expect(useSessionStore.getState()).toMatchObject({ user: NEW_USER, status: 'authenticated' });
     // Nothing ends yet: no toast, no refresh, until the pop-up is left.
-    expect(toast().open).toBe(false);
+    expect(toast()).toBeUndefined();
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
@@ -305,7 +305,7 @@ describe('closing during sign-up', () => {
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast()).toMatchObject({ open: true, toast: { tone: 'error', message: dict.auth.signInFailed } });
+    expect(toast()).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
     // The account is made only by a verified code (the auth mock's test); none was sent.
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/otp/verify');
     expect(useSessionStore.getState().status).toBe('anonymous');

@@ -5,7 +5,6 @@ import { withProducts } from '@/components/commerce/history-lines';
 import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 
@@ -30,7 +29,6 @@ const meta = {
   decorators: [(Story) => <div className="-m-6 bg-neutral-6 p-4 lg:p-10"><Story /></div>],
   // The signed-in member: the cancel and received `POST`s (the handlers' session) read the store.
   beforeEach: () => {
-    useToastStore.setState({ toast: null, open: false });
     useSessionStore.setState({ user: { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678' }, status: 'authenticated' });
   },
   loaders: [
@@ -46,7 +44,7 @@ const meta = {
   render: (_args, { loaded }) => (
     <>
       <OrderCard order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   ),
 } satisfies Meta<Args>;
@@ -122,9 +120,8 @@ const cancels: Story['play'] = async ({ canvas, loaded }) => {
   await expect(canvas.queryByRole('button', { name: t.cancel.action })).not.toBeInTheDocument();
   await expect(canvas.getByRole('button', { name: t.buyAgain })).toBeVisible();
   await waitFor(() => expect(canvas.getByText(fill(t.cancel.done, { code: loaded.order.code }))).toBeVisible());
-  // The toast leaves after its 3 seconds: keep it open for the shot.
-  useToastStore.getState().dismiss();
-  useToastStore.setState({ open: true });
+  // A hovered toast pauses its timer, so it holds for the shot.
+  await userEvent.hover(canvas.getByText(fill(t.cancel.done, { code: loaded.order.code })));
 };
 
 /** @summary Use to check a cancel from the card at 1440: the pop-up's confirm turns "Chờ xác nhận" into "Đã huỷ" on the same card, with "Mua lại" and the neutral toast. */
@@ -149,7 +146,7 @@ const receives: Story['play'] = async ({ canvas }) => {
   await expect(await canvas.findByText(t.display.delivered, { selector: '[data-status]' })).toBeVisible();
   await expect(canvas.queryByRole('button', { name: t.received.action })).not.toBeInTheDocument();
   await expect(canvas.getByRole('button', { name: t.buyAgain })).toBeVisible();
-  await expect(useToastStore.getState().toast).toBeNull();
+  await expect(document.querySelector('[data-toasts] > *')).toBeNull();
 };
 
 /** @summary Use to check "Đã nhận được hàng" at 1440: the shipping card becomes "Đã giao" where it is, with "Mua lại"; no toast is drawn. */

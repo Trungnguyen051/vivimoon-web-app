@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { VouchersView } from '@/app/[locale]/account/vouchers/vouchers-view';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
@@ -59,7 +58,6 @@ const meta = {
   // "Dùng" is off until the stored cart has loaded; the app's CartHydrator does that on every page.
   beforeEach: () => {
     useCartStore.setState({ hydrated: true });
-    useToastStore.setState({ toast: null, open: false });
     // The signed-in member: the save's `POST` (the handler's session) reads the store.
     useSessionStore.setState({ user: { id: WHO, name: NAME, phone: '0912345678' }, status: 'authenticated' });
   },
@@ -84,7 +82,7 @@ const meta = {
     >
       <VouchersView wallet={loaded.wallet} tab={args.tab} locale="vi" dict={dict} />
     </AccountShell>
-    <ToastHost closeLabel={dict.common.close} />
+    <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   ),
 } satisfies Meta<Args>;
@@ -213,10 +211,9 @@ const saved: Story = {
   play: async (context) => {
     await saveCode('vivi15')(context);
     const { canvas } = context;
-    // The toast fades in: wait until it is shown, then keep that one open for the shot (its 3 second timer would take it out).
+    // The toast fades in: wait until it is shown, then hover it, which pauses its timer, so it holds for the shot.
     await waitFor(() => expect(canvas.getByText(fill(t.saved, { code: 'VIVI15' }))).toBeVisible());
-    useToastStore.getState().dismiss();
-    useToastStore.setState({ open: true });
+    await userEvent.hover(canvas.getByText(fill(t.saved, { code: 'VIVI15' })));
     await expect(box(canvas)).toHaveValue('');
     // The cursor stays in the box for the next code; the frames draw no focus ring, so let go of it before the shot.
     await expect(box(canvas)).toHaveFocus();

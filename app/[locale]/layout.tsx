@@ -25,6 +25,8 @@ export default async function LocaleLayout({
   return (
     <>
       <SessionSync />
+      {/* Outside the shell, so a toast shows on Home too (spec #343), and before it, so a page that toasts as it mounts is heard. */}
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
       <SiteShell
         locale={locale}
         dict={dict}
@@ -32,13 +34,12 @@ export default async function LocaleLayout({
       >
         {children}
       </SiteShell>
-      {/* Outside the shell, so the pop-up and a toast show on Home too (spec #343). */}
+      {/* Outside the shell, so the pop-up shows on Home too (spec #343). */}
       <AuthPopup locale={locale} dict={dict.auth} shared={{ accountMenu: dict.accountMenu, tiers: dict.tiers, voucherTicket: dict.voucherTicket }} closeLabel={dict.common.close} />
       {/* Reads the query, so it needs its own boundary to keep pages static. */}
       <Suspense>
         <AuthOpener />
       </Suspense>
-      <ToastHost closeLabel={dict.common.close} />
     </>
   );
 }

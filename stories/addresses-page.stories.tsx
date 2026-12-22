@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { AddressesView } from '@/app/[locale]/account/addresses/addresses-view';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
@@ -45,7 +44,6 @@ const meta = {
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   beforeEach: async ({ args }) => {
-    useToastStore.setState({ toast: null, open: false });
     // The signed-in member: the pop-ups' requests (the handlers' session) read the store.
     const who = args.state === 'empty' ? 'u-fresh' : WHO;
     useSessionStore.setState({ user: { id: who, name: NAME, phone: '0912345678' }, status: 'authenticated' });
@@ -68,7 +66,7 @@ const meta = {
       >
         <AddressesView list={read} dict={dict} />
       </AccountShell>
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   ),
 } satisfies Meta<Args>;
@@ -96,8 +94,8 @@ const popUpGone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.t
 /** Keeps the toast the story caused open for the shot: its 3 second timer would take it out. */
 async function keepToast(message: string) {
   await waitFor(() => expect(screen.getByText(message)).toBeVisible());
-  useToastStore.getState().dismiss();
-  useToastStore.setState({ open: true });
+  // A hovered toast pauses its timer, so it holds for the shot.
+  await userEvent.hover(screen.getByText(message));
 }
 
 const empty: Story = {

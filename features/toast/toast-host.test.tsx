@@ -1,62 +1,74 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { toastRole, toastTones, type ToastTone } from '@/components/ui/toast';
-import { showToast, useToastStore } from './toast-store';
+import { toastTones, toastRole } from '@/components/ui/toast';
+import { TOAST_VISIBLE_MS, showToast } from './toast-store';
 import { ToastHost } from './toast-host';
 
-/** The live region a tone's toast speaks through, found by its role and its tone's place in the list. */
-const region = (tone: ToastTone) => {
-  const sameRole = toastTones.filter((t) => toastRole[t] === toastRole[tone]);
-  return screen.getAllByRole(toastRole[tone])[sameRole.indexOf(tone)];
-};
+// Where the stack sits, how toasts stack, swipe and motion need layout: the Shell/ToastHost stories prove them in a browser.
+const host = () => render(<ToastHost label="Thông báo" closeLabel="Đóng" />);
+const region = () => screen.getByRole('region', { name: 'Thông báo' });
+/** The toasts in the stack, top first. */
+const stack = () => [...region().querySelectorAll<HTMLElement>(':scope > [role="group"]')];
+const messages = () => stack().map((toast) => toast.textContent);
+const later = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
-beforeEach(() => useToastStore.setState({ toast: null, open: false }));
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
 
 describe('ToastHost', () => {
-  it('has a live region for every tone in the page before any text arrives', () => {
-    render(<ToastHost closeLabel="Đóng" />);
-    for (const tone of toastTones) expect(region(tone).textContent).toBe('');
-    expect(screen.getAllByRole('status')).toHaveLength(toastTones.filter((t) => toastRole[t] === 'status').length);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  it('has its live region in the page before any toast arrives', () => {
+    host();
+    expect(region()).toHaveAttribute('aria-live', 'polite');
+    expect(stack()).toEqual([]);
   });
 
-  it.each(toastTones)('speaks a %s toast through its own region and leaves the others empty', (tone) => {
-    render(<ToastHost closeLabel="Đóng" />);
+  it.each(toastTones)('shows a %s toast with its text and a named close button, urgent only for an alert tone', (tone) => {
+    host();
     act(() => showToast(tone, 'Đăng nhập thành công'));
-    expect(region(tone)).toHaveTextContent('Đăng nhập thành công');
-    for (const other of toastTones.filter((t) => t !== tone)) expect(region(other).textContent).toBe('');
-  });
-
-  // The classes are the whole check: jsdom runs no transition, and reduced motion is the global rule's (tests/motion.test.ts).
-  it('drops 12px and fades in over base with ease-out when it shows (#310)', () => {
-    render(<ToastHost closeLabel="Đóng" />);
-    const wrapper = region('success').parentElement!;
-    expect(wrapper).toHaveClass('opacity-0', '-translate-y-3');
-    act(() => showToast('success', 'Đăng nhập thành công'));
-    expect(wrapper).toHaveClass('transition', 'duration-base', 'ease-out');
-    expect(wrapper).not.toHaveClass('opacity-0', '-translate-y-3');
-  });
-
-  it('announces a success as a status and a failure as an alert', () => {
-    render(<ToastHost closeLabel="Đóng" />);
-    act(() => showToast('success', 'Đăng nhập thành công'));
-    expect(screen.getAllByRole('status').some((el) => el.textContent === 'Đăng nhập thành công')).toBe(true);
-    act(() => showToast('error', 'Đăng nhập thất bại'));
-    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
-    expect(screen.queryByText('Đăng nhập thành công')).not.toBeInTheDocument();
-  });
-
-  it('closes on its close button and drops the text once its exit ends', async () => {
-    render(<ToastHost closeLabel="Đóng" />);
-    act(() => showToast('error', 'Đăng nhập thất bại'));
-    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
-    expect(useToastStore.getState().open).toBe(false);
-    // The text and its close button fade out together, and leave the page once the fade-out ends.
-    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+    expect(messages()).toEqual(['Đăng nhập thành công']);
     expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument();
-    fireEvent.transitionEnd(screen.getByRole('alert'));
-    expect(screen.getByRole('alert').textContent).toBe('');
-    expect(screen.queryByRole('button', { name: 'Đóng' })).not.toBeInTheDocument();
+    // An urgent toast is read by its alert copy, so the polite region leaves its box alone, without hiding the focusable box.
+    expect(stack()[0].getAttribute('aria-live')).toBe(toastRole[tone] === 'alert' ? 'off' : null);
+    expect(stack()[0]).not.toHaveAttribute('aria-hidden');
+    if (toastRole[tone] === 'alert') expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thành công');
+    else expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps every toast, newest on top, each for its own 3 seconds', () => {
+    host();
+    act(() => showToast('success', 'first'));
+    later(TOAST_VISIBLE_MS / 2);
+    act(() => showToast('success', 'second'));
+    expect(messages()).toEqual(['second', 'first']);
+    later(TOAST_VISIBLE_MS / 2);
+    expect(messages()).toEqual(['second']);
+    later(TOAST_VISIBLE_MS / 2);
+    expect(messages()).toEqual([]);
+  });
+
+  it('shows three at most: the oldest leaves the stack for a fourth', () => {
+    host();
+    for (const message of ['first', 'second', 'third', 'fourth']) act(() => showToast('neutral', message));
+    expect(stack().filter((toast) => !toast.hasAttribute('data-limited')).map((toast) => toast.textContent)).toEqual(['fourth', 'third', 'second']);
+  });
+
+  it('holds a toast while the pointer is on it and lets it leave after', () => {
+    host();
+    act(() => showToast('success', 'first'));
+    fireEvent.mouseEnter(stack()[0]);
+    later(TOAST_VISIBLE_MS * 2);
+    expect(messages()).toEqual(['first']);
+    fireEvent.mouseLeave(stack()[0]);
+    later(TOAST_VISIBLE_MS);
+    expect(messages()).toEqual([]);
+  });
+
+  it('closes only the toast whose button is pressed', () => {
+    host();
+    act(() => showToast('success', 'first'));
+    act(() => showToast('success', 'second'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Đóng' })[0]);
+    later(0);
+    expect(messages()).toEqual(['first']);
   });
 });

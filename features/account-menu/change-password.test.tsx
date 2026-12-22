@@ -8,7 +8,7 @@ import { fill } from '@/lib/i18n/fill';
 import { formatTime } from '@/lib/utils/format';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { useSessionStore } from '@/features/session/session-store';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { changePasswordDict } from './change-password-dict';
 import { useChangePassword } from './change-password';
 
@@ -64,7 +64,7 @@ async function fillIn(field: (label: string) => Promise<HTMLElement>, t: ReturnT
   await userEvent.type(await field(t.repeat), values.repeat);
 }
 
-beforeEach(() => useToastStore.setState({ toast: null, open: false }));
+beforeEach(() => resetToasts());
 afterEach(() => {
   useSessionStore.setState({ user: null, status: 'unknown' });
   useAuthStore.setState({ isOpen: false });
@@ -144,7 +144,7 @@ describe('sending', () => {
     await userEvent.click(submit());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sent(fetchMock)).toEqual([{ password: 'brandnew1', currentPassword: 'vivimoon123' }]);
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'success', message: t.done });
+    expect(lastToast()).toMatchObject({ tone: 'success', message: t.done });
   });
 
   it('a wrong password shows under the current field and keeps the member signed in', async () => {

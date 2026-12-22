@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import { DefaultRxAutoApply, FILTER_GROUPS } from './collection-filters';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -64,6 +64,7 @@ const chipNames = (scope: HTMLElement, locale: Locale = 'vi') =>
 const chipRow = (locale: Locale = 'vi') => screen.getByRole('button', { name: getDictionary(locale).filters.hide }).parentElement!.parentElement!;
 
 beforeEach(() => {
+  resetToasts();
   push.mockClear();
   replace.mockClear();
   search = '';
@@ -344,7 +345,7 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
     useSessionStore.setState({ user: member, status: 'authenticated' });
     await open(`/${locale}/collection/all-lenses?rx=-1.5,-2`, locale);
     await pick(column(), d.rx.rightEye, powers[3]);
-    await vi.waitFor(() => expect(useToastStore.getState()).toMatchObject({ open: true, toast: { tone: 'error', message: d.filters.sidebar.yourRx.saveFailed } }));
+    await vi.waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: d.filters.sidebar.yourRx.saveFailed }));
   });
 
   it('shows a power the read does not offer as its magnitude', async () => {

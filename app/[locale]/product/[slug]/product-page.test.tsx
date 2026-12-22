@@ -11,7 +11,7 @@ import { fill } from '@/lib/i18n/fill';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { chipPower } from '@/lib/products/rx-ranges';
 import { atWidth } from '@/tests/at-width';
@@ -46,7 +46,7 @@ beforeEach(() => {
   useCartStore.setState({ lines: [] });
   useSessionStore.setState({ user: null, status: 'anonymous' });
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   localStorage.clear();
 });
 afterEach(() => {
@@ -176,7 +176,7 @@ describe('buying from the product page', () => {
   const sheet = (dict = en) => screen.getByRole('dialog', { name: dict.pdp.chooseRx });
   const chipIn = (scope: HTMLElement, grid: string, label: string) =>
     within(within(scope).getByRole('group', { name: grid })).getByRole('button', { name: label });
-  const toast = () => (useToastStore.getState().open ? useToastStore.getState().toast : null);
+  const toast = lastToast;
   /** Two available powers past the first, so a pick differs from the start. */
   const [p1, p2] = sixMonth.powers.filter((p) => p.available).slice(1, 3).map((p) => chipPower(p.sph));
   const openSheet = async (dict = en) => {
@@ -326,7 +326,7 @@ describe('buying from the product page', () => {
       await userEvent.click(within(body).getByRole('button', { name: en.common.buyNow }));
       expect(push).toHaveBeenCalledWith('/en/checkout');
       expect(useCartStore.getState().lines).toEqual([]);
-      expect(toast()).toBeNull();
+      expect(toast()).toBeUndefined();
     });
   });
 
@@ -355,9 +355,9 @@ describe('buying from the product page', () => {
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe(gallerySizes());
       expect(useCartStore.getState().lines).toHaveLength(1);
-      expect(toast()).toBeNull();
+      expect(toast()).toBeUndefined();
       land();
-      await waitFor(() => expect(toast()).not.toBeNull());
+      await waitFor(() => expect(toast()).toBeDefined());
     });
 
     it('flies from the sheet\'s picture when the add came from the sheet', async () => {
@@ -369,7 +369,7 @@ describe('buying from the product page', () => {
       await userEvent.click(within(body).getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe('88px');
       land();
-      await waitFor(() => expect(toast()).not.toBeNull());
+      await waitFor(() => expect(toast()).toBeDefined());
     });
 
     it('flies from the gallery\'s main picture on a desktop, and shows no toast', async () => {
@@ -379,7 +379,7 @@ describe('buying from the product page', () => {
       expect(flewFrom()).toBe(gallerySizes());
       land();
       await waitFor(() => expect(useCartBadgeHold.getState().held).toBeNull());
-      expect(toast()).toBeNull();
+      expect(toast()).toBeUndefined();
     });
 
     it('plays no flight on "Mua ngay"', async () => {
@@ -388,7 +388,7 @@ describe('buying from the product page', () => {
       gridOnScreen(true);
       await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
       expect(animate).not.toHaveBeenCalled();
-      expect(toast()).toBeNull();
+      expect(toast()).toBeUndefined();
     });
   });
 });

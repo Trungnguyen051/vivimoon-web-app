@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { CANCEL_NOTE_MAX, CANCEL_REASONS, type Order } from '@/lib/api/schemas/orders';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -27,7 +27,7 @@ const open = (locale: Locale = 'vi') => {
   return { onCancelled, dialog: () => within(screen.getByRole('dialog')) };
 };
 
-beforeEach(() => useToastStore.setState({ toast: null, open: false }));
+beforeEach(() => resetToasts());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('CancelOrderDialog', () => {
@@ -62,7 +62,7 @@ describe('CancelOrderDialog', () => {
     const { dialog } = open();
     await userEvent.click(dialog().getByRole('button', { name: t.confirm }));
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'neutral', message: fill(t.done, { code: ORDER.code }) });
+    expect(lastToast()).toMatchObject({ tone: 'neutral', message: fill(t.done, { code: ORDER.code }) });
   });
 
   it('"Bỏ qua" closes the pop-up and cancels nothing', async () => {
@@ -73,7 +73,7 @@ describe('CancelOrderDialog', () => {
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(fetchMock).not.toHaveBeenCalled();
     expect(onCancelled).not.toHaveBeenCalled();
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 
   describe('"Lý do khác"', () => {
@@ -172,7 +172,7 @@ describe('CancelOrderDialog', () => {
         expect(await dialog().findByText(t.errors[line])).toHaveAttribute('role', 'alert');
         expect(onCancelled).not.toHaveBeenCalled();
         expect(screen.getByRole('dialog')).toBeInTheDocument();
-        expect(useToastStore.getState().toast).toBeNull();
+        expect(lastToast()).toBeUndefined();
         expect(dialog().getByRole('button', { name: t.confirm })).toBeEnabled();
       },
     );

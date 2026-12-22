@@ -8,7 +8,6 @@ import { changePasswordDict } from '@/features/account-menu/change-password-dict
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
 
 const dict = getDictionary('vi');
 const t = dict.account;
@@ -51,7 +50,7 @@ const meta = {
       >
         <AccountInfo user={ACCOUNTS[args.account]} dict={t} genders={dict.auth.completeProfile.genders} />
       </AccountShell>
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   ),
   args: { account: 'open' },
@@ -103,12 +102,8 @@ const saveName: NonNullable<Story['play']> = async (context) => {
   await expect(canvas.getAllByText(`${SAVED.name} Anh`).length).toBeGreaterThan(0);
   // The toast fades in: wait until it is shown, not just present.
   await waitFor(() => expect(canvas.getByText(t.saved)).toBeVisible());
-  const toast = canvas.getByText(t.saved);
-  // The toast's 3 second timer would take it out of the shot: stop it and keep the same toast open.
-  useToastStore.getState().dismiss();
-  useToastStore.setState({ open: true });
-  const region = toast.closest('[class*="grid-area"]') ?? toast;
-  await waitFor(() => expect(region.getAnimations({ subtree: true }).length).toBe(0));
+  // A hovered toast pauses its timer, so it holds for the shot.
+  await userEvent.hover(canvas.getByText(t.saved));
 };
 
 /** @summary Use to check the read-only card on desktop: five values in a three-column grid and the gold "Chỉnh sửa" at the bottom right, no heading on the card. Frame 1293:27231. */

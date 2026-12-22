@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCartStore } from '@/features/cart/cart-store';
-import { useToastStore } from '@/features/toast/toast-store';
+import { resetToasts } from '@/tests/toasts';
 import { ORDER_ACTIONS } from '@/lib/api/resources/orders/mock';
 import type { Order, OrderAction } from '@/lib/api/schemas/orders';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -28,7 +28,7 @@ beforeEach(() => {
   sessionStorage.clear();
   history.replaceState(null, '');
   useCartStore.setState({ lines: [], hydrated: true });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   push.mockClear();
   back.mockClear();
 });

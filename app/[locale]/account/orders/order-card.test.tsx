@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCartStore } from '@/features/cart/cart-store';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { ORDER_ACTIONS } from '@/lib/api/resources/orders/mock';
@@ -48,7 +48,7 @@ const renderCard = (o: Order, lines: HistoryLine[] = lines3, locale: Locale = 'v
 beforeEach(() => {
   localStorage.clear();
   useCartStore.setState({ lines: [], hydrated: true });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   push.mockClear();
 });
 
@@ -160,7 +160,7 @@ describe('OrderCard "Mua lại"', () => {
     await buyAgain();
     expect(useCartStore.getState().lines.map((l) => [l.variantId, l.quantity, l.rx, l.unitPrice])).toEqual([['v1', 1, RX, 200_001], ['v2', 2, RX, 200_002]]);
     expect(push).toHaveBeenCalledWith('/vi/cart');
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 
   it('opens the cart even when lines were left out, and says how many in a neutral toast', async () => {
@@ -169,14 +169,14 @@ describe('OrderCard "Mua lại"', () => {
     await buyAgain();
     expect(useCartStore.getState().lines.map((l) => l.variantId)).toEqual(['v1']);
     expect(push).toHaveBeenCalledWith('/vi/cart');
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'neutral', message: '2 sản phẩm đã hết hàng, chưa được thêm' });
+    expect(lastToast()).toMatchObject({ tone: 'neutral', message: '2 sản phẩm đã hết hàng, chưa được thêm' });
   });
 
   it('writes the toast in English with the singular form for one line', async () => {
     const mixed = [line(1), line(2, { product: null })];
     renderCard(order('cancelled', ['buy-again'], mixed), mixed, 'en');
     await userEvent.click(screen.getByRole('button', { name: getDictionary('en').orders.buyAgain }));
-    expect(useToastStore.getState().toast?.message).toBe('1 item is sold out and was not added');
+    expect(lastToast()?.message).toBe('1 item is sold out and was not added');
   });
 });
 
@@ -222,7 +222,7 @@ describe('OrderCard cancel and "Đã nhận được hàng" (spec #425)', () => 
     expect(requests(fetchMock)).toEqual([['/api/orders/order-seed-1/cancel', { reason: 'change-product' }]]);
     expect(screen.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'neutral', message: fill(dict.orders.cancel.done, { code: read.code }) });
+    expect(lastToast()).toMatchObject({ tone: 'neutral', message: fill(dict.orders.cancel.done, { code: read.code }) });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     // The trigger is gone: focus lands on the card's "Xem chi tiết", not on the page.
     await waitFor(() => expect(screen.getByRole('link', { name: dict.orders.card.details })).toHaveFocus());
@@ -248,7 +248,7 @@ describe('OrderCard cancel and "Đã nhận được hàng" (spec #425)', () => 
     expect(requests(fetchMock)).toEqual([['/api/orders/order-seed-3/received', undefined]]);
     expect(screen.queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: dict.orders.buyAgain })).toBeInTheDocument();
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 
   it.each([['conflict', 'conflict'], ['internal', 'failed']] as const)('a refused "Đã nhận được hàng" (%s) is a red toast and the card stays shipping', async (code, line) => {
@@ -256,7 +256,7 @@ describe('OrderCard cancel and "Đã nhận được hàng" (spec #425)', () => 
     const { read, lines } = await seeded('order-seed-3');
     renderCard(read, lines);
     await userEvent.click(screen.getByRole('button', { name: dict.orders.received.action }));
-    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: dict.orders.received.errors[line] }));
+    await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: dict.orders.received.errors[line] }));
     expect(pill()).toHaveAttribute('data-status', 'shipping');
     expect(screen.getByRole('button', { name: dict.orders.received.action })).toBeEnabled();
   });

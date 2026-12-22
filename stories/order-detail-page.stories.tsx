@@ -8,7 +8,6 @@ import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { contactHotline, contactZalo } from '@/lib/support/contact-channels';
@@ -39,7 +38,6 @@ const meta = {
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   // The signed-in member: the cancel and received `POST`s (the handlers' session) read the store.
   beforeEach: ({ args }) => {
-    useToastStore.setState({ toast: null, open: false });
     useSessionStore.setState({ user: { id: args.who, name: NAMES[args.who], phone: '0912345678' }, status: 'authenticated' });
   },
   loaders: [
@@ -60,7 +58,7 @@ const meta = {
     >
       <OrderDetail order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} signedIn />
     </AccountShell>
-    <ToastHost closeLabel={dict.common.close} />
+    <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   ),
 } satisfies Meta<Args>;
@@ -148,7 +146,7 @@ const receives: Story['play'] = async (context) => {
   await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orderDetail.receivedStep);
   await expect(canvas.queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
   await expect(canvas.getByRole('button', { name: t.return.action })).toBeVisible();
-  await expect(useToastStore.getState().toast).toBeNull();
+  await expect(document.querySelector('[data-toasts] > *')).toBeNull();
 };
 
 /** @summary Use to check "Đã nhận được hàng" at 1440: the shipping order becomes "Đã giao" where it is (the pill, the last step, "Hoàn hàng" and "Mua lại"), with no toast. */
@@ -169,9 +167,8 @@ const cancels: Story['play'] = async (context) => {
   await expect(canvas.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
   await expect(canvas.getByRole('button', { name: dict.orders.buyAgain })).toBeVisible();
   await waitFor(() => expect(canvas.getByText(fill(dict.orders.cancel.done, { code: loaded.order.code }))).toBeVisible());
-  // The toast leaves after its 3 seconds: keep it open for the shot.
-  useToastStore.getState().dismiss();
-  useToastStore.setState({ open: true });
+  // A hovered toast pauses its timer, so it holds for the shot.
+  await userEvent.hover(canvas.getByText(fill(dict.orders.cancel.done, { code: loaded.order.code })));
 };
 
 /** @summary Use to check a cancel at 1440: "Đang đóng gói" becomes "Đã huỷ" where it is (the pill, no steps, only "Mua lại") and the neutral toast "Đã huỷ đơn hàng #…" shows. */

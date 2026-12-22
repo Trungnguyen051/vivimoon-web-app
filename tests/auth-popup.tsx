@@ -9,7 +9,7 @@ import { AuthPopup } from '@/features/auth/auth-popup';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from './toasts';
 import { atWidth } from './at-width';
 import { enter } from './enter';
 
@@ -64,7 +64,7 @@ export function fail(error: Record<string, unknown>, status: number) {
 export function resetPopup() {
   useAuthStore.setState({ isOpen: false, step: 'sign-in', phone: undefined, next: undefined, leaveTo: undefined });
   useSessionStore.setState({ user: null, status: 'anonymous' });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   atWidth(true);
 }
 
@@ -74,7 +74,7 @@ export function PopupAndToasts({ locale }: { locale: Locale }) {
   return (
     <>
       <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   );
 }
@@ -89,7 +89,7 @@ export function open(...args: Parameters<typeof openAuth>) {
   return screen.getByRole('dialog');
 }
 
-export const toast = () => useToastStore.getState();
+export const toast = lastToast;
 /** The step's one red line: a live region in the pop-up from the start, empty until a refusal. */
 export const redLine = () => within(screen.getByRole('dialog')).getByRole('alert');
 export const body = (fetchMock: ReturnType<typeof vi.fn>, call: number) => JSON.parse(fetchMock.mock.calls[call][1].body);

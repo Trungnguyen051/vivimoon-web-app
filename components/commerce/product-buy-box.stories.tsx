@@ -6,7 +6,6 @@ import { fill } from '@/lib/i18n/fill';
 import { useSessionStore } from '@/features/session/session-store';
 import { useGuestRxStore } from '@/features/session/default-rx';
 import { useCartStore } from '@/features/cart/cart-store';
-import { useToastStore } from '@/features/toast/toast-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { chipPower } from '@/lib/products/rx-ranges';
 import { LensViewer } from './lens-viewer';
@@ -32,7 +31,6 @@ const meta = {
     useSessionStore.setState({ user: null, status: 'anonymous' });
     useGuestRxStore.setState({ rx: null, loaded: true });
     useCartStore.setState({ lines: [], hydrated: true });
-    useToastStore.setState({ toast: null, open: false });
   },
 } satisfies Meta<typeof ProductBuyBox>;
 export default meta;
@@ -82,7 +80,7 @@ const withGalleryAndToast: Story['decorators'] = [
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[624px_minmax(0,1fr)] lg:gap-14">
       <LensViewer images={lens.images} alt={lens.name} common={dict.common} />
       <div><Story /></div>
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </div>
   ),
 ];
@@ -111,6 +109,6 @@ export const NoToastDesktop: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.common.addToCart }));
     await expect(useCartStore.getState().lines).toHaveLength(1);
-    await expect(useToastStore.getState().open).toBe(false);
+    await expect(document.querySelector('[data-toasts] > *')).toBeNull();
   },
 };

@@ -11,7 +11,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatDate, formatPhone, todayIso } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { useToastStore } from '@/features/toast/toast-store';
+import { resetToasts } from '@/tests/toasts';
 import { AccountMenu } from '@/features/account-menu/account-menu';
 import { AccountShell } from './account-shell';
 import { AccountInfo } from './account-info';
@@ -39,7 +39,7 @@ function ui(user: User, { locale = 'vi', edit }: { locale?: Locale; edit?: 'birt
   render(
     <StrictMode>
       <AccountInfo user={user} dict={dict.account} genders={dict.auth.completeProfile.genders} edit={edit} />
-      <ToastHost closeLabel={dict.common.close} />
+      <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </StrictMode>,
   );
   return dict.account;
@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
 });
 
 describe('the view', () => {
@@ -289,7 +289,7 @@ describe('the birthday', () => {
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
     await userEvent.click(saveButton(t));
-    expect(await screen.findByText(t.saveFailed)).toBeVisible();
+    expect(await screen.findByText(t.saveFailed, { selector: '[data-toasts] span' })).toBeVisible();
     expect(screen.queryByText(message)).toBeNull();
     expect(screen.getByLabelText(t.dob)).toHaveValue('2000-01-02');
     expect(screen.getByRole('button', { name: t.save })).toBeEnabled();
@@ -327,7 +327,7 @@ describe('the birthday', () => {
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
     await userEvent.click(saveButton(t));
-    expect((await screen.findByText(t.birthdayLocked)).closest('[role=alert]')).not.toBeNull(); // the toast, not the field's note
+    expect(await screen.findByText(t.birthdayLocked, { selector: '[role=alert] div' })).toBeInTheDocument(); // the toast's urgent copy, not the field's note
     expect(screen.queryByText(message)).toBeNull();
     expect(screen.getByLabelText(t.dob)).toHaveValue('2000-01-02');
     expect(useSessionStore.getState().user?.name).toBe(member.name);
@@ -393,7 +393,7 @@ describe('saving', () => {
     expect(await screen.findByRole('button', { name: t.edit })).toBeInTheDocument();
     expect(screen.getByText(t.name).nextElementSibling).toHaveTextContent('Mai Nguyễn');
     expect(screen.getByText(t.gender).nextElementSibling).toHaveTextContent(genders.male);
-    expect(screen.getByText(t.saved).closest('[role=status]')).not.toBeNull(); // the success tone's region
+    expect(screen.getByText(t.saved).closest('[aria-live=polite]')).not.toBeNull(); // the toasts' live region
     expect(useSessionStore.getState().user).toMatchObject({ name: 'Mai Nguyễn', dob: '2000-01-02' });
   });
 
@@ -416,7 +416,7 @@ describe('saving', () => {
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
     await userEvent.click(saveButton(t));
-    expect((await screen.findByText(t.saveFailed)).closest('[role=alert]')).not.toBeNull(); // the error tone's region
+    expect(await screen.findByText(t.saveFailed, { selector: '[role=alert] div' })).toBeInTheDocument(); // announced urgently
     expect(screen.queryByText('That phone or email is already registered')).toBeNull();
     expect(screen.getByLabelText(t.name)).toHaveValue('Mai Nguyễn');
     expect(saveButton(t)).toBeEnabled();
@@ -429,7 +429,7 @@ describe('saving', () => {
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
     await userEvent.click(saveButton(t));
-    expect(await screen.findByText(t.saveFailed)).toBeInTheDocument();
+    expect(await screen.findByText(t.saveFailed, { selector: '[data-toasts] span' })).toBeInTheDocument();
     expect(screen.queryByText(/Something went wrong/)).toBeNull();
     expect(screen.getByLabelText(t.name)).toBeInTheDocument();
   });

@@ -8,7 +8,7 @@ import { locations, shippingOptionLabels } from '@/content/mock';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import type { CartLine } from '@/features/cart/cart.types';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
 import { atWidth } from '@/tests/at-width';
@@ -60,7 +60,7 @@ beforeEach(() => {
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
   useCartStore.setState({ lines: [LINE], hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
-  useToastStore.setState({ toast: null, open: false });
+  resetToasts();
   atWidth(true);
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -281,7 +281,7 @@ describe('Checkout form: placing the order', () => {
     await fillCheckoutForm();
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
-    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: t.errors.orderFailed }));
+    await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: t.errors.orderFailed }));
     expect(screen.getByLabelText(t.recipient)).toHaveValue('Alice Nguyen');
     expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toBeChecked();
     expect(push).not.toHaveBeenCalled();
@@ -311,7 +311,7 @@ describe('Checkout form: the Address Book link', () => {
     expect(screen.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
     expect(screen.getByLabelText(t.province)).toHaveTextContent('Hồ Chí Minh');
     expect(screen.getByLabelText(t.ward)).toHaveTextContent('Bến Nghé');
-    expect(useToastStore.getState().toast?.message).toBe('Applied the address of Mai');
+    expect(lastToast()?.message).toBe('Applied the address of Mai');
   });
 
   it('keeps a typed Loyalty Phone and email when the account has none', async () => {

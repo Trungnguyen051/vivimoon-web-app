@@ -116,7 +116,7 @@ describe('signing in', () => {
     expect(useSessionStore.getState()).toMatchObject({ user: USER, status: 'authenticated' });
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByText(dict.auth.signedIn).closest('[role="status"]')).not.toBeNull();
+    expect(screen.getByText(dict.auth.signedIn).closest('[aria-live="polite"]')).not.toBeNull();
   });
 
   it('goes to next instead of staying, when next is an address on this site', async () => {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { withProducts } from '@/components/commerce/history-lines';
-import { useToastStore } from '@/features/toast/toast-store';
+import { lastToast, resetToasts } from '@/tests/toasts';
 import { mockOrders } from '@/lib/api/resources/orders/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -23,7 +23,7 @@ async function renderDetail(id: string) {
 const pill = () => document.querySelector('[data-status]')!;
 const barButtons = () => within(document.querySelector('[data-sticky-bar]') as HTMLElement).getAllByRole('button').map((b) => b.textContent);
 
-beforeEach(() => useToastStore.setState({ toast: null, open: false }));
+beforeEach(() => resetToasts());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () => {
@@ -44,7 +44,7 @@ describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () =
     // A cancelled order draws its pill and no steps; the bar keeps only "Mua lại".
     expect(screen.queryByRole('list', { name: dict.orderDetail.status })).not.toBeInTheDocument();
     expect(barButtons()).toEqual([dict.orders.buyAgain]);
-    expect(useToastStore.getState().toast).toMatchObject({ tone: 'neutral', message: fill(dict.orders.cancel.done, { code: order.code }) });
+    expect(lastToast()).toMatchObject({ tone: 'neutral', message: fill(dict.orders.cancel.done, { code: order.code }) });
     // The button that opened the pop-up is gone: focus goes to the bar, not the page.
     await waitFor(() => expect(screen.getByRole('button', { name: dict.orders.buyAgain })).toHaveFocus());
   });
@@ -69,14 +69,14 @@ describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () =
     await waitFor(() => expect(pill()).toHaveAttribute('data-status', 'delivered'));
     expect(requests(fetchMock)).toEqual([['/api/orders/order-seed-3/received', undefined]]);
     expect(barButtons()).toEqual([dict.orderDetail.return.action, dict.orders.buyAgain]);
-    expect(useToastStore.getState().toast).toBeNull();
+    expect(lastToast()).toBeUndefined();
   });
 
   it('a refused "Đã nhận được hàng" is a red toast and the order stays', async () => {
     stubOrderApi(() => ({ ok: false, error: { code: 'conflict', message: 'x' } }));
     await renderDetail('order-seed-3');
     await userEvent.click(screen.getByRole('button', { name: dict.orders.received.action }));
-    await waitFor(() => expect(useToastStore.getState().toast).toMatchObject({ tone: 'error', message: dict.orders.received.errors.conflict }));
+    await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: dict.orders.received.errors.conflict }));
     expect(pill()).toHaveAttribute('data-status', 'shipping');
   });
 

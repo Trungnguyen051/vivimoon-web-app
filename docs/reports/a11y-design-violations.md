@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well.
+Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well. One row was re-run since, for the round-2 toast change: `toast-host.stories.tsx` (10, was 6).
 
 
 ## D1. Gold text and icons on a light surface
@@ -103,7 +103,7 @@ Examples:
 | `features/auth/forgot-password-step.stories.tsx` | 1219:27743, 1219:28076, 1421:27442, 1421:27768, 1421:28417, 1421:28744 | 3 |
 | `features/auth/sign-up-step.stories.tsx` | 1219:27039, 1219:27391, 1430:29144, 1430:29194, 1430:29251 | 2 |
 | `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 3 |
-| `features/toast/toast-host.stories.tsx` | 1098:79034, 1136:11321, 1196:24921, 1221:26842, 1418:26409, 1418:26703 | 6 |
+| `features/toast/toast-host.stories.tsx` | 1098:79034, 1136:11321, 1196:24921, 1221:26842, 1418:26409, 1418:26703 | 10 |
 | `stories/account-info-page.stories.tsx` | 1293:27231, 1293:27490, 1293:27728, 1294:28247, 1352:25169, 1352:25245 | 5 |
 | `stories/address-card.stories.tsx` | 1297:30817, 1297:30858, 1357:27062, 1357:27106 | 2 |
 | `stories/addresses-page.stories.tsx` | 1297:30498, 1297:30688, 1297:30926, 1297:30999, 1297:31072, 1297:31145 | 18 |
