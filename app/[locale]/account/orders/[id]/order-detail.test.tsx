@@ -57,7 +57,7 @@ describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () =
     expect(await screen.findByText(dict.orders.cancel.errors.conflict)).toBeInTheDocument();
     expect(pill()).toHaveAttribute('data-status', 'packing');
     // The page behind the open pop-up is hidden from the accessibility tree: read the bar from the DOM.
-    expect([...document.querySelectorAll('[data-sticky-bar] button')].map((b) => b.textContent)).toEqual([dict.orders.cancel.action]);
+    expect([...document.querySelectorAll('[data-sticky-bar] button')].map((b) => b.textContent)).toEqual([dict.orders.cancel.action, dict.orders.buyAgain]);
   });
 
   it('marks a shipping order delivered where it is: "Đã giao", "Hoàn hàng" and "Mua lại" in the bar, and no toast', async () => {

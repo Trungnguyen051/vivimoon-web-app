@@ -556,6 +556,7 @@ export const vi: Dictionary = {
   addresses: {
     title: 'Sổ địa chỉ', listLabel: 'Địa chỉ đã lưu',
     add: 'Thêm địa chỉ', addMobile: 'Thêm địa chỉ mới', addTitle: 'Thêm địa chỉ mới',
+    cancel: 'Huỷ', addSubmit: 'Thêm địa chỉ', selectProvinceShort: 'Chọn tỉnh/ thành',
     limitReached: 'Đã đạt tối đa {limit} địa chỉ',
     empty: {
       title: 'Bạn chưa lưu địa chỉ nào',

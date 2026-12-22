@@ -138,7 +138,7 @@ const addErrors: Story = {
   play: async ({ canvas, userEvent: user, globals }) => {
     await user.click(canvas.getByRole('button', { name: addLabel(globals.viewport?.value) }));
     const dialog = await popUp(t.addTitle);
-    await user.click(dialog.getByRole('button', { name: book.saveNew }));
+    await user.click(dialog.getByRole('button', { name: t.addSubmit }));
     await expect(dialog.getAllByText(dict.checkout.errors.required)).toHaveLength(5);
   },
 };

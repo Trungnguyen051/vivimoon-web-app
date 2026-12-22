@@ -53,8 +53,8 @@ let store = seededStore();
  */
 export const ORDER_ACTIONS: Record<OrderStatus, OrderAction[]> = {
   placed: ['cancel'],
-  confirmed: ['cancel'],
-  packed: ['cancel'],
+  confirmed: ['cancel', 'buy-again'],
+  packed: ['cancel', 'buy-again'],
   shipped: ['received'],
   out_for_delivery: ['received'],
   delivered: ['return', 'buy-again'],

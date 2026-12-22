@@ -544,6 +544,7 @@ export const en = {
   addresses: {
     title: 'Address book', listLabel: 'Saved addresses',
     add: 'Add address', addMobile: 'Add a new address', addTitle: 'Add a new address',
+    cancel: 'Cancel', addSubmit: 'Add address', selectProvinceShort: 'Select province',
     limitReached: 'You have reached the limit of {limit} addresses',
     empty: {
       title: 'You have no saved addresses',

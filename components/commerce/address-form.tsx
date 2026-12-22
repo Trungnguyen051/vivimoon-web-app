@@ -2,6 +2,7 @@
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { cn } from '@/lib/utils/cn';
 import { ProvinceWardSelect, type ProvinceWardSelectProps } from './province-ward-select';
 
 export type AddressFields = {
@@ -15,7 +16,7 @@ export type AddressFieldName = keyof AddressFields;
  * Address Book and the account address page.
  */
 export function AddressForm({
-  values, errors = {}, onChange, locations, dict, idPrefix = '',
+  values, errors = {}, onChange, locations, dict, idPrefix = '', stacked = false, marks = true, provincePlaceholder,
 }: {
   values: AddressFields;
   errors?: Partial<Record<AddressFieldName, string>>;
@@ -23,6 +24,11 @@ export function AddressForm({
   locations: Pick<ProvinceWardSelectProps, 'provinces' | 'wards' | 'provincesLoading' | 'wardsLoading' | 'failed' | 'onRetry'>;
   dict: Dictionary;
   idPrefix?: string;
+  /** The account pop-up's layout: recipient over phone, and on a phone province over ward. */
+  stacked?: boolean;
+  /** Whether a phone writes " *" after the labels. */
+  marks?: boolean;
+  provincePlaceholder?: string;
 }) {
   const t = dict.checkout;
   const text = (name: 'recipient' | 'phone' | 'line1', opts: { type?: string; autoComplete?: string; placeholder?: string } = {}) => {
@@ -30,7 +36,7 @@ export function AddressForm({
     const error = errors[name];
     return (
       <Field data-invalid={Boolean(error) || undefined} className="gap-2">
-        <FieldLabel htmlFor={id} className="after:-ml-1.5 after:content-['*'] lg:after:content-none">{t[name]}</FieldLabel>
+        <FieldLabel htmlFor={id} className={cn(marks && "after:-ml-1.5 after:content-['*'] lg:after:content-none")}>{t[name]}</FieldLabel>
         <Input
           id={id} type={opts.type ?? 'text'} autoComplete={opts.autoComplete} placeholder={opts.placeholder}
           value={values[name]} onChange={(e) => onChange(name, e.target.value)}
@@ -42,12 +48,12 @@ export function AddressForm({
   };
   return (
     <FieldGroup>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={cn('grid gap-4', !stacked && 'sm:grid-cols-2')}>
         {text('recipient', { autoComplete: 'name', placeholder: t.contact.recipientPlaceholder })}
         {text('phone', { type: 'tel', autoComplete: 'tel', placeholder: t.contact.phonePlaceholder })}
       </div>
       <ProvinceWardSelect
-        {...locations} idPrefix={idPrefix} dict={dict}
+        {...locations} idPrefix={idPrefix} dict={dict} stacked={stacked} marks={marks} provincePlaceholder={provincePlaceholder}
         province={values.province} ward={values.ward}
         onProvinceChange={(v) => onChange('province', v)} onWardChange={(v) => onChange('ward', v)}
         errors={{ province: errors.province, ward: errors.ward }}

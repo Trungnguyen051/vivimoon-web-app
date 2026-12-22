@@ -253,7 +253,7 @@ describe('mockOrders.list', () => {
 
 // The backend's rule: written out per status here so a change to it is a visible edit of this table.
 const ALLOWED: Record<OrderStatus, OrderAction[]> = {
-  placed: ['cancel'], confirmed: ['cancel'], packed: ['cancel'],
+  placed: ['cancel'], confirmed: ['cancel', 'buy-again'], packed: ['cancel', 'buy-again'],
   shipped: ['received'], out_for_delivery: ['received'],
   delivered: ['return', 'buy-again'], cancelled: ['buy-again'], returned: [],
 };

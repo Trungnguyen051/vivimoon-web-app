@@ -22,6 +22,12 @@ export interface ProvinceWardSelectProps {
   /** Id prefix, so two forms on a page keep their labels apart. */
   idPrefix?: string;
   className?: string;
+  /** The account pop-up's phone frames: the two selects one under the other. */
+  stacked?: boolean;
+  /** Whether a phone writes " *" after the labels; desktop never does. */
+  marks?: boolean;
+  /** Where a frame words the province placeholder differently. */
+  provincePlaceholder?: string;
 }
 
 function names(list: string[]) {
@@ -35,7 +41,7 @@ function names(list: string[]) {
 export function ProvinceWardSelect({
   province, ward, onProvinceChange, onWardChange, provinces, wards,
   provincesLoading = false, wardsLoading = false, failed = false, onRetry, errors = {}, dict,
-  idPrefix = '', className,
+  idPrefix = '', className, stacked = false, marks = true, provincePlaceholder,
 }: ProvinceWardSelectProps) {
   const t = dict.checkout;
   const one = (
@@ -46,7 +52,7 @@ export function ProvinceWardSelect({
     const error = errors[field];
     return (
       <Field data-invalid={Boolean(error) || undefined} className={cn('gap-2', extra)}>
-        <FieldLabel htmlFor={id} className="after:-ml-1.5 after:content-['*'] lg:after:content-none">{t[field]}</FieldLabel>
+        <FieldLabel htmlFor={id} className={cn(marks && "after:-ml-1.5 after:content-['*'] lg:after:content-none")}>{t[field]}</FieldLabel>
         <Select
           value={value || null}
           onValueChange={(v) => { if (v !== null) onChange(v); }}
@@ -69,8 +75,8 @@ export function ProvinceWardSelect({
   };
   return (
     <div className={className}>
-      <div className="grid grid-cols-2 gap-4">
-        {one('province', province, provinces, provincesLoading || failed, t.locations.selectProvince, (p) => {
+      <div className={cn('grid grid-cols-2 gap-4', stacked && 'max-lg:grid-cols-1')}>
+        {one('province', province, provinces, provincesLoading || failed, provincePlaceholder ?? t.locations.selectProvince, (p) => {
           if (p === province) return;
           onProvinceChange(p);
           onWardChange('');

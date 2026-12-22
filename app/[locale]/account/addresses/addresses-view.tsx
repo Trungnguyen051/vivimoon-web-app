@@ -24,7 +24,7 @@ type Editing = { kind: 'add' } | { kind: 'edit'; address: SavedAddress };
 /**
  * The address page below the frame (desktop `1297:30688`, empty `1297:30498`; mobile `1357:27037`, empty `1357:26991`): the title with the
  * add button at its right (a phone's sticky bar holds it, on every state), the Addresses as cards with the default first as the API
- * sent them, and the empty state. "Sửa" and the add button open the Address Book's form view in a pop-up (`1297:30926`, `1297:31072`),
+ * sent them, and the empty state. "Sửa" and the add button open the Address Book's form in a pop-up, drawn as the account frames (`1297:30926`, `1297:31072`),
  * which saves, deletes and toasts itself. "Đặt làm mặc định" sends `PATCH` and shows the list the route answers. At the limit the add button
  * is off, inside a focusable wrapper so its tooltip opens on hover and on focus. It takes the server page's read as props, so a story renders it
  * with mock data. Use `AddressBook` for the checkout's pop-up with the list.
@@ -99,6 +99,7 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
                   dict={dict}
                   toasts={t.toasts}
                   onChanged={setList}
+                  account={{ onCancel: () => setEditing(null) }}
                   onBack={(toast, tone) => { setEditing(null); showToast(tone, toast); }}
                 />
               </div>

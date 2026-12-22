@@ -110,17 +110,27 @@ describe('the address page', () => {
     await open();
     await userEvent.click(screen.getByRole('button', { name: t.add }));
     expect(screen.getByRole('heading', { name: t.addTitle })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: book.saveNew }));
+    await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));
     expect(screen.getAllByText(dict.checkout.errors.required).length).toBeGreaterThan(0);
     await enter(screen.getByLabelText(dict.checkout.recipient), 'Linh');
     await enter(screen.getByLabelText(dict.checkout.phone), '0987654321');
     await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await enter(screen.getByLabelText(dict.checkout.line1), '5 Pasteur');
-    await userEvent.click(screen.getByRole('button', { name: book.saveNew }));
+    await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));
     expect(await screen.findByText('5 Pasteur, Bến Nghé, Hồ Chí Minh')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.addTitle })).not.toBeInTheDocument();
     expect(cards()).toHaveLength(3);
     expect(lastToast()).toMatchObject({ message: t.toasts.added, tone: 'success' });
+  });
+
+  it('"Huỷ" closes the add pop-up without saving; the edit pop-up has none', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: t.add }));
+    await userEvent.click(screen.getByRole('button', { name: t.cancel }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: t.addTitle })).not.toBeInTheDocument());
+    expect(cards()).toHaveLength(2);
+    await userEvent.click(within(cards()[1]).getByRole('button', { name: t.edit }));
+    expect(screen.queryByRole('button', { name: t.cancel })).not.toBeInTheDocument();
   });
 
   it('edits an Address where it is, with its toast; the default has no delete', async () => {

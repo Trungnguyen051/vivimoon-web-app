@@ -40,6 +40,7 @@ export function AddressBookForm({
   toasts,
   onBack,
   onChanged,
+  account,
 }: {
   address?: SavedAddress;
   dict: Dictionary;
@@ -47,8 +48,13 @@ export function AddressBookForm({
   toasts?: { saved: string; added: string };
   onBack: (toast: string, tone: 'success' | 'neutral') => void;
   onChanged: (list: AddressList) => void;
+  /** Draws the account page's pop-up (`1297:30926`, `1297:31072`, `1357:27166`, `1357:27320`) instead of the checkout's view; `onCancel` is its "Huỷ". */
+  account?: { onCancel: () => void };
 }) {
   const t = dict.addressBook;
+  const desktop = useDesktop();
+  // The account frames draw "Huỷ" and "Xoá địa chỉ" red on desktop and gold on a phone.
+  const quietTone = account && !desktop ? 'gold' : 'red';
   const [values, setValues] = useState<AddressCreate>(
     address
       ? {
@@ -127,6 +133,10 @@ export function AddressBookForm({
         </Alert>
       ) : null}
       <AddressForm
+        stacked={Boolean(account)}
+        // The account's edit frame on a phone (1357:27320) writes no " *"; its add frame does.
+        marks={!account || !address}
+        provincePlaceholder={account && !desktop ? dict.addresses.selectProvinceShort : undefined}
         values={values}
         errors={errors}
         dict={dict}
@@ -145,6 +155,8 @@ export function AddressBookForm({
       />
       <label className="text-body-14 text-neutral-1 lg:text-body-16 flex items-center gap-2">
         <Checkbox
+          // The account's desktop edit frame (1297:31072) draws it round.
+          className={account && address ? 'lg:[&>input]:rounded-full' : undefined}
           checked={makeDefault}
           disabled={address?.isDefault}
           onChange={(e) => setMakeDefault(e.target.checked)}
@@ -152,11 +164,16 @@ export function AddressBookForm({
         {t.setDefault}
       </label>
       <div className="flex gap-3 lg:justify-end lg:gap-2.5">
+        {account && !address ? (
+          <Button type="button" variant="outline" tone={quietTone} size="lg" className="max-lg:flex-1" onClick={account.onCancel}>
+            {dict.addresses.cancel}
+          </Button>
+        ) : null}
         {address && !address.isDefault ? (
           <Button
             type="button"
             variant="outline"
-            tone="red"
+            tone={quietTone}
             size="lg"
             disabled={busy}
             className="max-lg:flex-1"
@@ -181,7 +198,7 @@ export function AddressBookForm({
           disabled={busy}
           className="max-lg:flex-1"
         >
-          {address ? t.saveEdit : t.saveNew}
+          {address ? t.saveEdit : account ? dict.addresses.addSubmit : t.saveNew}
         </Button>
       </div>
     </form>
