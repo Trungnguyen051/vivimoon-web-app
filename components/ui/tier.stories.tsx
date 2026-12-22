@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 import { TierBadge, TierTag, tiers, type Tier } from './tier';
 
 const names: Record<Tier, string> = {
@@ -30,7 +31,7 @@ export const Badges: Story = {
 };
 
 /**
- * The four tier pills in a row, for inline mentions of a tier.
+ * The four tier pills in a row (`987:7055`), for inline mentions of a tier.
  *
  * @summary Tier tags for all four tiers.
  */
@@ -44,4 +45,9 @@ export const Tags: Story = {
       ))}
     </div>
   ),
+  play: async ({ canvas }) => {
+    // The shine lies behind the icon and the name, but over them on SVip.
+    const shines = tiers.map((tier) => getComputedStyle(canvas.getByText(names[tier]).querySelector('[src*="shine"]')!).zIndex);
+    await expect(shines).toEqual(['-1', '-1', '-1', 'auto']);
+  },
 };
