@@ -11,7 +11,7 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # evidence reviewer gate before merge, merger commits the evidence) and the
 # sibling IMPLEMENTER.md (with its "Using less" rules), check-evidence.sh (with its self-check), round-stories.sh,
 # the merger report form and the Models and effort line, and the code-review target
-# (branch range, run from the worktree) in step 7, the fresh session for step 7, and the context-rules pointers (under Models
+# (branch range, run from the worktree) in step 7, the fast-forward merge the session runs itself (step 5), the fresh session for step 7, and the context-rules pointers (under Models
 # and effort, and in step 7) with medium effort for small fix rounds.
 ---
 
@@ -55,13 +55,13 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - runs `.claude/skills/implement-spec/check-evidence.sh <evidence-folder> <worktree> <ticket>` until it prints `evidence OK`;
    - reports done with a pointer to that folder, not a summary of it.
 
-   An implementer stopped by a usage limit is resumed with SendMessage, not restarted. One that reports `blocked: handoff at <path>` is replaced by a fresh implementer on the same branch, briefed with that file.
+   An implementer stopped by a usage limit is resumed with SendMessage, not restarted. One stopped by a connection error is resumed the same way: test the connection in the same turn, and if it is still down, schedule a retry in 5 minutes before you end the turn. One that reports `blocked: handoff at <path>` is replaced by a fresh implementer on the same branch, briefed with that file.
 
-   Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents. A change from outside the build (a resumed or messaged agent, an owner decision) goes through the build session as a ticket-sized note in `notes/index.md`, never as a push to the integration branch, so reviews and evidence cover it. When an owner decision conflicts with a spec or ticket line, edit that line on the issue.
+   Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents whose work it changes. A sibling's merge is not such a change (step 6 of their brief takes in the latest tip), and a message can push a builder's running command into the background. A change from outside the build (a resumed or messaged agent, an owner decision) goes through the build session as a ticket-sized note in `notes/index.md`, never as a push to the integration branch, so reviews and evidence cover it. When an owner decision conflicts with a spec or ticket line, edit that line on the issue.
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
 
-5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`), runs `npm run typecheck` and `npm run lint` on the integration branch, pushes it and runs `scripts/ci-run.sh <integration branch>` in the foreground (Bash `timeout` 600000) instead of any suite here. The merger reports in this form and no other:
+5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, when the merge is a fast-forward of a commit whose `ci.txt` is green, run it yourself: merge, commit the ticket's evidence folder, run typecheck and lint, push; that commit needs no second CI run. Any other merge goes to a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`), runs `npm run typecheck` and `npm run lint` on the integration branch, pushes it and runs `scripts/ci-run.sh <integration branch>` in the foreground (Bash `timeout` 600000) instead of any suite here. The merger reports in this form and no other:
 
    ```
    merge <sha>
@@ -74,7 +74,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    The orchestrator trusts that line and opens a log only when a code is non-zero or `ci` is not `success`; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself. For a round's report it runs `.claude/skills/implement-spec/round-stories.sh <build evidence folder> <round> <ticket>...`, which writes `stories-round<N>.md` and prints the part for the owner.
 
-   Skip the merger's CI run when the merge is a fast-forward of a commit whose `ci.txt` already shows success for that sha (it reports that run). When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
+   When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
 
    Wait for an agent by its completion notification; never start an agent just to wait.
 

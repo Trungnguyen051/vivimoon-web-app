@@ -7,7 +7,7 @@ description: "Turn the current conversation into a spec and publish it to the pr
 # workflow (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/to-spec/SKILL.md.
 # Local addition to keep on re-sync: the check that every tool a criterion
-# names exists in the repo (step 3); the page-data line before page stories (step 3);
+# names exists in the repo, and every claim about the present code is searched (step 3); the page-data line before page stories (step 3);
 # the `Departs from Figma` list (step 3).
 ---
 
@@ -23,7 +23,7 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Before publishing: Every tool, check, addon or script an acceptance criterion names exists in the repo now (`package.json`, `.storybook/main.ts`); if not, the spec lists it as work of its own or drops the words. Done when each named tool has been checked to exist. A criterion about a sub-pixel move cannot say "nothing else changes" (text re-renders at a half pixel): it says "only these stories' baselines change, and only inside the moved element". (#436) Before the spec asks for page stories, it states how the page gets its data: a server loader the stories can feed, or a browser `fetch`; for a browser `fetch` it names the mocking tool the stories use, or defers the stories. A spec built from Figma frames has a `Departs from Figma` section: every frame or designer note it will not build as drawn (a default, a designer answer, a note that disagrees with a frame), each with its node id, what it says and what gets built; the reply that publishes the spec shows the user that list. Done when every note read from Figma is built by a user story or listed there. (#425)
+3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Before publishing: Every tool, check, addon or script an acceptance criterion names exists in the repo now (`package.json`, `.storybook/main.ts`); if not, the spec lists it as work of its own or drops the words. Done when each named tool has been checked to exist. Every claim about the present code ("no user left", "its baselines change", "only X reads it") is backed by a search before it is written, in the open PRs the spec cites too. (#484) A criterion about a sub-pixel move cannot say "nothing else changes" (text re-renders at a half pixel): it says "only these stories' baselines change, and only inside the moved element". (#436) Before the spec asks for page stories, it states how the page gets its data: a server loader the stories can feed, or a browser `fetch`; for a browser `fetch` it names the mocking tool the stories use, or defers the stories. A spec built from Figma frames has a `Departs from Figma` section: every frame or designer note it will not build as drawn (a default, a designer answer, a note that disagrees with a frame), each with its node id, what it says and what gets built; the reply that publishes the spec shows the user that list. Done when every note read from Figma is built by a user story or listed there. (#425)
 
 <spec-template>
 
