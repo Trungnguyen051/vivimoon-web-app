@@ -4,6 +4,8 @@
 
 Every build, fix, plan and review session follows `docs/agents/context-rules.md` (keep context small).
 
+Every session that pushes follows `docs/agents/checks.md`: what to run on this machine (little), what CI runs (everything), where baseline pictures come from, and when a PR merges itself.
+
 ### Issue tracker
 
 Issues live as GitHub issues (`Trungnguyen051/vivimoon-web-app`), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
