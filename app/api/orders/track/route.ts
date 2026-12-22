@@ -14,6 +14,6 @@ export async function GET(request: Request) {
 
   const order = await orders.lookUp(code, await readSessionUserId());
   if (!order) return apiFail('not_found', 'No order matches that code');
-  // Projected: the code is a bearer secret, so it reveals no owner, email or payment.
+  // Projected: the code is a bearer secret, so it names no owner or email, and of the payment only whether it is paid.
   return apiOk(publicOrderSchema.parse(order));
 }

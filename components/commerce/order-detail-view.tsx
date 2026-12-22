@@ -21,12 +21,13 @@ const CARD = 'overflow-clip border border-neutral-5 bg-white';
 const CARD_TITLE = 'text-body-16 text-neutral-1 lg:text-body-20';
 
 /**
- * Where the two places' spacing differs. The tracking result's is its frames' (`1329:71550`, `2301:66735`, `2301:66738`).
- * shortcut: the detail's frames draw the same measures, but the detail was not to change (#468); make this one set when its baselines may move.
+ * Where the two places' spacing differs. `view` is the room over the detail's back link. The rest is the tracking result's as its frames
+ * draw it (`1329:71550`, `2301:66735`, `2301:66738`).
+ * shortcut: the detail's frames draw those measures too, but the detail was not to change (#468); drop its set when its baselines may move.
  */
 const SPACING = {
-  detail: { statusTitle: 'lg:pb-5', lines: '', totals: '' },
-  tracking: { statusTitle: 'lg:pb-6', lines: 'max-lg:[&>ul]:gap-4', totals: 'max-lg:[&>div:first-child]:gap-3 max-lg:[&>div:last-child]:items-start' },
+  detail: { view: 'max-lg:pt-2', statusTitle: 'lg:pb-5', lines: '', totals: '' },
+  tracking: { view: '', statusTitle: 'lg:pb-6', lines: 'max-lg:[&>ul]:gap-4', totals: 'max-lg:[&>div:first-child]:gap-3 max-lg:[&>div:last-child]:items-start' },
 } as const satisfies Record<OrderPlace, Record<string, string>>;
 
 /**
@@ -77,7 +78,7 @@ export function OrderDetailView(props: {
   ];
 
   return (
-    <div className={cn('flex flex-col gap-4 lg:gap-6', place === 'detail' && 'max-lg:pt-2')}>
+    <div className={cn('flex flex-col gap-4 lg:gap-6', spacing.view)}>
       {place === 'detail' ? <OrderBackLink locale={locale} label={dict.orders.title} /> : null}
 
       <div className="flex items-start justify-between gap-4 lg:items-center">

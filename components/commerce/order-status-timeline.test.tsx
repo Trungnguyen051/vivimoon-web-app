@@ -3,8 +3,16 @@ import { render, screen, within } from '@testing-library/react';
 import { OrderStatusTimeline } from './order-status-timeline';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales } from '@/lib/i18n/config';
-import { DISPLAY_STATUS } from '@/lib/orders/display-status';
+import { DISPLAY_STATUS, type DisplayStatus } from '@/lib/orders/display-status';
 import { ORDER_STATUSES } from '@/lib/orders/statuses';
+
+/** The display statuses that are a step on the way; a cancelled or returned order draws no steps. */
+type Way = Exclude<DisplayStatus, 'cancelled' | 'returned'>;
+/** The order statuses that draw steps, each with the display status it is on. */
+const OPEN = ORDER_STATUSES.flatMap((status) => {
+  const on = DISPLAY_STATUS[status];
+  return on === 'cancelled' || on === 'returned' ? [] : [{ status, on }];
+});
 
 /** Each step's text and state, from the list. */
 const steps = () => within(screen.getByRole('list')).getAllByRole('listitem').map((li) => ({ label: li.textContent, state: li.dataset.state }));
@@ -17,7 +25,7 @@ describe('OrderStatusTimeline', () => {
     expect(steps().map((s) => s.label)).toEqual([d.pending, d.packing, d.shipping, `${d.delivered}${dict.orderDetail.receivedStep}`]);
   });
 
-  it.each(ORDER_STATUSES.filter((s) => !['cancelled', 'returned'].includes(s)))('marks the steps before a %s order done, its own current and the rest upcoming', (status) => {
+  it.each(OPEN)('marks the steps before a $status order done, its own current and the rest upcoming', ({ status }) => {
     render(<OrderStatusTimeline place="detail" status={status} dict={getDictionary('vi')} />);
     const current = ['pending', 'packing', 'shipping', 'delivered'].indexOf(DISPLAY_STATUS[status]);
     expect(steps().map((s) => s.state)).toEqual(['done', 'done', 'done', 'current'].slice(0, current).concat('current', ['upcoming', 'upcoming', 'upcoming'].slice(0, 3 - current)));
@@ -47,8 +55,6 @@ const shownAt = (width: 'phone' | 'desktop') => {
 };
 
 describe('OrderStatusTimeline on the tracking result', () => {
-  const OPEN = ORDER_STATUSES.filter((s) => !['cancelled', 'returned'].includes(s));
-
   it.each(locales)('has four steps on desktop and five on a phone, in the words of each frame, in %s', (locale) => {
     const dict = getDictionary(locale);
     const { pending, packing, shipping, delivered } = dict.orders.display;
@@ -64,26 +70,35 @@ describe('OrderStatusTimeline on the tracking result', () => {
     expect(shownAt('phone').map((s) => s.label)).toEqual(['Đã đặt hàng', 'Đã thanh toán', 'Đang đóng gói', 'Đang giao', 'Đã nhận']);
   });
 
-  it.each(OPEN.flatMap((status) => [true, false, undefined].map((paid) => ({ status, paid }))))(
+  it.each(OPEN.flatMap((order) => [true, false, undefined].map((paid) => ({ ...order, paid }))))(
     'ticks "Đã thanh toán" of a $status order only when it is paid ($paid), and the other steps by its status',
-    ({ status, paid }) => {
+    ({ status, on, paid }) => {
       const dict = getDictionary('vi');
       render(<OrderStatusTimeline place="tracking" status={status} paid={paid} dict={dict} />);
-      const byStatus: Record<string, string[]> = {
+      const byStatus: Record<Way, string[]> = {
         pending: ['current', 'upcoming', 'upcoming', 'upcoming'],
         packing: ['done', 'current', 'upcoming', 'upcoming'],
         shipping: ['done', 'done', 'current', 'upcoming'],
         delivered: ['done', 'done', 'done', 'current'],
       };
-      const rest = byStatus[DISPLAY_STATUS[status]];
+      const rest = byStatus[on];
       expect(shownAt('desktop').map((s) => s.state)).toEqual(rest);
       expect(shownAt('phone').map((s) => s.state)).toEqual([rest[0], paid ? 'done' : 'upcoming', ...rest.slice(1)]);
       const paidStep = screen.getByText(dict.orderDetail.paidStep).closest('li')!;
       expect(paidStep.querySelector('svg') !== null).toBe(paid === true);
-      // The tick is drawn, not read: a screen reader is told when the step is still open.
-      expect(within(paidStep).queryByText(dict.orderDetail.paidStepOpen, { exact: false }) === null).toBe(paid === true);
     },
   );
+
+  // The tick is drawn, not read, and the step's words alone say "paid".
+  it.each(locales)('tells a screen reader that an unpaid order\'s "Đã thanh toán" is still open, in %s', (locale) => {
+    const dict = getDictionary(locale);
+    const { paidStep, paidStepOpen } = dict.orderDetail;
+    const paidItem = () => screen.getAllByRole('listitem')[1];
+    const { rerender } = render(<OrderStatusTimeline place="tracking" status="shipped" dict={dict} />);
+    expect(paidItem()).toHaveTextContent(`${paidStep} (${paidStepOpen})`);
+    rerender(<OrderStatusTimeline place="tracking" status="shipped" paid dict={dict} />);
+    expect(paidItem().textContent).toBe(paidStep);
+  });
 
   it.each(['cancelled', 'returned'] as const)('draws nothing for a %s order, paid or not', (status) => {
     const { container } = render(<OrderStatusTimeline place="tracking" status={status} paid dict={getDictionary('vi')} />);

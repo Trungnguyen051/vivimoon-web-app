@@ -7,6 +7,7 @@ import type { HistoryLine } from '@/components/commerce/history-lines';
 import { LookupHero } from '@/components/commerce/lookup-hero';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import { OrderLookupForm } from '@/components/commerce/order-lookup-form';
+import { PageContainer } from '@/components/layout/page-container';
 import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty';
 
 /**
@@ -54,9 +55,11 @@ export function TrackOrderView({ order, lines, typed, locale, dict }: {
           </Link>
         </Empty>
       ) : (
-        <div className="mx-auto w-full max-w-[800px] px-4 pt-6 pb-10 lg:px-0 lg:pt-12 lg:pb-20">
-          <OrderDetailView place="tracking" order={order} lines={lines} locale={locale} dict={dict} />
-        </div>
+        <PageContainer className="pt-6 pb-10 md:pt-6 md:pb-10 lg:pt-12 lg:pb-20">
+          <div className="mx-auto max-w-[800px]">
+            <OrderDetailView place="tracking" order={order} lines={lines} locale={locale} dict={dict} />
+          </div>
+        </PageContainer>
       )}
     </div>
   );
