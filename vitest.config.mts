@@ -39,9 +39,8 @@ export default defineConfig({
             // Bound to localhost, so nothing off this machine can write through it.
             api: { host: '127.0.0.1', allowWrite: true },
             // The outer window must fit the 1440 frame, or Vitest scales the frame down to fit it.
-            // Reduced motion: text first drawn while a pop-up scales open keeps those pixels after it stops, so the shot depended on the
-            // machine's speed. The app's own rule (globals.css) turns the moves off. The zone is the shoppers': the CI runner is on UTC.
-            provider: playwright({ contextOptions: { viewport: { width: 1600, height: 4000 }, reducedMotion: 'reduce', timezoneId: 'Asia/Ho_Chi_Minh' } }),
+            // The zone is the shoppers': the CI runner is on UTC.
+            provider: playwright({ contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh' } }),
             instances: [{ browser: 'chromium', viewport: { width: 1440, height: 900 } }],
           },
         },
