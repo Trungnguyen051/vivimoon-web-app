@@ -23,7 +23,7 @@ The goal is the entire spec implemented on a single **integration branch**, with
 
 The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed.
 
-Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window.
+Delegate all hands-on work, including debugging, to subagents (a fast-forward merge is the one exception, step 5), each started with a fresh context window.
 
 Communication to and from subagents should be sparse. Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.
 
@@ -61,7 +61,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
 
-5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, when the merge is a fast-forward of a commit whose `ci.txt` is green, run it yourself: merge, commit the ticket's evidence folder, run typecheck and lint, push; that commit needs no second CI run. Any other merge goes to a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`), runs `npm run typecheck` and `npm run lint` on the integration branch, pushes it and runs `scripts/ci-run.sh <integration branch>` in the foreground (Bash `timeout` 600000) instead of any suite here. The merger reports in this form and no other:
+5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, when the merge is a fast-forward of a commit whose `ci.txt` is green, run it yourself: merge, commit the ticket's evidence folder, run typecheck and lint, push; that commit needs no second CI run. If typecheck or lint fails, do not push: a fresh implementer fixes it. Any other merge goes to a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`), runs `npm run typecheck` and `npm run lint` on the integration branch, pushes it and runs `scripts/ci-run.sh <integration branch>` in the foreground (Bash `timeout` 600000) instead of any suite here. The merger reports in this form and no other:
 
    ```
    merge <sha>
