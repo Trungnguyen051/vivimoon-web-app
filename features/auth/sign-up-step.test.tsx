@@ -6,7 +6,7 @@ import { fill, fillCount } from '@/lib/i18n/fill';
 import { formatPhone, formatTime } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import {
-  CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, NEW_USER, body, box, confirmButton, enter, fail, fillSignUp, ok, open, pluralOf, redLine, renderPopup, resetPopup, signUpButton, toCodeStep, toast,
+  CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, NEW_USER, body, codeField, confirmButton, enter, fail, fillSignUp, ok, open, pluralOf, redLine, renderPopup, resetPopup, signUpButton, toCodeStep, toast,
 } from '@/tests/auth-popup';
 import { useAuthStore } from './auth-store';
 
@@ -171,16 +171,18 @@ describe('the code step, after sign-up', () => {
       expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/register');
       expect(body(fetchMock, 0)).toEqual({ name: NAME, phone: NEW_PHONE, password: NEW_PASSWORD });
       expect(screen.getByText(fill(dict.auth.code.sent, { length: 6, channel: dict.auth.code.channels[channel], phone: '0938 123 123' }))).toBeInTheDocument();
-      const boxes = within(screen.getByRole('group', { name: dict.auth.otpCode })).getAllByRole('textbox');
-      expect(boxes).toHaveLength(6);
-      await waitFor(() => expect(boxes[0]).toHaveFocus());
-      for (const b of boxes) expect(b).toHaveAttribute('inputmode', 'numeric');
+      // One field, however many boxes are drawn: the phone's autofill and its number keyboard go to it.
+      const field = codeField(dict);
+      expect(screen.getAllByRole('textbox')).toEqual([field]);
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(field).toHaveAttribute('autocomplete', 'one-time-code');
+      expect(field).toHaveAttribute('inputmode', 'numeric');
       expect(screen.getByText(pluralOf(locale, dict.auth.code.seconds, 60))).toBeInTheDocument();
 
       await userEvent.keyboard('12345');
       expect(confirmButton(dict)).toBeDisabled();
       await userEvent.keyboard('6');
-      expect(boxes.map((b) => (b as HTMLInputElement).value).join('')).toBe('123456');
+      expect(field).toHaveValue('123456');
       expect(confirmButton(dict)).toBeEnabled();
       // Nothing is signed in, and no account asked for, before the code is verified.
       expect(fetchMock).toHaveBeenCalledOnce();
@@ -254,28 +256,56 @@ describe('the code step, after sign-up', () => {
       await userEvent.click(confirmButton(dict));
 
       await waitFor(() => expect(redLine()).toHaveTextContent(pluralOf(locale, dict.auth.code.wrongCode, triesLeft)));
-      expect(box(dict, 1)).toHaveAccessibleDescription(redLine().textContent!);
+      expect(codeField(dict)).toHaveAccessibleDescription(redLine().textContent!);
       expect(screen.getByRole('heading', { name: dict.auth.code.title })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: dict.auth.code.resend })).not.toBeInTheDocument();
       expect(screen.getByText(dict.auth.code.resendAfter, { exact: false })).toBeInTheDocument();
       expect(useSessionStore.getState().status).toBe('anonymous');
       // Editing the code clears the line.
-      await userEvent.type(box(dict, 6), '{Backspace}');
+      await userEvent.type(codeField(dict), '{Backspace}');
       expect(redLine()).toBeEmptyDOMElement();
     },
   );
 
-  it('accepts a pasted code across the boxes, moves on after a digit and back on Backspace from an empty box', async () => {
+  it('takes a code that arrives at once, pasted or filled in, dropping anything that is not a digit', async () => {
     const dict = renderPopup();
     await toCodeStep(dict, vi.fn().mockResolvedValue(ok(CHALLENGE)));
-    fireEvent.paste(box(dict, 1), { clipboardData: { getData: () => '65-43 21' } });
-    expect([1, 2, 3, 4, 5, 6].map((n) => (box(dict, n) as HTMLInputElement).value).join('')).toBe('654321');
+    const field = codeField(dict);
+    fireEvent.paste(field, { clipboardData: { getData: () => '65-43 21' } });
+    expect(field).toHaveValue('654321');
+    // Over a code already there.
+    fireEvent.paste(field, { clipboardData: { getData: () => '123 456' } });
+    expect(field).toHaveValue('123456');
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.change(field, { target: { value: '482913' } });
+    expect(field).toHaveValue('482913');
+    expect(confirmButton(dict)).toBeEnabled();
+  });
 
-    fireEvent.change(box(dict, 1), { target: { value: '7' } });
-    expect(box(dict, 2)).toHaveFocus();
-    fireEvent.change(box(dict, 2), { target: { value: '' } });
-    fireEvent.keyDown(box(dict, 2), { key: 'Backspace' });
-    expect(box(dict, 1)).toHaveFocus();
+  it('leaves the code and the red line as they are when what is pasted holds no digit', async () => {
+    const dict = renderPopup();
+    await toCodeStep(dict, vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(fail({ code: 'wrong_code', message: 'x', triesLeft: 4 }, 401)));
+    const field = codeField(dict);
+    await userEvent.keyboard('123456');
+    await userEvent.click(confirmButton(dict));
+    await waitFor(() => expect(redLine()).not.toBeEmptyDOMElement());
+
+    field.focus();
+    fireEvent.paste(field, { clipboardData: { getData: () => 'xin chào' } });
+    expect(field).toHaveValue('123456');
+    expect(redLine()).toHaveTextContent(pluralOf('vi', dict.auth.code.wrongCode, 4));
+  });
+
+  it('puts a paste shorter than a code where the caret is, over the digits selected there', async () => {
+    const dict = renderPopup();
+    await toCodeStep(dict, vi.fn().mockResolvedValue(ok(CHALLENGE)));
+    const field = codeField(dict);
+    await userEvent.keyboard('12');
+    fireEvent.paste(field, { clipboardData: { getData: () => '3-4' } });
+    expect(field).toHaveValue('1234');
+    field.setSelectionRange(1, 2);
+    fireEvent.paste(field, { clipboardData: { getData: () => '9' } });
+    expect(field).toHaveValue('1934');
   });
 });
 

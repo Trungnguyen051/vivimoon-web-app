@@ -25,7 +25,9 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - Checkout UI branches on the `PaymentIntent` shape (`qrCode` or `redirectUrl`); a new method is an entry in `lib/payments/methods.ts`. (ADR-0007)
 - A route sets its own width through `PageContainer`; the locale layout stays unconstrained. (ADR-0013, ADR-0015)
 - Every `fill` image carries `sizes`. (ADR-0014)
-- `components/ui` primitives are Base UI. (ADR-0016)
+- Where shadcn has a component, the kit part is built on it and only the look changes, to match Figma; a part is built by hand only when shadcn has none. (spec #446, owner 22 Dec)
+- A shadcn part comes from the public registry, style `base-nova`, read as a file and adapted by hand; the shadcn command is not run (it installs packages and overwrites files), and its import of the `cn` package is replaced with `@/lib/utils/cn`. (spec #446)
+- `components/ui` primitives are Base UI, except where shadcn's own `base-nova` component uses another library (`input-otp`, Embla). (ADR-0016)
 - A Figma difference in look is applied; a Figma difference in behaviour that contradicts an ADR is raised, and the code's rule stands until an ADR changes it. (ADR-0027)
 - Design fidelity: every kept difference from Figma quotes its spec, ticket, ADR or designer-gap line. (#349, #350)
 
