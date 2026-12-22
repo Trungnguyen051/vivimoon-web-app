@@ -281,6 +281,32 @@ describe('the code step, after sign-up', () => {
     expect(field).toHaveValue('482913');
     expect(confirmButton(dict)).toBeEnabled();
   });
+
+  it('leaves the code and the red line as they are when what is pasted holds no digit', async () => {
+    const dict = renderPopup();
+    await toCodeStep(dict, vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(fail({ code: 'wrong_code', message: 'x', triesLeft: 4 }, 401)));
+    const field = codeField(dict);
+    await userEvent.keyboard('123456');
+    await userEvent.click(confirmButton(dict));
+    await waitFor(() => expect(redLine()).not.toBeEmptyDOMElement());
+
+    field.focus();
+    fireEvent.paste(field, { clipboardData: { getData: () => 'xin chào' } });
+    expect(field).toHaveValue('123456');
+    expect(redLine()).toHaveTextContent(pluralOf('vi', dict.auth.code.wrongCode, 4));
+  });
+
+  it('puts a paste shorter than a code where the caret is, over the digits selected there', async () => {
+    const dict = renderPopup();
+    await toCodeStep(dict, vi.fn().mockResolvedValue(ok(CHALLENGE)));
+    const field = codeField(dict);
+    await userEvent.keyboard('12');
+    fireEvent.paste(field, { clipboardData: { getData: () => '3-4' } });
+    expect(field).toHaveValue('1234');
+    field.setSelectionRange(1, 2);
+    fireEvent.paste(field, { clipboardData: { getData: () => '9' } });
+    expect(field).toHaveValue('1934');
+  });
 });
 
 describe('a verified code that does not end sign-up', () => {

@@ -59,6 +59,9 @@ describe('asking for a new code', () => {
     expect(screen.getByText(dict.auth.code.notReceived, { exact: false })).toBeInTheDocument();
     fireEvent.change(codeField(dict), { target: { value: '9' } });
 
+    // Focus is off the field, so finding it back there is the resend's doing.
+    act(() => codeField(dict).blur());
+    expect(codeField(dict)).not.toHaveFocus();
     // "Gửi lại mã" registers again with the same fields, on the channel the API reported.
     fireEvent.click(screen.getByRole('button', { name: resend }));
     await screen.findByText(pluralOf(locale, dict.auth.code.seconds, 60));

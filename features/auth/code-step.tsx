@@ -28,6 +28,9 @@ const RESEND_AFTER_S = 60;
 
 const ERROR_ID = 'code-error';
 
+/** A pasted text's digits: a message may write the code with spaces or dashes. */
+const digitsOf = (text: string) => text.replace(/\D/g, '');
+
 /** The red line, from the error's code: a wrong code with the tries left, a send lock with its time, or `otherwise` (a failed send or a failed check). */
 function refusalLine(error: ApiError, locale: Locale, dict: Dict['code'], otherwise: string): string {
   if (error.code === 'wrong_code' && error.triesLeft !== undefined) return fillCount(dict.wrongCode, error.triesLeft, locale);
@@ -147,6 +150,7 @@ export function CodeStep({
         <InputOTP
           ref={field}
           maxLength={OTP_LENGTH}
+          // shortcut: autofill of "123 456" is rejected (the library cuts to 6 characters, then tests this), upgrade if a real phone fills in a space.
           pattern={REGEXP_ONLY_DIGITS}
           aria-label={dict.otpCode}
           aria-describedby={error ? ERROR_ID : undefined}
@@ -155,11 +159,15 @@ export function CodeStep({
             setValue(next);
             setError(null);
           }}
-          // A pasted code replaces what is typed; spaces and dashes are dropped before it is counted.
+          // A whole pasted code replaces what is typed; a paste with no digit is dropped, as the library would delete the selected digit.
           onPasteCapture={(event) => {
-            if (/\d/.test(event.clipboardData.getData('text'))) event.currentTarget.select();
+            const pasted = digitsOf(event.clipboardData.getData('text')).length;
+            if (pasted === 0) {
+              event.preventDefault();
+              event.stopPropagation();
+            } else if (pasted >= OTP_LENGTH) event.currentTarget.select();
           }}
-          pasteTransformer={(text) => text.replace(/\D/g, '')}
+          pasteTransformer={digitsOf}
         >
           {Array.from({ length: OTP_LENGTH }, (_, i) => (
             <InputOTPSlot key={i} index={i} />

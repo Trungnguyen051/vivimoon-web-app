@@ -32,5 +32,11 @@ const typing: Story = {
  */
 export const Desktop: Story = { ...typing, globals: { viewport: { value: 'desktop' } } };
 
-/** @summary Code boxes on a phone: the smaller boxes, spread across the row. */
+/**
+ * The same three looks at phone size, where the boxes are smaller and spread across the row
+ * instead of sitting together. Use it to check that six boxes still fit when their size or the
+ * space around them changes.
+ *
+ * @summary Code boxes filled, typing and empty, on a phone.
+ */
 export const Mobile: Story = { ...typing, globals: { viewport: { value: 'mobile' } } };

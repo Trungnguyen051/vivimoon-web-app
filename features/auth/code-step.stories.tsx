@@ -162,5 +162,9 @@ export const FilledDesktop: Story = { ...at('desktop'), ...filled };
 export const FilledMobile: Story = { ...at('mobile'), ...filled };
 /** @summary Check this for fixing one digit with the keyboard: Backspace deletes back, the arrows move and typing replaces; the darkened box is the one being changed. */
 export const EditingDesktop: Story = { ...at('desktop'), ...editing };
+/** @summary Check this for fixing one digit on a phone: the darkened box among the smaller ones is the digit the next key replaces. */
+export const EditingMobile: Story = { ...at('mobile'), ...editing };
 /** @summary Check this for what follows "Gửi lại mã": the boxes empty, the first darkened again, and a new minute to wait. */
 export const ResentDesktop: Story = { ...at('desktop'), ...resent };
+/** @summary Check this for what follows "Gửi lại mã" on a phone: the boxes empty, the first darkened again so the keyboard stays up, and a new minute to wait. */
+export const ResentMobile: Story = { ...at('mobile'), ...resent };
