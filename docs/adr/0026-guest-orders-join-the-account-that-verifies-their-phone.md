@@ -1,6 +1,6 @@
 # Guest orders join the account that verifies their phone
 
-**Status:** accepted. Settled during the reviews grill (#191). Superseded in part (spec #425, owner, 21 Dec): members no longer write Reviews on Vivimoon, so a guest order no longer joins an account in order to be reviewed. Held Points and the join itself stand.
+**Status:** accepted. Settled during the reviews grill (#191). Superseded in part (spec #425, owner, 21 Dec): members no longer write Reviews on Vivimoon, so a guest order no longer joins an account in order to be reviewed. The join itself stands. Held Points, which this record mentions, are gone (ADR-0044): the phone's total spend gives the account its tier.
 
 Only a member can write a Review, and only about a delivered order line they bought. Most first-time buyers check out as guests, then sign up later. Until now their guest orders stayed guest orders, reachable only by Order Code (ADR-0022), so a guest who signed up could never review what they had bought. Their Held Points already move to the account when its phone is verified (ADR-0024), but the orders didn't.
 

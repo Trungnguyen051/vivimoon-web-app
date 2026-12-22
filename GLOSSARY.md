@@ -96,8 +96,8 @@ The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present 
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:
-A per-account points balance and history, plus a member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser) and a total spend kept per phone number. An order earns one point per 10.000₫ paid. Whether an order spends points is the backend's: checkout has no control for it (ADR-0038). Points spent and earned both appear in the history. The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart. Earn and spend rates are provisional pending Vivimoon's real program design.
-_Avoid_: Rewards, points program
+A member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser), earned by the total spend kept per Loyalty Phone: the totals of delivered orders, added up for life, cancelled and returned orders left out. A member's tier is the tier of their account's phone. There are no points (ADR-0044). The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart.
+_Avoid_: Rewards, points, points program
 
 **Loyalty Lookup**:
 The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account.
@@ -107,12 +107,8 @@ _Avoid_: Points lookup, tier check
 The panel a signed-in shopper opens from the header's account icon: a greeting, the member tier card, the birthday banner while the account has no birthday, and one list of rows (account info, order history, voucher wallet, address book, change password, sign out). The account pages' sidebar is built from the same list. It is the only account menu on mobile.
 _Avoid_: Account hub, side menu (in code), account drawer
 
-**Held Points**:
-Loyalty points earned by a guest order, kept against the order's Loyalty Phone until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
-_Avoid_: Pending points, guest points
-
 **Loyalty Phone**:
-The phone number an order's points are for, typed at checkout as "Số điện thoại tích điểm", apart from the recipient's phone. What it does is the backend's (ADR-0038).
+The phone number whose spend counts toward a tier: typed at checkout as "Số điện thoại tích điểm", apart from the recipient's phone. An order counts toward it once delivered (ADR-0044).
 _Avoid_: Points phone, member phone
 
 **Shipping Option**:

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mockOrders, resetMockOrdersState, OrderError, ORDER_ACTIONS } from './mock';
-import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
+import { mockLoyalty, resetMockLoyaltyState, spendOf } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { resetMockAuthState } from '@/lib/api/resources/auth/mock';
 import type { OrderAction, PlaceOrderRequest } from '@/lib/api/schemas/orders';
@@ -307,37 +307,67 @@ describe('mockOrders.place follow-on steps', () => {
   beforeEach(() => { resetMockOrdersState(); resetMockLoyaltyState(); resetMockAuthState(); });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it("awards a member the order's points and saves the method they paid with", async () => {
-    const order = await mockOrders.place(req({ paymentMethod: 'ewallet' }), 'u-001');
-    const { history } = await mockLoyalty.get('u-001');
-    expect(history.filter((e) => e.orderId === order.id).map((e) => e.points)).toEqual([order.totals.pointsToEarn]);
-    expect(order.totals.pointsToEarn).toBeGreaterThan(0);
+  it('saves the method a member paid with', async () => {
+    await mockOrders.place(req({ paymentMethod: 'ewallet' }), 'u-001');
+    expect((await mockAccount.get('u-001')).preferredPaymentMethod).toBe('ewallet');
+    await mockOrders.place(req({ paymentMethod: 'cod' }), null);
     expect((await mockAccount.get('u-001')).preferredPaymentMethod).toBe('ewallet');
   });
 
-  it("holds a guest's points against the Loyalty Phone, not the recipient's, and touches no account (ADR-0024)", async () => {
-    const before = await mockLoyalty.get('u-001');
-    const order = await mockOrders.place(req(), null);
-    expect(await mockLoyalty.get('u-001')).toEqual(before);
-    expect((await mockAccount.get('u-001')).preferredPaymentMethod).toBeUndefined();
-    expect(await mockLoyalty.claimHeld(ADDRESS.phone, 'u-other')).toBe(0);
-    expect(await mockLoyalty.claimHeld('0911111111', 'u-claimer')).toBe(order.totals.pointsToEarn);
-  });
-
-  it('still places the order when a follow-on step fails, for a member and for a guest', async () => {
-    vi.spyOn(mockLoyalty, 'award').mockRejectedValue(new Error('ledger down'));
-    vi.spyOn(mockLoyalty, 'hold').mockRejectedValue(new Error('ledger down'));
+  it('still places the order when a follow-on step fails', async () => {
     vi.spyOn(mockAccount, 'update').mockRejectedValue(new Error('identity down'));
     const mine = await mockOrders.place(req(), 'u-001');
-    const guests = await mockOrders.place(req(), null);
     expect(await mockOrders.get(mine.id)).toEqual(mine);
-    expect(await mockOrders.get(guests.id)).toEqual(guests);
+  });
+});
+
+// One total spend per Loyalty Phone: an order counts once, when it becomes delivered (Figma note 1290:26063).
+describe('spend toward the tier', () => {
+  beforeEach(() => { resetMockOrdersState(); resetMockLoyaltyState(); resetMockAuthState(); });
+
+  const LOYALTY_PHONE = '0911111111';
+  /** An order the backend has since sent out, the one state the mock can't reach by itself. */
+  async function sentOut(overrides: Partial<PlaceOrderRequest> = {}, userId: string | null = null, status: OrderStatus = 'shipped') {
+    const placed = await mockOrders.place(req(overrides), userId);
+    (await mockOrders.findByCode(placed.code))!.status = status;
+    return placed;
+  }
+
+  it.each(ORDER_STATUSES)('confirming a %s order counts its total exactly once, only when it becomes delivered', async (status) => {
+    const order = await sentOut({}, null, status);
+    await mockOrders.received(order.id).catch(() => {});
+    await mockOrders.received(order.id).catch(() => {});
+    expect(spendOf(LOYALTY_PHONE)).toBe(ORDER_ACTIONS[status].includes('received') ? order.totals.total : 0);
   });
 
-  it('still saves the payment method when the points step fails', async () => {
-    vi.spyOn(mockLoyalty, 'award').mockRejectedValue(new Error('ledger down'));
-    await mockOrders.place(req({ paymentMethod: 'cod' }), 'u-001');
-    expect((await mockAccount.get('u-001')).preferredPaymentMethod).toBe('cod');
+  it('counts nothing on placement, or for a cancelled order', async () => {
+    const order = await mockOrders.place(req(), null);
+    expect(spendOf(LOYALTY_PHONE)).toBe(0);
+    await mockOrders.cancel(order.id);
+    expect(spendOf(LOYALTY_PHONE)).toBe(0);
+  });
+
+  it("counts toward the Loyalty Phone, not the recipient's or the account's", async () => {
+    const before = spendOf('0912345678');
+    const order = await sentOut({}, 'u-001');
+    await mockOrders.received(order.id);
+    expect(spendOf(LOYALTY_PHONE)).toBe(order.totals.total);
+    expect(spendOf(ADDRESS.phone)).toBe(0);
+    expect(spendOf('0912345678')).toBe(before);
+  });
+
+  it('counts an older order with no Loyalty Phone toward its recipient', async () => {
+    const before = spendOf('0912345678');
+    const seeded = (await mockOrders.get('order-seed-3'))!;
+    await mockOrders.received(seeded.id);
+    expect(spendOf(seeded.address.phone)).toBe(before + seeded.totals.total);
+  });
+
+  it("raises a member's tier when the delivered order takes their phone past a threshold", async () => {
+    const order = await sentOut({ lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 20, ...SINGLE }], loyaltyPhone: '0901 234 567' }, 'u-003');
+    expect((await mockLoyalty.get('u-003')).member.tier).toBe('thuong');
+    await mockOrders.received(order.id);
+    expect((await mockLoyalty.get('u-003')).member).toMatchObject({ tier: 'vilenser', tierUp: 'vilenser' });
   });
 });
 

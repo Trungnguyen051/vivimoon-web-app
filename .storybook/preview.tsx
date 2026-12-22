@@ -4,6 +4,7 @@ import '../app/globals.css';
 import { mswLoader } from 'msw-storybook-addon/csf3';
 import { resetMockAddressesState } from '../lib/api/resources/account/mock';
 import { resetMockAuthState } from '../lib/api/resources/auth/mock';
+import { resetMockLoyaltyState } from '../lib/api/resources/loyalty/mock';
 import { resetMockOrdersState } from '../lib/api/resources/orders/mock';
 import { resetMockVouchersState } from '../lib/api/resources/vouchers/mock';
 import { useSessionStore } from '../features/session/session-store';
@@ -26,7 +27,8 @@ const preview: Preview = {
     },
   },
   // Mock Service Worker answers the browser's `/api/*` requests from the house mocks (#408); a story overrides one in its `beforeEach`.
-  loaders: [mswLoader()],
+  // A received order adds to the loyalty mock's spend, so it starts from the seed in a loader: stories read the member in theirs, before `beforeEach` runs.
+  loaders: [mswLoader(), () => resetMockLoyaltyState()],
   beforeEach: ({ msw }) => {
     // The address book and the session are shared by every story of a run: each story starts from the seed, signed out.
     resetMockAddressesState();

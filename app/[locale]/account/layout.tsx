@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
-import type { LoyaltyBalance } from '@/lib/api/schemas/loyalty';
+import type { LoyaltyRead } from '@/lib/api/schemas/loyalty';
 import { AnnounceTierUp } from '@/features/loyalty/read-loyalty';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
 import { AccountShell } from './account-shell';
@@ -23,7 +23,7 @@ export default async function AccountLayout({
   // read only leaves the tier figures out of the card: it is decoration, and must not take every account page down with it.
   const [user, loyalty] = await Promise.all([
     readAccount<User>('/api/account'),
-    readAccount<LoyaltyBalance>('/api/loyalty').catch(() => null),
+    readAccount<LoyaltyRead>('/api/loyalty').catch(() => null),
   ]);
 
   return (

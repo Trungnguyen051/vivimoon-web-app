@@ -52,7 +52,7 @@ const ok = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), {
 const fail = () => new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'boom' } }), { status: 500 });
 
 type Answers = { loyalty?: () => Response; vouchers?: () => Response };
-function network({ loyalty = () => ok({ balance: 0, history: [], member: memberAt('vilenser') }), vouchers = () => ok(wallet(3)) }: Answers = {}) {
+function network({ loyalty = () => ok({ member: memberAt('vilenser') }), vouchers = () => ok(wallet(3)) }: Answers = {}) {
   const fetchMock = vi.fn(async (path: string) => {
     if (path === '/api/loyalty') return loyalty();
     if (path === '/api/vouchers') return vouchers();
@@ -150,7 +150,7 @@ describe('the tier card', () => {
     'in %s, for %s: what the next tier takes, or the top tier and its benefit, over the four medals',
     async (locale, tier) => {
       const member = memberAt(tier);
-      network({ loyalty: () => ok({ balance: 0, history: [], member }) });
+      network({ loyalty: () => ok({ member }) });
       const { dict, menu } = await openMenu(locale);
       const link = await menu.findByRole('link', { name: new RegExp(dict.tiers[tier]) });
       expect(link.getAttribute('href')).toBe(`/${locale}/loyalty`);
@@ -176,7 +176,7 @@ describe('the tier card', () => {
 
   it.each(['loyalty', 'vouchers'] as const)('shows a failure in its place when the %s read fails, and the rows still work', async (which) => {
     let failing = true;
-    network({ [which]: () => (failing ? fail() : which === 'loyalty' ? ok({ balance: 0, history: [], member: memberAt('vilenser') }) : ok(wallet(0))) });
+    network({ [which]: () => (failing ? fail() : which === 'loyalty' ? ok({ member: memberAt('vilenser') }) : ok(wallet(0))) });
     const { dict, menu } = await openMenu();
     expect(await menu.findByRole('alert')).toHaveTextContent(dict.accountMenu.failed);
     expect(menu.queryByRole('link', { name: /loyalty/ })).not.toBeInTheDocument();
@@ -286,7 +286,7 @@ describe('the tier-up notice', () => {
   it.each(locales.flatMap((locale) => tiers.slice(1).map((tier) => [locale, tier] as const)))(
     'shows as a green toast when the loyalty read carries it, in %s, for %s',
     async (locale, tier) => {
-      network({ loyalty: () => ok({ balance: 0, history: [], member: memberAt(tier, { tierUp: tier }) }) });
+      network({ loyalty: () => ok({ member: memberAt(tier, { tierUp: tier }) }) });
       const { dict } = await openMenu(locale);
       const status = await screen.findByText(fill(dict.accountMenu.tierUp, { tier: dict.tiers[tier] }));
       expect(status.closest('[aria-live="polite"]')).not.toBeNull();

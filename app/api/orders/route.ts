@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const userId = await readSessionUserId();
 
   try {
-    // Points and the preferred payment method are placement's own follow-on steps, behind the seam (ADR-0028).
+    // Saving the preferred payment method is placement's own follow-on step, behind the seam (ADR-0028).
     return apiOk(await orders.place(parsed.data, userId));
   } catch (error) {
     if (error instanceof OrderError || error instanceof PricingError) {

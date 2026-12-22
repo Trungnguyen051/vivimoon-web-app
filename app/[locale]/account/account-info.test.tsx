@@ -469,7 +469,7 @@ describe('the new name', () => {
     const renamed = { ...member, name: 'Mai Nguyễn' };
     vi.stubGlobal('fetch', vi.fn(async (path: string) => {
       if (path === '/api/account') return json({ ok: true, data: renamed });
-      if (path === '/api/loyalty') return json({ ok: true, data: { balance: 0, history: [], member: { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], topTierBenefit: 'x' } } });
+      if (path === '/api/loyalty') return json({ ok: true, data: { member: { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], topTierBenefit: 'x' } } });
       return json({ ok: true, data: { vouchers: [], counts: { available: 0, used: 0, expired: 0 } } });
     }));
     const dict = getDictionary('vi');

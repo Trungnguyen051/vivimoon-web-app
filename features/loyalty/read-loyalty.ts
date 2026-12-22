@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { apiRequest } from '@/lib/api/client';
-import type { LoyaltyBalance, Tier } from '@/lib/api/schemas/loyalty';
+import type { LoyaltyRead, Tier } from '@/lib/api/schemas/loyalty';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { showToast } from '@/features/toast/toast-store';
@@ -16,7 +16,7 @@ const announce = (dict: TierUpDict, tier: Tier) => showToast('success', fill(dic
  * carries the notice and spends it (#347), so whichever screen reads first shows the toast.
  */
 export async function readLoyaltyAndAnnounce(dict: TierUpDict) {
-  const result = await apiRequest<LoyaltyBalance>('/api/loyalty');
+  const result = await apiRequest<LoyaltyRead>('/api/loyalty');
   if (result.ok && result.data.member.tierUp) announce(dict, result.data.member.tierUp);
   return result;
 }

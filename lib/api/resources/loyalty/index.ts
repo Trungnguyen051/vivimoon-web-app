@@ -3,8 +3,8 @@ import { mockLoyalty, type Loyalty } from './mock';
 
 /**
  * `loyalty` is a module, not a resource — it resolves the existing
- * `commerce` resource, same as `pricing`/`orders`/`vouchers` (loyalty is
- * awarded from order placement, so it travels with the same cutover group).
+ * `commerce` resource, same as `pricing`/`orders`/`vouchers` (spend is
+ * counted from delivered orders, so it travels with the same cutover group).
  *
  * When commerce migrates, add `./upstream.ts` exporting an object of the
  * same shape and return it below.

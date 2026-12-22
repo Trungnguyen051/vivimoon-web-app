@@ -14,15 +14,14 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - A Bundle's saving applies only when the whole Bundle was added together, once per complete set. The storefront no longer offers a Bundle, so backend decides whether the rule stays. (ADR-0037; GLOSSARY "Bundle"; `pricing/mock.test.ts`, "Bundles")
 - Spend Tiers are counted from the subtotal after the Bundle saving, and the response reports the amount still missing for free shipping (`freeShipping`) and the amount off from a `discount` tier inside `productDiscount`; it no longer lists the tiers or the next one. A Gift is its own 0₫ line, never a Cart Line. (GLOSSARY "Spend Tier", "Gift"; `pricing/mock.test.ts`, "Spend Tiers and Gifts")
 - With no shipping option chosen, the cheapest quoted option for the address is charged, and the response names it. (`pricing/mock.test.ts`, "auto-selecting the cheapest shipping option")
-- The response says what the order earns in points (`pointsToEarn`); it no longer says what a member may spend, and the request carries no `usePoints`. (GLOSSARY "Loyalty"; `pricing/mock.test.ts`, "Loyalty")
 
 ## Placing an order
 
 - Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
-- Placing an order awards a member the points the order earns, as one history entry. (ADR-0024; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "awards a member the order's points")
-- A guest order's points are held against the order's Loyalty Phone and credited to no account. (ADR-0024; GLOSSARY "Held Points"; `orders/mock.test.ts`, "holds a guest's points against the order's phone")
-- Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method they paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
-- A failure in awarding or holding points, or in saving the payment method, leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
+- There are no points (ADR-0044). Placing an order counts nothing toward a tier: its total counts once, when the order becomes delivered, toward the Loyalty Phone it was placed with. (ADR-0044; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "spend toward the tier")
+- A member's tier is the tier of their account's phone, so a guest's delivered orders count for them once they sign up with that phone. An order with no Loyalty Phone counts toward its recipient's phone. (ADR-0044; `app/api/auth/auth-routes.test.ts`, "gives a new account the tier of its phone's delivered orders")
+- Placing an order saves the method it was paid with as the member's preferred payment method. (`orders/mock.test.ts`, "saves the method a member paid with"; `app/api/orders/orders-preferred-payment.test.ts`)
+- A failure in saving the payment method leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
 - The Order Code is random and unguessable: it is the only credential Order Lookup asks for. (ADR-0022; GLOSSARY "Order Code")
 - A QR or e-wallet order carries a payment intent with either a `qrCode` or a `redirectUrl`; a COD order carries none. (ADR-0007, ADR-0025; `lib/api/resources/payments/mock.test.ts`)
 - A QR order still unpaid when its hold runs out is expired, and can be renewed or cancelled. There is no switch to COD from the QR page. (`lib/api/resources/orders/mock-payment.test.ts`)
@@ -37,9 +36,8 @@ A route handler makes one resource call, so each behaviour here happens inside t
 ## Verifying a phone
 
 - An account exists only once its sign-up phone is verified, and the phone cannot change afterwards. (ADR-0021)
-- Verifying a phone credits that phone's Held Points to the account and clears them, so they pay out once. (ADR-0024; `lib/api/resources/auth/mock.test.ts`, "claims the Held Points and joins the guest orders")
 - Verifying a phone joins every guest order placed with it to the account, once and for good, however the number was typed. (ADR-0026; `app/api/auth/auth-routes.test.ts`, "verifying a phone joins every guest order placed with it")
-- A failure in claiming points or joining orders leaves the sign-in a success; what is left is picked up at the next verification. (ADR-0028; `auth/mock.test.ts`, "still signs in when both follow-on steps fail")
+- A failure in joining orders leaves the sign-in a success; what is left is picked up at the next verification. (ADR-0028; `auth/mock.test.ts`, "still signs in when joining fails")
 - A `reset` challenge returns a one-time reset token and signs no one in. (`auth/mock.test.ts`, "leaves a reset challenge alone")
 - Setting the new password with that token signs the shopper in and answers with the account. (ADR-0035)
 - Sessions are signed and expire. (ADR-0009; `lib/auth/cookie.test.ts`)
@@ -82,8 +80,8 @@ The storefront sends a phone number, then the one-time code, and shows what come
 
 - The response carries the member tier, name, phone, member-since month, total spend, the next tier with the amount still to spend, and when the figures were last updated. A field left out is hidden.
 - The same resource carries the tier table: each tier's name, minimum spend, discount on every order and birthday offer.
-- Backend decides who is a member, which orders count as spend and where the thresholds sit. The mock counts delivered orders on the phone, member and guest alike, against the four thresholds the design draws (0₫, 1.500.000₫, 5.000.000₫, 10.000.000₫); a phone with no delivered order comes back as Thường with 0₫.
-- The lookup code is always sent, so the form never reveals whether a number is known. Verifying it signs nobody in, creates no account and claims no Held Points.
+- Backend decides who is a member, which orders count as spend and where the thresholds sit. The mock counts delivered orders toward the Loyalty Phone, member and guest alike (ADR-0044), against the four thresholds the design draws (0₫, 1.500.000₫, 5.000.000₫, 10.000.000₫); a phone with no delivered order comes back as Thường with 0₫.
+- The lookup code is always sent, so the form never reveals whether a number is known. Verifying it signs nobody in, and creates no account.
 - Backend decides how long a verified lookup stays unlocked and says when it has expired; the storefront then asks for a new code. The mock keeps it 30 minutes.
 - A tier's discount is applied by the pricing endpoint and its birthday offer by the backend; the storefront only shows the lines it is given.
 - A signed-in member needs no code for their own phone: the session unlocks the result, on the Loyalty Lookup page and in the Account Menu's tier card. Another number still needs its code.
@@ -163,13 +161,13 @@ The storefront shows the lines, rows and totals it is given and adds up no money
 - It lists every Voucher open to the shopper, in the order to show: each with `usable` (absent reads as usable) and, when only spend is missing, `missing`, the amount still needed. Usable ones come first. Each carries its terms as text (`description`, in the shopper's language), which "Điều kiện" shows. Backend decides whether a guest may use a picked or typed code, and refuses a code the shopper outgrew or that expired: the cart then shows the reason and drops its pick, so the best Voucher applies. The storefront keeps the picked code on the device between visits.
 - Backend decides which Gift comes with which line. A Gift tied to a line is shown under it; one tied to none is shown as its own row.
 - Shipping Options (an id and the label shown, such as "Hoả tốc (1-2 giờ)") are available before an address is typed. The fee arrives in the total once the address and the picked option are sent. Backend decides where each option is offered. The mock offers Hoả tốc and Thường. The storefront reads them on the server from the shipping module's options read (`options(locale)`, a list of `{ id, label }`; no new route) and draws one card each, with the lightning for the id `express` and the truck for any other. The pricing request carries `shipping: { province, optionId }` only once both are picked.
-- Cancelling an order (account cancel or the QR page's cancel) must also undo what placement gave: a member's awarded points and spend, a guest's points held against the Loyalty Phone. The mock does not undo them.
+- Cancelling an order undoes no spend: only a delivered order has counted. Backend takes a returned order's total back off its Loyalty Phone and counts neither cancelled nor returned orders (Figma note `1290:26063`); no mock order returns. (ADR-0044)
 - Address: no `district`, no `label`. A saved Address takes an optional `email` on create and patch (a patch with `""` removes it; a patch without the field keeps it); checkout and the order address do not use it.
 - The address list carries the most an account may save (the design writes 10) with the Addresses: `GET /api/account/addresses` answers `{ addresses, limit }`, as do the other address routes. Backend refuses one more with a conflict, and refuses to delete the default Address (the mock answers `conflict`, 409). The Address Book greys "Thêm địa chỉ" at the limit and offers no "Xoá địa chỉ" on the default.
 - `GET /api/locations` supplies the provinces and, for a province, its wards. Addresses have two levels; there is no district.
-- An order request carries `loyaltyPhone` (required, a Vietnamese phone) and `shippingOptionId` (required), apart from the recipient's phone. Backend decides what it does, for a guest and for a member. The mock holds a guest's points against it (ADR-0024).
+- An order request carries `loyaltyPhone` (required, a Vietnamese phone) and `shippingOptionId` (required), apart from the recipient's phone. The order's total counts toward its tier once delivered, for a guest and for a member (ADR-0044).
 - The storefront sends no notification channel and no "spend points" flag. Backend decides both.
-- The success read (the order by code) may carry `loyaltyCard`, a title and a body in the shopper's language; the page draws them and works out nothing. Backend decides whether to send it and what it says. The mock sends a member's ("Bạn vừa tích {n} điểm") and a guest's ("Bạn sắp lên hạng Vip Vilenser", the amount left to the next tier). Whoever holds the Order Code reads it (ADR 0022), so what it may tell about the Loyalty Phone's tier, a guest's progress included, is the backend's call. Order Lookup does not carry it. (ADR 0041)
+- The success read (the order by code) may carry `loyaltyCard`, a title and a body in the shopper's language; the page draws them and works out nothing. Backend decides whether to send it and what it says. The mock sends one card to a member and a guest alike ("Bạn sắp lên hạng Vip Vilenser", the amount left to the next tier). Whoever holds the Order Code reads it (ADR 0022), so what it may tell about the Loyalty Phone's tier, a guest's progress included, is the backend's call. Order Lookup does not carry it. (ADR 0041)
 - The order no longer carries a notification channel.
 - Backend decides when a QR transfer counts as paid. The mock marks it paid when the shopper presses "Chuyển khoản thành công".
 - An unpaid QR order can be cancelled with its Order Code alone, from the QR page (the payment route's `cancel` action; `cod` is gone). The mock allows it for an unpaid QR order, an expired one included, and refuses a paid, COD or already cancelled one. Backend decides whether to allow it. Cancelling from order tracking still needs the signed-in owner.
@@ -208,7 +206,6 @@ The About page shows what it is given and holds no text, figure or picture of it
 
 These are the mock's placeholders, pending Vivimoon's real rules.
 
-- Loyalty rates: one point per 10.000₫ paid, a point worth 100₫ when spent, at most 10% of the subtotal spent per order. (GLOSSARY "Loyalty"; `lib/loyalty/rules.ts`)
 - Spend Tier thresholds and rewards: free shipping from 300.000₫, a Gift from 500.000₫, 50.000₫ off from 800.000₫. (GLOSSARY "Spend Tier"; `lib/api/resources/pricing/spend-tiers.ts`)
 
 ## Open questions for the backend

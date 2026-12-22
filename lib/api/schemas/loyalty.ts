@@ -1,14 +1,5 @@
 import { z } from 'zod';
 
-/** One balance movement (M3.6, issue #10): points earned (positive) or spent (negative) by an order. */
-export const loyaltyEntrySchema = z.object({
-  id: z.string(),
-  points: z.number().int(),
-  description: z.string(),
-  orderId: z.string().optional(),
-  createdAt: z.string(),
-});
-
 /** The four member tiers, lowest first: the one list the schema, the kit's tier art (components/ui/tier.tsx) and the mock read. */
 export const TIERS = ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'] as const;
 export type Tier = (typeof TIERS)[number];
@@ -40,13 +31,9 @@ export const loyaltyMemberSchema = z
     { message: 'tiers are distinct; next is the tier after tier, absent only on the top tier; tierUp is the tier reached' },
   );
 
-export const loyaltyBalanceSchema = z.object({
-  balance: z.number().int(),
-  // Most recent first.
-  history: z.array(loyaltyEntrySchema),
+export const loyaltyReadSchema = z.object({
   member: loyaltyMemberSchema,
 });
 
-export type LoyaltyEntry = z.infer<typeof loyaltyEntrySchema>;
 export type LoyaltyMember = z.infer<typeof loyaltyMemberSchema>;
-export type LoyaltyBalance = z.infer<typeof loyaltyBalanceSchema>;
+export type LoyaltyRead = z.infer<typeof loyaltyReadSchema>;
