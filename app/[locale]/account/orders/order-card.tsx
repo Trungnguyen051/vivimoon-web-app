@@ -1,7 +1,8 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { OrderStatusPill } from '@/components/commerce/order-status-pill';
 import { cartLineOf } from '@/components/commerce/history-cart-line';
 import type { HistoryLine } from '@/components/commerce/history-lines';
@@ -43,6 +44,9 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
   const detailsRef = useRef<HTMLAnchorElement>(null);
   const { busy: receiving, received } = useReceived(order.id, setOrder, t.received);
   const [expanded, setExpanded] = useState(false);
+  const revealedRef = useRef<HTMLUListElement>(null);
+  // "Xem thêm" goes away once pressed, so focus moves to what it revealed.
+  useEffect(() => { if (expanded) revealedRef.current?.focus(); }, [expanded]);
   const buyAgain = useBuyAgain(lines, locale, t.buyAgainLeftOut);
 
   const shown = expanded ? lines : lines.slice(0, VISIBLE_LINES);
@@ -80,17 +84,17 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
       </div>
       <div className="h-px bg-neutral-5" />
 
-      <div className="px-4 lg:px-6">
+      <Collapsible open={expanded} onOpenChange={setExpanded} className="px-4 lg:px-6">
         <CheckoutOrderLines
-          lines={shown.map(cartLineOf)} priced={{ lines: order.lines.filter((p) => shown.some((l) => l.lineKey === p.lineKey)), gifts }}
-          locale={locale} dict={dict}
+          lines={lines.map(cartLineOf)} priced={{ lines: order.lines, gifts }} locale={locale} dict={dict}
+          more={lines.length > VISIBLE_LINES ? { after: VISIBLE_LINES, open: expanded } : undefined} revealedRef={revealedRef}
         />
         {lines.length > shown.length ? (
-          <Button variant="link" size="sm" className="mb-4" onClick={() => setExpanded(true)}>
+          <CollapsibleTrigger render={<Button variant="link" size="sm" className="mb-4" />}>
             {fillCount(t.card.showMore, lines.length - shown.length, locale)}
-          </Button>
+          </CollapsibleTrigger>
         ) : null}
-      </div>
+      </Collapsible>
 
       <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:gap-2 lg:px-6">
         <p className="flex items-center gap-2">

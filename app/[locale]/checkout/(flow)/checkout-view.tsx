@@ -24,6 +24,7 @@ import { SignInBanner } from '@/components/commerce/sign-in-banner';
 import { StickyActionBar } from '@/components/commerce/sticky-action-bar';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocations } from '@/features/locations/use-locations';
 import { fillCount } from '@/lib/i18n/fill';
@@ -235,19 +236,16 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
             <SignInBanner dict={dict.signInBanner} onSignIn={() => openAuth('sign-in')} />
           )}
           {desktop ? null : (
-            <section aria-labelledby="checkout-order-list" className="flex flex-col">
+            <Collapsible open={listOpen} onOpenChange={setListOpen} render={<section aria-labelledby="checkout-order-list" />} className="flex flex-col">
               <div className="flex h-7 items-center justify-between gap-3">
                 <h2 id="checkout-order-list" className="text-body-18 text-neutral-1">{fillCount(t.summary.title, itemCount, locale)}</h2>
-                <button
-                  type="button" aria-expanded={listOpen} aria-controls="checkout-order-items" onClick={() => setListOpen((o) => !o)}
-                  className="flex items-center gap-0.5 rounded-sm text-body-12 text-neutral-2 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
+                <CollapsibleTrigger className="flex items-center gap-0.5 rounded-sm text-body-12 text-neutral-2 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                   {listOpen ? t.summary.collapse : t.summary.expand}
                   <ListChevron aria-hidden className="size-3.5" />
-                </button>
+                </CollapsibleTrigger>
               </div>
-              <div id="checkout-order-items" hidden={!listOpen}>{orderLines}</div>
-            </section>
+              <CollapsibleContent keepMounted>{orderLines}</CollapsibleContent>
+            </Collapsible>
           )}
           <form id="checkout-form" onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)} noValidate>
             <CheckoutFormSections
