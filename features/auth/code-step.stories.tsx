@@ -110,17 +110,19 @@ const filled: Story = {
   },
 };
 
-/** One key, then the box it lands on: the field moves its selection a tick after the key. */
+/**
+ * One key, then the box it lands on. The library draws the box and moves the field's selection a
+ * tick apart, so both are awaited: a next key sent in between would act on the old selection.
+ */
 async function press(key: string, box: number) {
   await userEvent.keyboard(key);
-  await waitFor(() => expect(activeBox()).toBe(box));
+  await waitFor(() => expect([field().selectionStart, activeBox()]).toEqual([box - 1, box]));
 }
 
 const editing: Story = {
   play: async () => {
     await waitFor(() => expect(field()).toHaveFocus());
-    await userEvent.keyboard('482913');
-    await waitFor(() => expect(activeBox()).toBe(6));
+    await press('482913', 6);
     await press('{Backspace}', 6);
     await press('{Backspace}', 5);
     await expect(field()).toHaveValue('4829');
