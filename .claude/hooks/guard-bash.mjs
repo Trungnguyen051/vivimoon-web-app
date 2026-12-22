@@ -1,6 +1,6 @@
 // Claude Code PreToolUse hook on Bash: denies a recursive rm built from variables or globs,
 // checkout/switch/reset/restore in the repo's main folder, stash calls that can grab
-// another worktree's entry, and gh editing or deleting "my last comment". A command it cannot read passes.
+// another worktree's entry, gh editing or deleting "my last comment", and graphify update in the main folder. A command it cannot read passes.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -15,6 +15,9 @@ const STASH =
 
 const LAST_COMMENT =
   'Sessions share one GitHub account, so your last comment may be another session\'s: change it by id, gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>.';
+
+const GRAPHIFY =
+  "graphify update in the repo's main folder is blocked: it rewrites tracked graphify-out/ files that cannot be restored there, and the next pull fails. Run it in your own worktree.";
 
 const PREFIXES = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
 const SHELLS = new Set(['bash', 'sh', 'zsh']);
@@ -169,6 +172,13 @@ function checkGh(args) {
   return values.includes('comment') && values.some((v) => v === '--edit-last' || v === '--delete-last') ? LAST_COMMENT : null;
 }
 
+function checkGraphify(args, cwd, isMainFolder) {
+  if (args[0]?.value !== 'update') return null;
+  const target = args.slice(1).find((w) => !w.value.startsWith('-'));
+  const dir = target ? resolveDir(cwd, target) : cwd;
+  return dir !== null && isMainFolder(dir) ? GRAPHIFY : null;
+}
+
 /** The reason to deny `command` run from `cwd`, or null to let it through. */
 export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
   try {
@@ -189,9 +199,13 @@ export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
         continue;
       }
       const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder) : null;
-      const reason =
-        inner ??
-        (name === 'rm' ? checkRm(args) : name === 'git' ? checkGit(args, dir, isMainFolder) : name === 'gh' ? checkGh(args) : null);
+      const checks = {
+        rm: () => checkRm(args),
+        git: () => checkGit(args, dir, isMainFolder),
+        gh: () => checkGh(args),
+        graphify: () => checkGraphify(args, dir, isMainFolder),
+      };
+      const reason = inner ?? (Object.hasOwn(checks, name) ? checks[name]() : null);
       if (reason) return reason;
     }
     return null;
