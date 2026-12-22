@@ -2,16 +2,17 @@
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
+import Link from "next/link"
 
 import { cn } from "@/lib/utils/cn"
 
 /**
- * Tabs that switch between panels or views in place, built on Base UI. Two looks, set on
- * `TabsList`: an underline marks the active label (the Account tab, #277), or `segmented`
+ * Tabs that switch between panels or views in place, built on Base UI. `segmented` on `TabsList`
  * fills the chosen tab on a grey tray (the product list's views). Compose with `TabsList`,
- * `TabsTrigger` and `TabsContent`. For moving between pages use links or `Pagination`.
+ * `TabsTrigger` and `TabsContent`. For moving between pages use `TabLinks`, which draws the
+ * underlined Account tab (#277), or `Pagination`.
  *
- * @summary Tab strip, underlined or segmented, that switches panels or views.
+ * @summary Tab strip that switches panels or views in place.
  */
 function Tabs({
   className,
@@ -49,6 +50,10 @@ const tabsListVariants = cva(
   }
 )
 
+// 12/16 with 8px padding and a 1.5px underline on mobile; 16/24, 12px and 2px from lg.
+const underlinedTab =
+  "inline-flex items-center border-b-[1.5px] border-transparent px-1 py-2 text-body-12 whitespace-nowrap text-neutral-3 transition-colors duration-fast ease-out outline-none hover:text-neutral-1 focus-visible:ring-2 focus-visible:ring-primary-4 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:border-neutral-1 data-active:text-neutral-1 lg:border-b-2 lg:py-3 lg:text-body-16"
+
 // The segmented look's trigger: equal widths on mobile, 140px from lg; 12/16 type, then 14/20.
 const segmentedTrigger =
   "group-data-[variant=segmented]/tabs-list:flex-1 group-data-[variant=segmented]/tabs-list:justify-center group-data-[variant=segmented]/tabs-list:gap-1 group-data-[variant=segmented]/tabs-list:rounded-lg group-data-[variant=segmented]/tabs-list:border-0 group-data-[variant=segmented]/tabs-list:px-2.5 group-data-[variant=segmented]/tabs-list:py-2 group-data-[variant=segmented]/tabs-list:text-neutral-2 group-data-[variant=segmented]/tabs-list:data-active:bg-neutral-1 group-data-[variant=segmented]/tabs-list:data-active:text-white lg:group-data-[variant=segmented]/tabs-list:w-35 lg:group-data-[variant=segmented]/tabs-list:flex-none lg:group-data-[variant=segmented]/tabs-list:gap-2 lg:group-data-[variant=segmented]/tabs-list:rounded-xl lg:group-data-[variant=segmented]/tabs-list:text-body-14"
@@ -74,8 +79,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        // 12/16 with 8px padding and a 1.5px underline on mobile; 16/24, 12px and 2px from lg.
-        "inline-flex items-center border-b-[1.5px] border-transparent px-1 py-2 text-body-12 whitespace-nowrap text-neutral-3 transition-colors duration-fast ease-out outline-none hover:text-neutral-1 focus-visible:ring-2 focus-visible:ring-primary-4 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:border-neutral-1 data-active:text-neutral-1 lg:border-b-2 lg:py-3 lg:text-body-16",
+        underlinedTab,
         segmentedTrigger,
         className
       )}
@@ -94,4 +98,28 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   )
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }
+/**
+ * A row of links between the pages of one section, drawn as the Account tab (#277): an underline
+ * marks the current one. These are navigation links, not tabs, so each is its own Tab stop. Name the
+ * row with `aria-label` and compose it with `TabLink`. To switch a view in place use `Tabs`.
+ *
+ * @summary Underlined navigation links between a section's pages.
+ */
+function TabLinks({ className, ...props }: React.ComponentProps<"nav">) {
+  return <nav data-slot="tab-links" className={cn("flex w-fit items-center gap-6 text-neutral-3", className)} {...props} />
+}
+
+/** One link of `TabLinks`; `current` marks the page the shopper is on. */
+function TabLink({ current, className, ...props }: React.ComponentProps<typeof Link> & { current: boolean }) {
+  return (
+    <Link
+      data-slot="tab-link"
+      aria-current={current ? "page" : undefined}
+      data-active={current || undefined}
+      className={cn(underlinedTab, className)}
+      {...props}
+    />
+  )
+}
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants, TabLinks, TabLink }

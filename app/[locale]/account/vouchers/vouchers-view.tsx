@@ -8,7 +8,7 @@ import { useDesktop } from '@/components/commerce/use-desktop';
 import { VoucherCodeBox } from '@/components/commerce/voucher-code-box';
 import { VoucherTicket } from '@/components/commerce/voucher-ticket';
 import { buttonVariants } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabLink, TabLinks } from '@/components/ui/tabs';
 import { useCart } from '@/features/cart/use-cart';
 import { useOnce } from '@/features/auth/use-once';
 import { showToast } from '@/features/toast/toast-store';
@@ -95,15 +95,13 @@ export function VouchersView({ wallet, tab, locale, dict }: VouchersViewProps) {
       />
 
       {total > 0 ? (
-        <Tabs value={tab}>
-          <TabsList aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
-            {WALLET_TABS.map((id) => (
-              <TabsTrigger key={id} value={id} render={<Link href={walletHref(locale, id)} />} className="-mb-px shrink-0">
-                {fill(t.tabLabel, { label: t.tabs[id], count: counts[id] })}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
+          {WALLET_TABS.map((id) => (
+            <TabLink key={id} href={walletHref(locale, id)} current={id === tab} className="-mb-px shrink-0">
+              {fill(t.tabLabel, { label: t.tabs[id], count: counts[id] })}
+            </TabLink>
+          ))}
+        </TabLinks>
       ) : null}
 
       {vouchers.length > 0 ? (
