@@ -13,7 +13,7 @@ import { FILTER_GROUP_IDS } from '@/lib/api/schemas/catalog';
 import { readListing } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
 
-// Every test renders the whole list page. On an idle CI runner the slowest takes under 4 s; on a busy machine the
+// Most tests render the whole list page. On an idle CI runner the slowest takes under 4 s; on a busy machine the
 // same tests take 4-5 times that, and the 1 s wait of `findBy*` and `waitFor` runs out too (#409).
 vi.setConfig({ testTimeout: 30_000 });
 configure({ asyncUtilTimeout: 10_000 });
