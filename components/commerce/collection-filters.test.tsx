@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, configure, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import { DefaultRxAutoApply, FILTER_GROUPS } from './collection-filters';
@@ -12,6 +12,11 @@ import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { FILTER_GROUP_IDS } from '@/lib/api/schemas/catalog';
 import { readListing } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
+
+// Every test renders the whole list page. On an idle CI runner the slowest takes under 4 s; on a busy machine the
+// same tests take 4-5 times that, and the 1 s wait of `findBy*` and `waitFor` runs out too (#409).
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 10_000 });
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -258,8 +263,7 @@ describe('the mobile filter sheet (#371)', () => {
   });
 });
 
-// Heavy: each case drives the kit Selects (40-odd powers each) through the URL and storage; a busy full run needs more than 5 s.
-describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, () => {
+describe('the power box "Độ cận của bạn" (#373)', () => {
   const dict = getDictionary('vi');
   const y = dict.filters.sidebar.yourRx;
   /** A power as the box draws it: the magnitude, no minus sign, no trailing zeros. */
@@ -333,10 +337,10 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
     await open('/vi/collection/all-lenses?rx=-1.5,-2');
     await pick(column(), dict.rx.rightEye, powers[3]);
     expect(lastUrl()).toBe(`/vi/collection/all-lenses?rx=-1.5,${powers[3]}`);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'PATCH' })));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'PATCH' })));
     const [, init] = fetchMock.mock.calls.find(([path]) => path === '/api/account')! as unknown as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toEqual({ defaultRx: { left: -1.5, right: powers[3] } });
-    await vi.waitFor(() => expect(useSessionStore.getState().user?.defaultRx).toEqual({ left: -1.5, right: powers[3] }));
+    await waitFor(() => expect(useSessionStore.getState().user?.defaultRx).toEqual({ left: -1.5, right: powers[3] }));
   });
 
   it.each(locales)('says so when a member’s Default Rx could not be saved (%s)', async (locale) => {
@@ -345,7 +349,7 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
     useSessionStore.setState({ user: member, status: 'authenticated' });
     await open(`/${locale}/collection/all-lenses?rx=-1.5,-2`, locale);
     await pick(column(), d.rx.rightEye, powers[3]);
-    await vi.waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: d.filters.sidebar.yourRx.saveFailed }));
+    await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: d.filters.sidebar.yourRx.saveFailed }));
   });
 
   it('shows a power the read does not offer as its magnitude', async () => {
@@ -449,14 +453,14 @@ describe('the power box "Độ cận của bạn" (#373)', { timeout: 15_000 }, 
       localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1, right: -2 }));
       search = 'color=brown&page=2';
       render(<DefaultRxAutoApply />);
-      await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?color=brown&page=2&rx=-1%2C-2', { scroll: false }));
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?color=brown&page=2&rx=-1%2C-2', { scroll: false }));
     });
 
     it('chooses a member’s saved power, keeping the page', async () => {
       useSessionStore.setState({ user: member, status: 'authenticated' });
       search = 'page=3';
       render(<DefaultRxAutoApply />);
-      await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?page=3&rx=-1.5%2C-2', { scroll: false }));
+      await waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/collection/all-lenses?page=3&rx=-1.5%2C-2', { scroll: false }));
     });
 
     it('does not put back the power the shopper just chose before the address follows', async () => {
