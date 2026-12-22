@@ -25,7 +25,8 @@ export function TrackOrderView({ order, lines, typed, signedIn, locale, dict }: 
   const t = dict.tracking;
 
   return (
-    <div className="flex w-full flex-col">
+    // Every state: the frames draw the footer straight under the content, without the shell's gap.
+    <div data-footer-flush className="flex w-full flex-col">
       <LookupHero eyebrowIcon={<Truck02 />} eyebrow={t.eyebrow} title={t.title} text={t.subtitle}>
         <OrderLookupForm locale={locale} dict={t} defaultCode={typed || undefined} />
       </LookupHero>

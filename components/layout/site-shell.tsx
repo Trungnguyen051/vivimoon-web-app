@@ -36,8 +36,9 @@ export function SiteShell({
         <main>{children}</main>
       </BoundaryStringsProvider>
       {/* The gap above the footer; Home's frames draw the footer straight under the panels. An empty div's margin collapses like the footer's own did. */}
+      {/* A page whose frames do the same marks itself `data-footer-flush`. */}
       <SiteChrome>
-        <div aria-hidden data-footer-gap className="mt-24" />
+        <div aria-hidden data-footer-gap className="mt-24 [body:has([data-footer-flush])_&]:hidden" />
       </SiteChrome>
       <Footer locale={locale} dict={dict} />
     </>

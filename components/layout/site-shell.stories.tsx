@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import HomePage from '@/app/[locale]/home/page';
+import { TrackOrderView } from '@/app/[locale]/orders/track/track-view';
+import { expect } from 'storybook/test';
 import { SiteShell } from './site-shell';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -99,3 +101,34 @@ export const HomeDesktop: Story = { globals: { viewport: { value: 'desktop' } },
  * @summary The shell around Home at the mobile width.
  */
 export const HomeMobile: Story = { globals: { viewport: { value: 'mobile' } }, ...home, render: (_, { loaded }) => <Shell>{loaded.page}</Shell> };
+
+/**
+ * A page whose frames draw the footer straight under its content marks itself `data-footer-flush`, and the shell drops
+ * its gap. The order tracking page does (`1075:1297`, `1138:11635`; its contrast is D1 and D3 too).
+ */
+const flushFooter: Partial<Story> = {
+  parameters: at('/vi/orders/track'),
+  render: () => (
+    <Shell>
+      <TrackOrderView order={undefined} lines={[]} typed="" signedIn={false} locale="vi" dict={dict} />
+    </Shell>
+  ),
+  play: async ({ canvasElement }) => {
+    const main = canvasElement.querySelector('main')!;
+    const footer = canvasElement.querySelector('footer')!;
+    await expect(footer.getBoundingClientRect().top).toBe(main.getBoundingClientRect().bottom);
+  },
+};
+
+/**
+ * Use to check the footer straight under the order tracking page at 1440, unlike the gap other pages keep.
+ *
+ * @summary The shell around a flush-footer page at the desktop width.
+ */
+export const FlushFooterDesktop: Story = { globals: { viewport: { value: 'desktop' } }, ...flushFooter };
+/**
+ * Use to check the footer straight under the order tracking page at 375.
+ *
+ * @summary The shell around a flush-footer page at the mobile width.
+ */
+export const FlushFooterMobile: Story = { globals: { viewport: { value: 'mobile' } }, ...flushFooter };
