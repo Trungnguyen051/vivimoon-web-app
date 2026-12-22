@@ -4,6 +4,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { PublicOrder } from '@/lib/api/schemas/orders';
 import type { HistoryLine } from '@/components/commerce/history-lines';
+import { RefreshAfterActions } from '@/components/commerce/cancel-order-dialog';
 import { LookupHero } from '@/components/commerce/lookup-hero';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import { OrderLookupForm } from '@/components/commerce/order-lookup-form';
@@ -28,7 +29,8 @@ export function TrackOrderView({ order, lines, typed, locale, dict }: {
     // Every state: the frames draw the footer straight under the content, without the shell's gap.
     <div data-footer-flush className="flex w-full flex-col">
       <LookupHero eyebrowIcon={<Truck02 />} eyebrow={t.eyebrow} title={t.title} text={t.subtitle}>
-        <OrderLookupForm locale={locale} dict={t} defaultCode={typed || undefined} />
+        {/* A new `key` for each address: its field starts from the code there. */}
+        <OrderLookupForm key={typed} locale={locale} dict={t} defaultCode={typed || undefined} />
       </LookupHero>
 
       {order === undefined ? (
@@ -56,6 +58,7 @@ export function TrackOrderView({ order, lines, typed, locale, dict }: {
         </Empty>
       ) : (
         <PageContainer className="pt-6 pb-10 md:pt-6 md:pb-10 lg:pt-12 lg:pb-20">
+          <RefreshAfterActions />
           <div className="mx-auto max-w-[800px]">
             <OrderDetailView place="tracking" order={order} lines={lines} locale={locale} dict={dict} />
           </div>

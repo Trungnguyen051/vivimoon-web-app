@@ -18,8 +18,9 @@ const CARRIER_TRACKING_CODE = 'SPX2330404994944';
  * The order tracking page from its read, under the route's own padding. Desktop `1075:1297` (before), `1075:1384` (not
  * found); phone `1138:11635`, `1138:11706`. Found: `1075:1476`, phone `1138:11786`, as the order's owner sees it; anyone else gets no
  * button (`Commerce/OrderDetailView`), and by the carrier's code a masked read, which no frame draws (ADR 0022).
+ * Nor does any draw a cancelled one.
  *
- * @summary The tracking page before a lookup, not found, found and masked, at 1440 and 375.
+ * @summary The tracking page before a lookup, not found, found, cancelled and masked, at 1440 and 375.
  */
 const meta = {
   title: 'Lookups/TrackOrderPage',
@@ -30,9 +31,7 @@ const meta = {
   loaders: [
     async ({ args }) => {
       const found = args.code ? await mockOrders.lookUp(args.code, args.viewer) : undefined;
-      if (!found) return { order: found, lines: [] };
-      // The frames draw a paid order; the seeds are not.
-      return { order: { ...found, paid: true }, lines: await withProducts(found.lines) };
+      return { order: found, lines: found ? await withProducts(found.lines) : [] };
     },
   ],
   render: (args, { loaded }) => (
@@ -129,6 +128,29 @@ export const FoundMobile: Story = {
     const { link, result } = await expectFound(context, STEPS_MOBILE, 'Xem chi tiết đơn hàng');
     await expect(Math.round(link.width)).toBe(Math.round(result.width));
   },
+};
+
+/** What both widths show the owner of a cancelled order: the red pill in place of the steps, and the one button. */
+async function expectCancelled({ canvas, loaded: { order } }: PlayContext, button: string) {
+  await expect(canvas.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: order.code }) })).toBeVisible();
+  await expect(canvas.getByText(dict.orders.display.cancelled, { selector: '[data-status="cancelled"]' })).toBeVisible();
+  await expect(canvas.queryByText(dict.orderDetail.status)).not.toBeInTheDocument();
+  await expect(canvas.getByRole('link', { name: button })).toHaveAttribute('href', `/vi/account/orders/${order.id}`);
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+}
+
+/** @summary Use for the owner's cancelled order at 1440: "Đã huỷ", no steps and no status card. No frame draws it. */
+export const CancelledDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  args: { code: 'VVM-SEED0005', viewer: 'u-001' },
+  play: async (context) => expectCancelled(context, 'Chi tiết đơn hàng'),
+};
+
+/** @summary Use for the owner's cancelled order on a phone: "Đã huỷ", no steps and no status card. No frame draws it. */
+export const CancelledMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  args: { code: 'VVM-SEED0005', viewer: 'u-001' },
+  play: async (context) => expectCancelled(context, 'Xem chi tiết đơn hàng'),
 };
 
 /** A row of the delivery card, by its label. */

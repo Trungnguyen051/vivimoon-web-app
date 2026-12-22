@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, renderHook, act, screen, within } from '@testing-library/react';
+import { resetAnsweredActions, useLiveOrder } from '@/components/commerce/cancel-order-dialog';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
 import type { Order } from '@/lib/api/schemas/orders';
 import { locales, type Locale } from '@/lib/i18n/config';
@@ -10,7 +11,9 @@ import TrackOrderPage, { metadata } from './page';
 vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: vi.fn() }));
 const mockedFetchViaSelf = vi.mocked(fetchViaSelf);
 
+const nav = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({
+  useRouter: () => nav,
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
@@ -27,17 +30,12 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
-async function renderPage(code?: string, locale: Locale = 'vi') {
-  return render(
-    await TrackOrderPage({
-      params: Promise.resolve({ locale }),
-      searchParams: Promise.resolve(code === undefined ? {} : { code }),
-    }),
-  );
-}
+const page = (code?: string, locale: Locale = 'vi') =>
+  TrackOrderPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(code === undefined ? {} : { code }) });
+const renderPage = async (code?: string, locale?: Locale) => render(await page(code, locale));
 
 describe('Track Order page (Order Lookup)', () => {
-  beforeEach(() => { mockedFetchViaSelf.mockReset(); });
+  beforeEach(() => { mockedFetchViaSelf.mockReset(); nav.refresh.mockReset(); resetAnsweredActions(); });
 
   it.each(locales)('%s: draws the hero, a GET form to itself and the idle prompt', async (locale) => {
     const t = getDictionary(locale).tracking;
@@ -84,6 +82,33 @@ describe('Track Order page (Order Lookup)', () => {
     const href = screen.getByRole('link', { name: t.contactSupport }).getAttribute('href')!;
     expect(href).toBe(`/${locale}/support`);
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).toEqual({ viaDynamic: false });
+  });
+
+  it('fails, and does not read as "not found", when the lookup itself fails', async () => {
+    mockedFetchViaSelf.mockResolvedValue(json({ ok: false, error: { code: 'internal', message: 'Down' } }, 500));
+    await expect(renderPage('VVM-SEED0001')).rejects.toThrow('Down');
+  });
+
+  it('shows the code of the address when only the query changes, over the one typed before', async () => {
+    mockedFetchViaSelf.mockImplementation(async () => json({ ok: false, error: { code: 'not_found', message: 'x' } }, 404));
+    const { rerender } = await renderPage('1111');
+    rerender(await page('2222'));
+    expect(screen.getByRole('textbox', { name: dict.code })).toHaveValue('2222');
+    rerender(await page());
+    expect(screen.getByRole('textbox', { name: dict.code })).toHaveValue('');
+  });
+
+  it('reads the order again when it comes back after a cancel or a received (read-side guard, #417)', async () => {
+    mockedFetchViaSelf.mockImplementation(async () => json({ ok: true, data: order }));
+    const before = await renderPage('VVM-SEED0001');
+    expect(nav.refresh).not.toHaveBeenCalled();
+    before.unmount();
+    // The member's own detail, where the order was cancelled.
+    const detail = renderHook(() => useLiveOrder(order));
+    act(() => detail.result.current[1]({ ...order, status: 'cancelled' }));
+    detail.unmount();
+    await renderPage('VVM-SEED0001');
+    expect(nav.refresh).toHaveBeenCalledOnce();
   });
 
   it('treats a blank code as no code', async () => {

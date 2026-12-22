@@ -4,6 +4,7 @@ import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
 import type { ApiResult } from '@/lib/api/client';
+import { firstParam } from '@/lib/utils/search-params';
 import { normalizeOrderCode, type PublicOrder } from '@/lib/api/schemas/orders';
 import { withProducts } from '@/components/commerce/history-lines';
 import { PageTransition } from '@/components/layout/page-transition';
@@ -34,8 +35,7 @@ export default async function TrackOrderPage({ params, searchParams }: {
   if (!isLocale(raw)) notFound();
   const locale: Locale = raw;
 
-  const query = (await searchParams).code;
-  const typed = (Array.isArray(query) ? query[0] : query)?.trim() ?? '';
+  const typed = firstParam((await searchParams).code)?.trim() ?? '';
   const order = normalizeOrderCode(typed) ? await lookUpOrder(typed) : undefined;
   const lines = order ? await withProducts(order.lines) : [];
 
