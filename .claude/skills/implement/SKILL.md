@@ -7,7 +7,7 @@ description: Implement a piece of work based on a spec or set of tickets. Use wh
 # workflow (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/implement/SKILL.md.
 # Local additions to keep on re-sync: the paragraph on Spec and Standards
-# findings after the code-review step.
+# findings after the code-review step, and the context-rules paragraph.
 ---
 
 Implement the work described by the user in the spec or tickets.
@@ -15,6 +15,8 @@ Implement the work described by the user in the spec or tickets.
 If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
 Call the Skill tool with "tdd" where possible, at pre-agreed seams.
+
+Follow [the context rules](../../../docs/agents/context-rules.md) throughout, and pass them to the reviewers: a big diff is reviewed by area, noise left out.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 

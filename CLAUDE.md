@@ -2,6 +2,8 @@
 
 ## Agent skills
 
+Every build, fix, plan and review session follows `docs/agents/context-rules.md` (keep context small).
+
 ### Issue tracker
 
 Issues live as GitHub issues (`Trungnguyen051/vivimoon-web-app`), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
