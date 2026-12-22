@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mockOrders, resetMockOrdersState, OrderError, ORDER_ACTIONS } from './mock';
+import { orders as seedOrders } from '@/content/mock';
 import { mockLoyalty, resetMockLoyaltyState, spendOf } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
 import { resetMockAuthState } from '@/lib/api/resources/auth/mock';
@@ -371,6 +372,16 @@ describe('spend toward the tier', () => {
   });
 });
 
+describe('the seeded payments', () => {
+  it('are paid once the shop has confirmed the order, or at the door in cash', () => {
+    for (const { code, status, payment } of seedOrders) {
+      if (status === 'cancelled') continue;
+      const taken = payment.method === 'cod' ? status === 'delivered' || status === 'returned' : status !== 'placed';
+      expect([code, payment.status]).toEqual([code, taken ? 'paid' : 'pending']);
+    }
+  });
+});
+
 describe('mockOrders.received', () => {
   beforeEach(() => resetMockOrdersState());
 
@@ -379,6 +390,21 @@ describe('mockOrders.received', () => {
     expect(delivered.status).toBe('delivered');
     expect(delivered.actions).toEqual(['return', 'buy-again']);
     expect((await mockOrders.get('order-seed-3'))?.status).toBe('delivered');
+  });
+
+  it('takes the payment of a cash-on-delivery order', async () => {
+    const placed = await mockOrders.place(req({ paymentMethod: 'cod' }), null);
+    expect((await mockOrders.lookUp(placed.code, null))!.paid).toBe(false);
+    (await mockOrders.findByCode(placed.code))!.status = 'shipped';
+    await mockOrders.received(placed.id);
+    expect((await mockOrders.lookUp(placed.code, null))!.paid).toBe(true);
+  });
+
+  // The app places e-wallet orders and confirms no payment for them, so only cash settles at the door.
+  it('leaves any other payment as it was', async () => {
+    const placed = await mockOrders.place(req({ paymentMethod: 'ewallet' }), null);
+    (await mockOrders.findByCode(placed.code))!.status = 'shipped';
+    expect((await mockOrders.received(placed.id)).payment.status).toBe('pending');
   });
 
   it.each(ORDER_STATUSES)('a %s order is marked received exactly when it allows received', async (status) => {

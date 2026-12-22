@@ -8,6 +8,8 @@ import { OrderDetailView } from './order-detail-view';
 
 const dict = getDictionary('vi');
 
+type Args = { paid: boolean };
+
 /**
  * One order in full, as the member's detail and the tracking result draw it. These stories show the **tracking result's** use for someone
  * who does not own the order (`1075:1526`, `2301:66689`): no back link, no Order Actions and no button (ADR 0039). For its owner's one
@@ -20,11 +22,12 @@ const meta = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3, D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
   loaders: [
-    async () => {
+    async ({ args }) => {
       const order = (await mockOrders.lookUp('VVM-SEED0003', null))!;
-      return { order, lines: await withProducts(order.lines) };
+      return { order: { ...order, paid: args.paid }, lines: await withProducts(order.lines) };
     },
   ],
+  args: { paid: true },
   render: (_args, { loaded }) => (
     // The preview pads 24px where the route has 16 on a phone: the result is 343px wide at 375, 800px on desktop, as its frames.
     <div className="mx-auto max-w-[800px] max-lg:-mx-2">
@@ -37,7 +40,7 @@ const meta = {
     await expect(canvas.queryAllByRole('link')).toHaveLength(0);
     await expect(document.querySelector('[data-sticky-bar]')).toBeNull();
   },
-} satisfies Meta;
+} satisfies Meta<Args>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -45,5 +48,5 @@ type Story = StoryObj<typeof meta>;
 /** @summary Use to check the tracking result at 1440 for an order on its way: the timeline across, the cards, the waybill and no buttons. */
 export const TrackingResultDesktop: Story = { globals: { viewport: { value: 'desktop' } } };
 
-/** @summary Use to check the tracking result on a phone: the vertical timeline, "Nền tảng" above the waybill and no sticky bar. */
-export const TrackingResultMobile: Story = { globals: { viewport: { value: 'mobile' } } };
+/** @summary Use to check the tracking result on a phone, for an order not paid yet: the vertical timeline with "Đã thanh toán" empty, "Nền tảng" above the waybill and no sticky bar. */
+export const TrackingResultMobile: Story = { args: { paid: false }, globals: { viewport: { value: 'mobile' } } };

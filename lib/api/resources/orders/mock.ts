@@ -273,8 +273,8 @@ export const mockOrders = {
   },
 
   /**
-   * The member says it arrived: only an order that allows `received` (shipped, out for delivery) becomes delivered;
-   * ownership is the route's check. Delivery is when its total counts toward its Loyalty Phone's tier, once
+   * The member says it arrived: only an order that allows `received` (shipped, out for delivery) becomes delivered,
+   * which is when cash on delivery is paid; ownership is the route's check. Delivery is when its total counts toward its Loyalty Phone's tier, once
    * (ADR-0044); an order with none counts toward its recipient's phone.
    */
   async received(id: string): Promise<Order> {
@@ -284,6 +284,8 @@ export const mockOrders = {
       throw new OrderError(`a ${order.status} order cannot be marked received`, 'conflict');
     }
     order.status = 'delivered';
+    // Cash is taken at the door.
+    if (order.payment.method === 'cod') order.payment.status = 'paid';
     addSpend(phoneOf(order), order.totals.total);
     return withActions(order);
   },
