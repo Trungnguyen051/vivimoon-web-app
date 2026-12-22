@@ -486,9 +486,10 @@ export const en = {
       shop: { desktop: 'SEE ALL LENSES', mobile: 'Shop now' },
     },
     popularKeywords: 'Popular keywords', suggested: 'You may like',
-    resultsFor: 'Results for “{q}”', none: 'No lenses found for “{q}”',
-    popular: 'Popular searches', recent: 'Recent searches', clearRecent: 'Clear',
-    categories: 'Suggested categories', products: 'Matching lenses', seeAll: 'See all {n} results for “{q}”',
+    resultsFor: 'Results for “{q}”',
+    panel: {
+      back: 'Back', recent: 'Recent searches', clearRecent: 'Clear all', removeRecent: 'Remove “{q}” from recent searches', bestSellers: 'Best sellers',
+    },
   },
   /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {

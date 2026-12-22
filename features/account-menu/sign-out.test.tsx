@@ -12,9 +12,12 @@ import { ToastHost } from '@/features/toast/toast-host';
 import { resetToasts } from '@/tests/toasts';
 import { atWidth } from '@/tests/at-width';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 
 /** The product menu as the shell hands it over: the catalog's product-menu read. */
 const MENU = await mockCatalog.getProductMenu();
+/** What the search panel opens with, as the shell hands it over: Search's opening-content read. */
+const OPENING = await mockSearch.getOpeningContent('vi');
 
 /**
  * Sign-out, through the confirm (spec #343, "Testing Decisions"): driven from the Account Menu,
@@ -54,7 +57,7 @@ async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
   const dict = getDictionary(locale);
   render(
     <>
-      <Header locale={locale} dict={dict} menu={MENU} />
+      <Header locale={locale} dict={dict} menu={MENU} opening={OPENING} />
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>,
   );

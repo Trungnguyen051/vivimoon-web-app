@@ -28,15 +28,18 @@ export function lineLabel(product: Product, dict: Dictionary): string | undefine
   return line && dict.collection.card.lines[line];
 }
 
-/** "Khoá ẩm • 1 tháng • GDIA 13.3" — the card's spec line as drawn: Dòng lens, replacement, then GDIA or, for a clear lens, "Trong suốt". */
-export function specLine(product: Product, dict: Dictionary): string {
+/**
+ * "Khoá ẩm • 1 tháng • GDIA 13.3" — the card's spec line as drawn: Dòng lens, replacement, then GDIA or, for a clear lens, "Trong suốt".
+ * Search's lens row draws a smaller dot between them (`1334:33301`).
+ */
+export function specLine(product: Product, dict: Dictionary, dot: '•' | '·' = '•'): string {
   return [
     lineLabel(product, dict),
     dict.filters.replacements[product.replacement],
     product.productLine === 'trongSuot'
       ? dict.filters.productLines.trongSuot
       : product.specs.graphicDiameter && `GDIA ${mm(product.specs.graphicDiameter)}`,
-  ].filter(Boolean).join(' • ');
+  ].filter(Boolean).join(` ${dot} `);
 }
 
 /**

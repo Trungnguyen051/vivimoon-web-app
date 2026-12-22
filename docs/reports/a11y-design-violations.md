@@ -12,7 +12,7 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `primary-4` #997E4F on white 3.85:1, on `neutral-6` #F5F5F5 3.53:1, on `primary-2` #EEE4D1 3.05:1 (needs 4.5:1; large text 3:1)
 - Suggested fix: Darken `--color-primary-4` in `app/globals.css` to **#79633E** (5.73 / 5.25 / 4.54). If the gold must stay as drawn, use it only for text of 24px or more and draw smaller gold text in `primary-6` #60543F.
-- Stories affected: 202, in 40 story files
+- Stories affected: 209, in 42 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -25,6 +25,7 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 | `components/commerce/cancel-order-dialog.stories.tsx` | 1295:28995, 1295:29428, 1355:25985 | 7 |
 | `components/commerce/cart-line-item.stories.tsx` | 1097:65109, 1097:65209, 1131:8099, 1131:8192 | 4 |
 | `components/commerce/collection-carousel.stories.tsx` | 1097:30041, 1129:4170 | 2 |
+| `components/commerce/lens-row.stories.tsx` | 1334:33301, 1350:23685 | 2 |
 | `components/commerce/order-detail-actions.stories.tsx` | 1295:28981, 1327:66473, 1424:103530, 1424:103643 | 3 |
 | `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 2 |
 | `components/commerce/price-tag.stories.tsx` | 1095:20870, 1127:1444 | 1 |
@@ -38,6 +39,7 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 | `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 3 |
 | `components/layout/header.stories.tsx` | 1094:5676, 1095:10773, 1095:15563, 1095:16101, 1095:16576, 1157:42581 | 4 |
 | `components/layout/mobile-nav.stories.tsx` | 1121:66, 1157:43408, 1157:43547, 1157:43827, 1157:43971, 1157:44113 | 4 |
+| `components/layout/search-panel.stories.tsx` | 1334:32911, 1350:23624 | 5 |
 | `components/ui/badge.stories.tsx` | none named | 1 |
 | `components/ui/button.stories.tsx` | none named | 2 |
 | `components/ui/dialog.stories.tsx` | 1219:25983, 1301:33271, 1424:103588 | 1 |
@@ -68,7 +70,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: white on `primary-4` #997E4F: 3.85:1 (needs 4.5:1)
 - Suggested fix: The same darker `primary-4` fixes it: white on #79633E is 5.73:1. Fixing D1 and D2 is one token change.
-- Stories affected: 295, in 48 story files
+- Stories affected: 300, in 49 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -93,6 +95,7 @@ Examples:
 | `components/layout/announcement-bar.stories.tsx` | 1095:7806, 1157:42580 | 2 |
 | `components/layout/header.stories.tsx` | 1094:5676, 1095:10773, 1095:15563, 1095:16101, 1095:16576, 1157:42581 | 4 |
 | `components/layout/mobile-nav.stories.tsx` | 1121:66, 1157:43408, 1157:43547, 1157:43827, 1157:43971, 1157:44113 | 5 |
+| `components/layout/search-panel.stories.tsx` | 1334:32911, 1350:23624 | 5 |
 | `components/layout/site-shell.stories.tsx` | none named | 6 |
 | `components/ui/badge.stories.tsx` | none named | 1 |
 | `components/ui/button.stories.tsx` | none named | 4 |
@@ -132,7 +135,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `neutral-3` #999999 on white 2.84:1, on `neutral-6` #F5F5F5 2.61:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-neutral-3` to **#707070** (4.95 / 4.54), or draw this text in `neutral-2` #595959 (7.0 / 6.4). `neutral-3` can stay for borders and icons, which need 3:1 (#999 on white is 2.84, so #8C8C8C reaches 3.36).
-- Stories affected: 212, in 37 story files
+- Stories affected: 219, in 39 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -140,6 +143,7 @@ Examples:
 | `components/commerce/address-form.stories.tsx` | 1098:78433, 1136:11153 | 4 |
 | `components/commerce/article-card.stories.tsx` | 1336:33405, 1351:24038 | 4 |
 | `components/commerce/checkout-form-sections.stories.tsx` | 1097:66580, 1098:72244, 1133:8462, 1133:8747, 1133:9034 | 4 |
+| `components/commerce/lens-row.stories.tsx` | 1334:33301, 1350:23685 | 2 |
 | `components/commerce/order-detail-view.stories.tsx` | 1295:28765, 1355:25857 | 2 |
 | `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 4 |
 | `components/commerce/order-status-timeline.stories.tsx` | 1295:28902, 1355:25891 | 2 |
@@ -152,6 +156,7 @@ Examples:
 | `components/commerce/voucher-popup.stories.tsx` | 1135:9015 | 2 |
 | `components/commerce/voucher-ticket.stories.tsx` | 1097:65807, 1131:8492, 1135:9015, 1196:24876, 1430:29436 | 17 |
 | `components/layout/account-frame.stories.tsx` | 1295:28268, 1352:25188, 1352:25374, 1355:25304, 1357:27165, 1424:103643 | 2 |
+| `components/layout/search-panel.stories.tsx` | 1334:32911, 1350:23624 | 5 |
 | `components/ui/breadcrumb.stories.tsx` | none named | 2 |
 | `components/ui/tabs.stories.tsx` | 1095:12358, 1125:314 | 2 |
 | `features/auth/auth-popup.stories.tsx` | 1219:25983, 1219:26335, 1219:26687, 1429:29159, 1429:29206, 1429:29253 | 8 |
@@ -185,7 +190,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `blue` #0890FF on white 3.25:1, on `neutral-6` 2.98:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-blue` to **#0071CE** (4.94 / 4.53).
-- Stories affected: 174, in 25 story files
+- Stories affected: 178, in 26 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -199,6 +204,7 @@ Examples:
 | `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 6 |
 | `components/commerce/voucher-popup.stories.tsx` | 1135:9015 | 2 |
 | `components/commerce/voucher-ticket.stories.tsx` | 1097:65807, 1131:8492, 1135:9015, 1196:24876, 1430:29436 | 19 |
+| `components/layout/search-panel.stories.tsx` | 1334:32911, 1350:23624 | 4 |
 | `components/ui/button.stories.tsx` | none named | 2 |
 | `features/account-menu/account-menu.stories.tsx` | 1290:26723, 1290:27277, 1290:27831, 1294:27665, 1352:24486, 1352:25462 | 2 |
 | `features/account-menu/change-password.stories.tsx` | 1294:27665, 1294:27776, 1352:25462, 1352:25549 | 12 |

@@ -5,9 +5,12 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 
 /** The product menu as the shell hands it over: the catalog's product-menu read. */
 const MENU = await mockCatalog.getProductMenu();
+/** What the search panel opens with, as the shell hands it over: Search's opening-content read. */
+const OPENING = await mockSearch.getOpeningContent('vi');
 
 /**
  * The finished Site Shell (#336), for the owner's by-eye check against Figma: the bar, header
@@ -31,7 +34,7 @@ const line: CartLine = {
 function Shell({ children }: { children?: React.ReactNode }) {
   return (
     <div className="-m-6 lg:[&_[data-home-panel]]:h-[834px]">
-      <SiteShell locale="vi" dict={dict} menu={MENU}>{children}</SiteShell>
+      <SiteShell locale="vi" dict={dict} menu={MENU} opening={OPENING}>{children}</SiteShell>
     </div>
   );
 }

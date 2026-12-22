@@ -8,9 +8,12 @@ import { Button } from '@/components/ui/button';
 import { showToast } from './toast-store';
 import { ToastHost } from './toast-host';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 
 /** The product menu as the shell hands it over: the catalog's product-menu read. */
 const MENU = await mockCatalog.getProductMenu();
+/** What the search panel opens with, as the shell hands it over: Search's opening-content read. */
+const OPENING = await mockSearch.getOpeningContent('vi');
 
 /**
  * @summary The site toasts over a page: where they sit, how they stack and enter; show one in code with `showToast`.
@@ -33,7 +36,7 @@ const meta = {
   render: (args) => (
     <div className="-m-6">
       <ToastHost {...args} />
-      <SiteShell locale="vi" dict={dict} menu={MENU} />
+      <SiteShell locale="vi" dict={dict} menu={MENU} opening={OPENING} />
     </div>
   ),
 } satisfies Meta<typeof ToastHost>;
@@ -119,7 +122,7 @@ const scrolled = (viewport: 'desktop' | 'mobile'): Story => ({
   render: (args) => (
     <div className="-m-6">
       <ToastHost {...args} />
-      <SiteShell locale="vi" dict={dict} menu={MENU}>
+      <SiteShell locale="vi" dict={dict} menu={MENU} opening={OPENING}>
         <div className="h-[200vh]" />
       </SiteShell>
     </div>
@@ -183,7 +186,7 @@ export const FadeIn: Story = {
   render: (args) => (
     <div className="-m-6">
       <ToastHost {...args} />
-      <SiteShell locale="vi" dict={dict} menu={MENU}>
+      <SiteShell locale="vi" dict={dict} menu={MENU} opening={OPENING}>
         <div className="p-10">
           <Button onClick={() => showToast(toasts.success.tone, toasts.success.message)}>Hiện thông báo</Button>
         </div>

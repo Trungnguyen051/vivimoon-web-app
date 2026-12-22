@@ -1,7 +1,5 @@
-import { popularSearches } from '@/content/search';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
-import { atWidth } from '@/tests/at-width';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Header } from './header';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -15,9 +13,12 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { homePath, locales } from '@/lib/i18n/config';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 
 /** The product menu as the shell hands it over: the catalog's product-menu read. */
 const MENU = await mockCatalog.getProductMenu();
+/** What the search panel opens with, as the shell hands it over: Search's opening-content read. */
+const OPENING = await mockSearch.getOpeningContent('vi');
 
 const nav = vi.hoisted(() => ({ pathname: '/vi', search: '', push: vi.fn() }));
 
@@ -28,12 +29,8 @@ vi.mock('next/navigation', () => ({
 }));
 
 /**
- * The header's own behaviour, as opposed to the nav's: what it holds and in which order,
- * opening search and what that does to everything around it, and the cart icon.
- *
- * The nav must leave the accessibility tree while search is open, not merely fade.
- * A screen reader being read five links that are visually gone is the failure this
- * is here to stop, and it is invisible on screen (#74).
+ * The header's own behaviour, as opposed to the nav's: what it holds and in which order, and the account and cart icons.
+ * Search has its own test (`search-panel.test.tsx`).
  */
 const line = (id: string, quantity: number): CartLine => ({
   lineKey: id, productId: `p-${id}`, variantId: `v-${id}`, name: id, sku: id, unitPrice: 190_000,
@@ -48,90 +45,8 @@ describe('Header', () => {
     useCartStore.setState({ lines: [] });
   });
 
-  const icon = () => screen.getByRole('button', { name: viDict.common.search });
-  const field = () => screen.queryByRole('searchbox', { name: viDict.common.search });
-  const openSearch = async () => {
-    await userEvent.click(icon());
-    await screen.findByRole('searchbox', { name: viDict.common.search });
-    await waitFor(() => expect(field()).toHaveFocus());
-  };
-
-  it.each([['desktop', true], ['mobile', false]])('on %s, closes the search box when the icon is pressed again with the field focused', async (_, desktop) => {
-    atWidth(desktop);
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
-    await openSearch();
-
-    await userEvent.click(icon());
-
-    await waitFor(() => expect(field()).not.toBeInTheDocument());
-    expect(icon()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('gives the keyboard back to the icon on Escape', async () => {
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
-    await openSearch();
-
-    await userEvent.keyboard('{Escape}');
-
-    await waitFor(() => expect(icon()).toHaveFocus());
-    expect(field()).not.toBeInTheDocument();
-  });
-
-  it('closes the search box on a press outside it', async () => {
-    render(<><Header locale="vi" dict={viDict} menu={MENU} /><button type="button">outside</button></>);
-    await openSearch();
-
-    await userEvent.click(screen.getByRole('button', { name: 'outside' }));
-
-    await waitFor(() => expect(field()).not.toBeInTheDocument());
-  });
-
-  it('closes the search box when a suggestion is followed', async () => {
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
-    await openSearch();
-
-    await userEvent.click(screen.getByRole('link', { name: popularSearches.vi[0] }));
-
-    await waitFor(() => expect(field()).not.toBeInTheDocument());
-  });
-
-  it('opens the search field focused, and closes it on Escape', async () => {
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
-
-    expect(screen.queryByRole('searchbox', { name: viDict.common.search })).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: viDict.common.search }));
-
-    const input = await screen.findByRole('searchbox', { name: viDict.common.search });
-    expect(input).toHaveFocus();
-
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('searchbox', { name: viDict.common.search })).not.toBeInTheDocument();
-  });
-
-  it('takes the nav out of the accessibility tree while search is open', async () => {
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
-
-    expect(screen.getByRole('link', { name: viDict.nav.about })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: viDict.common.search }));
-
-    await screen.findByRole('searchbox', { name: viDict.common.search });
-    expect(screen.queryByRole('link', { name: viDict.nav.about })).not.toBeInTheDocument();
-  });
-
-  it('submits the typed words to the Search results listing (#259)', async () => {
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
-    await userEvent.click(screen.getByRole('button', { name: viDict.common.search }));
-
-    const input = await screen.findByRole('searchbox', { name: viDict.common.search });
-    expect(input).toHaveAttribute('name', 'q');
-    expect(input).toBeRequired();
-    expect(screen.getByRole('search')).toHaveAttribute('action', '/vi/collection/all-lenses');
-  });
-
   it.each(locales)('takes the logo to Home in %s (ADR-0033)', (locale) => {
-    render(<Header locale={locale} dict={getDictionary(locale)} menu={MENU} />);
+    render(<Header locale={locale} dict={getDictionary(locale)} menu={MENU} opening={OPENING} />);
 
     // One logo per width.
     const logos = screen.getAllByRole('link', { name: 'Vivimoon' });
@@ -150,7 +65,7 @@ describe('Header', () => {
    * logo, account, cart, so keyboard and screen reader follow the drawn order at both widths.
    */
   it('lists the header controls so each width reads in its drawn order', () => {
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
+    render(<Header locale="vi" dict={viDict} menu={MENU} opening={OPENING} />);
 
     const [desktopLogo, mobileLogo] = screen.getAllByRole('link', { name: 'Vivimoon' });
     const items = [
@@ -169,7 +84,7 @@ describe('Header', () => {
   });
 
   it('holds no language switch and no favourites heart', () => {
-    render(<Header locale="vi" dict={viDict} menu={MENU} />);
+    render(<Header locale="vi" dict={viDict} menu={MENU} opening={OPENING} />);
 
     for (const locale of locales) expect(screen.queryByRole('link', { name: locale })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: viDict.favorites.title })).not.toBeInTheDocument();
@@ -189,7 +104,7 @@ describe('Header', () => {
       const dict = getDictionary(locale);
       render(
         <>
-          <Header locale={locale} dict={dict} menu={MENU} />
+          <Header locale={locale} dict={dict} menu={MENU} opening={OPENING} />
           <AuthPopup locale={locale} dict={dict.auth} shared={dict} closeLabel={dict.common.close} />
         </>,
       );
@@ -226,7 +141,7 @@ describe('Header', () => {
   });
 
   it.each(locales)('opens the cart page from the cart icon in %s', (locale) => {
-    render(<Header locale={locale} dict={getDictionary(locale)} menu={MENU} />);
+    render(<Header locale={locale} dict={getDictionary(locale)} menu={MENU} opening={OPENING} />);
 
     const href = screen.getByRole('link', { name: getDictionary(locale).cart.title }).getAttribute('href');
     expect(href).toBe(`/${locale}/cart`);
@@ -241,7 +156,7 @@ describe('Header', () => {
     beforeEach(() => useCartStore.setState({ lines, hydrated: true }));
 
     it('resolves each cart handle to exactly one element, the icon being the cart link', () => {
-      const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} />);
+      const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} opening={OPENING} />);
 
       const icon = container.querySelectorAll(`[data-handle="${CART_ICON_HANDLE}"]`);
       const badge = container.querySelectorAll(`[data-handle="${CART_BADGE_HANDLE}"]`);
@@ -252,7 +167,7 @@ describe('Header', () => {
     });
 
     it("shows the cart's count on the badge, and hides it at zero while it stays in the document", () => {
-      const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} />);
+      const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} opening={OPENING} />);
 
       const badge = container.querySelector(`[data-handle="${CART_BADGE_HANDLE}"]`);
       const count = lines.reduce((sum, l) => sum + l.quantity, 0);
@@ -269,7 +184,7 @@ describe('Header', () => {
   it("keeps the badge on its number while a picture is in the air, and shows the cart's count once it lands", () => {
     useCartStore.setState({ lines: [line('a', 2), line('b', 1)], hydrated: true });
     useCartBadgeHold.setState({ held: 2 });
-    const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} />);
+    const { container } = render(<Header locale="vi" dict={viDict} menu={MENU} opening={OPENING} />);
     const badge = () => container.querySelector(`[data-handle="${CART_BADGE_HANDLE}"]`);
     expect(badge()).toHaveTextContent('2');
     act(() => useCartBadgeHold.setState({ held: null }));

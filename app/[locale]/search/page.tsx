@@ -4,6 +4,7 @@ import { SearchField } from '@/components/commerce/search-field';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
 import { TabLink, TabLinks } from '@/components/ui/tabs';
+import { RememberSearch } from '@/features/recent-searches/remember-search';
 import { search } from '@/lib/api/resources/search';
 import { SEARCH_TABS, type SearchTab } from '@/lib/api/schemas/search';
 import { isLocale } from '@/lib/i18n/config';
@@ -51,6 +52,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
 
   return (
     <PageTransition>
+      <RememberSearch words={q} />
       {/* `data-footer-flush`: every frame draws the footer straight under the page's own bottom padding. */}
       <PageContainer data-footer-flush className={cn(column, 'pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
         <div className="flex flex-col gap-2 lg:gap-3">

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link, { type LinkProps } from 'next/link';
 import type { Locale } from '@/lib/i18n/config';
 import { searchHref } from '@/lib/search/search-url';
 
@@ -8,13 +8,14 @@ import { searchHref } from '@/lib/search/search-url';
  *
  * @summary A popular keyword's chip, opening its results.
  */
-export function PopularKeywordChip({ keyword, locale }: {
+export function PopularKeywordChip({ keyword, locale, ...link }: Pick<LinkProps, 'replace' | 'onNavigate'> & {
   /** The words to search for, shown as they are. */
   keyword: string;
   locale: Locale;
 }) {
   return (
     <Link
+      {...link}
       href={searchHref(locale, keyword)}
       className="inline-flex rounded-full border border-primary-3 bg-primary-1 px-3.5 py-2 text-body-14 text-primary-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >

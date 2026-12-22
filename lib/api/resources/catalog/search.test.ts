@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import type { Product } from '@/lib/api/schemas/catalog';
-import { products } from '@/content/mock';
-import { popularSearches } from '@/content/search';
 import { matchesSearch } from './search';
 
 const lens = {
@@ -46,13 +44,5 @@ describe('matchesSearch (#259)', () => {
   it('matches nothing for an empty query or a word the lens does not state', () => {
     expect(matchesSearch(lens, '   ')).toBe(false);
     expect(matchesSearch(lens, 'tím')).toBe(false);
-  });
-
-  it('every popular keyword finds at least one lens in the catalog', () => {
-    for (const keyword of [...popularSearches.vi, ...popularSearches.en]) {
-      expect(products.some((p) => matchesSearch(p, keyword)), keyword).toBe(true);
-    }
-    expect(popularSearches.vi).toHaveLength(6);
-    expect(popularSearches.en).toHaveLength(6);
   });
 });

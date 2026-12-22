@@ -2,15 +2,15 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SearchMd, ShoppingCart01, User01 } from '@untitledui/icons';
+import { ShoppingCart01, User01 } from '@untitledui/icons';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { ProductMenu } from '@/lib/api/schemas/catalog';
+import type { SearchOpening } from '@/lib/api/schemas/search';
 import { Logo } from './logo';
 import { MegaNav } from './mega-nav';
 import { MobileNav } from './mobile-nav';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { SearchBox } from './search-box';
+import { SearchPanel } from './search-panel';
 import { useCart } from '@/features/cart/use-cart';
 import { CART_BADGE_HANDLE, CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { useSessionStore } from '@/features/session/session-store';
@@ -34,22 +34,24 @@ const ACTION_CLASS =
  * and cart. The logo is the one control drawn in a different place per width, so it is
  * rendered once per width (the other is `display: none`) and each width is read in its drawn
  * order. Everything else is one element, so the cart handle resolves to exactly one icon.
+ * The magnifier and what it opens are `SearchPanel`; while that is open on desktop the magnifier is not drawn (`1334:32911`).
  * Named `site-header` so a page change leaves it still (`app/globals.css`, #338).
  * Rendered by `SiteShell`; the mobile menu is `MobileNav`, which `Header` already renders; do not mount it separately.
  *
  * @summary The site header with logo, menu row, search, account and cart, laid out per width.
  */
-export function Header({ locale, dict, menu }: {
+export function Header({ locale, dict, menu, opening }: {
   locale: Locale;
   dict: Dictionary;
   /** Sản phẩm's groups and values, the catalog's product-menu read; both menus draw them. */
   menu: ProductMenu;
+  /** Search's opening-content read: what the search panel shows before anything is typed. */
+  opening: SearchOpening;
 }) {
   const { count: cartCount } = useCart();
   // While a picture is in the air the badge keeps its number; it changes as the picture lands (spec #384).
   const count = useCartBadgeHold((s) => s.held) ?? cartCount;
   const status = useSessionStore((s) => s.status);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // Signing out from inside the menu closes it for good, so the next sign-in does not bring it back.
   if (menuOpen && status === 'anonymous') setMenuOpen(false);
@@ -60,48 +62,22 @@ export function Header({ locale, dict, menu }: {
     setMenuPath(pathname);
     setMenuOpen(false);
   }
-  const menuRow = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLElement>(null);
 
   // `data-site-header`: the toast stack starts under this element's bottom edge (`ToastHost`).
   // On a phone it is `--site-header-height` tall: the order history's tabs stick at that offset (app/globals.css).
   return (
-    <header data-site-header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] max-lg:h-(--site-header-height) lg:border-b-0">
+    <header ref={header} data-site-header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] max-lg:h-(--site-header-height) lg:border-b-0">
       <div className="relative flex items-center px-2 py-1 lg:px-8 lg:py-4">
         <Link href={homePath(locale)} className="ml-2 hidden lg:block">
           <Logo className="h-12" priority />
         </Link>
         <MobileNav locale={locale} dict={dict} menu={menu} />
 
-        <Popover open={searchOpen} onOpenChange={setSearchOpen}>
-          {/* Under the top bar on mobile; over the menu row on desktop, which leaves the
-              accessibility tree while the box is open (#74). */}
-          <div
-            ref={menuRow}
-            className={cn(
-              searchOpen ? 'absolute inset-x-0 top-full bg-background px-4 pb-3' : 'hidden',
-              'lg:relative lg:inset-auto lg:flex lg:flex-1 lg:items-center lg:justify-center lg:bg-transparent lg:p-0',
-            )}
-          >
-            <div
-              className={cn('transition-opacity duration-fast ease-out', searchOpen && 'opacity-0')}
-              aria-hidden={searchOpen || undefined}
-              inert={searchOpen}
-            >
-              <MegaNav locale={locale} dict={dict} menu={menu} />
-            </div>
-            <PopoverContent
-              inline={menuRow}
-              aria-label={dict.common.search}
-              className="relative lg:absolute lg:inset-x-0"
-            >
-              <SearchBox locale={locale} dict={dict} onNavigate={() => setSearchOpen(false)} />
-            </PopoverContent>
-          </div>
-
-          <PopoverTrigger aria-label={dict.common.search} className={cn(ACTION_CLASS, 'lg:mr-2')}>
-            <SearchMd className="size-6" />
-          </PopoverTrigger>
-        </Popover>
+        <div className="hidden lg:flex lg:flex-1 lg:items-center lg:justify-center">
+          <MegaNav locale={locale} dict={dict} menu={menu} />
+        </div>
+        <SearchPanel locale={locale} dict={dict} opening={opening} header={header} triggerClassName={cn(ACTION_CLASS, 'lg:mr-2')} />
         <Link href={homePath(locale)} className="absolute left-1/2 -translate-x-1/2 lg:hidden">
           <Logo className="h-8" priority />
         </Link>

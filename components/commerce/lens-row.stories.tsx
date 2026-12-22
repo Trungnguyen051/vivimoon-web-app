@@ -1,0 +1,34 @@
+import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
+import { mockSearch } from '@/lib/api/resources/search/mock';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { formatPrice } from '@/lib/utils/format';
+import { LensRow } from './lens-row';
+
+const [lens] = (await mockSearch.getOpeningContent('vi')).lenses;
+
+/** The search panel's lens row (`1334:33301` on desktop, `1350:23685` on a phone): one drawing, as wide as its column. */
+const meta = {
+  title: 'Search/LensRow',
+  component: LensRow,
+  args: { lens, locale: 'vi', dict: getDictionary('vi') },
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
+  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  play: async ({ canvas }) => {
+    const row = canvas.getByRole('link');
+    await expect(row).toHaveAttribute('href', `/vi/product/${lens.slug}`);
+    const { price, currency } = lens.cardPrice!;
+    await expect(canvas.getByText(formatPrice(price, currency, 'vi'))).toHaveStyle({ color: 'rgb(153, 126, 79)' });
+    await expect(canvas.getByText(/ · /)).toHaveStyle({ color: 'rgb(153, 153, 153)' });
+  },
+} satisfies Meta<typeof LensRow>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/**
+ * Two of these sit side by side under "Bán chạy".
+ * @summary A best-selling lens in the desktop panel.
+ */
+export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, decorators: [(Story) => <div className="w-89.5"><Story /></div>] };
+/** @summary A best-selling lens on a phone, as wide as the screen's column. */
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>] };

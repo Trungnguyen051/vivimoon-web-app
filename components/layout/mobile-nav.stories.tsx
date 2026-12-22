@@ -8,9 +8,12 @@ import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
 import type { ProductMenuGroup } from '@/lib/api/schemas/catalog';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 
 /** The product menu as the shell hands it over: the catalog's product-menu read. */
 const MENU = await mockCatalog.getProductMenu();
+/** What the search panel opens with, as the shell hands it over: Search's opening-content read. */
+const OPENING = await mockSearch.getOpeningContent('vi');
 
 /**
  * The mobile menu's drawn open states (#335), inside "Menu/ Sản phẩm" (1157:44113): the menu
@@ -31,7 +34,7 @@ function Frame() {
   return (
     <div className="-m-6 min-h-[812px] bg-white">
       <AnnouncementBar claims={dict.announcement} />
-      <Header locale="vi" dict={dict} menu={MENU} />
+      <Header locale="vi" dict={dict} menu={MENU} opening={OPENING} />
     </div>
   );
 }

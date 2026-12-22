@@ -15,9 +15,12 @@ import { atWidth } from '@/tests/at-width';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { ACCOUNT_MENU_ROWS } from './rows';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 
 /** The product menu as the shell hands it over: the catalog's product-menu read. */
 const MENU = await mockCatalog.getProductMenu();
+/** What the search panel opens with, as the shell hands it over: Search's opening-content read. */
+const OPENING = await mockSearch.getOpeningContent('vi');
 
 /**
  * The Account Menu, rendered (spec #343, "Testing Decisions"): opened from the header's button
@@ -68,7 +71,7 @@ function Page({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   return (
     <>
-      <Header locale={locale} dict={dict} menu={MENU} />
+      <Header locale={locale} dict={dict} menu={MENU} opening={OPENING} />
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>
   );

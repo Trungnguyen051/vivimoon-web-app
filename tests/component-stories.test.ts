@@ -32,7 +32,6 @@ const NO_STORIES: Record<string, string> = {
   'components/layout/logo.tsx': WHEN,
   'components/layout/mega-nav.tsx': WHEN,
   'components/layout/page-container.tsx': WHEN,
-  'components/layout/search-box.tsx': WHEN,
   'components/layout/site-chrome.tsx': WHEN,
 };
 

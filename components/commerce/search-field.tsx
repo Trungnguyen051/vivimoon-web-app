@@ -15,12 +15,16 @@ import { cn } from '@/lib/utils/cn';
  *
  * @summary The Search field: magnifier, words and a clear button, opening the results page.
  */
-export function SearchField({ action, dict, defaultValue = '', className }: {
+export function SearchField({ action, dict, defaultValue = '', autoFocus, onSearch, className }: {
   /** The results page's path; the words are added as `?q=`. */
   action: string;
   dict: Dictionary['search']['field'];
   /** The words it starts with. */
   defaultValue?: string;
+  /** Takes the cursor as it mounts: for a field that opens on a press, so a phone raises its keyboard inside that press. */
+  autoFocus?: boolean;
+  /** Opens the results itself, instead of the form's page load; the panel closes and keeps the history to one step this way. */
+  onSearch?: (words: string) => void;
   /** Its width; the field fills its parent otherwise. */
   className?: string;
 }) {
@@ -31,7 +35,9 @@ export function SearchField({ action, dict, defaultValue = '', className }: {
       action={action}
       role="search"
       onSubmit={(e) => {
-        if (!text.trim()) e.preventDefault();
+        const words = text.trim();
+        if (!words || onSearch) e.preventDefault();
+        if (words) onSearch?.(words);
       }}
       className={cn(
         'flex h-12 w-full items-center gap-3 rounded-full border border-neutral-4 bg-white pr-2 pl-5 transition-colors duration-fast ease-out focus-within:border-[1.5px] focus-within:border-neutral-1 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50 lg:h-14',
@@ -43,6 +49,7 @@ export function SearchField({ action, dict, defaultValue = '', className }: {
       {/* The pill wears the kit input's outline and focus ring, so the input itself has none. */}
       <Input
         ref={input}
+        autoFocus={autoFocus}
         type="search"
         name="q"
         value={text}

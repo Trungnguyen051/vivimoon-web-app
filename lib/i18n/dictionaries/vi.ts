@@ -494,9 +494,11 @@ export const vi: Dictionary = {
       shop: { desktop: 'XEM TẤT CẢ MẪU LENS', mobile: 'Mua sắm ngay' },
     },
     popularKeywords: 'Từ khoá phổ biến', suggested: 'Có thể bạn sẽ thích',
-    resultsFor: 'Kết quả cho “{q}”', none: 'Không tìm thấy lens nào cho “{q}”',
-    popular: 'Tìm kiếm phổ biến', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá',
-    categories: 'Danh mục gợi ý', products: 'Sản phẩm phù hợp', seeAll: 'Xem tất cả {n} kết quả cho “{q}”',
+    resultsFor: 'Kết quả cho “{q}”',
+    /** The header's panel (`1334:33240`, `1350:23624`); its popular keywords carry `popularKeywords`. */
+    panel: {
+      back: 'Quay lại', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá tất cả', removeRecent: 'Xoá “{q}” khỏi tìm kiếm gần đây', bestSellers: 'Bán chạy',
+    },
   },
   /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {

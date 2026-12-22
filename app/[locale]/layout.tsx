@@ -8,6 +8,7 @@ import { AuthPopup } from '@/features/auth/auth-popup';
 import { AuthOpener } from '@/features/auth/auth-opener';
 import { SiteShell } from '@/components/layout/site-shell';
 import { catalog } from '@/lib/api/resources/catalog';
+import { search } from '@/lib/api/resources/search';
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -22,16 +23,13 @@ export default async function LocaleLayout({
   if (!isLocale(param)) notFound();
   const locale: Locale = param;
   const dict = getDictionary(locale);
+  const [menu, opening] = await Promise.all([catalog.getProductMenu(), search.getOpeningContent(locale)]);
   return (
     <>
       <SessionSync />
       {/* Outside the shell, so a toast shows on Home too (spec #343), and before it, so a page that toasts as it mounts is heard. */}
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
-      <SiteShell
-        locale={locale}
-        dict={dict}
-        menu={await catalog.getProductMenu()}
-      >
+      <SiteShell locale={locale} dict={dict} menu={menu} opening={opening}>
         {children}
       </SiteShell>
       {/* Outside the shell, so the pop-up shows on Home too (spec #343). */}
