@@ -14,6 +14,7 @@ const payment = await import('@/app/api/orders/payment/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { mockOrders, resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
 const { paymentActionSchema } = await import('@/lib/api/schemas/orders');
+const { vouchers } = await import('@/content/mock');
 const { lineKey } = await import('@/lib/cart/line-key');
 const { paymentStatusSchema } = await import('@/lib/api/schemas/payments');
 
@@ -96,7 +97,7 @@ describe('GET /api/orders/track?code=', () => {
 
 // The code printed on the parcel is no secret: only the signed-in owner reads the order in full by it (ADR-0022, amended).
 describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
-  const WAYBILL = 'SPX000472';
+  const CARRIER_TRACKING_CODE = 'SPX000472';
   const RECIPIENT = 'Lê Hoàng Yến';
   const PHONE = '0987123456';
   let code: string;
@@ -117,7 +118,10 @@ describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
       paymentMethod: 'qr', loyaltyPhone: '0911222333', shippingOptionId: 'standard',
     }, 'u-001');
     code = placed.code;
-    Object.assign((await mockOrders.findByCode(code))!, { status: 'shipped', carrierTrackingCode: WAYBILL, placedAt: '2026-08-05T12:00:00.000Z' });
+    Object.assign((await mockOrders.findByCode(code))!, { status: 'shipped', carrierTrackingCode: CARRIER_TRACKING_CODE, placedAt: '2026-08-05T12:00:00.000Z' });
+    // A used Voucher names the order it was used on, code and all.
+    const voucher = { ...vouchers[0], usedOn: { orderId: placed.id, orderCode: code, usedAt: '2026-08-05T12:00:00.000Z' } };
+    (await mockOrders.findByCode(code))!.totals.appliedVouchers = [voucher];
   });
 
   const signIn = (userId: string | null) => { if (userId) jar.set('vivimoon_session', signSession(userId)); };
@@ -125,32 +129,32 @@ describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
 
   it('gives the signed-in owner everything their Order Code gives them', async () => {
     signIn('u-001');
-    const byWaybill = await (await lookup(WAYBILL)).json();
-    expect(byWaybill.data.ownedByViewer).toBe(true);
-    expect(byWaybill.data.address.line1).toBe('27 Hàng Gai');
-    expect(byWaybill).toEqual(await (await lookup(code)).json());
+    const byCarrierTrackingCode = await (await lookup(CARRIER_TRACKING_CODE)).json();
+    expect(byCarrierTrackingCode.data.ownedByViewer).toBe(true);
+    expect(byCarrierTrackingCode.data.address.line1).toBe('27 Hàng Gai');
+    expect(byCarrierTrackingCode).toEqual(await (await lookup(code)).json());
   });
 
   it.each(NOT_THE_OWNER)('sends %s none of the real name, phone, street, ward, powers, note or Order Code, anywhere in the body', async (_who, userId) => {
     signIn(userId);
-    const res = await lookup(WAYBILL);
+    const res = await lookup(CARRIER_TRACKING_CODE);
     expect(res.status).toBe(200);
     const body = (await res.text()).normalize('NFC');
     const secrets = [
       ...RECIPIENT.split(' '), PHONE, PHONE.slice(0, 7), '0987 123 456', '27 Hàng Gai', 'Hoàn Kiếm', '2.5', '3.25', '4.75', '"sph', 'sph.', '"rx',
-      'Gọi trước', 'yen@example.vn', '0911222333', code, code.replace('VVM-', ''), 'u-001',
+      'Gọi trước', 'yen@example.vn', '0911222333', code, code.replace('VVM-', ''), vouchers[0].code, 'u-001',
     ];
     expect(secrets.filter((s) => body.includes(s))).toEqual([]);
   });
 
   it.each(NOT_THE_OWNER)('masks who it is for to %s and shows the products, totals, status and carrier code', async (_who, userId) => {
     signIn('u-001');
-    const full = (await (await lookup(WAYBILL)).json()).data;
+    const full = (await (await lookup(CARRIER_TRACKING_CODE)).json()).data;
     jar.clear();
     signIn(userId);
-    const { data } = await (await lookup(WAYBILL)).json();
+    const { data } = await (await lookup(CARRIER_TRACKING_CODE)).json();
     expect(data).toMatchObject({
-      code: 'VVM-********', ownedByViewer: false, status: 'shipped', carrierTrackingCode: WAYBILL, totals: full.totals, placedAt: full.placedAt,
+      code: 'VVM-********', ownedByViewer: false, status: 'shipped', carrierTrackingCode: CARRIER_TRACKING_CODE, totals: { ...full.totals, appliedVouchers: [] }, placedAt: full.placedAt,
       address: { recipient: 'L*** H*** Y***', phone: '**** *** 456', province: 'Hà Nội' },
     });
     const facts = (l: Record<string, unknown>) => ({ ...l, lineKey: undefined, rx: undefined });
@@ -159,14 +163,18 @@ describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
     expect(new Set(data.lines.map((l: { lineKey: string }) => l.lineKey)).size).toBe(2);
   });
 
-  it('masks a guest order nobody has joined to everyone, whatever the length of the name and phone', async () => {
+  it.each([
+    [' Ý  Nhi ', '113', '*** N***', '**** ***'],
+    ['Y\u0301 Nhi', '987123456', '*** N***', '**** *** 456'],
+    ['Lê Yến', '(+84) 987 123 456', 'L*** Y***', '**** *** 456'],
+  ])('masks a guest order nobody has joined to everyone, however the name and phone were typed (%s, %s)', async (recipient, phone, maskedName, maskedPhone) => {
     const order = (await mockOrders.findByCode(code))!;
     delete order.userId;
-    order.address = { ...order.address, recipient: ' Ý  Nhi ', phone: '113' };
+    order.address = { ...order.address, recipient, phone };
     signIn('u-001');
-    const { data } = await (await lookup(WAYBILL)).json();
+    const { data } = await (await lookup(CARRIER_TRACKING_CODE)).json();
     expect(data.ownedByViewer).toBe(false);
-    expect(data.address).toEqual({ recipient: '*** N***', phone: '**** ***', province: 'Hà Nội' });
+    expect(data.address).toEqual({ recipient: maskedName, phone: maskedPhone, province: 'Hà Nội' });
   });
 
   it('keeps the Order Code a bearer secret: a visitor holding it reads the whole public order', async () => {
@@ -184,9 +192,9 @@ describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
   });
 
   it('finds nothing by the masked Order Code, here or on the QR page, which takes no carrier code either', async () => {
-    const masked = (await (await lookup(WAYBILL)).json()).data.code;
+    const masked = (await (await lookup(CARRIER_TRACKING_CODE)).json()).data.code;
     expect((await lookup(masked)).status).toBe(404);
-    for (const typed of [masked, WAYBILL]) {
+    for (const typed of [masked, CARRIER_TRACKING_CODE]) {
       const read = await payment.GET(new Request(`http://localhost/api/orders/payment?code=${encodeURIComponent(typed)}`));
       expect(read.status).toBe(404);
       for (const action of paymentActionSchema.options) {

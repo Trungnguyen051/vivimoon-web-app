@@ -76,7 +76,7 @@ _Avoid_: Freebie, gift with purchase (in code)
 A PDP action that takes the shopper's current Rx selection straight to checkout as a single-line cart, leaving their existing Cart untouched.
 
 **Order Code**:
-The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up in full (ADR-0022), so it is never sequential, and Order Lookup masks it for someone who came by the Carrier Tracking Code.
+The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up in full (ADR-0022), so it is never sequential, and Order Lookup masks it for anyone but the owner who came by the Carrier Tracking Code.
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
 
 **Order Action**:

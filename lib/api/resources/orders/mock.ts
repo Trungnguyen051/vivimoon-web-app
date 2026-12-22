@@ -294,7 +294,7 @@ export const mockOrders = {
    */
   async lookUp(code: string, viewerId: string | null): Promise<PublicOrder | null> {
     const byOrderCode = await mockOrders.findByCode(code);
-    const order = byOrderCode ?? findByCarrierCode(code);
+    const order = byOrderCode ?? findByCarrierTrackingCode(code);
     if (!order) return null;
     const ownedByViewer = order.userId === viewerId;
     return byOrderCode || ownedByViewer ? { ...order, paid: isPaid(order), ownedByViewer } : maskedRead(order);
@@ -340,27 +340,33 @@ export const mockOrders = {
 const isPaid = (order: StoredOrder) => order.payment.status === 'paid';
 
 /** Read as leniently as an Order Code. */
-function findByCarrierCode(code: string): StoredOrder | undefined {
+function findByCarrierTrackingCode(code: string): StoredOrder | undefined {
   const normalized = normalizeOrderCode(code);
   return normalized ? [...store.values()].find((o) => o.carrierTrackingCode?.toUpperCase() === normalized) : undefined;
 }
 
 /**
- * What someone who read the parcel's label gets (ADR-0022, amended). Fields are named one by one, so a field added to the order
- * later stays out until it is let in here. A line's key is replaced because it spells out the powers (`lineKey()`).
+ * What someone who read the parcel's label gets (ADR-0022, amended). The fields of the order, its lines and totals are named one by one,
+ * so one added later stays out until it is let in here. A line's key is replaced because it spells out the powers (`lineKey()`).
  */
 function maskedRead(order: StoredOrder): PublicOrder {
-  const { id, status, placedAt, totals, gifts, shippingMethod, carrierTrackingCode, salesChannel, address } = order;
+  const { id, status, placedAt, gifts, shippingMethod, carrierTrackingCode, salesChannel, address } = order;
+  const { subtotal, discount, shipping, total, currency } = order.totals;
+  const digits = address.phone.replace(/\D/g, '');
   return {
-    id, status, placedAt, totals, gifts, shippingMethod, carrierTrackingCode, salesChannel,
+    id, status, placedAt, gifts, shippingMethod, carrierTrackingCode, salesChannel,
+    // The amounts only: a used Voucher names the order it went to, code and all (`usedOn`).
+    totals: { subtotal, discount, shipping, total, currency, appliedVouchers: [] },
     // No character of the secret, nor its length: it finds nothing when looked up.
     code: 'VVM-********',
-    lines: order.lines.map(({ rx: _rx, ...line }, i) => ({ ...line, lineKey: `line-${i + 1}` })),
+    lines: order.lines.map(({ variantId, quantity, unitPrice, lineTotal, currency, discountPercent, compareAtUnitPrice, purchaseUnit, variantLabel }, i) => ({
+      lineKey: `line-${i + 1}`, variantId, quantity, unitPrice, lineTotal, currency, discountPercent, compareAtUnitPrice, purchaseUnit, variantLabel,
+    })),
     address: {
       // Each word's first letter; a one-letter word shows none.
-      recipient: address.recipient.trim().split(/\s+/).map((word) => `${word.length > 1 ? word[0] : ''}***`).join(' '),
-      // The last three digits of a phone's ten.
-      phone: `**** *** ${phoneKey(address.phone).slice(7, 10)}`.trim(),
+      recipient: address.recipient.normalize('NFC').trim().split(/\s+/).map((word) => `${word.length > 1 ? word[0] : ''}***`).join(' '),
+      // The last three digits; none of a number too short to hide the rest.
+      phone: `**** *** ${digits.length < 9 ? '' : digits.slice(-3)}`.trim(),
       province: address.province,
     },
     paid: isPaid(order),
