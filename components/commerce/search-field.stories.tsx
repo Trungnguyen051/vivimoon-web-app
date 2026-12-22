@@ -19,8 +19,6 @@ function onSubmit(e: SubmitEvent) {
 const meta = {
   title: 'Search/SearchField',
   component: SearchField,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
   args: { action: '/vi/search', dict },
   beforeEach: () => {
     opened.mockClear();
