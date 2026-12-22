@@ -49,14 +49,17 @@ describe('the list on the device', () => {
     expect(() => writeRecentSearches(['gray'])).not.toThrow();
   });
 
-  it('saves a Search as its results page opens, and again for the next words on the same page', () => {
-    const { rerender } = render(<RememberSearch words="gray" />);
+  it('saves a Search as its results page opens and as its words change, not as the page is drawn again', () => {
+    const { rerender, unmount } = render(<RememberSearch words="gray" />);
     expect(readRecentSearches()).toEqual(['gray']);
     rerender(<RememberSearch words="lens cận" />);
     expect(readRecentSearches()).toEqual(['lens cận', 'gray']);
-    // Cleared in the panel, then searched for again: the page opens on the words it already shows.
+    // Cleared in the panel, then the page refreshes, as signing in or out does.
     writeRecentSearches([]);
     rerender(<RememberSearch words="lens cận" />);
+    expect(readRecentSearches()).toEqual([]);
+    unmount();
+    render(<RememberSearch words="lens cận" />);
     expect(readRecentSearches()).toEqual(['lens cận']);
   });
 });

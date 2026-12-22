@@ -65,7 +65,8 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
             <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>
             <span className="max-lg:hidden">{fill(t.title, { q })}</span>
           </h1>
-          {/* Keyed on the address: a tab, a sort, a page or another Search, which reloads nothing, fills it with its words again. */}
+          {/* Keyed on the address: a tab, a sort, a page or another Search, which loads no page, fills it with its words again. The
+              panel loads the page for the words already shown (`SearchPanel`), as this field's own Enter does. */}
           <SearchField key={searchHref(locale, q, tab, asked)} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
         </div>
 

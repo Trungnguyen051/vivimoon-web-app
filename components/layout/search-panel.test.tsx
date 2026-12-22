@@ -19,11 +19,11 @@ import { formatPrice } from '@/lib/utils/format';
 import { GET } from '@/app/api/search/suggest/route';
 import { Header } from './header';
 
-/** The router: what a followed link or a sent field opens, and whether it takes the place of the step the browser is on. */
-const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(async () => {}) }));
+/** The router: what a followed link or a sent field opens, whether it takes the place of the step the browser is on, and the page's address. */
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(async () => {}), address: '' }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/vi/about',
-  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => nav.address.split('?')[0],
+  useSearchParams: () => new URLSearchParams(nav.address.split('?')[1]),
   useRouter: () => nav,
 }));
 
@@ -37,16 +37,22 @@ const PHONE = false;
 async function openSearch({ locale = 'vi', desktop = DESKTOP }: { locale?: Locale; desktop?: boolean } = {}) {
   const turn = atWidth(desktop);
   const dict = getDictionary(locale);
-  render(
+  const page = () => (
     // Outside the app router `next/link` follows this context's router.
     <RouterContext.Provider value={nav as unknown as NextRouter}>
       <Header locale={locale} dict={dict} menu={MENU} opening={OPENING[locale]} />
-    </RouterContext.Provider>,
+    </RouterContext.Provider>
   );
+  const { rerender } = render(page());
+  /** A page that was still loading lands. */
+  const land = (address: string) => {
+    nav.address = address;
+    rerender(page());
+  };
   const icon = screen.getByRole('button', { name: dict.common.search });
   await userEvent.click(icon);
   const panel = await screen.findByRole('dialog', { name: dict.common.search });
-  return { dict, t: dict.search.panel, turn: () => act(turn), icon, panel: within(panel), field: within(panel).getByRole('searchbox') };
+  return { dict, t: dict.search.panel, land, turn: () => act(turn), icon, panel: within(panel), field: within(panel).getByRole('searchbox') };
 }
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 const stored = () => JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? 'null');
@@ -54,6 +60,7 @@ const stored = () => JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? 'nu
 let back: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.clearAllMocks();
+  nav.address = '/vi/about';
   localStorage.clear();
   back = vi.spyOn(window.history, 'back');
 });
@@ -113,6 +120,16 @@ describe('opening and closing the search panel (#489)', () => {
   it('closes on the browser’s own Back, without going back once more', async () => {
     await openSearch({ desktop: PHONE });
     window.dispatchEvent(new PopStateEvent('popstate'));
+    await closed();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another page', '/vi/cart', DESKTOP], ['another page', '/vi/cart', PHONE],
+    ['the same page with another query', '/vi/about?page=2', DESKTOP], ['the same page with another query', '/vi/about?page=2', PHONE],
+  ])('closes when %s lands under it (%s, desktop %s), and takes no step back out of it', async (_, address, desktop) => {
+    const { land } = await openSearch({ desktop });
+    land(address);
     await closed();
     expect(back).not.toHaveBeenCalled();
   });
@@ -182,6 +199,78 @@ describe('searching from the panel', () => {
       await closed();
       expect(back).not.toHaveBeenCalled();
     });
+
+  it.each([['desktop', DESKTOP], ['a phone', PHONE]])('is closed once the results land, also after a second Enter opened it again on %s', async (_, desktop) => {
+    const { field, icon, land } = await openSearch({ desktop });
+    await userEvent.type(field, 'gray{Enter}');
+    await closed();
+    await waitFor(() => expect(icon).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await screen.findByRole('dialog');
+    land('/vi/search?q=gray');
+    await closed();
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  describe('for the words the results page already shows', () => {
+    /** The results page of "gray", whatever else its address asks for; a page load is noted instead of done. */
+    async function openOnResults(desktop: boolean, address = '/vi/search?q=gray') {
+      nav.address = address;
+      const load = { assign: vi.fn(), replace: vi.fn() };
+      vi.stubGlobal('location', Object.assign(new URL(address, window.location.origin), load));
+      localStorage.setItem(RECENT_SEARCHES_KEY, '["gray"]');
+      const opened = await openSearch({ desktop });
+      return { ...opened, load: desktop ? load.assign : load.replace };
+    }
+    const noMove = () => expect([nav.push, nav.replace].flatMap((move) => move.mock.calls)).toEqual([]);
+
+    // Only a page load saves the words again and fills the page's field with them.
+    it.each(['/vi/search?q=gray', '/vi/search?q=+gray+&tab=lens'].flatMap((address) => [[address, DESKTOP], [address, PHONE]] as const))(
+      'loads the page on Enter (%s, desktop %s)', async (address, desktop) => {
+        const { field, load } = await openOnResults(desktop, address);
+        await userEvent.type(field, 'gray{Enter}');
+        expect(load.mock.calls).toEqual([['/vi/search?q=gray']]);
+        noMove();
+        await closed();
+        expect(back).not.toHaveBeenCalled();
+      });
+
+    it.each([['desktop', DESKTOP], ['a phone', PHONE]])('loads the page from a recent search on %s', async (_, desktop) => {
+      const { panel, load } = await openOnResults(desktop);
+      await userEvent.click(panel.getByRole('link', { name: 'gray' }));
+      expect(load.mock.calls).toEqual([['/vi/search?q=gray']]);
+      noMove();
+      await closed();
+    });
+
+    it('loads the page from a popular keyword', async () => {
+      const [keyword] = OPENING.vi.keywords;
+      const href = `/vi/search?${new URLSearchParams({ q: keyword })}`;
+      const { panel, load } = await openOnResults(DESKTOP, href);
+      await userEvent.click(panel.getByRole('link', { name: keyword }));
+      expect(load.mock.calls).toEqual([[href]]);
+      noMove();
+    });
+
+    it('loads the page from a suggested keyword', async () => {
+      const { keywords: [keyword] } = await mockSearch.getSuggestions({ q: 'gray', locale: 'vi' });
+      const href = `/vi/search?${new URLSearchParams({ q: keyword })}`;
+      vi.stubGlobal('fetch', (path: string) => GET(new Request(`http://localhost${path}`)));
+      const { field, panel, load } = await openOnResults(DESKTOP, href);
+      await userEvent.type(field, 'gray');
+      await panel.findByRole('heading', { name: getDictionary('vi').search.panel.suggestedKeywords });
+      await userEvent.click(panel.getByRole('link', { name: keyword }));
+      expect(load.mock.calls).toEqual([[href]]);
+      noMove();
+    });
+
+    it('moves without a page load for other words', async () => {
+      const { field, load } = await openOnResults(DESKTOP);
+      await userEvent.type(field, 'olive{Enter}');
+      expect(nav.push.mock.calls.map(([href]) => href)).toEqual(['/vi/search?q=olive']);
+      expect(load).not.toHaveBeenCalled();
+    });
+  });
 
   it('does nothing on Enter in an empty field, and takes at most 100 characters', async () => {
     const { field } = await openSearch();
