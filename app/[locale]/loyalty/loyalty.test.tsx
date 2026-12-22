@@ -6,18 +6,28 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import type { LoyaltyLookup } from '@/lib/api/schemas/loyalty';
 import { TIERS } from '@/lib/api/schemas/loyalty';
-import { formatPrice, formatTime } from '@/lib/utils/format';
+import { fetchViaSelf } from '@/lib/api/server-fetch';
+import { formatDate, formatPrice, formatTime } from '@/lib/utils/format';
+import { AccountMenu } from '@/features/account-menu/account-menu';
+import { useSessionStore } from '@/features/session/session-store';
 import { ToastHost } from '@/features/toast/toast-host';
-import { CHALLENGE, NEW_PHONE as PHONE, codeField, confirmButton, enter, fail, ok, pluralOf, resetPopup, toast } from '@/tests/auth-popup';
+import { AuthPopupMount, CHALLENGE, NEW_PHONE as PHONE, codeField, confirmButton, enter, fail, ok, pluralOf, resetPopup, signInThroughPopup, toast } from '@/tests/auth-popup';
+import { openAuth } from '@/features/auth/auth-store';
 import { atWidth } from '@/tests/at-width';
+import { pathSegments, resolveRoute, SEGMENT_ROOT } from '@/tests/route-tree';
 import LoyaltyPage, { generateMetadata } from './page';
 
-/** The Loyalty Lookup page (spec #466): driven as a shopper does, its three requests answered here. */
+/** The Loyalty Lookup page (spec #466): driven as a shopper does, its three requests and its one server read answered here. */
+const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => nav,
+  unstable_rethrow: () => {},
   usePathname: () => '/vi/loyalty',
   notFound: () => { throw new Error('NEXT_NOT_FOUND'); },
 }));
+
+vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: vi.fn() }));
+const selfFetch = vi.mocked(fetchViaSelf);
 
 const TOKEN = 'lkp-1';
 const CODE = '482913';
@@ -26,6 +36,13 @@ const RESULT: LoyaltyLookup = {
   tiers: TIERS.map((id, i) => ({ id, minSpend: i })), updatedAt: '2026-11-12T02:30:00.000Z',
   next: { tier: 'svip-vilenser', remaining: 3_750_000, benefit: 'giảm 15%' }, progress: 0.25,
 };
+/** A signed-in member's own result, one tier below the looked-up one. */
+const OWN: LoyaltyLookup = {
+  ...RESULT, phone: '0912345678', name: 'Nguyễn Thị Mai', shortName: undefined, tier: 'vilenser', totalSpend: 2_150_000,
+  next: { tier: 'vip-vilenser', remaining: 2_850_000, benefit: 'giảm 10%' }, updatedAt: '2026-11-12T01:00:00.000Z',
+};
+const MEMBER = { id: 'u-001', name: OWN.name!, phone: OWN.phone };
+const signedOut = () => fail({ code: 'unauthorized', message: 'Sign in' }, 401);
 const UNVERIFIED = () => fail({ code: 'phone_unverified', message: 'Verify this phone' }, 403);
 const DOWN = () => fail({ code: 'internal', message: 'Down' }, 500);
 
@@ -46,15 +63,18 @@ function network(answers: { lookup?: (body: { phone: string; lookupToken?: strin
   };
 }
 
+/** Opens the page as the server renders it; `refresh` renders it again, as `router.refresh()` does. */
 async function open(locale: Locale = 'vi') {
   const dict = getDictionary(locale);
-  render(
+  const page = async () => (
     <>
       {await LoyaltyPage({ params: Promise.resolve({ locale }) })}
+      <AuthPopupMount locale={locale} />
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
-    </>,
+    </>
   );
-  return { dict, t: dict.loyaltyLookup };
+  const view = render(await page());
+  return { dict, t: dict.loyaltyLookup, refresh: async () => view.rerender(await page()) };
 }
 type Dict = ReturnType<typeof getDictionary>;
 const phoneField = (dict: Dict) => screen.getByRole('textbox', { name: dict.auth.phone });
@@ -71,8 +91,15 @@ async function typeCode(dict: Dict) {
   await userEvent.click(confirmButton(dict));
 }
 const result = (dict: Dict) => screen.findByRole('region', { name: dict.loyaltyLookup.result });
+const noResult = (dict: Dict) => expect(screen.queryByRole('region', { name: dict.loyaltyLookup.result })).not.toBeInTheDocument();
+const reloadButton = (dict: Dict) => screen.getByRole('button', { name: dict.loyaltyLookup.reload });
+const greeting = (name: string) => screen.getByRole('heading', { level: 2, name: `Xin chào, ${name}` });
 
-beforeEach(resetPopup);
+beforeEach(() => {
+  resetPopup();
+  nav.refresh.mockReset();
+  selfFetch.mockReset().mockImplementation(async () => signedOut());
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -295,7 +322,7 @@ describe('the Loyalty Lookup page', () => {
     const region = within(await result(dict));
     expect(region.getByRole('heading', { level: 2 })).toHaveTextContent(new RegExp(`^${t.greeting}$`));
     expect(region.getByText(dict.tiers[tier])).toBeInTheDocument();
-    expect(region.getByText('0₫')).toBeInTheDocument();
+    expect(region.getByText('0₫', { ignore: '[aria-hidden] *' })).toBeInTheDocument();
     expect(region.getByText(t.card.phone)).toBeInTheDocument();
     for (const label of [t.card.name, t.card.memberSince]) expect(region.queryByText(label)).not.toBeInTheDocument();
   });
@@ -305,5 +332,226 @@ describe('the Loyalty Lookup page', () => {
     const { dict } = await open();
     await askFor(dict);
     expect(within(await result(dict)).getByRole('heading', { level: 2 })).toHaveTextContent('Xin chào, Nguyễn Minh Anh');
+  });
+});
+
+describe('the result', () => {
+  it.each(locales)('says when it was read, on the shop\'s clock, and reloads for the phone shown, keeping focus on the button, in %s', async (locale) => {
+    let updatedAt = RESULT.updatedAt;
+    const { sent } = network({ lookup: ({ lookupToken }) => (lookupToken ? ok({ ...RESULT, updatedAt }) : UNVERIFIED()) });
+    const { dict, t } = await open(locale);
+    const line = (at: string) => fill(t.updatedAt, { time: formatTime(at, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(at) });
+    await askFor(dict);
+    await typeCode(dict);
+    await result(dict);
+    await popupGone();
+    expect(screen.getByText(line(updatedAt))).toBeInTheDocument();
+    if (locale === 'vi') expect(line(updatedAt)).toBe('Cập nhật lúc 09:30 · 12/11/2026');
+
+    // Another number half typed: the reload is still for the phone shown, and leaves the field alone.
+    await userEvent.clear(phoneField(dict));
+    await enter(phoneField(dict), '0909');
+    updatedAt = '2026-11-12T03:05:00.000Z';
+    await userEvent.click(reloadButton(dict));
+    expect(await screen.findByText(line(updatedAt))).toBeInTheDocument();
+    expect(sent('/api/loyalty/lookup').at(-1)).toEqual({ phone: PHONE, lookupToken: TOKEN });
+    expect(sent('/api/auth/otp/request')).toHaveLength(1);
+    expect(reloadButton(dict)).toHaveFocus();
+    expect(phoneField(dict)).toHaveValue('0909');
+  });
+
+  it('hides the result and asks a new code for the same phone when the unlock has expired at a reload', async () => {
+    let live = true;
+    const { sent } = network({ lookup: ({ lookupToken }) => (lookupToken && live ? ok(RESULT) : UNVERIFIED()) });
+    const { dict } = await open();
+    await askFor(dict);
+    await typeCode(dict);
+    await result(dict);
+    await popupGone();
+    await userEvent.clear(phoneField(dict));
+    live = false;
+    await userEvent.click(reloadButton(dict));
+    expect(within(await popup(dict)).getByText(/0938 123 123/)).toBeInTheDocument();
+    expect(screen.queryByText(RESULT.name!)).not.toBeInTheDocument();
+    expect(sent('/api/auth/otp/request')).toEqual([{ identifier: PHONE, purpose: 'lookup' }, { identifier: PHONE, purpose: 'lookup' }]);
+
+    live = true;
+    await typeCode(dict);
+    await result(dict);
+    await popupGone();
+    expect(phoneField(dict)).toHaveValue('0938 123 123');
+    expect(greeting('Minh Anh')).toHaveFocus();
+  });
+
+  it('gives focus to the form when a reload is refused and the new code cannot be sent', async () => {
+    let live = true;
+    network({ lookup: ({ lookupToken }) => (lookupToken && live ? ok(RESULT) : UNVERIFIED()), send: () => (live ? ok(CHALLENGE) : DOWN()) });
+    const { dict } = await open();
+    await askFor(dict);
+    await typeCode(dict);
+    await result(dict);
+    await popupGone();
+    live = false;
+    await userEvent.click(reloadButton(dict));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.code.sendFailed));
+    noResult(dict);
+    expect(phoneField(dict)).toHaveFocus();
+  });
+
+  it.each(locales)('keeps the old figures and says so when a reload fails, until one works, in %s', async (locale) => {
+    let down = false;
+    network({ lookup: () => (down ? DOWN() : ok(RESULT)) });
+    const { dict, t } = await open(locale);
+    await askFor(dict);
+    await result(dict);
+    down = true;
+    await userEvent.click(reloadButton(dict));
+    expect(await screen.findByText(t.reloadFailed)).toHaveAttribute('role', 'alert');
+    expect(screen.getByText(RESULT.name!)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    down = false;
+    await userEvent.click(reloadButton(dict));
+    await waitFor(() => expect(screen.queryByText(t.reloadFailed)).not.toBeInTheDocument());
+  });
+
+  it('sends one reload for a double press', async () => {
+    let answer!: (response: Response) => void;
+    let first = true;
+    const { sent } = network({ lookup: () => (first ? ok(RESULT) : new Promise((resolve) => { answer = resolve; })) });
+    const { dict } = await open();
+    await askFor(dict);
+    await result(dict);
+    first = false;
+    await userEvent.dblClick(reloadButton(dict));
+    expect(sent('/api/loyalty/lookup')).toHaveLength(2);
+    await act(async () => answer(ok(RESULT)));
+  });
+});
+
+describe("a member's own result", () => {
+  beforeEach(() => {
+    useSessionStore.setState({ user: MEMBER, status: 'authenticated' });
+    selfFetch.mockImplementation(async () => ok(OWN));
+  });
+
+  it('shows as the page opens, with the form above and focus left alone, from a read that leaves the tier-up notice alone', async () => {
+    network();
+    const { dict } = await open();
+    expect(within(await result(dict)).getByText(OWN.phone)).toBeInTheDocument();
+    expect(phoneField(dict)).toHaveValue('');
+    expect(document.body).toHaveFocus();
+    expect(fetch).not.toHaveBeenCalled();
+    // Only `/api/loyalty` spends the notice, and a visit here never reads it.
+    expect(selfFetch.mock.calls).toEqual([['/api/loyalty/lookup']]);
+  });
+
+  it('needs no code for their own number', async () => {
+    const { sent } = network({ lookup: ({ phone }) => (phone === OWN.phone ? ok({ ...OWN, totalSpend: 2_200_000 }) : UNVERIFIED()) });
+    const { dict } = await open();
+    await askFor(dict, OWN.phone);
+    await waitFor(() => expect(greeting(OWN.name!)).toHaveFocus());
+    expect(screen.getByText('2.200.000₫')).toBeInTheDocument();
+    expect(sent('/api/auth/otp/request')).toEqual([]);
+  });
+
+  it("gives way to another number's result after its code, and stays when that pop-up is closed", async () => {
+    network();
+    const { dict } = await open();
+    await askFor(dict);
+    await userEvent.click(within(await popup(dict)).getByRole('button', { name: dict.common.close }));
+    await popupGone();
+    await waitFor(() => expect(submit(dict)).toHaveFocus());
+    expect(greeting(OWN.name!)).toBeInTheDocument();
+
+    await userEvent.click(submit(dict));
+    await typeCode(dict);
+    await waitFor(() => expect(greeting('Minh Anh')).toHaveFocus());
+    expect(screen.queryByText(OWN.name!)).not.toBeInTheDocument();
+  });
+
+  it('goes, and a code is asked, when the session has ended at a reload', async () => {
+    network();
+    const { dict } = await open();
+    await userEvent.click(reloadButton(dict));
+    expect(within(await popup(dict)).getByText(/0912 345 678/)).toBeInTheDocument();
+    expect(screen.queryByText(OWN.name!)).not.toBeInTheDocument();
+  });
+
+  it('goes with the session on signing out, and so does a number looked up since', async () => {
+    network();
+    const { dict, refresh } = await open();
+    await askFor(dict);
+    await typeCode(dict);
+    await waitFor(() => expect(greeting('Minh Anh')).toBeInTheDocument());
+    selfFetch.mockImplementation(async () => signedOut());
+    await refresh();
+    noResult(dict);
+    expect(phoneField(dict)).toHaveValue('');
+  });
+
+  it('appears on signing in from this page', async () => {
+    useSessionStore.setState({ user: null, status: 'anonymous' });
+    selfFetch.mockImplementation(async () => signedOut());
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ user: MEMBER })));
+    const { dict, refresh } = await open();
+    noResult(dict);
+    act(() => openAuth('sign-in'));
+    await signInThroughPopup('vi', MEMBER.phone);
+    expect(nav.refresh).toHaveBeenCalledOnce();
+    selfFetch.mockImplementation(async () => ok(OWN));
+    await refresh();
+    expect(greeting(OWN.name!)).toBeInTheDocument();
+  });
+
+  it("is where the Account Menu's tier card leads, also from another number's result", async () => {
+    const card = { tier: OWN.tier, tiers: [...TIERS], next: { tier: OWN.next!.tier, remaining: OWN.next!.remaining }, topTierBenefit: 'x' };
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path === '/api/loyalty') return ok({ member: card });
+      if (path === '/api/vouchers') return ok({ counts: { available: 0 } });
+      return ok(RESULT);
+    }));
+    const { dict, refresh } = await open();
+    await askFor(dict);
+    await waitFor(() => expect(greeting('Minh Anh')).toBeInTheDocument());
+
+    const menu = render(<AccountMenu open onOpenChange={() => {}} locale="vi" dict={dict} />);
+    const link = await screen.findByRole('link', { name: new RegExp(formatPrice(OWN.next!.remaining, 'VND', 'vi')) });
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(link.getAttribute('href')!, { stripLocale: true }))).toEqual({ viaDynamic: false });
+    expect(link).toHaveAttribute('href', '/vi/loyalty');
+    menu.unmount();
+    // Followed, the address is read again, here as from any other page.
+    selfFetch.mockImplementation(async () => ok({ ...OWN, updatedAt: '2026-11-12T04:00:00.000Z' }));
+    await refresh();
+    expect(greeting(OWN.name!)).toBeInTheDocument();
+  });
+
+  it.each(locales)('leaves the form and says so when it cannot be read, in %s', async (locale) => {
+    selfFetch.mockImplementation(async () => DOWN());
+    const { dict, t } = await open(locale);
+    expect(screen.getByRole('alert')).toHaveTextContent(t.failed);
+    noResult(dict);
+    expect(submit(dict)).toBeEnabled();
+  });
+});
+
+describe('the spend panel', () => {
+  it.each(locales.flatMap((locale) => TIERS.map((tier, i) => [locale, tier, TIERS[i + 1]] as const)))('%s, %s: reads out the total, the tier and the message, not the medals', async (locale, tier, above) => {
+    const next = above && { tier: above, remaining: 1_234_000, benefit: 'giảm 15%' };
+    selfFetch.mockImplementation(async () => ok({ ...RESULT, tier, next, progress: next && 0.25, topTierBenefit: next ? undefined : 'Giảm 15% mọi đơn hàng' }));
+    const { dict, t } = await open(locale);
+    const panel = document.querySelector<HTMLElement>('[data-slot="spend-panel"]')!;
+    const track = panel.querySelector<HTMLElement>('[data-slot="spend-track"]')!;
+    // Every tier's name and minimum spend is drawn, out of a screen reader's way.
+    for (const { id, minSpend } of RESULT.tiers) expect(track).toHaveTextContent(`${dict.tiers[id]}${formatPrice(minSpend, 'VND', locale)}`);
+    expect(track).toHaveAttribute('aria-hidden', 'true');
+
+    const isHeard = (el: Element) => !el.closest('[aria-hidden="true"]');
+    const heard = [...panel.querySelectorAll('p')].filter(isHeard).map((p) => p.textContent);
+    const tierLine = fill(dict.accountMenu.topTier, { tier: dict.tiers[tier] });
+    expect(heard).toEqual([
+      t.totalSpend, formatPrice(RESULT.totalSpend, 'VND', locale), tierLine,
+      next ? fill(t.toNext, { amount: formatPrice(next.remaining, 'VND', locale), tier: dict.tiers[next.tier], benefit: next.benefit }) : 'Giảm 15% mọi đơn hàng',
+    ]);
+    expect(within(panel).queryAllByRole('img')).toEqual([]);
   });
 });

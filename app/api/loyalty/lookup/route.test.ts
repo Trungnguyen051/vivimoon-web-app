@@ -10,7 +10,7 @@ vi.mock('next/headers', () => ({
 
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
 
-const { POST: lookup } = await import('./route');
+const { GET: own, POST: lookup } = await import('./route');
 const { GET: member } = await import('../route');
 const { POST: otpRequest } = await import('@/app/api/auth/otp/request/route');
 const { POST: otpVerify } = await import('@/app/api/auth/otp/verify/route');
@@ -19,6 +19,7 @@ const { accountByPhone, LOOKUP_TTL_MS, resetMockAuthState } = await import('@/li
 const { addSpend, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
 const { mockOrders, ordersToward, resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
 const { loyaltyLookupSchema, TIERS } = await import('@/lib/api/schemas/loyalty');
+const { users } = await import('@/content/mock');
 
 /** The thresholds the design draws (1007:3380). */
 const MIN_SPEND = { thuong: 0, vilenser: 1_500_000, 'vip-vilenser': 5_000_000, 'svip-vilenser': 10_000_000 };
@@ -140,11 +141,31 @@ describe('POST /api/loyalty/lookup', () => {
     await place('Lê Hà');
     expect(await read(UNKNOWN)).toMatchObject({ name: 'Lê Hà', memberSince: '2026-09', totalSpend: first.totals.total });
   });
+});
 
-  it('leaves the tier-up notice for the Account Menu', async () => {
-    jar.set('vivimoon_session', signSession(MEMBER.id));
-    addSpend(MEMBER.phone, MIN_SPEND['vip-vilenser']);
-    expect(JSON.stringify((await ask(MEMBER.phone)).body)).not.toContain('tierUp');
-    expect((await (await member()).json()).data.member.tierUp).toBe('vip-vilenser');
+describe('GET /api/loyalty/lookup', () => {
+  it.each(users.map((u) => [u.id, u.phone]))('answers member %s with the result their own phone gives, with no phone and no code sent', async (id, phone) => {
+    jar.set('vivimoon_session', signSession(id));
+    const answer = await (await own()).json();
+    const asked = (await ask(phone)).body.data;
+    expect(loyaltyLookupSchema.parse(answer.data)).toEqual({ ...asked, updatedAt: answer.data.updatedAt });
+    expect(answer.data.phone).toBe(phone);
   });
+
+  it('refuses a visitor, and a session whose account is gone', async () => {
+    const visitor = await own();
+    expect([visitor.status, (await visitor.json()).error.code]).toEqual([401, 'unauthorized']);
+    jar.set('vivimoon_session', signSession('u-gone'));
+    expect((await (await own()).json()).error.code).toBe('unauthorized');
+  });
+});
+
+it('neither lookup read carries or spends the tier-up notice: it stays with the Account Menu', async () => {
+  jar.set('vivimoon_session', signSession(MEMBER.id));
+  addSpend(MEMBER.phone, MIN_SPEND['vip-vilenser']);
+  for (const answer of [await (await own()).json(), (await ask(MEMBER.phone)).body]) {
+    expect(answer.data.tier).toBe('vip-vilenser');
+    expect(JSON.stringify(answer)).not.toContain('tierUp');
+  }
+  expect((await (await member()).json()).data.member.tierUp).toBe('vip-vilenser');
 });

@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor } from 'storybook/test';
-import { sentCode } from '@/.storybook/handlers';
+import { http } from 'msw';
+import { fail, LOOKED_UP_AT, sentCode } from '@/.storybook/handlers';
 import { holdCountdown } from '@/.storybook/hold-countdown';
 import { LoyaltyView } from '@/app/[locale]/loyalty/loyalty-view';
+import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
+import { useSessionStore } from '@/features/session/session-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { LG_UP } from '@/lib/utils/breakpoints';
@@ -17,7 +20,7 @@ const PHONES = { vip: '0938123123', vilenser: '0912345678', svip: '0987654321', 
  * The Loyalty Lookup page under the route's own padding. The lookup, the code request and the code check are answered by Mock
  * Service Worker from the house mocks (`.storybook/handlers.ts`): a story types a phone, and the code that was sent. Desktop
  * `972:5076` (form), `1007:622` (filled), `1007:1778` and `1007:2635` (pop-up), `1007:3305` (result); phone `1139:11805`,
- * `1140:11944`, `2301:66366`, `2301:66394`, `1140:12757`. "Tải lại", the spend track and the club sections come with later tickets of #466.
+ * `1140:11944`, `2301:66366`, `2301:66394`, `1140:12757`. The club sections come with later tickets of #466.
  *
  * @summary The loyalty lookup page from an empty form to its result, at 1440 and 375.
  */
@@ -30,8 +33,9 @@ const meta = {
   decorators: [(Story) => <div className="-m-6 flex min-h-[720px] flex-col"><Story /></div>],
   beforeEach: () => holdCountdown(),
   args: {
+    own: null,
     locale: 'vi',
-    dict: { loyaltyLookup: t, auth: dict.auth, tiers: dict.tiers, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone },
+    dict: { loyaltyLookup: t, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone },
   },
 } satisfies Meta<typeof LoyaltyView>;
 
@@ -56,6 +60,16 @@ async function typeCode(code: string) {
   await userEvent.type(screen.getByLabelText(dict.auth.otpCode), code);
   await userEvent.click(screen.getByRole('button', { name: dict.auth.code.submit }));
 }
+/** The card's and the panel's words; the names and minimum spends drawn on the track are not counted. */
+async function showsResult(texts: string[]) {
+  for (const text of texts) await expect(screen.getByText(text, { ignore: '[aria-hidden] *' })).toBeVisible();
+  await expect(screen.getByText('Cập nhật lúc 09:30 · 12/11/2026')).toBeVisible();
+  // "Tải lại" is blue Body 18 on desktop, gold Body 12 with its 14px icon on a phone.
+  const reload = screen.getByRole('button', { name: t.reload });
+  const { color, fontSize } = getComputedStyle(reload);
+  const icon = reload.querySelector('svg')!.getBoundingClientRect().width;
+  await expect([color, fontSize, icon]).toEqual(window.matchMedia(LG_UP).matches ? ['rgb(8, 144, 255)', '18px', 0] : ['rgb(153, 126, 79)', '12px', 14]);
+}
 /** The whole flow, to the result under the form. */
 async function toResult(phone: string, greeting: string, texts: string[]) {
   await toCode(phone);
@@ -63,7 +77,7 @@ async function toResult(phone: string, greeting: string, texts: string[]) {
   const heading = await screen.findByRole('heading', { level: 2, name: greeting });
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await expect(heading).toHaveFocus();
-  for (const text of [phone, ...texts]) await expect(screen.getByText(text)).toBeVisible();
+  await showsResult([phone, ...texts]);
   await noSidewaysScroll();
 }
 
@@ -140,7 +154,7 @@ export const WrongCodeMobile: Story = { ...at('mobile'), ...wrongCode };
 const result: Story = {
   play: async () => toResult(PHONES.vip, 'Xin chào, Minh Anh', ['Nguyễn Minh Anh', '03/2025', 'Vip Vilenser', '6.250.000₫']),
 };
-/** @summary Use for the result at 1440 (`1007:3305`): greeting, Vip Vilenser card and total spend. */
+/** @summary Use for the result at 1440 (`1007:3305`): greeting, when it was read, "Tải lại", Vip Vilenser card and spend panel. */
 export const ResultDesktop: Story = { ...at('desktop'), ...result };
 /** @summary Use for the result on a phone (`1140:12757`). */
 export const ResultMobile: Story = { ...at('mobile'), ...result };
@@ -172,3 +186,57 @@ const noOrder: Story = {
 export const NoDeliveredOrderDesktop: Story = { ...at('desktop'), ...noOrder };
 /** @summary Use for a phone with no delivered order on a phone. */
 export const NoDeliveredOrderMobile: Story = { ...at('mobile'), ...noOrder };
+
+/** The house mock's Vilenser member (`content/mock/users.ts`), signed in, with their own result as the page's server read gives it. */
+const MAI = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: PHONES.vilenser };
+const ownResult: Story = {
+  loaders: [async () => ({ own: { ...(await mockLoyalty.ownLookup(MAI.id))!, updatedAt: LOOKED_UP_AT } })],
+  // The preview signs every story out again.
+  beforeEach: () => useSessionStore.setState({ user: MAI, status: 'authenticated' }),
+  render: (args, { loaded }) => <LoyaltyView {...args} own={loaded.own} />,
+};
+const own: Story = {
+  ...ownResult,
+  play: async () => {
+    await expect(screen.getByRole('heading', { level: 2, name: 'Xin chào, Nguyễn Thị Mai' })).toBeVisible();
+    await showsResult([PHONES.vilenser, 'Vilenser', '2.150.000₫']);
+    await expect(phoneField()).toHaveValue('');
+    await noSidewaysScroll();
+  },
+};
+/** @summary Use for a signed-in member at 1440: their own result as the page opens (note `1290:28058`), the form above still empty for another number. */
+export const OwnResultDesktop: Story = { ...at('desktop'), ...own };
+/** @summary Use for a signed-in member's own result on a phone. */
+export const OwnResultMobile: Story = { ...at('mobile'), ...own };
+
+const reloadFailed: Story = {
+  ...ownResult,
+  play: async ({ msw }) => {
+    msw.use(http.post('/api/loyalty/lookup', () => fail('internal', 'Down')));
+    await userEvent.click(screen.getByRole('button', { name: t.reload }));
+    const line = await screen.findByText(t.reloadFailed);
+    await expect(getComputedStyle(line).color).toBe('rgb(212, 46, 46)');
+    await showsResult([PHONES.vilenser, '2.150.000₫']);
+    (document.activeElement as HTMLElement).blur();
+  },
+};
+/** @summary Use for a "Tải lại" that failed at 1440: the old figures stay and a red line says so. No frame draws it. */
+export const ReloadFailedDesktop: Story = { ...at('desktop'), ...reloadFailed };
+/** @summary Use for a "Tải lại" that failed on a phone. */
+export const ReloadFailedMobile: Story = { ...at('mobile'), ...reloadFailed };
+
+const expiredReload: Story = {
+  play: async ({ msw }) => {
+    await toResult(PHONES.vip, 'Xin chào, Minh Anh', ['Nguyễn Minh Anh']);
+    msw.use(http.post('/api/loyalty/lookup', () => fail('phone_unverified', 'Verify this phone to see its member tier')));
+    await userEvent.click(screen.getByRole('button', { name: t.reload }));
+    await screen.findByRole('dialog', { name: dict.auth.code.title });
+    await waitFor(() => expect(screen.getByLabelText(dict.auth.otpCode)).toHaveFocus());
+    await expect(screen.getByText(/0938 123 123/)).toBeVisible();
+    await expect(screen.queryByText('Nguyễn Minh Anh')).not.toBeInTheDocument();
+  },
+};
+/** @summary Use for a "Tải lại" after the 30 minutes of a code at 1440: the result is gone and a new code is asked for the same phone. */
+export const ExpiredReloadDesktop: Story = { ...at('desktop'), ...expiredReload };
+/** @summary Use for a "Tải lại" after the 30 minutes of a code, on a phone. */
+export const ExpiredReloadMobile: Story = { ...at('mobile'), ...expiredReload };

@@ -541,7 +541,9 @@ export const en = {
     failed: "We couldn't look that up. Please try again.",
     result: 'Lookup result', greeting: 'Hello', greetingNamed: 'Hello, {name}',
     card: { name: 'Name', phone: 'Phone number', memberSince: 'Member since' },
-    totalSpend: 'Total spend',
+    totalSpend: 'Total spend', toNext: '{amount} more to reach {tier} — {benefit}',
+    updatedAt: 'Updated at {time} · {date}', reload: 'Reload',
+    reloadFailed: "We couldn't reload this. Please try again.",
   },
   addressBook: {
     title: 'Address book', open: 'Choose from saved addresses', openShort: 'Choose a saved address', close: 'Close',
