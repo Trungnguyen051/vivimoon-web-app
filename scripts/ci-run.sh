@@ -2,7 +2,8 @@
 # Waits for the full CI check of a pushed branch and prints `HEAD <sha>`, the run's link and its result; exits non-zero
 # unless every check passed. The output is the branch's proof that the full suites ran (docs/agents/checks.md).
 # A branch with an open PR gets a run on every push, so that run is the one waited for; a branch with none (a ticket
-# branch of a multi-ticket build) has a run requested for it. Takes about 3 minutes: run it in the background.
+# branch of a multi-ticket build) has a run requested for it. Takes about 3 minutes: run it in the background,
+# or from a subagent in the foreground with the Bash tool's `timeout` at 600000 (its default cuts the run off at 2).
 # Usage: scripts/ci-run.sh <pushed branch>
 set -euo pipefail
 branch=${1:?usage: ci-run.sh <pushed branch>}
