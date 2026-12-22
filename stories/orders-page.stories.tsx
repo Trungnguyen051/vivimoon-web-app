@@ -110,19 +110,22 @@ export const AllDesktop: Story = {
 };
 
 /**
- * @summary Use to check "Tất cả" on a phone: tabs that scroll sideways and stick under the site header (note 1355:26380), the title bar and cards with the short "Chi tiết" (1355:25320).
+ * @summary Use to check "Tất cả" on a phone: tabs that scroll sideways and leave with the page, the title bar and cards with the short "Chi tiết" (1355:25320).
  *
- * The story has no site header, so the stuck row's offset shows as a gap above it. The play function reads the computed style (sticky, 49px);
- * the test frame does not scroll the page, so the scrolled position is measured in a browser (`429-polish/measurements.json`).
+ * The frames' note 1355:26380 asks for a sticky row; the owner overruled it (spec #425, round 2). The play function scrolls the page and
+ * checks the row moved up by as much.
  */
 export const AllMobile: Story = {
   args: { who: 'u-001', tab: 'all' }, ...mobile,
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('link', { name: t.card.details }).length).toBeGreaterThan(0);
-    await expect(canvas.getByRole('tablist')).toBeVisible();
-    const row = getComputedStyle(canvas.getByRole('tablist').closest('[data-slot="tabs"]')!);
-    await expect(row.position).toBe('sticky');
-    await expect(row.top).toBe('49px');
+    const row = canvas.getByRole('tablist');
+    await expect(row).toBeVisible();
+    const top = row.getBoundingClientRect().top;
+    window.scrollTo({ top: 300, behavior: 'instant' });
+    await expect(window.scrollY).toBeGreaterThan(0);
+    await expect(row.getBoundingClientRect().top).toBeCloseTo(top - window.scrollY, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   },
 };
 
