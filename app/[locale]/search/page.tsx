@@ -1,8 +1,5 @@
-import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { ArticleCard } from '@/components/commerce/article-card';
-import { ProductGrid } from '@/components/commerce/product-grid';
 import { SearchField } from '@/components/commerce/search-field';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
@@ -14,6 +11,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { productListPath } from '@/lib/products/listing-url';
 import { readSearch, searchHref, searchPath } from '@/lib/search/search-url';
+import { ArticleResults, LensResults } from './result-blocks';
 
 type SearchPageProps = {
   params: Promise<{ locale: string }>;
@@ -26,16 +24,6 @@ export async function generateMetadata({ params, searchParams }: SearchPageProps
   // The page answers both with something else: not found, or the product list.
   if (!isLocale(locale) || !asked) return {};
   return { title: fill(getDictionary(locale).search.title, { q: asked.q }) };
-}
-
-/** One kind of result. Its heading is drawn on "Tất cả" only; on its own tab it still names the block for a screen reader. */
-function ResultBlock({ title, headed, children }: { title: string; headed: boolean; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-6 lg:gap-8">
-      <h2 className={headed ? 'text-title-24 text-neutral-1 lg:text-title-32' : 'sr-only'}>{title}</h2>
-      {children}
-    </section>
-  );
 }
 
 /**
@@ -54,6 +42,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   const t = dict.search;
   const { lenses, lensTotal, articles, articleTotal } = await search.getResults(asked);
   const counts: Record<SearchTab, number> = { all: lensTotal + articleTotal, lens: lensTotal, blog: articleTotal };
+  const headed = tab === 'all';
 
   return (
     <PageTransition>
@@ -64,7 +53,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
             <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>
             <span className="max-lg:hidden">{fill(t.title, { q })}</span>
           </h1>
-          {/* Keyed on the words: a new Search, or Back to an older one, fills it again. */}
+          {/* Keyed on the words: a link to another Search, which reloads nothing, fills it again. */}
           <SearchField key={q} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
         </div>
 
@@ -81,22 +70,8 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
 
         {/* A phone's focused card stops below the header and the stuck row, not under them (WCAG 2.4.11). */}
         <div className="flex flex-col gap-6 max-lg:[&_:is(a,button)]:scroll-mt-[calc(var(--site-header-height)+2.25rem)] lg:gap-8">
-          {lenses.length > 0 ? (
-            <ResultBlock title={t.tabs.lens} headed={tab === 'all'}>
-              <ProductGrid products={lenses} locale={locale} dict={dict} listId="search" className="gap-2.75 lg:gap-4" />
-            </ResultBlock>
-          ) : null}
-          {articles.length > 0 ? (
-            <ResultBlock title={t.tabs.blog} headed={tab === 'all'}>
-              <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-                {articles.map((article) => (
-                  <li key={article.slug}>
-                    <ArticleCard article={article} locale={locale} readingTime={dict.articles.readingTime} words={q} />
-                  </li>
-                ))}
-              </ul>
-            </ResultBlock>
-          ) : null}
+          {lenses.length > 0 ? <LensResults lenses={lenses} headed={headed} locale={locale} dict={dict} /> : null}
+          {articles.length > 0 ? <ArticleResults articles={articles} words={q} headed={headed} locale={locale} dict={dict} /> : null}
         </div>
       </PageContainer>
     </PageTransition>

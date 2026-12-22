@@ -1,0 +1,152 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import SearchPage, { generateMetadata } from './page';
+import { mockSearch } from '@/lib/api/resources/search/mock';
+import { editorial } from '@/lib/api/resources/editorial';
+import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_TABS, type SearchTab } from '@/lib/api/schemas/search';
+import { locales, type Locale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
+import { readingMinutes } from '@/lib/editorial/reading-time';
+import { formatDate } from '@/lib/utils/format';
+
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/analytics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/analytics/analytics')>()),
+  track,
+}));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
+
+/** What the route is asked for at an address, as Next hands it over. */
+const propsAt = (address: string) => {
+  const url = new URL(address, 'https://vivimoon.test');
+  const [, locale, page] = url.pathname.split('/');
+  expect(page).toBe('search');
+  const query: Record<string, string | string[]> = {};
+  for (const key of url.searchParams.keys()) {
+    const all = url.searchParams.getAll(key);
+    query[key] = all.length > 1 ? all : all[0];
+  }
+  return { params: Promise.resolve({ locale }), searchParams: Promise.resolve(query) };
+};
+async function open(address: string) {
+  cleanup();
+  return render(await SearchPage(propsAt(address)));
+}
+
+const tabs = (locale: Locale) => within(screen.getByRole('navigation', { name: getDictionary(locale).search.tabsLabel }));
+const tabName = (locale: Locale, tab: SearchTab, count: number) => {
+  const t = getDictionary(locale).search;
+  return fill(t.tabLabel, { label: t.tabs[tab], count });
+};
+const lensSlugs = () =>
+  [...document.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')].map((a) => a.getAttribute('href')!.split('/product/')[1]);
+const articleLinks = () => screen.queryAllByRole('link').filter((a) => a.getAttribute('href')!.includes('/articles/'));
+
+describe.each(locales)('the results page (%s)', (locale) => {
+  const dict = getDictionary(locale);
+  const t = dict.search;
+
+  beforeEach(() => track.mockClear());
+
+  it('titles the page and the browser tab with the words as typed', async () => {
+    await open(`/${locale}/search?q=Gr%C3%A0y`);
+    const title = screen.getByRole('heading', { level: 1 });
+    // One wording per width; CSS shows one of them.
+    expect(title).toHaveTextContent(fill(t.title, { q: 'Grày' }));
+    expect(title).toHaveTextContent(fill(t.resultsFor, { q: 'Grày' }));
+    expect(await generateMetadata(propsAt(`/${locale}/search?q=Gr%C3%A0y`))).toEqual({ title: fill(t.title, { q: 'Grày' }) });
+  });
+
+  it('shows the first lenses, then the first Articles, in the order received', async () => {
+    const found = await mockSearch.getResults({ q: 'lens', tab: 'all' });
+    await open(`/${locale}/search?q=lens`);
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([t.tabs.lens, t.tabs.blog]);
+    expect(lensSlugs()).toEqual(found.lenses.map((lens) => lens.slug));
+    expect(lensSlugs()).toHaveLength(SEARCH_PAGE_SIZES.all.lenses);
+    expect(articleLinks().map((a) => a.getAttribute('href'))).toEqual(found.articles.map((a) => `/${locale}/articles/${a.slug}`));
+    expect(articleLinks()).toHaveLength(SEARCH_PAGE_SIZES.all.articles);
+  });
+
+  it('each tab carries its total and opens its own results for the same words', async () => {
+    const { lensTotal, articleTotal } = await mockSearch.getResults({ q: 'lens', tab: 'all' });
+    const counts = { all: lensTotal + articleTotal, lens: lensTotal, blog: articleTotal };
+    // A sort and a page on the address are dropped by every tab's link.
+    await open(`/${locale}/search?q=lens&tab=lens&sort=price-asc&page=2`);
+    const hrefs = SEARCH_TABS.map((tab) => tabs(locale).getByRole('link', { name: tabName(locale, tab, counts[tab]) }).getAttribute('href')!);
+    expect(hrefs).toEqual([`/${locale}/search?q=lens`, `/${locale}/search?q=lens&tab=lens`, `/${locale}/search?q=lens&tab=blog`]);
+
+    for (const [i, tab] of SEARCH_TABS.entries()) {
+      await open(hrefs[i]);
+      expect(tabs(locale).getByRole('link', { current: 'page' })).toHaveTextContent(tabName(locale, tab, counts[tab]));
+      expect(lensSlugs()).toHaveLength(Math.min(SEARCH_PAGE_SIZES[tab].lenses, lensTotal));
+      expect(articleLinks()).toHaveLength(Math.min(SEARCH_PAGE_SIZES[tab].articles, articleTotal));
+    }
+  });
+
+  it('reads an unknown tab as "Tất cả"', async () => {
+    await open(`/${locale}/search?q=gray&tab=guides`);
+    expect(tabs(locale).getByRole('link', { current: 'page' })).toHaveAttribute('href', `/${locale}/search?q=gray`);
+  });
+
+  it('leaves out a kind with nothing found, and its tab reads (0)', async () => {
+    await open(`/${locale}/search?q=${encodeURIComponent('đeo lens')}`);
+    expect(tabs(locale).getByRole('link', { name: tabName(locale, 'lens', 0) })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([t.tabs.blog]);
+  });
+
+  it('draws an Article as its picture, title, reading time and date, opening the Article', async () => {
+    await open(`/${locale}/search?q=gray&tab=blog`);
+    const [article] = (await mockSearch.getResults({ q: 'gray', tab: 'blog' })).articles;
+    const [card] = articleLinks();
+    const minutes = fill(dict.articles.readingTime, { count: readingMinutes(article.body[locale]) });
+    expect(card).toHaveTextContent(`${article.title[locale]}${minutes} · ${formatDate(article.publishedAt)}`);
+    expect(await editorial.getArticleBySlug(card.getAttribute('href')!.split('/articles/')[1])).toEqual(article);
+    // Every "gray" of the title, as it is written there.
+    expect([...card.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(article.title[locale].match(/gray/gi));
+  });
+
+  it('fills the field with the words, a GET form to this page', async () => {
+    await open(`/${locale}/search?q=%20gray%20&tab=lens`);
+    const field = screen.getByRole('searchbox', { name: t.field.label });
+    expect(field).toHaveValue('gray');
+    expect(field).toHaveAttribute('maxlength', String(SEARCH_MAX_LENGTH));
+    const form = field.closest('form')!;
+    expect(form.getAttribute('action')).toBe(`/${locale}/search`);
+    expect(form.method).toBe('get');
+    // Only the words: a new Search opens "Tất cả".
+    expect([...new FormData(form).keys()]).toEqual(['q']);
+  });
+
+  it('empties the field with its × and keeps the cursor there', async () => {
+    await open(`/${locale}/search?q=gray`);
+    await userEvent.click(screen.getByRole('button', { name: t.field.clear }));
+    const field = screen.getByRole('searchbox', { name: t.field.label });
+    expect(field).toHaveValue('');
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole('button', { name: t.field.clear })).not.toBeInTheDocument();
+  });
+
+  it('reports its lenses as the list "search"', async () => {
+    await open(`/${locale}/search?q=gray`);
+    expect(track).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'view_item_list', params: expect.objectContaining({ item_list_id: 'search' }),
+    }));
+  });
+
+  it.each(['', '?q=', '?q=%20%20', '?tab=lens', `?q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('opens the product list without words (%s)', async (query) => {
+    await expect(SearchPage(propsAt(`/${locale}/search${query}`)))
+      .rejects.toMatchObject({ digest: expect.stringContaining(`;/${locale}/collection/all-lenses;`) });
+    expect(await generateMetadata(propsAt(`/${locale}/search${query}`))).toEqual({});
+  });
+
+  it('takes the first of repeated words', async () => {
+    await open(`/${locale}/search?q=gray&q=brown`);
+    expect(screen.getByRole('searchbox')).toHaveValue('gray');
+  });
+});

@@ -1,6 +1,5 @@
 'use client';
 import { useRef, useState } from 'react';
-import Form from 'next/form';
 import { SearchLg, XClose } from '@untitledui/icons';
 import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -26,7 +25,7 @@ export function SearchField({ action, dict, defaultValue = '', className }: {
   const [text, setText] = useState(defaultValue);
   const input = useRef<HTMLInputElement>(null);
   return (
-    <Form
+    <form
       action={action}
       role="search"
       onSubmit={(e) => {
@@ -68,6 +67,6 @@ export function SearchField({ action, dict, defaultValue = '', className }: {
           <XClose aria-hidden className="size-4" />
         </button>
       ) : null}
-    </Form>
+    </form>
   );
 }

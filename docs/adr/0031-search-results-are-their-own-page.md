@@ -15,6 +15,7 @@ We chose:
 - **The results page is not a Listing.** Its lenses can be sorted and paged, not filtered.
 - **The Listing no longer takes `?q=`.** `/collection/<any>?q=gray` redirects to `/search?q=gray&tab=lens`, dropping any filters on the old link.
 - **Suggested Categories are removed.**
+- **Search has its own resource key.** `search` (`API_MODE_SEARCH`) depends on `catalog` and `editorial`: a result is a lens or an Article, so Search goes to the real API only when both have. It is not part of `discovery`, so Products Home does not wait for Articles. (Added by spec #484.)
 - **Mobile search opens full screen and adds one browser-history step**, so the back arrow, the phone's back swipe and the Android back button all close it.
 
 What a Search matches, how each sort orders, and which keywords are suggested are the backend's (ADR-0028) and are listed in `docs/backend-expectations.md`, not here.

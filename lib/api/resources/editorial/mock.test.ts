@@ -26,6 +26,7 @@ describe('mockEditorial', () => {
     const comfort = await mockEditorial.listArticles({ readingTheme: 'comfort' });
 
     expect(comfort.map((a) => a.slug)).toEqual([
+      'mat-nhay-cam-deo-lens-mau',
       'silicone-hydrogel-vs-lens-thuong',
       'deo-lens-bao-lau-la-du',
     ]);
@@ -95,6 +96,7 @@ describe('mockEditorial', () => {
     expect(found.map((a) => a.slug)).toEqual([
       'deo-lens-bao-lau-la-du',
       'silicone-hydrogel-vs-lens-thuong',
+      'mat-nhay-cam-deo-lens-mau',
     ]);
   });
 
