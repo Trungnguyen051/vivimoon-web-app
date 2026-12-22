@@ -83,7 +83,8 @@ export function VoucherTicket({
   const usedOrder = voucher.usedOn && usedHref
     ? { href: usedHref, text: fill(dict.usedOn, { code: voucher.usedOn.orderCode, date: formatDate(voucher.usedOn.usedAt) }) }
     : undefined;
-  const walletExpiry = fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) });
+  // The no-break space keeps "HSD {date}" on one line.
+  const walletExpiry = fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) }).replace(' ', '\u00a0');
   // The pop-up's "Dùng" and "Sử dụng ngay" both close it and hand the voucher on.
   const useFromPopup = onUse ? () => {
     setOpen(false);
@@ -113,12 +114,13 @@ export function VoucherTicket({
               {popup ? null : <span className={inCart || wallet ? undefined : 'lg:hidden'}> · {fill(dict.code, { code: voucher.code })}</span>}
             </p>
           </div>
-          <div className={cn('flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14', popup && 'justify-between')}>
+          {/* The wallet's line is long enough to wrap: inline, so "Điều kiện" follows the date and not the wrapped block's edge. */}
+          <div className={cn('flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14', wallet && 'block')}>
             {wallet ? (
               usedOrder ? (
-                <Link href={usedOrder.href} className="min-w-0 flex-1 text-neutral-3 underline-offset-2 hover:underline">{usedOrder.text}</Link>
+                <Link href={usedOrder.href} className="mr-2 text-neutral-3 underline-offset-2 hover:underline">{usedOrder.text}</Link>
               ) : (
-                <p className={cn('min-w-0 flex-1', voucher.daysLeft && active ? 'text-red-2' : 'text-neutral-3')}>
+                <p className={cn('mr-2 inline', voucher.daysLeft && active ? 'text-red-2' : 'text-neutral-3')}>
                   {voucher.daysLeft && active ? `${fillCount(dict.daysLeft, voucher.daysLeft, locale)} · ${walletExpiry}` : walletExpiry}
                 </p>
               )
@@ -131,7 +133,7 @@ export function VoucherTicket({
             )}
             {terms ? (
               // Drawn as the frame has it; the terms are already open, so it does nothing.
-              <span className="shrink-0 whitespace-nowrap text-blue">{dict.conditions}</span>
+              <span className="whitespace-nowrap text-blue">{dict.conditions}</span>
             ) : (
               <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="shrink-0 whitespace-nowrap text-blue hover:underline max-lg:tap-44">
                 {dict.conditions}
@@ -145,7 +147,7 @@ export function VoucherTicket({
             value={voucher.code}
             checked={picked}
             disabled={greyed}
-            // The pop-up's radio sits at the top right, so "Điều kiện" can take the row's right end.
+            // The pop-up's radio sits at the top right, so the date and "Điều kiện" get the row's full width.
             className={popup ? 'absolute top-3 right-3' : undefined}
             onChange={() => onPick?.(voucher.code)}
             aria-labelledby={titleId}
