@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ShieldTick, Star04, Stars01 } from '@untitledui/icons';
 import { apiRequest } from '@/lib/api/client';
 import { isPhone, phoneKey, type OtpChallenge } from '@/lib/api/schemas/auth';
@@ -20,6 +21,7 @@ import { PhoneInput } from '@/features/auth/phone-input';
 import { StepPopup } from '@/features/auth/step-popup';
 import { lockedLine } from '@/features/auth/step-parts';
 import { useOnce } from '@/features/auth/use-once';
+import { useSessionStore } from '@/features/session/session-store';
 import { LoyaltyResult, type LoyaltyResultDict } from './loyalty-result';
 
 type LoyaltyDict = LoyaltyResultDict & Pick<Dictionary, 'loyaltyClub' | 'auth'> & {
@@ -63,6 +65,7 @@ export function LoyaltyView({ own, locale, dict, club }: {
   const [reloadFailed, setReloadFailed] = useState(false);
   const result = lookedUp ?? mine;
   const { once } = useOnce();
+  const router = useRouter();
 
   // The unlock lives in this page's memory only: never in the address, a cookie or storage.
   const lookupToken = useRef<string | undefined>(undefined);
@@ -75,6 +78,14 @@ export function LoyaltyView({ own, locale, dict, club }: {
   const returnTo = useRef<HTMLElement | null>(null);
   /** The code the open pop-up waits for. An answer to any other came after the shopper closed its pop-up. */
   const awaitedOtp = useRef<string | null>(null);
+
+  // A session that ends while the page is open: the new read gives the view another `key`, and no figure outlives its owner's session.
+  useEffect(
+    () => useSessionStore.subscribe((now, before) => {
+      if (before.status === 'authenticated' && now.status === 'anonymous') router.refresh();
+    }),
+    [router],
+  );
 
   useEffect(() => {
     // In a microtask, to come after the one in which a pop-up that closed just before gives focus back.
