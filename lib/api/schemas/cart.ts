@@ -246,8 +246,6 @@ export const pricedCartSchema = z.object({
   // That option's quoted delivery time, in days.
   shippingEtaDays: z.number().int().positive().optional(),
   total: z.number().int().nonnegative(),
-  // Loyalty (GLOSSARY.md). What paying `total` earns: "Đơn này tích N điểm".
-  pointsToEarn: z.number().int().nonnegative().optional(),
   // Absent only when NO line could be priced: currency is read off the
   // catalogue variants, so a cart with nothing priceable has no currency to
   // report rather than a zero in some arbitrary one. Every total is 0 in

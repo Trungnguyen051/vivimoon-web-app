@@ -1,6 +1,6 @@
 # Guest orders earn Held Points, credited when an account verifies the phone
 
-**Status:** accepted; amended by ADR-0038 (see the note at the end). Settled during the buying-flow grill (Figma "Luồng mua hàng", screens 06 and 09).
+**Status:** superseded by ADR-0044 (there are no points); amended before that by ADR-0038 (see the note at the end). Settled during the buying-flow grill (Figma "Luồng mua hàng", screens 06 and 09).
 
 Until now Loyalty only existed on accounts, so a guest order earned nothing. The wireframe tells a guest "Đơn này tích 58 điểm · giữ theo SĐT của bạn" at checkout. On success it says "Bạn vừa tích 58 điểm… Điểm đang được giữ theo SĐT", with buttons to create an account. Converting guests into members is the point of both screens.
 

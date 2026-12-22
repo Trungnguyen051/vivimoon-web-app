@@ -35,7 +35,7 @@ export const notificationChannelSchema = z.enum(['zalo', 'sms', 'email']);
 export const placeOrderRequestSchema = z.object({
   lines: z.array(priceLineInputSchema).min(1),
   address: addressSchema,
-  // The phone points are held against, for a guest, and earned on, for a member (ADR-0024).
+  // The phone this order's total counts toward once it is delivered (ADR-0044).
   loyaltyPhone: z.string().refine(isPhone, 'Enter a valid Vietnamese phone number'),
   // The Shipping Option the shopper picked, from the shipping module's options read.
   shippingOptionId: z.string().min(1),

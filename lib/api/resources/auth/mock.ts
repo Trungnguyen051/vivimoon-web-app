@@ -1,5 +1,4 @@
 import { users as seedUsers, type MockUser } from '@/content/mock';
-import { loyalty } from '@/lib/api/resources/loyalty';
 // The mock itself, not the resource index: orders' mock reaches back here through account's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockOrders } from '@/lib/api/resources/orders/mock';
 import type { ApiErrorDetails, ErrorCode } from '@/lib/api/schemas/common';
@@ -85,13 +84,12 @@ function findByIdentifier(identifier: string): MockUser | undefined {
 
 /**
  * What the backend does when a phone is verified (ADR-0028). An account's phone is one it verified at sign-up
- * (ADR-0021) and can't change; social accounts have none. Claiming clears the Held Points, so a later OTP
- * sign-in credits nothing twice (ADR-0024); guest orders with that phone join the account at the same moment,
- * once and for good (ADR-0026). A failure must not report a sign-in that succeeded as failed; what's left waits for the next one.
+ * (ADR-0021) and can't change; social accounts have none. Guest orders with that phone join the account at that
+ * moment, once and for good (ADR-0026). A failure must not report a sign-in that succeeded as failed; what's left waits for the next one.
  */
 async function signedIn(user: User): Promise<OtpVerifyResult> {
   const { phone, id } = user;
-  if (phone) await Promise.allSettled([loyalty.claimHeld(phone, id), mockOrders.joinGuestOrders(phone, id)]);
+  if (phone) await mockOrders.joinGuestOrders(phone, id).catch(() => {});
   return { kind: 'session', user };
 }
 

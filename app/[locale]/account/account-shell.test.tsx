@@ -7,7 +7,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { mockLoyalty, resetMockLoyaltyState } from '@/lib/api/resources/loyalty/mock';
-import { TIERS, type LoyaltyBalance, type LoyaltyMember, type Tier } from '@/lib/api/schemas/loyalty';
+import { TIERS, type LoyaltyRead, type LoyaltyMember, type Tier } from '@/lib/api/schemas/loyalty';
 import { useSessionStore } from '@/features/session/session-store';
 import { lastToast, resetToasts } from '@/tests/toasts';
 import { ACCOUNT_MENU_ROWS } from '@/features/account-menu/rows';
@@ -166,7 +166,7 @@ describe('the profile card', () => {
 
 const answers = (member: LoyaltyMember) => async (path: string) => {
   if (path === '/api/account') return json(USER);
-  if (path === '/api/loyalty') return json({ balance: 0, history: [], member } satisfies LoyaltyBalance);
+  if (path === '/api/loyalty') return json({ member } satisfies LoyaltyRead);
   throw new Error(`unexpected read ${path}`);
 };
 
