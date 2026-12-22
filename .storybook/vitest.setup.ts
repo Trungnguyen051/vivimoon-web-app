@@ -16,6 +16,12 @@ import { FRAME_HEIGHT, FRAME_WIDTHS, isFrame } from './viewports';
  * Storybook resizes the frame to its own default while running the story, and a shot taken
  * straight after that came out blank, at the wrong width, or a pixel short.
  */
+// No transitions: Chrome keeps text it first drew while a pop-up scaled open, half a pixel off, after the scale ends, so the shot
+// depended on the machine's speed. Not `reducedMotion`: the app's rule for it still fades, and a story checking visibility meets the fade.
+const still = document.createElement('style');
+still.textContent = '*, *::before, *::after { transition: none !important; }';
+document.head.append(still);
+
 // Wall clock, not a frame count: a machine busy with other suites drops frames, and 120 of them ran out exactly then (#340).
 const BUDGET_MS = 5000;
 

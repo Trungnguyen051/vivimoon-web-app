@@ -14,7 +14,7 @@ You build one ticket, N, of a spec. Your prompt names the ticket, the spec, your
 6. Merge the local integration branch into yours, resolve conflicts, read `notes/index.md` again so rules added mid-run apply, run the tests of the page or component you changed (a sibling ticket may have changed the same interaction and its test), then run the checks and save the evidence listed in step 4 of [SKILL.md](SKILL.md). Keep pictures in the evidence folder root (`check-evidence.sh` reads `*.png` there only), save every file `criteria.md` cites before citing it, and edit proof lines only, never a quoted criterion (regenerate from the ticket file if in doubt). A ticket with a phone frame saves a full-page PNG at 375 and at 360, not viewport-only. A test that times out is a slow test: name it in `slow-tests.md` in your evidence folder, and never fix it by a re-run alone. Update visual baselines only for screens the ticket changes on purpose.
 7. Keep your work as commits on your branch; the orchestrator pushes. Set work aside with a WIP commit.
 8. Before reporting, run `.claude/skills/implement-spec/check-evidence.sh <evidence-folder> <worktree> <ticket>` (with `BASE=<integration branch>`) and fix every FAIL it prints.
-9. Report in 3 lines: done or blocked, your evidence folder, your last commit sha. Do not hand back (SubagentHandback) until fully done, and end with a plain-text final reply: a hand-back spent on "waiting on background work" is your one report, and the real one is refused. The orchestrator puts this line in every brief.
+9. Report in 3 lines: done or blocked, your evidence folder, your last commit sha. Do not hand back (SubagentHandback) until fully done, and end with a plain-text final reply: a hand-back spent on "waiting on background work" is your one report, and the real one is refused. The orchestrator puts this line in every brief. At 60% context, write the handoff file and report `blocked: handoff at <path>` in this 3-line form: that counts as finished.
 
 ## Your own ports
 
@@ -24,7 +24,7 @@ Run the unit suite as `scripts/suite-lock.sh npm test -- --maxWorkers=50%`. Only
 
 ## Using less
 
-Every step re-reads your whole history, so what enters it early is paid for on every later step.
+Every step re-reads your whole history, so what enters it early is paid for on every later step. Follow [the context rules](../../../docs/agents/context-rules.md); your reviewers take a big diff by area, noise left out.
 
 - **Figma:** reading the frames the ticket lists is not optional; the evidence reviewer fails a listed frame that `decisions.md` does not show was read. Call `get_metadata` on a frame first, then `get_design_context` only on the child nodes you build. Never pull a whole-page frame into your own context; if you need one, send a Haiku helper to read it (a trivial chore) and hand back a short summary.
 - **Batch shell work:** chain related commands in one Bash call (`npm run typecheck && npm run lint && ...`), not one command per step.

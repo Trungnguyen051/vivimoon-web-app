@@ -1,0 +1,10 @@
+# Keep context small (every build, fix, plan and review session)
+
+What enters your context is paid for on every later step.
+
+1. **Diffs:** `git diff --stat` first, then only the files you need. Always leave out noise: `-- . ':!**/__screenshots__/**' ':!package-lock.json' ':!docs'` (keep `docs` when docs are the change). A big branch is reviewed by area, one reviewer each, never as one diff.
+2. **Too-big output saved to a file:** do not read it back whole. Narrow the command (grep, --jq, head) or read a part with offset and limit.
+3. **Files:** search, then read the part. Do not print several whole files in one command. Big ones to grep, never read whole: the dictionaries (`vi.ts`, `en.ts`), `docs/backend-expectations.md`, `GLOSSARY.md`, `app/globals.css`.
+4. **Tests and CI:** write full output to a file and print only the summary and the failures. `gh`: use `--json` with `--jq`; `gh pr checks | cut -f1,2`.
+5. **Delegate** wide searches, library source reading and log digging to a subagent that returns a short answer.
+6. **One session, one job** (a ticket or one feedback round). At 60% context, write a short handoff file, report to the orchestrator and stop.
