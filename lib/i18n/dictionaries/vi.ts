@@ -558,7 +558,10 @@ export const vi: Dictionary = {
     failed: 'Chưa tra cứu được. Vui lòng thử lại.',
     result: 'Kết quả tra cứu', greeting: 'Xin chào', greetingNamed: 'Xin chào, {name}',
     card: { name: 'Tên', phone: 'Số điện thoại', memberSince: 'Thành viên từ' },
-    totalSpend: 'Tổng chi tiêu',
+    totalSpend: 'Tổng chi tiêu', toNext: 'Còn {amount} nữa để lên {tier} — {benefit}',
+    updatedAt: 'Cập nhật lúc {time} · {date}', reload: 'Tải lại',
+    // No frame draws a failed reload: the old figures stay and one red line says so.
+    reloadFailed: 'Chưa tải lại được. Vui lòng thử lại.',
   },
   /** The Loyalty Lookup page's member club, in the frames' words: "tích điểm" and "Cộng dồn điểm" stay until the designer renames them (#422). */
   loyaltyClub: {

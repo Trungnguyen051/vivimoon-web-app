@@ -33,6 +33,9 @@ const ok = (data: unknown) => HttpResponse.json({ ok: true, data });
 export const fail = (code: ErrorCode, message: string, extra: Record<string, unknown> = {}) =>
   HttpResponse.json({ ok: false, error: { code, message, ...extra } }, { status: HTTP_STATUS[code] });
 
+/** When a story's Loyalty Lookup was read: 09:30 · 12/11/2026 in Vietnam, as `1007:3317` draws it. */
+export const LOOKED_UP_AT = '2026-11-12T02:30:00.000Z';
+
 const sessionUserId = () => useSessionStore.getState().user?.id ?? null;
 
 /** The schema's parse of `input`, or the 400 envelope the routes' `parseBody`/`parseQuery` send. */
@@ -138,12 +141,12 @@ export const handlers: HttpHandler[] = [
       return authError(error);
     }
   }),
-  // The Loyalty Lookup: the signed-in member's own phone, or one a code unlocked; any other is `phone_unverified`.
+  // The Loyalty Lookup: the signed-in member's own phone, or one a code unlocked; any other is `phone_unverified`. Its time is the frames', as a picture must not move.
   http.post('/api/loyalty/lookup', async ({ request }) => {
     const body = await parsedBody(loyaltyLookupRequestSchema, request);
     if ('response' in body) return body.response;
     const result = await loyalty.lookup(body.data, sessionUserId());
-    return result ? ok(result) : fail('phone_unverified', 'Verify this phone to see its member tier');
+    return result ? ok({ ...result, updatedAt: LOOKED_UP_AT }) : fail('phone_unverified', 'Verify this phone to see its member tier');
   }),
 
   http.get('/api/checkout', async () => {

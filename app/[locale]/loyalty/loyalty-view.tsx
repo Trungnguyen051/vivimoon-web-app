@@ -2,27 +2,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldTick, Star04, Stars01 } from '@untitledui/icons';
 import { apiRequest } from '@/lib/api/client';
-import { isPhone, type OtpChallenge } from '@/lib/api/schemas/auth';
+import { isPhone, phoneKey, type OtpChallenge } from '@/lib/api/schemas/auth';
 import type { LoyaltyClub, LoyaltyLookup } from '@/lib/api/schemas/loyalty';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
-import { formatPrice } from '@/lib/utils/format';
 import { ClubReasons } from '@/components/commerce/club-reasons';
 import { JoinBanner } from '@/components/commerce/join-banner';
 import { LookupHelper, LookupHero } from '@/components/commerce/lookup-hero';
-import { MemberCard } from '@/components/commerce/member-card';
 import { TierTable } from '@/components/commerce/tier-table';
-import { PageContainer } from '@/components/layout/page-container';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { CodeStep, requestCode } from '@/features/auth/code-step';
 import { PhoneInput } from '@/features/auth/phone-input';
 import { StepPopup } from '@/features/auth/step-popup';
-import { greetingName, lockedLine } from '@/features/auth/step-parts';
+import { lockedLine } from '@/features/auth/step-parts';
 import { useOnce } from '@/features/auth/use-once';
+import { LoyaltyResult, type LoyaltyResultDict } from './loyalty-result';
 
-type LoyaltyDict = Pick<Dictionary, 'loyaltyLookup' | 'loyaltyClub' | 'auth' | 'tiers'> & {
+type LoyaltyDict = LoyaltyResultDict & Pick<Dictionary, 'loyaltyClub' | 'auth'> & {
   /** The code pop-up's X. */
   close: string;
   /** The red line for a phone that is not a Vietnamese mobile. */
@@ -33,20 +30,33 @@ const ERROR_ID = 'loyalty-phone-error';
 const HELPER_ID = 'loyalty-phone-helper';
 
 /**
- * @summary The Loyalty Lookup page: a phone, its code, and the member card and total spend they open, and the member club.
+ * @summary The Loyalty Lookup page: a phone, its code, and the member card and spend panel they open, or a member's own at once; and the member club.
  *
  * The hero with its phone form, the code pop-up, and the result under them (`972:5076`, `1007:622`,
  * `1007:1778`, `1007:2635`, `1007:3305`; phone `1139:11805`, `1140:11944`, `1140:12757`). The read decides whether a code is
  * needed: it refuses a phone nobody proved with `phone_unverified`, the same for every number. Under them, always, the club.
  */
-export function LoyaltyView({ locale, dict, club }: { locale: Locale; dict: LoyaltyDict; /** The server's club content. */ club: LoyaltyClub }) {
+export function LoyaltyView({ own, locale, dict, club }: {
+  /**
+   * The signed-in member's own result, which shows until another phone's takes its place; `null` with nobody signed in. Read
+   * once: the page gives the view a new `key` for each server read.
+   */
+  own: LoyaltyLookup | null | 'failed';
+  locale: Locale;
+  dict: LoyaltyDict;
+  /** The server's club content. */
+  club: LoyaltyClub;
+}) {
   const t = dict.loyaltyLookup;
   const [phone, setPhone] = useState('');
-  const [error, setError] = useState<{ message: string; invalid?: boolean } | null>(null);
+  const [error, setError] = useState<{ message: string; invalid?: boolean } | null>(own === 'failed' ? { message: t.failed } : null);
   /** The code last sent, and the phone it went to. It outlives the pop-up's closing, so the step fades out with it. */
   const [sent, setSent] = useState<{ phone: string; challenge: OtpChallenge } | null>(null);
   const [codeOpen, setCodeOpen] = useState(false);
-  const [result, setResult] = useState<LoyaltyLookup | null>(null);
+  const [mine, setMine] = useState(own === 'failed' ? null : own);
+  const [lookedUp, setLookedUp] = useState<LoyaltyLookup | null>(null);
+  const [reloadFailed, setReloadFailed] = useState(false);
+  const result = lookedUp ?? mine;
   const { once } = useOnce();
 
   // The unlock lives in this page's memory only: never in the address, a cookie or storage.
@@ -54,28 +64,48 @@ export function LoyaltyView({ locale, dict, club }: { locale: Locale; dict: Loya
   const field = useRef<HTMLInputElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  /** Where closing the pop-up puts focus, unless the result is already there: it may arrive while the pop-up fades out. */
+  /** The result shown was just looked up, so focus belongs on its heading: not for a member's own as the page opens, nor a reload. */
+  const arrived = useRef(false);
+  /** Where closing the pop-up puts focus, unless its result is already there: it may arrive while the pop-up fades out. */
   const returnTo = useRef<HTMLElement | null>(null);
   /** The code the open pop-up waits for. An answer to any other came after the shopper closed its pop-up. */
   const awaitedOtp = useRef<string | null>(null);
 
   useEffect(() => {
     // In a microtask, to come after the one in which a pop-up that closed just before gives focus back.
-    if (result) queueMicrotask(() => heading.current?.focus());
+    if (arrived.current) queueMicrotask(() => heading.current?.focus());
   }, [result]);
 
   /**
-   * Asks for a phone's result; a refusal sends a code and opens the pop-up, unless the phone's code was `justVerified`: then it
-   * is a failure, not a reason for one more code. Any answer but a result hides the one shown.
+   * Asks for a phone's result; a refusal sends a code and opens the pop-up, unless the phone's code was just typed (`after:
+   * 'code'`): then it is a failure, not a reason for one more code. A looked-up phone's result goes with any answer but a result,
+   * except that a failed `reload` keeps the figures; a member's own goes only when it is refused, its session being over.
    */
-  async function lookUp(asked: string, justVerified = false) {
+  async function lookUp(asked: string, after: 'form' | 'code' | 'reload') {
+    setReloadFailed(false);
     const read = await once(() =>
       apiRequest<LoyaltyLookup>('/api/loyalty/lookup', { method: 'POST', body: { phone: asked, lookupToken: lookupToken.current } }),
     );
     if (!read) return;
-    setResult(read.ok ? read.data : null);
-    if (read.ok) return setError(null);
-    if (justVerified || read.error.code !== 'phone_unverified') return setError({ message: t.failed });
+    const isMine = mine !== null && phoneKey(asked) === phoneKey(mine.phone);
+    if (read.ok) {
+      arrived.current = after !== 'reload';
+      setLookedUp(isMine ? null : read.data);
+      if (isMine) setMine(read.data);
+      if (after !== 'reload') setError(null);
+      return;
+    }
+    const refused = read.error.code === 'phone_unverified';
+    if (after === 'reload' && !refused) return setReloadFailed(true);
+    arrived.current = false;
+    setLookedUp(null);
+    if (isMine && refused) setMine(null);
+    if (after === 'code' || !refused) return setError({ message: t.failed });
+    if (after === 'reload') {
+      // The button pressed goes with the result; the form takes over, with the phone it was for.
+      setPhone(asked);
+      field.current?.focus();
+    }
     const code = await once(() => requestCode(asked, 'lookup')());
     if (!code) return;
     if (!code.ok) return setError({ message: lockedLine(code.error, locale, dict.auth.code.locked) ?? dict.auth.code.sendFailed });
@@ -99,7 +129,7 @@ export function LoyaltyView({ locale, dict, club }: { locale: Locale; dict: Loya
 
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (isPhone(phone)) return lookUp(phone);
+    if (isPhone(phone)) return lookUp(phone, 'form');
     setError({ message: dict.invalidPhone, invalid: true });
     field.current?.focus();
   }
@@ -139,7 +169,7 @@ export function LoyaltyView({ locale, dict, club }: { locale: Locale; dict: Loya
         </form>
       </LookupHero>
 
-      <StepPopup open={codeOpen} onClose={closeCode} closeLabel={dict.close} finalFocus={() => heading.current ?? returnTo.current}>
+      <StepPopup open={codeOpen} onClose={closeCode} closeLabel={dict.close} finalFocus={() => (arrived.current ? heading.current : returnTo.current)}>
         {sent ? (
           <CodeStep
             key={sent.challenge.otpId}
@@ -158,33 +188,21 @@ export function LoyaltyView({ locale, dict, club }: { locale: Locale; dict: Loya
               if (awaitedOtp.current !== sent.challenge.otpId) return;
               lookupToken.current = verified.lookupToken;
               closeCode();
-              void lookUp(sent.phone, true);
+              void lookUp(sent.phone, 'code');
             }}
           />
         ) : null}
       </StepPopup>
 
       {result ? (
-        <section aria-label={t.result} className="pt-8 pb-8 lg:pt-6 lg:pb-14">
-          <PageContainer className="py-0 md:py-0">
-            <div className="mx-auto flex max-w-[1200px] flex-col gap-4 lg:gap-6">
-              <div className="flex flex-col gap-0.5 lg:gap-1.5">
-                <p className="text-body-12 text-primary-4 lg:text-body-18">{t.result}</p>
-                <h2 ref={heading} tabIndex={-1} className="text-title-20 text-neutral-1 outline-none lg:text-title-32">
-                  {result.name ? fill(t.greetingNamed, { name: greetingName({ ...result, name: result.name }) }) : t.greeting}
-                </h2>
-              </div>
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-                <MemberCard {...result} tierName={dict.tiers[result.tier]} dict={t.card} className="lg:w-120 lg:shrink-0" />
-                <div className="flex min-w-0 flex-col gap-0.5 rounded-[24px] border border-[#efe3d8] bg-white p-4 shadow-card-2 lg:flex-1 lg:p-8">
-                  <p className="text-body-12 text-neutral-2 lg:text-body-16">{t.totalSpend}</p>
-                  {/* Desktop fills the amount with the frames' `color/ink` #111, which has no token. */}
-                  <p className="text-title-24 text-neutral-1 lg:text-title-32 lg:text-[#111]">{formatPrice(result.totalSpend, 'VND', locale)}</p>
-                </div>
-              </div>
-            </div>
-          </PageContainer>
-        </section>
+        <LoyaltyResult
+          result={result}
+          headingRef={heading}
+          reloadFailed={reloadFailed}
+          onReload={() => void lookUp(result.phone, 'reload')}
+          locale={locale}
+          dict={dict}
+        />
       ) : null}
 
       <ClubReasons dict={dict.loyaltyClub.reasons} />

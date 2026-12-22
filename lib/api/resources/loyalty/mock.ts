@@ -89,6 +89,21 @@ function holderOf(phone: string): Pick<LoyaltyLookup, 'name' | 'shortName' | 'me
   return { memberSince, ...(name && { name }), ...(shortName && { shortName }) };
 }
 
+/** What the Loyalty Lookup says of one normalised phone, however it was unlocked. */
+function resultOf(phone: string): LoyaltyLookup {
+  const totalSpend = spendOf(phone);
+  const { tier, next, progress } = standingOf(totalSpend);
+  return {
+    phone,
+    ...holderOf(phone),
+    tier,
+    tiers: TIERS.map(({ id, minSpend }) => ({ id, minSpend })),
+    totalSpend,
+    updatedAt: new Date().toISOString(),
+    ...(next ? { next, progress } : { topTierBenefit: TOP_TIER_BENEFIT }),
+  };
+}
+
 // The two below are the mock backend's own, so they stay off `mockLoyalty`, the shape a real adapter has to match.
 
 /** A Loyalty Phone's total spend: what decides its tier. */
@@ -125,17 +140,13 @@ export const mockLoyalty = {
     const own = userId ? (await mockAuth.getUserById(userId))?.phone : undefined;
     const allowed = (own && phoneKey(own) === key) || (lookupToken && lookupTokenOpens(lookupToken, key));
     if (!allowed) return null;
-    const totalSpend = spendOf(key);
-    const { tier, next, progress } = standingOf(totalSpend);
-    return {
-      phone: key,
-      ...holderOf(key),
-      tier,
-      tiers: TIERS.map(({ id, minSpend }) => ({ id, minSpend })),
-      totalSpend,
-      updatedAt: new Date().toISOString(),
-      ...(next ? { next, progress } : { topTierBenefit: TOP_TIER_BENEFIT }),
-    };
+    return resultOf(key);
+  },
+
+  /** The member's own result, from their session alone; `null` with no such account. It leaves a pending tier-up notice alone too. */
+  async ownLookup(userId: string): Promise<LoyaltyLookup | null> {
+    const phone = (await mockAuth.getUserById(userId))?.phone;
+    return phone ? resultOf(phoneKey(phone)) : null;
   },
 };
 
