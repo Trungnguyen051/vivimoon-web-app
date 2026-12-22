@@ -37,6 +37,7 @@ expect 1 "a .jpg screenshot" "echo x > a.jpg"
 expect 1 "stories changed, no stories.md" "rm stories.md"
 expect 1 "stories.md with nothing for the owner" "echo s > stories.md"
 expect 1 "a screenshot that may catch a transition" "echo 'await page.screenshot({ path });' > measure.mjs"
+expect 1 "a screenshot that lets transitions run" "echo \"await page.screenshot({ path, animations: 'allow' });\" > measure.mjs"
 expect 0 "a screenshot with transitions finished" "echo \"await page.screenshot({ path, animations: 'disabled' });\" > measure.mjs"
 expect 1 "placeholder proof line" "printf '## 1. One criterion (spec: \"a line\")\nProof: [ ] -> done.\n## 2. Two\n' > criteria.md"
 expect 1 "cited file not in the folder" "printf '## 1. One criterion (spec: \"a line\")\n## 2. Two: see \`story-tests.txt\`\n' > criteria.md"
@@ -65,9 +66,9 @@ mkdir "$t/bin" && printf '#!/bin/sh\necho "$GH_REPO" > "%s/repo"; printf -- "- [
 git -C "$t/wt" remote add origin https://github.com/acme/shop.git
 (unset TICKET_BODY_FILE GH_REPO; PATH="$t/bin:$PATH" "$script" "$t/ev" "$t/wt" 1 >/dev/null)
 [ "$(cat "$t/repo")" = acme/shop ] && echo "ok   GH_REPO defaults from origin" || { echo "BAD  GH_REPO default: $(cat "$t/repo")"; ok=1; }
-# round-stories.sh: the owner's parts first, then each ticket's stories; a ticket with no stories.md stops it.
-mkdir -p "$t/b/1" "$t/b/2" && printf '# one\n## New\nrow1\n## For the owner\npick1\n' > "$t/b/1/stories.md" && printf '# two\nrow2\n## For the owner\npick2\n' > "$t/b/2/stories.md"
-out=$("$(dirname "$script")/round-stories.sh" "$t/b" 3 1 2)
-{ [ "$(echo "$out" | grep -E 'pick|row' | xargs)" = "pick1 pick2" ] && [ "$(grep -E 'pick|row' "$t/b/stories-round3.md" | xargs)" = "pick1 pick2 row1 row2" ]; } && echo "ok   round-stories.sh" || { echo "BAD  round-stories.sh"; ok=1; }
+# round-stories.sh: the owner's parts first, then each ticket's stories; a ticket with no stories.md says so, one with no folder stops it.
+mkdir -p "$t/b/1" "$t/b/2" "$t/b/4" && printf '# one\n## New\nrow1\n## For the owner\npick1\n' > "$t/b/1/stories.md" && printf '# two\nrow2\n## For the owner\npick2\n' > "$t/b/2/stories.md"
+out=$("$(dirname "$script")/round-stories.sh" "$t/b" 3 1 4 2)
+{ [ "$(echo "$out" | grep -E 'pick|row|No story' | xargs)" = "pick1 No story changed. pick2" ] && [ "$(grep -E 'pick|row' "$t/b/stories-round3.md" | xargs)" = "pick1 pick2 row1 row2" ]; } && echo "ok   round-stories.sh" || { echo "BAD  round-stories.sh"; ok=1; }
 "$(dirname "$script")/round-stories.sh" "$t/b" 3 1 9 2>/dev/null && { echo "BAD  round-stories.sh missing ticket"; ok=1; } || echo "ok   round-stories.sh stops on a missing ticket"
 exit $ok
