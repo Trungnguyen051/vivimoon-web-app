@@ -69,11 +69,12 @@ The storefront sends the typed words, the tab, the sort value and the page, and 
 
 - Backend decides what a Search matches. The mock matches a lens on the words shown on it (name, colour, Dòng lens, hạn sử dụng, makeup style, Occasion, có độ / không độ) and an Article on its title, ignoring accents and capitals; every typed word has to match. The designer's note says "title only", but the keywords the design itself draws ("Lens khoá ẩm", "Lens cận", "Lens 6 tháng") find no lens under that rule.
 - Backend decides what each sort value orders by: `default`, best-selling, price up, price down, newest. The mock's default is best match first, then best-selling.
+- Search has three reads: the opening content, the suggestions for typed words, and the results for a tab.
 - The results read takes the typed words, trimmed, 1 to 100 characters, and the tab (`all`, `lens`, `blog`). It returns the lens total and the Article total on every tab, plus one page of the asked tab: 24 lenses or 12 Articles. The "all" tab gets the first 8 lenses and 6 Articles. A lens is the catalog's product and always carries its card price (`cardPrice`); an Article is the Knowledge pages' Article.
 - The coloured words in an Article's title are display only: the storefront colours the typed words wherever they appear, and the response marks no match.
 - The suggest response, asked for from 2 typed characters, carries keyword suggestions, lenses and Articles, each with its total. The storefront shows the first 4 / 4 / 3 on desktop and 3 / 2 / 2 on mobile. Backend decides which keywords are suggested; the mock offers the typed words, matching lens names and matching popular keywords, and only ones that find a result.
-- Backend supplies the popular keywords (the design's "admin cấu hình"). The mock returns the six the design draws.
-- Backend decides which lenses are best-sellers, shown in the search panel and under "Có thể bạn sẽ thích" when a Search finds nothing.
+- The opening content read takes the page's language and returns the popular keywords in that language and four best-selling lenses, each the catalog's product with its card price. The search panel shows it before anything is typed, and the results page when a Search finds nothing ("Từ khoá phổ biến", "Có thể bạn sẽ thích"); both show the whole keyword list, in the order received.
+- Backend supplies the popular keywords (the design's "admin cấu hình") and decides which lenses are best-sellers. A popular keyword should always find something. The mock returns the six the design draws.
 - Backend logs Searches that find nothing. The storefront writes no log.
 - Articles in results come from the same source as the Knowledge pages.
 

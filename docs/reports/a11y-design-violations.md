@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well. One row was re-run since, for the round-2 toast change: `toast-host.stories.tsx` (10, was 6). #485 added the Search results' two story files, measured the same way.
+Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well. One row was re-run since, for the round-2 toast change: `toast-host.stories.tsx` (10, was 6). #485 added the Search results' two story files and #486 six stories to its page file, measured the same way.
 
 
 ## D1. Gold text and icons on a light surface
@@ -12,7 +12,7 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `primary-4` #997E4F on white 3.85:1, on `neutral-6` #F5F5F5 3.53:1, on `primary-2` #EEE4D1 3.05:1 (needs 4.5:1; large text 3:1)
 - Suggested fix: Darken `--color-primary-4` in `app/globals.css` to **#79633E** (5.73 / 5.25 / 4.54). If the gold must stay as drawn, use it only for text of 24px or more and draw smaller gold text in `primary-6` #60543F.
-- Stories affected: 196, in 40 story files
+- Stories affected: 202, in 40 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -55,7 +55,7 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 1 |
-| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1336:33557, 1351:23903, 1351:24048, 1351:24173 | 6 |
+| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1336:33557, 1336:33642, 1336:33747, 1351:23903, 1351:24048, 1351:24173, 1351:24249, 1351:24343 | 12 |
 | `stories/success-page.stories.tsx` | 1097:69421, 1098:77651, 1135:9874 | 4 |
 
 Examples:
@@ -68,7 +68,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: white on `primary-4` #997E4F: 3.85:1 (needs 4.5:1)
 - Suggested fix: The same darker `primary-4` fixes it: white on #79633E is 5.73:1. Fixing D1 and D2 is one token change.
-- Stories affected: 289, in 48 story files
+- Stories affected: 295, in 48 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -118,7 +118,7 @@ Examples:
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/products-home-page.stories.tsx` | 1094:5673, 1122:169 | 2 |
 | `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 5 |
-| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1351:23903, 1351:24048 | 4 |
+| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1336:33642, 1336:33747, 1351:23903, 1351:24048, 1351:24249, 1351:24343 | 10 |
 | `stories/success-page.stories.tsx` | 1097:69421, 1098:77651, 1135:9874 | 4 |
 | `stories/vouchers-page.stories.tsx` | 1296:29425, 1296:29622, 1296:29847, 1296:30085, 1296:30325, 1296:30483 | 14 |
 
@@ -132,7 +132,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `neutral-3` #999999 on white 2.84:1, on `neutral-6` #F5F5F5 2.61:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-neutral-3` to **#707070** (4.95 / 4.54), or draw this text in `neutral-2` #595959 (7.0 / 6.4). `neutral-3` can stay for borders and icons, which need 3:1 (#999 on white is 2.84, so #8C8C8C reaches 3.36).
-- Stories affected: 206, in 37 story files
+- Stories affected: 212, in 37 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -171,7 +171,7 @@ Examples:
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 5 |
-| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1336:33557, 1351:23903, 1351:24048, 1351:24173 | 6 |
+| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1336:33557, 1336:33642, 1336:33747, 1351:23903, 1351:24048, 1351:24173, 1351:24249, 1351:24343 | 12 |
 | `stories/success-page.stories.tsx` | 1097:69421, 1098:77651, 1135:9874 | 3 |
 | `stories/vouchers-page.stories.tsx` | 1296:29425, 1296:29622, 1296:29847, 1296:30085, 1296:30325, 1296:30483 | 18 |
 
@@ -227,7 +227,7 @@ Examples:
 - Colours: `red-2` #D42E2E on `red-1` #FFD7D7: 3.77:1 (needs 4.5:1)
 - Suggested fix: Darken the chip's text to **#BF2727** (4.51), or lighten `red-1` to about #FFEBEB behind the same red.
 - Also here, not drawn in Figma: the shared `Badge` destructive variant (`bg-destructive/10 text-destructive`, #D42E2E on #F2E1E1 = 3.93:1, story `ui-badge--desktop`), also used in `order-detail-view.tsx` and `order-line-review.tsx`. I tried a white pill with a red border (4.96:1) and reverted it: it changes the look and no frame draws it. Same suggested fix, or the owner picks the look.
-- Stories affected: 68, in 15 story files
+- Stories affected: 70, in 15 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -246,7 +246,7 @@ Examples:
 | `stories/orders-page.stories.tsx` | 1295:28099, 1295:28284, 1295:29051, 1355:25254, 1355:25320, 1355:26046 | 8 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 14 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 2 |
-| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1351:23903, 1351:24048 | 4 |
+| `stories/search-page.stories.tsx` | 1336:33257, 1336:33415, 1336:33747, 1351:23903, 1351:24048, 1351:24343 | 6 |
 
 Examples:
   - `cart-cartpage--empty-desktop`: `<span class="rounded-full bg-red-1 px-2 py-0.5 text-body-12 text-red-2 lg:text-body-14">-28%</span>` (#d42e2e on #ffd7d7, 3.77:1, 10.5pt (14px))

@@ -8,9 +8,10 @@ const t = getDictionary('vi').search;
 
 /**
  * The Search results page as the server renders it, its results read from the mock: the title, the field, the tabs
- * with their counts, then the lenses and Articles found. The words are the frames' own, "gray".
+ * with their counts, then the lenses and Articles found; with a kind or everything missing, what stands in its place. The
+ * words are the frames' own: "gray" finds both kinds, "đeo lens" Articles only and "kính râm" nothing.
  *
- * @summary The Search results page, one story per tab at 1440 and 375.
+ * @summary The Search results page, one story per tab and per empty state, at 1440 and 375.
  */
 const meta = {
   title: 'Search/SearchPage',
@@ -22,8 +23,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The page at an address: the loader renders it, and the router hooks read the same params. */
-const at = (query: { q: string; tab?: SearchTab }, viewport: 'desktop' | 'mobile'): Story => ({
+/** The page at an address: the loader renders it, and the router hooks read the same params. `missing` is the kind nothing is found of, `all` for both. */
+const at = (query: { q: string; tab?: SearchTab }, viewport: 'desktop' | 'mobile', missing?: SearchTab): Story => ({
   globals: { viewport: { value: viewport } },
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/search', query } } },
   loaders: [async () => ({
@@ -31,15 +32,27 @@ const at = (query: { q: string; tab?: SearchTab }, viewport: 'desktop' | 'mobile
   })],
   render: (_, { loaded }) => <div>{loaded.page}</div>,
   play: async ({ canvas }) => {
-    const title = viewport === 'desktop' ? 'Kết quả tìm kiếm cho “gray”' : 'Kết quả cho “gray”';
+    const title = viewport === 'desktop' ? `Kết quả tìm kiếm cho “${query.q}”` : `Kết quả cho “${query.q}”`;
     await expect(canvas.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    const current = canvas.getByRole('link', { current: 'page' });
-    await expect(current.textContent).toMatch(new RegExp(`^${t.tabs[query.tab ?? 'all']} \\(\\d+\\)$`));
-    await expect(current).toHaveStyle({ color: 'rgb(26, 26, 26)', borderBottomColor: 'rgb(26, 26, 26)' });
     // The headings are drawn on "Tất cả" only.
     for (const heading of canvas.getAllByRole('heading', { level: 2 })) {
       await expect(heading.classList.contains('sr-only')).toBe(query.tab !== undefined);
     }
+    if (missing) {
+      await expect(canvas.getByRole('heading', { level: 2, name: t.empty.title[missing] })).toBeVisible();
+      await expect(canvas.getByText(t.empty.text)).toHaveStyle({ color: 'rgb(153, 153, 153)' });
+    }
+    if (missing === 'lens') {
+      await expect(canvas.getByRole('link', { name: viewport === 'desktop' ? 'XEM TẤT CẢ MẪU LENS' : 'Mua sắm ngay' })).toBeVisible();
+    }
+    if (missing === 'all') {
+      await expect(canvas.queryByRole('navigation', { name: t.tabsLabel })).not.toBeInTheDocument();
+      await expect(canvas.getByRole('link', { name: 'Lens 6 tháng' })).toBeVisible();
+      return;
+    }
+    const current = canvas.getByRole('link', { current: 'page' });
+    await expect(current.textContent).toMatch(new RegExp(`^${t.tabs[query.tab ?? 'all']} \\(\\d+\\)$`));
+    await expect(current).toHaveStyle({ color: 'rgb(26, 26, 26)', borderBottomColor: 'rgb(26, 26, 26)' });
   },
 });
 
@@ -64,3 +77,24 @@ export const LensTabMobile: Story = at({ q: 'gray', tab: 'lens' }, 'mobile');
 export const ArticleTabDesktop: Story = at({ q: 'gray', tab: 'blog' }, 'desktop');
 /** @summary The "Bài viết" tab on a phone. */
 export const ArticleTabMobile: Story = at({ q: 'gray', tab: 'blog' }, 'mobile');
+/**
+ * Words found in Article titles only: the Lens block says so and leads to the product list (`1336:33642`).
+ * @summary Articles only, on desktop.
+ */
+export const ArticlesOnlyDesktop: Story = at({ q: 'đeo lens' }, 'desktop', 'lens');
+/** @summary Articles only, on a phone, where the button reads "Mua sắm ngay" (`1351:24249`). */
+export const ArticlesOnlyMobile: Story = at({ q: 'đeo lens' }, 'mobile', 'lens');
+/**
+ * Words found on lenses only: the "Bài viết" block says so, with no button. Not drawn; it mirrors Articles only (spec #484).
+ * @summary Lenses only, on desktop.
+ */
+export const LensesOnlyDesktop: Story = at({ q: 'trong suốt' }, 'desktop', 'blog');
+/** @summary Lenses only, on a phone. */
+export const LensesOnlyMobile: Story = at({ q: 'trong suốt' }, 'mobile', 'blog');
+/**
+ * Nothing found at all: no tabs; the empty state, the popular keywords and four best-selling lenses (`1336:33747`).
+ * @summary Nothing found, on desktop.
+ */
+export const NothingFoundDesktop: Story = at({ q: 'kính râm' }, 'desktop', 'all');
+/** @summary Nothing found, on a phone: keywords wrap, lenses two to a row (`1351:24343`). */
+export const NothingFoundMobile: Story = at({ q: 'kính râm' }, 'mobile', 'all');

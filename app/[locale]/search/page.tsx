@@ -11,7 +11,8 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { productListPath } from '@/lib/products/listing-url';
 import { readSearch, searchHref, searchPath } from '@/lib/search/search-url';
-import { ArticleResults, LensResults } from './result-blocks';
+import { cn } from '@/lib/utils/cn';
+import { ArticleResults, LensResults, NothingFound } from './result-blocks';
 
 type SearchPageProps = {
   params: Promise<{ locale: string }>;
@@ -29,7 +30,8 @@ export async function generateMetadata({ params, searchParams }: SearchPageProps
 /**
  * `/search?q=&tab=all|lens|blog`: what a Search found (desktop `1336:33257`, `1336:33415`, `1336:33557`; phone
  * `1351:23903`, `1351:24048`, `1351:24173`). The words and the tab are the address (ADR 0031); with no words it
- * opens the product list. A kind with nothing found is left out, heading included.
+ * opens the product list. A kind with nothing found shows its empty block (`1336:33642`, `1351:24249`); a Search that finds
+ * nothing at all has no tabs and shows the opening content (`1336:33747`, `1351:24343`).
  */
 export default async function SearchPage({ params, searchParams }: SearchPageProps) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
@@ -42,12 +44,15 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   const t = dict.search;
   const { lenses, lensTotal, articles, articleTotal } = await search.getResults(asked);
   const counts: Record<SearchTab, number> = { all: lensTotal + articleTotal, lens: lensTotal, blog: articleTotal };
-  const headed = tab === 'all';
+  const opening = counts.all === 0 ? await search.getOpeningContent(locale) : null;
+  const block = { headed: tab === 'all', close: lensTotal === 0 || articleTotal === 0, locale, dict };
+  // On desktop the frames set the "nothing found" page's parts 40px apart, a results page's 32.
+  const column = cn('flex flex-col gap-6', opening ? 'lg:gap-10' : 'lg:gap-8');
 
   return (
     <PageTransition>
       {/* `data-footer-flush`: every frame draws the footer straight under the page's own bottom padding. */}
-      <PageContainer data-footer-flush className="flex flex-col gap-6 pt-5 pb-8 md:pt-5 md:pb-8 lg:gap-8 lg:pt-8 lg:pb-20">
+      <PageContainer data-footer-flush className={cn(column, 'pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
         <div className="flex flex-col gap-2 lg:gap-3">
           <h1 className="text-title-24 wrap-anywhere text-neutral-1 lg:text-title-48">
             <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>
@@ -58,20 +63,23 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
         </div>
 
         {/* On a phone the row stays under the site header (note 1351:24549), edge to edge so no card shows beside it. */}
-        <div className="max-lg:sticky max-lg:top-(--site-header-height) max-lg:z-30 max-lg:-mx-4 max-lg:bg-white max-lg:px-4 md:max-lg:-mx-10 md:max-lg:px-10">
-          <TabLinks aria-label={t.tabsLabel} className="w-full overflow-x-auto border-b border-neutral-5 lg:gap-8">
-            {SEARCH_TABS.map((id) => (
-              <TabLink key={id} href={searchHref(locale, q, id)} current={id === tab} className="shrink-0">
-                {fill(t.tabLabel, { label: t.tabs[id], count: counts[id] })}
-              </TabLink>
-            ))}
-          </TabLinks>
-        </div>
+        {opening ? null : (
+          <div className="max-lg:sticky max-lg:top-(--site-header-height) max-lg:z-30 max-lg:-mx-4 max-lg:bg-white max-lg:px-4 md:max-lg:-mx-10 md:max-lg:px-10">
+            <TabLinks aria-label={t.tabsLabel} className="w-full overflow-x-auto border-b border-neutral-5 lg:gap-8">
+              {SEARCH_TABS.map((id) => (
+                <TabLink key={id} href={searchHref(locale, q, id)} current={id === tab} className="shrink-0">
+                  {fill(t.tabLabel, { label: t.tabs[id], count: counts[id] })}
+                </TabLink>
+              ))}
+            </TabLinks>
+          </div>
+        )}
 
         {/* A phone's focused card stops below the header and the stuck row, not under them (WCAG 2.4.11). */}
-        <div className="flex flex-col gap-6 max-lg:[&_:is(a,button)]:scroll-mt-[calc(var(--site-header-height)+2.25rem)] lg:gap-8">
-          {lenses.length > 0 ? <LensResults lenses={lenses} headed={headed} locale={locale} dict={dict} /> : null}
-          {articles.length > 0 ? <ArticleResults articles={articles} words={q} headed={headed} locale={locale} dict={dict} /> : null}
+        <div className={cn(column, 'max-lg:[&_:is(a,button)]:scroll-mt-[calc(var(--site-header-height)+2.25rem)]')}>
+          {opening ? <NothingFound opening={opening} locale={locale} dict={dict} /> : null}
+          {!opening && tab !== 'blog' ? <LensResults {...block} lenses={lenses} /> : null}
+          {!opening && tab !== 'lens' ? <ArticleResults {...block} articles={articles} words={q} /> : null}
         </div>
       </PageContainer>
     </PageTransition>

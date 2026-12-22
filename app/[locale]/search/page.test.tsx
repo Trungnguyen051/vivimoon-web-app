@@ -94,10 +94,66 @@ describe.each(locales)('the results page (%s)', (locale) => {
     expect(tabs(locale).getByRole('link', { current: 'page' })).toHaveAttribute('href', `/${locale}/search?q=gray`);
   });
 
-  it('leaves out a kind with nothing found, and its tab reads (0)', async () => {
-    await open(`/${locale}/search?q=${encodeURIComponent('đeo lens')}`);
-    expect(tabs(locale).getByRole('link', { name: tabName(locale, 'lens', 0) })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([t.tabs.blog]);
+  /** What each kind's empty block is found by: "đeo lens" is in Article titles only, "trong suốt" in lenses only (spec #484). */
+  const oneKind = { lens: 'đeo lens', blog: 'trong suốt' } as const;
+  const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  const productList = () => screen.queryAllByRole('link').filter((a) => a.getAttribute('href') === `/${locale}/collection/all-lenses`);
+
+  it.each(['lens', 'blog'] as const)('shows the empty block for the kind not found, and its tab reads (0) (%s)', async (missing) => {
+    const q = encodeURIComponent(oneKind[missing]);
+    await open(`/${locale}/search?q=${q}`);
+    expect(tabs(locale).getByRole('link', { name: tabName(locale, missing, 0) })).toBeInTheDocument();
+    expect(headings()).toEqual(missing === 'lens'
+      ? [t.tabs.lens, t.empty.title.lens, t.tabs.blog]
+      : [t.tabs.lens, t.tabs.blog, t.empty.title.blog]);
+    expect(screen.getByText(t.empty.text)).toBeInTheDocument();
+    expect((missing === 'lens' ? articleLinks() : lensSlugs()).length).toBeGreaterThan(0);
+
+    // The kind's own tab holds that block and nothing else.
+    await open(`/${locale}/search?q=${q}&tab=${missing}`);
+    expect(tabs(locale).getByRole('link', { current: 'page' })).toHaveTextContent(tabName(locale, missing, 0));
+    expect(headings()).toEqual([t.tabs[missing], t.empty.title[missing]]);
+    expect([...lensSlugs(), ...articleLinks()]).toEqual([]);
+  });
+
+  it('offers the product list where no lens was found, and only there', async () => {
+    await open(`/${locale}/search?q=${encodeURIComponent(oneKind.lens)}`);
+    // One wording per width; CSS shows one of them.
+    expect(productList().map((a) => [...a.children].map((span) => span.textContent))).toEqual([[t.empty.shop.mobile, t.empty.shop.desktop]]);
+    await open(`/${locale}/search?q=${encodeURIComponent(oneKind.blog)}`);
+    expect(productList()).toEqual([]);
+  });
+
+  it.each(SEARCH_TABS)('with nothing found shows no tabs, the empty state, the popular keywords and four best-selling lenses (tab %s)', async (tab) => {
+    const opening = await mockSearch.getOpeningContent(locale);
+    await open(`/${locale}/search?q=${encodeURIComponent('kính râm')}&tab=${tab}`);
+    expect(screen.queryByRole('navigation', { name: t.tabsLabel })).not.toBeInTheDocument();
+    expect(headings()).toEqual([t.empty.title.all, t.popularKeywords, t.suggested]);
+    expect(screen.getByText(t.empty.text)).toBeInTheDocument();
+    expect(productList()).toEqual([]);
+    expect(within(screen.getByRole('region', { name: t.popularKeywords })).getAllByRole('link').map((a) => a.textContent)).toEqual(opening.keywords);
+    expect(lensSlugs()).toEqual(opening.lenses.map((lens) => lens.slug));
+    expect(lensSlugs()).toHaveLength(4);
+  });
+
+  it('leaves out the keywords or the lenses, heading included, when the read has none', async () => {
+    const read = vi.spyOn(mockSearch, 'getOpeningContent').mockResolvedValue({ keywords: [], lenses: [] });
+    await open(`/${locale}/search?q=${encodeURIComponent('kính râm')}`);
+    expect(headings()).toEqual([t.empty.title.all]);
+    read.mockRestore();
+  });
+
+  it('each popular keyword opens its results', async () => {
+    await open(`/${locale}/search?q=${encodeURIComponent('kính râm')}`);
+    const chips = within(screen.getByRole('region', { name: t.popularKeywords })).getAllByRole('link')
+      .map((a) => ({ keyword: a.textContent!, href: a.getAttribute('href')! }));
+    expect(chips).toHaveLength(6);
+    for (const { keyword, href } of chips) {
+      await open(href);
+      expect(screen.getByRole('searchbox', { name: t.field.label })).toHaveValue(keyword);
+      expect(tabs(locale).getByRole('link', { current: 'page' })).toHaveAttribute('href', href);
+      expect([...lensSlugs(), ...articleLinks()].length).toBeGreaterThan(0);
+    }
   });
 
   it('draws an Article as its picture, title, reading time and date, opening the Article', async () => {
