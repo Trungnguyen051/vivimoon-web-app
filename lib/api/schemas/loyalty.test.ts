@@ -44,6 +44,8 @@ describe('loyaltyLookupSchema', () => {
     ['a tier listed twice', { ...lookup, tiers: lookup.tiers.map((t) => ({ ...t, id: 'vilenser' })) }],
     ['a month that does not exist', { ...lookup, memberSince: '2025-13' }],
     ['an empty name', { ...lookup, name: '' }],
+    ['a progress on the top tier', { ...lookup, tier: 'svip-vilenser', next: undefined, progress: 1 }],
+    ['the top tier\'s line below it', { ...lookup, topTierBenefit: 'Giảm 15%' }],
   ])('refuses %s', (_, l) => {
     expect(lookupOk(l)).toBe(false);
   });

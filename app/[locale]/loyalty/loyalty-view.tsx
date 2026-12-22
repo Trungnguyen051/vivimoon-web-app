@@ -16,7 +16,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { CodeStep, requestCode } from '@/features/auth/code-step';
 import { PhoneInput } from '@/features/auth/phone-input';
 import { StepPopup } from '@/features/auth/step-popup';
-import { lockedLine } from '@/features/auth/step-parts';
+import { greetingName, lockedLine } from '@/features/auth/step-parts';
 import { useOnce } from '@/features/auth/use-once';
 
 type LoyaltyDict = Pick<Dictionary, 'loyaltyLookup' | 'auth' | 'tiers'> & {
@@ -30,7 +30,9 @@ const ERROR_ID = 'loyalty-phone-error';
 const HELPER_ID = 'loyalty-phone-helper';
 
 /**
- * The Loyalty Lookup: the hero with its phone form, the code pop-up, and the result under them (`972:5076`, `1007:622`,
+ * @summary The Loyalty Lookup page: a phone, its code, and the member card and total spend they open.
+ *
+ * The hero with its phone form, the code pop-up, and the result under them (`972:5076`, `1007:622`,
  * `1007:1778`, `1007:2635`, `1007:3305`; phone `1139:11805`, `1140:11944`, `1140:12757`). The read decides whether a code is
  * needed: it refuses a phone nobody proved with `phone_unverified`, the same for every number.
  */
@@ -51,35 +53,38 @@ export function LoyaltyView({ locale, dict }: { locale: Locale; dict: LoyaltyDic
   const heading = useRef<HTMLHeadingElement>(null);
   /** Where closing the pop-up puts focus, unless the result is already there: it may arrive while the pop-up fades out. */
   const returnTo = useRef<HTMLElement | null>(null);
-  /** Read by an answer that arrives after the shopper closed the pop-up. */
-  const awaitingCode = useRef(false);
+  /** The code the open pop-up waits for. An answer to any other came after the shopper closed its pop-up. */
+  const awaitedOtp = useRef<string | null>(null);
 
   useEffect(() => {
     // In a microtask, to come after the one in which a pop-up that closed just before gives focus back.
     if (result) queueMicrotask(() => heading.current?.focus());
   }, [result]);
 
-  /** Asks for a phone's result; a refusal sends a code and opens the pop-up. Any answer but a result hides the one shown. */
-  async function lookUp(asked: string) {
+  /**
+   * Asks for a phone's result; a refusal sends a code and opens the pop-up, unless the phone's code was `justVerified`: then it
+   * is a failure, not a reason for one more code. Any answer but a result hides the one shown.
+   */
+  async function lookUp(asked: string, justVerified = false) {
     const read = await once(() =>
       apiRequest<LoyaltyLookup>('/api/loyalty/lookup', { method: 'POST', body: { phone: asked, lookupToken: lookupToken.current } }),
     );
     if (!read) return;
     setResult(read.ok ? read.data : null);
     if (read.ok) return setError(null);
-    if (read.error.code !== 'phone_unverified') return setError({ message: t.failed });
+    if (justVerified || read.error.code !== 'phone_unverified') return setError({ message: t.failed });
     const code = await once(() => requestCode(asked, 'lookup')());
     if (!code) return;
     if (!code.ok) return setError({ message: lockedLine(code.error, locale, dict.auth.code.locked) ?? dict.auth.code.sendFailed });
     setError(null);
     setSent({ phone: asked, challenge: code.data });
     returnTo.current = submit.current;
-    awaitingCode.current = true;
+    awaitedOtp.current = code.data.otpId;
     setCodeOpen(true);
   }
 
   function closeCode() {
-    awaitingCode.current = false;
+    awaitedOtp.current = null;
     setCodeOpen(false);
   }
 
@@ -141,10 +146,10 @@ export function LoyaltyView({ locale, dict }: { locale: Locale; dict: LoyaltyDic
             onVerified={(verified) => {
               // A lookup code answers with an unlock; anything else would be the backend's mistake.
               if (verified.kind !== 'lookup') return false;
-              if (!awaitingCode.current) return;
+              if (awaitedOtp.current !== sent.challenge.otpId) return;
               lookupToken.current = verified.lookupToken;
               closeCode();
-              void lookUp(sent.phone);
+              void lookUp(sent.phone, true);
             }}
           />
         ) : null}
@@ -157,7 +162,7 @@ export function LoyaltyView({ locale, dict }: { locale: Locale; dict: LoyaltyDic
               <div className="flex flex-col gap-0.5 lg:gap-1.5">
                 <p className="text-body-12 text-primary-4 lg:text-body-18">{t.result}</p>
                 <h2 ref={heading} tabIndex={-1} className="text-title-20 text-neutral-1 outline-none lg:text-title-32">
-                  {result.name ? fill(t.greetingNamed, { name: result.shortName ?? result.name }) : t.greeting}
+                  {result.name ? fill(t.greetingNamed, { name: greetingName({ ...result, name: result.name }) }) : t.greeting}
                 </h2>
               </div>
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">

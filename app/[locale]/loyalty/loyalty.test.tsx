@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -207,6 +207,36 @@ describe('the Loyalty Lookup page', () => {
     await popupGone();
     expect(sent('/api/loyalty/lookup')).toHaveLength(1);
     expect(phoneField(dict)).toHaveFocus();
+  });
+
+  it('ignores the late answer to one phone\'s code once another phone\'s pop-up is open', async () => {
+    let answer!: (response: Response) => void;
+    let codes = 0;
+    const { sent } = network({
+      send: () => ok({ ...CHALLENGE, otpId: `otp-${++codes}` }),
+      verify: () => new Promise((resolve) => { answer = resolve; }),
+    });
+    const { dict } = await open();
+    await askFor(dict);
+    await typeCode(dict);
+    await userEvent.click(within(await popup(dict)).getByRole('button', { name: dict.auth.code.changePhone }));
+    await popupGone();
+    await userEvent.clear(phoneField(dict));
+    await askFor(dict, '0912345678');
+    await popup(dict);
+    await act(async () => answer(ok({ kind: 'lookup', lookupToken: TOKEN })));
+    expect(within(screen.getByRole('dialog')).getByText(/0912 345 678/)).toBeInTheDocument();
+    expect(sent('/api/loyalty/lookup')).toEqual([{ phone: PHONE }, { phone: '0912345678' }]);
+  });
+
+  it('says so, and sends no second code, when the read still refuses the phone after its code', async () => {
+    const { sent } = network({ lookup: UNVERIFIED });
+    const { dict, t } = await open();
+    await askFor(dict);
+    await typeCode(dict);
+    await popupGone();
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(t.failed));
+    expect(sent('/api/auth/otp/request')).toHaveLength(1);
   });
 
   it('hides the result and asks a new code once the unlock has expired', async () => {

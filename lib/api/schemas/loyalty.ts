@@ -61,9 +61,10 @@ export const loyaltyLookupSchema = z
     /** The top tier's own line, on the top tier. */
     topTierBenefit: z.string().min(1).optional(),
   })
-  .refine((l) => climbs(l.tiers.map((t) => t.id), l.tier, l.next?.tier), {
-    message: 'tiers are distinct; next is the tier after tier, absent only on the top tier',
-  });
+  .refine(
+    (l) => climbs(l.tiers.map((t) => t.id), l.tier, l.next?.tier) && (l.next ? l.topTierBenefit : l.progress) === undefined,
+    { message: 'tiers are distinct; next is the tier after tier, absent only on the top tier; progress goes with next, topTierBenefit with the top tier' },
+  );
 
 export type LoyaltyLookupRequest = z.infer<typeof loyaltyLookupRequestSchema>;
 export type LoyaltyLookup = z.infer<typeof loyaltyLookupSchema>;
