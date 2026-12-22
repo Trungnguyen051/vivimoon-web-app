@@ -96,6 +96,30 @@ describe('guard-bash: stash', () => {
   });
 });
 
+describe('guard-bash: a shared account has no "my last comment"', () => {
+  it.each(['gh issue comment 425 --edit-last -F progress.md', 'cd x && gh pr comment 442 --delete-last --yes'])('denies %s', (command) => {
+    expect(check(command)).toMatch(/issues\/comments\/<id>/);
+  });
+
+  it.each(['gh issue comment 425 -b done', 'gh api -X PATCH repos/o/r/issues/comments/1 -F body=@progress.md'])('passes %s', (command) => {
+    expect(check(command)).toBeNull();
+  });
+});
+
+describe('guard-bash: graphify update stays out of the main folder', () => {
+  it.each(['graphify update .', 'git pull && graphify update', 'graphify update /repo'])('denies %s there', (command) => {
+    expect(check(command, '/repo')).toMatch(/your own worktree/);
+  });
+
+  it.each(['graphify update .', 'cd /repo/.claude/worktrees/w && graphify update'])('passes %s', (command) => {
+    expect(check(command)).toBeNull();
+  });
+
+  it('passes a read in the main folder', () => {
+    expect(check('graphify query "where is the cart"', '/repo')).toBeNull();
+  });
+});
+
 describe('guard-bash: anything it cannot read passes', () => {
   it.each(['rm -rf "$X', "git stash 'pop", ''])('passes %s', (command) => {
     expect(check(command)).toBeNull();
