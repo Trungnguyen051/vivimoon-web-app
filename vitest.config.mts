@@ -47,9 +47,9 @@ export default defineConfig({
             // The zone is the shoppers': the CI runner is on UTC.
             // Hinting off gives Linux text the widths it has on a Mac: with it on, 19 stories wrapped a line more than the
             // frames the owner approved (the trial of 22 Dec 2026). The switch does nothing on macOS.
-            // The browser's own language is for the native date field alone: day first, as a shopper in Vietnam reads it, not
-            // Chromium's en-US month first. A context's `locale` does not reach that field.
-            provider: playwright({ launchOptions: { args: ['--font-render-hinting=none', '--lang=en-GB'] }, contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh' } }),
+            // LANGUAGE is for the native date field alone: day first, as a shopper in Vietnam reads it, not Chromium's en-US
+            // month first. On Linux the field follows this variable; a context's `locale` and `--lang` do not reach it.
+            provider: playwright({ launchOptions: { args: ['--font-render-hinting=none'], env: { ...process.env, LANGUAGE: 'en_GB' } }, contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh' } }),
             instances: [{ browser: 'chromium', viewport: { width: 1440, height: 900 } }],
           },
         },
