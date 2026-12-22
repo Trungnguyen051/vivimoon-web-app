@@ -18,7 +18,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-The brand fonts — DFVN Mighty Wings (titles) and UTM Avo (body) — are licensed files self-hosted from `app/fonts/` through `next/font/local` (#270). Be Vietnam Pro SemiBold (SIL Open Font License) is there too, for the member card's desktop values only (#469).
+The brand fonts — DFVN Mighty Wings (titles) and UTM Avo (body) — are licensed files self-hosted from `app/fonts/` through `next/font/local` (#270). Be Vietnam Pro SemiBold (SIL Open Font License) is there too, for the member card's values and the club testimonials' names, on desktop only (#469, #473).
 
 ## Learn More
 

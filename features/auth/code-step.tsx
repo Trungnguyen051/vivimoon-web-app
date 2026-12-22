@@ -41,7 +41,7 @@ export const requestCode = (phone: string, purpose: OtpPurpose) => (channel?: Ot
   apiRequest<OtpChallenge>('/api/auth/otp/request', { method: 'POST', body: { identifier: phone, purpose, channel } });
 
 /**
- * @summary The pop-up's shared code step, for any flow that proves a phone; the step that sends the first code renders it and moves there with `go('otp')`.
+ * @summary The shared code step of a pop-up, for any flow that proves a phone: the flow asks for the first code, then renders this with its `challenge`.
  *
  * "Xác thực số điện thoại" (frames 1219:29094 desktop, 1430:29308 mobile): names the channel the
  * API reported and the phone, one field drawn as six boxes with the first focused, "Xác nhận" off until six digits.

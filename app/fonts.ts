@@ -15,7 +15,7 @@ export const mightyWings = localFont({
   fallback: ["Georgia", "serif"],
 });
 
-// The member card's desktop values alone (Figma 1007:3321), so it loads when a card draws it and not on every page. A Latin and Vietnamese subset.
+// Two places on desktop alone, the member card's values (Figma 1007:3321) and the testimonials' names (1007:3114), so it loads when one of them draws it and not on every page. A Latin and Vietnamese subset.
 export const beVietnamPro = localFont({
   src: "./fonts/be-vietnam-pro-semibold.woff2",
   weight: "600",
