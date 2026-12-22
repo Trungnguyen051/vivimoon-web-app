@@ -114,9 +114,16 @@ describe('opening and closing the search panel (#489)', () => {
   it('goes back once when the back arrow is pressed twice', async () => {
     const { panel, t } = await openSearch({ desktop: PHONE });
     const arrow = panel.getByRole('button', { name: t.back });
-    fireEvent.click(arrow);
-    fireEvent.click(arrow);
-    expect(back).toHaveBeenCalledTimes(1);
+    // jsdom runs no animation, so the panel would be gone before the second press; a browser fades it out first.
+    Element.prototype.getAnimations = () => [{ pending: true, finished: new Promise(() => {}) } as unknown as Animation];
+    try {
+      fireEvent.click(arrow);
+      expect(arrow).toBeInTheDocument();
+      fireEvent.click(arrow);
+      expect(back).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (Element.prototype as Partial<Element>).getAnimations;
+    }
   });
 });
 

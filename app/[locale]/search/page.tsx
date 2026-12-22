@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { ListingSort } from '@/components/commerce/listing-frame';
+import { PageNumbers } from '@/components/commerce/page-numbers';
 import { SearchField } from '@/components/commerce/search-field';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
 import { TabLink, TabLinks } from '@/components/ui/tabs';
 import { RememberSearch } from '@/features/recent-searches/remember-search';
 import { search } from '@/lib/api/resources/search';
-import { SEARCH_TABS, type SearchTab } from '@/lib/api/schemas/search';
+import { SEARCH_SORTS, SEARCH_TABS, searchPageCount, type SearchTab } from '@/lib/api/schemas/search';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -30,8 +32,9 @@ export async function generateMetadata({ params, searchParams }: SearchPageProps
 
 /**
  * `/search?q=&tab=all|lens|blog`: what a Search found (desktop `1336:33257`, `1336:33415`, `1336:33557`; phone
- * `1351:23903`, `1351:24048`, `1351:24173`). The words and the tab are the address (ADR 0031); with no words it
- * opens the product list. A kind with nothing found shows its empty block (`1336:33642`, `1351:24249`); a Search that finds
+ * `1351:23903`, `1351:24048`, `1351:24173`). The words, the tab, the sort and the page are the address (ADR 0031);
+ * with no words it opens the product list. No frame draws the sort and the
+ * page numbers: they are the product list's, placed as there (spec #484, Departs from Figma, `1336:33969`). A kind with nothing found shows its empty block (`1336:33642`, `1351:24249`); a Search that finds
  * nothing at all has no tabs and shows the opening content (`1336:33747`, `1351:24343`).
  */
 export default async function SearchPage({ params, searchParams }: SearchPageProps) {
@@ -40,10 +43,10 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   const asked = readSearch(query);
   if (!asked) redirect(productListPath(locale));
 
-  const { q, tab } = asked;
+  const { q, tab, sort } = asked;
   const dict = getDictionary(locale);
   const t = dict.search;
-  const { lenses, lensTotal, articles, articleTotal } = await search.getResults(asked);
+  const { lenses, lensTotal, articles, articleTotal, page } = await search.getResults(asked);
   const counts: Record<SearchTab, number> = { all: lensTotal + articleTotal, lens: lensTotal, blog: articleTotal };
   const opening = counts.all === 0 ? await search.getOpeningContent(locale) : null;
   const block = { headed: tab === 'all', tight: lensTotal === 0 || articleTotal === 0, locale, dict };
@@ -53,15 +56,17 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   return (
     <PageTransition>
       <RememberSearch words={q} />
-      {/* `data-footer-flush`: every frame draws the footer straight under the page's own bottom padding. */}
-      <PageContainer data-footer-flush className={cn(column, 'pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
+      {/* `data-footer-flush`: every frame draws the footer straight under the page's own bottom padding.
+          `scroll-mt-32`: a page number or a tab opened from further down lands at the top, not with the title under the header; it
+          is more than the promo bar and the header together (112px on desktop). */}
+      <PageContainer data-footer-flush className={cn(column, 'scroll-mt-32 pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
         <div className="flex flex-col gap-2 lg:gap-3">
           <h1 className="text-title-24 wrap-anywhere text-neutral-1 lg:text-title-48">
             <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>
             <span className="max-lg:hidden">{fill(t.title, { q })}</span>
           </h1>
-          {/* Keyed on the address: a tab or another Search, which reloads nothing, fills it with its words again. */}
-          <SearchField key={`${tab} ${q}`} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
+          {/* Keyed on the address: a tab, a sort, a page or another Search, which reloads nothing, fills it with its words again. */}
+          <SearchField key={searchHref(locale, q, tab, asked)} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
         </div>
 
         {/* On a phone the row stays under the site header (note 1351:24549), edge to edge so no card shows beside it. */}
@@ -78,11 +83,19 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
         )}
 
         {/* A phone's focused card stops below the header and the stuck row, not under them (WCAG 2.4.11). */}
-        <div className={cn(column, 'max-lg:[&_:is(a,button)]:scroll-mt-[calc(var(--site-header-height)+2.25rem)]')}>
+        <div className={cn(column, tab !== 'all' && !opening && 'lg:gap-6', 'max-lg:[&_:is(a,button)]:scroll-mt-[calc(var(--site-header-height)+2.25rem)]')}>
           {opening ? <NothingFound opening={opening} locale={locale} dict={dict} /> : (
             <>
+              {/* Right-aligned, 24px over the grid on a phone and 40 on desktop: the product list's toolbar. */}
+              {tab === 'lens' && lensTotal > 0 ? <ListingSort dict={dict} sorts={SEARCH_SORTS} className="self-end lg:mb-4" /> : null}
               {tab !== 'blog' ? <LensResults {...block} lenses={lenses} /> : null}
               {tab !== 'lens' ? <ArticleResults {...block} articles={articles} words={q} /> : null}
+              <PageNumbers
+                page={page}
+                pageCount={searchPageCount(tab, { lensTotal, articleTotal })}
+                hrefFor={(n) => searchHref(locale, q, tab, { sort, page: n })}
+                dict={dict}
+              />
             </>
           )}
         </div>

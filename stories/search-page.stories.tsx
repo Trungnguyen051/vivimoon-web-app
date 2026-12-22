@@ -1,17 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, spyOn } from 'storybook/test';
 import SearchPage from '@/app/[locale]/search/page';
-import type { SearchTab } from '@/lib/api/schemas/search';
+import { search } from '@/lib/api/resources/search';
+import { SEARCH_PAGE_SIZES, type SearchTab } from '@/lib/api/schemas/search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
-const t = getDictionary('vi').search;
+const dict = getDictionary('vi');
+const t = dict.search;
 
 /**
  * The Search results page as the server renders it, its results read from the mock: the title, the field, the tabs
  * with their counts, then the lenses and Articles found; with a kind or everything missing, what stands in its place. The
  * words are the frames' own: "gray" finds both kinds, "đeo lens" Articles only and "kính râm" nothing.
  *
- * @summary The Search results page, one story per tab and per empty state, at 1440 and 375.
+ * @summary The Search results page, one story per tab, per paged tab and per empty state, at 1440 and 375.
  */
 const meta = {
   title: 'Search/SearchPage',
@@ -53,8 +55,42 @@ const at = (query: { q: string; tab?: SearchTab }, viewport: 'desktop' | 'mobile
     const current = canvas.getByRole('link', { current: 'page' });
     await expect(current.textContent).toMatch(new RegExp(`^${t.tabs[query.tab ?? 'all']} \\(\\d+\\)$`));
     await expect(current).toHaveStyle({ color: 'rgb(26, 26, 26)', borderBottomColor: 'rgb(26, 26, 26)' });
+    // Only the Lens tab is sorted; with one page there are no page numbers.
+    const sort = canvas.queryByRole('combobox', { name: dict.filters.sort });
+    if (query.tab === 'lens') await expect(sort).toHaveTextContent('Mặc định');
+    else await expect(sort).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('navigation', { name: dict.collection.pagination.label })).not.toBeInTheDocument();
   },
 });
+
+/**
+ * The last of three pages, from a made answer: the mock catalog fits one page. The results read is answered for this one
+ * render and put back (a loader, as in `product-page.stories.tsx`), and a short last page keeps the picture under 4,000px.
+ */
+const lastPage = (tab: 'lens' | 'blog', viewport: 'desktop' | 'mobile'): Story => {
+  const query = { q: 'lens', tab, page: '3' };
+  return {
+    globals: { viewport: { value: viewport } },
+    parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/search', query } } },
+    loaders: [async () => {
+      const { lenses, articles } = await search.getResults({ q: 'lens', tab });
+      const answer = { lenses: lenses.slice(0, 4), lensTotal: 2 * SEARCH_PAGE_SIZES.lens.lenses + 4, articles: articles.slice(0, 3), articleTotal: 2 * SEARCH_PAGE_SIZES.blog.articles + 3, page: 3 };
+      const spy = spyOn(search, 'getResults').mockResolvedValue(answer);
+      try {
+        return { page: await SearchPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(query) }) };
+      } finally {
+        spy.mockRestore();
+      }
+    }],
+    render: (_, { loaded }) => <div>{loaded.page}</div>,
+    play: async ({ canvas }) => {
+      const current = canvas.getAllByRole('link', { current: 'page' }).at(-1)!;
+      await expect(current).toHaveTextContent('3');
+      await expect(current).toHaveStyle({ color: 'rgb(255, 255, 255)', backgroundColor: 'rgb(26, 26, 26)' });
+      await expect(canvas.getByRole('link', { name: dict.collection.pagination.previous })).toHaveAttribute('href', `/vi/search?q=lens&tab=${tab}&page=2`);
+    },
+  };
+};
 
 /**
  * Where a Search lands: the first 8 lenses, then the first 6 Articles, each under its heading.
@@ -77,6 +113,20 @@ export const LensTabMobile: Story = at({ q: 'gray', tab: 'lens' }, 'mobile');
 export const ArticleTabDesktop: Story = at({ q: 'gray', tab: 'blog' }, 'desktop');
 /** @summary The "Bài viết" tab on a phone. */
 export const ArticleTabMobile: Story = at({ q: 'gray', tab: 'blog' }, 'mobile');
+/**
+ * More than 24 lenses: the pages are numbered under the grid, as on the product list (`1098:70980`, `1253:43419`).
+ * @summary The last page of the Lens tab on desktop.
+ */
+export const LensPagesDesktop: Story = lastPage('lens', 'desktop');
+/** @summary The last page of the Lens tab on a phone. */
+export const LensPagesMobile: Story = lastPage('lens', 'mobile');
+/**
+ * More than 12 Articles: the same page numbers, and no sort.
+ * @summary The last page of the "Bài viết" tab on desktop.
+ */
+export const ArticlePagesDesktop: Story = lastPage('blog', 'desktop');
+/** @summary The last page of the "Bài viết" tab on a phone. */
+export const ArticlePagesMobile: Story = lastPage('blog', 'mobile');
 /**
  * Words found in Article titles only: the Lens block says so and leads to the product list (`1336:33642`).
  * @summary Articles only, on desktop.
