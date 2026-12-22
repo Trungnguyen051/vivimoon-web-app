@@ -39,14 +39,15 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
 
-3. Create the integration branch in its own worktree, `git -C <repo> worktree add -b <branch> <repo>/.claude/worktrees/integration-<spec>` (named for the spec, e.g. `integration-nav`: another build may already hold `integration`); every merge happens there. Make every worktree with `git -C <repo> worktree add`. Run `git init` in the shared evidence directory, so a lost folder comes back from git. That repo is shared with other builds' folders (some are their own repos): everyone, the orchestrator included, adds only their own folder (`git add <folder>`), never `-A` or `.`. The guard hook (`.claude/hooks/guard-bash.mjs`) also blocks `git reset`, `checkout`, `switch` and `restore` there, so a sweep cannot be undone by reset: commit it right the first time. No pre-commit hook belongs in that repo. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets. Keep the progress comment on the spec as `progress.md` in the evidence directory and push it whole each time (`gh api -X PATCH repos/<owner>/<repo>/issues/comments/<id> -F body=@progress.md`), not edited in place. At build start, ask the owner once whether master may be merged into the integration branch at quiet points. The orchestrating session runs that merge itself, and a subagent runs the checks and the push. A subagent never starts a master merge.
+3. Create the integration branch in its own worktree, `git -C <repo> worktree add -b <branch> <repo>/.claude/worktrees/integration-<spec>` (named for the spec, e.g. `integration-nav`: another build may already hold `integration`); every merge happens there. Make every worktree with `git -C <repo> worktree add`. Run `git init` in the shared evidence directory, so a lost folder comes back from git. That repo is shared with other builds' folders (some are their own repos): everyone, the orchestrator included, adds only their own folder (`git add <folder>`), never `-A` or `.`. The guard hook (`.claude/hooks/guard-bash.mjs`) also blocks `git reset`, `checkout`, `switch` and `restore` there, so a sweep cannot be undone by reset: commit it right the first time. No pre-commit hook belongs in that repo. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets. Keep the progress comment on the spec as `progress.md` in the evidence directory and push it whole each time (`gh api -X PATCH repos/<owner>/<repo>/issues/comments/<id> -F body=@progress.md`), not edited in place. At build start, ask the owner once whether master may be merged into the integration branch at quiet points. The orchestrating session runs that merge itself, and a subagent pushes and runs the merger's checks (step 5). A subagent never starts a master merge.
 
 4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch, briefed with [IMPLEMENTER.md](IMPLEMENTER.md) plus the per-build facts (ticket number, spec, integration branch, evidence folder) and the Figma file key and node ids from the ticket, with the line "reading the frames is not optional". Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `implement` to build the ticket (TDD, commit, `code-review`, commit the fixes);
    - merges the integration branch tip into its own branch;
-   - then runs `npm run typecheck`, `npm run lint`, `npm test` and, if UI changed, `npm run test:visual`, and saves **evidence** to a per-ticket folder in a shared directory outside the repo:
-     - `typecheck.txt`, `lint.txt`, `test.txt`, `test-visual.txt`: each command's full output, under a first line `HEAD <sha>` from `git rev-parse HEAD` when it ran;
+   - then runs only `npm run typecheck`, `npm run lint`, `npm test -- --changed <integration branch>`, the repo-wide guards (`npx vitest run --project unit tests`) and the story files it wrote or changed (`npx vitest run --project storybook <story files>`, no pictures compared), never the full suites on this machine ([checks](../../../docs/agents/checks.md)); pushes its branch, runs `scripts/ci-run.sh <its branch>` in the background for the full suites, and saves **evidence** to a per-ticket folder in a shared directory outside the repo:
+     - `typecheck.txt`, `lint.txt`, `test.txt` (the `--changed` run): each command's full output, under a first line `HEAD <sha>` from `git rev-parse HEAD` when it ran;
+     - `ci.txt`: the output of `scripts/ci-run.sh` (`HEAD <sha>`, the run's link, `conclusion success`);
      - `code-review.md`: the code review's report;
      - `decisions.md`: choices the spec leaves open;
      - `criteria.md`: each acceptance criterion quoted word for word, beside the test, recording or measurement that proves it. Behaviour in a browser (CSS, motion, transitions) is proven by a measurement in a browser;
@@ -60,21 +61,20 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
 
-5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`) and runs the suites as IMPLEMENTER.md "Your own ports" says. The merger reports in this form and no other:
+5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`), runs `npm run typecheck` and `npm run lint` on the integration branch, pushes it and runs `scripts/ci-run.sh <integration branch>` in the background instead of any suite here. The merger reports in this form and no other:
 
    ```
    merge <sha>
    typecheck <exit code>
    lint <exit code>
-   test <exit code>
-   test-visual <exit code, or "not run: no UI change">
+   ci <conclusion> <run url>
    ```
 
    An evidence reviewer on Sonnet maps criteria to proof well but does not open the PNGs (the #436 reviewers said so): never report a visual review from it, and keep the owner's by-eye comparison of the stories in `stories.md`.
 
-   The orchestrator trusts that line and opens a log only when a code is non-zero; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself.
+   The orchestrator trusts that line and opens a log only when a code is non-zero or `ci` is not `success`; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself.
 
-   Skip the merger's second suite run on the integration branch when the merge is a fast-forward of a commit already tested. When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
+   Skip the merger's CI run when the merge is a fast-forward of a commit whose `ci.txt` already shows success for that sha (it reports that run). When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
 
    Wait for an agent by its completion notification; never start an agent just to wait.
 
@@ -84,7 +84,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`; a big diff is reviewed by area, noise left out ([context rules](../../../docs/agents/context-rules.md)). Fix all issues raised by the code review in a single fresh **fixer subagent**, on Opus at `effort: high`.
 
-8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Merging follows [checks](../../../docs/agents/checks.md): a PR that adds, changes or removes a baseline picture waits for the owner's approval after their Storybook-against-Figma comparison, then turn auto-merge on (`gh pr merge --auto --squash`) without asking again; a PR that changes no picture gets it turned on once it is open and ready. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
 9. Clean up all **implementer subagent** worktrees.
 

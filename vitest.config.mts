@@ -36,7 +36,7 @@ export default defineConfig({
           setupFiles: ['./.storybook/vitest.setup.ts'],
           // Pictures are compared only in CI, where the baselines are shot (ci.yml, `pictures`). Anywhere else a story
           // runs for its play function, accessibility and layout checks, and writes no picture.
-          provide: { comparePictures: !!process.env.CI },
+          provide: { matchPictures: !!process.env.CI },
           browser: {
             enabled: true,
             headless: true,

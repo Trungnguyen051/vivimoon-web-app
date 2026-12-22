@@ -4,7 +4,7 @@ import { FRAME_HEIGHT, FRAME_WIDTHS, isFrame } from './viewports';
 
 /**
  * Every story is a screenshot test (#269), in CI only: the baselines are shot on CI's Linux runners and compared there
- * (vitest.config.mts, `comparePictures`). The first baseline of a component is compared
+ * (vitest.config.mts, `matchPictures`). The first baseline of a component is compared
  * by eye with its Figma frame and approved by the owner before it is committed; after that,
  * any change in how the story renders fails here until the baseline is deliberately updated.
  *
@@ -19,7 +19,7 @@ import { FRAME_HEIGHT, FRAME_WIDTHS, isFrame } from './viewports';
  */
 declare module 'vitest' {
   interface ProvidedContext {
-    comparePictures: boolean;
+    matchPictures: boolean;
   }
 }
 
@@ -111,5 +111,5 @@ afterEach(async ({ task }) => {
   await picturesDecoded();
   // Content wider than a phone shows as horizontal overflow (chips running off the screen, #384).
   if (width < 1024) expect(document.documentElement.scrollWidth, `"${task.name}" overflows a ${width}px screen sideways`).toBeLessThanOrEqual(window.innerWidth);
-  if (inject('comparePictures')) await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
+  if (inject('matchPictures')) await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
 });

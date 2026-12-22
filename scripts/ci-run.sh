@@ -8,7 +8,8 @@ branch=${1:?usage: ci-run.sh <pushed branch>}
 sha=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
 [ -n "$sha" ] || { echo "ci-run: origin has no branch $branch; push it first" >&2; exit 2; }
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-gh workflow run ci.yml --ref "$branch"
+# Quiet: newer gh prints the run's link here, and the output must start with the HEAD line.
+gh workflow run ci.yml --ref "$branch" > /dev/null
 
 # The run shows up a few seconds after it is requested.
 id=

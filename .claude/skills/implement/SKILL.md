@@ -18,7 +18,7 @@ Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
 Follow [the context rules](../../../docs/agents/context-rules.md) throughout, and pass them to the reviewers: a big diff is reviewed by area, noise left out.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Run typechecking regularly, single test files regularly, and the tests your change touches once at the end (`npm test -- --changed origin/master`, then the repo-wide guards, `npx vitest run --project unit tests`). The full suites run in CI, not on this machine: [checks and merging](../../../docs/agents/checks.md).
 
 Once done, commit your work to the current branch.
 

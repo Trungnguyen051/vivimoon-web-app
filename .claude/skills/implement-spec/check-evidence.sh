@@ -47,18 +47,19 @@ if [ -f "$dir/criteria.md" ]; then
   [ -z "$bad" ] || fail "criteria.md ticks a criterion whose proof says it is not met ($bad): untick it, or fix the code"
 fi
 
-# 2. Each check output starts with `HEAD <sha>` of the worktree's HEAD (test-visual.txt only when present).
+# 2. Each check output starts with `HEAD <sha>` of the worktree's HEAD; ci.txt (scripts/ci-run.sh) also ends green.
 head=$(git -C "$wt" rev-parse HEAD) || exit 1
-for f in typecheck lint test test-visual; do
+for f in typecheck lint test ci; do
   p="$dir/$f.txt"
-  if [ ! -f "$p" ]; then [ "$f" = test-visual ] || fail "$f.txt is missing"; continue; fi
+  if [ ! -f "$p" ]; then fail "$f.txt is missing"; continue; fi
   [ "$(head -n 1 "$p")" = "HEAD $head" ] || fail "$f.txt does not start with 'HEAD $head'"
 done
+[ ! -f "$dir/ci.txt" ] || grep -qx 'conclusion success' "$dir/ci.txt" || fail "ci.txt does not say 'conclusion success' (fix what CI failed, push, rerun scripts/ci-run.sh)"
 
 # 2b. Any other stamped *.txt at an older HEAD is a warning (the four above already fail).
 for p in "$dir"/*.txt; do
   [ -e "$p" ] || continue
-  case $(basename "$p") in typecheck.txt|lint.txt|test.txt|test-visual.txt) continue ;; esac
+  case $(basename "$p") in typecheck.txt|lint.txt|test.txt|ci.txt) continue ;; esac
   l=$(head -n 1 "$p")
   case "$l" in "HEAD $head") ;; "HEAD "*) echo "WARN: $(basename "$p") is stamped '$l', not HEAD $head" ;; esac
 done

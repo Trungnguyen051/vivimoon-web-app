@@ -16,6 +16,7 @@ expect() { # expect <0|1> <label> <setup...>
   rm -rf "$t/ev" && mkdir "$t/ev"
   printf '## 1. One criterion (spec: "a line")\n## 2. Two\n' > "$t/ev/criteria.md"
   for f in typecheck lint test; do printf 'HEAD %s\nok\n' "$sha" > "$t/ev/$f.txt"; done
+  printf 'HEAD %s\nrun u\nconclusion success\n' "$sha" > "$t/ev/ci.txt"
   printf '\x89PNG\r\n\x1a\nrest' > "$t/ev/a.png"
   echo s > "$t/ev/stories.md"
   (cd "$t/ev" && eval "$*")
@@ -27,7 +28,9 @@ expect 1 "criterion not quoted word for word" "printf '## 1. One criterion\n## 2
 expect 1 "missing criteria row" "printf '## 1. One criterion (spec: \"a line\")\n' > criteria.md"
 expect 1 "output from an older commit" "printf 'HEAD 0000\n' > lint.txt"
 expect 1 "output with no HEAD line" "echo ok > test.txt"
-expect 1 "stale test-visual.txt" "echo ok > test-visual.txt"
+expect 1 "missing ci.txt" "rm ci.txt"
+expect 1 "ci.txt of another commit" "printf 'HEAD 0000\nrun u\nconclusion success\n' > ci.txt"
+expect 1 "CI run failed" "printf 'HEAD %s\nrun u\nconclusion failure\n' $sha > ci.txt"
 expect 1 "missing typecheck.txt" "rm typecheck.txt"
 expect 1 "JPG bytes in a .png" "printf '\xff\xd8\xff' > a.png"
 expect 1 "a .jpg screenshot" "echo x > a.jpg"
@@ -49,6 +52,7 @@ expect 0 "cited file that exists" "echo m > m.txt; printf '## 1. One criterion (
 # A stale stamp on another .txt only warns: exit 0 and a WARN line.
 rm -rf "$t/ev" && mkdir "$t/ev" && printf '## 1. One criterion (spec: "a line")\n## 2. Two\n' > "$t/ev/criteria.md"
 for f in typecheck lint test; do printf 'HEAD %s\nok\n' "$sha" > "$t/ev/$f.txt"; done
+printf 'HEAD %s\nconclusion success\n' "$sha" > "$t/ev/ci.txt"
 printf '\x89PNG\r\n\x1a\nrest' > "$t/ev/a.png"; echo s > "$t/ev/stories.md"; printf 'HEAD 0000\n' > "$t/ev/orphans.txt"
 out=$("$script" "$t/ev" "$t/wt" 1); got=$?
 { [ "$got" = 0 ] && echo "$out" | grep -q '^WARN: orphans.txt'; } && echo "ok   stale stamp on another .txt warns" || { echo "BAD  stale stamp warn (exit $got)"; ok=1; }
