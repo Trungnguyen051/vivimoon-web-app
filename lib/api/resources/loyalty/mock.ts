@@ -4,6 +4,7 @@ import { accountByPhone, lookupTokenOpens, mockAuth } from '@/lib/api/resources/
 import { ordersToward } from '@/lib/api/resources/orders/mock';
 import { TIERS as TIER_IDS, type LoyaltyClub, type LoyaltyLookup, type LoyaltyLookupRequest, type LoyaltyMember, type LoyaltyRead, type Tier } from '@/lib/api/schemas/loyalty';
 import { phoneKey } from '@/lib/api/schemas/auth';
+import type { LocalizedText } from '@/lib/api/schemas/editorial';
 
 /**
  * The tier table, lowest first, at the thresholds the design draws (docs/backend-expectations.md,
@@ -17,21 +18,24 @@ const TIER_TERMS: Record<Tier, Omit<LoyaltyClub['tiers'][number], 'id'>> = {
   'svip-vilenser': { minSpend: 10_000_000, discountPercent: 15, birthdayOffer: { kind: 'free' } },
 };
 const TIERS = TIER_IDS.map((id) => ({ id, ...TIER_TERMS[id] }));
-const BIRTHDAY_PAIR = '01 đôi lens 6 tháng vào tháng sinh nhật';
 /** What reaching a tier gives, as "Còn … nữa để lên … — " goes on (Figma 1007:3392), in the terms of the tier table. */
-function benefitOf({ discountPercent, birthdayOffer }: (typeof TIERS)[number]): string {
-  const discount = `giảm ${discountPercent}% mọi đơn và `;
+function benefitOf({ discountPercent, birthdayOffer }: (typeof TIERS)[number]): LocalizedText {
+  const both = (vi: string, en: string) => ({ vi: `giảm ${discountPercent}% mọi đơn và ${vi}`, en: `${discountPercent}% off every order and ${en}` });
   switch (birthdayOffer.kind) {
-    case 'general': return `${discount}ưu đãi sinh nhật theo chương trình chung`;
-    case 'percent': return `${discount}giảm ${birthdayOffer.percent}% cho ${BIRTHDAY_PAIR}`;
-    case 'free': return `${discount}được tặng ${BIRTHDAY_PAIR}`;
+    case 'general': return both('ưu đãi sinh nhật theo chương trình chung', "the general programme's birthday offer");
+    case 'percent': return both(`giảm ${birthdayOffer.percent}% cho 01 đôi lens 6 tháng vào tháng sinh nhật`, `${birthdayOffer.percent}% off 01 pair of 6-month lenses in your birthday month`);
+    case 'free': return both('được tặng 01 đôi lens 6 tháng vào tháng sinh nhật', '01 free pair of 6-month lenses in your birthday month');
     default: return birthdayOffer satisfies never;
   }
 }
 const TOP_TIER = TIERS[TIERS.length - 1];
 /** The Account Menu's own line, as drawn for a free pair. */
-const TOP_TIER_BENEFIT =
-  TOP_TIER.birthdayOffer.kind === 'free' ? `Giảm ${TOP_TIER.discountPercent}% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật` : benefitOf(TOP_TIER);
+const TOP_TIER_BENEFIT: LocalizedText = TOP_TIER.birthdayOffer.kind === 'free'
+  ? {
+      vi: `Giảm ${TOP_TIER.discountPercent}% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật`,
+      en: `${TOP_TIER.discountPercent}% off every order · 1 free pair of lenses for your birthday`,
+    }
+  : benefitOf(TOP_TIER);
 const rankFor = (total: number) => TIERS.findLastIndex((t) => total >= t.minSpend);
 
 // Total spend by normalised Loyalty Phone, and by userId the rank of the tier last announced. A seeded
@@ -70,7 +74,7 @@ function memberFor(userId: string, total: number): LoyaltyMember {
     tier,
     tiers: [...TIER_IDS],
     ...(next ? { next: { tier: next.tier, remaining: next.remaining }, progress } : {}),
-    topTierBenefit: TOP_TIER_BENEFIT,
+    topTierBenefit: TOP_TIER_BENEFIT.vi,
     ...(risen ? { tierUp: tier } : {}),
   };
 }

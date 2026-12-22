@@ -13,6 +13,10 @@ export const tierSchema = z.enum(TIERS);
 const climbs = (tiers: Tier[], tier: Tier, next: Tier | undefined) =>
   new Set(tiers).size === tiers.length && tiers.includes(tier) && next === tiers[tiers.indexOf(tier) + 1];
 
+/** A list of the four tiers with the spend each starts at: the one order they come in, each above the one before. */
+const tiersRise = (tiers: { id: Tier; minSpend: number }[]) => tiers.every((t, i) => t.id === TIERS[i] && (i === 0 || t.minSpend > tiers[i - 1].minSpend));
+const TIERS_RISE = { message: 'the four tiers in order, each starting above the one before' };
+
 /** What the Account Menu's tier card shows (ADR-0028: the backend decides every value). */
 export const loyaltyMemberSchema = z
   .object({
@@ -51,16 +55,16 @@ export const loyaltyLookupSchema = z
     memberSince: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
     tier: tierSchema,
     /** All four, lowest first, with the spend each starts at. */
-    tiers: z.array(z.object({ id: tierSchema, minSpend: z.number().int().nonnegative() })).length(tierSchema.options.length),
+    tiers: z.array(z.object({ id: tierSchema, minSpend: z.number().int().nonnegative() })).length(tierSchema.options.length).refine(tiersRise, TIERS_RISE),
     totalSpend: z.number().int().nonnegative(),
     /** When these figures were read. */
     updatedAt: z.string().datetime(),
     /** Absent on the top tier: "Còn {remaining} nữa để lên {tier} — {benefit}". */
-    next: z.object({ tier: tierSchema, remaining: z.number().int().positive(), benefit: z.string().min(1) }).optional(),
+    next: z.object({ tier: tierSchema, remaining: z.number().int().positive(), benefit: localizedTextSchema }).optional(),
     /** How far the phone is from `tier` to `next.tier`, 0 to 1, display-only (ADR-0041). Absent on the top tier. */
     progress: z.number().min(0).max(1).optional(),
     /** The top tier's own line, on the top tier. */
-    topTierBenefit: z.string().min(1).optional(),
+    topTierBenefit: localizedTextSchema.optional(),
   })
   .refine(
     (l) => climbs(l.tiers.map((t) => t.id), l.tier, l.next?.tier) && (l.next ? l.topTierBenefit : l.progress) === undefined,
@@ -88,9 +92,7 @@ export const loyaltyClubSchema = z.object({
       }),
     )
     .length(tierSchema.options.length)
-    .refine((tiers) => tiers.every((t, i) => t.id === TIERS[i] && (i === 0 || t.minSpend > tiers[i - 1].minSpend)), {
-      message: 'the four tiers in order, each starting above the one before',
-    }),
+    .refine(tiersRise, TIERS_RISE),
   /** Tiles in the order shown, at most the drawn four: they share one row on desktop. One with no picture is drawn grey. */
   moments: z.array(z.object({ id: z.string().min(1), image: z.string().min(1).optional(), caption: localizedTextSchema })).max(4).refine(uniqueIds, 'moment ids repeat'),
   /** Members' words, without quotation marks: the page adds them. */

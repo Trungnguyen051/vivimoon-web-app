@@ -98,11 +98,11 @@ export function SpendPanel({ tier, tiers, totalSpend, next, progress = 0, topTie
       <div className="flex items-center gap-2.5 rounded-[16px] bg-primary-2 p-3 text-body-14 text-neutral-1 lg:px-4.5 lg:py-3.5 lg:text-body-16">
         <Star04 aria-hidden className="size-6 shrink-0 stroke-[1.5] text-primary-4" />
         {next ? (
-          <p className="min-w-0 flex-1">{fill(dict.loyaltyLookup.toNext, { amount: money(next.remaining), tier: dict.tiers[next.tier], benefit: next.benefit })}</p>
+          <p className="min-w-0 flex-1">{fill(dict.loyaltyLookup.toNext, { amount: money(next.remaining), tier: dict.tiers[next.tier], benefit: next.benefit[locale] })}</p>
         ) : (
           <div className="min-w-0 flex-1">
             <p>{tierLine}</p>
-            <p>{topTierBenefit}</p>
+            <p>{topTierBenefit?.[locale]}</p>
           </div>
         )}
       </div>

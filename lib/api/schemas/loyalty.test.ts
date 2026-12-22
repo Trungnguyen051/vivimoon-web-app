@@ -28,7 +28,7 @@ describe('loyaltyMemberSchema', () => {
 
 const lookup = {
   phone: '0938123123', tier: 'vilenser', tiers: tiers.map((id, i) => ({ id, minSpend: i * 1_000_000 })), totalSpend: 1_200_000,
-  updatedAt: '2026-11-12T02:30:00.000Z', next: { tier: 'vip-vilenser', remaining: 800_000, benefit: 'giảm 10%' },
+  updatedAt: '2026-11-12T02:30:00.000Z', next: { tier: 'vip-vilenser', remaining: 800_000, benefit: { vi: 'giảm 10%', en: '10% off' } },
 };
 const lookupOk = (l: object) => loyaltyLookupSchema.safeParse(l).success;
 
@@ -45,7 +45,11 @@ describe('loyaltyLookupSchema', () => {
     ['a month that does not exist', { ...lookup, memberSince: '2025-13' }],
     ['an empty name', { ...lookup, name: '' }],
     ['a progress on the top tier', { ...lookup, tier: 'svip-vilenser', next: undefined, progress: 1 }],
-    ['the top tier\'s line below it', { ...lookup, topTierBenefit: 'Giảm 15%' }],
+    ['the top tier\'s line below it', { ...lookup, topTierBenefit: { vi: 'Giảm 15%', en: '15% off' } }],
+    ['a benefit in one language', { ...lookup, next: { ...lookup.next, benefit: 'giảm 10%' } }],
+    ['the top tier\'s line in one language', { ...lookup, tier: 'svip-vilenser', next: undefined, topTierBenefit: 'Giảm 15%' }],
+    ['the tiers highest first', { ...lookup, tiers: tiers.toReversed().map((id, i) => ({ id, minSpend: i * 1_000_000 })), next: { ...lookup.next, tier: 'thuong' } }],
+    ['a tier that starts no higher than the one before', { ...lookup, tiers: lookup.tiers.map((t) => ({ ...t, minSpend: 0 })) }],
   ])('refuses %s', (_, l) => {
     expect(lookupOk(l)).toBe(false);
   });

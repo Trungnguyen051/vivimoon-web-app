@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { apiRequest } from '@/lib/api/client';
 import type { LoyaltyLookup } from '@/lib/api/schemas/loyalty';
 import { TIERS } from '@/lib/api/schemas/loyalty';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
@@ -34,12 +35,12 @@ const CODE = '482913';
 const RESULT: LoyaltyLookup = {
   phone: PHONE, name: 'Nguyễn Minh Anh', shortName: 'Minh Anh', memberSince: '2025-03', tier: 'vip-vilenser', totalSpend: 6_250_000,
   tiers: TIERS.map((id, i) => ({ id, minSpend: i })), updatedAt: '2026-11-12T02:30:00.000Z',
-  next: { tier: 'svip-vilenser', remaining: 3_750_000, benefit: 'giảm 15%' }, progress: 0.25,
+  next: { tier: 'svip-vilenser', remaining: 3_750_000, benefit: { vi: 'giảm 15%', en: '15% off' } }, progress: 0.25,
 };
 /** A signed-in member's own result, one tier below the looked-up one. */
 const OWN: LoyaltyLookup = {
   ...RESULT, phone: '0912345678', name: 'Nguyễn Thị Mai', shortName: undefined, tier: 'vilenser', totalSpend: 2_150_000,
-  next: { tier: 'vip-vilenser', remaining: 2_850_000, benefit: 'giảm 10%' }, updatedAt: '2026-11-12T01:00:00.000Z',
+  next: { tier: 'vip-vilenser', remaining: 2_850_000, benefit: { vi: 'giảm 10%', en: '10% off' } }, updatedAt: '2026-11-12T01:00:00.000Z',
 };
 const MEMBER = { id: 'u-001', name: OWN.name!, phone: OWN.phone };
 const signedOut = () => fail({ code: 'unauthorized', message: 'Sign in' }, 401);
@@ -102,7 +103,7 @@ async function signOut(dict: Dict) {
   await userEvent.click(await screen.findByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
   const confirm = await screen.findByRole('dialog', { name: dict.accountMenu.signOut.title });
   await userEvent.click(within(confirm).getByRole('button', { name: dict.accountMenu.signOut.confirm }));
-  await waitFor(() => expect(nav.refresh).toHaveBeenCalledOnce());
+  await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
   menu.unmount();
 }
 const greeting = (name: string) => screen.getByRole('heading', { level: 2, name: `Xin chào, ${name}` });
@@ -516,6 +517,28 @@ describe("a member's own result", () => {
     expect(phoneField(dict)).toHaveValue('');
   });
 
+  it('goes when another request finds the session over, and so does a number looked up since', async () => {
+    network({ lookup: () => ok(RESULT) });
+    const { dict, refresh } = await open();
+    await askFor(dict);
+    await waitFor(() => expect(greeting('Minh Anh')).toBeInTheDocument());
+    vi.stubGlobal('fetch', vi.fn(async () => signedOut()));
+    await act(async () => { await apiRequest('/api/vouchers'); });
+    expect(nav.refresh).toHaveBeenCalledOnce();
+    selfFetch.mockImplementation(async () => signedOut());
+    await refresh();
+    // By text: the sign-in pop-up this opens hides the page behind it from a query by role.
+    for (const { name } of [RESULT, OWN]) expect(screen.queryByText(name!)).not.toBeInTheDocument();
+    expect(document.querySelector('[data-slot="spend-panel"]')).toBeNull();
+  });
+
+  it('reads nothing again when the first session check finds nobody signed in', async () => {
+    useSessionStore.setState({ user: null, status: 'unknown' });
+    await open();
+    act(() => useSessionStore.getState().setUser(null));
+    expect(nav.refresh).not.toHaveBeenCalled();
+  });
+
   it('appears on signing in from this page', async () => {
     useSessionStore.setState({ user: null, status: 'anonymous' });
     selfFetch.mockImplementation(async () => signedOut());
@@ -587,8 +610,9 @@ describe("a member's own result", () => {
 
 describe('the spend panel', () => {
   it.each(locales.flatMap((locale) => TIERS.map((tier, i) => [locale, tier, TIERS[i + 1]] as const)))('%s, %s: reads out the total, the tier and the message, not the medals', async (locale, tier, above) => {
-    const next = above && { tier: above, remaining: 1_234_000, benefit: 'giảm 15%' };
-    selfFetch.mockImplementation(async () => ok({ ...RESULT, tier, next, progress: next && 0.25, topTierBenefit: next ? undefined : 'Giảm 15% mọi đơn hàng' }));
+    const next = above && { tier: above, remaining: 1_234_000, benefit: { vi: 'giảm 15%', en: '15% off' } };
+    const topTierBenefit = { vi: 'Giảm 15% mọi đơn hàng', en: '15% off every order' };
+    selfFetch.mockImplementation(async () => ok({ ...RESULT, tier, next, progress: next && 0.25, topTierBenefit: next ? undefined : topTierBenefit }));
     const { dict, t } = await open(locale);
     const panel = document.querySelector<HTMLElement>('[data-slot="spend-panel"]')!;
     const track = panel.querySelector<HTMLElement>('[data-slot="spend-track"]')!;
@@ -601,7 +625,7 @@ describe('the spend panel', () => {
     const tierLine = fill(dict.accountMenu.topTier, { tier: dict.tiers[tier] });
     expect(heard).toEqual([
       t.totalSpend, formatPrice(RESULT.totalSpend, 'VND', locale), tierLine,
-      next ? fill(t.toNext, { amount: formatPrice(next.remaining, 'VND', locale), tier: dict.tiers[next.tier], benefit: next.benefit }) : 'Giảm 15% mọi đơn hàng',
+      next ? fill(t.toNext, { amount: formatPrice(next.remaining, 'VND', locale), tier: dict.tiers[next.tier], benefit: next.benefit[locale] }) : topTierBenefit[locale],
     ]);
     expect(within(panel).queryAllByRole('img')).toEqual([]);
   });

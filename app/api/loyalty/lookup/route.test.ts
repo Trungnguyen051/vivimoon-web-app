@@ -101,7 +101,10 @@ describe('POST /api/loyalty/lookup', () => {
     expect(result).toMatchObject({ phone: GUEST, name: 'Nguyễn Minh Anh', shortName: 'Minh Anh', memberSince: '2025-03', tier: 'vip-vilenser', totalSpend: 6_250_000 });
     expect(result.next).toEqual({
       tier: 'svip-vilenser', remaining: 3_750_000,
-      benefit: 'giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật',
+      benefit: {
+        vi: 'giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật',
+        en: '15% off every order and 01 free pair of 6-month lenses in your birthday month',
+      },
     });
     expect(result.progress).toBe(0.25);
   });
@@ -121,7 +124,7 @@ describe('POST /api/loyalty/lookup', () => {
       expect(result.tiers).toEqual(TIERS.map((id) => ({ id, minSpend: MIN_SPEND[id] })));
       expect(result.next?.tier).toBe(TIERS[i + 1]);
       expect(result.progress).toBe(TIERS[i + 1] ? 0 : undefined);
-      expect(result.topTierBenefit).toEqual(TIERS[i + 1] ? undefined : expect.any(String));
+      expect(result.topTierBenefit).toEqual(TIERS[i + 1] ? undefined : { vi: expect.any(String), en: expect.any(String) });
     }
   });
 
@@ -142,13 +145,18 @@ describe('POST /api/loyalty/lookup', () => {
       expect(result.tiers).toEqual(table.map(({ id, minSpend }) => ({ id, minSpend })));
       const next = table[i + 1];
       if (!next) {
-        expect(result.topTierBenefit).toContain(`Giảm ${row.discountPercent}% mọi đơn hàng`);
-        expect(result.topTierBenefit).toContain(row.birthdayOffer.kind === 'free' ? 'Miễn phí 1 đôi lens' : 'cho 01 đôi lens');
+        expect(result.topTierBenefit).toEqual({
+          vi: 'Giảm 15% mọi đơn hàng · Miễn phí 1 đôi lens dịp sinh nhật',
+          en: '15% off every order · 1 free pair of lenses for your birthday',
+        });
         continue;
       }
       expect(result.next).toMatchObject({ tier: next.id, remaining: next.minSpend - row.minSpend });
-      expect(result.next?.benefit).toContain(`giảm ${next.discountPercent}% mọi đơn`);
-      expect(result.next?.benefit).toContain(next.birthdayOffer.kind === 'percent' ? `giảm ${next.birthdayOffer.percent}% cho 01 đôi lens` : 'được tặng 01 đôi lens');
+      const { vi, en } = result.next!.benefit;
+      expect(vi).toContain(`giảm ${next.discountPercent}% mọi đơn`);
+      expect(en).toContain(`${next.discountPercent}% off every order`);
+      expect(vi).toContain(next.birthdayOffer.kind === 'percent' ? `giảm ${next.birthdayOffer.percent}% cho 01 đôi lens` : 'được tặng 01 đôi lens');
+      expect(en).toContain(next.birthdayOffer.kind === 'percent' ? `${next.birthdayOffer.percent}% off 01 pair of 6-month lenses` : '01 free pair of 6-month lenses');
     }
   });
 
