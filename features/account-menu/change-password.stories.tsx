@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { http } from 'msw';
 import { expect, screen, waitFor } from 'storybook/test';
 import { fail } from '@/.storybook/handlers';
-import { mockAuth, resetMockAuthState } from '@/lib/api/resources/auth/mock';
+import { users } from '@/content/mock';
+import { resetMockAuthState } from '@/lib/api/resources/auth/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { changePasswordDict } from './change-password-dict';
@@ -128,10 +129,13 @@ const lockedPlay: Play = async (context) => {
   rest();
 };
 
-/** An account that signed up with Google has no password: the identity mock says so on the account read. */
-const noPassword: NonNullable<Story['beforeEach']> = async () => {
-  const google = await mockAuth.loginWithGoogle('lan@gmail.com');
-  useSessionStore.setState({ user: { id: google.id, name: google.name, phone: google.phone, email: google.email }, status: 'authenticated' });
+/** An account with no password: the identity mock says so on the account read. No seed lacks one, so one is added for this reset only. */
+const noPassword: NonNullable<Story['beforeEach']> = () => {
+  const lan = { id: 'u-nopass', phone: '', email: 'lan@example.vn', name: 'Lan', createdAt: '2026-01-15T09:00:00.000Z' };
+  users.push(lan);
+  resetMockAuthState();
+  users.pop();
+  useSessionStore.setState({ user: lan, status: 'authenticated' });
 };
 const noPasswordPlay: Play = async (context) => {
   await open(context);
@@ -166,7 +170,7 @@ export const LockedDesktop: Story = { ...at('desktop'), beforeEach: locked, play
 /** @summary The lock on a phone. */
 export const LockedMobile: Story = { ...at('mobile'), beforeEach: locked, play: lockedPlay };
 
-/** @summary An account with no password (it signed in with Google): no current-password field, and none is sent. */
+/** @summary An account with no password (`hasPassword: false`): no current-password field, and none is sent. */
 export const NoPasswordDesktop: Story = { ...at('desktop'), beforeEach: noPassword, play: noPasswordPlay };
 /** @summary The no-password account on a phone. */
 export const NoPasswordMobile: Story = { ...at('mobile'), beforeEach: noPassword, play: noPasswordPlay };

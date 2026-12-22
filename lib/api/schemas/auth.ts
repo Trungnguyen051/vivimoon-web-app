@@ -52,7 +52,7 @@ export const userSchema = z.object({
   preferredPaymentMethod: paymentMethodTypeSchema.optional(),
   gender: genderSchema.optional(),
   defaultRx: defaultRxSchema.optional(),
-  // False for a Google-only account: it sets a first password without a current one.
+  // False for an account with no password: it sets a first password without a current one.
   hasPassword: z.boolean().optional(),
 });
 
@@ -79,9 +79,6 @@ export const loginSchema = z.object({
   identifier: identifierSchema,
   password: z.string().min(1, 'Enter your password'),
 });
-
-export const googleLoginSchema = z.object({ idToken: z.string().min(1) });
-export const appleLoginSchema = googleLoginSchema;
 
 export const otpPurposeSchema = z.enum(['signup', 'login', 'reset']);
 
