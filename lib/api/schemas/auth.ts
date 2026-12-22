@@ -86,11 +86,13 @@ export const loginSchema = z.object({
 /** What a code proves the phone for. `lookup` (the Loyalty Lookup) signs nobody in. */
 export const otpPurposeSchema = z.enum(['signup', 'login', 'reset', 'lookup']);
 
-export const otpRequestSchema = z.object({
-  identifier: identifierSchema,
-  purpose: otpPurposeSchema,
-  channel: otpChannelSchema.optional(),
-});
+export const otpRequestSchema = z
+  .object({
+    identifier: identifierSchema,
+    purpose: otpPurposeSchema,
+    channel: otpChannelSchema.optional(),
+  })
+  .refine((r) => r.purpose !== 'lookup' || isPhone(r.identifier), { path: ['identifier'], message: 'A lookup code goes to a phone number' });
 
 export const otpChallengeSchema = z.object({
   otpId: z.string(),

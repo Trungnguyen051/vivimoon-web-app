@@ -113,6 +113,13 @@ describe('otpRequestSchema', () => {
   it('refuses a channel that is not offered', () => {
     expect(() => otpRequestSchema.parse({ identifier: '0912345678', purpose: 'reset', channel: 'email' })).toThrow();
   });
+
+  it('sends a lookup code to a phone only', () => {
+    expect(otpRequestSchema.safeParse({ identifier: '0912345678', purpose: 'lookup' }).success).toBe(true);
+    expect(otpRequestSchema.safeParse({ identifier: 'mai@example.vn', purpose: 'reset' }).success).toBe(true);
+    const refused = otpRequestSchema.safeParse({ identifier: 'mai@example.vn', purpose: 'lookup' });
+    expect(refused.error?.issues.map((issue) => issue.path)).toEqual([['identifier']]);
+  });
 });
 
 describe('userSchema', () => {
