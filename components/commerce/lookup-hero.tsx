@@ -40,7 +40,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
               <p className="text-body-14 text-neutral-2 lg:text-body-16">{text}</p>
             </div>
           </div>
-          <div className="lg:w-115 lg:shrink-0 lg:rounded-3xl lg:border lg:border-primary-2 lg:p-8 lg:shadow-card-2">
+          <div className="lg:w-115 lg:shrink-0 lg:rounded-[24px] lg:border lg:border-primary-2 lg:p-8 lg:shadow-card-2">
             {children}
           </div>
         </div>

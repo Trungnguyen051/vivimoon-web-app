@@ -19,7 +19,7 @@ type Args = { code: string; found: boolean };
  */
 const meta = {
   title: 'Lookups/TrackOrderPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D5); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
   /** `-m-6` undoes the preview's padding: the hero's band runs edge to edge. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
