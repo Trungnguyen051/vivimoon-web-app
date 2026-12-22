@@ -21,14 +21,14 @@ type BlockProps = {
    * The heading sits closer to its block: 16px, 8 on a phone, as the pages with a kind or everything missing draw it
    * (`1336:33715`, `1351:24434`), against 32 and 24 where both kinds were found (`1336:33257`, `1351:23903`).
    */
-  close: boolean;
+  tight: boolean;
   locale: Locale;
   dict: Dictionary;
 };
 
-function Block({ title, headed, close, children }: Pick<BlockProps, 'headed' | 'close'> & { title: string; children: ReactNode }) {
+function Block({ title, headed, tight, children }: Pick<BlockProps, 'headed' | 'tight'> & { title: string; children: ReactNode }) {
   return (
-    <section className={cn('flex flex-col', close ? 'gap-2 lg:gap-4' : 'gap-6 lg:gap-8')}>
+    <section className={cn('flex flex-col', tight ? 'gap-2 lg:gap-4' : 'gap-6 lg:gap-8')}>
       <h2 className={headed ? 'text-title-24 text-neutral-1 lg:text-title-32' : 'sr-only'}>{title}</h2>
       {children}
     </section>
@@ -57,10 +57,10 @@ function LensGrid({ lenses, locale, dict }: { lenses: Product[]; locale: Locale;
  *
  * @summary The results page's lenses.
  */
-export function LensResults({ lenses, headed, close, locale, dict }: BlockProps & { lenses: Product[] }) {
+export function LensResults({ lenses, headed, tight, locale, dict }: BlockProps & { lenses: Product[] }) {
   const { shop } = dict.search.empty;
   return (
-    <Block title={dict.search.tabs.lens} headed={headed} close={close}>
+    <Block title={dict.search.tabs.lens} headed={headed} tight={tight}>
       {lenses.length > 0 ? <LensGrid lenses={lenses} locale={locale} dict={dict} /> : (
         <EmptyBlock
           kind="lens"
@@ -83,13 +83,13 @@ export function LensResults({ lenses, headed, close, locale, dict }: BlockProps 
  *
  * @summary The results page's Articles.
  */
-export function ArticleResults({ articles, words, headed, close, locale, dict }: BlockProps & {
+export function ArticleResults({ articles, words, headed, tight, locale, dict }: BlockProps & {
   articles: Article[];
   /** The words searched for. */
   words: string;
 }) {
   return (
-    <Block title={dict.search.tabs.blog} headed={headed} close={close}>
+    <Block title={dict.search.tabs.blog} headed={headed} tight={tight}>
       {articles.length > 0 ? (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {articles.map((article) => (
@@ -105,7 +105,8 @@ export function ArticleResults({ articles, words, headed, close, locale, dict }:
 
 /**
  * What the page shows for a Search that finds nothing: the empty state, the popular keywords and the best-selling lenses
- * (`1336:33747`, `1351:24343`). Both lists are shown whole, on both widths; an empty one is left out with its heading.
+ * (`1336:33747`, `1351:24343`). Both lists are shown whole on both widths (spec #484), so a phone shows
+ * every keyword where `1351:24421` draws five; an empty one is left out with its heading.
  *
  * @summary The results page's "nothing found".
  */
@@ -125,7 +126,7 @@ export function NothingFound({ opening, locale, dict }: { opening: SearchOpening
         </section>
       ) : null}
       {opening.lenses.length > 0 ? (
-        <Block title={t.suggested} headed close>
+        <Block title={t.suggested} headed tight>
           <LensGrid lenses={opening.lenses} locale={locale} dict={dict} />
         </Block>
       ) : null}

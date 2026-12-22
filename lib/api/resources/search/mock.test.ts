@@ -65,7 +65,8 @@ describe('the opening content read', () => {
   it('gives the six popular keywords the design draws, and as many in English', async () => {
     expect((await mockSearch.getOpeningContent('vi')).keywords)
       .toEqual(['Lens khoá ẩm', 'Gray', 'Lens cận', 'Trong suốt', 'Cách đeo lens', 'Lens 6 tháng']);
-    expect(new Set((await mockSearch.getOpeningContent('en')).keywords).size).toBe(6);
+    // The schema holds each keyword once.
+    expect(searchOpeningSchema.parse(await mockSearch.getOpeningContent('en')).keywords).toHaveLength(6);
   });
 
   it.each(locales)('offers only keywords that find something (%s)', async (locale) => {

@@ -10,6 +10,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { readingMinutes } from '@/lib/editorial/reading-time';
 import { formatDate } from '@/lib/utils/format';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/analytics', async (importOriginal) => ({
@@ -120,6 +121,7 @@ describe.each(locales)('the results page (%s)', (locale) => {
     await open(`/${locale}/search?q=${encodeURIComponent(oneKind.lens)}`);
     // One wording per width; CSS shows one of them.
     expect(productList().map((a) => [...a.children].map((span) => span.textContent))).toEqual([[t.empty.shop.mobile, t.empty.shop.desktop]]);
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(productList()[0].getAttribute('href')!, { stripLocale: true }))).not.toBeNull();
     await open(`/${locale}/search?q=${encodeURIComponent(oneKind.blog)}`);
     expect(productList()).toEqual([]);
   });
@@ -137,10 +139,9 @@ describe.each(locales)('the results page (%s)', (locale) => {
   });
 
   it('leaves out the keywords or the lenses, heading included, when the read has none', async () => {
-    const read = vi.spyOn(mockSearch, 'getOpeningContent').mockResolvedValue({ keywords: [], lenses: [] });
+    vi.spyOn(mockSearch, 'getOpeningContent').mockResolvedValueOnce({ keywords: [], lenses: [] });
     await open(`/${locale}/search?q=${encodeURIComponent('kính râm')}`);
     expect(headings()).toEqual([t.empty.title.all]);
-    read.mockRestore();
   });
 
   it('each popular keyword opens its results', async () => {

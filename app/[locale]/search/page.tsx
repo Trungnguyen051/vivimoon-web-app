@@ -45,7 +45,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   const { lenses, lensTotal, articles, articleTotal } = await search.getResults(asked);
   const counts: Record<SearchTab, number> = { all: lensTotal + articleTotal, lens: lensTotal, blog: articleTotal };
   const opening = counts.all === 0 ? await search.getOpeningContent(locale) : null;
-  const block = { headed: tab === 'all', close: lensTotal === 0 || articleTotal === 0, locale, dict };
+  const block = { headed: tab === 'all', tight: lensTotal === 0 || articleTotal === 0, locale, dict };
   // On desktop the frames set the "nothing found" page's parts 40px apart, a results page's 32.
   const column = cn('flex flex-col gap-6', opening ? 'lg:gap-10' : 'lg:gap-8');
 
@@ -77,9 +77,12 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
 
         {/* A phone's focused card stops below the header and the stuck row, not under them (WCAG 2.4.11). */}
         <div className={cn(column, 'max-lg:[&_:is(a,button)]:scroll-mt-[calc(var(--site-header-height)+2.25rem)]')}>
-          {opening ? <NothingFound opening={opening} locale={locale} dict={dict} /> : null}
-          {!opening && tab !== 'blog' ? <LensResults {...block} lenses={lenses} /> : null}
-          {!opening && tab !== 'lens' ? <ArticleResults {...block} articles={articles} words={q} /> : null}
+          {opening ? <NothingFound opening={opening} locale={locale} dict={dict} /> : (
+            <>
+              {tab !== 'blog' ? <LensResults {...block} lenses={lenses} /> : null}
+              {tab !== 'lens' ? <ArticleResults {...block} articles={articles} words={q} /> : null}
+            </>
+          )}
         </div>
       </PageContainer>
     </PageTransition>

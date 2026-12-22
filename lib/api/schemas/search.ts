@@ -35,8 +35,8 @@ export const SEARCH_OPENING_LENSES = 4;
 
 /** The opening content: what Search shows with no words typed, and again when it finds nothing. */
 export const searchOpeningSchema = z.object({
-  /** The popular keywords in the page's language, in the order to show them. */
-  keywords: z.array(searchWordsSchema),
+  /** The popular keywords in the page's language, in the order to show them, each once. */
+  keywords: z.array(searchWordsSchema).refine((all) => new Set(all).size === all.length),
   lenses: z.array(productSchema).max(SEARCH_OPENING_LENSES),
 });
 
