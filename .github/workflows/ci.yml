@@ -79,6 +79,22 @@ jobs:
       - name: Unit tests, batch ${{ matrix.shard }} of 3
         run: npm test -- --shard=${{ matrix.shard }}/3
 
+  # Stories and unit tests render on the client only. This builds the app and requests every page from a real server,
+  # which is where a Server Component fails: /orders/track answered 500 with every other job green (#425).
+  pages:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          flavour: runner
+      - name: Build
+        run: npm run build
+      - name: Every page renders on the server
+        run: node scripts/smoke-pages.mjs
+
   # Every story is a screenshot test (#269), and its play function and accessibility check run here too (#398):
   # `.storybook/preview.tsx` sets `a11y.test: 'error'`, so a story with an axe violation fails.
   #
@@ -122,10 +138,10 @@ jobs:
   # A skipped suite passes only there: a run cancelled before the suites started skips them too, and must not read as green.
   checks:
     if: always()
-    needs: [changes, static, unit, pictures]
+    needs: [changes, static, unit, pages, pictures]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, and the suites were skipped only for documents
         # always(): without it a step is skipped in a cancelled run, and a job of skipped steps is green.
-        if: always() && (needs.static.result != 'success' || (needs.changes.outputs.code != 'false' && (needs.unit.result != 'success' || needs.pictures.result != 'success')))
+        if: always() && (needs.static.result != 'success' || (needs.changes.outputs.code != 'false' && (needs.unit.result != 'success' || needs.pages.result != 'success' || needs.pictures.result != 'success')))
         run: exit 1

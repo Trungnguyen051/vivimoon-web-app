@@ -1,6 +1,6 @@
 // Claude Code PreToolUse hook on Bash: denies a recursive rm built from variables or globs,
-// checkout/switch/reset/restore in the repo's main folder, and stash calls that can grab
-// another worktree's entry. A command it cannot read passes.
+// checkout/switch/reset/restore in the repo's main folder, stash calls that can grab
+// another worktree's entry, and gh editing or deleting "my last comment". A command it cannot read passes.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -12,6 +12,9 @@ const GIT = (sub) =>
   `git ${sub} in the repo's main folder is blocked: work in your own worktree, and read other branches with git show <branch>:<path>.`;
 const STASH =
   'The stash is shared by every worktree: set work aside with a WIP commit, or git stash push -u -m <tag> and git stash apply <sha>.';
+
+const LAST_COMMENT =
+  'Sessions share one GitHub account, so your last comment may be another session\'s: change it by id, gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>.';
 
 const PREFIXES = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
 const SHELLS = new Set(['bash', 'sh', 'zsh']);
@@ -161,6 +164,11 @@ function checkGit(args, cwd, isMainFolder) {
   return named ? null : STASH;
 }
 
+function checkGh(args) {
+  const values = args.map((w) => w.value);
+  return values.includes('comment') && values.some((v) => v === '--edit-last' || v === '--delete-last') ? LAST_COMMENT : null;
+}
+
 /** The reason to deny `command` run from `cwd`, or null to let it through. */
 export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
   try {
@@ -182,7 +190,8 @@ export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
       }
       const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder) : null;
       const reason =
-        inner ?? (name === 'rm' ? checkRm(args) : name === 'git' ? checkGit(args, dir, isMainFolder) : null);
+        inner ??
+        (name === 'rm' ? checkRm(args) : name === 'git' ? checkGit(args, dir, isMainFolder) : name === 'gh' ? checkGh(args) : null);
       if (reason) return reason;
     }
     return null;
