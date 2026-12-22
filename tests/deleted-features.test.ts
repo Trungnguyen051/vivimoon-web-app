@@ -57,6 +57,8 @@ const DELETED_NAMES = [
   'discountLabel', 'isCurrentlyValid',
   // The address page (#435): the inline-form manager and the old page's dictionary words.
   'AddressesManager', 'addresses-manager', 'AddressEditor', 'addNew',
+  // Search (#489, #490): the header's old box, and the Suggested Categories it showed (ADR 0031).
+  'SearchBox', 'search-box', 'suggestedCategories', 'searchSuggestions',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

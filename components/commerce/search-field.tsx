@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { SearchLg, XClose } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,12 +15,18 @@ import { cn } from '@/lib/utils/cn';
  *
  * @summary The Search field: magnifier, words and a clear button, opening the results page.
  */
-export function SearchField({ action, dict, defaultValue = '', autoFocus, onSearch, className }: {
+export function SearchField({ action, dict, defaultValue = '', value, onValueChange, inputRef, autoFocus, onSearch, className }: {
   /** The results page's path; the words are added as `?q=`. */
   action: string;
   dict: Dictionary['search']['field'];
   /** The words it starts with. */
   defaultValue?: string;
+  /** Its words, when what is around it reads or fills them; the field keeps its own otherwise. Goes with `onValueChange`. */
+  value?: string;
+  /** Runs with the words at each change, the × included. */
+  onValueChange?: (text: string) => void;
+  /** The input, for a control outside the field that puts the cursor back in it. */
+  inputRef?: RefObject<HTMLInputElement | null>;
   /** Takes the cursor as it mounts: for a field that opens on a press, so a phone raises its keyboard inside that press. */
   autoFocus?: boolean;
   /** Opens the results itself, instead of the form's page load; the panel closes and keeps the history to one step this way. */
@@ -28,8 +34,14 @@ export function SearchField({ action, dict, defaultValue = '', autoFocus, onSear
   /** Its width; the field fills its parent otherwise. */
   className?: string;
 }) {
-  const [text, setText] = useState(defaultValue);
-  const input = useRef<HTMLInputElement>(null);
+  const [own, setOwn] = useState(defaultValue);
+  const text = value ?? own;
+  const setText = (next: string) => {
+    setOwn(next);
+    onValueChange?.(next);
+  };
+  const ownInput = useRef<HTMLInputElement>(null);
+  const input = inputRef ?? ownInput;
   return (
     <form
       action={action}

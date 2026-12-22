@@ -5,7 +5,6 @@ import {
 } from '@/lib/api/schemas/catalog';
 import { accessories, collections } from '@/content/mock';
 import { filterGroups } from '@/content/mock/filter-groups';
-import { matchesSearch } from './search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { sphSteps } from '@/lib/products/rx-ranges';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
@@ -469,35 +468,6 @@ describe('mockCatalog', () => {
       for (const p of products) {
         for (const image of Object.values(p.cardImages ?? {})) expect(p.images, p.name).toContain(image);
       }
-    });
-  });
-
-  describe('Search suggestions (#260)', () => {
-    it('offers the first three results in best-selling order and the real total', async () => {
-      const full = (await mockCatalog.listProducts({ sort: 'bestselling' })).filter((p) => matchesSearch(p, 'nâu'));
-      const { products, total } = await mockCatalog.searchSuggestions('nâu');
-      expect(total).toBeGreaterThan(3);
-      expect(total).toBe(full.length);
-      expect(products.map((p) => p.id)).toEqual(full.slice(0, 3).map((p) => p.id));
-    });
-
-    it('suggests at most three categories, each with the size of the listing it opens', async () => {
-      const { categories } = await mockCatalog.searchSuggestions('lens nâu khoá ẩm 1 tháng');
-      expect(categories).toHaveLength(3);
-      for (const category of categories) {
-        const params = Object.fromEntries(new URLSearchParams(category.query));
-        expect(category.count, category.id).toBe((await mockCatalog.getListing(params))!.total);
-        expect(category.count, category.id).toBeGreaterThan(0);
-      }
-    });
-
-    it('names the category the words name', async () => {
-      const { categories } = await mockCatalog.searchSuggestions('nâu');
-      expect(categories.map((c) => c.id)).toEqual(['color:brown']);
-    });
-
-    it('offers nothing for words no lens states', async () => {
-      expect(await mockCatalog.searchSuggestions('zzzz')).toEqual({ categories: [], products: [], total: 0 });
     });
   });
 });

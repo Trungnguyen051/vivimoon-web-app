@@ -489,6 +489,9 @@ export const en = {
     resultsFor: 'Results for “{q}”',
     panel: {
       back: 'Back', recent: 'Recent searches', clearRecent: 'Clear all', removeRecent: 'Remove “{q}” from recent searches', bestSellers: 'Best sellers',
+      suggestedKeywords: 'Suggested keywords', count: { one: '{count} result', other: '{count} results' }, fill: 'Put “{q}” in the search field',
+      nothing: 'No suggestions',
+      failed: 'Could not load suggestions. Press Enter to search.',
     },
   },
   /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */

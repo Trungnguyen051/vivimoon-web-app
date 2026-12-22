@@ -1,12 +1,10 @@
-import { catalog } from '@/lib/api/resources/catalog';
-import { SEARCH_MAX_LENGTH, searchWordsSchema } from '@/lib/api/schemas/search';
-import { apiOk, apiFail } from '@/lib/api/response';
+import { parseQuery } from '@/lib/api/route-helpers';
+import { search } from '@/lib/api/resources/search';
+import { searchSuggestQuerySchema } from '@/lib/api/schemas/search';
+import { apiOk } from '@/lib/api/response';
 
-/** `GET /api/search/suggest?q=` — what the Search panel shows while typing (#260). */
+/** `GET /api/search/suggest?q=&locale=`: what the search panel shows while typing, from 2 characters (spec #484). */
 export async function GET(request: Request) {
-  const parsed = searchWordsSchema.safeParse(new URL(request.url).searchParams.get('q'));
-  if (!parsed.success) {
-    return apiFail('validation_failed', `q must be 1 to ${SEARCH_MAX_LENGTH} characters`, { field: 'q' });
-  }
-  return apiOk(await catalog.searchSuggestions(parsed.data));
+  const query = parseQuery(request, searchSuggestQuerySchema);
+  return query.ok ? apiOk(await search.getSuggestions(query.data)) : query.response;
 }

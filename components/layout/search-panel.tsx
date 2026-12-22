@@ -1,24 +1,36 @@
 'use client';
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import Link, { type LinkProps } from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Clock, SearchMd, XClose } from '@untitledui/icons';
+import { ArticleRow } from '@/components/commerce/article-row';
+import { KeywordRow } from '@/components/commerce/keyword-row';
 import { LensRow } from '@/components/commerce/lens-row';
 import { PopularKeywordChip } from '@/components/commerce/popular-keyword-chip';
 import { SearchField } from '@/components/commerce/search-field';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { readRecentSearches, writeRecentSearches } from '@/features/recent-searches/recent-searches';
-import type { SearchOpening } from '@/lib/api/schemas/search';
+import { apiRequest } from '@/lib/api/client';
+import { SEARCH_SUGGEST_MIN, type SearchOpening, type SearchSuggestions } from '@/lib/api/schemas/search';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { searchHref, searchPath } from '@/lib/search/search-url';
 import { LG_UP } from '@/lib/utils/breakpoints';
 import { cn } from '@/lib/utils/cn';
 
-/** A block's heading: Body 16 on a phone, 18 on desktop. */
+/** A block's heading before typing: Body 16 on a phone, 18 on desktop. */
 const HEADING = 'text-body-16 text-neutral-1 lg:text-body-18';
+
+/** How long typing has to stop before the panel asks for suggestions, in ms (note `1350:23863`). */
+const SUGGEST_AFTER = 300;
+
+/** What every link of the panel does besides opening its page. */
+type PanelLink = Pick<LinkProps, 'replace' | 'onNavigate'>;
+
+/** Keeps the cursor in the field, and a phone's keyboard up, while a control under it is pressed. */
+const keepCursor = (e: { preventDefault: () => void }) => e.preventDefault();
 
 /**
  * What the panel shows before anything is typed: this device's recent searches, the popular keywords and the best-selling
@@ -28,8 +40,7 @@ function OpeningContent({ opening, locale, dict, link }: {
   opening: SearchOpening;
   locale: Locale;
   dict: Dictionary;
-  /** What every link of the panel does besides opening its page. */
-  link: Pick<LinkProps, 'replace' | 'onNavigate'>;
+  link: PanelLink;
 }) {
   const t = dict.search.panel;
   const [recent, setRecent] = useState(readRecentSearches);
@@ -40,8 +51,7 @@ function OpeningContent({ opening, locale, dict, link }: {
 
   return (
     <div
-      // Keeps the cursor in the field, and a phone's keyboard up, while a chip is removed.
-      onMouseDown={(e) => e.preventDefault()}
+      onMouseDown={keepCursor}
       className="flex min-h-0 flex-col gap-6 overflow-y-auto px-4 pt-5 pb-6 lg:flex-row lg:gap-16 lg:px-10 lg:pt-7 lg:pb-8"
     >
       <div className="flex flex-col gap-6 lg:w-140 lg:shrink-0 lg:gap-7">
@@ -101,15 +111,153 @@ function OpeningContent({ opening, locale, dict, link }: {
   );
 }
 
+/**
+ * What the panel suggests while typing: three columns on desktop (`1334:33666`), stacked on a phone (`1350:23717`), where the
+ * keywords have no heading and each total stands beside its own. A kind with nothing to suggest is left out whole.
+ */
+function Suggestions({ words, found, locale, dict, link, onFill }: {
+  /** The words these answer, coloured in the lens names. */
+  words: string;
+  found: SearchSuggestions;
+  locale: Locale;
+  dict: Dictionary;
+  link: PanelLink;
+  /** Puts a keyword in the field. */
+  onFill: (keyword: string) => void;
+}) {
+  const t = dict.search.panel;
+  const head = (title: string, total: number) => (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="text-body-18 text-neutral-1">{title}</h2>
+      <span className="text-body-14 text-neutral-3 lg:hidden">{fillCount(t.count, total, locale)}</span>
+    </div>
+  );
+
+  return (
+    <div
+      onMouseDown={keepCursor}
+      className="relative flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-6 lg:flex-row lg:gap-12 lg:px-10 lg:pt-7 lg:pb-8"
+    >
+      {found.keywords.length > 0 ? (
+        <section className="flex flex-col gap-1 lg:w-80 lg:shrink-0">
+          <h2 className="text-body-18 text-neutral-1 max-lg:sr-only">{t.suggestedKeywords}</h2>
+          {/* The first three on a phone; so are two lenses and two Articles below (note `1350:23863`). */}
+          <ul className="flex flex-col max-lg:[&>:nth-child(n+4)]:hidden lg:gap-1">
+            {found.keywords.map((keyword) => (
+              <li key={keyword}><KeywordRow keyword={keyword} locale={locale} dict={dict} onFill={onFill} {...link} /></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {found.lenses.length > 0 ? (
+        <section className="flex min-w-0 flex-col gap-1 lg:max-w-118 lg:flex-1">
+          {head(dict.search.tabs.lens, found.lensTotal)}
+          <ul className="flex flex-col gap-1 max-lg:[&>:nth-child(n+3)]:hidden">
+            {found.lenses.map((lens) => (
+              <li key={lens.id}><LensRow lens={lens} locale={locale} dict={dict} words={words} {...link} /></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {found.articles.length > 0 ? (
+        <section className="flex min-w-0 flex-col gap-1 lg:max-w-118 lg:flex-1">
+          {head(dict.search.tabs.blog, found.articleTotal)}
+          <ul className="flex flex-col gap-1 max-lg:[&>:nth-child(n+3)]:hidden">
+            {found.articles.map((article) => (
+              <li key={article.slug}><ArticleRow article={article} locale={locale} dict={dict} {...link} /></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The open panel: the field's row, and under it the opening content or, from two typed characters, the suggestions. It
+ * mounts as the panel opens, so each opening starts with an empty field.
+ */
+function PanelContent({ opening, locale, dict, link, onSearch }: {
+  opening: SearchOpening;
+  locale: Locale;
+  dict: Dictionary;
+  link: PanelLink;
+  /** Opens the results for the words. */
+  onSearch: (words: string) => void;
+}) {
+  const t = dict.search.panel;
+  const field = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState('');
+  /** The last answer and the words it answers; `found` is null when the request failed. It stays up until the next one. */
+  const [answer, setAnswer] = useState<{ words: string; found: SearchSuggestions | null } | null>(null);
+
+  const words = text.trim();
+  useEffect(() => {
+    if (words.length < SEARCH_SUGGEST_MIN) return;
+    const request = new AbortController();
+    const timer = setTimeout(async () => {
+      const result = await apiRequest<SearchSuggestions>(`/api/search/suggest?${new URLSearchParams({ q: words, locale })}`, { signal: request.signal });
+      // The field holds other words by now: this answer is not for them.
+      if (!request.signal.aborted) setAnswer({ words, found: result.ok ? result.data : null });
+    }, SUGGEST_AFTER);
+    return () => {
+      clearTimeout(timer);
+      request.abort();
+    };
+  }, [words, locale]);
+
+  const type = (next: string) => {
+    setText(next);
+    if (next.trim().length < SEARCH_SUGGEST_MIN) setAnswer(null);
+  };
+  const failed = answer !== null && answer.found === null;
+  const nothing = answer?.found?.keywords.length === 0 && answer.found.lenses.length === 0 && answer.found.articles.length === 0;
+
+  return (
+    <>
+      <div className={cn(
+        'flex shrink-0 items-center gap-2 border-neutral-5 py-3 pr-4 pl-2 max-lg:border-b lg:gap-6 lg:px-10 lg:pt-6',
+        nothing ? 'lg:pb-8' : 'lg:pb-0',
+      )}>
+        <PopoverClose aria-label={t.back} render={<Button variant="ghost" size="icon" />} className="size-10 lg:hidden">
+          <ChevronLeft aria-hidden className="size-6" />
+        </PopoverClose>
+        <SearchField autoFocus action={searchPath(locale)} dict={dict.search.field} value={text} onValueChange={type} inputRef={field} onSearch={onSearch} />
+        <PopoverClose render={<Button variant="link" size="lg" />} className="max-lg:hidden">{dict.common.close}</PopoverClose>
+      </div>
+      {/* There from the start, so what it comes to say is read out. A failure shows; "nothing suggested" is only heard. */}
+      <p role="status" className={failed ? 'px-4 pt-5 pb-6 text-body-16 text-neutral-2 lg:px-10 lg:pt-7 lg:pb-8' : 'sr-only'}>
+        {failed ? t.failed : nothing ? t.nothing : null}
+      </p>
+      {answer === null ? <OpeningContent opening={opening} locale={locale} dict={dict} link={link} /> : null}
+      {answer?.found && !nothing ? (
+        <Suggestions
+          words={answer.words}
+          found={answer.found}
+          locale={locale}
+          dict={dict}
+          link={link}
+          onFill={(keyword) => {
+            type(keyword);
+            field.current?.focus();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 const bottomOf = (header: RefObject<HTMLElement | null>) => header.current?.getBoundingClientRect().bottom ?? 0;
 
 /**
  * Search in the site header: the magnifier and the panel it opens (desktop `1334:33240`, phone `1350:23624`). On desktop the
  * panel slides down under the header, the page behind it dark; on a phone it covers the screen and adds one step to the
  * browser's history, so Back closes it (ADR 0031) and whatever is opened from it takes that step's place.
+ * Under the field: the opening content, then from two typed characters keywords, lenses and Articles that match
+ * (`1334:33654`, `1350:23703`).
  * `Header` renders it; on the results page the field alone is `SearchField`.
  *
- * @summary The header's magnifier and the search panel it opens: field, recent searches, popular keywords, best-sellers.
+ * @summary The header's magnifier and the search panel it opens: field, opening content, suggestions while typing.
  */
 export function SearchPanel({ locale, dict, opening, header, onNavigate, triggerClassName }: {
   locale: Locale;
@@ -192,22 +340,16 @@ export function SearchPanel({ locale, dict, opening, header, onNavigate, trigger
         positionerClassName="lg:[clip-path:inset(0_0_-2.25rem)] max-lg:fixed! max-lg:inset-0! max-lg:transform-none!"
         className="flex flex-col bg-white transition duration-slow ease-out data-ending-style:opacity-0 data-ending-style:duration-base data-ending-style:ease-in-out data-starting-style:opacity-0 max-lg:h-full lg:max-h-(--available-height) lg:w-(--anchor-width) lg:shadow-[0_12px_24px_#00000014] lg:data-ending-style:-translate-y-full lg:data-starting-style:-translate-y-full"
       >
-        <div className="flex shrink-0 items-center gap-2 border-neutral-5 py-3 pr-4 pl-2 max-lg:border-b lg:gap-6 lg:px-10 lg:pt-6 lg:pb-0">
-          <PopoverClose aria-label={dict.search.panel.back} render={<Button variant="ghost" size="icon" />} className="size-10 lg:hidden">
-            <ChevronLeft aria-hidden className="size-6" />
-          </PopoverClose>
-          <SearchField
-            autoFocus
-            action={searchPath(locale)}
-            dict={dict.search.field}
-            onSearch={(words) => {
-              leave();
-              router[stepped ? 'replace' : 'push'](searchHref(locale, words));
-            }}
-          />
-          <PopoverClose render={<Button variant="link" size="lg" />} className="max-lg:hidden">{dict.common.close}</PopoverClose>
-        </div>
-        <OpeningContent opening={opening} locale={locale} dict={dict} link={link} />
+        <PanelContent
+          opening={opening}
+          locale={locale}
+          dict={dict}
+          link={link}
+          onSearch={(words) => {
+            leave();
+            router[stepped ? 'replace' : 'push'](searchHref(locale, words));
+          }}
+        />
       </PopoverContent>
     </Popover>
   );

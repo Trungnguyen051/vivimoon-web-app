@@ -7,14 +7,16 @@ import { LensRow } from './lens-row';
 
 const [lens] = (await mockSearch.getOpeningContent('vi')).lenses;
 
-/** The search panel's lens row (`1334:33301` on desktop, `1350:23685` on a phone): one drawing, as wide as its column. */
+const [found] = (await mockSearch.getSuggestions({ q: 'gray', locale: 'vi' })).lenses;
+
+/** The search panel's lens row (`1334:33301` and `1334:33700` on desktop, `1350:23685` and `1350:23744` on a phone): one drawing, as wide as its column. */
 const meta = {
   title: 'Search/LensRow',
   component: LensRow,
   args: { lens, locale: 'vi', dict: getDictionary('vi') },
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, args: { lens } }) => {
     const row = canvas.getByRole('link');
     await expect(row).toHaveAttribute('href', `/vi/product/${lens.slug}`);
     const { price, currency } = lens.cardPrice!;
@@ -35,3 +37,20 @@ export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, dec
  * @summary A best-selling lens on a phone.
  */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>] };
+
+const coloured: Story['play'] = async ({ canvas }) => {
+  await expect(canvas.getByText('Gray', { selector: 'mark' })).toHaveStyle({ color: 'rgb(153, 126, 79)', backgroundColor: 'rgba(0, 0, 0, 0)' });
+  await expect(canvas.getByText(/^Savage/)).toHaveStyle({ color: 'rgb(26, 26, 26)' });
+};
+/**
+ * As a suggestion: pass the typed words and each is coloured in the name.
+ * @summary A lens suggested for "gray" in the desktop panel's column.
+ */
+export const FoundDesktop: Story = {
+  ...Desktop, args: { lens: found, words: 'gray' }, play: coloured, decorators: [(Story) => <div className="w-118"><Story /></div>],
+};
+/**
+ * The same suggestion on a phone.
+ * @summary A lens suggested for "gray" on a phone.
+ */
+export const FoundMobile: Story = { ...Mobile, args: { lens: found, words: 'gray' }, play: coloured };

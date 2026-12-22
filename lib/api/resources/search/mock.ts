@@ -4,16 +4,41 @@ import { matchesSearch } from '@/lib/api/resources/catalog/search';
 import { editorial } from '@/lib/api/resources/editorial';
 import type { Product } from '@/lib/api/schemas/catalog';
 import {
-  SEARCH_OPENING_LENSES, SEARCH_PAGE_SIZES, searchPageCount, searchQuerySchema, type SearchOpening, type SearchQuery, type SearchResults,
+  SEARCH_OPENING_LENSES, SEARCH_PAGE_SIZES, SEARCH_SUGGESTED, searchPageCount, searchQuerySchema, searchSuggestQuerySchema,
+  type SearchOpening, type SearchQuery, type SearchResults, type SearchSuggestions, type SearchSuggestQuery,
 } from '@/lib/api/schemas/search';
 import type { Locale } from '@/lib/i18n/config';
-import { includesEveryWord, localizedValues } from '@/lib/text/fold';
+import { fold, includesEveryWord, localizedValues } from '@/lib/text/fold';
 
 export const mockSearch = {
   /** The opening content read (spec #484): the popular keywords in the page's language and the best-selling lenses. */
   async getOpeningContent(locale: Locale): Promise<SearchOpening> {
     const lenses = await catalog.listProducts({ sort: 'bestselling' });
     return { keywords: popularKeywords[locale], lenses: lenses.slice(0, SEARCH_OPENING_LENSES) };
+  },
+
+  /**
+   * The suggestions read (spec #484): the first lenses and Articles the results page would show, with both totals, and
+   * keywords: the typed words, then the lens names and the popular keywords that hold them, in small letters as drawn
+   * (`1334:33667`). Each keyword is offered once and only when it finds something.
+   */
+  async getSuggestions(query: SearchSuggestQuery): Promise<SearchSuggestions> {
+    const { q, locale } = searchSuggestQuerySchema.parse(query);
+    const found = await this.getResults({ q, tab: 'all' });
+    const names = found.lenses.map((lens) => lens.name);
+    const offered = [...names, ...popularKeywords[locale]].filter((text) => includesEveryWord(text, q)).map((text) => text.toLowerCase());
+    const keywords: string[] = [];
+    for (const keyword of [q, ...offered]) {
+      if (keywords.length === SEARCH_SUGGESTED.keywords) break;
+      if (keywords.some((other) => fold(other) === fold(keyword))) continue;
+      const { lensTotal, articleTotal } = await this.getResults({ q: keyword, tab: 'all' });
+      if (lensTotal + articleTotal > 0) keywords.push(keyword);
+    }
+    return {
+      keywords,
+      lenses: found.lenses.slice(0, SEARCH_SUGGESTED.lenses), lensTotal: found.lensTotal,
+      articles: found.articles.slice(0, SEARCH_SUGGESTED.articles), articleTotal: found.articleTotal,
+    };
   },
 
   /**

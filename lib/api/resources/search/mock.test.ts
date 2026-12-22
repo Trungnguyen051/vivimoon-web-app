@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { articles, products } from '@/content/mock';
+import { articles, popularKeywords, products } from '@/content/mock';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
-import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_TABS, searchOpeningSchema, searchResultsSchema } from '@/lib/api/schemas/search';
+import {
+  SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_SUGGESTED, SEARCH_TABS, searchOpeningSchema, searchResultsSchema, searchSuggestionsSchema,
+} from '@/lib/api/schemas/search';
 import { locales } from '@/lib/i18n/config';
+import { fold } from '@/lib/text/fold';
 import { withLongResults } from '@/tests/long-results';
 import { mockSearch } from './mock';
 
@@ -89,6 +92,53 @@ describe('the Search results read', () => {
     expect((await mockSearch.getResults({ q: '  gray  ', tab: 'all' })).articleTotal).toBe(2);
     await expect(mockSearch.getResults({ q: '   ', tab: 'all' })).rejects.toThrow();
     await expect(mockSearch.getResults({ q: 'a'.repeat(SEARCH_MAX_LENGTH + 1), tab: 'all' })).rejects.toThrow();
+  });
+});
+
+describe('the suggestions read', () => {
+  it('answers the words the frames draw: "gray" with keywords, lenses and Articles, "kính râm" with nothing', async () => {
+    const gray = searchSuggestionsSchema.parse(await mockSearch.getSuggestions({ q: 'gray', locale: 'vi' }));
+    expect(gray.keywords).toEqual(['gray', 'savage gray', 'slayed gray']);
+    expect(gray.lenses.slice(0, 2).map((lens) => lens.name)).toEqual(['Savage Gray', 'Slayed Gray']);
+    expect(gray.articles.map((a) => a.slug)).toContain('savage-gray-hay-slayed-gray');
+    expect(await mockSearch.getSuggestions({ q: 'kính râm', locale: 'vi' }))
+      .toEqual({ keywords: [], lenses: [], lensTotal: 0, articles: [], articleTotal: 0 });
+  });
+
+  it('holds the first 4 lenses and 3 Articles of the results, each lens with its card price, and the real totals', async () => {
+    const found = await mockSearch.getResults({ q: 'lens', tab: 'all' });
+    const suggested = searchSuggestionsSchema.parse(await mockSearch.getSuggestions({ q: 'lens', locale: 'vi' }));
+    expect(SEARCH_SUGGESTED).toEqual({ keywords: 4, lenses: 4, articles: 3 });
+    expect(suggested.lenses).toEqual(found.lenses.slice(0, 4));
+    expect(suggested.lenses.filter((lens) => !lens.cardPrice)).toEqual([]);
+    expect(suggested.articles).toEqual(found.articles.slice(0, 3));
+    expect([suggested.lensTotal, suggested.articleTotal]).toEqual([found.lensTotal, found.articleTotal]);
+    expect(suggested.lensTotal).toBeGreaterThan(4);
+    expect(suggested.articleTotal).toBeGreaterThan(3);
+  });
+
+  it.each(locales)('offers the typed words first, then up to four in all, each once and each finding something (%s)', async (locale) => {
+    const popular = popularKeywords[locale].map((keyword) => keyword.toLowerCase());
+    for (const q of ['lens', 'LENS', 'gr', 'deo lens', ...popularKeywords[locale]]) {
+      const { keywords } = await mockSearch.getSuggestions({ q, locale });
+      expect(keywords[0]).toBe(q);
+      expect(keywords.length).toBeLessThanOrEqual(4);
+      expect(new Set(keywords.map(fold)).size, q).toBe(keywords.length);
+      for (const keyword of keywords) {
+        const { lensTotal, articleTotal } = await mockSearch.getResults({ q: keyword, tab: 'all' });
+        expect(lensTotal + articleTotal, keyword).toBeGreaterThan(0);
+      }
+    }
+    // No lens is named "lens", so what follows the typed words are the popular keywords of this language.
+    const { keywords } = await mockSearch.getSuggestions({ q: 'lens', locale });
+    expect(keywords.slice(1).length).toBeGreaterThan(0);
+    expect(keywords.slice(1).filter((keyword) => !popular.includes(keyword))).toEqual([]);
+  });
+
+  it('takes 2 to 100 characters, trimmed', async () => {
+    expect((await mockSearch.getSuggestions({ q: '  gray  ', locale: 'vi' })).keywords[0]).toBe('gray');
+    await expect(mockSearch.getSuggestions({ q: ' g ', locale: 'vi' })).rejects.toThrow();
+    await expect(mockSearch.getSuggestions({ q: 'a'.repeat(SEARCH_MAX_LENGTH + 1), locale: 'vi' })).rejects.toThrow();
   });
 });
 

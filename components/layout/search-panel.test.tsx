@@ -8,13 +8,14 @@ import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { RECENT_SEARCHES_KEY } from '@/features/recent-searches/recent-searches';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { mockSearch } from '@/lib/api/resources/search/mock';
-import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
+import { SEARCH_MAX_LENGTH, type SearchSuggestions } from '@/lib/api/schemas/search';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { fill, fillCount } from '@/lib/i18n/fill';
 import { specLine } from '@/lib/products/plp-card';
 import { readSearch } from '@/lib/search/search-url';
 import { formatPrice } from '@/lib/utils/format';
+import { GET } from '@/app/api/search/suggest/route';
 import { Header } from './header';
 
 /** The router: what a followed link or a sent field opens, and whether it takes the place of the step the browser is on. */
@@ -55,7 +56,11 @@ beforeEach(() => {
   localStorage.clear();
   back = vi.spyOn(window.history, 'back');
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('opening and closing the search panel (#489)', () => {
   it.each([['desktop', DESKTOP], ['a phone', PHONE]])('opens with the field focused on %s', async (_, desktop) => {
@@ -192,12 +197,6 @@ describe('searching from the panel', () => {
     expect(field.closest('form')).toHaveAttribute('action', '/vi/search');
     expect(field).toHaveAttribute('name', 'q');
   });
-
-  it('keeps its opening content whatever is typed, until suggestions arrive (#490)', async () => {
-    const { field, panel, dict } = await openSearch();
-    await userEvent.type(field, 'gray');
-    expect(panel.getByRole('heading', { name: dict.search.popularKeywords })).toBeInTheDocument();
-  });
 });
 
 describe('what the panel shows before typing', () => {
@@ -269,5 +268,193 @@ describe('what the panel shows before typing', () => {
       lenses.map((lens) => `${lens.name}${specLine(lens, dict, '·')}${formatPrice(lens.cardPrice!.price, lens.cardPrice!.currency, locale)}`),
     );
     for (const row of rows) expect(resolveRoute(SEGMENT_ROOT, pathSegments(row.getAttribute('href')!, { stripLocale: true }))).not.toBeNull();
+  });
+});
+
+describe('what the panel suggests while typing (#490)', () => {
+  const ROUTE = '/api/search/suggest';
+  /** The browser's fetch, answered by the route itself unless a test says otherwise. */
+  let asked: ReturnType<typeof vi.fn<(path: string, init?: RequestInit) => Promise<Response>>>;
+  const fromRoute = (path: string) => GET(new Request(`http://localhost${path}`));
+  beforeEach(() => {
+    asked = vi.fn(fromRoute);
+    vi.stubGlobal('fetch', asked);
+  });
+  const wordsAsked = () => asked.mock.calls.map(([path]) => new URL(path, 'http://x')).map((url) => [url.pathname, url.searchParams.get('q')]);
+
+  /** Opens Search and puts time in the test's hands. */
+  async function openTyping(options?: Parameters<typeof openSearch>[0]) {
+    const opened = await openSearch(options);
+    vi.useFakeTimers();
+    return { ...opened, type: (text: string) => fireEvent.change(opened.field, { target: { value: text } }) };
+  }
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const headings = () => within(screen.getByRole('dialog')).queryAllByRole('heading').map((h) => h.textContent);
+  const hrefs = () => within(screen.getByRole('dialog')).queryAllByRole('link').map((a) => a.getAttribute('href'));
+
+  it('asks once typing has stopped for 300ms, and only then', async () => {
+    const { type } = await openTyping();
+    type('gr');
+    await wait(299);
+    type('gray');
+    await wait(299);
+    expect(asked).not.toHaveBeenCalled();
+    await wait(1);
+    expect(wordsAsked()).toEqual([[ROUTE, 'gray']]);
+    // A space more is the same words.
+    type('gray ');
+    await wait(1000);
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the opening content with fewer than 2 characters, before and after a suggestion, and asks nothing', async () => {
+    const { type, dict, t } = await openTyping();
+    const openingHeads = [dict.search.popularKeywords, t.bestSellers];
+    type(' g ');
+    await wait(1000);
+    expect(asked).not.toHaveBeenCalled();
+    expect(headings()).toEqual(openingHeads);
+    type('gray');
+    // Nothing flickers while the answer is on its way.
+    expect(headings()).toEqual(openingHeads);
+    await wait(300);
+    expect(headings()).not.toEqual(openingHeads);
+    type('g');
+    expect(headings()).toEqual(openingHeads);
+  });
+
+  it('drops a slow answer for words the field no longer holds', async () => {
+    const { type } = await openTyping();
+    let answerSlowly = () => {};
+    asked.mockImplementationOnce((path) => new Promise((resolve) => { answerSlowly = () => resolve(fromRoute(path)); }));
+    type('gray');
+    await wait(300);
+    type('sandkiss');
+    await wait(300);
+    const shown = hrefs();
+    expect(shown).toContain('/vi/product/sandkiss');
+    answerSlowly();
+    await wait(1000);
+    expect(hrefs()).toEqual(shown);
+    expect(wordsAsked()).toEqual([[ROUTE, 'gray'], [ROUTE, 'sandkiss']]);
+  });
+
+  it('drops a slow answer once the field is emptied', async () => {
+    const { type, dict, t } = await openTyping();
+    let answerSlowly = () => {};
+    asked.mockImplementationOnce((path) => new Promise((resolve) => { answerSlowly = () => resolve(fromRoute(path)); }));
+    type('gray');
+    await wait(300);
+    fireEvent.click(screen.getByRole('button', { name: dict.search.field.clear }));
+    answerSlowly();
+    await wait(1000);
+    expect(headings()).toEqual([dict.search.popularKeywords, t.bestSellers]);
+  });
+
+  it.each(locales)('shows keywords, lenses and Articles as received, each opening its page, and no "see all" (%s)', async (locale) => {
+    const { type, dict, t, panel } = await openTyping({ locale });
+    type('lens');
+    await wait(300);
+    const found = await mockSearch.getSuggestions({ q: 'lens', locale });
+    expect(headings()).toEqual([t.suggestedKeywords, dict.search.tabs.lens, dict.search.tabs.blog]);
+    expect(hrefs()).toEqual([
+      ...found.keywords.map((q) => `/${locale}/search?${new URLSearchParams({ q })}`),
+      ...found.lenses.map((lens) => `/${locale}/product/${lens.slug}`),
+      ...found.articles.map((article) => `/${locale}/articles/${article.slug}`),
+    ]);
+    for (const href of hrefs()) expect(resolveRoute(SEGMENT_ROOT, pathSegments(new URL(href!, 'http://x').pathname, { stripLocale: true }))).not.toBeNull();
+    expect(panel.getByText(fillCount(t.count, found.lensTotal, locale))).toBeInTheDocument();
+    expect(panel.getByText(fillCount(t.count, found.articleTotal, locale))).toBeInTheDocument();
+    const lens = found.lenses[0];
+    expect(panel.getAllByRole('link')[found.keywords.length]).toHaveTextContent(formatPrice(lens.cardPrice!.price, lens.cardPrice!.currency, locale), { normalizeWhitespace: false });
+    expect(panel.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('colours the typed words in lens names, not in keywords or Article titles', async () => {
+    const { type } = await openTyping();
+    type('GRAY');
+    await wait(300);
+    const marked = [...screen.getByRole('dialog').querySelectorAll('mark')];
+    expect(marked.map((mark) => mark.textContent)).toEqual(['Gray', 'Gray']);
+    for (const mark of marked) expect(mark.closest('a')!.getAttribute('href')).toMatch(/^\/vi\/product\//);
+  });
+
+  it.each([['desktop', DESKTOP, 'push'], ['a phone', PHONE, 'replace']] as const)(
+    'closes when a suggestion is opened on %s, and takes no step back', async (_, desktop, how) => {
+      const { type, icon } = await openTyping({ desktop });
+      for (const path of ['/vi/search', '/vi/product/', '/vi/articles/']) {
+        if (!screen.queryByRole('dialog')) {
+          await userEvent.click(icon);
+          await screen.findByRole('dialog');
+          vi.useFakeTimers();
+          fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'gray' } });
+        } else type('gray');
+        await wait(300);
+        vi.useRealTimers();
+        const link = within(screen.getByRole('dialog')).getAllByRole('link').find((a) => a.getAttribute('href')!.startsWith(path))!;
+        const href = link.getAttribute('href');
+        await userEvent.click(link);
+        expect(nav[how].mock.lastCall![0]).toBe(href);
+        await closed();
+      }
+      expect(back).not.toHaveBeenCalled();
+    });
+
+  it.each([['desktop', DESKTOP], ['a phone', PHONE]])('fills the field from a keyword’s arrow without searching, keeps focus there and asks again on %s', async (_, desktop) => {
+    const { type, t, field, panel } = await openTyping({ desktop });
+    type('gray');
+    await wait(300);
+    const arrow = panel.getByRole('button', { name: fill(t.fill, { q: 'savage gray' }) });
+    arrow.focus();
+    fireEvent.click(arrow);
+    expect(field).toHaveValue('savage gray');
+    expect(field).toHaveFocus();
+    await wait(300);
+    expect(wordsAsked()).toEqual([[ROUTE, 'gray'], [ROUTE, 'savage gray']]);
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it.each(['keywords', 'lenses', 'articles'] as const)('leaves out %s with no suggestion, heading included', async (kind) => {
+    const { type, dict, t } = await openTyping();
+    const found: SearchSuggestions = { ...await mockSearch.getSuggestions({ q: 'gray', locale: 'vi' }), [kind]: [] };
+    asked.mockResolvedValueOnce(Response.json({ ok: true, data: found }));
+    type('gray');
+    await wait(300);
+    const heads = { keywords: t.suggestedKeywords, lenses: dict.search.tabs.lens, articles: dict.search.tabs.blog };
+    expect(headings()).toEqual(Object.entries(heads).filter(([k]) => k !== kind).map(([, head]) => head));
+  });
+
+  it.each(locales)('shows only the field when nothing is suggested, says so in a region that was there before, and still searches (%s)', async (locale) => {
+    const { type, t, panel, field } = await openTyping({ locale });
+    const region = panel.getByRole('status');
+    expect(region).toBeEmptyDOMElement();
+    type('kính râm');
+    await wait(300);
+    expect(panel.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent(t.nothing);
+    expect([headings(), hrefs()]).toEqual([[], []]);
+    fireEvent.submit(field.closest('form')!);
+    expect(nav.push.mock.lastCall![0]).toBe(`/${locale}/search?${new URLSearchParams({ q: 'kính râm' })}`);
+  });
+
+  it.each(locales)('says in one line that the request failed, still searches, and suggests again for the next words (%s)', async (locale) => {
+    const { type, t, panel, field } = await openTyping({ locale });
+    asked.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    type('gray');
+    await wait(300);
+    expect(panel.getByRole('status')).toHaveTextContent(t.failed);
+    expect([headings(), hrefs()]).toEqual([[], []]);
+    type('savage');
+    await wait(300);
+    expect(panel.getByRole('status')).toBeEmptyDOMElement();
+    expect(hrefs()).toContain(`/${locale}/product/savage-gray`);
+    asked.mockResolvedValueOnce(Response.json({ ok: false, error: { code: 'internal', message: 'x' } }, { status: 500 }));
+    type('gray');
+    await wait(300);
+    expect(panel.getByRole('status')).toHaveTextContent(t.failed);
+    fireEvent.submit(field.closest('form')!);
+    expect(nav.push.mock.lastCall![0]).toBe(`/${locale}/search?q=gray`);
   });
 });

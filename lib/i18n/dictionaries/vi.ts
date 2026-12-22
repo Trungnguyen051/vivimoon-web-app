@@ -498,6 +498,11 @@ export const vi: Dictionary = {
     /** The header's panel (`1334:33240`, `1350:23624`); its popular keywords carry `popularKeywords`. */
     panel: {
       back: 'Quay lại', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá tất cả', removeRecent: 'Xoá “{q}” khỏi tìm kiếm gần đây', bestSellers: 'Bán chạy',
+      /** While typing (`1334:33654`, `1350:23703`); the lens and Article headings carry `tabs`. */
+      suggestedKeywords: 'Gợi ý từ khoá', count: { one: '{count} kết quả', other: '{count} kết quả' }, fill: 'Điền “{q}” vào ô tìm kiếm',
+      /** Read out to a screen reader only: the frames draw nothing (`1334:34060`, `1350:23775`). */
+      nothing: 'Không có gợi ý',
+      failed: 'Không tải được gợi ý. Nhấn Enter để tìm.',
     },
   },
   /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */

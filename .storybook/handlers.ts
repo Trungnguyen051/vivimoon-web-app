@@ -5,6 +5,7 @@ import { locations } from '@/lib/api/resources/locations';
 import { account } from '@/lib/api/resources/account';
 import { AddressError } from '@/lib/api/resources/account/mock';
 import { AuthError } from '@/lib/api/resources/auth/mock';
+import { search } from '@/lib/api/resources/search';
 import { orders } from '@/lib/api/resources/orders';
 import { OrderError } from '@/lib/api/resources/orders/mock';
 import { vouchers } from '@/lib/api/resources/vouchers';
@@ -13,6 +14,7 @@ import { accountPatchSchema, addressCreateSchema, addressPatchSchema } from '@/l
 import { priceCartRequestSchema, voucherSaveSchema } from '@/lib/api/schemas/cart';
 import { cancelRequestSchema } from '@/lib/api/schemas/orders';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
+import { searchSuggestQuerySchema } from '@/lib/api/schemas/search';
 import { HTTP_STATUS, type ErrorCode } from '@/lib/api/schemas/common';
 import { useSessionStore } from '@/features/session/session-store';
 import type { z } from 'zod';
@@ -78,6 +80,12 @@ export const handlers: HttpHandler[] = [
   http.get('/api/products', async ({ request }) => {
     const query = parsed(productQuerySchema, Object.fromEntries(new URL(request.url).searchParams));
     return 'response' in query ? query.response : ok(await catalog.getListing(query.data));
+  }),
+
+  // What the search panel suggests while typing.
+  http.get('/api/search/suggest', async ({ request }) => {
+    const query = parsed(searchSuggestQuerySchema, Object.fromEntries(new URL(request.url).searchParams));
+    return 'response' in query ? query.response : ok(await search.getSuggestions(query.data));
   }),
 
   http.get('/api/locations', async ({ request }) => {
