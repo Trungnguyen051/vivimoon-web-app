@@ -26,7 +26,8 @@ const meta = {
     },
   ],
   render: (_args, { loaded }) => (
-    <div className="mx-auto max-w-[832px] p-4">
+    // The preview pads 24px where the route has 16 on a phone: the result is 343px wide at 375, 800px on desktop, as its frames.
+    <div className="mx-auto max-w-[800px] max-lg:-mx-2">
       <OrderDetailView place="tracking" order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} />
     </div>
   ),
