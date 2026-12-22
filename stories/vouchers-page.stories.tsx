@@ -99,7 +99,7 @@ const empty: Story = {
   args: { tab: 'available', empty: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: t.empty.title })).toBeVisible();
-    await expect(canvas.queryByRole('tablist')).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('navigation', { name: t.tabsLabel })).not.toBeInTheDocument();
     await expect(canvas.getByRole('textbox', { name: t.code.label })).toBeVisible();
     await expect(canvas.getByRole('link', { name: t.empty.shop })).toHaveAttribute('href', '/vi/collection/all-lenses');
   },
@@ -108,8 +108,8 @@ const empty: Story = {
 const available: Story = {
   args: { tab: 'available' },
   play: async ({ canvas, loaded }) => {
-    await expect(canvas.getByRole('tab', { name: tabName('available', loaded.wallet.counts.available), selected: true })).toBeVisible();
-    for (const id of WALLET_TABS) await expect(canvas.getByRole('tab', { name: tabName(id, loaded.wallet.counts[id]) })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: tabName('available', loaded.wallet.counts.available), current: 'page' })).toBeVisible();
+    for (const id of WALLET_TABS) await expect(canvas.getByRole('link', { name: tabName(id, loaded.wallet.counts[id]) })).toBeVisible();
     await expect(canvas.getAllByRole('button', { name: dict.voucherTicket.use })).toHaveLength(loaded.wallet.vouchers.length);
     await expect(canvas.getByText(/^Còn 2 ngày · HSD /)).toHaveClass('text-red-2');
   },
@@ -128,7 +128,7 @@ const expired: Story = {
   args: { tab: 'expired' },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.voucherTicket.expiredPill)).toBeVisible();
-    await expect(canvas.getByRole('tab', { selected: true })).toHaveTextContent(t.tabs.expired);
+    await expect(within(canvas.getByRole('navigation', { name: t.tabsLabel })).getByRole('link', { current: 'page' })).toHaveTextContent(t.tabs.expired);
   },
 };
 
