@@ -205,7 +205,7 @@ export const mockAuth = {
     return publicUser(user);
   },
 
-  /** Needs the current password when the account has one; an account with none has none to give. */
+  /** Needs the current password when the account has one. */
   async deleteUser(id: string, currentPassword?: string): Promise<void> {
     const i = store.findIndex((u) => u.id === id);
     if (i === -1) throw new AuthError('Account not found', 'not_found');

@@ -6,7 +6,7 @@ Sign-up used to create the account immediately and offer OTP verification as an 
 
 Keeping verification optional was rejected. When the phone is the login name, an unverified phone means one shopper can squat another's number, and every later phone-keyed action (order lookup, reset) trusts a number nobody proved they hold. A "do it later" link was also rejected — it is the same hole with an extra click.
 
-So registration does not start a session. It issues a `signup` OTP challenge, and the account becomes usable only when that challenge is verified; verify is what starts the session. Google and Apple sign-ins are unaffected — the provider has already vouched for the identity, and those accounts may have no phone at all.
+So registration does not start a session. It issues a `signup` OTP challenge, and the account becomes usable only when that challenge is verified; verify is what starts the session. Google and Apple sign-ins are unaffected — the provider has already vouched for the identity, and those accounts may have no phone at all. (Both sign-ins are gone since ADR-0035 and #424.)
 
 ## Consequences
 
