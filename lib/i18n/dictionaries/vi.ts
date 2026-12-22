@@ -287,7 +287,6 @@ export const vi: Dictionary = {
     noAccount: 'Chưa có tài khoản?', signUpNow: 'Đăng ký ngay',
     submitSignIn: 'Đăng nhập',
     otpCode: 'Mã xác minh',
-    otpDigit: 'Chữ số {n}',
     // The password field's eye (#345), named for what a press will do.
     showPassword: 'Hiện mật khẩu', hidePassword: 'Ẩn mật khẩu',
     // The sign-in pop-up (spec #343). The legal line's two links are the Policy pages' (ADR 0032).

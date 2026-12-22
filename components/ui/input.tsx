@@ -11,7 +11,7 @@ const field =
  * Button's focus ring, which the kit doesn't draw but keyboard users need;
  * error is Red/02, disabled is a Neutral/05 fill. `icon` is the kit's optional trailing
  * icon; without it the bare `<input>` renders exactly as before. Inside a form use it under
- * `Field`; for a choice from a list use `Select`, for an OTP digit `OtpBox`.
+ * `Field`; for a choice from a list use `Select`, for an OTP code `InputOTP`.
  *
  * @summary Single-line text field with optional trailing icon.
  */

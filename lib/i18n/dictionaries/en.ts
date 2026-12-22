@@ -285,7 +285,6 @@ export const en = {
     noAccount: "Don't have an account?", signUpNow: 'Sign up now',
     submitSignIn: 'Sign in',
     otpCode: 'Verification code',
-    otpDigit: 'Digit {n}',
     // The password field's eye (#345), named for what a press will do.
     showPassword: 'Show password', hidePassword: 'Hide password',
     // The sign-in pop-up (spec #343). The legal line's two links are the Policy pages' (ADR 0032).

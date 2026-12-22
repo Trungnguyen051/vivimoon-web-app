@@ -5,7 +5,7 @@ import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatTime } from '@/lib/utils/format';
-import { CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, PHONE, USER, body, box, confirmButton, fail, ok, pluralOf, redLine, renderPopup, resetPopup, toCodeStep } from '@/tests/auth-popup';
+import { CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, PHONE, USER, body, codeField, confirmButton, fail, ok, pluralOf, redLine, renderPopup, resetPopup, toCodeStep } from '@/tests/auth-popup';
 import { useAuthStore } from './auth-store';
 import { AuthPopupFrame } from './auth-popup';
 import { CodeStep } from './code-step';
@@ -57,14 +57,18 @@ describe('asking for a new code', () => {
     expect(screen.queryByRole('button', { name: resend })).not.toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
     expect(screen.getByText(dict.auth.code.notReceived, { exact: false })).toBeInTheDocument();
-    fireEvent.change(box(dict, 1), { target: { value: '9' } });
+    fireEvent.change(codeField(dict), { target: { value: '9' } });
 
+    // Focus is off the field, so finding it back there is the resend's doing.
+    act(() => codeField(dict).blur());
+    expect(codeField(dict)).not.toHaveFocus();
     // "Gửi lại mã" registers again with the same fields, on the channel the API reported.
     fireEvent.click(screen.getByRole('button', { name: resend }));
     await screen.findByText(pluralOf(locale, dict.auth.code.seconds, 60));
     expect(fetchMock.mock.calls[1][0]).toBe('/api/auth/register');
     expect(body(fetchMock, 1)).toEqual({ name: NAME, phone: NEW_PHONE, password: NEW_PASSWORD, channel: 'zalo' });
-    expect(box(dict, 1)).toHaveValue('');
+    expect(codeField(dict)).toHaveValue('');
+    expect(codeField(dict)).toHaveFocus();
     expect(screen.queryByRole('button', { name: resend })).not.toBeInTheDocument();
 
     // "Nhận mã qua SMS" asks for SMS, and the step then names SMS.
@@ -117,7 +121,7 @@ describe('the code step on its own', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/otp/request');
     expect(body(fetchMock, 0)).toEqual({ identifier: PHONE, purpose: 'reset', channel: 'zalo' });
 
-    box(dict, 1).focus();
+    codeField(dict).focus();
     await userEvent.keyboard('654321');
     await userEvent.click(confirmButton(dict));
     await waitFor(() => expect(onVerified).toHaveBeenCalledWith({ kind: 'reset', resetToken: 'rst-1' }));
