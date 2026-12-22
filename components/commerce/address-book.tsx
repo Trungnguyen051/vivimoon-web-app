@@ -20,6 +20,8 @@ import { AddressForm, type AddressFieldName } from './address-form';
 import { AddressBookList } from './address-book-list';
 import { useDesktop } from './use-desktop';
 
+// Both halves of the phone footer are equal (1136:11153): 24px of padding would let the longer label push its half wider.
+const footerButton = 'max-lg:flex-1 max-lg:px-3';
 type View = { kind: 'list' } | { kind: 'form'; address?: SavedAddress };
 const FIELDS = ['recipient', 'phone', 'line1', 'ward', 'province'] as const;
 const EMPTY: AddressCreate = {
@@ -190,7 +192,7 @@ export function AddressBookForm({
       </label>
       <div className="flex gap-3 lg:justify-end lg:gap-2.5">
         {account && !address ? (
-          <Button type="button" variant="outline" tone={quietTone} size="lg" className="max-lg:flex-1" onClick={account.onCancel}>
+          <Button type="button" variant="outline" tone={quietTone} size="lg" className={footerButton} onClick={account.onCancel}>
             {dict.addresses.cancel}
           </Button>
         ) : null}
@@ -201,7 +203,7 @@ export function AddressBookForm({
             tone={quietTone}
             size="lg"
             disabled={busy}
-            className="max-lg:flex-1"
+            className={footerButton}
             onClick={account ? () => setConfirming(true) : remove}
           >
             {t.remove}
@@ -211,7 +213,7 @@ export function AddressBookForm({
           type="submit"
           size="lg"
           disabled={busy}
-          className="max-lg:flex-1"
+          className={footerButton}
         >
           {address ? t.saveEdit : account ? dict.addresses.addSubmit : t.saveNew}
         </Button>

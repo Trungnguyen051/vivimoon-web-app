@@ -290,7 +290,7 @@ describe('Checkout form: placing the order', () => {
 
 describe('Checkout form: the Address Book link', () => {
   const MAI = { id: 'addr-1', recipient: 'Mai', phone: '0911111111', line1: '12 Lê Lợi', ward: 'Bến Nghé', province: 'Hồ Chí Minh', isDefault: true };
-  const book = () => stubFetch((path: string) => Promise.resolve(json({ ok: true, data: path === '/api/account/addresses' ? { addresses: [MAI], limit: 10 } : path === '/api/cart/price' ? PRICED : {} })));
+  const book = (address: typeof MAI & { email?: string } = MAI) => stubFetch((path: string) => Promise.resolve(json({ ok: true, data: path === '/api/account/addresses' ? { addresses: [address], limit: 10 } : path === '/api/cart/price' ? PRICED : {} })));
 
   it('is for a member only', async () => {
     api();
@@ -298,7 +298,7 @@ describe('Checkout form: the Address Book link', () => {
     expect(screen.queryByRole('button', { name: dict.addressBook.open })).not.toBeInTheDocument();
   });
 
-  it('fills the form from "Use", takes the Loyalty Phone and email from the account, and says so', async () => {
+  it('fills the form from "Use", takes the Loyalty Phone from the account, and says so', async () => {
     book();
     useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'mai@example.vn' }, status: 'authenticated' });
     await renderCheckoutPage();
@@ -307,14 +307,24 @@ describe('Checkout form: the Address Book link', () => {
     expect(screen.getByLabelText(t.recipient)).toHaveValue('Mai');
     expect(screen.getByLabelText(t.phone)).toHaveValue('0911111111');
     expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue('0912345678');
-    expect(screen.getByLabelText(t.email)).toHaveValue('mai@example.vn');
+    expect(screen.getByLabelText(t.email)).toHaveValue(''); // this Address holds none; the account's is not used
     expect(screen.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
     expect(screen.getByLabelText(t.province)).toHaveTextContent('Hồ Chí Minh');
     expect(screen.getByLabelText(t.ward)).toHaveTextContent('Bến Nghé');
     expect(lastToast()?.message).toBe('Applied the address of Mai');
   });
 
-  it('keeps a typed Loyalty Phone and email when the account has none', async () => {
+  it('fills the email from an Address that holds one, over a typed one', async () => {
+    book({ ...MAI, email: 'saved@example.vn' });
+    useSessionStore.setState({ user: { id: 'u-001', name: 'Mai' }, status: 'authenticated' } as never);
+    await renderCheckoutPage();
+    await enter(screen.getByLabelText(t.email), 'typed@example.vn');
+    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(await screen.findByRole('button', { name: dict.addressBook.use }));
+    expect(screen.getByLabelText(t.email)).toHaveValue('saved@example.vn');
+  });
+
+  it('keeps a typed Loyalty Phone and email when the account has no phone and the Address no email', async () => {
     book();
     useSessionStore.setState({ user: { id: 'u-001', name: 'Mai' }, status: 'authenticated' } as never);
     await renderCheckoutPage();

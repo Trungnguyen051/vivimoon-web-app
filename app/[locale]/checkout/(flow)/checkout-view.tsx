@@ -102,16 +102,16 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       : name === 'email' ? t.errors.invalidEmail : name === 'phone' || name === 'loyaltyPhone' ? t.errors.invalidPhone : t.errors.required;
   }
 
-  // "Sử dụng" fills the form from the Address and the Loyalty Phone and email from the account; typing afterwards saves nothing.
+  // "Sử dụng" fills the form from the Address and the Loyalty Phone from the account; typing afterwards saves nothing.
   const sessionUser = useSessionStore((s) => s.user);
   const [bookOpen, setBookOpen] = useState(false);
   const applyAddress = (a: SavedAddress) => {
     const opts = { shouldValidate: isSubmitted };
     setValue('recipient', a.recipient, opts); setValue('phone', a.phone, opts);
     setValue('province', a.province, opts); setValue('ward', a.ward, opts); setValue('line1', a.line1, opts);
-    // Only what the account has: a blank would wipe what the shopper typed.
+    // Only what there is: a blank would wipe what the shopper typed.
     if (sessionUser?.phone) setValue('loyaltyPhone', sessionUser.phone, opts);
-    if (sessionUser?.email) setValue('email', sessionUser.email, opts);
+    if (a.email) setValue('email', a.email, opts);
   };
 
   const locations = useLocations(fields.province);
