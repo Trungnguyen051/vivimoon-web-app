@@ -70,6 +70,14 @@ const PRODUCTS = [
   'app/[locale]/cart/cart-view.tsx',
 ];
 
+/** Files the tickets of spec #466 touched; a later ticket of the spec adds each file it touches. */
+const LOOKUPS = [
+  'app/[locale]/orders/track/page.tsx',
+  'app/[locale]/orders/track/track-view.tsx',
+  'components/commerce/lookup-hero.tsx',
+  'components/commerce/order-lookup-form.tsx',
+];
+
 /**
  * The kit draws its icons from `@untitledui/icons`, so a `lucide-react` import in the basic
  * components would be a second icon set nobody designed (#279). shadcn pastes lucide back in
@@ -89,7 +97,7 @@ describe('component icons', () => {
   });
 
   /** The site shell draws the designer's icons too (spec #326); a shell ticket adds each file it converts. */
-  it.each([...SHELL, ...PRODUCTS])('imports no lucide-react in %s', (path) => {
+  it.each([...SHELL, ...PRODUCTS, ...LOOKUPS])('imports no lucide-react in %s', (path) => {
     expect(withoutComments(readFileSync(path, 'utf8'))).not.toMatch(LUCIDE);
   });
 });

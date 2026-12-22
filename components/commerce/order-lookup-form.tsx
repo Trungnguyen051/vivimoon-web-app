@@ -1,26 +1,43 @@
+import { InfoCircle, ShieldTick } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { LookupHelper } from './lookup-hero';
 
 /**
- * Order Lookup's one field (ADR-0022). A plain GET form to the Track Order
- * page, so the result lives at `?code=` — refreshable and shareable — and the
- * form works before any JavaScript loads.
+ * Order Lookup's one field (ADR-0022): label, field, button and helper line, in the words of each width (`1329:70183`,
+ * phone `2301:66522`). A plain GET form to the Track Order page, so the result lives at `?code=` (refreshable and
+ * shareable) and the form works before any JavaScript loads. One per page: the field's id is fixed.
+ *
+ * @summary The order lookup form, a GET form to the tracking page.
  */
 export function OrderLookupForm({ locale, dict, defaultCode }: {
   locale: Locale; dict: Dictionary['tracking']; defaultCode?: string;
 }) {
   return (
-    <form action={`/${locale}/orders/track`} method="get" role="search" className="flex w-full max-w-[500px]">
-      <label htmlFor="order-code" className="sr-only">{dict.code}</label>
-      <Input
-        id="order-code" name="code" type="text" defaultValue={defaultCode} placeholder={dict.placeholder}
-        required autoComplete="off" spellCheck={false}
-        // Joined to its button, so it keeps the button's 44px at every width (#273).
-        className="h-11 flex-1 rounded-none border-r-0 bg-background px-4 lg:h-11"
-      />
-      <Button type="submit" className="h-11 rounded-none px-6">{dict.submit}</Button>
+    <form action={`/${locale}/orders/track`} method="get" role="search" className="flex w-full flex-col gap-4 lg:gap-6">
+      <Field>
+        <FieldLabel htmlFor="order-code">{dict.code}</FieldLabel>
+        <Input
+          id="order-code" name="code" type="text" defaultValue={defaultCode} placeholder={dict.placeholder}
+          required autoComplete="off" spellCheck={false} aria-describedby="order-code-helper"
+        />
+      </Field>
+      <div className="flex flex-col gap-4">
+        {/* The frames draw it 48px on a phone, 4px over the kit's Big button. */}
+        <Button type="submit" size="lg" className="h-12 w-full">
+          <span className="lg:hidden">{dict.submit}</span>
+          <span className="max-lg:hidden">{dict.submitDesktop}</span>
+        </Button>
+        <LookupHelper
+          id="order-code-helper"
+          icon={<><ShieldTick className="lg:hidden" /><InfoCircle className="max-lg:hidden" /></>}
+        >
+          {dict.helper}
+        </LookupHelper>
+      </div>
     </form>
   );
 }
