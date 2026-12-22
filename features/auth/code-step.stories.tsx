@@ -113,9 +113,11 @@ const filled: Story = {
 /**
  * One key, then the box it lands on. The library draws the box and moves the field's selection a
  * tick apart, so both are awaited: a next key sent in between would act on the old selection.
+ * The 60 ms before each key let `input-otp` finish: it re-reads the selection up to 50 ms after a digit
+ * changes, and an arrow key that meets that re-read is lost (the box jumps back; red in CI, 22 Dec).
  */
 async function press(key: string, box: number) {
-  await userEvent.keyboard(key);
+  await userEvent.keyboard(key, { delay: 60 });
   await waitFor(() => expect([field().selectionStart, activeBox()]).toEqual([box - 1, box]));
 }
 
