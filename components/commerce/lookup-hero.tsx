@@ -24,7 +24,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
 }) {
   return (
     <section className="pb-8 lg:pb-20">
-      <div data-slot="lookup-band" className="relative h-45 bg-neutral-6 lg:h-100 lg:bg-neutral-5">
+      <div data-slot="lookup-band" className="relative h-45 bg-neutral-6 lg:h-100 lg:bg-[#e5e5e5]">
         {picture ? <Image src={picture} alt="" fill sizes="100vw" className="object-cover" /> : null}
       </div>
       <PageContainer className="relative -mt-[70px] py-0 md:py-0 lg:-mt-[83px]">

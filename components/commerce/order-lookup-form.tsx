@@ -19,7 +19,8 @@ export function OrderLookupForm({ locale, dict, defaultCode }: {
   return (
     <form action={`/${locale}/orders/track`} method="get" role="search" className="flex w-full flex-col gap-4 lg:gap-6">
       <Field>
-        <FieldLabel htmlFor="order-code">{dict.code}</FieldLabel>
+        {/* `leading-*`: the frames' 16px and 20px lines, over the kit label's `leading-snug`. */}
+        <FieldLabel htmlFor="order-code" className="leading-4 lg:leading-5">{dict.code}</FieldLabel>
         <Input
           id="order-code" name="code" type="text" defaultValue={defaultCode} placeholder={dict.placeholder}
           required autoComplete="off" spellCheck={false} aria-describedby="order-code-helper"

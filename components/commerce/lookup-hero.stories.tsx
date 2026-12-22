@@ -27,7 +27,7 @@ const loyalty = {
   children: (
     <div className="flex flex-col gap-4 lg:gap-6">
       <Field>
-        <FieldLabel htmlFor="story-phone">Số điện thoại</FieldLabel>
+        <FieldLabel htmlFor="story-phone" className="leading-4 lg:leading-5">Số điện thoại</FieldLabel>
         <Input id="story-phone" type="tel" placeholder="Nhập số điện thoại" />
       </Field>
       <div className="flex flex-col gap-4">
@@ -45,7 +45,7 @@ async function expectMeasures(canvasElement: HTMLElement, frame: 'desktop' | 'mo
   const band = box(canvasElement, 'lookup-band').getBoundingClientRect();
   const card = box(canvasElement, 'lookup-card').getBoundingClientRect();
   const desktop = frame === 'desktop';
-  await expect(getComputedStyle(box(canvasElement, 'lookup-band')).backgroundColor).toBe(desktop ? 'rgb(230, 230, 230)' : 'rgb(245, 245, 245)');
+  await expect(getComputedStyle(box(canvasElement, 'lookup-band')).backgroundColor).toBe(desktop ? 'rgb(229, 229, 229)' : 'rgb(245, 245, 245)');
   await expect(band.height).toBe(desktop ? 400 : 180);
   await expect(Math.round(card.top - band.top)).toBe(desktop ? 317 : 110);
   await expect([Math.round(card.left - band.left), Math.round(card.width)]).toEqual(desktop ? [120, 1200] : [16, 343]);
