@@ -4914,27 +4914,27 @@
     "semantic_hash": ""
   },
   "components/commerce/address-book.test.tsx": {
-    "mtime": 1797906350.9881866,
-    "seen": 1797920854.406324,
-    "ast_hash": "d5c127b4c022762c81c7572691e02327",
+    "mtime": 1797936020.6480782,
+    "seen": 1797936323.2443871,
+    "ast_hash": "01444d183ed1673056bd1f2f606ef5cb",
     "semantic_hash": ""
   },
   "components/commerce/address-book.tsx": {
-    "mtime": 1797924371.7797453,
-    "seen": 1797924948.476405,
-    "ast_hash": "c823b82ab5eac707d264fe662e6543e0",
+    "mtime": 1797935985.6842337,
+    "seen": 1797936323.2443871,
+    "ast_hash": "1776625f7a33b618dfebf4a3dd01d282",
     "semantic_hash": ""
   },
   "components/commerce/address-form.stories.tsx": {
-    "mtime": 1797846785.5069711,
-    "seen": 1797920854.406325,
-    "ast_hash": "f239740584c6ab7afeb9c783f9bb4560",
+    "mtime": 1797936027.3825667,
+    "seen": 1797936323.244388,
+    "ast_hash": "924dfcb9fa89ceeeaa4b5e4b77b31068",
     "semantic_hash": ""
   },
   "components/commerce/address-form.tsx": {
-    "mtime": 1797924371.7744555,
-    "seen": 1797924948.476407,
-    "ast_hash": "6bb8eb3c53af95b4edde53f6e0faf59f",
+    "mtime": 1797935985.6859732,
+    "seen": 1797936323.244389,
+    "ast_hash": "8dda19b5e958e9152b36ed7f8c75e8cb",
     "semantic_hash": ""
   },
   "components/commerce/beginner-faq.stories.tsx": {
@@ -5226,9 +5226,9 @@
     "semantic_hash": ""
   },
   "components/commerce/province-ward-select.tsx": {
-    "mtime": 1797920918.9608455,
-    "seen": 1797921686.129229,
-    "ast_hash": "3ddc06ec0f4bc6710cc7d6a11f7ddc07",
+    "mtime": 1797935985.6864283,
+    "seen": 1797936323.2444959,
+    "ast_hash": "35850932d9f40bac8fc0b5a5cba21432",
     "semantic_hash": ""
   },
   "components/commerce/quick-add.stories.tsx": {
@@ -5874,39 +5874,39 @@
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-form.stories.tsx/Add-1-chromium-darwin.png": {
-    "mtime": 1797846785.2995958,
-    "seen": 1797920854.406802,
-    "ast_hash": "cd1275d30f2dd629bcaf26e90d4c051b",
+    "mtime": 1797936084.5422409,
+    "seen": 1797936323.2450318,
+    "ast_hash": "b10beb961ca3a4babed28dd100c8a0db",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-form.stories.tsx/Add-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797846785.3002117,
-    "seen": 1797920854.406802,
-    "ast_hash": "1a4fcb36f354a47ac5c9d1ff584c19a5",
+    "mtime": 1797936084.8421009,
+    "seen": 1797936323.245033,
+    "ast_hash": "acd10c38b1e239982e1b6216c1827df7",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-form.stories.tsx/Edit-1-chromium-darwin.png": {
-    "mtime": 1797846785.3006277,
-    "seen": 1797920854.406803,
-    "ast_hash": "0a2c87406d0dedd2b2f5f331c827809f",
+    "mtime": 1797936083.7658644,
+    "seen": 1797936323.245034,
+    "ast_hash": "b3faa28f6c6baffabc8b6f27728f6c46",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-form.stories.tsx/Edit-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797846785.3009815,
-    "seen": 1797920854.406804,
-    "ast_hash": "49f3c8540745af0c595b3d84c08073cc",
+    "mtime": 1797936084.0727282,
+    "seen": 1797936323.245035,
+    "ast_hash": "62664ff16f1244fa8c3f7a6d30826145",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-form.stories.tsx/With-Errors-1-chromium-darwin.png": {
-    "mtime": 1797846785.3013382,
-    "seen": 1797920854.406805,
-    "ast_hash": "6345c9af942a51d1d859ce0029240989",
+    "mtime": 1797936085.3646295,
+    "seen": 1797936323.2450361,
+    "ast_hash": "c4fc2ddd6c118ac7376e5a27a38f5298",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-form.stories.tsx/With-Errors-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797846785.3017037,
-    "seen": 1797920854.406805,
-    "ast_hash": "7a73ec41b9194adac578f00e53a779c5",
+    "mtime": 1797936085.692036,
+    "seen": 1797936323.245037,
+    "ast_hash": "78c8777bc5dcae5710f44862b361ca3e",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/beginner-faq.stories.tsx/Another-Question-Opened-1-chromium-darwin.png": {
@@ -7806,9 +7806,9 @@
     "semantic_hash": ""
   },
   "components/commerce/address-book.stories.tsx": {
-    "mtime": 1797846785.5063927,
-    "seen": 1797920854.406323,
-    "ast_hash": "63fd854c01c8b07046ceaf8b6824ad91",
+    "mtime": 1797936027.3846438,
+    "seen": 1797936323.244385,
+    "ast_hash": "d5edc01f174c9d869109bff27d375867",
     "semantic_hash": ""
   },
   "components/commerce/cancel-order-dialog.stories.tsx": {
@@ -8034,21 +8034,21 @@
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-book.stories.tsx/Add-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797846785.292811,
-    "seen": 1797920854.4067981,
-    "ast_hash": "54be32479e6e0238e7510ee884c45fc3",
+    "mtime": 1797936082.139194,
+    "seen": 1797936323.245025,
+    "ast_hash": "a742bb2a14d87052d3a8d2d1b0d2c86a",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-book.stories.tsx/Edit-Desktop-1-chromium-darwin.png": {
-    "mtime": 1797846785.2936382,
-    "seen": 1797920854.4067981,
-    "ast_hash": "243f3c2a0c23d5269a251ed66779e226",
+    "mtime": 1797936081.2290456,
+    "seen": 1797936323.245026,
+    "ast_hash": "42c1868463827fdac173cece62fdf117",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-book.stories.tsx/Edit-Mobile-1-chromium-darwin.png": {
-    "mtime": 1797846785.2943525,
-    "seen": 1797920854.406799,
-    "ast_hash": "9d9e81364b2dc0ceacca5c4519dd4413",
+    "mtime": 1797936081.6029668,
+    "seen": 1797936323.245027,
+    "ast_hash": "c17c3f2e33c8d92823c60add6f3926ec",
     "semantic_hash": ""
   },
   "components/commerce/__screenshots__/address-book.stories.tsx/List-Desktop-1-chromium-darwin.png": {

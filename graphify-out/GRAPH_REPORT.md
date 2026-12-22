@@ -1,16 +1,16 @@
 # Graph Report - integration  (2026-12-22)
 
 ## Corpus Check
-- 800 files · ~3,320,273 words
+- 800 files · ~3,321,919 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5042 nodes · 12652 edges · 303 communities (230 shown, 73 thin omitted)
+- 5042 nodes · 12652 edges · 305 communities (232 shown, 73 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 204 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6003809a`
+- Built from commit: `1f2aede4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -41,7 +41,7 @@
 - Locale
 - Two-tier component architecture (ui/ vs commerce/)
 - Product Detail Page (PDP) structure
-- isLocale
+- product/[slug]/page.tsx
 - common.ts
 - empty-titled-pages.test.tsx
 - account/mock.ts
@@ -79,7 +79,7 @@
 - Issue tracker: GitHub
 - select.tsx
 - Domain Docs
-- cn.ts
+- cn
 - catalog/search.ts
 - triage-labels.md
 - order-detail-page.stories.tsx
@@ -103,7 +103,7 @@
 - 0002-server-components-self-fetch-mutable-state.md
 - 0003-client-never-computes-money.md
 - vouchers-page.stories.tsx
-- cn
+- input-otp.stories.tsx
 - shadcn
 - products-home.ts
 - account-menu.stories.tsx
@@ -176,7 +176,7 @@
 - article-page.test.tsx
 - product-page.stories.tsx
 - change-password.stories.tsx
-- address-book-list.stories.tsx
+- address-book.tsx
 - badge.tsx
 - checkout-form-sections.stories.tsx
 - quiz-card.stories.tsx
@@ -235,13 +235,13 @@
 - 0033-home-is-a-splash-at-home-products-home-is-at-products.md
 - 0034-one-site-shell-on-every-page-except-home.md
 - 0036-one-product-list-tiles-and-the-quiz-are-filters-on-it.md
-- copy-button.stories.tsx
+- isLocale
 - write-stories/SKILL.md
 - handlers.ts
 - vouchers/mock.ts
 - password-input.stories.tsx
 - site-shell.stories.tsx
-- address-book.tsx
+- addresses-view.tsx
 - orders/route.test.ts
 - plp-card.ts
 - gift-box.stories.tsx
@@ -261,11 +261,11 @@
 - use-priced-cart.test.ts
 - account-info.tsx
 - suite-lock.sh
-- address-card.stories.tsx
+- collection-filters.test.tsx
 - checkout-summary.test.tsx
 - makeup-tones.stories.tsx
 - order-detail-actions.stories.tsx
-- add-to-cart.test.tsx
+- quick-add.stories.tsx
 - useSessionStore
 - collection-filters.stories.tsx
 - shop-by-filter.stories.tsx
@@ -300,12 +300,14 @@
 - footer.stories.tsx
 - skeleton.tsx
 - label.stories.tsx
-- AddressBookForm
+- article-cards.tsx
 - prettier
 - shadcn
 - @storybook/nextjs-vite
 - @types/react
 - @vitejs/plugin-react
+- Task 12: Carousels & CategoryGrid
+- checkbox.tsx
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 284 edges
@@ -339,7 +341,7 @@
 - **Four swappable architecture seams (data, theming, i18n, analytics) isolating volatility** — docs_superpowers_specs_2026_08_16_vivimoon_storefront_baseline_design_productrepository, docs_superpowers_specs_2026_08_16_vivimoon_storefront_baseline_design_theming_seam, docs_superpowers_specs_2026_08_16_vivimoon_storefront_baseline_design_i18n_seam, docs_superpowers_specs_2026_08_16_vivimoon_storefront_baseline_design_analytics_seam [EXTRACTED 1.00]
 - **Coolmate apparel patterns re-modeled for Vivimoon contact-lens domain** — docs_research_coolmate_website_analysis_product_card, docs_research_coolmate_website_analysis_pdp, docs_research_coolmate_website_analysis_color_variant_url_pattern, docs_superpowers_specs_2026_08_16_vivimoon_storefront_baseline_design_productcard, docs_superpowers_specs_2026_08_16_vivimoon_storefront_baseline_design_variant [INFERRED 0.85]
 
-## Communities (303 total, 73 thin omitted)
+## Communities (305 total, 73 thin omitted)
 
 ### Community 0 - "api/config.ts"
 Cohesion: 0.10
@@ -406,16 +408,16 @@ Cohesion: 0.04
 Nodes (69): AuthPopup(), AuthPopupFrame(), onOpenChange(), Props, DefaultDesktop, DefaultMobile, defaultState, dict (+61 more)
 
 ### Community 16 - "Product domain type"
-Cohesion: 0.11
-Nodes (20): Planned file structure (app/, lib/, content/, features/cart/, components/, tests/), Global constraints (Node 20+, TS strict, no hardcoded strings, no raw gtag, no data-fetching in ui/commerce components), Vivimoon Storefront Baseline Implementation Plan, Task 1: Scaffold project & tooling, Task 2: Testing setup (Vitest + RTL), Task 3: Utilities (cn, formatPrice), Task 4: Domain types, Task 5: Mock content (+12 more)
+Cohesion: 0.13
+Nodes (17): Planned file structure (app/, lib/, content/, features/cart/, components/, tests/), Global constraints (Node 20+, TS strict, no hardcoded strings, no raw gtag, no data-fetching in ui/commerce components), Vivimoon Storefront Baseline Implementation Plan, Task 1: Scaffold project & tooling, Task 2: Testing setup (Vitest + RTL), Task 3: Utilities (cn, formatPrice), Task 4: Domain types, Task 5: Mock content (+9 more)
 
 ### Community 17 - "mobile-nav.tsx"
 Cohesion: 0.17
 Nodes (18): FacetBrowser(), VALUE_GAP, VALUE_TEXT, accessoriesPath(), MenuValue, menuValueHref(), menuValueId(), SECTION_OF (+10 more)
 
 ### Community 18 - "i18n seam (locale-prefixed routes, getDictionary)"
-Cohesion: 0.11
-Nodes (19): Multi-language/locale switcher (topbar), Utility topbar (Coolmate), Task 7: i18n seam (config, dictionaries, middleware), Task 8: Analytics seam (GA4), Analytics seam (GA4 via typed track() wrapper), GA4 ecommerce events (view_item_list, select_item, view_item, add_to_cart, remove_from_cart, view_cart, begin_checkout, purchase), getDictionary(locale) function, @next/third-parties GoogleAnalytics component (+11 more)
+Cohesion: 0.13
+Nodes (16): Task 7: i18n seam (config, dictionaries, middleware), Task 8: Analytics seam (GA4), Analytics seam (GA4 via typed track() wrapper), GA4 ecommerce events (view_item_list, select_item, view_item, add_to_cart, remove_from_cart, view_cart, begin_checkout, purchase), getDictionary(locale) function, @next/third-parties GoogleAnalytics component, Rationale for lightweight custom i18n over next-intl, i18n seam (locale-prefixed routes, getDictionary) (+8 more)
 
 ### Community 19 - "order-detail-view.test.tsx"
 Cohesion: 0.06
@@ -438,16 +440,16 @@ Cohesion: 0.06
 Nodes (72): VoucherTicketPlacement, Dialog(), DialogContent(), DialogDescription(), DialogHeader(), DialogTitle(), Desktop, meta (+64 more)
 
 ### Community 24 - "Two-tier component architecture (ui/ vs commerce/)"
-Cohesion: 0.15
-Nodes (14): Task 12: Carousels & CategoryGrid, Task 13: Layout chrome (AnnouncementBar, Header, MegaNav, LocaleSwitcher, Footer), Task 14: Home page, Task 15: Collection listing page + filters, CartLineItem component, CategoryGrid component, CollectionCarousel component, Two-tier component architecture (ui/ vs commerce/) (+6 more)
+Cohesion: 0.13
+Nodes (17): Task 15: Collection listing page + filters, Task 16: PDP components (Gallery, VariantSelector, SpecTable, ReviewsList), Task 17: PDP page + Add-to-cart, Task 18: Cart page + line item + order summary, CartLineItem component, CategoryGrid component, CollectionCarousel component, Two-tier component architecture (ui/ vs commerce/) (+9 more)
 
 ### Community 25 - "Product Detail Page (PDP) structure"
-Cohesion: 0.15
-Nodes (13): Color variants as distinct URLs (?color=slug) for SEO/deep-linking, CoolClub loyalty program + CoolCash currency, Fabric-technology brand system (cross-cutting taxonomy: CoolDry, CoolSoft, CoolRib, CoolFlex, ZeroMark), Fit-feedback histogram (Tight/True-to-size/Loose) in reviews, Product Detail Page (PDP) structure, Task 16: PDP components (Gallery, VariantSelector, SpecTable, ReviewsList), Task 17: PDP page + Add-to-cart, Task 18: Cart page + line item + order summary (+5 more)
+Cohesion: 0.40
+Nodes (5): Color variants as distinct URLs (?color=slug) for SEO/deep-linking, CoolClub loyalty program + CoolCash currency, Fabric-technology brand system (cross-cutting taxonomy: CoolDry, CoolSoft, CoolRib, CoolFlex, ZeroMark), Fit-feedback histogram (Tight/True-to-size/Loose) in reviews, Product Detail Page (PDP) structure
 
-### Community 26 - "isLocale"
-Cohesion: 0.08
-Nodes (38): AboutPage(), FavoritesPage(), AccountIndexPage(), ADR-0018, CartPage(), HomePage(), PANELS, renderHome() (+30 more)
+### Community 26 - "product/[slug]/page.tsx"
+Cohesion: 0.12
+Nodes (26): ADR-0018, renderFaq(), parseTopic(), SupportFaqPage(), ADR-0019, PageContainer(), ADR-0013, Breadcrumb() (+18 more)
 
 ### Community 27 - "common.ts"
 Cohesion: 0.09
@@ -462,8 +464,8 @@ Cohesion: 0.08
 Nodes (11): ADDRESS, jar, jar, addresses, Account, AddressError, addressStore, favoriteStore (+3 more)
 
 ### Community 30 - "Vivimoon Storefront Baseline Design Spec"
-Cohesion: 0.24
-Nodes (11): Gender filter toggle (in-place homepage filtering), Hero banner carousel (7 slides), Homepage structure (hero carousel, promo tiles, category grid), Product card component (hover-swap, swatches, badges, price), Themed collection sections with product carousels, Build sequence (13 high-level steps), Baseline goals (demoable bilingual storefront, clean seams, prop-driven components), Explicit non-goals (Rx upload, loyalty, real payment, real DB, auth, deferred with seams) (+3 more)
+Cohesion: 0.17
+Nodes (15): Gender filter toggle (in-place homepage filtering), Hero banner carousel (7 slides), Homepage structure (hero carousel, promo tiles, category grid), Product card component (hover-swap, swatches, badges, price), Themed collection sections with product carousels, Task 19: Checkout + success (stubbed payment), Task 20: Final verification (responsive, a11y, build, tests), Build sequence (13 high-level steps) (+7 more)
 
 ### Community 31 - "cart-store.ts"
 Cohesion: 0.13
@@ -518,8 +520,8 @@ Cohesion: 0.14
 Nodes (13): ADR-0016, CONVERTED, OWN_REDUCED_MOTION, TOKENS, comparWords(), ADR-0037, UNRELATED, isVendored() (+5 more)
 
 ### Community 54 - "success-view.tsx"
-Cohesion: 0.09
-Nodes (24): FavoritesGrid(), metadata, readOrder(), SuccessPage(), order, redirect, ADR-0002, ADR-0022 (+16 more)
+Cohesion: 0.10
+Nodes (23): LastOrder, SOCIALS, SuccessView(), ADR-0038, AddToCart(), CopyButton(), Copied, CopiedMobile (+15 more)
 
 ### Community 61 - "M1 Foundation — progress ledger"
 Cohesion: 0.22
@@ -537,9 +539,9 @@ Nodes (21): PowerBox(), PowerGrid(), SelectContent(), selectFieldClass, SelectGr
 Cohesion: 0.33
 Nodes (5): Before exploring, read these, Domain Docs, File structure, Flag ADR conflicts, Use the glossary's vocabulary
 
-### Community 65 - "cn.ts"
-Cohesion: 0.07
-Nodes (29): ADR-0023, PowerChip(), Desktop, meta, Story, PriceTag(), meta, OnSale (+21 more)
+### Community 65 - "cn"
+Cohesion: 0.04
+Nodes (58): ADR-0023, CategoryGrid(), CategoryTile, LOOK, SeeLenses(), labels, PowerChip(), Desktop (+50 more)
 
 ### Community 66 - "catalog/search.ts"
 Cohesion: 0.29
@@ -617,9 +619,9 @@ Nodes (12): makeLine(), freshStore(), makeLine(), rxA, rxB, LineRxInput, RxInput
 Cohesion: 0.05
 Nodes (38): Args, available, AvailableDesktop, AvailableMobile, box(), Canvas, desktop, dict (+30 more)
 
-### Community 90 - "cn"
-Cohesion: 0.05
-Nodes (47): ArticleCard, ArticleCards(), CategoryGrid(), CategoryTile, LOOK, SeeLenses(), labels, SwipeRow() (+39 more)
+### Community 90 - "input-otp.stories.tsx"
+Cohesion: 0.12
+Nodes (13): Heart(), sizes, Big, meta, Small, Story, InputOTP(), InputOTPSlot() (+5 more)
 
 ### Community 92 - "products-home.ts"
 Cohesion: 0.10
@@ -675,7 +677,7 @@ Nodes (3): 3. Architecture — the proxy seam, Configuration, Resource layout
 
 ### Community 113 - "collection-filters.tsx"
 Cohesion: 0.09
-Nodes (29): AddressPowerBox(), CollectionFiltersSheet(), DefaultRxAutoApply(), FILTER_GROUPS, FilterControl, GROUP_LOOK, GroupOptions(), isNoPower() (+21 more)
+Nodes (26): chip(), dict, grid(), picked(), POWERS, push, AddressPowerBox(), CollectionFiltersSheet() (+18 more)
 
 ### Community 114 - "checkout-form-sections.tsx"
 Cohesion: 0.06
@@ -735,15 +737,15 @@ Nodes (13): DefaultDesktop, DefaultMobile, dict, dot(), grey, meta, noPlay(), no
 
 ### Community 129 - "Dictionary"
 Cohesion: 0.06
-Nodes (40): CartView(), ADR-0003, ADR-0012, CartSummaryCard(), Desktop, dict, Failed, meta (+32 more)
+Nodes (39): CartView(), ADR-0003, ADR-0012, CartSummaryCard(), Desktop, dict, Failed, meta (+31 more)
 
 ### Community 130 - "getDictionary"
 Cohesion: 0.04
 Nodes (59): AddressesPage(), renderCard(), AccountPage(), account, pageAt(), selfFetch, expectHome(), ADR-0033 (+51 more)
 
 ### Community 131 - "quick-add.tsx"
-Cohesion: 0.10
-Nodes (29): OnAdded, AddressBookTrigger(), addedToast(), ProductBuyBox(), BodyProps, MobileBody(), QuickAdd(), DesktopPair (+21 more)
+Cohesion: 0.12
+Nodes (25): OnAdded, AddressBookTrigger(), Desktop, dict, meta, Mobile, Story, addedToast() (+17 more)
 
 ### Community 132 - "products/route.test.ts"
 Cohesion: 0.39
@@ -829,9 +831,9 @@ Nodes (22): ProductPage(), renderProduct(), dict, everything(), EverythingDeskto
 Cohesion: 0.09
 Nodes (29): ChangePasswordControl(), Context, dict, empty(), EmptyDesktop, EmptyMobile, field(), filled() (+21 more)
 
-### Community 165 - "address-book-list.stories.tsx"
-Cohesion: 0.10
-Nodes (16): AtTheLimit, AtTheLimitMobile, base, desktop, dict, Empty, EmptyMobile, LONG (+8 more)
+### Community 165 - "address-book.tsx"
+Cohesion: 0.05
+Nodes (45): AddressCard(), EMPTY, FIELDS, AddressBookList(), addressLine(), AtTheLimit, AtTheLimitMobile, base (+37 more)
 
 ### Community 166 - "badge.tsx"
 Cohesion: 0.38
@@ -918,8 +920,8 @@ Cohesion: 0.10
 Nodes (23): ADR-0039, VoucherWalletPage(), ADR-0038, useUseVoucher(), VouchersView(), VouchersViewProps, Desktop, meta (+15 more)
 
 ### Community 189 - "voucher-code-box.stories.tsx"
-Cohesion: 0.07
-Nodes (22): SignInBanner(), Desktop, dict, meta, Mobile, Story, CodeBoxDict, DefaultDesktop (+14 more)
+Cohesion: 0.11
+Nodes (13): DefaultDesktop, DefaultMobile, meta, refused, RefusedDesktop, RefusedMobile, Story, typing (+5 more)
 
 ### Community 190 - "orders-view.tsx"
 Cohesion: 0.16
@@ -950,8 +952,8 @@ Cohesion: 0.20
 Nodes (10): CONTACT, Footer(), footerLinks(), SOCIAL, ADR-0032, Logo(), ADR-0014, contactEmail() (+2 more)
 
 ### Community 202 - "articles/page.tsx"
-Cohesion: 0.12
-Nodes (23): push, renderIndex(), ArticlesPage(), readSort(), readTheme(), ReadingThemeChip, ReadingThemeChips(), chips (+15 more)
+Cohesion: 0.09
+Nodes (29): FavoritesGrid(), FavoritesPage(), push, renderIndex(), ArticlesPage(), readSort(), readTheme(), renderGuide() (+21 more)
 
 ### Community 203 - "toast-host.test.tsx"
 Cohesion: 0.32
@@ -1001,9 +1003,9 @@ Nodes (4): follow(), NAV, openProducts(), pathname
 Cohesion: 0.50
 Nodes (3): Amendment (spec #425, owner, 21 Dec), An order says which actions it allows, and the voucher wallet is the member's own, Consequences
 
-### Community 229 - "copy-button.stories.tsx"
-Cohesion: 0.20
-Nodes (9): CopyButton(), Copied, CopiedMobile, CustomIcon, Default, desktop, meta, mobile (+1 more)
+### Community 229 - "isLocale"
+Cohesion: 0.14
+Nodes (16): AboutPage(), AccountIndexPage(), CartPage(), metadata, readOrder(), SuccessPage(), order, redirect (+8 more)
 
 ### Community 231 - "write-stories/SKILL.md"
 Cohesion: 0.40
@@ -1025,9 +1027,9 @@ Nodes (24): dict, FeaturedDesktop, FeaturedMobile, hero, HeroDesktop, HeroMobile
 Cohesion: 0.12
 Nodes (13): SiteShell(), Desktop, DesktopInSection, dict, home, HomeDesktop, HomeMobile, inSection (+5 more)
 
-### Community 236 - "address-book.tsx"
-Cohesion: 0.07
-Nodes (39): AddressCard(), AddressesViewProps, Editing, EMPTY, FIELDS, AddressBookList(), addressLine(), ADR-0038 (+31 more)
+### Community 236 - "addresses-view.tsx"
+Cohesion: 0.09
+Nodes (26): AddressesViewProps, Editing, AddressBookForm(), remove(), run(), save(), AccountEmptyState(), AccountStickyBar() (+18 more)
 
 ### Community 237 - "orders/route.test.ts"
 Cohesion: 0.15
@@ -1058,8 +1060,8 @@ Cohesion: 0.19
 Nodes (12): AQUA_AND_HAZEL(), lens(), makeLine(), mockedApiRequest, push, realPricing(), renderCartPage(), renderWithStaleLine() (+4 more)
 
 ### Community 246 - "products/page.tsx"
-Cohesion: 0.11
-Nodes (20): BuyerPhotos(), CarouselDots(), TONES, FeaturedLensCarousel(), FeaturedSlide, CarouselLabels, HeroCarousel(), HeroSlideCard (+12 more)
+Cohesion: 0.12
+Nodes (19): BuyerPhotos(), CarouselDots(), TONES, FeaturedLensCarousel(), FeaturedSlide, CarouselLabels, HeroCarousel(), HeroSlideCard (+11 more)
 
 ### Community 250 - "preview.tsx"
 Cohesion: 0.22
@@ -1081,9 +1083,9 @@ Nodes (7): mockedApiRequest, toPricingFields(), usePricedCart(), UsePricedCartOp
 Cohesion: 0.10
 Nodes (24): AccountInfo(), cancel(), save(), changesOf(), checkForm(), FieldErrors, FormValues, Gender (+16 more)
 
-### Community 257 - "address-card.stories.tsx"
-Cohesion: 0.15
-Nodes (12): ADDRESS, DefaultDesktop, DefaultMobile, desktopGlobals, dict, isDefault, meta, mobileGlobals (+4 more)
+### Community 257 - "collection-filters.test.tsx"
+Cohesion: 0.17
+Nodes (9): FILTER_GROUPS, chipNames(), chipRow(), open(), Option, optionsOf(), push, replace (+1 more)
 
 ### Community 258 - "checkout-summary.test.tsx"
 Cohesion: 0.18
@@ -1097,9 +1099,9 @@ Nodes (7): Desktop, dict, dot(), meta, Mobile, Story, tones
 Cohesion: 0.18
 Nodes (10): BackLink, BuyAgainOnlyDesktop, DeliveredDesktop, DeliveredMobile, dict, meta, PackingDesktop, ReturnPopup (+2 more)
 
-### Community 261 - "add-to-cart.test.tsx"
-Cohesion: 0.20
-Nodes (6): chip(), dict, grid(), picked(), POWERS, push
+### Community 261 - "quick-add.stories.tsx"
+Cohesion: 0.18
+Nodes (9): QuickAdd(), DesktopPair, DesktopSingle, dict, meta, MobilePair, MobileSingle, PlayContext (+1 more)
 
 ### Community 262 - "useSessionStore"
 Cohesion: 0.09
@@ -1162,8 +1164,8 @@ Cohesion: 0.33
 Nodes (7): AddBand, addBands, axisSteps(), cylValues, hundredths(), RX_RANGES, sphSteps()
 
 ### Community 277 - "dictionaries.ts"
-Cohesion: 0.14
-Nodes (12): Desktop, dict, meta, Mobile, Story, AnnouncementBar(), Desktop, meta (+4 more)
+Cohesion: 0.12
+Nodes (13): SignInBanner(), Desktop, dict, meta, Mobile, Story, AnnouncementBar(), Desktop (+5 more)
 
 ### Community 278 - "FILTER_GROUP_IDS"
 Cohesion: 0.43
@@ -1209,9 +1211,17 @@ Nodes (4): Skeleton(), Desktop, meta, Story
 Cohesion: 0.40
 Nodes (4): Desktop, meta, Mobile, Story
 
-### Community 297 - "AddressBookForm"
-Cohesion: 0.83
-Nodes (4): AddressBookForm(), remove(), run(), save()
+### Community 297 - "article-cards.tsx"
+Cohesion: 0.28
+Nodes (6): ArticleCard, ArticleCards(), PillLink(), Desktop, meta, Story
+
+### Community 303 - "Task 12: Carousels & CategoryGrid"
+Cohesion: 0.29
+Nodes (7): Multi-language/locale switcher (topbar), Utility topbar (Coolmate), Task 12: Carousels & CategoryGrid, Task 13: Layout chrome (AnnouncementBar, Header, MegaNav, LocaleSwitcher, Footer), Task 14: Home page, HeroCarousel component, LocaleSwitcher component
+
+### Community 304 - "checkbox.tsx"
+Cohesion: 0.40
+Nodes (4): Checkbox(), Desktop, meta, Story
 
 ## Ambiguous Edges - Review These
 - `Cat Product Imagery (implied by filename)` → `Cat Colored (blank placeholder image)`  [AMBIGUOUS]
