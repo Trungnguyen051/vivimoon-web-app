@@ -76,7 +76,7 @@ _Avoid_: Freebie, gift with purchase (in code)
 A PDP action that takes the shopper's current Rx selection straight to checkout as a single-line cart, leaving their existing Cart untouched.
 
 **Order Code**:
-The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up (ADR-0022), so it is never sequential.
+The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up in full (ADR-0022), so it is never sequential, and Order Lookup masks it for someone who came by the Carrier Tracking Code.
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
 
 **Order Action**:
@@ -88,11 +88,11 @@ One of the five names an Order shows on its pill and its tab in the order histor
 _Avoid_: Tab status, status group
 
 **Order Lookup**:
-The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link. It draws no Order Actions: the signed-in member who owns the Order gets one link to its order detail, anyone else none (ADR-0039).
+The public Track Order page: an Order Code or a Carrier Tracking Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link. By the Order Code anyone sees the whole Order; by the Carrier Tracking Code only the signed-in member who owns it does, and anyone else sees who it is for masked (ADR-0022). It draws no Order Actions: the signed-in member who owns the Order gets one link to its order detail, anyone else none (ADR-0039).
 _Avoid_: Tracking link, track request
 
 **Carrier Tracking Code**:
-The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present only once the Order has shipped. Distinct from the Order Code.
+The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present only once the Order has shipped. Distinct from the Order Code: it is printed on the parcel, so it is not a secret. Order Lookup takes it too, and masks the Order for anyone but its owner (ADR-0022).
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:

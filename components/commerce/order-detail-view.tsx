@@ -70,7 +70,8 @@ export function OrderDetailView(props: {
   const delivery: { id: string; label: string; value: string | undefined; className?: string }[] = [
     { id: 'recipient', label: t.recipient, value: address.recipient },
     { id: 'phone', label: t.phone, value: formatPhone(address.phone) },
-    { id: 'address', label: t.address, value: [address.line1, address.ward, address.province].join(', ') },
+    // A masked read carries the province only.
+    { id: 'address', label: t.address, value: [address.line1, address.ward, address.province].filter(Boolean).join(', ') },
     { id: 'shipping', label: t.shippingMethod, value: order.shippingMethod && shippingMethodName(order.shippingMethod, dict) },
     // Desktop draws no "Nền tảng": its layer is hidden (`1295:28975`), a phone draws it above the waybill (`1355:25956`).
     ...(order.salesChannel ? [{ id: 'channel', label: t.salesChannel, value: order.salesChannel, className: 'lg:hidden' }] : []),

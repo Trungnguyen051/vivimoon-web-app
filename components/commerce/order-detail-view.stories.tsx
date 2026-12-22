@@ -11,7 +11,7 @@ const dict = getDictionary('vi');
 /**
  * One order in full, as the member's detail and the tracking result draw it. These stories show the **tracking result's** use for someone
  * who does not own the order (`1075:1526`, `2301:66689`): no back link, no Order Actions and no button (ADR 0039). For its owner's one
- * button see `Lookups/TrackOrderPage`; for the member's detail with its buttons, around the account frame, `Account/OrderDetailPage`.
+ * button, and the masked read someone gets by the carrier's code (ADR 0022), see `Lookups/TrackOrderPage`; for the member's detail with its buttons, around the account frame, `Account/OrderDetailPage`.
  *
  * @summary The order as the tracking result draws it for a visitor: no actions, no back link, at 1440 and 375.
  */

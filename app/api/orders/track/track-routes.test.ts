@@ -10,12 +10,15 @@ vi.mock('next/headers', () => ({
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
 
 const { GET } = await import('./route');
+const payment = await import('@/app/api/orders/payment/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { mockOrders, resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
+const { paymentActionSchema } = await import('@/lib/api/schemas/orders');
+const { lineKey } = await import('@/lib/cart/line-key');
 const { paymentStatusSchema } = await import('@/lib/api/schemas/payments');
 
-// VVM-SEED0001 is a seeded order (content/mock/orders.ts). Order Lookup is by
-// Order Code alone (ADR-0022), so a member's order resolves like any other.
+// VVM-SEED0001 is a seeded order (content/mock/orders.ts). Whoever holds an Order
+// Code reads the order (ADR-0022), so a member's order resolves like any other.
 function lookup(code?: string): Promise<Response> {
   const url = new URL('http://localhost/api/orders/track');
   if (code !== undefined) url.searchParams.set('code', code);
@@ -88,5 +91,108 @@ describe('GET /api/orders/track?code=', () => {
   it('rejects a missing or blank code', async () => {
     expect((await lookup()).status).toBe(400);
     expect((await lookup('  # ')).status).toBe(400);
+  });
+});
+
+// The code printed on the parcel is no secret: only the signed-in owner reads the order in full by it (ADR-0022, amended).
+describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
+  const WAYBILL = 'SPX000472';
+  const RECIPIENT = 'Lê Hoàng Yến';
+  const PHONE = '0987123456';
+  let code: string;
+
+  /** u-001's order, sent to someone else, with everything a masked read must leave out: a pair and a single with powers, a note, a loyalty phone. */
+  beforeEach(async () => {
+    jar.clear();
+    resetMockOrdersState();
+    const pair = { right: { sph: -2.5 }, left: { sph: -3.25 } };
+    const single = { sph: -4.75 };
+    const placed = await mockOrders.place({
+      lines: [
+        { lineKey: lineKey('p-aqua-daily-30', pair), variantId: 'p-aqua-daily-30', quantity: 1, purchaseUnit: 'pair', rx: { ...pair, sameBothEyes: false } },
+        { lineKey: lineKey('p-aqua-daily-30', single), variantId: 'p-aqua-daily-30', quantity: 2, purchaseUnit: 'single', rx: single },
+      ],
+      address: { recipient: RECIPIENT, phone: PHONE, line1: '27 Hàng Gai', ward: 'Hoàn Kiếm', province: 'Hà Nội' },
+      note: 'Gọi trước khi giao', email: 'yen@example.vn',
+      paymentMethod: 'qr', loyaltyPhone: '0911222333', shippingOptionId: 'standard',
+    }, 'u-001');
+    code = placed.code;
+    Object.assign((await mockOrders.findByCode(code))!, { status: 'shipped', carrierTrackingCode: WAYBILL, placedAt: '2026-08-05T12:00:00.000Z' });
+  });
+
+  const signIn = (userId: string | null) => { if (userId) jar.set('vivimoon_session', signSession(userId)); };
+  const NOT_THE_OWNER = [['a visitor', null], ['another member', 'u-002']] as const;
+
+  it('gives the signed-in owner everything their Order Code gives them', async () => {
+    signIn('u-001');
+    const byWaybill = await (await lookup(WAYBILL)).json();
+    expect(byWaybill.data.ownedByViewer).toBe(true);
+    expect(byWaybill.data.address.line1).toBe('27 Hàng Gai');
+    expect(byWaybill).toEqual(await (await lookup(code)).json());
+  });
+
+  it.each(NOT_THE_OWNER)('sends %s none of the real name, phone, street, ward, powers, note or Order Code, anywhere in the body', async (_who, userId) => {
+    signIn(userId);
+    const res = await lookup(WAYBILL);
+    expect(res.status).toBe(200);
+    const body = (await res.text()).normalize('NFC');
+    const secrets = [
+      ...RECIPIENT.split(' '), PHONE, PHONE.slice(0, 7), '0987 123 456', '27 Hàng Gai', 'Hoàn Kiếm', '2.5', '3.25', '4.75', '"sph', 'sph.', '"rx',
+      'Gọi trước', 'yen@example.vn', '0911222333', code, code.replace('VVM-', ''), 'u-001',
+    ];
+    expect(secrets.filter((s) => body.includes(s))).toEqual([]);
+  });
+
+  it.each(NOT_THE_OWNER)('masks who it is for to %s and shows the products, totals, status and carrier code', async (_who, userId) => {
+    signIn('u-001');
+    const full = (await (await lookup(WAYBILL)).json()).data;
+    jar.clear();
+    signIn(userId);
+    const { data } = await (await lookup(WAYBILL)).json();
+    expect(data).toMatchObject({
+      code: 'VVM-********', ownedByViewer: false, status: 'shipped', carrierTrackingCode: WAYBILL, totals: full.totals, placedAt: full.placedAt,
+      address: { recipient: 'L*** H*** Y***', phone: '**** *** 456', province: 'Hà Nội' },
+    });
+    const facts = (l: Record<string, unknown>) => ({ ...l, lineKey: undefined, rx: undefined });
+    expect(data.lines.map(facts)).toEqual(full.lines.map(facts));
+    // Two lines of one product stay two lines.
+    expect(new Set(data.lines.map((l: { lineKey: string }) => l.lineKey)).size).toBe(2);
+  });
+
+  it('masks a guest order nobody has joined to everyone, whatever the length of the name and phone', async () => {
+    const order = (await mockOrders.findByCode(code))!;
+    delete order.userId;
+    order.address = { ...order.address, recipient: ' Ý  Nhi ', phone: '113' };
+    signIn('u-001');
+    const { data } = await (await lookup(WAYBILL)).json();
+    expect(data.ownedByViewer).toBe(false);
+    expect(data.address).toEqual({ recipient: '*** N***', phone: '**** ***', province: 'Hà Nội' });
+  });
+
+  it('keeps the Order Code a bearer secret: a visitor holding it reads the whole public order', async () => {
+    const { data } = await (await lookup(code)).json();
+    expect(data).toMatchObject({ code, note: 'Gọi trước khi giao', address: { recipient: RECIPIENT, phone: PHONE, line1: '27 Hàng Gai', ward: 'Hoàn Kiếm' } });
+  });
+
+  it('reads the carrier code as leniently as an Order Code', async () => {
+    expect((await lookup(' #spx000472 ')).status).toBe(200);
+  });
+
+  it('matches an Order Code before a Carrier Tracking Code', async () => {
+    (await mockOrders.findByCode('VVM-SEED0004'))!.carrierTrackingCode = code;
+    expect((await (await lookup(code)).json()).data.code).toBe(code);
+  });
+
+  it('finds nothing by the masked Order Code, here or on the QR page, which takes no carrier code either', async () => {
+    const masked = (await (await lookup(WAYBILL)).json()).data.code;
+    expect((await lookup(masked)).status).toBe(404);
+    for (const typed of [masked, WAYBILL]) {
+      const read = await payment.GET(new Request(`http://localhost/api/orders/payment?code=${encodeURIComponent(typed)}`));
+      expect(read.status).toBe(404);
+      for (const action of paymentActionSchema.options) {
+        const acted = await payment.POST(new Request('http://localhost/api/orders/payment', { method: 'POST', body: JSON.stringify({ code: typed, action }) }));
+        expect(acted.status).toBe(404);
+      }
+    }
   });
 });

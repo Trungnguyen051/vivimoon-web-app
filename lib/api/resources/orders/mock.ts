@@ -288,13 +288,19 @@ export const mockOrders = {
     return withActions(order);
   },
 
-  /** Order Lookup (ADR-0022): by Order Code alone, public; `viewerId` is the session's member, who may own the order. */
+  /**
+   * Order Lookup (ADR-0022), public: an Order Code first, then a Carrier Tracking Code. `viewerId` is the session's member, who
+   * may own the order. The Order Code is a secret and shows everything; the carrier's is on the parcel, so only the owner sees all.
+   */
   async lookUp(code: string, viewerId: string | null): Promise<PublicOrder | null> {
-    const order = await mockOrders.findByCode(code);
-    return order && { ...order, paid: order.payment.status === 'paid', ownedByViewer: order.userId === viewerId };
+    const byOrderCode = await mockOrders.findByCode(code);
+    const order = byOrderCode ?? findByCarrierCode(code);
+    if (!order) return null;
+    const ownedByViewer = order.userId === viewerId;
+    return byOrderCode || ownedByViewer ? { ...order, paid: isPaid(order), ownedByViewer } : maskedRead(order);
   },
 
-  /** The stored order by its Order Code, leniently normalized. */
+  /** The stored order by its Order Code, leniently normalized. Never by a Carrier Tracking Code: the QR page reads and cancels by this. */
   async findByCode(code: string): Promise<StoredOrder | null> {
     const normalized = normalizeOrderCode(code);
     if (!normalized) return null;
@@ -330,6 +336,37 @@ export const mockOrders = {
     return order;
   },
 };
+
+const isPaid = (order: StoredOrder) => order.payment.status === 'paid';
+
+/** Read as leniently as an Order Code. */
+function findByCarrierCode(code: string): StoredOrder | undefined {
+  const normalized = normalizeOrderCode(code);
+  return normalized ? [...store.values()].find((o) => o.carrierTrackingCode?.toUpperCase() === normalized) : undefined;
+}
+
+/**
+ * What someone who read the parcel's label gets (ADR-0022, amended). Fields are named one by one, so a field added to the order
+ * later stays out until it is let in here. A line's key is replaced because it spells out the powers (`lineKey()`).
+ */
+function maskedRead(order: StoredOrder): PublicOrder {
+  const { id, status, placedAt, totals, gifts, shippingMethod, carrierTrackingCode, salesChannel, address } = order;
+  return {
+    id, status, placedAt, totals, gifts, shippingMethod, carrierTrackingCode, salesChannel,
+    // No character of the secret, nor its length: it finds nothing when looked up.
+    code: 'VVM-********',
+    lines: order.lines.map(({ rx: _rx, ...line }, i) => ({ ...line, lineKey: `line-${i + 1}` })),
+    address: {
+      // Each word's first letter; a one-letter word shows none.
+      recipient: address.recipient.trim().split(/\s+/).map((word) => `${word.length > 1 ? word[0] : ''}***`).join(' '),
+      // The last three digits of a phone's ten.
+      phone: `**** *** ${phoneKey(address.phone).slice(7, 10)}`.trim(),
+      province: address.province,
+    },
+    paid: isPaid(order),
+    ownedByViewer: false,
+  };
+}
 
 /**
  * A QR order still awaiting its transfer when the hold runs out is expired (#205).

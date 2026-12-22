@@ -106,11 +106,15 @@ export const orderSchema = z.object({
 });
 
 /**
- * What Order Lookup returns to anyone holding the Order Code (ADR-0022): the
- * order minus who owns it, how it was paid and the actions it allows its owner:
- * the tracking result draws none (ADR 0039).
+ * What Order Lookup returns (ADR-0022): the order minus who owns it, how it was
+ * paid and the actions it allows its owner: the tracking result draws none (ADR 0039).
+ * Someone who typed the Carrier Tracking Code and is not the owner gets a masked read of
+ * the same shape: name, phone and Order Code are masked strings to draw as sent, and the
+ * street, the ward, the note and every line's `rx` are absent.
  */
 export const publicOrderSchema = orderSchema.omit({ actions: true, userId: true, guestEmail: true, payment: true, loyaltyCard: true }).extend({
+  // Absent from a masked read, which carries the province only.
+  address: addressSchema.partial({ line1: true, ward: true }),
   // Display only (ADR 0041): ticks "Đã thanh toán" on a phone's timeline. Absent reads as not paid.
   paid: z.boolean().optional(),
   // Whether the session's member owns the order, worked out by the backend: the result's button to the order's full page.
@@ -151,7 +155,8 @@ export type Order = z.infer<typeof orderSchema>;
 
 /**
  * Order Lookup input (ADR-0022): trimmed, one leading `#` dropped (the page's
- * placeholder shows a code with a `#`), uppercased. Empty means no code.
+ * placeholder shows a code with a `#`), uppercased. A Carrier Tracking Code is
+ * read the same way. Empty means no code.
  */
 export function normalizeOrderCode(raw: string): string {
   return raw.trim().replace(/^#/, '').trim().toUpperCase();

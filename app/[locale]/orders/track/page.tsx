@@ -16,7 +16,7 @@ export const metadata: Metadata = { referrer: 'no-referrer' };
 /**
  * Through the same-origin route rather than the orders resource directly: an
  * order placed during this server's life lives in the route handler's module
- * instance, not this page's (ADR-0002). `null` is "no such Order Code".
+ * instance, not this page's (ADR-0002). `null` is "no order has that code".
  */
 async function lookUpOrder(code: string): Promise<PublicOrder | null> {
   const response = await fetchViaSelf(`/api/orders/track?code=${encodeURIComponent(code)}`);

@@ -63,8 +63,9 @@ export function formatMonth(month: string): string {
   return month.split('-').reverse().join('/');
 }
 
-/** A phone's digits as the frames write them, "0938 123 123" (spec #343): 4, 3, then the rest. */
+/** A phone's digits as the frames write them, "0938 123 123" (spec #343): 4, 3, then the rest. Anything but digits (a phone the backend masked) stays as sent. */
 export function formatPhone(digits: string): string {
+  if (/\D/.test(digits)) return digits;
   return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)].filter(Boolean).join(' ');
 }
 

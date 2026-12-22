@@ -211,6 +211,28 @@ describe('OrderDetailView delivery card', () => {
   });
 });
 
+// What someone who typed the parcel's code gets (ADR-0022, amended): the same view, drawing the strings it is sent.
+describe('OrderDetailView of a masked read', () => {
+  const field = (dict: ReturnType<typeof getDictionary>, id: 'recipient' | 'phone' | 'address') =>
+    screen.getByText(dict.orderDetail[id], { selector: 'dt' }).nextElementSibling!.textContent;
+
+  it.each(locales)('draws masked words as sent, the province alone and a line without powers, in %s', async (locale) => {
+    const dict = getDictionary(locale);
+    const { recipient, phone, province } = { recipient: 'N*** H***', phone: '*******000', province: 'TP.HCM' };
+    const [line] = order().lines;
+    await renderTracking({
+      code: 'VVM-********', address: { recipient, phone, province }, lines: [{ ...line, purchaseUnit: 'pair' }],
+    }, locale);
+    expect(screen.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: 'VVM-********' }) })).toBeInTheDocument();
+    expect(field(dict, 'recipient')).toBe(recipient);
+    expect(field(dict, 'phone')).toBe(phone);
+    expect(field(dict, 'address')).toBe(province);
+    // The line's own words: its name and its count, with nothing between them.
+    const words = [...screen.getByText('x1').parentElement!.children].map((el) => el.textContent);
+    expect(words).toEqual(['', 'x1']);
+  });
+});
+
 describe('OrderDetailView actions', () => {
   const dict = getDictionary('vi');
   // Every distinct set of actions the mock gives a status, so a new set is a new case.
