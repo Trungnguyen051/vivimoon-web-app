@@ -27,9 +27,9 @@ export const Desktop: Story = { globals: { viewport: { value: 'desktop' } } };
 /** @summary Use to check the phone cards against `1129:4077`: 18px titles, 14px bodies, the toggle in its grey circle. */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } } };
 
-/** @summary Use for the member club's cards at 1440 (`1007:3155`): `closed` and `compact`, 16px titles in 66px cards. On a phone `compact` changes nothing. */
-export const ClosedCompactDesktop: Story = {
-  args: { closed: true, compact: true },
+/** @summary Use for the member club's cards at 1440 (`1007:3155`): all closed, 16px titles in 66px cards. On a phone they look as the product page's do. */
+export const ClubDesktop: Story = {
+  args: { variant: 'club' },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
     const titles = items.map((item) => canvas.getByRole('button', { name: item.title }));

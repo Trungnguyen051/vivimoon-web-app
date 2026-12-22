@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales, type Locale } from '@/lib/i18n/config';
@@ -38,6 +38,8 @@ const DRAWN: Record<Tier, [minSpend: string, discount: string, birthday: string]
   'svip-vilenser': ['10.000.000₫', '15%', 'Miễn phí'],
 };
 const plain = (el: Element) => el.textContent!.replace(/\s/g, ' ');
+
+afterEach(() => { vi.restoreAllMocks(); });
 
 describe('the member club on the Loyalty Lookup page', () => {
   it.each(locales)('comes under the form in the order of the frames, in %s', async (locale) => {
@@ -142,14 +144,13 @@ describe('the member club on the Loyalty Lookup page', () => {
 
   it.each(['moments', 'testimonials', 'faq'] as const)('leaves %s out whole when the read has none', async (list) => {
     const club = await mockLoyalty.club();
-    const read = vi.spyOn(mockLoyalty, 'club').mockResolvedValue({ ...club, [list]: [] });
+    vi.spyOn(mockLoyalty, 'club').mockResolvedValue({ ...club, [list]: [] });
     const { loyaltyClub } = await open();
     expect(screen.queryByRole('region', { name: loyaltyClub[list].title })).not.toBeInTheDocument();
     expect(screen.queryByText(loyaltyClub[list].title)).not.toBeInTheDocument();
     for (const other of (['moments', 'testimonials', 'faq'] as const).filter((l) => l !== list)) {
       expect(screen.getByRole('region', { name: loyaltyClub[other].title })).toBeInTheDocument();
     }
-    read.mockRestore();
   });
 
   it.each(locales)('opens Products Home from the first button, in %s', async (locale) => {

@@ -24,7 +24,7 @@ export function ClubFaq({ title, entries, locale }: {
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 lg:gap-7">
           {/* Desktop writes it in the body font, #111, which has no token. */}
           <h2 id="club-faq" className="text-center text-title-20 text-neutral-1 lg:text-body-28 lg:text-[#111]">{title}</h2>
-          <CardAccordion closed compact items={entries.map((entry) => ({ id: entry.id, title: entry.question[locale], body: entry.answer[locale] }))} />
+          <CardAccordion variant="club" items={entries.map((entry) => ({ id: entry.id, title: entry.question[locale], body: entry.answer[locale] }))} />
         </div>
       </PageContainer>
     </section>

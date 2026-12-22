@@ -13,13 +13,13 @@ const NAV = 'flex size-6 items-center justify-center text-neutral-1';
 const HEADING_NAV = 'flex size-10 items-center justify-center rounded-full [&_svg]:size-4.5 [&_svg]:stroke-[2.4]';
 
 /**
- * A product page section whose items are a row: the heading and its optional line, then the items,
- * which swipe under a finger on a phone and become a carousel with arrows and dots under it from
- * the kit's desktop breakpoint (spec #384: the makeup tones, the buyers' photos, the videos), or
- * with the arrows by the heading and no dots (spec #466: the members' testimonials). Each item sizes itself. For a row of lens cards with no controls use `SwipeRow`; for VIVIMOON TV,
- * `TvCarousel`.
+ * A titled section whose items are a row: the heading and its optional line, then the items, which
+ * swipe under a finger on a phone. From the kit's desktop breakpoint it is a carousel, with arrows
+ * and dots under it (spec #384: the makeup tones, the buyers' photos, the videos) or with the arrows
+ * by the heading and no dots (spec #466: the members' testimonials). Each item sizes itself. For a
+ * row of lens cards with no controls use `SwipeRow`; for VIVIMOON TV, `TvCarousel`.
  *
- * @summary A titled section of items: a swiping row on a phone, arrows and dots on desktop.
+ * @summary A titled section of items: a swiping row on a phone, a carousel with arrows on desktop.
  */
 export function SectionCarousel({
   title, subtitle, labels, arrows = 'under', className, rowClassName, children,

@@ -64,6 +64,11 @@ describe('loyaltyClubSchema', () => {
     testimonials: { id: 'a', name: 'Minh Anh', avatar: '/a.jpg', tier: 'vilenser', quote: text },
     faq: { id: 'a', question: text, answer: text },
   };
+  it('refuses a fifth moment: the desktop row has room for four', () => {
+    const moments = Array.from({ length: 5 }, (_, i) => ({ ...items.moments, id: `m${i}` }));
+    expect(parses(table, { moments: moments.slice(1) })).toBe(true);
+    expect(parses(table, { moments })).toBe(false);
+  });
   it.each(Object.entries(items))('takes %s of one, a repeat under another id, and refuses a repeated id or none', (list, item) => {
     expect(parses(table, { [list]: [item, { ...item, id: 'b' }] })).toBe(true);
     expect(parses(table, { [list]: [item, item] })).toBe(false);

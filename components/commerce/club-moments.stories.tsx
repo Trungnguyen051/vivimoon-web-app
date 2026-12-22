@@ -16,6 +16,7 @@ const arrow = (way: 'previous' | 'next') => `${labels[way]}: ${t.testimonials.ti
  *
  * @summary Moments and testimonials of the member club, at 1440 and 375.
  */
+// The lead card's grey on gold is a drawn contrast fault axe cannot measure on a gradient: docs/reports/a11y-design-violations.md D12.
 const meta = {
   title: 'Commerce/ClubMoments',
   component: ClubMoments,

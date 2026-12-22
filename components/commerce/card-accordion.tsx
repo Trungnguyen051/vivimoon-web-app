@@ -9,31 +9,33 @@ const TOGGLE =
 /**
  * The kit's "FAQ item" cards (`891:219`): white, with a round toggle, the open one outlined dark. On the product page the first
  * is open (1095:27938, 1129:4077, 1129:4055): "Lens này có êm không?" and the description's texts on a phone. The Loyalty Lookup's
- * FAQ (1007:3155, 1139:12041) is `closed` and `compact`.
+ * FAQ (1007:3155, 1139:12041) is the `club` variant.
  *
  * @summary Card-style accordion of the product page and the member club; for a plain list of sections use the kit's `Accordion`.
  */
-export function CardAccordion({ items, closed = false, compact = false }: {
+export function CardAccordion({ items, variant = 'product' }: {
   /** Each card's title and body, already in the page's language; `id` keys it. */
   items: { id: string; title: string; body: ReactNode }[];
-  /** Start with every card closed (1007:3155), where the product page opens the first (1095:27938). */
-  closed?: boolean;
-  /** Keep the kit's Device=Mobile card on desktop, 16px titles over 14px bodies (1007:3155), where the product page has its Desktop one (1095:27938). */
-  compact?: boolean;
+  /**
+   * `product` opens the first card and draws the kit's Desktop card at 1440, 20px titles over 18px bodies (1095:27938). `club`
+   * starts with every card closed and keeps the kit's Mobile card there, 16px over 14px (1007:3155).
+   */
+  variant?: 'product' | 'club';
 }) {
+  const club = variant === 'club';
   return (
-    <Accordion defaultValue={closed ? [] : [items[0]?.id]} className={cn('gap-2', compact && 'lg:gap-2.5')}>
+    <Accordion defaultValue={club ? [] : [items[0]?.id]} className={cn('gap-2', club && 'lg:gap-2.5')}>
       {items.map((item) => (
         <AccordionItem
           key={item.id}
           value={item.id}
-          className={cn('rounded-[16px] border border-neutral-4 bg-white p-4 data-open:border-neutral-1', !compact && 'lg:px-6 lg:py-5')}
+          className={cn('rounded-[16px] border border-neutral-4 bg-white p-4 data-open:border-neutral-1', !club && 'lg:px-6 lg:py-5')}
         >
-          {/* `border-0`: the kit part's own 1px border would make the card 2px taller than drawn. */}
-          <AccordionTrigger className={cn('items-center gap-4 border-0 py-0 text-body-18 text-neutral-1', compact ? 'lg:text-body-16' : 'lg:text-body-20', TOGGLE)}>
+          {/* `border-0`: the kit part's own 1px border would make the card 2px taller than drawn. `text-wrap`: a title breaks its lines plainly, as drawn, where the base style balances headings. */}
+          <AccordionTrigger className={cn('items-center gap-4 border-0 py-0 text-wrap text-body-18 text-neutral-1', club ? 'lg:text-body-16' : 'lg:text-body-20', TOGGLE)}>
             {item.title}
           </AccordionTrigger>
-          <AccordionContent className={cn('pt-2.5 pb-0 text-body-14 text-neutral-2', !compact && 'lg:text-body-18')}>{item.body}</AccordionContent>
+          <AccordionContent className={cn('pt-2.5 pb-0 text-body-14 text-neutral-2', !club && 'lg:text-body-18')}>{item.body}</AccordionContent>
         </AccordionItem>
       ))}
     </Accordion>

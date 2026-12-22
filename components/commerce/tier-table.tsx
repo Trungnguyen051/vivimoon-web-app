@@ -1,7 +1,7 @@
 import type { LoyaltyClub, Tier } from '@/lib/api/schemas/loyalty';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { birthdayOfferText } from '@/lib/loyalty/birthday-offer';
 import { cn } from '@/lib/utils/cn';
 import { formatPrice } from '@/lib/utils/format';
 import { PageContainer } from '@/components/layout/page-container';
@@ -32,12 +32,10 @@ export function TierTable({ tiers, locale, dict, tierNames }: {
   dict: Dictionary['loyaltyClub']['tiers'];
   tierNames: Dictionary['tiers'];
 }) {
-  const birthday = ({ birthdayOffer: offer }: ClubTier) =>
-    offer.kind === 'percent' ? fill(dict.birthdayPercent, { percent: offer.percent }) : dict.birthdayOffers[offer.kind];
   const rows: { id: string; label: string; note?: string; value: (tier: ClubTier) => string }[] = [
     { id: 'minSpend', label: dict.minSpend, value: (tier) => formatPrice(tier.minSpend, 'VND', locale) },
     { id: 'discount', label: dict.discount, note: dict.discountNote, value: (tier) => `${tier.discountPercent}%` },
-    { id: 'birthday', label: dict.birthday, note: dict.birthdayNote, value: birthday },
+    { id: 'birthday', label: dict.birthday, note: dict.birthdayNote, value: (tier) => birthdayOfferText(tier.birthdayOffer, dict) },
   ];
 
   return (

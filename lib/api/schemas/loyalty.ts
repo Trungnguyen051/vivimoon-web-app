@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { phoneSchema } from './auth';
-import { uniqueIds } from './catalog';
-import { localizedTextSchema } from './editorial';
+import { localizedTextSchema, uniqueIds } from './editorial';
 
 /** The four member tiers, lowest first: the one list the schema, the kit's tier art (components/ui/tier.tsx) and the mock read. */
 export const TIERS = ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'] as const;
@@ -92,8 +91,8 @@ export const loyaltyClubSchema = z.object({
     .refine((tiers) => tiers.every((t, i) => t.id === TIERS[i] && (i === 0 || t.minSpend > tiers[i - 1].minSpend)), {
       message: 'the four tiers in order, each starting above the one before',
     }),
-  /** Tiles in the order shown. One with no picture is drawn grey. */
-  moments: z.array(z.object({ id: z.string().min(1), image: z.string().min(1).optional(), caption: localizedTextSchema })).refine(uniqueIds, 'moment ids repeat'),
+  /** Tiles in the order shown, at most the drawn four: they share one row on desktop. One with no picture is drawn grey. */
+  moments: z.array(z.object({ id: z.string().min(1), image: z.string().min(1).optional(), caption: localizedTextSchema })).max(4).refine(uniqueIds, 'moment ids repeat'),
   /** Members' words, without quotation marks: the page adds them. */
   testimonials: z
     .array(z.object({ id: z.string().min(1), name: z.string().min(1), avatar: z.string().min(1), tier: tierSchema, quote: localizedTextSchema }))

@@ -3,7 +3,7 @@ import type { LoyaltyClub } from '@/lib/api/schemas/loyalty';
 import type { LocalizedText } from '@/lib/api/schemas/editorial';
 import type { Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
+import { birthdayOfferText } from '@/lib/loyalty/birthday-offer';
 import { formatPrice } from '@/lib/utils/format';
 
 /** "Vivimoon moments" as drawn (Figma 1007:3088). No `image`: Vivimoon owes the four pictures, and a tile without one is grey. */
@@ -54,7 +54,8 @@ export const clubTestimonials: LoyaltyClub['testimonials'] = [
 /**
  * The FAQ's eight questions as drawn (1007:3155). PROVISIONAL — owner: Vivimoon. No answer is drawn, so each says only what
  * the design does elsewhere: note `1290:26063` (which orders count), the tier table, the freeship threshold, the birthday
- * rule and the lookup's own frames. What none of them says (a fee, how long an update takes, an exchange) is left unsaid.
+ * rule, the sign-up pop-up (`1195:24600`: free) and the lookup's own frames. How long an update takes and what an exchange
+ * does to the total are no rule of theirs, and are left unsaid.
  */
 export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
   const money = (amount: number, locale: Locale) => formatPrice(amount, 'VND', locale);
@@ -62,11 +63,14 @@ export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
   const perTier = (locale: Locale, separator: string, say: (tier: LoyaltyClub['tiers'][number], name: string) => string) =>
     tiers.map((tier) => say(tier, getDictionary(locale).tiers[tier.id])).join(separator);
   const thresholds = (locale: Locale) => perTier(locale, ', ', (tier, name) => `${name} ${money(tier.minSpend, locale)}`);
-  const birthdays = (locale: Locale) => {
-    const { birthdayPercent, birthdayOffers } = getDictionary(locale).loyaltyClub.tiers;
-    return perTier(locale, '; ', ({ birthdayOffer: offer }, name) =>
-      `${name}: ${(offer.kind === 'percent' ? fill(birthdayPercent, { percent: offer.percent }) : birthdayOffers[offer.kind]).toLowerCase()}`);
+  const birthdays = (locale: Locale) =>
+    perTier(locale, '; ', (tier, name) => `${name}: ${birthdayOfferText(tier.birthdayOffer, getDictionary(locale).loyaltyClub.tiers).toLowerCase()}`);
+  /** The account page's two lines on changing it. */
+  const birthdayRule = (locale: Locale) => {
+    const { birthdayOnce, birthdayLocked } = getDictionary(locale).account;
+    return `${birthdayOnce}. ${birthdayLocked}.`;
   };
+  const reload = (locale: Locale) => getDictionary(locale).loyaltyLookup.reload;
   const freeFrom = SPEND_TIERS.find((tier) => tier.reward === 'freeShipping')!.threshold;
   const entry = (id: string, question: LocalizedText, answer: LocalizedText) => ({ id, question, answer });
 
@@ -75,8 +79,8 @@ export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
       vi: 'Đăng ký hội viên có mất phí không? Cách tham gia như thế nào?',
       en: 'Does membership cost anything? How do I join?',
     }, {
-      vi: 'Bạn không cần đăng ký. Chỉ cần đơn hàng đầu tiên giao thành công, số điện thoại của bạn sẽ tự động trở thành thẻ hội viên.',
-      en: 'There is nothing to sign up for. Once your first order is delivered, your phone number becomes your member card automatically.',
+      vi: 'Không mất phí, và bạn không cần đăng ký. Chỉ cần đơn hàng đầu tiên giao thành công, số điện thoại của bạn sẽ tự động trở thành thẻ hội viên.',
+      en: 'It is free, and there is nothing to sign up for. Once your first order is delivered, your phone number becomes your member card automatically.',
     }),
     entry('tier', {
       vi: 'Hạng thẻ được xét dựa trên tiêu chí nào?',
@@ -89,8 +93,8 @@ export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
       vi: 'Sau bao lâu thì hệ thống update tổng tiền mua hàng?',
       en: 'How long until my total spend is updated?',
     }, {
-      vi: 'Đơn hàng được tính vào tổng chi tiêu khi ở trạng thái “Đã giao”. Kết quả tra cứu ghi rõ thời điểm cập nhật; bấm “Tải lại” để xem số mới nhất.',
-      en: 'An order counts toward your total once it is delivered. Your result says when it was updated; press “Reload” for the latest figures.',
+      vi: `Đơn hàng được tính vào tổng chi tiêu khi ở trạng thái “Đã giao”. Kết quả tra cứu ghi rõ thời điểm cập nhật; bấm “${reload('vi')}” để xem số mới nhất.`,
+      en: `An order counts toward your total once it is delivered. Your result says when it was updated; press “${reload('en')}” for the latest figures.`,
     }),
     entry('reset', {
       vi: 'Hạng thẻ có bị reset theo năm không?',
@@ -110,8 +114,8 @@ export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
       vi: 'Ưu đãi sinh nhật áp dụng thế nào? Tôi có sửa được ngày sinh không?',
       en: 'How does the birthday offer work? Can I change my date of birth?',
     }, {
-      vi: `Ưu đãi áp dụng cho 01 đôi lens 6 tháng vào tháng sinh nhật. ${birthdays('vi')}. Ngày sinh chỉ được chỉnh sửa 1 lần duy nhất; liên hệ CSKH nếu cần sửa.`,
-      en: `The offer is for 01 pair of 6-month lenses in your birthday month. ${birthdays('en')}. Your date of birth can be edited only once; contact customer care if it needs correcting.`,
+      vi: `Ưu đãi áp dụng cho 01 đôi lens 6 tháng vào tháng sinh nhật. ${birthdays('vi')}. ${birthdayRule('vi')}`,
+      en: `The offer is for 01 pair of 6-month lenses in your birthday month. ${birthdays('en')}. ${birthdayRule('en')}`,
     }),
     entry('freeship', {
       vi: 'Điều kiện để được Freeship là gì?',
