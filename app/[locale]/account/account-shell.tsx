@@ -43,6 +43,7 @@ const ROW_LOOK = {
  */
 function ProfileCard({ name, member, locale, dict }: { name: string; member?: LoyaltyMember; locale: Locale; dict: AccountShellDict }) {
   const spendId = useId();
+  const percent = member ? (member.progress ?? (member.next ? 0 : 1)) * 100 : 0;
   return (
     <div className="flex flex-col gap-2 rounded-[24px] bg-primary-1 p-6">
       <div className="flex items-center gap-1">
@@ -56,7 +57,7 @@ function ProfileCard({ name, member, locale, dict }: { name: string; member?: Lo
       ) : null}
       {member ? (
         <Progress
-          value={(member.progress ?? (member.next ? 0 : 1)) * 100}
+          value={percent} aria-valuenow={Math.round(percent)}
           {...(member.next ? { 'aria-labelledby': spendId } : { 'aria-label': dict.tiers[member.tier] })}
         >
           <ProgressTrack data-testid="tier-progress" className="overflow-clip rounded-[2px] bg-primary-2">

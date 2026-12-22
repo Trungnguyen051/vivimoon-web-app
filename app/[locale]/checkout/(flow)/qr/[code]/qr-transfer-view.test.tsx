@@ -205,10 +205,14 @@ describe('QrTransferView', () => {
     const user = userEvent.setup();
     const more = screen.getByRole('button', { name: 'Xem thêm 1 sản phẩm' });
     expect(more).toHaveAttribute('aria-expanded', 'false');
+    const list = document.getElementById(more.getAttribute('aria-controls')!)!;
+    expect(list).not.toBeVisible();
     await user.click(more);
     expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(3);
     expect(more).toHaveAttribute('aria-expanded', 'true');
-    expect(document.getElementById(more.getAttribute('aria-controls')!)).toContainElement(screen.getByText('Kính 3'));
+    expect(more).toHaveAttribute('aria-controls', list.id);
+    expect(list).toContainElement(screen.getByText('Kính 3'));
+    expect(list).not.toHaveAttribute('tabindex'); // focus stays on the button here
     await user.click(screen.getByRole('button', { name: t.showLess }));
     expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(2);
   });

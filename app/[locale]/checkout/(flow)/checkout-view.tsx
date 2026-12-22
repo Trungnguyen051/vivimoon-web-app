@@ -239,12 +239,12 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
             <Collapsible open={listOpen} onOpenChange={setListOpen} render={<section aria-labelledby="checkout-order-list" />} className="flex flex-col">
               <div className="flex h-7 items-center justify-between gap-3">
                 <h2 id="checkout-order-list" className="text-body-18 text-neutral-1">{fillCount(t.summary.title, itemCount, locale)}</h2>
-                <CollapsibleTrigger className="flex items-center gap-0.5 rounded-sm text-body-12 text-neutral-2 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                <CollapsibleTrigger aria-controls="checkout-order-items" className="flex items-center gap-0.5 rounded-sm text-body-12 text-neutral-2 max-lg:tap-44 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                   {listOpen ? t.summary.collapse : t.summary.expand}
                   <ListChevron aria-hidden className="size-3.5" />
                 </CollapsibleTrigger>
               </div>
-              <CollapsibleContent keepMounted>{orderLines}</CollapsibleContent>
+              <CollapsibleContent id="checkout-order-items" keepMounted>{orderLines}</CollapsibleContent>
             </Collapsible>
           )}
           <form id="checkout-form" onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)} noValidate>

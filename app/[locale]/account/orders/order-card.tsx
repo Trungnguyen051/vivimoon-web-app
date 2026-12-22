@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -44,6 +44,7 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
   const detailsRef = useRef<HTMLAnchorElement>(null);
   const { busy: receiving, received } = useReceived(order.id, setOrder, t.received);
   const [expanded, setExpanded] = useState(false);
+  const moreId = useId();
   const revealedRef = useRef<HTMLUListElement>(null);
   // "Xem thêm" goes away once pressed, so focus moves to what it revealed.
   useEffect(() => { if (expanded) revealedRef.current?.focus(); }, [expanded]);
@@ -87,10 +88,10 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
       <Collapsible open={expanded} onOpenChange={setExpanded} className="px-4 lg:px-6">
         <CheckoutOrderLines
           lines={lines.map(cartLineOf)} priced={{ lines: order.lines, gifts }} locale={locale} dict={dict}
-          more={lines.length > VISIBLE_LINES ? { after: VISIBLE_LINES, open: expanded } : undefined} revealedRef={revealedRef}
+          more={lines.length > VISIBLE_LINES ? { id: moreId, after: VISIBLE_LINES, open: expanded } : undefined} revealedRef={revealedRef}
         />
         {lines.length > shown.length ? (
-          <CollapsibleTrigger render={<Button variant="link" size="sm" className="mb-4" />}>
+          <CollapsibleTrigger aria-controls={moreId} render={<Button variant="link" size="sm" className="mb-4" />}>
             {fillCount(t.card.showMore, lines.length - shown.length, locale)}
           </CollapsibleTrigger>
         ) : null}

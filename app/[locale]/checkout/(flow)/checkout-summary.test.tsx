@@ -122,7 +122,10 @@ describe('Checkout summary — phone', () => {
     const toggle = within(list).getByRole('button', { name: dict.checkout.summary.collapse });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(await within(list).findByText('Sandkiss')).toBeVisible();
+    const controlled = () => document.getElementById(toggle.getAttribute('aria-controls')!);
+    expect(controlled()).toContainElement(within(list).getByText('Sandkiss'));
     await userEvent.click(toggle);
+    expect(controlled()).toContainElement(within(list).getByText('Sandkiss'));
     expect(within(list).getByRole('button', { name: dict.checkout.summary.expand })).toHaveAttribute('aria-expanded', 'false');
     expect(within(list).getByText('Sandkiss')).not.toBeVisible();
   });

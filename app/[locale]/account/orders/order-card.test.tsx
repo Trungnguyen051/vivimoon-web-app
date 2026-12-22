@@ -121,7 +121,12 @@ describe('OrderCard lines', () => {
     expect(screen.queryByText('Lens 3')).not.toBeInTheDocument();
     const more = screen.getByRole('button', { name: fillCount(dict.orders.card.showMore, 1, 'vi') });
     expect(more).toHaveAttribute('aria-expanded', 'false');
+    // The button goes once pressed, so its link to the lines is there while they are closed.
+    const list = document.getElementById(more.getAttribute('aria-controls')!)!;
+    expect(list).not.toBeVisible();
     await userEvent.click(more);
+    expect(list).toBeVisible();
+    expect(list).toContainElement(screen.getByText('Lens 3'));
     expect(screen.getByText('Lens 3')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Xem thêm/ })).not.toBeInTheDocument();
     // The button is gone, so focus is on the lines it revealed.

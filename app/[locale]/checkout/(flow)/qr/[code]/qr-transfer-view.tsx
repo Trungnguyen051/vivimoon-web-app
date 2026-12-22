@@ -163,11 +163,11 @@ export function QrTransferView({
           <div className="lg:max-h-[420px] lg:overflow-y-auto" data-testid="qr-lines">
             <CheckoutOrderLines
               lines={lines} priced={order} locale={locale} dict={dict}
-              more={collapsible ? { after: COLLAPSED_LINES, open: showAll } : undefined}
+              more={collapsible ? { id: 'qr-more-lines', after: COLLAPSED_LINES, open: showAll } : undefined}
             />
           </div>
           {collapsible ? (
-            <CollapsibleTrigger className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            <CollapsibleTrigger aria-controls="qr-more-lines" className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
               {showAll ? t.showLess : fill(t.showMore, { n: lines.length - COLLAPSED_LINES })}
               <Chevron aria-hidden className="size-3.5" />
             </CollapsibleTrigger>

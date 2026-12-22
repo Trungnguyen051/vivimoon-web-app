@@ -139,13 +139,13 @@ describe('the profile card', () => {
   it.each(locales.flatMap((locale) => TIERS.map((tier) => [locale, tier] as const)))(
     'in %s reads the %s bar out, named by the line above it or, on the top tier, by the tier',
     (locale, tier) => {
-      const member = memberAt(tier, { progress: 0.4 });
+      const member = memberAt(tier, { progress: 0.437 });
       const { dict } = shell(locale, undefined, USER.name, member);
       const name = member.next
         ? fill(dict.account.profileCard.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] })
         : dict.tiers[tier];
-      // The accessible name is compared as the DOM holds it: the price carries no-break spaces.
-      expect(screen.getByRole('progressbar', { name: name.replace(/\s+/g, ' ') })).toHaveAttribute('aria-valuenow', '40');
+      // A computed accessible name has plain spaces, so the price's no-break ones are made plain to match it.
+      expect(screen.getByRole('progressbar', { name: name.replace(/\s+/g, ' ') })).toHaveAttribute('aria-valuenow', '44');
     },
   );
 

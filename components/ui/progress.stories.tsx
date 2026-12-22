@@ -10,8 +10,8 @@ type Story = StoryObj<typeof meta>;
 const at = (viewport: 'desktop' | 'mobile'): Story => ({
   globals: { viewport: { value: viewport } },
   args: { value: 40 },
-  render: () => (
-    <Progress value={40} aria-label="Tiến độ miễn phí vận chuyển">
+  render: (args) => (
+    <Progress {...args} aria-label="Tiến độ miễn phí vận chuyển">
       <ProgressTrack><ProgressIndicator /></ProgressTrack>
     </Progress>
   ),
