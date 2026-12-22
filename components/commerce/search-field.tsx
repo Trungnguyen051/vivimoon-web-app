@@ -67,7 +67,7 @@ export function SearchField({ action, dict, defaultValue = '', className }: {
             setText('');
             input.current?.focus();
           }}
-          className="size-10 bg-neutral-6 text-neutral-2"
+          className="size-10 border-0 bg-neutral-6 text-neutral-2"
         >
           <XClose aria-hidden />
         </Button>
