@@ -3,8 +3,7 @@ import { cn } from '@/lib/utils/cn';
 import { MAX_LINE_QUANTITY } from '@/lib/api/schemas/cart';
 
 /**
- * Shared quantity control. Emits the raw next value; the parent decides clamping
- * (PDP clamps at 1) or removal (cart removes at 0).
+ * Shared quantity control. It stops at its limits; without `min`, minus at 1 emits 0 and the parent removes the line, as the cart does.
  * Kit Stepper (#274): Small (28 tall, 24 wide cells) below `lg`, Big (48 tall, 36 wide) from `lg`.
  * Built as drawn, so the mobile buttons are smaller than a 44px touch target.
  * A button that can do nothing more looks off and ignores presses, but stays in the Tab order: plus at
@@ -18,7 +17,7 @@ export function QuantityStepper({
   value: number;
   /** Minus turns off here. Leave it out where minus at 1 does something, as the cart, which removes the line. */
   min?: number;
-  /** Called with the raw next value (`value - 1` or `value + 1`); the parent clamps or removes. */
+  /** Called with the next value, never past a limit; 0, only without `min`, means remove the line. */
   onChange: (next: number) => void;
   /** Accessible name of the minus button (localised copy). */
   decreaseLabel: string;

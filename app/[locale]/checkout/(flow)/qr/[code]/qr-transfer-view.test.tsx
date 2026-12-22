@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QrTransferView } from './qr-transfer-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -134,6 +134,31 @@ describe('QrTransferView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
     expect(push).not.toHaveBeenCalled();
     expect(lastToast()).toBeUndefined();
+  });
+
+  it('the cancel button is off but holds focus while the cancel is sent, and after it fails', async () => {
+    let answer!: (response: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+    renderAt(0);
+    const user = userEvent.setup();
+    const ask = screen.getByRole('button', { name: t.cancel });
+    await user.click(ask);
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
+    await waitFor(() => expect(ask).toHaveFocus());
+    // jsdom lets a `disabled` button hold focus and a browser does not, so the attribute is what is checked.
+    expect(ask).not.toHaveAttribute('disabled');
+    expect(ask).toHaveAttribute('aria-disabled', 'true');
+    answer(json({ ok: false, error: { code: 'conflict', message: 'x' } }, 409));
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
+    expect(ask).toHaveFocus();
+  });
+
+  it('focus goes to the cancel button even when the tap did not focus it, as in Safari', async () => {
+    renderAt(0);
+    const ask = screen.getByRole('button', { name: t.cancel });
+    fireEvent.click(ask); // a bare click moves no focus
+    await userEvent.setup().click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancelKeep }));
+    await waitFor(() => expect(ask).toHaveFocus());
   });
 
   it('shows the expired message once the hold is up, with "Tạo mã QR mới" in place of the confirm and cancel kept', () => {

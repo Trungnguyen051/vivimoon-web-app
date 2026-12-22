@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Header } from '@/components/layout/header';
 import { homePath, locales, type Locale } from '@/lib/i18n/config';
@@ -49,7 +49,7 @@ function network(logout: () => Response = () => ok(null)) {
 const signedOut = (fetchMock: ReturnType<typeof network>) => fetchMock.mock.calls.some(([path]) => path === '/api/auth/logout');
 
 /** Opens the menu on `path` and taps "Đăng xuất"; returns the confirm. */
-async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
+async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`, tap: (row: HTMLElement) => unknown = userEvent.click) {
   nav.path = path;
   const dict = getDictionary(locale);
   render(
@@ -60,7 +60,7 @@ async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
   );
   await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
   const menu = await screen.findByRole('dialog');
-  await userEvent.click(within(menu).getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
+  await tap(within(menu).getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
   const confirm = await screen.findByRole('alertdialog', { name: dict.accountMenu.signOut.title });
   return { dict, confirm: within(confirm) };
 }
@@ -102,6 +102,13 @@ describe('backing out', () => {
     const { dict, confirm } = await askToSignOut();
     await userEvent.click(confirm.getByRole('button', { name: dict.common.close }));
     await expectNothingChanged(fetchMock, dict.accountMenu.signOut.title);
+  });
+
+  it('focus goes back to "Đăng xuất" even when the tap did not focus it, as in Safari', async () => {
+    network();
+    const { dict, confirm } = await askToSignOut('vi', undefined, fireEvent.click); // a bare click moves no focus
+    await userEvent.click(confirm.getByRole('button', { name: dict.accountMenu.signOut.cancel }));
+    await waitFor(() => expect(screen.getByRole('button', { name: dict.accountMenu.rows['sign-out'] })).toHaveFocus());
   });
 
   it.each([['desktop', true], ['mobile', false]])('Esc changes nothing, on %s', async (_, desktop) => {

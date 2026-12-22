@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut01 } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ const onMemberPage = (pathname: string, locale: Locale) =>
   MEMBER_SECTIONS.some((section) => pathname === `/${locale}/${section}` || pathname.startsWith(`/${locale}/${section}/`));
 
 /**
- * @summary The one sign-out: `ask()` opens the confirm, which signs out on "Đăng xuất"; render `dialog` beside the control that calls `ask`.
+ * @summary The one sign-out: `ask` is the control's `onClick` and opens the confirm, which signs out on "Đăng xuất"; render `dialog` beside that control.
  *
  * Used by every sign-out control (the Account Menu, the account sidebar, the account info page
  * and checkout), so each ends the same way. Confirming ends the session, clears the session
@@ -40,6 +40,8 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
   const { busy, once } = useOnce();
+  // Safari does not focus a tapped button, so the confirm is told where focus goes back to.
+  const opener = useRef<HTMLElement>(null);
 
   async function signOut() {
     const result = await once(() => apiRequest('/api/auth/logout', { method: 'POST' }));
@@ -56,8 +58,8 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
   }
 
   return {
-    ask: () => { setFailed(false); setAsking(true); },
-    dialog: <SignOutConfirm open={asking} onClose={() => setAsking(false)} onConfirm={signOut} busy={busy} failed={failed} dict={dict} closeLabel={closeLabel} />,
+    ask: (event: MouseEvent<HTMLElement>) => { opener.current = event.currentTarget; setFailed(false); setAsking(true); },
+    dialog: <SignOutConfirm open={asking} onClose={() => setAsking(false)} onConfirm={signOut} busy={busy} failed={failed} dict={dict} closeLabel={closeLabel} finalFocus={opener} />,
   };
 }
 
@@ -67,7 +69,7 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
  * The kit alert dialog at 480px on desktop and the kit's 343px on mobile. "Bỏ qua", X and Esc (at any
  * width) close it; the backdrop does not, as the rule note `1301:33634` lists only those three.
  */
-function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLabel }: {
+function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLabel, finalFocus }: {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -77,10 +79,12 @@ function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLab
   failed: boolean;
   dict: SignOutDict;
   closeLabel: string;
+  /** The control that asked. */
+  finalFocus: RefObject<HTMLElement | null>;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <AlertDialogContent closeLabel={closeLabel} className="lg:max-w-[480px]">
+      <AlertDialogContent closeLabel={closeLabel} finalFocus={finalFocus} className="lg:max-w-[480px]">
         <span className="flex size-16 items-center justify-center rounded-full bg-red-1">
           <LogOut01 aria-hidden className="size-7 text-red-2" />
         </span>
