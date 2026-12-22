@@ -10,7 +10,7 @@ import { apiRequest } from '@/lib/api/client';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { showToast } from '@/features/toast/toast-store';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
@@ -175,18 +175,18 @@ export function QrTransferView({
         </section>
       </div>
       {/* "Huỷ đơn hàng" asks first (owner, on #411), then cancels at once as before. */}
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t.cancelTitle}</DialogTitle>
-            <DialogDescription>{t.cancelBody}</DialogDescription>
-          </DialogHeader>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent closeLabel={dict.common.close}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.cancelTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{t.cancelBody}</AlertDialogDescription>
+          </AlertDialogHeader>
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{t.cancelKeep}</Button>
             <Button tone="red" className="flex-1" disabled={busy} onClick={() => { setConfirming(false); void act('cancel'); }}>{t.cancel}</Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   );
 }

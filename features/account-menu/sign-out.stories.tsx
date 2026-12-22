@@ -39,7 +39,7 @@ const meta = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
     // The confirm portals out of the story's canvas, so it is found on the whole page.
-    const confirm = await screen.findByRole('dialog', { name: dict.accountMenu.signOut.title });
+    const confirm = await screen.findByRole('alertdialog', { name: dict.accountMenu.signOut.title });
     await waitFor(() => expect(confirm).not.toHaveAttribute('data-starting-style'));
     // The pop-up focuses "Bỏ qua", the safe choice; as the frames draw it, nothing holds focus, so let go.
     const cancel = screen.getByRole('button', { name: dict.accountMenu.signOut.cancel });

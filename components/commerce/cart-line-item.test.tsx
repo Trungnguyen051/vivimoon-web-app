@@ -5,6 +5,7 @@ import { CartLineItem } from './cart-line-item';
 import { lineTitle } from './line-summary';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { lineKey } from '@/lib/cart/line-key';
+import { MAX_LINE_QUANTITY } from '@/lib/api/schemas/cart';
 import type { CartLine } from '@/features/cart/cart.types';
 import type { RxInput } from '@/lib/api/schemas/rx';
 import { accessories } from '@/content/mock';
@@ -40,6 +41,19 @@ describe('CartLineItem', () => {
     expect(onRemove).toHaveBeenCalledWith(line.lineKey);
     await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
     expect(onQty).toHaveBeenCalledWith(line.lineKey, 3);
+  });
+
+  it.each([
+    [1, false],
+    [MAX_LINE_QUANTITY, true],
+  ])('at %i keeps minus on, since it removes the line, and turns plus off only at the limit', async (quantity, atLimit) => {
+    const onQty = vi.fn();
+    render(<CartLineItem line={{ ...line, quantity }} locale="en" dict={dict} onQty={onQty} onRemove={vi.fn()} />);
+    expect(screen.getByRole('button', { name: dict.common.decreaseQty })).not.toHaveAttribute('aria-disabled', 'true');
+    const plus = screen.getByRole('button', { name: dict.common.increaseQty });
+    expect(plus.getAttribute('aria-disabled')).toBe(atLimit ? 'true' : null);
+    await userEvent.click(plus);
+    expect(onQty).toHaveBeenCalledTimes(atLimit ? 0 : 1);
   });
 
   it('names the line with lineTitle', () => {

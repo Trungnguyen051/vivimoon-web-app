@@ -113,7 +113,7 @@ describe('AccountShell', () => {
     const { dict, sidebar } = shell(locale, `/${locale}/account/orders`);
     await userEvent.click(sidebar.getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
     expect(fetchMock).not.toHaveBeenCalled();
-    const confirm = within(screen.getByRole('dialog', { name: dict.accountMenu.signOut.title }));
+    const confirm = within(screen.getByRole('alertdialog', { name: dict.accountMenu.signOut.title }));
     await userEvent.click(confirm.getByRole('button', { name: dict.accountMenu.signOut.confirm }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith(homePath(locale)));
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));

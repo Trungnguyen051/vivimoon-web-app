@@ -110,6 +110,6 @@ export const CancelConfirmDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: t.cancel }));
-    await expect(await screen.findByRole('dialog')).toHaveTextContent(t.cancelTitle);
+    await expect(await screen.findByRole('alertdialog')).toHaveTextContent(t.cancelTitle);
   },
 };

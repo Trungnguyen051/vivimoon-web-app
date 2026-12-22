@@ -78,12 +78,28 @@ describe('QrTransferView', () => {
     renderAt(0);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: t.cancel }));
-    const dialog = within(await screen.findByRole('dialog'));
+    const dialog = within(await screen.findByRole('alertdialog'));
     expect(dialog.getByText(t.cancelTitle)).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: t.cancelKeep }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(fetch).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it.each(['{Escape}', 'X'])('the cancel question stays on a tap outside, and %s closes it, focus back on its button', async (how) => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderAt(PLACED);
+    const ask = screen.getByRole('button', { name: t.cancel });
+    await user.click(ask);
+    const dialog = await screen.findByRole('alertdialog', { name: t.cancelTitle });
+
+    await user.click(document.querySelector('[data-slot="dialog-overlay"]')!);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+    if (how === 'X') await user.click(within(dialog).getByRole('button', { name: dict.common.close }));
+    else await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(ask).toHaveFocus());
   });
 
   it('confirming the dialog cancels, then lands on the cart with the toast', async () => {
@@ -92,7 +108,7 @@ describe('QrTransferView', () => {
     renderAt(0);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: t.cancel }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
     expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'cancel' });
     await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
     expect(lastToast()).toMatchObject({ tone: 'success', message: 'Đã huỷ đơn hàng' });
@@ -104,7 +120,7 @@ describe('QrTransferView', () => {
     renderAt(0);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: t.cancel }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
     expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
   });
@@ -114,7 +130,7 @@ describe('QrTransferView', () => {
     renderAt(0);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: t.cancel }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: t.cancel }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
     expect(push).not.toHaveBeenCalled();
     expect(lastToast()).toBeUndefined();

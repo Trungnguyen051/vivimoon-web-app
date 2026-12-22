@@ -258,9 +258,9 @@ describe('the rows', () => {
     const fetchMock = network();
     const { dict, menu } = await openMenu(locale);
     await userEvent.click(menu.getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
-    expect(await screen.findByRole('dialog', { name: dict.accountMenu.signOut.title })).toBeInTheDocument();
+    expect(await screen.findByRole('alertdialog', { name: dict.accountMenu.signOut.title })).toBeInTheDocument();
     // The menu stays open behind it, hidden from assistive tech while the confirm is up (frame 1357:27663).
-    expect(screen.getAllByRole('dialog', { hidden: true })).toHaveLength(2);
+    expect(screen.getByRole('dialog', { hidden: true })).toBeInTheDocument();
     expect(screen.getByText(USER.name)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith('/api/auth/logout', expect.anything());
   });

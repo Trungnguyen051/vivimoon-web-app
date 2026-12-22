@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { LogOut01 } from '@untitledui/icons';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { FieldError } from '@/components/ui/field';
 import { apiRequest } from '@/lib/api/client';
 import { homePath, type Locale } from '@/lib/i18n/config';
@@ -64,7 +64,7 @@ export function useSignOut(locale: Locale, dict: SignOutDict, closeLabel: string
 /**
  * @summary The sign-out confirm as frames `1301:33217` and `1357:27663` draw it; reach it through `useSignOut`, which owns when it opens and what confirming does.
  *
- * The kit Dialog at 480px on desktop and the kit's 343px on mobile. "Bỏ qua", X and Esc (at any
+ * The kit alert dialog at 480px on desktop and the kit's 343px on mobile. "Bỏ qua", X and Esc (at any
  * width) close it; the backdrop does not, as the rule note `1301:33634` lists only those three.
  */
 function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLabel }: {
@@ -79,24 +79,19 @@ function SignOutConfirm({ open, onClose, onConfirm, busy, failed, dict, closeLab
   closeLabel: string;
 }) {
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next, { reason }) => {
-        if (!next && (reason === 'close-press' || reason === 'escape-key')) onClose();
-      }}
-    >
-      <DialogContent closeLabel={closeLabel} className="lg:max-w-[480px]">
+    <AlertDialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <AlertDialogContent closeLabel={closeLabel} className="lg:max-w-[480px]">
         <span className="flex size-16 items-center justify-center rounded-full bg-red-1">
           <LogOut01 aria-hidden className="size-7 text-red-2" />
         </span>
-        <DialogTitle>{dict.title}</DialogTitle>
-        <DialogDescription>{dict.body}</DialogDescription>
+        <AlertDialogTitle>{dict.title}</AlertDialogTitle>
+        <AlertDialogDescription>{dict.body}</AlertDialogDescription>
         <FieldError live>{failed ? dict.failed : null}</FieldError>
         <div className="flex gap-3">
           <Button variant="outline" tone="gold" size="lg" className="flex-1" onClick={onClose}>{dict.cancel}</Button>
           <Button variant="solid" tone="red" size="lg" className="flex-1" disabled={busy} onClick={onConfirm}>{dict.confirm}</Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
