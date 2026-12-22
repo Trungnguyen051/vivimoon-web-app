@@ -71,22 +71,11 @@ describe('showQuizCard, the quiz card’s hide rule on the list (spec #365)', ()
     expect(shown('', 0)).toBe(false);
   });
 
-  it('leaves the card out with q=, but not with blank words', () => {
-    expect(shown('q=nâu')).toBe(false);
-    expect(shown('q=%20')).toBe(true);
-  });
-
   it('leaves the card out once answered or closed', () => {
     expect(shown('', 20, true)).toBe(false);
   });
 
-  it('leaves it out for every condition together, and for any one of them alone', () => {
-    const conditions = { groups: 'color=a&replacement=b', q: 'q=lens' } as const;
-    expect(showQuizCard(at(`${conditions.groups}&${conditions.q}`), 3, true)).toBe(false);
-    expect(shown(conditions.groups)).toBe(false);
-    expect(shown(conditions.q)).toBe(false);
-    expect(shown('', 3)).toBe(false);
-    expect(shown('', 20, true)).toBe(false);
-    expect(shown('')).toBe(true);
+  it('leaves it out for every condition together', () => {
+    expect(shown('color=a&replacement=b', 3, true)).toBe(false);
   });
 });

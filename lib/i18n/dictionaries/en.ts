@@ -486,7 +486,7 @@ export const en = {
       shop: { desktop: 'SEE ALL LENSES', mobile: 'Shop now' },
     },
     popularKeywords: 'Popular keywords', suggested: 'You may like',
-    resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',
+    resultsFor: 'Results for “{q}”', none: 'No lenses found for “{q}”',
     popular: 'Popular searches', recent: 'Recent searches', clearRecent: 'Clear',
     categories: 'Suggested categories', products: 'Matching lenses', seeAll: 'See all {n} results for “{q}”',
   },

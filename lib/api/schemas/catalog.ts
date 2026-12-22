@@ -429,8 +429,6 @@ export const productQuerySchema = z.object({
   price: blankToUndefined(optionIds),
   /** A Default Rx as `L,R` (#196). */
   rx: blankToUndefined(z.string().refine((v) => parseRxPair(v) !== null, 'rx must be a left and a right sph, like -2.5,-3')),
-  /** A Search's typed words (#259): only the lenses that match every one of them. */
-  q: blankToUndefined(z.string().trim().min(1).max(80)),
   /** Only these lenses, as comma-separated product ids (spec #384). The collection and product list reads accept it too; Recently Viewed is its only caller. */
   ids: blankToUndefined(optionIds.refine((v) => v.split(',').length <= LISTING_PAGE_SIZE, `ids holds at most ${LISTING_PAGE_SIZE}: one page`)),
   sort: blankToUndefined(listingSortSchema),

@@ -494,7 +494,7 @@ export const vi: Dictionary = {
       shop: { desktop: 'XEM TẤT CẢ MẪU LENS', mobile: 'Mua sắm ngay' },
     },
     popularKeywords: 'Từ khoá phổ biến', suggested: 'Có thể bạn sẽ thích',
-    resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',
+    resultsFor: 'Kết quả cho “{q}”', none: 'Không tìm thấy lens nào cho “{q}”',
     popular: 'Tìm kiếm phổ biến', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá',
     categories: 'Danh mục gợi ý', products: 'Sản phẩm phù hợp', seeAll: 'Xem tất cả {n} kết quả cho “{q}”',
   },

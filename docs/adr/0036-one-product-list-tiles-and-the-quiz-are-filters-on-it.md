@@ -24,6 +24,6 @@ We chose:
 Consequences:
 - A shopper who answers the quiz gets a filtered list, not a recommendation. If Vivimoon wants one again, it is a backend answer shown by the page, not a scoring rule in the storefront.
 - An Occasion is now only a filter value. Its advice copy has no place to show.
-- The Listing and Search both page by number and share one pagination control and one product card. ADR-0031's "numbered pages where the Listing has show more" no longer describes a difference.
+- The Listing and Search both page by number and share one pagination control and one product card.
 - A shared link written with `?show=` or `minPrice` opens the list unfiltered on page 1; the storefront is not live, so none are in circulation.
 - Products Home and the list hold no tile, count, option list or sort rule of their own; `docs/backend-expectations.md` lists what they read.
