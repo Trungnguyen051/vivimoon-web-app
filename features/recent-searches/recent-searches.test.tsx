@@ -54,5 +54,9 @@ describe('the list on the device', () => {
     expect(readRecentSearches()).toEqual(['gray']);
     rerender(<RememberSearch words="lens cận" />);
     expect(readRecentSearches()).toEqual(['lens cận', 'gray']);
+    // Cleared in the panel, then searched for again: the page opens on the words it already shows.
+    writeRecentSearches([]);
+    rerender(<RememberSearch words="lens cận" />);
+    expect(readRecentSearches()).toEqual(['lens cận']);
   });
 });

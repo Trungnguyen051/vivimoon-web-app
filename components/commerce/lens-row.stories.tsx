@@ -30,5 +30,8 @@ type Story = StoryObj<typeof meta>;
  * @summary A best-selling lens in the desktop panel.
  */
 export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, decorators: [(Story) => <div className="w-89.5"><Story /></div>] };
-/** @summary A best-selling lens on a phone, as wide as the screen's column. */
+/**
+ * On a phone the rows are stacked, each as wide as the screen's column.
+ * @summary A best-selling lens on a phone.
+ */
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>] };

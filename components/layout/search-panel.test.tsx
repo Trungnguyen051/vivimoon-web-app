@@ -12,7 +12,9 @@ import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { specLine } from '@/lib/products/plp-card';
 import { readSearch } from '@/lib/search/search-url';
+import { formatPrice } from '@/lib/utils/format';
 import { Header } from './header';
 
 /** The router: what a followed link or a sent field opens, and whether it takes the place of the step the browser is on. */
@@ -119,6 +121,18 @@ describe('opening and closing the search panel (#489)', () => {
 });
 
 describe('searching from the panel', () => {
+  it('closes the mobile menu it was opened over, since a Search from the results page changes no path', async () => {
+    atWidth(PHONE);
+    const dict = getDictionary('vi');
+    render(<Header locale="vi" dict={dict} menu={MENU} opening={OPENING.vi} />);
+    await userEvent.click(screen.getByRole('button', { name: dict.common.menu }));
+    await screen.findByRole('dialog', { name: dict.common.menu });
+    // The open menu hides the header from assistive tech; the magnifier is still there to be pressed.
+    await userEvent.click(screen.getByRole('button', { name: dict.common.search, hidden: true }));
+    await userEvent.type(await screen.findByRole('searchbox'), 'gray{Enter}');
+    await closed();
+  });
+
   it.each(locales.flatMap((locale) => [[locale, DESKTOP, 'push'], [locale, PHONE, 'replace']] as const))(
     'opens the results page on Enter and closes (%s, desktop %s): %s', async (locale, desktop, how) => {
       const { field } = await openSearch({ locale, desktop });
@@ -136,6 +150,7 @@ describe('searching from the panel', () => {
     const { field } = await openSearch();
     await userEvent.type(field, '{Enter}   {Enter}');
     expect(nav.push).not.toHaveBeenCalled();
+    expect(field).toHaveFocus();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(field).toHaveAttribute('maxlength', String(SEARCH_MAX_LENGTH));
     expect(SEARCH_MAX_LENGTH).toBe(100);
@@ -189,7 +204,7 @@ describe('what the panel shows before typing', () => {
 
   it.each(locales)('lists this device’s recent searches; × removes one and searches nothing, and the button clears all (%s)', async (locale) => {
     localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(['Mocha Brown', 'lens cận', 'Olive Air']));
-    const { t, panel } = await openSearch({ locale });
+    const { t, panel, field } = await openSearch({ locale });
     const recent = () => panel.getByRole('heading', { name: t.recent }).closest('section')!;
     const chips = () => within(recent()).getAllByRole('link').map((a) => a.textContent);
     expect(chips()).toEqual(['Mocha Brown', 'lens cận', 'Olive Air']);
@@ -199,6 +214,7 @@ describe('what the panel shows before typing', () => {
     expect(chips()).toEqual(['Mocha Brown', 'Olive Air']);
     expect(stored()).toEqual(['Mocha Brown', 'Olive Air']);
     expect(nav.push).not.toHaveBeenCalled();
+    expect(field).toHaveFocus();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await userEvent.click(panel.getByRole('button', { name: t.clearRecent }));
@@ -214,11 +230,13 @@ describe('what the panel shows before typing', () => {
     expect(nav.push).toHaveBeenCalledTimes(1);
   });
 
-  it('shows each best-seller’s name, spec line and card price as the API sends it', async () => {
-    const { panel } = await openSearch();
-    const rows = panel.getAllByRole('link').slice(-OPENING.vi.lenses.length);
-    expect(rows.map((row) => row.textContent)).toEqual(OPENING.vi.lenses.map((lens) => expect.stringContaining(lens.name)));
-    expect(rows[0]).toHaveTextContent(/ · /);
-    for (const row of rows) expect(row).toHaveTextContent(/\d₫$/);
+  it.each(locales)('shows each best-seller’s name, spec line and card price as the API sends it, and opens its page (%s)', async (locale) => {
+    const { dict, panel } = await openSearch({ locale });
+    const { lenses } = OPENING[locale];
+    const rows = panel.getAllByRole('link').slice(-lenses.length);
+    expect(rows.map((row) => row.textContent)).toEqual(
+      lenses.map((lens) => `${lens.name}${specLine(lens, dict, '·')}${formatPrice(lens.cardPrice!.price, lens.cardPrice!.currency, locale)}`),
+    );
+    for (const row of rows) expect(resolveRoute(SEGMENT_ROOT, pathSegments(row.getAttribute('href')!, { stripLocale: true }))).not.toBeNull();
   });
 });

@@ -30,7 +30,7 @@ export function lineLabel(product: Product, dict: Dictionary): string | undefine
 
 /**
  * "Khoá ẩm • 1 tháng • GDIA 13.3" — the card's spec line as drawn: Dòng lens, replacement, then GDIA or, for a clear lens, "Trong suốt".
- * Search's lens row draws a smaller dot between them (`1334:33301`).
+ * The card draws "•" between them (`1098:70787`), Search's lens row "·" (`1334:33301`).
  */
 export function specLine(product: Product, dict: Dictionary, dot: '•' | '·' = '•'): string {
   return [

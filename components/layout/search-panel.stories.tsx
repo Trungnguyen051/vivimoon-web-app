@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor, within } from 'storybook/test';
+import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { AnnouncementBar } from './announcement-bar';
 import { Header } from './header';
 import { SearchPanel } from './search-panel';
@@ -21,7 +21,7 @@ const t = dict.search.panel;
 const meta = {
   title: 'Layout/SearchPanel',
   component: SearchPanel,
-  args: { locale: 'vi', dict, opening: OPENING, header: { current: null }, triggerClassName: '' },
+  args: { locale: 'vi', dict, opening: OPENING, header: { current: null }, onNavigate: fn(), triggerClassName: '' },
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/products' } } },
   render: ({ locale, opening }) => (
@@ -82,14 +82,20 @@ const mobile = (words: string[]): Story => ({
  * @summary The desktop panel before typing, with recent searches.
  */
 export const RecentDesktop = desktop(DRAWN);
-/** @summary The phone's full-screen Search before typing, with recent searches. */
+/**
+ * The same shopper on a phone: Search covers the header too, and the back arrow stands where "Đóng" is on desktop.
+ * @summary The phone's full-screen Search before typing, with recent searches.
+ */
 export const RecentMobile = mobile(DRAWN);
 /**
  * On a device that has searched for nothing the recent block is left out whole.
  * @summary The desktop panel before typing, with no recent search.
  */
 export const NoRecentDesktop = desktop([]);
-/** @summary The phone's full-screen Search before typing, with no recent search. */
+/**
+ * A first Search on a phone: the popular keywords come straight under the field.
+ * @summary The phone's full-screen Search before typing, with no recent search.
+ */
 export const NoRecentMobile = mobile([]);
 
 /**

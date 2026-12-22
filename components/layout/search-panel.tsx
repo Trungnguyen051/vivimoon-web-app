@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, type RefObject } from 'react';
-import Link from 'next/link';
+import Link, { type LinkProps } from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Clock, SearchMd, XClose } from '@untitledui/icons';
 import { LensRow } from '@/components/commerce/lens-row';
@@ -29,23 +29,27 @@ function OpeningContent({ opening, locale, dict, link }: {
   locale: Locale;
   dict: Dictionary;
   /** What every link of the panel does besides opening its page. */
-  link: { replace: boolean; onNavigate: () => void };
+  link: Pick<LinkProps, 'replace' | 'onNavigate'>;
 }) {
   const t = dict.search.panel;
   const [recent, setRecent] = useState(readRecentSearches);
-  const keep = (next: string[]) => {
+  const saveRecent = (next: string[]) => {
     writeRecentSearches(next);
     setRecent(next);
   };
 
   return (
-    <div className="flex min-h-0 flex-col gap-6 overflow-y-auto px-4 pt-5 pb-6 lg:flex-row lg:gap-16 lg:px-10 lg:pt-7 lg:pb-8">
+    <div
+      // Keeps the cursor in the field, and a phone's keyboard up, while a chip is removed.
+      onMouseDown={(e) => e.preventDefault()}
+      className="flex min-h-0 flex-col gap-6 overflow-y-auto px-4 pt-5 pb-6 lg:flex-row lg:gap-16 lg:px-10 lg:pt-7 lg:pb-8"
+    >
       <div className="flex flex-col gap-6 lg:w-140 lg:shrink-0 lg:gap-7">
         {recent.length > 0 ? (
           <section className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <h2 className={HEADING}>{t.recent}</h2>
-              <Button variant="link" onClick={() => keep([])}>{t.clearRecent}</Button>
+              <Button variant="link" onClick={() => saveRecent([])}>{t.clearRecent}</Button>
             </div>
             <ul className="flex flex-wrap gap-2">
               {recent.map((words) => (
@@ -61,7 +65,7 @@ function OpeningContent({ opening, locale, dict, link }: {
                   <button
                     type="button"
                     aria-label={fill(t.removeRecent, { q: words })}
-                    onClick={() => keep(recent.filter((other) => other !== words))}
+                    onClick={() => saveRecent(recent.filter((other) => other !== words))}
                     className="flex shrink-0 items-center rounded-r-full pr-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <XClose aria-hidden className="size-3.5" />
@@ -105,13 +109,15 @@ function OpeningContent({ opening, locale, dict, link }: {
  *
  * @summary The header's magnifier and the search panel it opens: field, recent searches, popular keywords, best-sellers.
  */
-export function SearchPanel({ locale, dict, opening, header, triggerClassName }: {
+export function SearchPanel({ locale, dict, opening, header, onNavigate, triggerClassName }: {
   locale: Locale;
   dict: Dictionary;
   /** Search's opening-content read, shown before anything is typed. */
   opening: SearchOpening;
   /** The site header, which the desktop panel hangs from. */
   header: RefObject<HTMLElement | null>;
+  /** Runs when something is opened from the panel: a link or a Search. */
+  onNavigate: () => void;
   /** The look of the magnifier, the header's for all its icons. */
   triggerClassName: string;
 }) {
@@ -131,6 +137,8 @@ export function SearchPanel({ locale, dict, opening, header, triggerClassName }:
   }, [open]);
 
   function onOpenChange(next: boolean) {
+    // Closed already and fading out: a second press on the back arrow must not go back once more.
+    if (next === open) return;
     setOpen(next);
     if (next) {
       const step = !window.matchMedia(LG_UP).matches;
@@ -140,7 +148,11 @@ export function SearchPanel({ locale, dict, opening, header, triggerClassName }:
     } else if (stepped) window.history.back();
   }
 
-  const link = { replace: stepped, onNavigate: () => setOpen(false) };
+  function leave() {
+    setOpen(false);
+    onNavigate();
+  }
+  const link = { replace: stepped, onNavigate: leave };
 
   return (
     <Popover open={open} onOpenChange={onOpenChange} modal>
@@ -168,7 +180,7 @@ export function SearchPanel({ locale, dict, opening, header, triggerClassName }:
             action={searchPath(locale)}
             dict={dict.search.field}
             onSearch={(words) => {
-              setOpen(false);
+              leave();
               router[stepped ? 'replace' : 'push'](searchHref(locale, words));
             }}
           />

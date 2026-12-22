@@ -52,6 +52,8 @@ export function Header({ locale, dict, menu, opening }: {
   // While a picture is in the air the badge keeps its number; it changes as the picture lands (spec #384).
   const count = useCartBadgeHold((s) => s.held) ?? cartCount;
   const status = useSessionStore((s) => s.status);
+  // Search opens above the mobile menu, and a Search from the results page changes no path: a new key closes the menu then.
+  const [followed, setFollowed] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   // Signing out from inside the menu closes it for good, so the next sign-in does not bring it back.
   if (menuOpen && status === 'anonymous') setMenuOpen(false);
@@ -72,12 +74,19 @@ export function Header({ locale, dict, menu, opening }: {
         <Link href={homePath(locale)} className="ml-2 hidden lg:block">
           <Logo className="h-12" priority />
         </Link>
-        <MobileNav locale={locale} dict={dict} menu={menu} />
+        <MobileNav key={followed} locale={locale} dict={dict} menu={menu} />
 
         <div className="hidden lg:flex lg:flex-1 lg:items-center lg:justify-center">
           <MegaNav locale={locale} dict={dict} menu={menu} />
         </div>
-        <SearchPanel locale={locale} dict={dict} opening={opening} header={header} triggerClassName={cn(ACTION_CLASS, 'lg:mr-2')} />
+        <SearchPanel
+          locale={locale}
+          dict={dict}
+          opening={opening}
+          header={header}
+          onNavigate={() => setFollowed((n) => n + 1)}
+          triggerClassName={cn(ACTION_CLASS, 'lg:mr-2')}
+        />
         <Link href={homePath(locale)} className="absolute left-1/2 -translate-x-1/2 lg:hidden">
           <Logo className="h-8" priority />
         </Link>
