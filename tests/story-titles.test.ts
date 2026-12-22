@@ -17,7 +17,7 @@ const GROUPS = [
 describe('story titles', () => {
   it('every story file sets an explicit title in a known group', () => {
     const offenders = sourceFiles().filter(
-      (path) => isStory(path) && !GROUPS.includes(/\btitle:\s*(['"])(\w+)(?:\/[A-Z][^'"]*)?\1/.exec(readFileSync(path, 'utf8'))?.[2] ?? ''),
+      (path) => isStory(path) && !GROUPS.includes(/\btitle:\s*(['"])(Foundations|\w+(?=\/[A-Z]))[^'"]*\1/.exec(readFileSync(path, 'utf8'))?.[2] ?? ''),
     );
     expect(offenders).toEqual([]);
   });

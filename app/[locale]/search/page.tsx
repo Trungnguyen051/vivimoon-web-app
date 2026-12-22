@@ -53,8 +53,8 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
             <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>
             <span className="max-lg:hidden">{fill(t.title, { q })}</span>
           </h1>
-          {/* Keyed on the words: a link to another Search, which reloads nothing, fills it again. */}
-          <SearchField key={q} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
+          {/* Keyed on the address: a tab or another Search, which reloads nothing, fills it with its words again. */}
+          <SearchField key={`${tab} ${q}`} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
         </div>
 
         {/* On a phone the row stays under the site header (note 1351:24549), edge to edge so no card shows beside it. */}

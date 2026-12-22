@@ -9,7 +9,8 @@ import { matchedParts } from '@/lib/text/matched-parts';
 import { formatDate } from '@/lib/utils/format';
 
 /**
- * An Article as a card (`1336:33405`, `1351:24038`): picture, title, then its Reading Time and publishing
+ * An Article as a card: in Search results (`1336:33405`, `1351:24038`), the typed `words` coloured in its title, and
+ * without them on the Knowledge list (`1090:1435`). Picture, title, then its Reading Time and publishing
  * date. The whole card opens the Article's page. It fills its grid cell, so cards in a row are one height.
  * The Knowledge list still draws the older `ArticleCards`, until its own redesign moves onto this one.
  *

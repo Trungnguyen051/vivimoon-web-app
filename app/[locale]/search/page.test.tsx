@@ -132,6 +132,13 @@ describe.each(locales)('the results page (%s)', (locale) => {
     expect(screen.queryByRole('button', { name: t.field.clear })).not.toBeInTheDocument();
   });
 
+  it('fills the field with the words again when a tab opens', async () => {
+    const page = await open(`/${locale}/search?q=gray`);
+    await userEvent.click(screen.getByRole('button', { name: t.field.clear }));
+    page.rerender(await SearchPage(propsAt(`/${locale}/search?q=gray&tab=lens`)));
+    expect(screen.getByRole('searchbox', { name: t.field.label })).toHaveValue('gray');
+  });
+
   it('reports its lenses as the list "search"', async () => {
     await open(`/${locale}/search?q=gray`);
     expect(track).toHaveBeenCalledWith(expect.objectContaining({

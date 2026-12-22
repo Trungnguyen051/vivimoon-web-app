@@ -1,6 +1,8 @@
 'use client';
 import { useRef, useState } from 'react';
 import { SearchLg, XClose } from '@untitledui/icons';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
@@ -38,7 +40,8 @@ export function SearchField({ action, dict, defaultValue = '', className }: {
       )}
     >
       <SearchLg aria-hidden className="size-6 shrink-0 text-neutral-2" />
-      <input
+      {/* The pill wears the kit input's outline and focus ring, so the input itself has none. */}
+      <Input
         ref={input}
         type="search"
         name="q"
@@ -52,20 +55,22 @@ export function SearchField({ action, dict, defaultValue = '', className }: {
         enterKeyHint="search"
         aria-label={dict.label}
         placeholder={dict.placeholder}
-        className="h-full min-w-0 flex-1 bg-transparent text-body-16 text-neutral-1 outline-none placeholder:text-neutral-3 [&::-webkit-search-cancel-button]:hidden"
+        className="h-full flex-1 rounded-none border-0 bg-transparent p-0 text-body-16 focus-visible:ring-0 lg:h-full lg:p-0 [&::-webkit-search-cancel-button]:hidden"
       />
       {text ? (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           aria-label={dict.clear}
           onClick={() => {
             setText('');
             input.current?.focus();
           }}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-neutral-6 text-neutral-2 outline-none focus-visible:ring-2 focus-visible:ring-primary-4"
+          className="size-10 bg-neutral-6 text-neutral-2"
         >
-          <XClose aria-hidden className="size-4" />
-        </button>
+          <XClose aria-hidden />
+        </Button>
       ) : null}
     </form>
   );
