@@ -53,7 +53,7 @@ export function searchPageCount(tab: SearchTab, { lensTotal, articleTotal }: Pic
 export const SEARCH_SUGGEST_MIN = 2;
 
 /** The most of each kind the suggestions hold: what the desktop panel shows. A phone shows fewer (note `1350:23863`). */
-export const SEARCH_SUGGESTED = { keywords: 4, lenses: 4, articles: 3 } as const;
+export const SEARCH_SUGGEST_MAX = { keywords: 4, lenses: 4, articles: 3 } as const;
 
 /** What the suggestions read is asked for: the words, and the language its keywords are in. */
 export const searchSuggestQuerySchema = z.object({
@@ -66,10 +66,10 @@ const keywordsSchema = z.array(searchWordsSchema).refine((all) => new Set(all).s
 
 /** The suggestions read's answer: keywords, and the first lenses and Articles found with how many there are in all. */
 export const searchSuggestionsSchema = z.object({
-  keywords: keywordsSchema.refine((all) => all.length <= SEARCH_SUGGESTED.keywords),
-  lenses: z.array(productSchema).max(SEARCH_SUGGESTED.lenses),
+  keywords: keywordsSchema.refine((all) => all.length <= SEARCH_SUGGEST_MAX.keywords),
+  lenses: z.array(productSchema).max(SEARCH_SUGGEST_MAX.lenses),
   lensTotal: z.number().int().nonnegative(),
-  articles: z.array(articleSchema).max(SEARCH_SUGGESTED.articles),
+  articles: z.array(articleSchema).max(SEARCH_SUGGEST_MAX.articles),
   articleTotal: z.number().int().nonnegative(),
 });
 

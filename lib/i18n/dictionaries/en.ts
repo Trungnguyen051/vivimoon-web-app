@@ -482,7 +482,7 @@ export const en = {
     tabs: { all: 'All', lens: 'Lenses', blog: 'Articles' },
     empty: {
       title: { all: 'No results found', lens: 'No matching lenses found', blog: 'No matching articles found' },
-      text: 'Check the spelling or try fewer words, such as a lens name (Sandkiss, Olive Air) or an article topic (storage, how to wear).',
+      text: 'Check the spelling or try fewer words, such as a lens name (Sandkiss, Olive Air) or an article topic (storing lenses, putting a lens in).',
       shop: { desktop: 'SEE ALL LENSES', mobile: 'Shop now' },
     },
     popularKeywords: 'Popular keywords', suggested: 'You may like',

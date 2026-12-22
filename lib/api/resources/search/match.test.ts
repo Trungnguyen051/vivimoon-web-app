@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Product } from '@/lib/api/schemas/catalog';
-import { matchesSearch } from './search';
+import { matchesSearch } from './match';
 
 const lens = {
   name: 'Sandkiss', productLine: 'coMau', replacement: 'monthly', badges: [],

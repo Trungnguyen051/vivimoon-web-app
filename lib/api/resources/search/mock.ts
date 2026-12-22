@@ -1,14 +1,14 @@
 import { popularKeywords } from '@/content/mock';
 import { catalog } from '@/lib/api/resources/catalog';
-import { matchesSearch } from '@/lib/api/resources/catalog/search';
 import { editorial } from '@/lib/api/resources/editorial';
 import type { Product } from '@/lib/api/schemas/catalog';
 import {
-  SEARCH_OPENING_LENSES, SEARCH_PAGE_SIZES, SEARCH_SUGGESTED, searchPageCount, searchQuerySchema, searchSuggestQuerySchema,
+  SEARCH_OPENING_LENSES, SEARCH_PAGE_SIZES, SEARCH_SUGGEST_MAX, searchPageCount, searchQuerySchema, searchSuggestQuerySchema,
   type SearchOpening, type SearchQuery, type SearchResults, type SearchSuggestions, type SearchSuggestQuery,
 } from '@/lib/api/schemas/search';
 import type { Locale } from '@/lib/i18n/config';
 import { fold, includesEveryWord, localizedValues } from '@/lib/text/fold';
+import { matchesSearch } from './match';
 
 export const mockSearch = {
   /** The opening content read (spec #484): the popular keywords in the page's language and the best-selling lenses. */
@@ -29,15 +29,15 @@ export const mockSearch = {
     const offered = [...names, ...popularKeywords[locale]].filter((text) => includesEveryWord(text, q)).map((text) => text.toLowerCase());
     const keywords: string[] = [];
     for (const keyword of [q, ...offered]) {
-      if (keywords.length === SEARCH_SUGGESTED.keywords) break;
+      if (keywords.length === SEARCH_SUGGEST_MAX.keywords) break;
       if (keywords.some((other) => fold(other) === fold(keyword))) continue;
       const { lensTotal, articleTotal } = await this.getResults({ q: keyword, tab: 'all' });
       if (lensTotal + articleTotal > 0) keywords.push(keyword);
     }
     return {
       keywords,
-      lenses: found.lenses.slice(0, SEARCH_SUGGESTED.lenses), lensTotal: found.lensTotal,
-      articles: found.articles.slice(0, SEARCH_SUGGESTED.articles), articleTotal: found.articleTotal,
+      lenses: found.lenses.slice(0, SEARCH_SUGGEST_MAX.lenses), lensTotal: found.lensTotal,
+      articles: found.articles.slice(0, SEARCH_SUGGEST_MAX.articles), articleTotal: found.articleTotal,
     };
   },
 

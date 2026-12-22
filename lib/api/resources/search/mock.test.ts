@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { articles, popularKeywords, products } from '@/content/mock';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import {
-  SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_SUGGESTED, SEARCH_TABS, searchOpeningSchema, searchResultsSchema, searchSuggestionsSchema,
+  SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_SUGGEST_MAX, SEARCH_TABS, searchOpeningSchema, searchResultsSchema, searchSuggestionsSchema,
 } from '@/lib/api/schemas/search';
 import { locales } from '@/lib/i18n/config';
 import { fold } from '@/lib/text/fold';
@@ -108,7 +108,7 @@ describe('the suggestions read', () => {
   it('holds the first 4 lenses and 3 Articles of the results, each lens with its card price, and the real totals', async () => {
     const found = await mockSearch.getResults({ q: 'lens', tab: 'all' });
     const suggested = searchSuggestionsSchema.parse(await mockSearch.getSuggestions({ q: 'lens', locale: 'vi' }));
-    expect(SEARCH_SUGGESTED).toEqual({ keywords: 4, lenses: 4, articles: 3 });
+    expect(SEARCH_SUGGEST_MAX).toEqual({ keywords: 4, lenses: 4, articles: 3 });
     expect(suggested.lenses).toEqual(found.lenses.slice(0, 4));
     expect(suggested.lenses.filter((lens) => !lens.cardPrice)).toEqual([]);
     expect(suggested.articles).toEqual(found.articles.slice(0, 3));
