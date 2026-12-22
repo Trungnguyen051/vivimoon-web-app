@@ -8,6 +8,7 @@ import { useGuestRxStore } from '@/features/session/default-rx';
 import { useCartStore } from '@/features/cart/cart-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { chipPower } from '@/lib/products/rx-ranges';
+import { hintLetsGo } from './power-hint-play';
 import { LensViewer } from './lens-viewer';
 import { PowerSheet, ProductBuyBox } from './product-buy-box';
 import { useBuyBox } from './use-buy-box';
@@ -51,7 +52,8 @@ export const StickyBarMobile: Story = {
 export const NoBarDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   decorators: [(Story) => <div className="ml-[700px] w-[680px]"><Story /></div>],
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await hintLetsGo(userEvent, canvasElement);
     await expect(getComputedStyle(canvas.getByRole('button', { name: dict.common.buyNow }).parentElement!).position).toBe('static');
   },
 };
@@ -66,8 +68,13 @@ function OpenSheet() {
 export const ChooseRxSheetMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => <OpenSheet />,
-  play: async ({ canvasElement }) => {
-    const sheet = await waitFor(() => canvasElement.ownerDocument.querySelector('[role="dialog"]')!);
+  play: async ({ canvasElement, userEvent }) => {
+    const sheet = await waitFor(() => {
+      const found = canvasElement.ownerDocument.querySelector<HTMLElement>('[role="dialog"]')!;
+      expect(found).toContainElement(document.activeElement as HTMLElement);
+      return found;
+    });
+    await hintLetsGo(userEvent, sheet);
     await expect(sheet).toHaveTextContent(dict.pdp.chooseRx);
     await expect(sheet).toHaveTextContent(lens.name);
     await expect(sheet).not.toHaveTextContent(dict.collection.card.details);

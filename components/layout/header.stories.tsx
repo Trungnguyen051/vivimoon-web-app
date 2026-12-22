@@ -177,7 +177,15 @@ const searchOpen = (viewport: 'desktop' | 'mobile'): Story => ({
   },
 });
 
-/** @summary Check the desktop search box open over the menu row, with its panel of popular searches. */
+/**
+ * Use to check a change to the header or the search box on desktop, where the box covers the menu row and takes it out of reach.
+ *
+ * @summary Desktop search box open over the menu row, with its panel of popular searches.
+ */
 export const SearchOpenDesktop = searchOpen('desktop');
-/** @summary Check the phone's search box open under the top bar. */
+/**
+ * Use to check a change to the header or the search box on a phone, where the box drops under the top bar over the page.
+ *
+ * @summary Phone search box open under the top bar.
+ */
 export const SearchOpenMobile = searchOpen('mobile');

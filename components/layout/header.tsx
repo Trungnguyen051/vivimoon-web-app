@@ -60,8 +60,6 @@ export function Header({ locale, dict, menu }: {
     setMenuPath(pathname);
     setMenuOpen(false);
   }
-  const inputRef = useRef<HTMLInputElement>(null);
-
   const menuRow = useRef<HTMLDivElement>(null);
 
   // `data-site-header`: the toast stack starts under this element's bottom edge (`ToastHost`).
@@ -94,10 +92,9 @@ export function Header({ locale, dict, menu }: {
             <PopoverContent
               inline={menuRow}
               aria-label={dict.common.search}
-              initialFocus={inputRef}
               className="relative lg:absolute lg:inset-x-0"
             >
-              <SearchBox locale={locale} dict={dict} inputRef={inputRef} onNavigate={() => setSearchOpen(false)} />
+              <SearchBox locale={locale} dict={dict} onNavigate={() => setSearchOpen(false)} />
             </PopoverContent>
           </div>
 

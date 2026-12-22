@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { SearchMd } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
@@ -58,10 +58,9 @@ function Group({ title, action, children }: { title: string; action?: ReactNode;
  * popover, which also opens and closes it). `onNavigate` runs when a link in the panel is followed.
  */
 export function SearchBox({
-  locale, dict, inputRef, onNavigate,
+  locale, dict, onNavigate,
 }: {
-  locale: Locale; dict: Dictionary; inputRef?: Ref<HTMLInputElement>;
-  onNavigate?: () => void;
+  locale: Locale; dict: Dictionary; onNavigate?: () => void;
 }) {
   const t = dict.search;
   const [text, setText] = useState('');
@@ -109,8 +108,8 @@ export function SearchBox({
       >
         <SearchMd aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <input
-          ref={inputRef}
-          // Focused as it mounts, inside the press that opened it, so a phone raises its keyboard.
+          // Focused as it mounts, inside the press that opened it, so a phone raises its keyboard. The popover's own first
+          // focus comes a frame later (on a touch it is the panel's, not the field's) and leaves focus alone once it is inside.
           autoFocus
           name="q"
           type="search"

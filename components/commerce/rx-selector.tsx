@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Eye, Glasses01, InfoCircle } from '@untitledui/icons';
 import type { LensPower, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { sphSteps, chipPower } from '@/lib/products/rx-ranges';
@@ -76,15 +77,24 @@ function PowerHint({ dict }: { dict: Dictionary }) {
   const [open, setOpen] = useState(false);
   const touch = useRef(false);
   const wrapper = useRef<HTMLDivElement>(null);
+  const actions = useRef<{ unmount: () => void; close: () => void }>(null);
   const id = useId();
-  // Escape closes the hint and nothing around it. Taken before anyone else hears it: Base UI keeps a popover opened by
-  // hover out of the dialog's floating tree, so the pop-up or sheet around the hint would close with it.
+  // Escape closes the hint and nothing around it. Taken before anyone else hears it: a Base UI popover that is not inside
+  // another popover starts a floating tree of its own, however it was opened, so the pop-up or sheet around the hint does
+  // not know the hint is open. With focus elsewhere (opened by hover) both would close.
+  // Tab closes it before the browser moves focus: Base UI's focus guards around the open hint's button would take that
+  // focus and then unmount with it. Two flushes, because the panel's own guards outlive the close by a frame.
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      setOpen(false);
+      if (e.key === 'Tab') {
+        flushSync(() => setOpen(false));
+        flushSync(() => actions.current?.unmount());
+      }
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+      }
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
@@ -93,10 +103,14 @@ function PowerHint({ dict }: { dict: Dictionary }) {
     <div ref={wrapper} className="relative self-start">
       <Popover
         open={open}
-        onOpenChange={(next, { reason }) => {
+        actionsRef={actions}
+        onOpenChange={(next, details) => {
           // A press toggles on a touch screen only: with a mouse or keyboard, hover and focus have already opened it.
-          if (reason !== 'trigger-press' || touch.current) setOpen(next);
-          if (reason === 'trigger-press') touch.current = false;
+          // Cancelled, not just ignored, or Base UI counts the hint as opened by the press and keeps it when the mouse leaves.
+          const press = details.reason === 'trigger-press';
+          if (press && !touch.current) return details.cancel();
+          if (press) touch.current = false;
+          setOpen(next);
         }}
       >
         <PopoverTrigger

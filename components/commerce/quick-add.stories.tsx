@@ -4,6 +4,7 @@ import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { useGuestRxStore } from '@/features/session/default-rx';
+import { hintLetsGo } from './power-hint-play';
 import { QuickAdd } from './quick-add';
 
 const dict = getDictionary('vi');
@@ -59,6 +60,7 @@ export const DesktopPair: Story = {
   play: async ({ canvas, userEvent, args }) => {
     const quickAdd = await opened({ canvas, userEvent });
     await escapeClosesOnlyTheHint({ userEvent }, quickAdd);
+    await hintLetsGo(userEvent, quickAdd);
     await expect(args.onSelect).toHaveBeenCalled();
     await expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
     await expect(screen.getByRole('link', { name: dict.quickAdd.details })).toBeVisible();
@@ -84,6 +86,7 @@ export const MobilePair: Story = {
     const quickAdd = await opened({ canvas, userEvent });
     await expect(quickAdd).toHaveAttribute('data-side', 'bottom');
     await escapeClosesOnlyTheHint({ userEvent }, quickAdd);
+    await hintLetsGo(userEvent, quickAdd);
     await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
     await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeVisible());
   },

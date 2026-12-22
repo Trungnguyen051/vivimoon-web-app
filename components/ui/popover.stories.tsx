@@ -38,7 +38,15 @@ const open = (viewport: 'desktop' | 'mobile'): Story => ({
   },
 });
 
-/** @summary Use to check a popover open under its trigger at desktop width, after Escape has closed it once. */
+/**
+ * Use for a small panel that a press on its trigger opens and that floats beside it; the caller's classes draw it.
+ *
+ * @summary Popover open under its trigger on desktop, after Escape has closed it once.
+ */
 export const Desktop = open('desktop');
-/** @summary Use to check the same popover on a phone. */
+/**
+ * Use when the same panel opens on a phone: a tap opens it, where a tooltip never would.
+ *
+ * @summary Popover open under its trigger on a phone.
+ */
 export const Mobile = open('mobile');

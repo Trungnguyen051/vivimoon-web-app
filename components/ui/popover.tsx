@@ -24,7 +24,11 @@ function PopoverTrigger(props: PopoverPrimitive.Trigger.Props) {
 function PopoverContent({
   className, side = 'bottom', sideOffset = 4, align = 'center', inline, ...props
 }: PopoverPrimitive.Popup.Props & Pick<PopoverPrimitive.Positioner.Props, 'side' | 'sideOffset' | 'align'> & {
-  /** Draw the panel inside this element, placed by `className` alone, instead of floating beside the trigger. */
+  /**
+   * Draw the panel inside this element, placed by `className` alone, instead of floating beside the trigger. For a surface
+   * that already has its own CSS placement: it keeps it, so its look cannot move. `side`, `align` and `sideOffset` only
+   * apply without it.
+   */
   inline?: RefObject<HTMLElement | null>;
 }) {
   // `contents` takes the portal's and the positioner's boxes out of the layout, so the caller's own classes place the panel.
