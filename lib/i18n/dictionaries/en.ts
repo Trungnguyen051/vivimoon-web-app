@@ -566,6 +566,9 @@ export const en = {
       body: 'All it takes is your first delivered order — your phone number becomes your member card automatically, adding up for life.',
       shop: 'Place your first order', lookUp: 'Check your tier',
     },
+    moments: { title: 'Vivimoon moments', subtitle: 'Sparkling moments of Vilensers with Vivimoon' },
+    testimonials: { title: 'What members say' },
+    faq: { title: 'FAQ – Frequently asked questions' },
   },
   addressBook: {
     title: 'Address book', open: 'Choose from saved addresses', openShort: 'Choose a saved address', close: 'Close',

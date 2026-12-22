@@ -53,9 +53,22 @@ describe('loyaltyLookupSchema', () => {
 
 describe('loyaltyClubSchema', () => {
   const table = tiers.map((id, i) => ({ id, minSpend: i * 1_000_000, discountPercent: i * 5, birthdayOffer: { kind: 'general' } }));
-  const parses = (rows: object[]) => loyaltyClubSchema.safeParse({ tiers: rows }).success;
+  const lists = { moments: [], testimonials: [], faq: [] };
+  const parses = (rows: object[], over: object = {}) => loyaltyClubSchema.safeParse({ tiers: rows, ...lists, ...over }).success;
 
   it('takes the four tiers, lowest first', () => expect(parses(table)).toBe(true));
+
+  const text = { vi: 'Chữ', en: 'Words' };
+  const items = {
+    moments: { id: 'a', caption: text },
+    testimonials: { id: 'a', name: 'Minh Anh', avatar: '/a.jpg', tier: 'vilenser', quote: text },
+    faq: { id: 'a', question: text, answer: text },
+  };
+  it.each(Object.entries(items))('takes %s of one, a repeat under another id, and refuses a repeated id or none', (list, item) => {
+    expect(parses(table, { [list]: [item, { ...item, id: 'b' }] })).toBe(true);
+    expect(parses(table, { [list]: [item, item] })).toBe(false);
+    expect(parses(table, { [list]: [{ ...item, id: undefined }] })).toBe(false);
+  });
 
   it.each([
     ['a tier missing', table.slice(1)],

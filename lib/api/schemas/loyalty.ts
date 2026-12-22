@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { phoneSchema } from './auth';
+import { uniqueIds } from './catalog';
+import { localizedTextSchema } from './editorial';
 
 /** The four member tiers, lowest first: the one list the schema, the kit's tier art (components/ui/tier.tsx) and the mock read. */
 export const TIERS = ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'] as const;
@@ -73,7 +75,7 @@ const birthdayOfferSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('free') }),
 ]);
 
-/** The member club's content on the Loyalty Lookup page: the tier table. */
+/** The member club's content on the Loyalty Lookup page: the tier table, the moments, the testimonials and the FAQ. An empty list leaves its section out. */
 export const loyaltyClubSchema = z.object({
   /** All four, lowest first. */
   tiers: z
@@ -90,6 +92,13 @@ export const loyaltyClubSchema = z.object({
     .refine((tiers) => tiers.every((t, i) => t.id === TIERS[i] && (i === 0 || t.minSpend > tiers[i - 1].minSpend)), {
       message: 'the four tiers in order, each starting above the one before',
     }),
+  /** Tiles in the order shown. One with no picture is drawn grey. */
+  moments: z.array(z.object({ id: z.string().min(1), image: z.string().min(1).optional(), caption: localizedTextSchema })).refine(uniqueIds, 'moment ids repeat'),
+  /** Members' words, without quotation marks: the page adds them. */
+  testimonials: z
+    .array(z.object({ id: z.string().min(1), name: z.string().min(1), avatar: z.string().min(1), tier: tierSchema, quote: localizedTextSchema }))
+    .refine(uniqueIds, 'testimonial ids repeat'),
+  faq: z.array(z.object({ id: z.string().min(1), question: localizedTextSchema, answer: localizedTextSchema })).refine(uniqueIds, 'question ids repeat'),
 });
 
 export type LoyaltyClub = z.infer<typeof loyaltyClubSchema>;

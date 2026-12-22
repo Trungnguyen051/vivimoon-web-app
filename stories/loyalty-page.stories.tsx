@@ -20,8 +20,8 @@ const PHONES = { vip: '0938123123', vilenser: '0912345678', svip: '0987654321', 
  * The Loyalty Lookup page under the route's own padding. The lookup, the code request and the code check are answered by Mock
  * Service Worker from the house mocks (`.storybook/handlers.ts`): a story types a phone, and the code that was sent. Desktop
  * `972:5076` (form), `1007:622` (filled), `1007:1778` and `1007:2635` (pop-up), `1007:3305` (result); phone `1139:11805`,
- * `1140:11944`, `2301:66366`, `2301:66394`, `1140:12757`. The club's reasons, tier table and banner close every page; its
- * other sections come with later tickets of #466.
+ * `1140:11944`, `2301:66366`, `2301:66394`, `1140:12757`. The member club closes every page: reasons, tier
+ * table, moments, testimonials, banner and FAQ.
  *
  * @summary The loyalty lookup page from an empty form to its result, at 1440 and 375.
  */
@@ -37,7 +37,7 @@ const meta = {
     own: null,
     locale: 'vi',
     club: await mockLoyalty.club(),
-    dict: { loyaltyLookup: t, loyaltyClub: dict.loyaltyClub, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone },
+    dict: { loyaltyLookup: t, loyaltyClub: dict.loyaltyClub, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone, carousel: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide } },
   },
 } satisfies Meta<typeof LoyaltyView>;
 

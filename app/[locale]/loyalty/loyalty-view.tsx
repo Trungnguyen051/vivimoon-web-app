@@ -6,7 +6,10 @@ import { isPhone, phoneKey, type OtpChallenge } from '@/lib/api/schemas/auth';
 import type { LoyaltyClub, LoyaltyLookup } from '@/lib/api/schemas/loyalty';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { ClubFaq } from '@/components/commerce/club-faq';
+import { ClubMoments } from '@/components/commerce/club-moments';
 import { ClubReasons } from '@/components/commerce/club-reasons';
+import type { CarouselLabels } from '@/components/commerce/hero-carousel';
 import { JoinBanner } from '@/components/commerce/join-banner';
 import { LookupHelper, LookupHero } from '@/components/commerce/lookup-hero';
 import { TierTable } from '@/components/commerce/tier-table';
@@ -24,6 +27,8 @@ type LoyaltyDict = LoyaltyResultDict & Pick<Dictionary, 'loyaltyClub' | 'auth'> 
   close: string;
   /** The red line for a phone that is not a Vietnamese mobile. */
   invalidPhone: string;
+  /** The testimonials' arrows. */
+  carousel: CarouselLabels;
 };
 
 const ERROR_ID = 'loyalty-phone-error';
@@ -207,7 +212,16 @@ export function LoyaltyView({ own, locale, dict, club }: {
 
       <ClubReasons dict={dict.loyaltyClub.reasons} />
       <TierTable tiers={club.tiers} locale={locale} dict={dict.loyaltyClub.tiers} tierNames={dict.tiers} />
+      <ClubMoments
+        moments={club.moments}
+        testimonials={club.testimonials}
+        locale={locale}
+        dict={dict.loyaltyClub}
+        tierNames={dict.tiers}
+        labels={dict.carousel}
+      />
       <JoinBanner dict={dict.loyaltyClub.banner} shopHref={`/${locale}/products`} onLookUp={backToForm} />
+      <ClubFaq title={dict.loyaltyClub.faq.title} entries={club.faq} locale={locale} />
     </>
   );
 }

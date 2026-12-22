@@ -584,6 +584,9 @@ export const vi: Dictionary = {
       body: 'Chỉ cần đơn hàng đầu tiên giao thành công — số điện thoại của bạn sẽ tự động trở thành thẻ hội viên, tích lũy trọn đời.',
       shop: 'Mua đơn đầu tiên', lookUp: 'Tra cứu hạng',
     },
+    moments: { title: 'Vivimoon moments', subtitle: 'Khoảnh khắc lung linh của các Vilenser cùng Vivimoon' },
+    testimonials: { title: 'Chia sẻ của hội viên' },
+    faq: { title: 'FAQ – Câu hỏi thường gặp' },
   },
   addressBook: {
     title: 'Sổ địa chỉ', open: 'Chọn từ địa chỉ đã lưu', openShort: 'Chọn địa chỉ đã lưu', close: 'Đóng',

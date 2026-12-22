@@ -30,6 +30,7 @@ export default async function LoyaltyPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const { loyaltyLookup, loyaltyClub, auth, tiers, accountMenu, common, checkout } = getDictionary(locale);
+  const carousel = { previous: common.previousSlide, next: common.nextSlide, goToSlide: common.goToSlide };
   const [own, club] = await Promise.all([readOwn(), loyalty.club()]);
   return (
     <PageTransition>
@@ -41,7 +42,7 @@ export default async function LoyaltyPage({ params }: Props) {
           own={own}
           locale={locale}
           club={club}
-          dict={{ loyaltyLookup, loyaltyClub, auth, tiers, accountMenu: { topTier: accountMenu.topTier }, close: common.close, invalidPhone: checkout.errors.invalidPhone }}
+          dict={{ loyaltyLookup, loyaltyClub, auth, tiers, accountMenu: { topTier: accountMenu.topTier }, close: common.close, invalidPhone: checkout.errors.invalidPhone, carousel }}
         />
       </div>
     </PageTransition>

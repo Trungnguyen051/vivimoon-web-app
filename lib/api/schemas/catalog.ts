@@ -47,7 +47,7 @@ export const productVideoSchema = z.object({
 });
 
 /** Ids that tell a list's items apart: a repeat would key two cards alike. */
-const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
+export const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
 
 /** One of the description's three texts: an optional opening paragraph, then at least one line. */
 const detailTextSchema = z.object({

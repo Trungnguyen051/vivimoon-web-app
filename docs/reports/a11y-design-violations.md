@@ -358,3 +358,11 @@ Examples:
 
 Examples:
   - `commerce-tiertable--mobile`: "Mức chi tiêu tối thiểu (*)" (#595959 on #c4b08e, 3.31:1, 9.0pt (12px))
+
+## D12. Grey line on the gold "Vivimoon moments" card (the Loyalty Lookup page on desktop)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA). axe cannot measure text on a gradient, so no story reports it; worked out by hand at #473.
+- Colours: `neutral-2` #595959 on the card's gradient, #C4B08E at its darkest: 3.31:1 (needs 4.5:1; the line is 18px).
+- Suggested fix: Draw the line in **#454545** (4.54 on #C4B08E), as for D11. The code keeps the drawn #595959 until the owner rules.
+- Frames: `Vivimoon moments`, desktop `1007:3088` (the text `1007:3092`). The phone's `1139:11961` writes it on cream, which passes.
+- Stories affected: `components/commerce/club-moments.stories.tsx` (Desktop, Pictures Desktop) and every desktop story of `stories/loyalty-page.stories.tsx`

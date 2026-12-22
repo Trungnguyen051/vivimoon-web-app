@@ -1,4 +1,4 @@
-import { phoneHolder, phoneSpend as seedSpend, users as seedUsers } from '@/content/mock';
+import { clubFaq, clubMoments, clubTestimonials, phoneHolder, phoneSpend as seedSpend, users as seedUsers } from '@/content/mock';
 // The mocks themselves, not the resource indexes: both reach back here, and an index evaluated mid-cycle reads its mock before it exists.
 import { accountByPhone, lookupTokenOpens, mockAuth } from '@/lib/api/resources/auth/mock';
 import { ordersToward } from '@/lib/api/resources/orders/mock';
@@ -122,7 +122,7 @@ export function addSpend(phone: string, total: number): void {
 export const mockLoyalty = {
   /** The member club's content, the same for everyone: a server read. */
   async club(): Promise<LoyaltyClub> {
-    return { tiers: TIERS };
+    return { tiers: TIERS, moments: clubMoments, testimonials: clubTestimonials, faq: clubFaq(TIERS) };
   },
 
   /** The member's read, from their account phone's spend. It spends a pending tier-up notice, so only the loyalty route calls it. */

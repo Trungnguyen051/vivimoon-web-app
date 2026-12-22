@@ -9,6 +9,7 @@ export { orders } from './orders';
 export { addresses } from './addresses';
 export { favorites } from './favorites';
 export { phoneHolder, phoneSpend } from './loyalty';
+export { clubFaq, clubMoments, clubTestimonials } from './club';
 export { articles } from './articles';
 export { makeupLooks } from './makeup-looks';
 export { faqEntries } from './support';
