@@ -270,10 +270,10 @@ describe.each(locales)('the results page (%s)', (locale) => {
     expect(screen.queryByRole('button', { name: t.field.clear })).not.toBeInTheDocument();
   });
 
-  it('fills the field with the words again when a tab opens', async () => {
-    const page = await open(`/${locale}/search?q=gray`);
+  it.each(['tab=blog', 'tab=lens&sort=newest', 'tab=lens&page=2'])('fills the field with the words again when a tab, a sort or a page opens (%s)', async (next) => {
+    const page = await open(`/${locale}/search?q=gray&tab=lens`);
     await userEvent.click(screen.getByRole('button', { name: t.field.clear }));
-    page.rerender(await SearchPage(propsAt(`/${locale}/search?q=gray&tab=lens`)));
+    page.rerender(await SearchPage(propsAt(`/${locale}/search?q=gray&${next}`)));
     expect(screen.getByRole('searchbox', { name: t.field.label })).toHaveValue('gray');
   });
 

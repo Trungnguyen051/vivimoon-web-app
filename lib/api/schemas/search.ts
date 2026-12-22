@@ -19,7 +19,7 @@ export const SEARCH_PAGE_SIZES: Record<SearchTab, { lenses: number; articles: nu
   blog: { lenses: 0, articles: 12 },
 };
 
-/** The Lens tab's sorts in the drawn order (`1336:33969`): the Listing's without "discount". */
+/** The Lens tab's sorts in the spec's order (#484, note `1336:33969`): the Listing's without "discount". */
 export const searchSortSchema = listingSortSchema.extract(['default', 'bestselling', 'price-asc', 'price-desc', 'newest']);
 export const SEARCH_SORTS = searchSortSchema.options;
 

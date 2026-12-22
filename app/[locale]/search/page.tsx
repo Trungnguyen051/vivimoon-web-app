@@ -32,7 +32,8 @@ export async function generateMetadata({ params, searchParams }: SearchPageProps
 /**
  * `/search?q=&tab=all|lens|blog`: what a Search found (desktop `1336:33257`, `1336:33415`, `1336:33557`; phone
  * `1351:23903`, `1351:24048`, `1351:24173`). The words, the tab, the sort and the page are the address (ADR 0031);
- * with no words it opens the product list. No frame draws the sort and the page numbers: they are the product list's, placed as there. A kind with nothing found shows its empty block (`1336:33642`, `1351:24249`); a Search that finds
+ * with no words it opens the product list. No frame draws the sort and the
+ * page numbers: they are the product list's, placed as there (spec #484, Departs from Figma, `1336:33969`). A kind with nothing found shows its empty block (`1336:33642`, `1351:24249`); a Search that finds
  * nothing at all has no tabs and shows the opening content (`1336:33747`, `1351:24343`).
  */
 export default async function SearchPage({ params, searchParams }: SearchPageProps) {
@@ -54,15 +55,16 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   return (
     <PageTransition>
       {/* `data-footer-flush`: every frame draws the footer straight under the page's own bottom padding.
-          `scroll-mt-32`: a page number or a tab opened from further down lands at the top, not with the title under the header. */}
+          `scroll-mt-32`: a page number or a tab opened from further down lands at the top, not with the title under the header; it
+          is more than the promo bar and the header together (112px on desktop). */}
       <PageContainer data-footer-flush className={cn(column, 'scroll-mt-32 pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
         <div className="flex flex-col gap-2 lg:gap-3">
           <h1 className="text-title-24 wrap-anywhere text-neutral-1 lg:text-title-48">
             <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>
             <span className="max-lg:hidden">{fill(t.title, { q })}</span>
           </h1>
-          {/* Keyed on the address: a tab or another Search, which reloads nothing, fills it with its words again. */}
-          <SearchField key={`${tab} ${q}`} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
+          {/* Keyed on the address: a tab, a sort, a page or another Search, which reloads nothing, fills it with its words again. */}
+          <SearchField key={searchHref(locale, q, tab, asked)} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
         </div>
 
         {/* On a phone the row stays under the site header (note 1351:24549), edge to edge so no card shows beside it. */}

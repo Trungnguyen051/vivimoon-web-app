@@ -1,3 +1,4 @@
+import { productQuerySchema } from '@/lib/api/schemas/catalog';
 import { searchQuerySchema, type SearchQuery, type SearchTab } from '@/lib/api/schemas/search';
 import type { Locale } from '@/lib/i18n/config';
 import { firstParam } from '@/lib/utils/search-params';
@@ -19,16 +20,16 @@ export function searchHref(locale: Locale, q: string, tab: SearchTab = 'all', { 
  * words, another tab is "Tất cả". Only the Lens tab has a sort, and "Tất cả" has no pages.
  */
 export function readSearch(params: Record<string, string | string[] | undefined>): SearchQuery | null {
-  const { q: words, tab: tabs, sort: sorts, page: pages } = searchQuerySchema.shape;
-  const q = words.safeParse(firstParam(params.q));
+  const { shape } = searchQuerySchema;
+  const q = shape.q.safeParse(firstParam(params.q));
   if (!q.success) return null;
-  const tab = tabs.safeParse(firstParam(params.tab)).data ?? 'all';
-  const digits = firstParam(params.page);
+  const tab = shape.tab.safeParse(firstParam(params.tab)).data ?? 'all';
+  // The Listing's reading of `page`: digits only, from 1.
+  const page = productQuerySchema.shape.page.safeParse(firstParam(params.page)).data;
   return {
     q: q.data,
     tab,
-    sort: tab === 'lens' ? sorts.safeParse(firstParam(params.sort)).data : undefined,
-    // Digits only, as the Listing's `page`: `Number` alone reads "1e1" and " 2 ".
-    page: tab !== 'all' && digits && /^[1-9]\d*$/.test(digits) ? pages.safeParse(Number(digits)).data : undefined,
+    sort: tab === 'lens' ? shape.sort.safeParse(firstParam(params.sort)).data : undefined,
+    page: tab !== 'all' ? shape.page.safeParse(page).data : undefined,
   };
 }

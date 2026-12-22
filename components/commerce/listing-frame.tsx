@@ -71,7 +71,7 @@ export const LISTING_GRID_CLASS =
  */
 export function ListingSort({ dict, sorts = LISTING_SORTS, className }: {
   dict: Dictionary;
-  /** The sorts offered, in order: Search offers its own (`1336:33969`). */
+  /** The sorts offered, in order: the product list's six (`1253:54208`) unless given; Search's Lens tab gives its five (note `1336:33969`). */
   sorts?: readonly Sort[];
   className?: string;
 }) {

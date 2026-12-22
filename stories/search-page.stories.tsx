@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, spyOn } from 'storybook/test';
 import SearchPage from '@/app/[locale]/search/page';
 import { search } from '@/lib/api/resources/search';
-import type { SearchTab } from '@/lib/api/schemas/search';
+import { SEARCH_PAGE_SIZES, type SearchTab } from '@/lib/api/schemas/search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
 const dict = getDictionary('vi');
@@ -74,7 +74,7 @@ const lastPage = (tab: 'lens' | 'blog', viewport: 'desktop' | 'mobile'): Story =
     parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/search', query } } },
     loaders: [async () => {
       const { lenses, articles } = await search.getResults({ q: 'lens', tab });
-      const answer = { lenses: lenses.slice(0, 4), lensTotal: 52, articles: articles.slice(0, 3), articleTotal: 27, page: 3 };
+      const answer = { lenses: lenses.slice(0, 4), lensTotal: 2 * SEARCH_PAGE_SIZES.lens.lenses + 4, articles: articles.slice(0, 3), articleTotal: 2 * SEARCH_PAGE_SIZES.blog.articles + 3, page: 3 };
       const spy = spyOn(search, 'getResults').mockResolvedValue(answer);
       try {
         return { page: await SearchPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(query) }) };
