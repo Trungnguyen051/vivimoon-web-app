@@ -23,7 +23,6 @@ const NO_STORIES: Record<string, string> = {
   'components/commerce/reading-theme-chips.tsx': WHEN,
   'components/commerce/rx-selector.tsx': WHEN,
   'components/commerce/search-form.tsx': WHEN,
-  'components/commerce/swipe-row.tsx': WHEN,
   'components/layout/boundary-strings.tsx': WHEN,
   'components/layout/facet-browser.tsx': WHEN,
   'components/layout/facet-value.tsx': WHEN,

@@ -66,6 +66,33 @@ export const loyaltyLookupSchema = z
     { message: 'tiers are distinct; next is the tier after tier, absent only on the top tier; progress goes with next, topTierBenefit with the top tier' },
   );
 
+/** What a tier gives in the birthday month, for one pair of 6-month lenses: the store's general offer, a share off, or the pair free. */
+const birthdayOfferSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('general') }),
+  z.object({ kind: z.literal('percent'), percent: z.number().int().min(1).max(99) }),
+  z.object({ kind: z.literal('free') }),
+]);
+
+/** The member club's content on the Loyalty Lookup page: the tier table. */
+export const loyaltyClubSchema = z.object({
+  /** All four, lowest first. */
+  tiers: z
+    .array(
+      z.object({
+        id: tierSchema,
+        minSpend: z.number().int().nonnegative(),
+        /** Off every order. */
+        discountPercent: z.number().int().min(0).max(100),
+        birthdayOffer: birthdayOfferSchema,
+      }),
+    )
+    .length(tierSchema.options.length)
+    .refine((tiers) => tiers.every((t, i) => t.id === TIERS[i] && (i === 0 || t.minSpend > tiers[i - 1].minSpend)), {
+      message: 'the four tiers in order, each starting above the one before',
+    }),
+});
+
+export type LoyaltyClub = z.infer<typeof loyaltyClubSchema>;
 export type LoyaltyLookupRequest = z.infer<typeof loyaltyLookupRequestSchema>;
 export type LoyaltyLookup = z.infer<typeof loyaltyLookupSchema>;
 export type LoyaltyMember = z.infer<typeof loyaltyMemberSchema>;

@@ -563,6 +563,28 @@ export const vi: Dictionary = {
     // No frame draws a failed reload: the old figures stay and one red line says so.
     reloadFailed: 'Chưa tải lại được. Vui lòng thử lại.',
   },
+  /** The Loyalty Lookup page's member club, in the frames' words: "tích điểm" and "Cộng dồn điểm" stay until the designer renames them (#422). */
+  loyaltyClub: {
+    reasons: {
+      title: 'Tại sao nên tham gia Vivimoon Club?',
+      points: { title: 'Tự động tích điểm', body: 'Tự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký' },
+      discount: { title: 'Giảm giá mỗi đơn hàng', body: 'Giảm 5% – 15% trên mọi đơn theo hạng thẻ, tự động trừ khi thanh toán' },
+      birthday: { title: 'Quà sinh nhật hàng năm', body: 'Đặc quyền cho 01 đôi lens 6 tháng: giảm 20%, 50% hoặc tặng miễn phí' },
+      lifetime: { title: 'Tích lũy trọn đời', body: 'Cộng dồn điểm theo số điện thoại đến trọn đời' },
+    },
+    tiers: {
+      title: 'Tất cả hạng thẻ', subtitle: 'Thăng hạng và tận hưởng hàng loạt đặc quyền hấp dẫn ngay khi mua sắm tại Vivimoon',
+      minSpend: 'Mức chi tiêu tối thiểu (*)', footnote: '(*) Tổng chi tiêu tích luỹ theo số điện thoại',
+      discount: 'Giảm giá mọi đơn hàng', discountNote: 'Tự động trừ tại giỏ hàng',
+      birthday: 'Ưu đãi sinh nhật', birthdayNote: 'Áp dụng cho 01 đôi lens 6 tháng',
+      birthdayPercent: 'Giảm {percent}%', birthdayOffers: { general: 'Theo chương trình chung', free: 'Miễn phí' },
+    },
+    banner: {
+      title: 'Trở thành hội viên Vivimoon',
+      body: 'Chỉ cần đơn hàng đầu tiên giao thành công — số điện thoại của bạn sẽ tự động trở thành thẻ hội viên, tích lũy trọn đời.',
+      shop: 'Mua đơn đầu tiên', lookUp: 'Tra cứu hạng',
+    },
+  },
   addressBook: {
     title: 'Sổ địa chỉ', open: 'Chọn từ địa chỉ đã lưu', openShort: 'Chọn địa chỉ đã lưu', close: 'Đóng',
     recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',

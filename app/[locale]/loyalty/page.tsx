@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
+import { loyalty } from '@/lib/api/resources/loyalty';
 import type { LoyaltyLookup } from '@/lib/api/schemas/loyalty';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -28,8 +29,8 @@ async function readOwn(): Promise<LoyaltyLookup | null | 'failed'> {
 export default async function LoyaltyPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const { loyaltyLookup, auth, tiers, accountMenu, common, checkout } = getDictionary(locale);
-  const own = await readOwn();
+  const { loyaltyLookup, loyaltyClub, auth, tiers, accountMenu, common, checkout } = getDictionary(locale);
+  const [own, club] = await Promise.all([readOwn(), loyalty.club()]);
   return (
     <PageTransition>
       {/* The frames draw the footer straight under the content, without the shell's gap. */}
@@ -39,7 +40,8 @@ export default async function LoyaltyPage({ params }: Props) {
           key={own === 'failed' ? 'failed' : own ? `${own.phone} ${own.updatedAt}` : 'signed-out'}
           own={own}
           locale={locale}
-          dict={{ loyaltyLookup, auth, tiers, accountMenu: { topTier: accountMenu.topTier }, close: common.close, invalidPhone: checkout.errors.invalidPhone }}
+          club={club}
+          dict={{ loyaltyLookup, loyaltyClub, auth, tiers, accountMenu: { topTier: accountMenu.topTier }, close: common.close, invalidPhone: checkout.errors.invalidPhone }}
         />
       </div>
     </PageTransition>

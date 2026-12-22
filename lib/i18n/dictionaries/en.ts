@@ -545,6 +545,28 @@ export const en = {
     updatedAt: 'Updated at {time} · {date}', reload: 'Reload',
     reloadFailed: "We couldn't reload this. Please try again.",
   },
+  // "Points" as in the frames' Vietnamese, until the designer renames them (#422).
+  loyaltyClub: {
+    reasons: {
+      title: 'Why join Vivimoon Club?',
+      points: { title: 'Earn points automatically', body: 'You become a member as soon as an order is delivered — no sign-up needed' },
+      discount: { title: 'A discount on every order', body: '5% – 15% off every order by member tier, taken off automatically at checkout' },
+      birthday: { title: 'A birthday gift every year', body: 'A privilege on 01 pair of 6-month lenses: 20% off, 50% off or free' },
+      lifetime: { title: 'Yours for life', body: 'Points add up under your phone number for life' },
+    },
+    tiers: {
+      title: 'All member tiers', subtitle: 'Move up and enjoy a range of attractive privileges as you shop at Vivimoon',
+      minSpend: 'Minimum spend (*)', footnote: '(*) Total spend counted by phone number',
+      discount: 'Off every order', discountNote: 'Taken off automatically in the cart',
+      birthday: 'Birthday offer', birthdayNote: 'For 01 pair of 6-month lenses',
+      birthdayPercent: '{percent}% off', birthdayOffers: { general: 'The general programme', free: 'Free' },
+    },
+    banner: {
+      title: 'Become a Vivimoon member',
+      body: 'All it takes is your first delivered order — your phone number becomes your member card automatically, adding up for life.',
+      shop: 'Place your first order', lookUp: 'Check your tier',
+    },
+  },
   addressBook: {
     title: 'Address book', open: 'Choose from saved addresses', openShort: 'Choose a saved address', close: 'Close',
     recipient: 'Recipient', phone: 'Phone number', address: 'Address',

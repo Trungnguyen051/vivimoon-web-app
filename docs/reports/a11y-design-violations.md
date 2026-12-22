@@ -341,3 +341,20 @@ Examples:
   - `commerce-vouchercodebox--wallet-refused-mobile`: the refusal line under the box (#d42e2e on #f4f0e8, 4.36:1, 9.0pt (12px))
   - `account-voucherspage--unknown-code-mobile`: "Mã không tồn tại hoặc đã hết hạn" (#d42e2e on #f4f0e8, 4.36:1)
   - `account-voucherspage--duplicate-code-mobile`: "Mã này đã có trong ví" (#d42e2e on #f4f0e8, 4.36:1)
+
+
+## D11. Grey labels on the SVip Vilenser tier card (the Loyalty Lookup page on a phone)
+
+- Rule: `color-contrast` (WCAG 1.4.3 AA)
+- Colours: `neutral-2` #595959 on `primary-3` #C4B08E: 3.31:1 (needs 4.5:1). The other three cards' lighter fills pass.
+- Suggested fix: Draw the labels of this one card in **#454545** (4.54 on #C4B08E), or in `neutral-1` #1A1A1A like its values. The code keeps the drawn #595959 until the owner rules.
+- Frames: `Tất cả hạng thẻ`, mobile `1139:11891` (the fourth card, `1139:11944`). Desktop `1007:3034` has no text in this colour on gold.
+- Stories affected: 10, in 2 story files
+
+| Component (story file) | Figma frames named in its stories | Stories |
+|---|---|---|
+| `components/commerce/tier-table.stories.tsx` | 1007:3034, 1139:11891 | 1 |
+| `stories/loyalty-page.stories.tsx` | 972:5076, 1007:622, 1007:1778, 1007:2635, 1007:3305, 1139:11805, 1140:11944, 1140:12757, 2301:66366, 2301:66394 | 9 |
+
+Examples:
+  - `commerce-tiertable--mobile`: "Mức chi tiêu tối thiểu (*)" (#595959 on #c4b08e, 3.31:1, 9.0pt (12px))

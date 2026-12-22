@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { http } from 'msw';
 import { fail, LOOKED_UP_AT, sentCode } from '@/.storybook/handlers';
 import { holdCountdown } from '@/.storybook/hold-countdown';
@@ -20,14 +20,15 @@ const PHONES = { vip: '0938123123', vilenser: '0912345678', svip: '0987654321', 
  * The Loyalty Lookup page under the route's own padding. The lookup, the code request and the code check are answered by Mock
  * Service Worker from the house mocks (`.storybook/handlers.ts`): a story types a phone, and the code that was sent. Desktop
  * `972:5076` (form), `1007:622` (filled), `1007:1778` and `1007:2635` (pop-up), `1007:3305` (result); phone `1139:11805`,
- * `1140:11944`, `2301:66366`, `2301:66394`, `1140:12757`. The club sections come with later tickets of #466.
+ * `1140:11944`, `2301:66366`, `2301:66394`, `1140:12757`. The club's reasons, tier table and banner close every page; its
+ * other sections come with later tickets of #466.
  *
  * @summary The loyalty lookup page from an empty form to its result, at 1440 and 375.
  */
 const meta = {
   title: 'Lookups/LoyaltyPage',
   component: LoyaltyView,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D11); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/loyalty' } } },
   /** `-m-6` undoes the preview's padding: the hero's band runs edge to edge. */
   decorators: [(Story) => <div className="-m-6 flex min-h-[720px] flex-col"><Story /></div>],
@@ -35,7 +36,8 @@ const meta = {
   args: {
     own: null,
     locale: 'vi',
-    dict: { loyaltyLookup: t, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone },
+    club: await mockLoyalty.club(),
+    dict: { loyaltyLookup: t, loyaltyClub: dict.loyaltyClub, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone },
   },
 } satisfies Meta<typeof LoyaltyView>;
 
@@ -62,7 +64,9 @@ async function typeCode(code: string) {
 }
 /** The card's and the panel's words; the names and minimum spends drawn on the track are not counted. */
 async function showsResult(texts: string[]) {
-  for (const text of texts) await expect(screen.getByText(text, { ignore: '[aria-hidden] *' })).toBeVisible();
+  // In the result: the club under it names every tier too.
+  const region = within(screen.getByRole('region', { name: t.result }));
+  for (const text of texts) await expect(region.getByText(text, { ignore: '[aria-hidden] *' })).toBeVisible();
   await expect(screen.getByText('Cập nhật lúc 09:30 · 12/11/2026')).toBeVisible();
   // "Tải lại" is blue Body 18 on desktop, gold Body 12 with its 14px icon on a phone.
   const reload = screen.getByRole('button', { name: t.reload });
