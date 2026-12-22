@@ -21,7 +21,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
 
   return (
     <PageTransition>
-      <OrderDetail order={order} lines={lines} locale={locale} dict={dict} signedIn />
+      <OrderDetail order={order} lines={lines} locale={locale} dict={dict} />
     </PageTransition>
   );
 }

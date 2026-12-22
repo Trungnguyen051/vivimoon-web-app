@@ -7,18 +7,18 @@ import type { HistoryLine } from '@/components/commerce/history-lines';
 import { LookupHero } from '@/components/commerce/lookup-hero';
 import { OrderDetailView } from '@/components/commerce/order-detail-view';
 import { OrderLookupForm } from '@/components/commerce/order-lookup-form';
+import { PageContainer } from '@/components/layout/page-container';
 import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty';
 
 /**
  * The Track Order page from its read (`1075:1297`, `1075:1384`; phone `1138:11635`, `1138:11706`): the lookup hero, then what
- * the code found. `order` is `undefined` before a lookup and `null` for no such code.
+ * the code found (`1075:1476`, phone `1138:11786`). `order` is `undefined` before a lookup and `null` for no such code.
  */
-export function TrackOrderView({ order, lines, typed, signedIn, locale, dict }: {
+export function TrackOrderView({ order, lines, typed, locale, dict }: {
   order: PublicOrder | null | undefined;
   lines: HistoryLine[];
   /** The code as typed, trimmed; it stays in the field. */
   typed: string;
-  signedIn: boolean;
   locale: Locale;
   dict: Dictionary;
 }) {
@@ -55,9 +55,11 @@ export function TrackOrderView({ order, lines, typed, signedIn, locale, dict }: 
           </Link>
         </Empty>
       ) : (
-        <div className="mx-auto w-full max-w-[720px] px-4 py-10">
-          <OrderDetailView order={order} lines={lines} locale={locale} dict={dict} signedIn={signedIn} titleAs="h2" />
-        </div>
+        <PageContainer className="pt-6 pb-10 md:pt-6 md:pb-10 lg:pt-12 lg:pb-20">
+          <div className="mx-auto max-w-[800px]">
+            <OrderDetailView place="tracking" order={order} lines={lines} locale={locale} dict={dict} />
+          </div>
+        </PageContainer>
       )}
     </div>
   );

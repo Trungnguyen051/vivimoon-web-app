@@ -110,7 +110,7 @@ const flushFooter: Partial<Story> = {
   parameters: at('/vi/orders/track'),
   render: () => (
     <Shell>
-      <TrackOrderView order={undefined} lines={[]} typed="" signedIn={false} locale="vi" dict={dict} />
+      <TrackOrderView order={undefined} lines={[]} typed="" locale="vi" dict={dict} />
     </Shell>
   ),
   play: async ({ canvasElement }) => {

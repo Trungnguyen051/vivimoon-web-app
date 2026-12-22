@@ -10,12 +10,12 @@ import type { Order } from '@/lib/api/schemas/orders';
  *
  * @summary The account's order detail, which shows a cancel or a received in place.
  */
-export function OrderDetail({ order: read, ...view }: { order: Order } & Omit<ComponentProps<typeof OrderDetailView>, 'order' | 'onOrder'>) {
+export function OrderDetail({ order: read, ...view }: { order: Order } & Pick<ComponentProps<typeof OrderDetailView>, 'lines' | 'locale' | 'dict'>) {
   const [order, setOrder] = useLiveOrder(read);
   return (
     <>
       <RefreshAfterActions />
-      <OrderDetailView order={order} onOrder={setOrder} {...view} />
+      <OrderDetailView place="detail" order={order} onOrder={setOrder} {...view} />
     </>
   );
 }

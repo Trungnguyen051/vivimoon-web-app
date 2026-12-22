@@ -10,9 +10,6 @@ import TrackOrderPage, { metadata } from './page';
 vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: vi.fn() }));
 const mockedFetchViaSelf = vi.mocked(fetchViaSelf);
 
-const session = vi.hoisted(() => ({ userId: null as string | null }));
-vi.mock('@/lib/auth/cookie', () => ({ readSessionUserId: async () => session.userId }));
-
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
@@ -40,7 +37,7 @@ async function renderPage(code?: string, locale: Locale = 'vi') {
 }
 
 describe('Track Order page (Order Lookup)', () => {
-  beforeEach(() => { mockedFetchViaSelf.mockReset(); session.userId = null; });
+  beforeEach(() => { mockedFetchViaSelf.mockReset(); });
 
   it.each(locales)('%s: draws the hero, a GET form to itself and the idle prompt', async (locale) => {
     const t = getDictionary(locale).tracking;
@@ -95,8 +92,7 @@ describe('Track Order page (Order Lookup)', () => {
     expect(mockedFetchViaSelf).not.toHaveBeenCalled();
   });
 
-  it('draws no link under the form, for a signed-in member too', async () => {
-    session.userId = 'u-001';
+  it('draws no link under the form', async () => {
     await renderPage();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });

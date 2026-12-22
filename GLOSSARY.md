@@ -80,7 +80,7 @@ The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bear
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
 
 **Order Action**:
-Something a shopper may do to an Order now: cancel, confirm it was received, return, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
+Something a shopper may do to an Order now: cancel, confirm it was received, return, buy again. Each Order carries the ones it allows, and the order card and the order detail draw exactly those; Order Lookup draws none (ADR-0039). The storefront holds no rule about which status allows what.
 _Avoid_: Order button, status rule
 
 **Display Status**:
@@ -88,7 +88,7 @@ One of the five names an Order shows on its pill and its tab in the order histor
 _Avoid_: Tab status, status group
 
 **Order Lookup**:
-The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link.
+The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link. It draws no Order Actions: the signed-in member who owns the Order gets one link to its order detail, anyone else none (ADR-0039).
 _Avoid_: Tracking link, track request
 
 **Carrier Tracking Code**:

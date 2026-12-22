@@ -15,7 +15,7 @@ const dict = getDictionary('vi');
 
 async function renderDetail(id: string) {
   const order = (await mockOrders.get(id))!;
-  const view = <OrderDetail order={order} lines={[]} locale="vi" dict={dict} signedIn />;
+  const view = <OrderDetail order={order} lines={[]} locale="vi" dict={dict} />;
   const ui = render(view);
   return { order, ui };
 }
@@ -102,7 +102,7 @@ describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () =
     // A reload: the server reads the order, which the backend now holds as cancelled.
     ui.unmount();
     const reread = (await mockOrders.get(order.id))!;
-    render(<OrderDetail order={reread} lines={await withProducts(reread.lines)} locale="vi" dict={dict} signedIn />);
+    render(<OrderDetail order={reread} lines={await withProducts(reread.lines)} locale="vi" dict={dict} />);
     expect(pill()).toHaveAttribute('data-status', 'cancelled');
     expect(screen.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
   });

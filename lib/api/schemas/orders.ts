@@ -107,10 +107,15 @@ export const orderSchema = z.object({
 
 /**
  * What Order Lookup returns to anyone holding the Order Code (ADR-0022): the
- * order minus who owns it and how it was paid — nothing the page shows — and the actions
- * it allows its owner: the tracking result draws none (designer answer 9).
+ * order minus who owns it, how it was paid and the actions it allows its owner:
+ * the tracking result draws none (ADR 0039).
  */
-export const publicOrderSchema = orderSchema.omit({ actions: true, userId: true, guestEmail: true, payment: true, loyaltyCard: true });
+export const publicOrderSchema = orderSchema.omit({ actions: true, userId: true, guestEmail: true, payment: true, loyaltyCard: true }).extend({
+  // Display only (ADR 0041): ticks "Đã thanh toán" on a phone's timeline. Absent reads as not paid.
+  paid: z.boolean().optional(),
+  // Whether the session's member owns the order, worked out by the backend: the result's button to the order's full page.
+  ownedByViewer: z.boolean(),
+});
 export type PublicOrder = z.infer<typeof publicOrderSchema>;
 
 /**
