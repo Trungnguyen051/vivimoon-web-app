@@ -54,7 +54,7 @@ The pop-up shows what comes back and counts nothing itself. (ADR-0030, ADR-0035)
 - The account may carry a short name for greetings ("Minh Anh"); without it the full name is shown.
 - Backend decides which vouchers a new account receives. The welcome step lists what the voucher wallet returns; the mock returns the two the design draws.
 - Complete profile saves the birthday, the gender and the Default Rx through the account update. A Default Rx is any 0.25 step from 0.00 to -10.00, stocked or not (ADR-0037); the account update refuses anything else. Nothing on the account records whether welcome was seen: it is shown once, straight after sign-up.
-- The storefront signs in by phone and password only. The Google and Apple endpoints stay, unused, until the design draws them again.
+- The storefront signs in by phone and password only. There is no Google or Apple sign-in, and no endpoint for either.
 
 ## Reviews
 

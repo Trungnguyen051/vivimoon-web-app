@@ -84,7 +84,7 @@ function findByIdentifier(identifier: string): MockUser | undefined {
 
 /**
  * What the backend does when a phone is verified (ADR-0028). An account's phone is one it verified at sign-up
- * (ADR-0021) and can't change; social accounts have none. Guest orders with that phone join the account at that
+ * (ADR-0021) and can't change. Guest orders with that phone join the account at that
  * moment, once and for good (ADR-0026). A failure must not report a sign-in that succeeded as failed; what's left waits for the next one.
  */
 async function signedIn(user: User): Promise<OtpVerifyResult> {
@@ -125,29 +125,6 @@ export const mockAuth = {
       throw new AuthError('Invalid phone/email or password', 'wrong_credentials', { triesLeft });
     }
     loginTally.delete(key);
-    return publicUser(user);
-  },
-
-  async loginWithGoogle(idToken: string): Promise<User> {
-    return this.loginWithSocial(idToken);
-  },
-
-  async loginWithApple(idToken: string): Promise<User> {
-    return this.loginWithSocial(idToken);
-  },
-
-  async loginWithSocial(idToken: string): Promise<User> {
-    // The mock treats the token as an email. Real verification is Vivimoon's.
-    const existing = findByIdentifier(idToken);
-    if (existing) return publicUser(existing);
-    const user: MockUser = {
-      id: randomId('u'),
-      phone: '',
-      email: idToken,
-      name: idToken.split('@')[0] || 'Google user',
-      createdAt: new Date().toISOString(),
-    };
-    store.push(user);
     return publicUser(user);
   },
 
@@ -226,7 +203,7 @@ export const mockAuth = {
     return publicUser(user);
   },
 
-  /** Needs the current password when the account has one; a social-only account has none to give. */
+  /** Needs the current password when the account has one. */
   async deleteUser(id: string, currentPassword?: string): Promise<void> {
     const i = store.findIndex((u) => u.id === id);
     if (i === -1) throw new AuthError('Account not found', 'not_found');
@@ -244,7 +221,7 @@ export const mockAuth = {
   /**
    * Used by the account resource, which shares this store. A `password`
    * change must carry the `currentPassword` it replaces, unless there is none
-   * yet (a Google-only account setting its first one).
+   * yet (an account setting its first one).
    */
   async updateUser(
     id: string,

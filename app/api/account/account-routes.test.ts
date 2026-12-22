@@ -118,15 +118,19 @@ describe('account routes', () => {
     expect((await res.json()).error.code).toBe('wrong_credentials');
   });
 
-  it('lets a Google-only account set its first password without a current one', async () => {
+  it('lets an account with no password set its first one without a current one', async () => {
     const { mockAuth } = await import('@/lib/api/resources/auth/mock');
-    const google = await mockAuth.loginWithGoogle('lan@gmail.com');
-    expect(google.hasPassword).toBe(false);
-    signIn(google.id);
+    const { users } = await import('@/content/mock');
+    // No seed lacks a password, so one is added for this reset only.
+    users.push({ id: 'u-nopass', phone: '', email: 'lan@example.vn', name: 'Lan', createdAt: '2026-01-15T09:00:00.000Z' });
+    resetMockAuthState();
+    users.pop();
+    expect((await mockAuth.getUserById('u-nopass'))?.hasPassword).toBe(false);
+    signIn('u-nopass');
     const res = await PATCH(patch({ password: 'brandnew1' }));
     expect(res.status).toBe(200);
     expect((await res.json()).data.hasPassword).toBe(true);
-    expect((await mockAuth.login({ identifier: 'lan@gmail.com', password: 'brandnew1' })).id).toBe(google.id);
+    expect((await mockAuth.login({ identifier: 'lan@example.vn', password: 'brandnew1' })).id).toBe('u-nopass');
   });
 
   it('answers a wrong current password as wrong_credentials, so the client does not read an ended session (#430)', async () => {
