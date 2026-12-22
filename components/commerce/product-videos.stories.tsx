@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
+import { holdFirstFrame } from '@/.storybook/first-frame';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -59,10 +60,7 @@ const playFirst: Story['play'] = async ({ canvas, canvasElement, userEvent }) =>
   await userEvent.click(canvas.getByRole('button', { name: fill(t.play, { title: videos[0].title }) }));
   const video = canvasElement.querySelector('video')!;
   await expect(video).toHaveAttribute('src', videos[0].video);
-  await waitFor(() => expect(video.currentTime).toBeGreaterThan(0), { timeout: 4000 });
-  video.pause();
-  video.currentTime = 0;
-  await waitFor(() => expect(video.seeking).toBe(false));
+  await holdFirstFrame(video);
 };
 
 /** @summary Use to see a clip playing inside its card at 1440, where the poster and play control were. */

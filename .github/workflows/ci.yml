@@ -53,6 +53,23 @@ jobs:
       - name: Test
         run: npm test
 
+  # Tells `screenshots` whether a PR changes anything but documents: the macOS runners are few, and no document is drawn in a story.
+  # A rename counts on both sides, so code moved into docs/ still runs the suite.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}/files" --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -qvE '^(docs|\.claude)/|\.md$' <<< "$files"; then echo code=true; else echo code=false; fi | tee -a "$GITHUB_OUTPUT"
+
   # Every story is a screenshot test (#269). Until #366 the suite ran only on one Mac, so a
   # flaky story was re-run there and never showed as a red build. This job puts it beside
   # `gates`.
@@ -65,6 +82,9 @@ jobs:
   #
   # Not a required check yet (#366). Make it one after it has been seen green across several runs.
   screenshots:
+    needs: changes
+    # Skipped only on a clear "documents only": a push to master, or a `changes` job that failed, still runs the suite.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     # Pinned, not macos-latest: a new macOS redraws native controls and text. Move it on purpose, with the baselines.
     runs-on: macos-26
     steps:
