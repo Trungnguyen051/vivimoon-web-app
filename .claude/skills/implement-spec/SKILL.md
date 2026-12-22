@@ -54,7 +54,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - runs `.claude/skills/implement-spec/check-evidence.sh <evidence-folder> <worktree> <ticket>` until it prints `evidence OK`;
    - reports done with a pointer to that folder, not a summary of it.
 
-   An implementer stopped by a usage limit is resumed with SendMessage, not restarted.
+   An implementer stopped by a usage limit is resumed with SendMessage, not restarted. One that reports `blocked: handoff at <path>` is replaced by a fresh implementer on the same branch, briefed with that file.
 
    Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents. A change from outside the build (a resumed or messaged agent, an owner decision) goes through the build session as a ticket-sized note in `notes/index.md`, never as a push to the integration branch, so reviews and evidence cover it. When an owner decision conflicts with a spec or ticket line, edit that line on the issue.
 
