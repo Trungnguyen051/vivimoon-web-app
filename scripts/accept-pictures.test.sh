@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Self-check of accept-pictures.sh, with a stand-in `gh` that "downloads" what two CI batches would upload.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+mkdir "$work/bin" "$work/repo"
+
+cat > "$work/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+# gh run download <run> --pattern <p> --dir <dir>
+dir=${*: -1}
+a="$dir/picture-changes-1/components/commerce/card.stories.tsx"
+b="$dir/picture-changes-3/stories/home.stories.tsx"
+mkdir -p "$a" "$b"
+echo new-look > "$a/Default-1-actual-chromium-linux.png"
+echo the-diff > "$a/Default-1-diff-chromium-linux.png"
+echo first-shot > "$b/Mobile-1-reference-chromium-linux.png"
+echo copy > "$dir/picture-changes-1/4c7a3cd8c3e7.png"
+EOF
+chmod +x "$work/bin/gh"
+
+cd "$work/repo"
+mkdir -p components/commerce/__screenshots__/card.stories.tsx
+echo old-look > components/commerce/__screenshots__/card.stories.tsx/Default-1-chromium-linux.png
+out=$(PATH="$work/bin:$PATH" "$here/accept-pictures.sh" 123)
+
+fail() { echo "FAIL: $1"; echo "$out"; exit 1; }
+[ "$(cat components/commerce/__screenshots__/card.stories.tsx/Default-1-chromium-linux.png)" = new-look ] || fail "a changed picture replaces its baseline"
+[ "$(cat stories/__screenshots__/home.stories.tsx/Mobile-1-chromium-linux.png)" = first-shot ] || fail "a new story's picture becomes its baseline"
+[ "$(find . -type f | wc -l | tr -d ' ')" = 2 ] || fail "nothing else is written (the diff and the hashed copy stay out)"
+grep -q '^changed  components/commerce/__screenshots__/card.stories.tsx/Default-1-chromium-linux.png  diff: .*Default-1-diff-chromium-linux.png$' <<< "$out" || fail "a changed picture is listed with its diff"
+grep -q '^new      stories/__screenshots__/home.stories.tsx/Mobile-1-chromium-linux.png$' <<< "$out" || fail "a new picture is listed"
+grep -q '^2 picture(s) put in place from run 123' <<< "$out" || fail "the count is printed"
+echo "accept-pictures OK"

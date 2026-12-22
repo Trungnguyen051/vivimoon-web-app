@@ -34,6 +34,9 @@ export default defineConfig({
           // Every file shares one browser frame and each test resizes it; in parallel they race.
           fileParallelism: false,
           setupFiles: ['./.storybook/vitest.setup.ts'],
+          // Pictures are compared only in CI, where the baselines are shot (ci.yml, `pictures`). Anywhere else a story
+          // runs for its play function, accessibility and layout checks, and writes no picture.
+          provide: { comparePictures: !!process.env.CI },
           browser: {
             enabled: true,
             headless: true,
@@ -42,7 +45,9 @@ export default defineConfig({
             api: { host: '127.0.0.1', allowWrite: true },
             // The outer window must fit the 1440 frame, or Vitest scales the frame down to fit it.
             // The zone is the shoppers': the CI runner is on UTC.
-            provider: playwright({ contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh' } }),
+            // Hinting off gives Linux text the widths it has on a Mac: with it on, 19 stories wrapped a line more than the
+            // frames the owner approved (the trial of 22 Dec 2026). The switch does nothing on macOS.
+            provider: playwright({ launchOptions: { args: ['--font-render-hinting=none'] }, contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh' } }),
             instances: [{ browser: 'chromium', viewport: { width: 1440, height: 900 } }],
           },
         },

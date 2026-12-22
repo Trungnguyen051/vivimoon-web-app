@@ -1,9 +1,10 @@
-import { afterEach, expect } from 'vitest';
+import { afterEach, expect, inject } from 'vitest';
 import { page } from 'vitest/browser';
 import { FRAME_HEIGHT, FRAME_WIDTHS, isFrame } from './viewports';
 
 /**
- * Every story is a screenshot test (#269). The first baseline of a component is compared
+ * Every story is a screenshot test (#269), in CI only: the baselines are shot on CI's Linux runners and compared there
+ * (vitest.config.mts, `comparePictures`). The first baseline of a component is compared
  * by eye with its Figma frame and approved by the owner before it is committed; after that,
  * any change in how the story renders fails here until the baseline is deliberately updated.
  *
@@ -16,6 +17,12 @@ import { FRAME_HEIGHT, FRAME_WIDTHS, isFrame } from './viewports';
  * Storybook resizes the frame to its own default while running the story, and a shot taken
  * straight after that came out blank, at the wrong width, or a pixel short.
  */
+declare module 'vitest' {
+  interface ProvidedContext {
+    comparePictures: boolean;
+  }
+}
+
 // No transitions: Chrome keeps text it first drew while a pop-up scaled open, half a pixel off, after the scale ends, so the shot
 // depended on the machine's speed. Not `reducedMotion`: the app's rule for it still fades, and a story checking visibility meets the fade.
 const still = document.createElement('style');
@@ -104,5 +111,5 @@ afterEach(async ({ task }) => {
   await picturesDecoded();
   // Content wider than a phone shows as horizontal overflow (chips running off the screen, #384).
   if (width < 1024) expect(document.documentElement.scrollWidth, `"${task.name}" overflows a ${width}px screen sideways`).toBeLessThanOrEqual(window.innerWidth);
-  await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
+  if (inject('comparePictures')) await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
 });

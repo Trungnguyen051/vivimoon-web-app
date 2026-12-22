@@ -20,41 +20,19 @@ on:
   push:
     branches: [master]
   pull_request:
+  # A pushed branch with no PR (a ticket branch of a multi-ticket build): `scripts/ci-run.sh <branch>`.
+  workflow_dispatch:
 
 # A new push to a PR makes the previous run's answer irrelevant.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Every job runs beside the others, and the two suites are split into batches (`--shard`), each on its own runner:
+# the time to a green PR is the slowest batch, about 3 minutes, not the sum. Together the batches run every test.
 jobs:
-  gates:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          # Matches the toolchain this repo is developed against. `package.json`
-          # declares no `engines`, so this file is where the version is stated.
-          node-version: 22
-          cache: npm
-
-      - name: Install
-        run: npm ci
-
-      # Each gate is its own step so a red run names which one failed in the UI
-      # rather than making someone open the log to find out.
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Test
-        run: npm test
-
-  # Tells `screenshots` whether a PR changes anything but documents: the macOS runners are few, and no document is drawn in a story.
-  # A rename counts on both sides, so code moved into docs/ still runs the suite.
+  # Tells `unit` and `pictures` whether a PR changes anything but documents: no document is tested or drawn in a story.
+  # A rename counts on both sides, so code moved into docs/ still runs the suites.
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -70,60 +48,82 @@ jobs:
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.number }}/files" --jq '.[] | .filename, (.previous_filename // empty)')
           if grep -qvE '^(docs|\.claude)/|\.md$' <<< "$files"; then echo code=true; else echo code=false; fi | tee -a "$GITHUB_OUTPUT"
 
-  # Every story is a screenshot test (#269). Until #366 the suite ran only on one Mac, so a
-  # flaky story was re-run there and never showed as a red build. This job puts it beside
-  # `gates`.
-  #
-  # Why macOS: the baselines are `*-chromium-darwin.png`. Vitest names them after the
-  # platform, and fonts and antialiasing differ between platforms, so a Linux runner would
-  # find no baselines to compare against. The repo is public, so macOS minutes cost nothing.
-  #
-  # The same run is the accessibility check (#398): `.storybook/preview.tsx` sets `a11y.test: 'error'`, so a story with an axe violation fails here.
-  #
-  # Not a required check yet (#366). Make it one after it has been seen green across several runs.
-  screenshots:
-    needs: changes
-    # Skipped only on a clear "documents only": a push to master, or a `changes` job that failed, still runs the suite.
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    # Pinned, not macos-latest: a new macOS redraws native controls and text. Move it on purpose, with the baselines.
-    runs-on: macos-26
+  # Each gate is its own step so a red run names which one failed in the UI
+  # rather than making someone open the log to find out.
+  static:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/install
         with:
-          node-version: 22
-          cache: npm
+          flavour: runner
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
 
-      - name: Install
-        run: npm ci
-
-      # Keyed on the lockfile, which pins Playwright, so the cache turns over only when Playwright moves.
-      - name: Cache Chromium
-        uses: actions/cache@v4
+  unit:
+    needs: changes
+    # Skipped only on a clear "documents only": a push to master, a requested run, or a `changes` job that failed, still runs the suite.
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
         with:
-          path: ~/Library/Caches/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          flavour: runner
+      - name: Unit tests, batch ${{ matrix.shard }} of 3
+        run: npm test -- --shard=${{ matrix.shard }}/3
 
-      # Only the browser the suite runs in (vitest.config.mts: `instances: [{ browser: 'chromium' }]`).
-      - name: Install Chromium
-        run: npx playwright install chromium
+  # Every story is a screenshot test (#269), and its play function and accessibility check run here too (#398):
+  # `.storybook/preview.tsx` sets `a11y.test: 'error'`, so a story with an axe violation fails.
+  #
+  # Why Linux, in this container: the baselines are `*-chromium-linux.png`, shot here and nowhere else. Fonts and
+  # antialiasing differ between systems, and the image pins the system fonts that draw the glyphs our own fonts lack.
+  # Two runners draw the 617 stories to the pixel (the trial of 22 Dec 2026). Pictures are not compared outside CI
+  # (.storybook/vitest.setup.ts), so no other machine needs baselines.
+  pictures:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    # Pinned to the Playwright in package-lock.json: move the two together, with the baselines.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          flavour: playwright-container
+      - name: Stories, batch ${{ matrix.shard }} of 4
+        run: npm run test:visual -- --shard=${{ matrix.shard }}/4
 
-      # A native date field takes its format from the macOS region, not the browser locale; the baselines were shot in en_VN (dd/mm/yyyy).
-      - name: Match the baselines' macOS region
-        run: defaults write -g AppleLocale en_VN
-
-      - name: Screenshot suite
-        run: npm run test:visual
-
-      # Vitest writes each failing story's actual and diff images here (.gitignore, #270),
-      # so a red build can be read without a Mac.
-      - name: Upload failed screenshots
+      # The picture CI drew for each failing or new story, and the diff (.gitignore, #270).
+      # `scripts/accept-pictures.sh <run id>` puts them in place as the new baselines.
+      - name: Upload the pictures that changed
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshot-failures
+          name: picture-changes-${{ matrix.shard }}
           path: .vitest-attachments/
           if-no-files-found: ignore
           # The folder starts with a dot, and upload-artifact v4 skips hidden files unless told otherwise.
           include-hidden-files: true
+
+  # The one check `master` requires. It always runs, so a documents-only PR, where the suites are skipped, can merge.
+  checks:
+    if: always()
+    needs: [static, unit, pictures]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
