@@ -42,9 +42,13 @@ const PRICED = {
 };
 const ORDER = { id: 'o1', code: 'VVM-X', status: 'placed', payment: { method: 'cod', status: 'pending' }, totals: { total: 140_000, currency: 'VND' } };
 
-function api(order: () => Response = () => json({ ok: true, data: ORDER })) {
+const ADDRESS = { recipient: 'Mai Nguyễn', phone: '0987654321', email: 'saved@example.vn', line1: '12 Lê Lợi', ward: 'Bến Nghé', province: 'Hồ Chí Minh' };
+const MEMBER = { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'mai@example.vn' };
+
+function api(order: () => Response = () => json({ ok: true, data: ORDER }), checkout: () => unknown = () => ({})) {
   const fetchMock = vi.fn().mockImplementation((path: string) => {
     if (path === '/api/orders') return Promise.resolve(order());
+    if (path === '/api/checkout') return Promise.resolve(checkout()).then((data) => json({ ok: true, data }));
     return Promise.resolve(json({ ok: true, data: path === '/api/cart/price' ? PRICED : {} }));
   });
   stubFetch(fetchMock);
@@ -73,7 +77,7 @@ describe('Checkout form: the page', () => {
     for (const name of [t.contact.title, t.shipping.title, t.payment.title]) expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
   });
 
-  it('draws the fields in the drawn order, with the drawn placeholders, empty for a member too', async () => {
+  it('draws the fields in the drawn order, with the drawn placeholders, empty for a member with no Address to fill in', async () => {
     api();
     useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'mai@example.vn' }, status: 'authenticated' });
     await renderCheckoutPage();
@@ -109,6 +113,49 @@ describe('Checkout form: the page', () => {
     expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
     await act(async () => { useCartStore.setState({ hydrated: true }); });
     expect(screen.getByRole('heading', { level: 1, name: t.title })).toBeInTheDocument();
+  });
+});
+
+describe("Checkout form: a member's Address from the checkout read", () => {
+  const signedIn = () => useSessionStore.setState({ user: MEMBER, status: 'authenticated' });
+
+  it.each([['1440', true], ['375', false]])('fills the form as "Sử dụng" would, at %s', async (_, wide) => {
+    atWidth(wide);
+    api(undefined, () => ({ address: ADDRESS }));
+    signedIn();
+    await renderCheckoutPage();
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveValue(ADDRESS.recipient));
+    expect(screen.getByLabelText(t.phone)).toHaveValue(ADDRESS.phone);
+    expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue(MEMBER.phone);
+    expect(screen.getByLabelText(t.email)).toHaveValue(ADDRESS.email);
+    expect(screen.getByLabelText(t.line1)).toHaveValue(ADDRESS.line1);
+    expect(screen.getByLabelText(t.province)).toHaveTextContent(ADDRESS.province);
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+  });
+
+  it('is not read for a guest, whose form is empty', async () => {
+    const f = api(undefined, () => ({ address: ADDRESS }));
+    await renderCheckoutPage();
+    expect(f.mock.calls.map((c) => c[0])).not.toContain('/api/checkout');
+    expect(screen.getByLabelText(t.recipient)).toHaveValue('');
+  });
+
+  it('keeps what the shopper typed before the read answered', async () => {
+    let answer!: (data: unknown) => void;
+    api(undefined, () => new Promise((resolve) => { answer = resolve; }));
+    signedIn();
+    await renderCheckoutPage();
+    await enter(screen.getByLabelText(t.recipient), 'Alice Nguyen');
+    await act(async () => { answer({ address: ADDRESS }); });
+    expect(screen.getByLabelText(t.recipient)).toHaveValue('Alice Nguyen');
+    expect(screen.getByLabelText(t.line1)).toHaveValue('');
+  });
+
+  it('fills an untouched form when the shopper signs in on checkout', async () => {
+    api(undefined, () => ({ address: ADDRESS }));
+    await renderCheckoutPage();
+    await act(async () => { signedIn(); });
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveValue(ADDRESS.recipient));
   });
 });
 
