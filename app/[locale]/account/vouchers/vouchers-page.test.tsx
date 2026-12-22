@@ -64,7 +64,7 @@ async function open(href: string, locale: 'vi' | 'en' = 'vi') {
     searchParams: Promise.resolve(Object.fromEntries(url.searchParams)),
   }));
 }
-const tabs = () => within(screen.getByRole('tablist', { name: t.tabsLabel }));
+const tabs = () => within(screen.getByRole('navigation', { name: t.tabsLabel }));
 const tickets = () => within(screen.getByRole('list')).getAllByRole('listitem');
 const line = (n: number) => ({
   lineKey: `k${n}`, productId: 'p', variantId: 'p-aqua-daily-30', name: 'Lens', sku: 's', color: 'brown', unitPrice: 100_000, currency: 'VND' as const, quantity: 1, image: '', purchaseUnit: 'single' as const,
@@ -91,15 +91,24 @@ describe('the voucher wallet page', () => {
       expect(screen.getByRole('heading', { level: 1, name: t.title })).toBeInTheDocument();
       for (const other of WALLET_TABS) {
         const name = fill(t.tabLabel, { label: t.tabs[other], count: counts[other] });
-        expect(tabs().getByRole('tab', { name }), `${tab}/${other}`).toHaveAttribute('aria-selected', String(other === tab));
+        const link = tabs().getByRole('link', { name });
+        if (other === tab) expect(link, `${tab}/${other}`).toHaveAttribute('aria-current', 'page');
+        else expect(link, `${tab}/${other}`).not.toHaveAttribute('aria-current');
       }
     }
+  });
+
+  it('announces the wallet tabs as plain links, not as tabs', async () => {
+    signIn('u-001');
+    await open('/vi/account/vouchers');
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
   it.each(WALLET_TABS)('following the %s tab shows that tab\'s vouchers, in the API\'s order and no others', async (tab) => {
     signIn('u-001');
     await open('/vi/account/vouchers');
-    const href = tabs().getAllByRole('tab').map((el) => el.getAttribute('href')).find((h) => h === walletHref('vi', tab));
+    const href = tabs().getAllByRole('link').map((el) => el.getAttribute('href')).find((h) => h === walletHref('vi', tab));
     expect(href).toBeDefined();
     cleanup();
     await open(href!);
@@ -110,7 +119,7 @@ describe('the voucher wallet page', () => {
   it.each([undefined, 'bogus', 'USED', ''])('reads ?tab=%s as "Có thể dùng"', async (tab) => {
     signIn('u-001');
     await open(`/vi/account/vouchers${tab === undefined ? '' : `?tab=${tab}`}`);
-    expect(tabs().getByRole('tab', { selected: true })).toHaveTextContent(t.tabs.available);
+    expect(tabs().getByRole('link', { current: 'page' })).toHaveTextContent(t.tabs.available);
   });
 
   it('draws the code box with its per-width words and the button off until a code is typed', async () => {
@@ -167,7 +176,7 @@ describe('the voucher wallet page', () => {
     const d = getDictionary(locale);
     await open('/en/account/vouchers'.replace('/en/', `/${locale}/`), locale);
     expect(screen.getByRole('heading', { level: 1, name: d.vouchers.title })).toBeInTheDocument();
-    expect(screen.getByRole('tablist', { name: d.vouchers.tabsLabel })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: d.vouchers.tabsLabel })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: d.voucherTicket.use }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: d.vouchers.code.desktop.button })).toBeInTheDocument();
   });
@@ -177,7 +186,7 @@ describe('the voucher wallet page', () => {
     // A new account holds the welcome vouchers; take them away by reading a tab that has none, and check the whole-wallet case below.
     await open(walletHref('vi', 'used'));
     expect(screen.getByRole('heading', { level: 2, name: t.empty.title })).toBeInTheDocument();
-    expect(tabs().getAllByRole('tab')).toHaveLength(WALLET_TABS.length);
+    expect(tabs().getAllByRole('link')).toHaveLength(WALLET_TABS.length);
     expect(screen.getByText(t.empty.desktopText)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: t.code.label })).toBeInTheDocument();
     const href = screen.getByRole('link', { name: t.empty.shop }).getAttribute('href');
@@ -318,7 +327,7 @@ describe('saving a code', () => {
     cleanup();
     await open('/vi/account/vouchers');
     expect(within(tickets()[0]).getByText('Giảm 15%, tối đa 40K')).toBeVisible();
-    expect(screen.getByRole('tab', { name: fill(t.tabLabel, { label: t.tabs.available, count: before + 1 }) })).toBeVisible();
+    expect(screen.getByRole('link', { name: fill(t.tabLabel, { label: t.tabs.available, count: before + 1 }) })).toBeVisible();
   });
 
   it.each(['used', 'expired'] as const)('moves to "Có thể dùng" when the code is saved from the %s tab', async (tab) => {

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Package } from '@untitledui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabLink, TabLinks } from '@/components/ui/tabs';
 import { AccountEmptyState, AccountTitle } from '@/components/layout/account-frame';
 import type { HistoryLine } from '@/components/commerce/history-lines';
 import type { Order, OrderList } from '@/lib/api/schemas/orders';
@@ -62,15 +62,13 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
 
       {counts.all > 0 ? (
         <ScrollAwayRow>
-          <Tabs value={tab}>
-            <TabsList aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
-              {ORDER_TABS.map((id) => (
-                <TabsTrigger key={id} value={id} nativeButton={false} render={<Link href={ordersHref(locale, id)} />} className="-mb-px shrink-0">
-                  {fill(t.tabLabel, { label: label(id), count: counts[id] })}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
+            {ORDER_TABS.map((id) => (
+              <TabLink key={id} href={ordersHref(locale, id)} current={id === tab} className="-mb-px shrink-0">
+                {fill(t.tabLabel, { label: label(id), count: counts[id] })}
+              </TabLink>
+            ))}
+          </TabLinks>
         </ScrollAwayRow>
       ) : null}
 

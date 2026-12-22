@@ -64,36 +64,31 @@ async function open(href: string) {
     searchParams: Promise.resolve(Object.fromEntries(url.searchParams)),
   }));
 }
-const tabs = () => within(screen.getByRole('tablist', { name: dict.orders.tabsLabel }));
+const tabs = () => within(screen.getByRole('navigation', { name: dict.orders.tabsLabel }));
 const cards = () => screen.queryAllByRole('article');
 
 beforeEach(() => { cleanup(); jar.clear(); resetMockOrdersState(); nav.pathname = '/vi/account/orders'; routerBack.mockClear(); sessionStorage.clear(); });
 
 describe('the order history page', () => {
-  it('draws a tab for every display status with its count, and marks the one asked for', async () => {
+  it('draws a link for every display status with its count, and marks the one asked for', async () => {
     signIn('u-001');
     const { counts } = await (await listRoute(new Request('http://localhost/api/orders'))).json().then((b) => b.data);
     await open('/vi/account/orders?status=delivered');
     for (const tab of ORDER_TABS) {
       const label = tab === 'all' ? dict.orders.allTab : dict.orders.display[tab];
-      const element = tabs().getByRole('tab', { name: fill(dict.orders.tabLabel, { label, count: counts[tab] }) });
-      expect(element, tab).toHaveAttribute('aria-selected', String(tab === 'delivered'));
+      const element = tabs().getByRole('link', { name: fill(dict.orders.tabLabel, { label, count: counts[tab] }) });
+      if (tab === 'delivered') expect(element, tab).toHaveAttribute('aria-current', 'page');
+      else expect(element, tab).not.toHaveAttribute('aria-current');
     }
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 
   it('has a link for every tab', async () => {
     signIn('u-001');
     await open('/vi/account/orders');
-    const hrefs = tabs().getAllByRole('tab').map((t) => t.getAttribute('href'));
+    const hrefs = tabs().getAllByRole('link').map((t) => t.getAttribute('href'));
     expect(hrefs).toEqual(ORDER_TABS.map((id) => ordersHref('vi', id)));
-  });
-
-  it('logs no console error: the tabs are links, which Base UI must be told are not native buttons', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    signIn('u-001');
-    await open('/vi/account/orders');
-    expect(error.mock.calls.map((args) => String(args[0]))).toEqual([]);
-    error.mockRestore();
   });
 
   it('hands each client order card only the words it reads, not the whole dictionary', async () => {
@@ -120,7 +115,7 @@ describe('the order history page', () => {
   it.each(ORDER_TABS)('following the %s tab shows that tab\'s orders and no others', async (tab) => {
     signIn('u-001');
     await open('/vi/account/orders');
-    const href = tabs().getAllByRole('tab').map((t) => t.getAttribute('href')).find((h) => h === ordersHref('vi', tab));
+    const href = tabs().getAllByRole('link').map((t) => t.getAttribute('href')).find((h) => h === ordersHref('vi', tab));
     expect(href).toBeDefined();
     cleanup();
     await open(href!);
@@ -136,7 +131,7 @@ describe('the order history page', () => {
   it('reads a malformed status or page as "all" and page 1', async () => {
     signIn('u-001');
     await open('/vi/account/orders?status=nope&page=abc');
-    expect(tabs().getByRole('tab', { selected: true })).toHaveTextContent(dict.orders.allTab);
+    expect(tabs().getByRole('link', { current: 'page' })).toHaveTextContent(dict.orders.allTab);
     expect(cards().length).toBeGreaterThan(0);
   });
 
@@ -145,11 +140,11 @@ describe('the order history page', () => {
     await open('/vi/account/orders?status=delivered');
     expect(cards()).toEqual([]);
     expect(screen.getByRole('heading', { name: dict.orders.empty.title })).toBeInTheDocument();
-    expect(tabs().getAllByRole('tab')).toHaveLength(ORDER_TABS.length);
+    expect(tabs().getAllByRole('link')).toHaveLength(ORDER_TABS.length);
     cleanup();
     signIn('u-no-orders');
     await open('/vi/account/orders');
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: dict.orders.tabsLabel })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: dict.orders.empty.title })).toBeInTheDocument();
     expect(screen.getByText(dict.orders.empty.text)).toBeInTheDocument();
   });
