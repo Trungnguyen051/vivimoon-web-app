@@ -44,11 +44,12 @@ export default defineConfig({
             // Bound to localhost, so nothing off this machine can write through it.
             api: { host: '127.0.0.1', allowWrite: true },
             // The outer window must fit the 1440 frame, or Vitest scales the frame down to fit it.
-            // The zone is the shoppers': the CI runner is on UTC. The locale is for the native date field alone, which reads
-            // dd/mm/yyyy for a shopper in Vietnam and mm/dd/yyyy under Chromium's own en-US.
+            // The zone is the shoppers': the CI runner is on UTC.
             // Hinting off gives Linux text the widths it has on a Mac: with it on, 19 stories wrapped a line more than the
             // frames the owner approved (the trial of 22 Dec 2026). The switch does nothing on macOS.
-            provider: playwright({ launchOptions: { args: ['--font-render-hinting=none'] }, contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh', locale: 'en-GB' } }),
+            // The browser's own language is for the native date field alone: day first, as a shopper in Vietnam reads it, not
+            // Chromium's en-US month first. A context's `locale` does not reach that field.
+            provider: playwright({ launchOptions: { args: ['--font-render-hinting=none', '--lang=en-GB'] }, contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh' } }),
             instances: [{ browser: 'chromium', viewport: { width: 1440, height: 900 } }],
           },
         },
