@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { articles, products } from '@/content/mock';
-import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_TABS, searchResultsSchema } from '@/lib/api/schemas/search';
+import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_TABS, searchOpeningSchema, searchResultsSchema } from '@/lib/api/schemas/search';
+import { locales } from '@/lib/i18n/config';
 import { mockSearch } from './mock';
 
 const titles = async (q: string) => (await mockSearch.getResults({ q, tab: 'blog' })).articles.map((a) => a.title.vi);
@@ -57,5 +58,29 @@ describe('the Search results read', () => {
     expect((await mockSearch.getResults({ q: '  gray  ', tab: 'all' })).articleTotal).toBe(2);
     await expect(mockSearch.getResults({ q: '   ', tab: 'all' })).rejects.toThrow();
     await expect(mockSearch.getResults({ q: 'a'.repeat(SEARCH_MAX_LENGTH + 1), tab: 'all' })).rejects.toThrow();
+  });
+});
+
+describe('the opening content read', () => {
+  it('gives the six popular keywords the design draws, and as many in English', async () => {
+    expect((await mockSearch.getOpeningContent('vi')).keywords)
+      .toEqual(['Lens khoá ẩm', 'Gray', 'Lens cận', 'Trong suốt', 'Cách đeo lens', 'Lens 6 tháng']);
+    expect(new Set((await mockSearch.getOpeningContent('en')).keywords).size).toBe(6);
+  });
+
+  it.each(locales)('offers only keywords that find something (%s)', async (locale) => {
+    const { keywords } = await mockSearch.getOpeningContent(locale);
+    expect(keywords.length).toBeGreaterThan(0);
+    for (const q of keywords) {
+      const { lensTotal, articleTotal } = await mockSearch.getResults({ q, tab: 'all' });
+      expect(lensTotal + articleTotal, q).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives the four lenses that sold most, each with the price its card shows', async () => {
+    const opening = searchOpeningSchema.parse(await mockSearch.getOpeningContent('vi'));
+    const sold = products.map((lens) => lens.soldCount ?? 0).sort((a, b) => b - a);
+    expect(opening.lenses.map((lens) => lens.soldCount)).toEqual(sold.slice(0, 4));
+    expect(opening.lenses.filter((lens) => !lens.cardPrice)).toEqual([]);
   });
 });

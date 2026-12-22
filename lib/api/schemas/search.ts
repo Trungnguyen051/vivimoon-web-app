@@ -30,6 +30,17 @@ export const searchResultsSchema = z.object({
   articleTotal: z.number().int().nonnegative(),
 });
 
+/** How many best-selling lenses the opening content holds. */
+export const SEARCH_OPENING_LENSES = 4;
+
+/** The opening content: what Search shows with no words typed, and again when it finds nothing. */
+export const searchOpeningSchema = z.object({
+  /** The popular keywords in the page's language, in the order to show them. */
+  keywords: z.array(searchWordsSchema),
+  lenses: z.array(productSchema).max(SEARCH_OPENING_LENSES),
+});
+
 export type SearchTab = z.infer<typeof searchTabSchema>;
 export type SearchQuery = z.infer<typeof searchQuerySchema>;
 export type SearchResults = z.infer<typeof searchResultsSchema>;
+export type SearchOpening = z.infer<typeof searchOpeningSchema>;
