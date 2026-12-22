@@ -25,16 +25,22 @@ function Segmented() {
   );
 }
 
+/**
+ * Two components share this page. `Tabs` switches a view in place: see the Segmented stories. `TabLinks`
+ * with `TabLink` moves between pages: the Desktop and Mobile stories show those, not `Tabs`.
+ *
+ * @summary `Tabs` (Segmented stories) and the `TabLinks` navigation row (Desktop and Mobile stories).
+ */
 const meta = { title: 'UI/Tabs', component: Tabs } satisfies Meta<typeof Tabs>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The kit's pair as `TabLinks`: the current page with its underline, then another one, at desktop width.
+ * The kit's pair as `TabLinks`, not `Tabs`: the current page with its underline, then another one, at desktop width.
  * Use it to move between the pages of one section, as the account's order and voucher filters.
  *
- * @summary Current and other tab link at desktop width.
+ * @summary `TabLinks`: current and other link at desktop width.
  */
 export const Desktop: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
@@ -48,9 +54,9 @@ export const Desktop: Story = {
   },
 };
 /**
- * Use to check the mobile look of the tab links: the smaller type and thinner underline.
+ * The same `TabLinks` pair, not `Tabs`, on a phone: use to check the smaller type and thinner underline.
  *
- * @summary Current and other tab link at mobile width.
+ * @summary `TabLinks`: current and other link at mobile width.
  */
 export const Mobile: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.

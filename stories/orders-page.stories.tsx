@@ -195,11 +195,18 @@ export const DeliveredTabDesktop: Story = {
   },
 };
 
-/** @summary Use to check a filtered tab on a phone: "Đã giao" marked and only its cards. */
+/** @summary Use to check a filtered tab on a phone: "Đã giao" marked, scrolled into view in the row, and only its cards. */
 export const DeliveredTabMobile: Story = {
   args: { who: 'u-001', tab: 'delivered' }, ...mobile,
   play: async ({ canvas, loaded }) => {
     await expect(canvas.getAllByRole('article')).toHaveLength(loaded.cards.length);
+    const nav = canvas.getByRole('navigation', { name: t.tabsLabel });
+    const row = nav.getBoundingClientRect();
+    const current = within(nav).getByRole('link', { current: 'page' }).getBoundingClientRect();
+    await expect(current.left).toBeGreaterThanOrEqual(row.left);
+    await expect(current.right).toBeLessThanOrEqual(row.right);
+    // The row scrolled, not the page.
+    await expect(window.scrollY).toBe(0);
   },
 };
 

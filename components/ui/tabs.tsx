@@ -32,8 +32,8 @@ function Tabs({
   )
 }
 
-// Kit Account tab (#277): no pill, an underline under the active label. `default` and
-// `line` keep their prop so callers compile and draw that look. `segmented` is the product
+// `default` and `line` draw the kit Account tab's underline (#277), but nothing uses them: the
+// Account tab itself is now `TabLinks` below. `segmented` is the product
 // list's "View mode" (1095:12358, 1125:314): a Neutral/06 tray whose chosen tab is filled
 // Neutral/01; its triggers restyle themselves from the list's `data-variant`.
 const tabsListVariants = cva(
@@ -99,17 +99,38 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
 }
 
 /**
+ * Scrolls the row, never the page, to show the current link when the row mounts. Base UI's tab list
+ * did the same, and like it this does not run again when the current link changes.
+ */
+function showCurrentLink(nav: HTMLElement | null) {
+  const link = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+  if (!nav || !link || nav.scrollWidth <= nav.clientWidth) return
+  // Base UI's sum: unless the row is positioned, it includes the row's own offset in the page, so
+  // the link stops that far short of the right edge. The baseline pictures show that.
+  let left = 0
+  for (let el: Element | null = link; el instanceof HTMLElement && el !== nav; el = el.offsetParent) left += el.offsetLeft
+  const right = left + link.offsetWidth
+  if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth
+  else if (left < nav.scrollLeft) nav.scrollLeft = left
+}
+
+/**
  * A row of links between the pages of one section, drawn as the Account tab (#277): an underline
  * marks the current one. These are navigation links, not tabs, so each is its own Tab stop. Name the
  * row with `aria-label` and compose it with `TabLink`. To switch a view in place use `Tabs`.
  *
  * @summary Underlined navigation links between a section's pages.
  */
-function TabLinks({ className, ...props }: React.ComponentProps<"nav">) {
-  return <nav data-slot="tab-links" className={cn("flex w-fit items-center gap-6 text-neutral-3", className)} {...props} />
+function TabLinks({ className, ...props }: React.ComponentPropsWithoutRef<"nav">) {
+  return <nav ref={showCurrentLink} data-slot="tab-links" className={cn("flex w-fit items-center gap-6 text-neutral-3", className)} {...props} />
 }
 
-/** One link of `TabLinks`; `current` marks the page the shopper is on. */
+/**
+ * One link of `TabLinks`; `current` marks the page the shopper is on. Outside that row use a plain
+ * `Link`; to switch a view in place use `TabsTrigger`.
+ *
+ * @summary One page's link in a `TabLinks` row.
+ */
 function TabLink({ current, className, ...props }: React.ComponentProps<typeof Link> & { current: boolean }) {
   return (
     <Link
