@@ -10,7 +10,7 @@ We considered:
 - Keeping the Google and Apple buttons although they are not drawn. It keeps a way in for those accounts, but it adds controls the design does not have and leaves the undrawn link-phone step to invent.
 - Removing the buttons and deleting the two routes behind them. It is tidier, but the designer's own note suggests the screens may come back, and the routes cost nothing while they sit unused.
 
-We chose to follow the design: the pop-up signs in by phone and password only. The Google and Apple buttons are removed; `/api/auth/google` and `/api/auth/apple` and their mock stay as they are, with nothing calling them, until the designer draws the link-phone step or says it is gone.
+We chose to follow the design: the pop-up signs in by phone and password only. The Google and Apple buttons are removed. `/api/auth/google`, `/api/auth/apple` and their mock were first kept, uncalled, until the designer drew the link-phone step or said it was gone; on 21 December 2026 the designer said phone sign-in only, every other way gone for good (#311), so they are deleted (#424).
 
 ## Consequences
 
