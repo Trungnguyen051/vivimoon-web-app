@@ -11,10 +11,16 @@ import LoyaltyPage from './page';
 /** The member club under the Loyalty Lookup (spec #466, #471): reasons, tier table and join banner. */
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  unstable_rethrow: () => {},
   usePathname: () => '/vi/loyalty',
   useSearchParams: () => new URLSearchParams(),
   notFound: () => { throw new Error('NEXT_NOT_FOUND'); },
 }));
+// Nobody is signed in: the page's read of a member's own result finds no session.
+vi.mock('@/lib/api/server-fetch', async () => {
+  const { fail } = await import('@/tests/auth-popup');
+  return { fetchViaSelf: async () => fail({ code: 'unauthorized', message: 'Sign in' }, 401) };
+});
 
 async function open(locale: Locale = 'vi') {
   render(await LoyaltyPage({ params: Promise.resolve({ locale }) }));
