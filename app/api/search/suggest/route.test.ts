@@ -12,6 +12,10 @@ describe('GET /api/search/suggest', () => {
     expect((await (await get('zzzz')).json()).data).toEqual({ categories: [], products: [], total: 0 });
   });
 
+  it('takes words as long as every Search read does', async () => {
+    expect((await get('a'.repeat(SEARCH_MAX_LENGTH))).status).toBe(200);
+  });
+
   it.each(['', '   ', 'a'.repeat(SEARCH_MAX_LENGTH + 1)])('rejects "%s" and names the field', async (q) => {
     const res = await get(q);
     expect(res.status).toBe(400);
