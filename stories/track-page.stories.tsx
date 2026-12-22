@@ -9,6 +9,7 @@ import { fill } from '@/lib/i18n/fill';
 const dict = getDictionary('vi');
 const t = dict.tracking;
 
+/** `code` is what the shopper typed; `found` reads a seeded order and types its own code. */
 type Args = { code: string; found: boolean };
 
 /**
@@ -32,7 +33,7 @@ const meta = {
     },
   ],
   render: (args, { loaded }) => (
-    <TrackOrderView order={loaded.order} lines={loaded.lines} typed={args.code} signedIn={false} locale="vi" dict={dict} />
+    <TrackOrderView order={loaded.order} lines={loaded.lines} typed={loaded.order?.code ?? args.code} signedIn={false} locale="vi" dict={dict} />
   ),
   args: { code: '', found: false },
 } satisfies Meta<Args>;
@@ -59,7 +60,7 @@ export const IdleMobile: Story = {
   },
 };
 
-/** The round red icon's circle, under the heading's state. */
+/** What both widths show for a code that matches no order: the red circle, the Support link, the code still in the field. */
 async function expectNotFound(canvas: Parameters<NonNullable<Story['play']>>[0]['canvas']) {
   const heading = canvas.getByRole('heading', { level: 2, name: t.notFoundTitle });
   await expect(heading).toBeVisible();
@@ -85,20 +86,21 @@ export const NotFoundMobile: Story = {
   play: async ({ canvas }) => expectNotFound(canvas),
 };
 
+async function expectFound(canvas: Parameters<NonNullable<Story['play']>>[0]['canvas'], code: string) {
+  await expect(canvas.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code }) })).toBeVisible();
+  await expect(canvas.getByRole('textbox', { name: t.code })).toHaveValue(code);
+}
+
 /** @summary Use to check the found order under the new hero at 1440; the result's own look changes in the next ticket. */
 export const FoundDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  args: { code: 'VVM-SEED0001', found: true },
-  play: async ({ canvas, loaded }) => {
-    await expect(canvas.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: loaded.order.code }) })).toBeVisible();
-  },
+  args: { found: true },
+  play: async ({ canvas, loaded }) => expectFound(canvas, loaded.order.code),
 };
 
 /** @summary Use to check the found order under the new hero on a phone. */
 export const FoundMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  args: { code: 'VVM-SEED0001', found: true },
-  play: async ({ canvas, loaded }) => {
-    await expect(canvas.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: loaded.order.code }) })).toBeVisible();
-  },
+  args: { found: true },
+  play: async ({ canvas, loaded }) => expectFound(canvas, loaded.order.code),
 };

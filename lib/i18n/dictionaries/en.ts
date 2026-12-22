@@ -525,7 +525,7 @@ export const en = {
   tracking: {
     eyebrow: 'Orders', title: 'Track your order',
     subtitle: 'Enter your phone number to see your total spend, your current member tier and the privileges waiting for you',
-    code: 'Order code / Tracking code', placeholder: 'Enter your order code, e.g. #VV001234',
+    code: 'Order code / Carrier tracking code', placeholder: 'Enter your order code, e.g. #VV001234',
     helper: 'Your order code is sent by email or SMS when you place the order, e.g. #VV001234',
     submit: 'Look up', submitDesktop: 'Look up order',
     idle: 'Enter an order code to see the result.',

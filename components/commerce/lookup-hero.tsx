@@ -1,4 +1,6 @@
 import Image from 'next/image';
+import { PageContainer } from '@/components/layout/page-container';
+import { FieldDescription } from '@/components/ui/field';
 
 /**
  * The top of the two lookup pages: a grey band, over it a white card with an eyebrow, the page's `h1`, a line of text and the
@@ -25,7 +27,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
       <div data-slot="lookup-band" className="relative h-45 bg-neutral-6 lg:h-100 lg:bg-neutral-5">
         {picture ? <Image src={picture} alt="" fill sizes="100vw" className="object-cover" /> : null}
       </div>
-      <div className="relative -mt-[70px] px-4 md:px-10 lg:-mt-[83px]">
+      <PageContainer className="relative -mt-[70px] py-0 md:py-0 lg:-mt-[83px]">
         <div
           data-slot="lookup-card"
           className="mx-auto flex max-w-[1200px] flex-col gap-4 rounded-[20px] bg-white p-5 drop-shadow-[0_8px_12px_#00000014] lg:flex-row lg:items-start lg:gap-12 lg:rounded-[40px] lg:p-10 lg:shadow-card-1 lg:drop-shadow-none"
@@ -36,6 +38,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
               {eyebrow}
             </p>
             <div className="flex flex-col gap-4 lg:gap-2">
+              {/* Desktop fills the title with the frames' `color/ink` #111, which has no token. */}
               <h1 className="text-title-24 text-neutral-1 lg:text-title-48 lg:text-[#111]">{title}</h1>
               <p className="text-body-14 text-neutral-2 lg:text-body-16">{text}</p>
             </div>
@@ -44,7 +47,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
             {children}
           </div>
         </div>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -62,11 +65,11 @@ export function LookupHelper({ id, icon, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <p className="flex items-center justify-center gap-1.5 text-body-12 text-neutral-3 lg:gap-2 lg:text-body-14">
+    <FieldDescription className="flex items-center justify-center gap-1.5 text-neutral-3 lg:gap-2">
       <span aria-hidden className="flex shrink-0 [&_svg]:size-4 [&_svg]:stroke-[2.25] lg:[&_svg]:size-6 lg:[&_svg]:stroke-[1.5]">
         {icon}
       </span>
       <span id={id} className="min-w-0">{children}</span>
-    </p>
+    </FieldDescription>
   );
 }
