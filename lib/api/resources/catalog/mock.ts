@@ -44,8 +44,7 @@ function applies(p: Product, query: ProductQuery): boolean {
     if (picked.length && !picked.some((id) => group.options.find((o) => o.id === id)?.matches(p))) return false;
   }
   if (query.rx !== undefined && !inStockForBothEyes(p, query.rx)) return false;
-  if (query.ids !== undefined && !splitSet(query.ids).includes(p.id)) return false;
-  return query.q === undefined || matchesSearch(p, query.q);
+  return query.ids === undefined || splitSet(query.ids).includes(p.id);
 }
 
 /** The discount a lens's cheapest variant carries, as a share of its compare-at price; 0 without one. */
@@ -93,8 +92,8 @@ export const mockCatalog = {
   },
 
   /**
-   * The Listing read (spec #365): a Collection, narrowed by the query's filters, Default Rx and
-   * Search words, in its sort, one page of `LISTING_PAGE_SIZE`. With it, what the page draws its
+   * The Listing read (spec #365): a Collection, narrowed by the query's filters and Default Rx,
+   * in its sort, one page of `LISTING_PAGE_SIZE`. With it, what the page draws its
    * controls from: the filter groups and the powers. A page past the end is answered with the
    * last page. Null for a Collection that does not exist.
    */
@@ -126,7 +125,7 @@ export const mockCatalog = {
    * how many lenses each holds, the first three results in best-selling order, and the total.
    */
   async searchSuggestions(q: string): Promise<SearchSuggestions> {
-    const result = await this.listProducts({ q, sort: 'bestselling' });
+    const result = (await this.listProducts({ sort: 'bestselling' })).filter((p) => matchesSearch(p, q));
     if (result.length === 0) return { categories: [], products: [], total: 0 };
     const categories = suggestedCategories(q, Infinity)
       .map((category) => ({

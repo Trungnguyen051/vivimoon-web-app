@@ -52,9 +52,9 @@ export function buyBoxSpecLine(product: Product, dict: Dictionary, locale: Local
 
 /**
  * Whether the quiz card takes its slot in the list's grid (spec #365): not with two or more filter
- * groups on, a total under six, Search words, or once it was answered or closed this visit. The power
+ * groups on, a total under six, or once it was answered or closed this visit. The power
  * is not a filter group.
  */
 export const showQuizCard = (listing: Listing, total: number, dismissed: boolean) =>
-  !dismissed && !listing.query.q?.trim() && total >= 6
+  !dismissed && total >= 6
   && FILTER_GROUP_IDS.filter((group) => listing.picked[group].length > 0).length < 2;

@@ -1,13 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import CollectionPage from './page';
+import SearchPage from '../../search/page';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 import { LISTING_PAGE_SIZE, LISTING_SORTS, type Product } from '@/lib/api/schemas/catalog';
 import { CARD_VIEWS, cardImage } from '@/lib/products/plp-card';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
+import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import { quiz } from '@/content/mock/quiz';
 import { fill } from '@/lib/i18n/fill';
 
@@ -36,6 +41,17 @@ async function open(address: string, locale: 'vi' | 'en' = 'vi') {
     params: Promise.resolve({ locale, slug }),
     searchParams: Promise.resolve(searchParams),
   }));
+}
+
+/** Where the page forwards an address to, or null when it opens there. */
+async function forwarded(address: string, locale: 'vi' | 'en'): Promise<string | null> {
+  try {
+    await open(address, locale);
+    return null;
+  } catch (error) {
+    if (isRedirectError(error)) return getURLFromRedirectError(error);
+    throw error;
+  }
 }
 
 /** The lenses the grid shows, in order, by the product page each card opens. */
@@ -283,16 +299,33 @@ describe('the product list page (spec #365, #368)', () => {
     await expect(open(`/vi/collection/${slug}`)).rejects.toThrow();
   });
 
-  it('keeps ?q= as before: the search heading and its results', async () => {
-    const dict = getDictionary('vi');
-    await open('/vi/collection/all-lenses?q=nâu');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('nâu');
-    const { products } = (await mockCatalog.getListing({ q: 'nâu' }))!;
-    for (const p of products) expect(screen.getAllByText(p.name).length).toBeGreaterThan(0);
-    await open('/vi/collection/all-lenses?q=zzzz');
-    expect(screen.getByText(new RegExp(dict.search.breadcrumb))).toBeInTheDocument();
-    // The empty search's way on is the product list, no longer the scored quiz (spec #365).
-    expect(screen.getByRole('link', { name: dict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
+  describe.each(locales)('an old link with ?q= (%s, #487)', (locale) => {
+    it.each([
+      ['all-lenses', 'q=gray'],
+      ['all-lenses', 'color=brown,black&rx=-1,-1&sort=price-asc&view=eye&page=2&q=%20gray%20&utm_source=zalo'],
+      ['sale', 'replacement=monthly&q=gray'],
+    ])('forwards %s?%s to the Lens tab for the words, everything else dropped', async (slug, query) => {
+      const to = await forwarded(`/${locale}/collection/${slug}?${query}`, locale);
+      expect(to).toBe(`/${locale}/search?q=gray&tab=lens`);
+
+      const { lenses, lensTotal } = await mockSearch.getResults({ q: 'gray', tab: 'lens' });
+      expect(lensTotal).toBeGreaterThan(0);
+      cleanup();
+      render(await SearchPage({
+        params: Promise.resolve({ locale }),
+        searchParams: Promise.resolve(Object.fromEntries(new URL(to!, 'https://vivimoon.test').searchParams)),
+      }));
+      const t = getDictionary(locale).search;
+      expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent(fill(t.tabLabel, { label: t.tabs.lens, count: lensTotal }));
+      expect(await shownNames()).toEqual(gridNames(lenses));
+    });
+
+    it.each(['q=', 'q=%20%20', `q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('opens the list as without it for %s', async (query) => {
+      const address = `/${locale}/collection/all-lenses?color=brown&${query}`;
+      expect(await forwarded(address, locale)).toBeNull();
+      expect(await shownNames()).toEqual(gridNames((await mockCatalog.getListing({ color: 'brown' }))!.products));
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent((await mockCatalog.getCollection('all-lenses'))!.title[locale]);
+    });
   });
 
   it('404s an unknown Collection', async () => {
@@ -355,11 +388,8 @@ describe('the quiz card on the product list (spec #365, #374)', () => {
     expect(card()).toBeNull();
   });
 
-  it.each([
-    ['two filter groups on', '/vi/collection/all-lenses?color=brown&replacement=daily'],
-    ['Search words', '/vi/collection/all-lenses?q=lens'],
-  ])('is left out with %s', async (_, address) => {
-    await open(address);
+  it('is left out with two filter groups on', async () => {
+    await open('/vi/collection/all-lenses?color=brown&replacement=daily');
     expect(card()).toBeNull();
   });
 

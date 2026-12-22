@@ -487,7 +487,7 @@ export const vi: Dictionary = {
     field: { label: 'Từ khoá tìm kiếm', placeholder: 'Tìm mẫu lens, bài viết…', clear: 'Xoá từ khoá' },
     tabsLabel: 'Lọc kết quả theo loại', tabLabel: '{label} ({count})',
     tabs: { all: 'Tất cả', lens: 'Lens', blog: 'Bài viết' },
-    resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',
+    resultsFor: 'Kết quả cho “{q}”', none: 'Không tìm thấy lens nào cho “{q}”',
     popular: 'Tìm kiếm phổ biến', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá',
     categories: 'Danh mục gợi ý', products: 'Sản phẩm phù hợp', seeAll: 'Xem tất cả {n} kết quả cho “{q}”',
   },

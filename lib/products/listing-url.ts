@@ -98,13 +98,13 @@ export const setRx = (params: URLSearchParams, rx: DefaultRx, { keepPage = false
 
 export const clearRx = (params: URLSearchParams) => edited(params, (next) => next.delete('rx'));
 
-/** "Xoá lọc": the eight filter params go; the power, the sort, the view and the Search words stay. */
+/** "Xoá lọc": the eight filter params go; the power, the sort and the view stay. */
 export const clearFilters = (params: URLSearchParams) =>
   edited(params, (next) => FILTER_KEYS.forEach((key) => next.delete(key)));
 
 /**
  * Puts exactly these filters on, in place of the ones on: the quiz's answers (spec #365). The power,
- * the sort, the view and the Search words stay, as with "Xoá lọc". An option given twice is on once.
+ * the sort and the view stay, as with "Xoá lọc". An option given twice is on once.
  */
 export const setFilters = (params: URLSearchParams, filters: TileFilter[]) =>
   filters.reduce(

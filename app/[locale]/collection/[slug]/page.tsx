@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
@@ -13,12 +13,12 @@ import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/c
 import Image from 'next/image';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
 import { cardImage } from '@/lib/products/plp-card';
-import { clearFilters, listingHref, productListPath, readListing, setPage } from '@/lib/products/listing-url';
+import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
+import { readSearch, searchHref } from '@/lib/search/search-url';
 import { discovery } from '@/lib/api/resources/discovery';
 import {
   Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
 } from '@/components/ui/pagination';
-import { popularSearches } from '@/content/search';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -27,7 +27,6 @@ import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { PageContainer } from '@/components/layout/page-container';
-import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
 
 export default async function CollectionPage({
@@ -41,6 +40,9 @@ export default async function CollectionPage({
   if (!isLocale(locale)) notFound();
   const l = locale as Locale;
   const dict = getDictionary(l);
+  // An old Search link: its words are looked up on the results page, its filters dropped (ADR 0031).
+  const asked = readSearch(sp);
+  if (asked) redirect(searchHref(l, asked.q, 'lens'));
 
   const listing = readListing(sp);
   const { query, view, isFiltered } = listing;
@@ -56,43 +58,24 @@ export default async function CollectionPage({
 
   const unfilteredHref = `/${l}/collection/${slug}`;
   const pageHref = (n: number) => listingHref(unfilteredHref, setPage(listing.params, n));
-  // A Search's results (#259).
-  const searched = query.q;
 
   return (
     <PageTransition>
       <PageContainer className="pt-3 lg:pt-4">
-        {searched ? (
-          <>
-            <Breadcrumb aria-label={dict.common.breadcrumb} className="mb-4">
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link href={unfilteredHref} />}>{title}</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem><BreadcrumbPage>{dict.search.breadcrumb}</BreadcrumbPage></BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-            <h1 className="mb-6 text-3xl font-semibold tracking-tight md:mb-8 md:text-4xl">{fill(dict.search.resultsFor, { q: searched })}</h1>
-          </>
-        ) : (
-          <>
-            <Breadcrumb aria-label={dict.common.breadcrumb}>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink render={<Link href={`/${l}/products`} />}>{dict.nav.products}</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem><BreadcrumbPage>{title}</BreadcrumbPage></BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-            {/* The banner draws the title; the heading names the Collection for assistive technology. */}
-            <h1 className="sr-only">{title}</h1>
-            <div className="relative mt-3 mb-4 aspect-[2721/497] overflow-hidden rounded-xl lg:mt-10 lg:mb-10 lg:rounded-[40px]">
-              <Image src={collection.bannerImage} alt="" fill priority sizes="(min-width: 1024px) 1360px, 100vw" className="object-cover" />
-            </div>
-          </>
-        )}
+        <Breadcrumb aria-label={dict.common.breadcrumb}>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink render={<Link href={`/${l}/products`} />}>{dict.nav.products}</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem><BreadcrumbPage>{title}</BreadcrumbPage></BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+        {/* The banner draws the title; the heading names the Collection for assistive technology. */}
+        <h1 className="sr-only">{title}</h1>
+        <div className="relative mt-3 mb-4 aspect-[2721/497] overflow-hidden rounded-xl lg:mt-10 lg:mb-10 lg:rounded-[40px]">
+          <Image src={collection.bannerImage} alt="" fill priority sizes="(min-width: 1024px) 1360px, 100vw" className="object-cover" />
+        </div>
         <ListingFrame
           dict={dict}
           filters={<CollectionFilters dict={dict} locale={l} groups={groups} powers={powers} />}
@@ -115,30 +98,10 @@ export default async function CollectionPage({
                 <EmptyMedia variant="icon">
                   <SearchLg />
                 </EmptyMedia>
-                <EmptyTitle>
-                  {searched && !isFiltered ? fill(dict.search.none, { q: searched }) : dict.collection.noResults}
-                </EmptyTitle>
+                <EmptyTitle>{dict.collection.noResults}</EmptyTitle>
               </EmptyHeader>
               {/* A real control, not an instruction (#43): "Xoá lọc" clears the filters and keeps the rest. */}
-              {searched && !isFiltered ? (
-                // Nothing matches the words themselves: other ways in, not a way back to the same empty page.
-                <EmptyContent>
-                  <p className="text-sm text-muted-foreground">{dict.search.popular}</p>
-                  <ul className="flex flex-wrap justify-center gap-2">
-                    {popularSearches[l].map((keyword) => (
-                      <li key={keyword}>
-                        <Link
-                          href={`${unfilteredHref}?q=${encodeURIComponent(keyword)}`}
-                          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'rounded-none')}
-                        >
-                          {keyword}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={productListPath(l)} className="text-sm underline underline-offset-4">{dict.collection.browseAll}</Link>
-                </EmptyContent>
-              ) : isFiltered ? (
+              {isFiltered ? (
                 <EmptyContent>
                   <Link href={listingHref(unfilteredHref, clearFilters(listing.params))} className={cn(buttonVariants({ variant: 'outline' }))}>
                     {dict.filters.clearFilters}

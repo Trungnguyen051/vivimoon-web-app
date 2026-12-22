@@ -57,6 +57,11 @@ describe.each([
     expect(data.total).toBe(3);
   });
 
+  it('ignores q: words are for Search (#487)', async () => {
+    expect(await json('?q=gray&color=brown')).toEqual(await json('?color=brown'));
+    expect((await get(`?q=${'x'.repeat(500)}`)).status).toBe(200);
+  });
+
   it('ignores blank params rather than rejecting them', async () => {
     expect((await get('?type=&color=')).status).toBe(200);
   });

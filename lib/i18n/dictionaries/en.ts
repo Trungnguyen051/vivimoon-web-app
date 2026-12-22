@@ -480,7 +480,7 @@ export const en = {
     field: { label: 'Search words', placeholder: 'Search lenses and articles…', clear: 'Clear the words' },
     tabsLabel: 'Filter results by kind', tabLabel: '{label} ({count})',
     tabs: { all: 'All', lens: 'Lenses', blog: 'Articles' },
-    resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',
+    resultsFor: 'Results for “{q}”', none: 'No lenses found for “{q}”',
     popular: 'Popular searches', recent: 'Recent searches', clearRecent: 'Clear',
     categories: 'Suggested categories', products: 'Matching lenses', seeAll: 'See all {n} results for “{q}”',
   },
