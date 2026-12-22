@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+import { SiteShell } from '@/components/layout/site-shell';
 import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { OrdersView } from '@/app/[locale]/account/orders/orders-view';
 import { withProducts } from '@/components/commerce/history-lines';
+import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
 import { useSessionStore } from '@/features/session/session-store';
@@ -50,7 +52,7 @@ const meta = {
       }));
       // A second page: the same read, drawn as page 2 of 2.
       const paged = args.secondPage ? { ...list, page: 2, pageCount: 2 } : list;
-      return { list: paged, cards, member: (await mockLoyalty.get(args.who)).member };
+      return { list: paged, cards, member: (await mockLoyalty.get(args.who)).member, menu: await mockCatalog.getProductMenu() };
     },
   ],
   render: (args, { loaded }) => (
@@ -104,26 +106,74 @@ export const AllDesktop: Story = {
       await expect(canvas.getAllByText(t.display[status]).length).toBeGreaterThan(0);
     }
     await expect(canvas.getAllByRole('button', { name: t.buyAgain }).length).toBeGreaterThan(0);
+    // The phone's sticky row is a phone's only.
+    await expect(getComputedStyle(canvas.getByRole('tablist').closest('[data-scroll-away]')!).position).toBe('static');
   },
 };
 
-/**
- * @summary Use to check "Tất cả" on a phone: tabs that scroll sideways and leave with the page, the title bar and cards with the short "Chi tiết" (1355:25320).
- *
- * The frames' note 1355:26380 asks for a sticky row; the owner overruled it (spec #425, round 2). The play function scrolls the page and
- * checks the row moved up by as much.
- */
+/** @summary Use to check "Tất cả" on a phone: tabs that scroll sideways, the title bar and cards with the short "Chi tiết" (1355:25320). */
 export const AllMobile: Story = {
   args: { who: 'u-001', tab: 'all' }, ...mobile,
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('link', { name: t.card.details }).length).toBeGreaterThan(0);
-    const row = canvas.getByRole('tablist');
-    await expect(row).toBeVisible();
-    const top = row.getBoundingClientRect().top;
-    window.scrollTo({ top: 300, behavior: 'instant' });
-    await expect(window.scrollY).toBeGreaterThan(0);
-    await expect(row.getBoundingClientRect().top).toBeCloseTo(top - window.scrollY, 0);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    await expect(canvas.getByRole('tablist')).toBeVisible();
+  },
+};
+
+/**
+ * @summary Use to check the header and tabs on a scrolling phone: both leave on the way down and return together on the way up.
+ *
+ * Scroll the story by hand. No frame draws the motion; note 1355:26380 asks for the sticky row. The play function scrolls down and up,
+ * and checks both stay for keyboard focus and an open search; it ends at the top of the page.
+ */
+export const ScrollingMobile: Story = {
+  args: { who: 'u-001', tab: 'all' }, ...mobile,
+  render: (args, { loaded }) => (
+    <SiteShell locale="vi" dict={dict} menu={loaded.menu}>
+      <AccountShell
+        locale="vi"
+        name={NAMES[args.who]}
+        member={loaded.member}
+        dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}
+      >
+        <OrdersView list={loaded.list} cards={loaded.cards} tab={args.tab} locale="vi" dict={dict} />
+      </AccountShell>
+    </SiteShell>
+  ),
+  play: async ({ canvas }) => {
+    const header = document.querySelector('[data-site-header]')!;
+    const row = canvas.getByRole('tablist').closest('[data-scroll-away]')!;
+    const scroll = (top: number) => window.scrollTo({ top, behavior: 'instant' });
+    /** The row right under the header, both whole on screen. */
+    const shown = () => waitFor(() => {
+      expect(header.getBoundingClientRect().top).toBeCloseTo(0, 0);
+      expect(row.getBoundingClientRect().top).toBeCloseTo(header.getBoundingClientRect().bottom, 0);
+    });
+    const hidden = () => waitFor(() => {
+      expect(header.getBoundingClientRect().bottom).toBeLessThanOrEqual(0);
+      expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(0.5);
+    });
+
+    scroll(600);
+    await hidden();
+    scroll(500);
+    await shown();
+    scroll(700);
+    await hidden();
+    // Keyboard focus in the row brings both back, and they stay while it is there.
+    canvas.getAllByRole('tab')[0].focus({ preventScroll: true });
+    await shown();
+    (document.activeElement as HTMLElement).blur();
+    await hidden();
+    scroll(600);
+    await shown();
+    await userEvent.click(within(header as HTMLElement).getByRole('button', { name: dict.common.search }));
+    scroll(800);
+    await new Promise((done) => setTimeout(done, 400));
+    await shown();
+    await userEvent.keyboard('{Escape}');
+    scroll(0);
+    await waitFor(() => expect(header.getBoundingClientRect().top).toBeGreaterThan(0));
   },
 };
 

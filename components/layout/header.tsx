@@ -66,8 +66,9 @@ export function Header({ locale, dict, menu }: {
   }, [searchOpen]);
 
   // `data-site-header`: the toast stack starts under this element's bottom edge (`ToastHost`).
+  // On a phone it is `--site-header-height` tall: the order history's tabs stick at that offset (app/globals.css).
   return (
-    <header data-site-header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] lg:border-b-0">
+    <header data-site-header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] max-lg:h-(--site-header-height) lg:border-b-0">
       <div className="relative flex items-center px-2 py-1 lg:px-8 lg:py-4">
         <Link href={homePath(locale)} className="ml-2 hidden lg:block">
           <Logo className="h-12" priority />

@@ -14,6 +14,7 @@ import { productListPath } from '@/lib/products/listing-url';
 import { cn } from '@/lib/utils/cn';
 import { RefreshAfterActions } from '@/components/commerce/cancel-order-dialog';
 import { OrderCard, type OrderCardDict } from './order-card';
+import { ScrollAwayRow } from './scroll-away-row';
 
 /** The words a client order card reads, picked here on the server so the whole dictionary does not cross to the browser. */
 function orderCardDict({ orders, common, rx, collection, filters, cart }: Dictionary): OrderCardDict {
@@ -39,7 +40,8 @@ export type OrdersViewProps = {
 
 /**
  * The order history page below the frame (`1295:28284`, `1355:25320`; empty `1295:28099`, `1355:25254`): the title, a tab for each
- * display status with its count (each tab an address, the row scrolls sideways on a phone and scrolls away with the page), the page's order cards and the kit's
+ * display status with its count (each tab an address, the row scrolls sideways on a phone, sticks under the site header
+ * and hides and returns with it: `ScrollAwayRow`), the page's order cards and the kit's
  * Pagination under them. With no orders at all the tabs go and the empty state shows; a tab with none shows the same empty state.
  * It takes the server page's read as props, so a story renders it with mock data.
  *
@@ -59,15 +61,17 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
       <AccountTitle>{t.title}</AccountTitle>
 
       {counts.all > 0 ? (
-        <Tabs value={tab}>
-          <TabsList aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
-            {ORDER_TABS.map((id) => (
-              <TabsTrigger key={id} value={id} nativeButton={false} render={<Link href={ordersHref(locale, id)} />} className="-mb-px shrink-0">
-                {fill(t.tabLabel, { label: label(id), count: counts[id] })}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <ScrollAwayRow>
+          <Tabs value={tab}>
+            <TabsList aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
+              {ORDER_TABS.map((id) => (
+                <TabsTrigger key={id} value={id} nativeButton={false} render={<Link href={ordersHref(locale, id)} />} className="-mb-px shrink-0">
+                  {fill(t.tabLabel, { label: label(id), count: counts[id] })}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </ScrollAwayRow>
       ) : null}
 
       {cards.length > 0 ? (
