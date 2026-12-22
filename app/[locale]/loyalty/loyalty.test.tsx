@@ -54,6 +54,9 @@ function network(answers: { lookup?: (body: { phone: string; lookupToken?: strin
     if (path === '/api/loyalty/lookup') return lookup(JSON.parse(init.body));
     if (path === '/api/auth/otp/request') return (answers.send ?? (() => ok(CHALLENGE)))();
     if (path === '/api/auth/otp/verify') return (answers.verify ?? (() => ok({ kind: 'lookup', lookupToken: TOKEN })))();
+    if (path === '/api/auth/logout') return ok(null);
+    // The Account Menu's own reads, when a test opens it: its rows work without them.
+    if (path === '/api/loyalty' || path === '/api/vouchers') return DOWN();
     throw new Error(`unexpected request: ${path}`);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -93,6 +96,15 @@ async function typeCode(dict: Dict) {
 const result = (dict: Dict) => screen.findByRole('region', { name: dict.loyaltyLookup.result });
 const noResult = (dict: Dict) => expect(screen.queryByRole('region', { name: dict.loyaltyLookup.result })).not.toBeInTheDocument();
 const reloadButton = (dict: Dict) => screen.getByRole('button', { name: dict.loyaltyLookup.reload });
+/** Signs out from the Account Menu, through its confirm; the page is then read again. */
+async function signOut(dict: Dict) {
+  const menu = render(<AccountMenu open onOpenChange={() => {}} locale="vi" dict={dict} />);
+  await userEvent.click(await screen.findByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
+  const confirm = await screen.findByRole('dialog', { name: dict.accountMenu.signOut.title });
+  await userEvent.click(within(confirm).getByRole('button', { name: dict.accountMenu.signOut.confirm }));
+  await waitFor(() => expect(nav.refresh).toHaveBeenCalledOnce());
+  menu.unmount();
+}
 const greeting = (name: string) => screen.getByRole('heading', { level: 2, name: `Xin chào, ${name}` });
 
 beforeEach(() => {
@@ -477,12 +489,27 @@ describe("a member's own result", () => {
     expect(screen.queryByText(OWN.name!)).not.toBeInTheDocument();
   });
 
-  it('goes with the session on signing out, and so does a number looked up since', async () => {
-    network();
-    const { dict, refresh } = await open();
+  it("hides another number's result at a reload its unlock no longer allows, and asks a code for that number", async () => {
+    let live = true;
+    network({ lookup: ({ lookupToken }) => (lookupToken && live ? ok(RESULT) : UNVERIFIED()) });
+    const { dict } = await open();
     await askFor(dict);
     await typeCode(dict);
+    await waitFor(() => expect(greeting('Minh Anh')).toHaveFocus());
+    await popupGone();
+    live = false;
+    await userEvent.click(reloadButton(dict));
+    expect(within(await popup(dict)).getByText(/0938 123 123/)).toBeInTheDocument();
+    expect(screen.queryByText(RESULT.name!)).not.toBeInTheDocument();
+    expect(screen.getByText(OWN.name!)).toBeInTheDocument();
+  });
+
+  it('goes with the session on signing out, and so does a number looked up since', async () => {
+    network({ lookup: () => ok(RESULT) });
+    const { dict, refresh } = await open();
+    await askFor(dict);
     await waitFor(() => expect(greeting('Minh Anh')).toBeInTheDocument());
+    await signOut(dict);
     selfFetch.mockImplementation(async () => signedOut());
     await refresh();
     noResult(dict);
@@ -523,6 +550,30 @@ describe("a member's own result", () => {
     selfFetch.mockImplementation(async () => ok({ ...OWN, updatedAt: '2026-11-12T04:00:00.000Z' }));
     await refresh();
     expect(greeting(OWN.name!)).toBeInTheDocument();
+  });
+
+  it('goes on signing out, also when the page could not read it and their number was typed instead', async () => {
+    selfFetch.mockImplementation(async () => DOWN());
+    network({ lookup: () => ok(OWN) });
+    const { dict, refresh } = await open();
+    await askFor(dict, OWN.phone);
+    await waitFor(() => expect(greeting(OWN.name!)).toBeInTheDocument());
+    await signOut(dict);
+    selfFetch.mockImplementation(async () => signedOut());
+    await refresh();
+    noResult(dict);
+  });
+
+  it('says so when signing in from this page cannot read it, in place of a number looked up before', async () => {
+    selfFetch.mockImplementation(async () => signedOut());
+    network({ lookup: () => ok(RESULT) });
+    const { dict, t, refresh } = await open();
+    await askFor(dict);
+    await result(dict);
+    selfFetch.mockImplementation(async () => DOWN());
+    await refresh();
+    expect(screen.getByRole('alert')).toHaveTextContent(t.failed);
+    noResult(dict);
   });
 
   it.each(locales)('leaves the form and says so when it cannot be read, in %s', async (locale) => {

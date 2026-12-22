@@ -36,7 +36,7 @@ export default async function LoyaltyPage({ params }: Props) {
       <div data-footer-flush className="flex w-full flex-col">
         <LoyaltyView
           // A new server read starts the view again: signing in or out, or the Account Menu's tier card, wins over a phone looked up before.
-          key={own && own !== 'failed' ? `${own.phone} ${own.updatedAt}` : 'form'}
+          key={own === 'failed' ? 'failed' : own ? `${own.phone} ${own.updatedAt}` : 'signed-out'}
           own={own}
           locale={locale}
           dict={{ loyaltyLookup, auth, tiers, accountMenu: { topTier: accountMenu.topTier }, close: common.close, invalidPhone: checkout.errors.invalidPhone }}
