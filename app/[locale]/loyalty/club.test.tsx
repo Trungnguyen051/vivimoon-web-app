@@ -51,6 +51,12 @@ describe('the member club on the Loyalty Lookup page', () => {
     ]);
   });
 
+  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
+  it('marks itself for the footer straight under it, as the frames draw', async () => {
+    await open();
+    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
+  });
+
   it('gives the four reasons in the words of the frames', async () => {
     await open();
     const section = within(screen.getByRole('region', { name: 'Tại sao nên tham gia Vivimoon Club?' }));
@@ -82,45 +88,69 @@ describe('the member club on the Loyalty Lookup page', () => {
     for (const [i, tier] of TIERS.entries()) expect(within(cards[i]).getAllByRole('definition').map(plain)).toEqual(DRAWN[tier]);
   });
 
-  it('shows the four moments, each with its caption, in a row the keyboard can reach', async () => {
-    await open();
-    const row = within(screen.getByRole('region', { name: 'Vivimoon moments' })).getByRole('group', { name: 'Vivimoon moments' });
+  it.each(locales)('shows the four moments, each with its caption, in a row the keyboard can reach, in %s', async (locale) => {
+    const { loyaltyClub } = await open(locale);
+    const name = loyaltyClub.moments.title;
+    const row = within(screen.getByRole('region', { name })).getByRole('group', { name });
     expect(row).toHaveAttribute('tabindex', '0');
-    expect(within(row).getAllByRole('figure').map(plain)).toEqual([
-      'Makeup cùng Vivimoon', 'Quà sinh nhật lens 6 tháng', 'Lens trên mắt thật', 'Đổi màu mới – không lo',
-    ]);
+    expect(within(row).getAllByRole('figure').map(plain)).toEqual({
+      vi: ['Makeup cùng Vivimoon', 'Quà sinh nhật lens 6 tháng', 'Lens trên mắt thật', 'Đổi màu mới – không lo'],
+      en: ['Makeup with Vivimoon', '6-month birthday lenses', 'Lenses on real eyes', 'A new colour – no worries'],
+    }[locale]);
   });
 
-  it('quotes the four drawn members twice, with the tier the desktop frame gives them', async () => {
-    const { tiers } = await open();
-    const cards = within(screen.getByRole('region', { name: 'Chia sẻ của hội viên' })).getAllByRole('figure').map(plain);
-    const drawn = [
-      ['Minh Anh', tiers.vilenser, '“Sinh nhật năm nay được tặng nguyên đôi lens 6 tháng, vào giỏ là tự về 0₫ luôn, không cần nhập mã gì cả”'],
-      ['Thu Trang', tiers['vip-vilenser'], '“Đổi màu lens lần đầu mà không mất tích lũy, phần chênh lệch còn được cộng thêm. Rất yên tâm khi mua”'],
-      ['Khánh Linh', tiers['svip-vilenser'], '“Chỉ cần nhập số điện thoại là xem được hạng và các đơn đang tạm tính, rõ ràng từng ngày.”'],
-      ['Bảo Ngọc', tiers.vilenser, '“Giảm 10% tự động mỗi đơn nên mua combo nước nhỏ mắt kèm lens lúc nào cũng được freeship”'],
-    ].map((parts) => parts.join(''));
+  it.each(locales)('quotes the four drawn members twice, with the tier the desktop frame gives them, in %s', async (locale) => {
+    const { tiers, loyaltyClub } = await open(locale);
+    const cards = within(screen.getByRole('region', { name: loyaltyClub.testimonials.title })).getAllByRole('figure').map(plain);
+    const quotes = {
+      vi: [
+        'Sinh nhật năm nay được tặng nguyên đôi lens 6 tháng, vào giỏ là tự về 0₫ luôn, không cần nhập mã gì cả',
+        'Đổi màu lens lần đầu mà không mất tích lũy, phần chênh lệch còn được cộng thêm. Rất yên tâm khi mua',
+        'Chỉ cần nhập số điện thoại là xem được hạng và các đơn đang tạm tính, rõ ràng từng ngày.',
+        'Giảm 10% tự động mỗi đơn nên mua combo nước nhỏ mắt kèm lens lúc nào cũng được freeship',
+      ],
+      en: [
+        'This birthday I was given a whole pair of 6-month lenses. In the cart it went to 0₫ by itself, no code to type',
+        'I changed my lens colour for the first time and lost none of my total; the difference was even added to it. I buy with real peace of mind',
+        'I only type my phone number to see my tier and the orders still being counted, clear every day.',
+        'With 10% off every order automatically, buying eye drops with my lenses always gets me free shipping',
+      ],
+    }[locale];
+    const members = [['Minh Anh', tiers.vilenser], ['Thu Trang', tiers['vip-vilenser']], ['Khánh Linh', tiers['svip-vilenser']], ['Bảo Ngọc', tiers.vilenser]];
+    const drawn = members.map(([name, tier], i) => `${name}${tier}“${quotes[i]}”`);
     expect(cards).toEqual([...drawn, ...drawn]);
   });
 
-  it('asks the eight questions of the frames, all closed until one is opened', async () => {
-    await open();
-    const faq = within(screen.getByRole('region', { name: 'FAQ – Câu hỏi thường gặp' }));
+  it.each(locales)('asks the eight questions of the frames, all closed until one is opened, in %s', async (locale) => {
+    const { loyaltyClub } = await open(locale);
+    const faq = within(screen.getByRole('region', { name: loyaltyClub.faq.title }));
     const questions = faq.getAllByRole('button');
-    expect(questions.map(plain)).toEqual([
-      'Đăng ký hội viên có mất phí không? Cách tham gia như thế nào?',
-      'Hạng thẻ được xét dựa trên tiêu chí nào?',
-      'Sau bao lâu thì hệ thống update tổng tiền mua hàng?',
-      'Hạng thẻ có bị reset theo năm không?',
-      'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?',
-      'Ưu đãi sinh nhật áp dụng thế nào? Tôi có sửa được ngày sinh không?',
-      'Điều kiện để được Freeship là gì?',
-      'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?',
-    ]);
+    expect(questions.map(plain)).toEqual({
+      vi: [
+        'Đăng ký hội viên có mất phí không? Cách tham gia như thế nào?',
+        'Hạng thẻ được xét dựa trên tiêu chí nào?',
+        'Sau bao lâu thì hệ thống update tổng tiền mua hàng?',
+        'Hạng thẻ có bị reset theo năm không?',
+        'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?',
+        'Ưu đãi sinh nhật áp dụng thế nào? Tôi có sửa được ngày sinh không?',
+        'Điều kiện để được Freeship là gì?',
+        'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?',
+      ],
+      en: [
+        'Does membership cost anything? How do I join?',
+        'What decides my member tier?',
+        'How long until my total spend is updated?',
+        'Is my tier reset every year?',
+        'How does an exchange or a return affect my total and my tier?',
+        'How does the birthday offer work? Can I change my date of birth?',
+        'What do I need for free shipping?',
+        'How do I look up my tier and what I have built up?',
+      ],
+    }[locale]);
     for (const question of questions) expect(question).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(questions[3]);
     expect(questions.map((q) => q.getAttribute('aria-expanded') === 'true')).toEqual(questions.map((_, i) => i === 3));
-    expect(faq.getByText(/cộng dồn trọn đời theo số điện thoại/)).toBeVisible();
+    expect(faq.getByText({ vi: /cộng dồn trọn đời theo số điện thoại/, en: /adds up for life under your phone number/ }[locale])).toBeVisible();
   });
 
   it.each(locales)('answers with the figures of the tier table and the freeship threshold, in %s', async (locale) => {
