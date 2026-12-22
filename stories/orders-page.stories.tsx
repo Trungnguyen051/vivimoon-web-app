@@ -124,7 +124,7 @@ export const AllMobile: Story = {
  * @summary Use to check the header and tabs on a scrolling phone: both leave on the way down and return together on the way up.
  *
  * Scroll the story by hand. No frame draws the motion; note 1355:26380 asks for the sticky row. The play function scrolls down and up,
- * and checks both stay for keyboard focus and an open search; it ends at the top of the page.
+ * and checks both stay for keyboard focus and an open search, neither of which moves the page; it ends at the top of the page.
  */
 export const ScrollingMobile: Story = {
   args: { who: 'u-001', tab: 'all' }, ...mobile,
@@ -153,6 +153,11 @@ export const ScrollingMobile: Story = {
       expect(header.getBoundingClientRect().bottom).toBeLessThanOrEqual(0);
       expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(0.5);
     });
+    /** Past the time a smooth scroll needs to start, the page is still where it was. */
+    const stayedAt = async (top: number) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await expect(window.scrollY).toBe(top);
+    };
 
     scroll(600);
     await hidden();
@@ -167,7 +172,10 @@ export const ScrollingMobile: Story = {
     await hidden();
     scroll(600);
     await shown();
+    canvas.getAllByRole('tab')[0].focus();
+    await stayedAt(600);
     await userEvent.click(within(header as HTMLElement).getByRole('button', { name: dict.common.search }));
+    await stayedAt(600);
     scroll(800);
     await new Promise((done) => setTimeout(done, 400));
     await shown();
