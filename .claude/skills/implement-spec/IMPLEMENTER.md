@@ -24,7 +24,7 @@ Run the unit suite as `scripts/suite-lock.sh npm test -- --maxWorkers=50%`. Only
 
 ## Using less
 
-Every step re-reads your whole history, so what enters it early is paid for on every later step.
+Every step re-reads your whole history, so what enters it early is paid for on every later step. Follow [the context rules](../../../docs/agents/context-rules.md); your reviewers take a big diff by area, noise left out.
 
 - **Figma:** reading the frames the ticket lists is not optional; the evidence reviewer fails a listed frame that `decisions.md` does not show was read. Call `get_metadata` on a frame first, then `get_design_context` only on the child nodes you build. Never pull a whole-page frame into your own context; if you need one, send a Haiku helper to read it (a trivial chore) and hand back a short summary.
 - **Batch shell work:** chain related commands in one Bash call (`npm run typecheck && npm run lint && ...`), not one command per step.
