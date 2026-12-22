@@ -11,6 +11,7 @@ import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOr
 import type { OrderStatus } from '@/lib/orders/statuses';
 import { ORDERS_PAGE_SIZE, orderInTab, tabRecord, type OrderTab } from '@/lib/orders/display-status';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
+import { checkoutReadSchema, type CheckoutRead } from '@/lib/api/schemas/checkout';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 
@@ -239,6 +240,14 @@ export const mockOrders = {
       pageCount,
       counts: tabRecord((t) => mine.filter((o) => orderInTab(o.status, t)).length),
     };
+  },
+
+  /** The checkout read: the member's default Address, else the last Order's (designer answer 10). */
+  async checkoutRead(userId: string): Promise<CheckoutRead> {
+    const saved = (await mockAccount.listAddresses(userId)).addresses.find((a) => a.isDefault);
+    const [last] = [...store.values()].filter((o) => o.userId === userId).sort((a, b) => b.placedAt.localeCompare(a.placedAt));
+    // The parse drops what only the Address Book holds (`id`, `isDefault`).
+    return checkoutReadSchema.parse({ address: saved ?? last?.address });
   },
 
   /** Looked up by id alone — the route handler is what enforces ownership (issue #11). */

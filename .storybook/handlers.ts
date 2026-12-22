@@ -106,6 +106,11 @@ export const handlers: HttpHandler[] = [
     }
   }),
 
+  http.get('/api/checkout', async () => {
+    const userId = sessionUserId();
+    return userId ? ok(await orders.checkoutRead(userId)) : fail('unauthorized', 'Sign in to fill in your checkout');
+  }),
+
   http.get('/api/account/addresses', async () => {
     const userId = sessionUserId();
     return userId ? ok(await account.listAddresses(userId)) : fail('unauthorized', 'Sign in to view your addresses');

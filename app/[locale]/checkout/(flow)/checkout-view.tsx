@@ -16,8 +16,7 @@ import { showToast } from '@/features/toast/toast-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
 import { apiRequest } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
-import type { SavedAddress } from '@/lib/api/schemas/account';
-import type { ShippingOptionLabel } from '@/lib/api/schemas/checkout';
+import { checkoutReadSchema, type CheckoutRead, type ShippingOptionLabel } from '@/lib/api/schemas/checkout';
 import { CartSummaryCard } from '@/components/commerce/cart-summary-card';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { CheckoutFormSections, type CheckoutFieldName, type CheckoutFields } from '@/components/commerce/checkout-form-sections';
@@ -75,9 +74,9 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
 
   const sessionStatus = useSessionStore((s) => s.status);
 
-  // Empty for everyone (ADR-0038): no Address is filled in, no method picked. The form's values are
+  // It starts empty and no method is picked; a member's Address arrives from the checkout read below (ADR-0038). The form's values are
   // read back whole (`useWatch`) and drawn by the sections, which own no state of their own.
-  const { control, setValue, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<CheckoutFormInput, unknown, CheckoutForm>({
+  const { control, setValue, getValues, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<CheckoutFormInput, unknown, CheckoutForm>({
     resolver: zodResolver(checkoutSchema),
     shouldFocusError: false,
     defaultValues: {
@@ -105,14 +104,27 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   // "Sử dụng" fills the form from the Address and the Loyalty Phone from the account; typing afterwards saves nothing.
   const sessionUser = useSessionStore((s) => s.user);
   const [bookOpen, setBookOpen] = useState(false);
-  const applyAddress = (a: SavedAddress) => {
-    const opts = { shouldValidate: isSubmitted };
+  const applyAddress = (a: NonNullable<CheckoutRead['address']>, shouldValidate = isSubmitted) => {
+    const opts = { shouldValidate };
     setValue('recipient', a.recipient, opts); setValue('phone', a.phone, opts);
     setValue('province', a.province, opts); setValue('ward', a.ward, opts); setValue('line1', a.line1, opts);
     // Only what there is: a blank would wipe what the shopper typed.
     if (sessionUser?.phone) setValue('loyaltyPhone', sessionUser.phone, opts);
     if (a.email) setValue('email', a.email, opts);
   };
+  // A member's form starts with the one Address the backend sends, never over anything already typed or used.
+  useEffect(() => {
+    if (sessionStatus !== 'authenticated') return;
+    let stale = false;
+    void apiRequest<unknown>('/api/checkout').then((read) => {
+      const address = read.ok ? checkoutReadSchema.safeParse(read.data).data?.address : undefined;
+      const typed = getValues(['recipient', 'phone', 'loyaltyPhone', 'email', 'province', 'ward', 'line1']).some(Boolean);
+      // Always revalidated: this closure's `isSubmitted` predates a "Pay" pressed while the read was in flight.
+      if (!stale && address && !typed) applyAddress(address, true);
+    });
+    return () => { stale = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionStatus]);
 
   const locations = useLocations(fields.province);
   // The shipping selection reaches pricing once both are picked; before that it prices without shipping, as the cart does.
