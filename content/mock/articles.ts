@@ -3,10 +3,11 @@ import type { Article } from '@/lib/api/schemas/editorial';
 /**
  * PROVISIONAL — the titles are the design's; the bodies are written to be plausible
  * rather than supplied by Vivimoon, and the imagery is shared with the homepage's
- * occasion tiles until editorial photography exists. Replacing any of it is a data
- * edit in this one file.
+ * occasion tiles until editorial photography exists, except the three Articles the
+ * Search results frames draw (`1336:33257`, `1336:33642`), which carry those frames'
+ * pictures and dates. Replacing any of it is a data edit in this one file.
  *
- * Eight entries, because the Knowledge index is built out of them: the newest fills the
+ * Eleven entries, because the Knowledge index is built out of them: the newest fills the
  * Lead Article band and the rest the grid, which pages six at a time — so a shorter set
  * would leave both the second page and the "more articles" control unexercised. The
  * Reading Themes are spread deliberately, including one `care` article, which is the
@@ -16,6 +17,62 @@ import type { Article } from '@/lib/api/schemas/editorial';
  * (`lib/editorial/reading-time.ts`) so it cannot drift from the text it describes.
  */
 export const articles: Article[] = [
+  {
+    slug: 'savage-gray-hay-slayed-gray',
+    image: '/images/articles/choosing-gray-lenses.jpg',
+    publishedAt: '2026-11-18',
+    author: 'Ngọc Hân',
+    readingTheme: 'natural',
+    title: {
+      vi: 'Savage Gray hay Slayed Gray: chọn lens xám nào cho mắt Á?',
+      en: 'Savage Gray or Slayed Gray: which gray lens suits Asian eyes?',
+    },
+    excerpt: {
+      vi: 'Cùng là lens xám, nhưng một mẫu hợp mắt nâu đậm và một mẫu hợp người thích màu lên rõ.',
+      en: 'Both are gray, but one flatters dark brown eyes and the other is for those who want the color to show.',
+    },
+    body: {
+      vi: [
+        'Mắt Á thường có tròng nâu đậm, nên một mẫu lens xám có lên màu hay không phụ thuộc vào độ phủ của lớp màu nhiều hơn là vào tên gọi của nó.',
+        'Savage Gray có viền mềm và chuyển màu dần vào trong, nên hợp với người muốn đôi mắt sáng hơn mà vẫn giống mắt thật.',
+        'Slayed Gray có viền rõ và màu xám lạnh hơn. Mẫu này lên hình đẹp dưới ánh đèn, và hợp với lớp trang điểm có đường kẻ mắt.',
+        'Nếu còn phân vân, hãy bắt đầu với Savage Gray để đi học, đi làm, rồi chọn Slayed Gray cho những dịp cần nổi bật.',
+      ],
+      en: [
+        'Asian eyes usually have a dark brown iris, so whether a gray lens shows its color depends on how much the tint covers far more than on its name.',
+        'Savage Gray has a soft ring that fades inward, so it suits anyone who wants brighter eyes that still look like their own.',
+        'Slayed Gray has a clear ring and a cooler gray. It photographs well under lights and pairs with makeup that has eyeliner.',
+        'If you cannot decide, start with Savage Gray for school and work, then pick Slayed Gray for the days you want to stand out.',
+      ],
+    },
+  },
+  {
+    slug: 'makeup-hop-lens-gray-tong-lanh',
+    image: '/images/articles/lens-and-makeup.jpg',
+    publishedAt: '2026-11-02',
+    author: 'Minh Thư',
+    readingTheme: 'makeup',
+    title: {
+      vi: '3 cách makeup hợp lens Gray tông lạnh',
+      en: '3 makeup looks that go with cool gray lenses',
+    },
+    excerpt: {
+      vi: 'Má hồng mận, mắt nhũ bạc hoặc môi trong: ba lớp trang điểm giữ được tông lạnh của lens xám.',
+      en: 'Plum blush, silver shimmer or a sheer lip: three looks that keep a gray lens reading cool.',
+    },
+    body: {
+      vi: [
+        'Cách đầu tiên là má hồng mận và môi cùng tông. Màu đỏ pha tím làm lens xám trông trong hơn, còn cam đào sẽ kéo cả khuôn mặt về tông ấm.',
+        'Cách thứ hai là nhũ bạc ở giữa mí mắt. Chỉ cần một lớp mỏng, ánh bạc sẽ bắt sáng cùng màu lens mà không cần kẻ mắt đậm.',
+        'Cách thứ ba là để mặt gần như mộc: da mỏng, môi trong, mi chải cong. Khi đó lens là điểm nhấn duy nhất, hợp với những ngày đi học hoặc đi làm.',
+      ],
+      en: [
+        'The first is a plum blush with a lip in the same tone. A red with some violet in it makes a gray lens look clearer, while peach pulls the whole face warm.',
+        'The second is silver shimmer in the middle of the lid. One thin layer catches the light along with the lens, with no heavy liner needed.',
+        'The third is an almost bare face: light skin, a sheer lip, curled lashes. The lens is then the only accent, which suits a day at school or at work.',
+      ],
+    },
+  },
   {
     slug: 'mau-lens-hop-tong-da-vang',
     image: '/images/moment-grad.jpg',
@@ -67,6 +124,33 @@ export const articles: Article[] = [
         'Before the lens goes anywhere near your eye, check it is not inside out: sitting on a fingertip, the rim should curve into an even U rather than flaring outward.',
         'Your hands must be fully dry. A drop of water left on a fingertip keeps the lens stuck to you instead of to your eye, and every retry dries the eye further.',
         'If it still feels gritty once it is in, add a drop of artificial tears and blink a few times rather than rubbing — most of that feeling clears within a minute.',
+      ],
+    },
+  },
+  {
+    slug: 'mat-nhay-cam-deo-lens-mau',
+    image: '/images/articles/lens-and-makeup.jpg',
+    publishedAt: '2026-09-20',
+    author: 'Bảo Trân',
+    readingTheme: 'comfort',
+    title: {
+      vi: 'Mắt nhạy cảm có đeo lens màu được không?',
+      en: 'Can sensitive eyes wear colored lenses?',
+    },
+    excerpt: {
+      vi: 'Được, nếu bạn chọn đúng chất liệu, đeo ngắn giờ và biết khi nào nên tháo ra.',
+      en: 'Yes, if you pick the right material, keep the hours short and know when to take them out.',
+    },
+    body: {
+      vi: [
+        'Mắt nhạy cảm vẫn có thể đeo lens màu, nhưng nên bắt đầu với loại dùng một ngày: mỗi lần đeo là một cặp mới, không có cặn bám lại từ hôm trước.',
+        'Hãy chọn chất liệu cho nhiều oxy đi qua và có độ ẩm phù hợp, rồi đeo thử khoảng hai tiếng trong tuần đầu trước khi tăng dần.',
+        'Nếu mắt đỏ, cay hoặc chảy nước mắt, hãy tháo lens ngay và để mắt nghỉ. Khi các dấu hiệu này không hết trong một ngày, bạn nên đi khám mắt.',
+      ],
+      en: [
+        'Sensitive eyes can still wear colored lenses, but start with a daily pair: each wear is a fresh one, with no deposits left over from the day before.',
+        'Choose a material that lets plenty of oxygen through and holds the right amount of moisture, then wear it for about two hours in the first week before building up.',
+        'If your eyes turn red, sting or water, take the lenses out at once and let them rest. If that does not clear within a day, see an eye doctor.',
       ],
     },
   },

@@ -482,6 +482,11 @@ export const vi: Dictionary = {
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
   },
   search: {
+    /** The results page's title as each width writes it (`1336:33286`, `1351:23951`); the browser tab carries the desktop one. */
+    title: 'Kết quả tìm kiếm cho “{q}”',
+    field: { label: 'Từ khoá tìm kiếm', placeholder: 'Tìm mẫu lens, bài viết…', clear: 'Xoá từ khoá' },
+    tabsLabel: 'Lọc kết quả theo loại', tabLabel: '{label} ({count})',
+    tabs: { all: 'Tất cả', lens: 'Lens', blog: 'Bài viết' },
     resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',
     popular: 'Tìm kiếm phổ biến', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá',
     categories: 'Danh mục gợi ý', products: 'Sản phẩm phù hợp', seeAll: 'Xem tất cả {n} kết quả cho “{q}”',

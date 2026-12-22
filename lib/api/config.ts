@@ -6,7 +6,7 @@
  * identity users, so it must not go upstream while either is still mocked —
  * fixture IDs will not match real ones and references dangle.
  */
-export const RESOURCES = ['catalog', 'identity', 'discovery', 'commerce', 'editorial', 'support', 'newsletter'] as const;
+export const RESOURCES = ['catalog', 'identity', 'discovery', 'commerce', 'editorial', 'support', 'newsletter', 'search'] as const;
 export type ResourceName = (typeof RESOURCES)[number];
 
 export type ApiMode = 'mock' | 'upstream';
@@ -25,6 +25,8 @@ export type ApiMode = 'mock' | 'upstream';
 const DEPENDS_ON: Partial<Record<ResourceName, ResourceName[]>> = {
   discovery: ['catalog'],
   commerce: ['catalog', 'identity'],
+  // A result is a lens or an Article (ADR 0031).
+  search: ['catalog', 'editorial'],
 };
 
 function readMode(envKey: string): ApiMode | undefined {

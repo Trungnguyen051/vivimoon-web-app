@@ -7,10 +7,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { replacementScheduleSchema } from '@/lib/api/schemas/catalog';
 import { lensLineOf } from '@/lib/products/lens-line';
 import { listedOptions } from '@/content/mock/filter-groups';
-
-/** Lower-cased and stripped of accents, so "nau tu nhien" finds "Nâu tự nhiên". `đ` has no decomposition. */
-export const foldText = (text: string) =>
-  text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+import { foldedWords, includesEveryWord } from '@/lib/text/fold';
 
 /**
  * The words a shopper sees on a lens, in both locales (GLOSSARY.md "Search"): its name,
@@ -36,15 +33,12 @@ function searchText(product: Product): string {
   const range = product.sphRange;
   if (range && range.max >= 0) words.push('không độ', 'no power');
   if (range && range.min < 0) words.push('có độ', 'cận', 'with power');
-  return foldText(words.filter(Boolean).join(' '));
+  return words.filter(Boolean).join(' ');
 }
 
 /** Whether a lens matches a Search: every typed word appears among the words shown on it. */
 export function matchesSearch(product: Product, query: string): boolean {
-  const words = foldText(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return false;
-  const text = searchText(product);
-  return words.every((word) => text.includes(word));
+  return includesEveryWord(searchText(product), query);
 }
 
 /** A name in both locales, each read from its own dictionary. */
@@ -85,7 +79,7 @@ const CATEGORIES: { id: string; query: string; label: LocalizedText }[] = [
 ];
 
 /** Words that say nothing about which category is meant: the facet's own title and "lens". */
-const categoryWords = (label: string) => foldText(label.split(': ').pop()!).split(/\s+/).filter((w) => w && w !== 'lens');
+const categoryWords = (label: string) => foldedWords(label.split(': ').pop()!).filter((w) => w !== 'lens');
 
 /**
  * The Suggested Categories for typed words, best first, at most `limit`. A category is
@@ -95,7 +89,7 @@ const categoryWords = (label: string) => foldText(label.split(': ').pop()!).spli
  * browsing beside the results, not a result.
  */
 export function suggestedCategories(query: string, limit = 3): { id: string; query: string; label: LocalizedText }[] {
-  const typed = new Set(foldText(query).split(/\s+/).filter(Boolean));
+  const typed = new Set(foldedWords(query));
   return CATEGORIES
     .map((category) => {
       const named = locales.map((locale) => categoryWords(category.label[locale])).filter((words) => words.every((w) => typed.has(w)));

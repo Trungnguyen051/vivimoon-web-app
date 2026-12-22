@@ -9,7 +9,7 @@ const PORT = process.env.PORT ?? '3931';
 const BASE = `http://localhost:${PORT}`;
 const PAGES = path.join('app', '[locale]');
 
-/** What fills a dynamic route, from the mock seeds. A new dynamic route needs a line here. */
+/** What fills a dynamic route, from the mock seeds, and the words Search needs to answer. A new dynamic route needs a line here. */
 const SAMPLES = {
   '/[...rest]': '/no-such-page',
   '/account/orders/[id]': '/account/orders/order-seed-1',
@@ -17,6 +17,7 @@ const SAMPLES = {
   '/checkout/qr/[code]': '/checkout/qr/VVM-SEED0001',
   '/collection/[slug]': '/collection/all-lenses',
   '/product/[slug]': '/product/aqua-daily-clear',
+  '/search': '/search?q=gray',
   '/support/guides/[slug]': '/support/guides/cach-deo-va-thao-lens',
 };
 /** Pages that draw something else with a query: requested with it as well as without. */
@@ -51,7 +52,7 @@ try {
   const cookie = login.headers.getSetCookie().map((line) => line.split(';')[0]).join('; ');
 
   for (const route of routes) {
-    const url = route.includes('[') ? SAMPLES[route] : route;
+    const url = SAMPLES[route] ?? (route.includes('[') ? undefined : route);
     if (!url) {
       failures.push(`${route}: no sample address, add one to SAMPLES`);
       continue;
