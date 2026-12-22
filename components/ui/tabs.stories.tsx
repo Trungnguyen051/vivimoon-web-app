@@ -1,15 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Tabs, TabsList, TabsTrigger } from './tabs';
+import { expect } from 'storybook/test';
+import { TabLink, TabLinks, Tabs, TabsList, TabsTrigger } from './tabs';
 
 /** Mirrors the kit's Account tab frame: Active then Default, Desktop then Mobile. */
 function Pair() {
   return (
-    <Tabs defaultValue="all">
-      <TabsList>
-        <TabsTrigger value="all">Tất cả</TabsTrigger>
-        <TabsTrigger value="other">Tất cả</TabsTrigger>
-      </TabsList>
-    </Tabs>
+    <TabLinks aria-label="Đơn hàng">
+      <TabLink href="#all" current>Tất cả</TabLink>
+      <TabLink href="#other" current={false}>Tất cả</TabLink>
+    </TabLinks>
   );
 }
 
@@ -26,26 +25,38 @@ function Segmented() {
   );
 }
 
+/**
+ * Two components share this page. `Tabs` switches a view in place: see the Segmented stories. `TabLinks`
+ * with `TabLink` moves between pages: the Desktop and Mobile stories show those, not `Tabs`.
+ *
+ * @summary `Tabs` (Segmented stories) and the `TabLinks` navigation row (Desktop and Mobile stories).
+ */
 const meta = { title: 'UI/Tabs', component: Tabs } satisfies Meta<typeof Tabs>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * The kit's pair: the active tab with its underline, then an inactive one, at desktop width.
+ * The kit's pair as `TabLinks`, not `Tabs`: the current page with its underline, then another one, at desktop width.
+ * Use it to move between the pages of one section, as the account's order and voucher filters.
  *
- * @summary Active and default tab at desktop width.
+ * @summary `TabLinks`: current and other link at desktop width.
  */
 export const Desktop: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' } },
   globals: { viewport: { value: 'desktop' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('navigation', { name: 'Đơn hàng' })).toBeVisible();
+    await expect(canvas.getByRole('link', { current: 'page' })).toHaveAttribute('href', '#all');
+    await expect(canvas.queryByRole('tab')).not.toBeInTheDocument();
+  },
 };
 /**
- * Use to check the mobile look of the tabs: the smaller type and thinner underline.
+ * The same `TabLinks` pair, not `Tabs`, on a phone: use to check the smaller type and thinner underline.
  *
- * @summary Active and default tab at mobile width.
+ * @summary `TabLinks`: current and other link at mobile width.
  */
 export const Mobile: Story = {
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.

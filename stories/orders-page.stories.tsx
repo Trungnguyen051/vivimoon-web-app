@@ -83,7 +83,7 @@ export const EmptyDesktop: Story = {
   args: { who: 'u-003', tab: 'all' }, ...desktop,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: t.empty.title })).toBeVisible();
-    await expect(canvas.queryByRole('tablist')).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('navigation', { name: t.tabsLabel })).not.toBeInTheDocument();
     await expect(canvas.getByRole('link', { name: t.empty.shop })).toBeVisible();
   },
 };
@@ -101,13 +101,13 @@ export const EmptyMobile: Story = {
 export const AllDesktop: Story = {
   args: { who: 'u-001', tab: 'all' }, ...desktop,
   play: async ({ canvas, loaded }) => {
-    await expect(canvas.getByRole('tab', { name: tabLabel('all', loaded.list.counts.all), selected: true })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: tabLabel('all', loaded.list.counts.all), current: 'page' })).toBeVisible();
     for (const status of ORDER_TABS.filter((tab) => tab !== 'all')) {
       await expect(canvas.getAllByText(t.display[status]).length).toBeGreaterThan(0);
     }
     await expect(canvas.getAllByRole('button', { name: t.buyAgain }).length).toBeGreaterThan(0);
     // The phone's sticky row is a phone's only.
-    await expect(getComputedStyle(canvas.getByRole('tablist').closest('[data-scroll-away]')!).position).toBe('static');
+    await expect(getComputedStyle(canvas.getByRole('navigation', { name: t.tabsLabel }).closest('[data-scroll-away]')!).position).toBe('static');
   },
 };
 
@@ -116,7 +116,7 @@ export const AllMobile: Story = {
   args: { who: 'u-001', tab: 'all' }, ...mobile,
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('link', { name: t.card.details }).length).toBeGreaterThan(0);
-    await expect(canvas.getByRole('tablist')).toBeVisible();
+    await expect(canvas.getByRole('navigation', { name: t.tabsLabel })).toBeVisible();
   },
 };
 
@@ -142,7 +142,7 @@ export const ScrollingMobile: Story = {
   ),
   play: async ({ canvas }) => {
     const header = document.querySelector('[data-site-header]')!;
-    const row = canvas.getByRole('tablist').closest('[data-scroll-away]')!;
+    const row = canvas.getByRole('navigation', { name: t.tabsLabel }).closest('[data-scroll-away]')!;
     const scroll = (top: number) => window.scrollTo({ top, behavior: 'instant' });
     /** The row right under the header, both whole on screen. */
     const shown = () => waitFor(() => {
@@ -166,13 +166,13 @@ export const ScrollingMobile: Story = {
     scroll(700);
     await hidden();
     // Keyboard focus in the row brings both back, and they stay while it is there.
-    canvas.getAllByRole('tab')[0].focus({ preventScroll: true });
+    within(row as HTMLElement).getAllByRole('link')[0].focus({ preventScroll: true });
     await shown();
     (document.activeElement as HTMLElement).blur();
     await hidden();
     scroll(600);
     await shown();
-    canvas.getAllByRole('tab')[0].focus();
+    within(row as HTMLElement).getAllByRole('link')[0].focus();
     await stayedAt(600);
     await userEvent.click(within(header as HTMLElement).getByRole('button', { name: dict.common.search }));
     await stayedAt(600);
@@ -189,17 +189,24 @@ export const ScrollingMobile: Story = {
 export const DeliveredTabDesktop: Story = {
   args: { who: 'u-001', tab: 'delivered' }, ...desktop,
   play: async ({ canvas, loaded }) => {
-    await expect(canvas.getByRole('tab', { name: tabLabel('delivered', loaded.list.counts.delivered), selected: true })).toBeVisible();
+    await expect(canvas.getByRole('link', { name: tabLabel('delivered', loaded.list.counts.delivered), current: 'page' })).toBeVisible();
     await expect(canvas.getAllByRole('article')).toHaveLength(loaded.cards.length);
     await expect(canvas.queryByText(t.display.pending)).not.toBeInTheDocument();
   },
 };
 
-/** @summary Use to check a filtered tab on a phone: "Đã giao" marked and only its cards. */
+/** @summary Use to check a filtered tab on a phone: "Đã giao" marked, scrolled into view in the row, and only its cards. */
 export const DeliveredTabMobile: Story = {
   args: { who: 'u-001', tab: 'delivered' }, ...mobile,
   play: async ({ canvas, loaded }) => {
     await expect(canvas.getAllByRole('article')).toHaveLength(loaded.cards.length);
+    const nav = canvas.getByRole('navigation', { name: t.tabsLabel });
+    const row = nav.getBoundingClientRect();
+    const current = within(nav).getByRole('link', { current: 'page' }).getBoundingClientRect();
+    await expect(current.left).toBeGreaterThanOrEqual(row.left);
+    await expect(current.right).toBeLessThanOrEqual(row.right);
+    // The row scrolled, not the page.
+    await expect(window.scrollY).toBe(0);
   },
 };
 
@@ -209,7 +216,7 @@ export const TabWithNoOrdersDesktop: Story = {
   args: { who: 'u-002', tab: 'delivered' }, ...desktop,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: t.empty.title })).toBeVisible();
-    await expect(canvas.getAllByRole('tab')).toHaveLength(ORDER_TABS.length);
+    await expect(within(canvas.getByRole('navigation', { name: t.tabsLabel })).getAllByRole('link')).toHaveLength(ORDER_TABS.length);
   },
 };
 
@@ -278,7 +285,7 @@ const cancels: Story['play'] = async ({ canvas, loaded }) => {
   await expect(card.queryByRole('button', { name: t.cancel.action })).not.toBeInTheDocument();
   await expect(card.getByRole('button', { name: t.buyAgain })).toBeVisible();
   await waitFor(() => expect(canvas.getByText(fill(t.cancel.done, { code: 'VVM-SEED0001' }))).toBeVisible());
-  await expect(canvas.getByRole('tab', { name: tabLabel('pending', before.pending) })).toBeVisible();
+  await expect(canvas.getByRole('link', { name: tabLabel('pending', before.pending) })).toBeVisible();
   // A hovered toast pauses its timer, so it holds for the shot.
   await userEvent.hover(canvas.getByText(fill(t.cancel.done, { code: 'VVM-SEED0001' })));
 };

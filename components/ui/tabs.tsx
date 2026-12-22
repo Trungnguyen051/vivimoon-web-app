@@ -2,16 +2,17 @@
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { cva, type VariantProps } from "class-variance-authority"
+import Link from "next/link"
 
 import { cn } from "@/lib/utils/cn"
 
 /**
- * Tabs that switch between panels or views in place, built on Base UI. Two looks, set on
- * `TabsList`: an underline marks the active label (the Account tab, #277), or `segmented`
+ * Tabs that switch between panels or views in place, built on Base UI. `segmented` on `TabsList`
  * fills the chosen tab on a grey tray (the product list's views). Compose with `TabsList`,
- * `TabsTrigger` and `TabsContent`. For moving between pages use links or `Pagination`.
+ * `TabsTrigger` and `TabsContent`. For moving between pages use `TabLinks`, which draws the
+ * underlined Account tab (#277), or `Pagination`.
  *
- * @summary Tab strip, underlined or segmented, that switches panels or views.
+ * @summary Tab strip that switches panels or views in place.
  */
 function Tabs({
   className,
@@ -31,8 +32,8 @@ function Tabs({
   )
 }
 
-// Kit Account tab (#277): no pill, an underline under the active label. `default` and
-// `line` keep their prop so callers compile and draw that look. `segmented` is the product
+// `default` and `line` draw the kit Account tab's underline (#277), but nothing uses them: the
+// Account tab itself is now `TabLinks` below. `segmented` is the product
 // list's "View mode" (1095:12358, 1125:314): a Neutral/06 tray whose chosen tab is filled
 // Neutral/01; its triggers restyle themselves from the list's `data-variant`.
 const tabsListVariants = cva(
@@ -48,6 +49,10 @@ const tabsListVariants = cva(
     defaultVariants: { variant: "default" },
   }
 )
+
+// 12/16 with 8px padding and a 1.5px underline on mobile; 16/24, 12px and 2px from lg.
+const underlinedTab =
+  "inline-flex items-center border-b-[1.5px] border-transparent px-1 py-2 text-body-12 whitespace-nowrap text-neutral-3 transition-colors duration-fast ease-out outline-none hover:text-neutral-1 focus-visible:ring-2 focus-visible:ring-primary-4 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:border-neutral-1 data-active:text-neutral-1 lg:border-b-2 lg:py-3 lg:text-body-16"
 
 // The segmented look's trigger: equal widths on mobile, 140px from lg; 12/16 type, then 14/20.
 const segmentedTrigger =
@@ -74,8 +79,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        // 12/16 with 8px padding and a 1.5px underline on mobile; 16/24, 12px and 2px from lg.
-        "inline-flex items-center border-b-[1.5px] border-transparent px-1 py-2 text-body-12 whitespace-nowrap text-neutral-3 transition-colors duration-fast ease-out outline-none hover:text-neutral-1 focus-visible:ring-2 focus-visible:ring-primary-4 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:border-neutral-1 data-active:text-neutral-1 lg:border-b-2 lg:py-3 lg:text-body-16",
+        underlinedTab,
         segmentedTrigger,
         className
       )}
@@ -94,4 +98,49 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
   )
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }
+/**
+ * Scrolls the row, never the page, to show the current link when the row mounts. Base UI's tab list
+ * did the same, and like it this does not run again when the current link changes.
+ */
+function showCurrentLink(nav: HTMLElement | null) {
+  const link = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+  if (!nav || !link || nav.scrollWidth <= nav.clientWidth) return
+  // Base UI's sum: unless the row is positioned, it includes the row's own offset in the page, so
+  // the link stops that far short of the right edge. The baseline pictures show that.
+  let left = 0
+  for (let el: Element | null = link; el instanceof HTMLElement && el !== nav; el = el.offsetParent) left += el.offsetLeft
+  const right = left + link.offsetWidth
+  if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth
+  else if (left < nav.scrollLeft) nav.scrollLeft = left
+}
+
+/**
+ * A row of links between the pages of one section, drawn as the Account tab (#277): an underline
+ * marks the current one. These are navigation links, not tabs, so each is its own Tab stop. Name the
+ * row with `aria-label` and compose it with `TabLink`. To switch a view in place use `Tabs`.
+ *
+ * @summary Underlined navigation links between a section's pages.
+ */
+function TabLinks({ className, ...props }: React.ComponentPropsWithoutRef<"nav">) {
+  return <nav ref={showCurrentLink} data-slot="tab-links" className={cn("flex w-fit items-center gap-6 text-neutral-3", className)} {...props} />
+}
+
+/**
+ * One link of `TabLinks`; `current` marks the page the shopper is on. Outside that row use a plain
+ * `Link`; to switch a view in place use `TabsTrigger`.
+ *
+ * @summary One page's link in a `TabLinks` row.
+ */
+function TabLink({ current, className, ...props }: React.ComponentProps<typeof Link> & { current: boolean }) {
+  return (
+    <Link
+      data-slot="tab-link"
+      aria-current={current ? "page" : undefined}
+      data-active={current || undefined}
+      className={cn(underlinedTab, className)}
+      {...props}
+    />
+  )
+}
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants, TabLinks, TabLink }
