@@ -32,6 +32,17 @@ type Story = StoryObj<typeof meta>;
 
 type PlayContext = Parameters<NonNullable<Story['play']>>[0];
 
+/** Escape on the open power hint closes the hint and leaves quick-add; nothing is left on screen for the shot. */
+const escapeClosesOnlyTheHint = async ({ userEvent }: Pick<PlayContext, 'userEvent'>, quickAdd: HTMLElement) => {
+  const hint = screen.getByRole('button', { name: dict.rx.hint.title });
+  await userEvent.hover(hint);
+  await waitFor(async () => expect(screen.getByRole('tooltip')).toBeVisible());
+  await userEvent.keyboard('{Escape}');
+  await waitFor(async () => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+  await expect(quickAdd).toBeVisible();
+  await userEvent.unhover(hint);
+};
+
 const opened = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userEvent'>) => {
   await userEvent.click(canvas.getByRole('button', { name: `${dict.common.addToCart} ${lens.name}` }));
   const quickAdd = await screen.findByRole('dialog', { name: dict.quickAdd.title });
@@ -46,7 +57,8 @@ const opened = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userE
 export const DesktopPair: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent, args }) => {
-    await opened({ canvas, userEvent });
+    const quickAdd = await opened({ canvas, userEvent });
+    await escapeClosesOnlyTheHint({ userEvent }, quickAdd);
     await expect(args.onSelect).toHaveBeenCalled();
     await expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
     await expect(screen.getByRole('link', { name: dict.quickAdd.details })).toBeVisible();
@@ -71,6 +83,7 @@ export const MobilePair: Story = {
   play: async ({ canvas, userEvent }) => {
     const quickAdd = await opened({ canvas, userEvent });
     await expect(quickAdd).toHaveAttribute('data-side', 'bottom');
+    await escapeClosesOnlyTheHint({ userEvent }, quickAdd);
     await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
     await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeVisible());
   },

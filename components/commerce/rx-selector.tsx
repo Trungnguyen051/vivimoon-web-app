@@ -1,11 +1,12 @@
 'use client';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Eye, Glasses01, InfoCircle } from '@untitledui/icons';
 import type { LensPower, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { sphSteps, chipPower } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
 import { Separator } from '@/components/ui/separator';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { PowerChip } from './power-chip';
 import type { BuyBoxState } from './use-buy-box';
 
@@ -74,37 +75,57 @@ function PowerGrid({ title, powers, value, onPick, chips }: {
 function PowerHint({ dict }: { dict: Dictionary }) {
   const [open, setOpen] = useState(false);
   const touch = useRef(false);
+  const wrapper = useRef<HTMLDivElement>(null);
   const id = useId();
+  // Escape closes the hint and nothing around it. Taken before anyone else hears it: Base UI keeps a popover opened by
+  // hover out of the dialog's floating tree, so the pop-up or sheet around the hint would close with it.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [open]);
   return (
-    <div className="relative self-start">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-describedby={open ? id : undefined}
-        onPointerDown={(e) => { touch.current = e.pointerType !== 'mouse'; }}
-        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOpen(true); }}
-        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOpen(false); }}
-        onFocus={() => { if (!touch.current) setOpen(true); }}
-        onBlur={() => setOpen(false)}
-        onClick={() => { if (touch.current) setOpen((o) => !o); touch.current = false; }}
-        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
-        className="flex items-center gap-1 rounded-sm text-body-12 text-blue focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:gap-2 lg:text-body-16"
+    <div ref={wrapper} className="relative self-start">
+      <Popover
+        open={open}
+        onOpenChange={(next, { reason }) => {
+          // A press toggles on a touch screen only: with a mouse or keyboard, hover and focus have already opened it.
+          if (reason !== 'trigger-press' || touch.current) setOpen(next);
+          if (reason === 'trigger-press') touch.current = false;
+        }}
       >
-        <InfoCircle aria-hidden className="size-4 lg:size-6" />
-        {dict.rx.hint.title}
-      </button>
-      {open ? (
-        <div
+        <PopoverTrigger
+          openOnHover
+          delay={0}
+          aria-haspopup={false}
+          aria-describedby={open ? id : undefined}
+          onPointerDown={(e) => { touch.current = e.pointerType !== 'mouse'; }}
+          onFocus={() => { if (!touch.current) setOpen(true); }}
+          onBlur={() => setOpen(false)}
+          className="flex items-center gap-1 rounded-sm text-body-12 text-blue focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:gap-2 lg:text-body-16"
+        >
+          <InfoCircle aria-hidden className="size-4 lg:size-6" />
+          {dict.rx.hint.title}
+        </PopoverTrigger>
+        <PopoverContent
+          inline={wrapper}
           id={id}
           role="tooltip"
+          initialFocus={false}
+          finalFocus={false}
           className="absolute bottom-full left-0 z-10 mb-2 w-max max-w-[calc(100vw-2rem)] rounded-lg bg-neutral-1 p-2 text-body-12 text-white lg:left-3 lg:-translate-x-1/2 lg:text-body-14"
         >
           <ul className="list-disc pl-5">
             {Object.entries(dict.rx.hint.lines).map(([key, line]) => <li key={key}>{line}</li>)}
           </ul>
           <span aria-hidden className="absolute -bottom-1 left-1.5 size-2.5 rotate-45 bg-neutral-1 lg:left-1/2 lg:-translate-x-1/2" />
-        </div>
-      ) : null}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

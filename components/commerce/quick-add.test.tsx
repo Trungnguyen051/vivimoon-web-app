@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ProductCard } from './product-card';
 import { CollectionCarousel } from './collection-carousel';
@@ -66,6 +66,22 @@ describe.each([
     expect(title.trim()).not.toBe('');
     expect(quickAdd(locale)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+  });
+
+  it.each(['hover', 'keyboard focus'])('Escape closes only the power hint opened by %s, then the pop-up', async (how) => {
+    renderCard();
+    await open();
+    const button = within(quickAdd()).getByRole('button', { name: dict.rx.hint.title });
+    if (how === 'hover') await userEvent.hover(button);
+    else act(() => button.focus());
+    expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+    expect(quickAdd()).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await gone();
   });
 
   it("sends the list's select_item as it opens", async () => {
