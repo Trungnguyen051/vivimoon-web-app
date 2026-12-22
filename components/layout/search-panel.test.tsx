@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime';
 import type { NextRouter } from 'next/router';
@@ -33,7 +33,7 @@ const PHONE = false;
 
 /** The header over a page, with Search opened from its magnifier. */
 async function openSearch({ locale = 'vi', desktop = DESKTOP }: { locale?: Locale; desktop?: boolean } = {}) {
-  atWidth(desktop);
+  const turn = atWidth(desktop);
   const dict = getDictionary(locale);
   render(
     // Outside the app router `next/link` follows this context's router.
@@ -44,7 +44,7 @@ async function openSearch({ locale = 'vi', desktop = DESKTOP }: { locale?: Local
   const icon = screen.getByRole('button', { name: dict.common.search });
   await userEvent.click(icon);
   const panel = await screen.findByRole('dialog', { name: dict.common.search });
-  return { dict, t: dict.search.panel, icon, panel: within(panel), field: within(panel).getByRole('searchbox') };
+  return { dict, t: dict.search.panel, turn: () => act(turn), icon, panel: within(panel), field: within(panel).getByRole('searchbox') };
 }
 const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 const stored = () => JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? 'null');
@@ -124,6 +124,30 @@ describe('opening and closing the search panel (#489)', () => {
     } finally {
       delete (Element.prototype as Partial<Element>).getAnimations;
     }
+  });
+
+  it('gives the phone’s step back as the screen turns wide, so closing never goes back under a header link', async () => {
+    const { turn } = await openSearch({ desktop: PHONE });
+    const wentBack = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+    turn();
+    expect(back).toHaveBeenCalledTimes(1);
+    await act(() => wentBack);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    back.mockClear();
+    await userEvent.click(document.querySelector('[data-site-header] a[href="/vi/cart"]')!);
+    await closed();
+    expect(nav.push.mock.lastCall![0]).toBe('/vi/cart');
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it('adds the step as the screen turns narrow, so Back closes the panel there too', async () => {
+    const { turn } = await openSearch();
+    const step = vi.spyOn(window.history, 'pushState');
+    turn();
+    expect(step).toHaveBeenCalledTimes(1);
+    window.history.back();
+    await closed();
   });
 });
 

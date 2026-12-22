@@ -101,6 +101,8 @@ function OpeningContent({ opening, locale, dict, link }: {
   );
 }
 
+const bottomOf = (header: RefObject<HTMLElement | null>) => header.current?.getBoundingClientRect().bottom ?? 0;
+
 /**
  * Search in the site header: the magnifier and the panel it opens (desktop `1334:33240`, phone `1350:23624`). On desktop the
  * panel slides down under the header, the page behind it dark; on a phone it covers the screen and adds one step to the
@@ -123,18 +125,37 @@ export function SearchPanel({ locale, dict, opening, header, onNavigate, trigger
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  /** Whether opening added a step to the browser's history, as it does on a phone. */
+  /** Whether the open panel holds a step of the browser's history, as it does on a phone. */
   const [stepped, setStepped] = useState(false);
-  // Where the header ends as the panel opens; the page behind is locked, so it stays put.
+  // Where the header ends as the panel opens or the screen turns; the page behind is locked, so it stays put.
   const [top, setTop] = useState(0);
 
-  // Back, whichever button or swipe it comes from, closes the panel.
   useEffect(() => {
     if (!open) return;
-    const close = () => setOpen(false);
-    window.addEventListener('popstate', close);
-    return () => window.removeEventListener('popstate', close);
-  }, [open]);
+    const wide = window.matchMedia(LG_UP);
+    let givingBack = false;
+    // Back, whichever button or swipe it comes from, closes the panel.
+    const onBack = () => {
+      if (givingBack) givingBack = false;
+      else setOpen(false);
+    };
+    // The step is the phone's alone, so a screen turned with the panel open adds it or gives it back there and then. Given
+    // back only on closing, it would cancel the header link whose press closed the panel.
+    const onTurn = () => {
+      setStepped(!wide.matches);
+      setTop(bottomOf(header));
+      if (wide.matches) {
+        givingBack = true;
+        window.history.back();
+      } else window.history.pushState(null, '');
+    };
+    window.addEventListener('popstate', onBack);
+    wide.addEventListener('change', onTurn);
+    return () => {
+      window.removeEventListener('popstate', onBack);
+      wide.removeEventListener('change', onTurn);
+    };
+  }, [open, header]);
 
   function onOpenChange(next: boolean) {
     // Closed already and fading out: a second press on the back arrow must not go back once more.
@@ -143,7 +164,7 @@ export function SearchPanel({ locale, dict, opening, header, onNavigate, trigger
     if (next) {
       const step = !window.matchMedia(LG_UP).matches;
       setStepped(step);
-      setTop(header.current?.getBoundingClientRect().bottom ?? 0);
+      setTop(bottomOf(header));
       if (step) window.history.pushState(null, '');
     } else if (stepped) window.history.back();
   }
