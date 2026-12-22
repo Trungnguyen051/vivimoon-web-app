@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { phoneSchema } from './auth';
 
 /** The four member tiers, lowest first: the one list the schema, the kit's tier art (components/ui/tier.tsx) and the mock read. */
 export const TIERS = ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'] as const;
@@ -6,6 +7,10 @@ export type Tier = (typeof TIERS)[number];
 
 /** A member tier's id; its name comes from the dictionary. */
 export const tierSchema = z.enum(TIERS);
+
+/** The four tiers are distinct, the holder's is one of them, and `next` is the one after it: absent only on the top tier. */
+const climbs = (tiers: Tier[], tier: Tier, next: Tier | undefined) =>
+  new Set(tiers).size === tiers.length && tiers.includes(tier) && next === tiers[tiers.indexOf(tier) + 1];
 
 /** What the Account Menu's tier card shows (ADR-0028: the backend decides every value). */
 export const loyaltyMemberSchema = z
@@ -23,11 +28,7 @@ export const loyaltyMemberSchema = z
     tierUp: tierSchema.optional(),
   })
   .refine(
-    (m) =>
-      new Set(m.tiers).size === m.tiers.length &&
-      m.tiers.includes(m.tier) &&
-      m.next?.tier === m.tiers[m.tiers.indexOf(m.tier) + 1] &&
-      (m.tierUp === undefined || m.tierUp === m.tier),
+    (m) => climbs(m.tiers, m.tier, m.next?.tier) && (m.tierUp === undefined || m.tierUp === m.tier),
     { message: 'tiers are distinct; next is the tier after tier, absent only on the top tier; tierUp is the tier reached' },
   );
 
@@ -35,5 +36,36 @@ export const loyaltyReadSchema = z.object({
   member: loyaltyMemberSchema,
 });
 
+/** A Loyalty Lookup: the phone, and the unlock its code gave. The session's own phone needs none. */
+export const loyaltyLookupRequestSchema = z.object({ phone: phoneSchema, lookupToken: z.string().min(1).optional() });
+
+/** What a Loyalty Lookup answers about one phone. The backend decides every value; an optional field left out is hidden. */
+export const loyaltyLookupSchema = z
+  .object({
+    phone: z.string().min(1),
+    name: z.string().min(1).optional(),
+    /** What the greeting calls the holder ("Minh Anh"); without it the full name is used. */
+    shortName: z.string().min(1).optional(),
+    /** The month of the first delivered order, "2025-03". */
+    memberSince: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
+    tier: tierSchema,
+    /** All four, lowest first, with the spend each starts at. */
+    tiers: z.array(z.object({ id: tierSchema, minSpend: z.number().int().nonnegative() })).length(tierSchema.options.length),
+    totalSpend: z.number().int().nonnegative(),
+    /** When these figures were read. */
+    updatedAt: z.string().datetime(),
+    /** Absent on the top tier: "Còn {remaining} nữa để lên {tier} — {benefit}". */
+    next: z.object({ tier: tierSchema, remaining: z.number().int().positive(), benefit: z.string().min(1) }).optional(),
+    /** How far the phone is from `tier` to `next.tier`, 0 to 1, display-only (ADR-0041). Absent on the top tier. */
+    progress: z.number().min(0).max(1).optional(),
+    /** The top tier's own line, on the top tier. */
+    topTierBenefit: z.string().min(1).optional(),
+  })
+  .refine((l) => climbs(l.tiers.map((t) => t.id), l.tier, l.next?.tier), {
+    message: 'tiers are distinct; next is the tier after tier, absent only on the top tier',
+  });
+
+export type LoyaltyLookupRequest = z.infer<typeof loyaltyLookupRequestSchema>;
+export type LoyaltyLookup = z.infer<typeof loyaltyLookupSchema>;
 export type LoyaltyMember = z.infer<typeof loyaltyMemberSchema>;
 export type LoyaltyRead = z.infer<typeof loyaltyReadSchema>;

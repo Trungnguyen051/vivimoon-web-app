@@ -533,6 +533,15 @@ export const en = {
     notFoundBody: 'This order code does not exist. Please check the code again or contact Vivimoon support for help.',
     contactSupport: 'Contact support',
   },
+  loyaltyLookup: {
+    eyebrow: 'vivimoon members', title: 'Check your member tier',
+    subtitle: 'Enter your phone number to see your total spend, your current member tier and the privileges waiting for you',
+    submit: 'Look up', helper: 'We will send a code to this phone number to verify it',
+    failed: "We couldn't look that up. Please try again.",
+    result: 'Lookup result', greeting: 'Hello', greetingNamed: 'Hello, {name}',
+    card: { name: 'Name', phone: 'Phone number', memberSince: 'Member since' },
+    totalSpend: 'Total spend',
+  },
   addressBook: {
     title: 'Address book', open: 'Choose from saved addresses', openShort: 'Choose a saved address', close: 'Close',
     recipient: 'Recipient', phone: 'Phone number', address: 'Address',
@@ -655,7 +664,6 @@ export const en = {
     promotions: 'Promotions policy',
     complaints: 'Complaints & resolution',
     accessories: 'Accessories',
-    loyalty: 'Loyalty lookup',
     terms: 'Terms of use',
     privacy: 'Privacy policy',
   },

@@ -544,6 +544,17 @@ export const vi: Dictionary = {
     notFoundBody: 'Mã đơn hàng không tồn tại. Vui lòng kiểm tra lại mã hoặc liên hệ bộ phận hỗ trợ của Vivimoon để được giúp đỡ.',
     contactSupport: 'Liên hệ hỗ trợ',
   },
+  /** The Loyalty Lookup (frames 972:5076, 1007:3305; phone 1139:11805, 1140:12757). The phone field and the code step are `auth`'s words. */
+  loyaltyLookup: {
+    eyebrow: 'Thành viên vivimoon', title: 'Tra cứu hạng thành viên',
+    subtitle: 'Nhập số điện thoại để xem tổng chi tiêu tích lũy, hạng thẻ hiện tại và những đặc quyền đang chờ bạn',
+    submit: 'Tra cứu', helper: 'Mã OTP sẽ được gửi tới số điện thoại để xác thực',
+    // No frame draws a failed lookup: one sentence in the red line.
+    failed: 'Chưa tra cứu được. Vui lòng thử lại.',
+    result: 'Kết quả tra cứu', greeting: 'Xin chào', greetingNamed: 'Xin chào, {name}',
+    card: { name: 'Tên', phone: 'Số điện thoại', memberSince: 'Thành viên từ' },
+    totalSpend: 'Tổng chi tiêu',
+  },
   addressBook: {
     title: 'Sổ địa chỉ', open: 'Chọn từ địa chỉ đã lưu', openShort: 'Chọn địa chỉ đã lưu', close: 'Đóng',
     recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
@@ -660,7 +671,6 @@ export const vi: Dictionary = {
     promotions: 'Chính sách khuyến mãi',
     complaints: 'Tiếp nhận & xử lý khiếu nại',
     accessories: 'Phụ kiện',
-    loyalty: 'Tra cứu tích điểm',
     terms: 'Điều khoản sử dụng',
     privacy: 'Chính sách bảo mật',
   },

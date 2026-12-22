@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loyaltyMemberSchema } from './loyalty';
+import { loyaltyLookupSchema, loyaltyMemberSchema } from './loyalty';
 import { tiers } from '@/components/ui/tier';
 
 const vilenser = { tier: 'vilenser', tiers, next: { tier: 'vip-vilenser', remaining: 2_850_000 }, topTierBenefit: 'Giảm 15% mọi đơn hàng' };
@@ -23,5 +23,28 @@ describe('loyaltyMemberSchema', () => {
     ['fewer than four tiers', { ...vilenser, tiers: tiers.slice(0, 3) }],
   ])('refuses %s', (_, member) => {
     expect(ok(member)).toBe(false);
+  });
+});
+
+const lookup = {
+  phone: '0938123123', tier: 'vilenser', tiers: tiers.map((id, i) => ({ id, minSpend: i * 1_000_000 })), totalSpend: 1_200_000,
+  updatedAt: '2026-11-12T02:30:00.000Z', next: { tier: 'vip-vilenser', remaining: 800_000, benefit: 'giảm 10%' },
+};
+const lookupOk = (l: object) => loyaltyLookupSchema.safeParse(l).success;
+
+describe('loyaltyLookupSchema', () => {
+  it('needs no name, month, progress or top-tier line', () => {
+    expect(lookupOk(lookup)).toBe(true);
+    expect(lookupOk({ ...lookup, tier: 'svip-vilenser', next: undefined })).toBe(true);
+  });
+
+  it.each([
+    ['a next tier that is not the one after', { ...lookup, next: { ...lookup.next, tier: 'svip-vilenser' } }],
+    ['no next tier below the top', { ...lookup, next: undefined }],
+    ['a tier listed twice', { ...lookup, tiers: lookup.tiers.map((t) => ({ ...t, id: 'vilenser' })) }],
+    ['a month that does not exist', { ...lookup, memberSince: '2025-13' }],
+    ['an empty name', { ...lookup, name: '' }],
+  ])('refuses %s', (_, l) => {
+    expect(lookupOk(l)).toBe(false);
   });
 });

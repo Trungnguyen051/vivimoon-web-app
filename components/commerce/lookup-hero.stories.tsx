@@ -18,21 +18,23 @@ const order = {
   children: <OrderLookupForm locale="vi" dict={t} />,
 };
 
-// The loyalty page's words as drawn; the page and its form arrive with #469, so they are not in the dictionaries yet.
+const l = getDictionary('vi').loyaltyLookup;
+const { phone, phonePlaceholder } = getDictionary('vi').auth;
+
 const loyalty = {
   eyebrowIcon: <><Star04 className="max-lg:hidden" /><Stars01 className="lg:hidden" /></>,
-  eyebrow: 'Thành viên vivimoon',
-  title: 'Tra cứu hạng thành viên',
-  text: t.subtitle,
+  eyebrow: l.eyebrow,
+  title: l.title,
+  text: l.subtitle,
   children: (
     <div className="flex flex-col gap-4 lg:gap-6">
       <Field>
-        <FieldLabel htmlFor="story-phone" className="leading-4 lg:leading-5">Số điện thoại</FieldLabel>
-        <Input id="story-phone" type="tel" placeholder="Nhập số điện thoại" />
+        <FieldLabel htmlFor="story-phone" className="leading-4 lg:leading-5">{phone}</FieldLabel>
+        <Input id="story-phone" type="tel" placeholder={phonePlaceholder} />
       </Field>
       <div className="flex flex-col gap-4">
-        <Button size="lg" className="h-12 w-full">Tra cứu</Button>
-        <LookupHelper icon={<ShieldTick />}>Mã OTP sẽ được gửi tới số điện thoại để xác thực</LookupHelper>
+        <Button size="lg" className="h-12 w-full">{l.submit}</Button>
+        <LookupHelper icon={<ShieldTick />}>{l.helper}</LookupHelper>
       </div>
     </div>
   ),

@@ -2,7 +2,7 @@ import { users as seedUsers, type MockUser } from '@/content/mock';
 // The mock itself, not the resource index: orders' mock reaches back here through account's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockOrders } from '@/lib/api/resources/orders/mock';
 import type { ApiErrorDetails, ErrorCode } from '@/lib/api/schemas/common';
-import { normalizePhone, passwordSchema, type LoginInput, type OtpChallenge, type OtpPurpose, type OtpRequestInput, type OtpVerifyInput, type OtpVerifyResult, type PasswordResetInput, type RegisterInput, type User } from '@/lib/api/schemas/auth';
+import { normalizePhone, passwordSchema, phoneKey, type LoginInput, type OtpChallenge, type OtpPurpose, type OtpRequestInput, type OtpVerifyInput, type OtpVerifyResult, type PasswordResetInput, type RegisterInput, type User } from '@/lib/api/schemas/auth';
 
 /** Thrown by the mock so route handlers can map to an error code, with what the pop-up shows beside it. */
 export class AuthError extends Error {
@@ -14,6 +14,7 @@ export class AuthError extends Error {
 
 interface OtpRecord { identifier: string; code: string; purpose: OtpPurpose; expiresAt: number; attempts: number }
 interface ResetRecord { userId: string; expiresAt: number }
+interface LookupRecord { phone: string; expiresAt: number }
 /** What one phone has used up (wrong passwords, or codes sent), and when its lock ends. */
 interface Tally { count: number; lockedUntil?: number }
 
@@ -21,6 +22,8 @@ interface Tally { count: number; lockedUntil?: number }
 let store: MockUser[] = seedUsers.map((u) => ({ ...u }));
 const otps = new Map<string, OtpRecord>();
 const resets = new Map<string, ResetRecord>();
+/** Phones unlocked for the Loyalty Lookup, by token. */
+const lookups = new Map<string, LookupRecord>();
 /** Registrations awaiting their OTP, by challenge id (so a second register for the same phone cannot swap the first one's password). Not accounts until verified (ADR-0021). */
 const pendingSignups = new Map<string, RegisterInput>();
 /** By phone (`identityKey`): wrong passwords, and codes sent. */
@@ -32,6 +35,7 @@ export function resetMockAuthState(): void {
   store = seedUsers.map((u) => ({ ...u }));
   otps.clear();
   resets.clear();
+  lookups.clear();
   pendingSignups.clear();
   loginTally.clear();
   sendTally.clear();
@@ -39,6 +43,8 @@ export function resetMockAuthState(): void {
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const RESET_TTL_MS = 15 * 60 * 1000;
+/** How long a verified lookup stays open (the backend's to decide). */
+export const LOOKUP_TTL_MS = 30 * 60 * 1000;
 /**
  * The design's numbers (backend's to decide): 5 wrong passwords, or 5 codes sent, lock a phone for 15 minutes;
  * 5 wrong codes burn a challenge, since six digits fall to an unlimited guesser.
@@ -99,6 +105,20 @@ function randomId(prefix: string): string {
 
 function randomCode(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+// The two below are the mock backend's own, so they stay off `mockAuth`, the shape a real adapter has to match.
+
+/** Whether a lookup token is live and was made for this phone. It is not spent: it opens the phone until it runs out. */
+export function lookupTokenOpens(token: string, phone: string): boolean {
+  const record = lookups.get(token);
+  return !!record && record.expiresAt > Date.now() && record.phone === phoneKey(phone);
+}
+
+/** The account with this phone, for what the Loyalty Lookup calls its holder. */
+export function accountByPhone(phone: string): User | undefined {
+  const user = store.find((u) => phoneKey(u.phone) === phoneKey(phone));
+  return user && publicUser(user);
 }
 
 export const mockAuth = {
@@ -173,6 +193,13 @@ export const mockAuth = {
       };
       store.push(created);
       return signedIn(publicUser(created));
+    }
+
+    // Before any account is looked for: a lookup proves the phone and nothing else, known or not.
+    if (record.purpose === 'lookup') {
+      const lookupToken = randomId('lkp');
+      lookups.set(lookupToken, { phone: phoneKey(record.identifier), expiresAt: Date.now() + LOOKUP_TTL_MS });
+      return { kind: 'lookup', lookupToken };
     }
 
     const user = findByIdentifier(record.identifier);

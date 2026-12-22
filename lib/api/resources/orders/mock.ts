@@ -94,6 +94,14 @@ function joinIn(orders: Map<string, StoredOrder>, phone: string, userId: string)
   return joining.length;
 }
 
+/** The phone an order counts toward: its Loyalty Phone, or its recipient's when it has none (ADR-0044). */
+const phoneOf = (order: StoredOrder) => loyaltyPhones.get(order.id) ?? order.address.phone;
+
+/** The orders counted under a phone, whatever their status, oldest first: the mock backend's own, for the Loyalty Lookup. */
+export function ordersToward(phone: string): StoredOrder[] {
+  return [...store.values()].filter((o) => phoneKey(phoneOf(o)) === phoneKey(phone)).sort((a, b) => a.placedAt.localeCompare(b.placedAt));
+}
+
 function randomSuffix(): string {
   return Math.random().toString(36).slice(2, 10);
 }
@@ -276,7 +284,7 @@ export const mockOrders = {
       throw new OrderError(`a ${order.status} order cannot be marked received`, 'conflict');
     }
     order.status = 'delivered';
-    addSpend(loyaltyPhones.get(order.id) ?? order.address.phone, order.totals.total);
+    addSpend(phoneOf(order), order.totals.total);
     return withActions(order);
   },
 

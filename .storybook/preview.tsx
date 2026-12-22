@@ -1,5 +1,5 @@
 import type { Preview } from '@storybook/nextjs-vite';
-import { utmAvo, mightyWings } from '../app/fonts';
+import { utmAvo, mightyWings, beVietnamPro } from '../app/fonts';
 import '../app/globals.css';
 import { mswLoader } from 'msw-storybook-addon/csf3';
 import { resetMockAddressesState } from '../lib/api/resources/account/mock';
@@ -12,7 +12,7 @@ import { handlers } from './handlers';
 import { viewportOptions } from './viewports';
 
 // Pop-ups portal out of the story's wrapper, so the font variables also go on <html>, as the root layout does (#276).
-if (typeof document !== 'undefined') document.documentElement.classList.add(utmAvo.variable, mightyWings.variable);
+if (typeof document !== 'undefined') document.documentElement.classList.add(utmAvo.variable, mightyWings.variable, beVietnamPro.variable);
 
 const preview: Preview = {
   parameters: {

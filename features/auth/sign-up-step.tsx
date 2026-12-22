@@ -160,7 +160,7 @@ export function SignUpStep({
  * No account exists before that (ADR-0021).
  */
 export function SignUpFlow({ locale, dict, phone = '' }: { locale: Locale; dict: Dict; /** Pre-fills the phone field. */ phone?: string }) {
-  const { step, go } = useAuthStore();
+  const { step, go, back } = useAuthStore();
   const setUser = useSessionStore((s) => s.setUser);
   const [values, setValues] = useState<SignUpValues>(() => ({ name: '', phone: digitsOf(phone), password: '' }));
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
@@ -173,6 +173,7 @@ export function SignUpFlow({ locale, dict, phone = '' }: { locale: Locale; dict:
         phone={values.phone}
         purpose="signup"
         challenge={challenge}
+        onChangePhone={back}
         send={(channel: OtpChannel) => apiRequest<OtpChallenge>('/api/auth/register', { method: 'POST', body: { ...values, channel } })}
         onVerified={(result) => {
           // A sign-up code answers with a session (ADR-0021); a reset token here would be the backend's mistake.

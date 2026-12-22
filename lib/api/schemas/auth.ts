@@ -7,6 +7,9 @@ export const PHONE_DIGITS = 10;
 /** Vietnamese mobile: local 0-prefixed, or the same nine digits in +84 international form. */
 const VN_PHONE = new RegExp(`^(0|\\+84)\\d{${PHONE_DIGITS - 1}}$`);
 
+/** A phone alone, where no email will do: signing up, the Loyalty Lookup. */
+export const phoneSchema = z.string().trim().regex(VN_PHONE, 'Enter a valid phone number');
+
 export const identifierSchema = z
   .string()
   .trim()
@@ -70,7 +73,7 @@ export const otpChannelSchema = z.enum(['zalo', 'sms']);
 /** Phone sign-up only (ADR-0021): no email, and the password is required. */
 export const registerSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name'),
-  phone: z.string().trim().regex(VN_PHONE, 'Enter a valid phone number'),
+  phone: phoneSchema,
   password: passwordSchema,
   channel: otpChannelSchema.optional(),
 });
@@ -80,7 +83,8 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password'),
 });
 
-export const otpPurposeSchema = z.enum(['signup', 'login', 'reset']);
+/** What a code proves the phone for. `lookup` (the Loyalty Lookup) signs nobody in. */
+export const otpPurposeSchema = z.enum(['signup', 'login', 'reset', 'lookup']);
 
 export const otpRequestSchema = z.object({
   identifier: identifierSchema,
@@ -108,6 +112,7 @@ export const otpVerifySchema = z.object({
 export const otpVerifyResultSchema = z.union([
   z.object({ kind: z.literal('session'), user: userSchema }),
   z.object({ kind: z.literal('reset'), resetToken: z.string() }),
+  z.object({ kind: z.literal('lookup'), lookupToken: z.string() }),
 ]);
 
 export const passwordResetSchema = z.object({

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fireEvent, fn, screen, userEvent, waitFor } from 'storybook/test';
+import { holdCountdown } from '@/.storybook/hold-countdown';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import type { OtpChallenge } from '@/lib/api/schemas/auth';
@@ -24,27 +25,16 @@ const MOCK = {
   wrongCode: { code: 'wrong_code', message: 'That code is wrong', triesLeft: 4 },
 } as const satisfies { phone: string; challenge: OtpChallenge; code: string; wrongCode: ApiError };
 
-/**
- * Holds the countdown on the second the story starts at, as the frames draw it: a ticking clock
- * would move the shot. Only its one-second tick is held; `waitFor` polls on a shorter interval.
- */
-const realSetInterval = window.setInterval;
-const holdCountdown = ((handler: TimerHandler, ms?: number, ...rest: unknown[]) =>
-  ms === 1000 ? 0 : realSetInterval(handler, ms, ...rest)) as typeof window.setInterval;
-
 const meta = {
   title: 'Auth/CodeStep',
   component: CodeStep,
   tags: ['!manifest'],
-  args: { locale: 'vi', dict: dict.auth, phone: MOCK.phone, purpose: 'signup', challenge: MOCK.challenge, onVerified: fn() },
+  args: { locale: 'vi', dict: dict.auth, phone: MOCK.phone, purpose: 'signup', challenge: MOCK.challenge, onVerified: fn(), onChangePhone: fn() },
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useAuthStore.setState({ isOpen: true, step: 'otp', from: 'sign-up', openingId: 1, phone: MOCK.phone, next: undefined });
-    window.setInterval = holdCountdown;
-    return () => {
-      window.setInterval = realSetInterval;
-    };
+    return holdCountdown();
   },
   render: (args) => (
     <AuthPopupFrame dict={args.dict} closeLabel={dict.common.close}>
