@@ -162,9 +162,8 @@ const CONVERTED = [
 ];
 
 /**
- * The flight moves with `Element.animate()`, which the global CSS rule cannot reach, so it is the
- * first file that asks for reduced motion itself (spec #384, "Reduced motion: no flight and no bump").
- * The shared carousel is the other: Embla moves its slides by script (#456).
+ * Two files ask for reduced motion themselves, as the global CSS rule cannot reach what moves there: the flight runs on
+ * `Element.animate()` (spec #384, "Reduced motion: no flight and no bump"), and Embla moves the shared carousel's slides by script (#456).
  */
 const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts', 'components/ui/carousel.tsx'];
 

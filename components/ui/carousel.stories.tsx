@@ -61,13 +61,26 @@ const arrows: Story['play'] = async ({ canvas, userEvent }) => {
   next.blur();
 };
 
-/** @summary Use for a carousel at every width: the arrow buttons and the arrow keys move it, and an arrow turns off at its end and keeps the focus. */
+/**
+ * Use for slides that stay a carousel at every width: the arrows and the arrow keys move it, and an arrow turns off at its end.
+ *
+ * @summary A carousel with its two arrows on desktop, on its first slide.
+ */
 export const Desktop: Story = { ...at('desktop'), play: arrows };
-/** @summary The same carousel on a phone, where a finger moves it too. For a row that only swipes there, see `SectionCarousel`. */
+/**
+ * Use to check it on a phone, where a finger moves it too; for a row that only swipes there, see `SectionCarousel`.
+ *
+ * @summary A carousel with its two arrows on a phone.
+ */
 export const Mobile: Story = { ...at('mobile'), play: arrows };
 
-/** @summary Use to see that a slide's own field and film keep the arrow keys: the text cursor moves, the film seeks, the carousel stays. */
+/**
+ * Use to check that what a slide holds keeps its own arrow keys: a field moves its text cursor, a film seeks, the carousel stays.
+ *
+ * @summary A slide with a field and a film that use the arrow keys.
+ */
 export const ContentKeepsItsKeys: Story = {
+  tags: ['!manifest'],
   ...at('desktop'),
   args: {
     children: (
@@ -117,7 +130,15 @@ const withQuickAdd = {
   play: quickAdd,
 } satisfies Partial<Story>;
 
-/** @summary Use to check that quick-add, opened from a slide, keeps the arrow keys for its powers while the carousel behind it stays. */
+/**
+ * Use to check that a pop-up opened from a slide keeps the arrow keys, here for quick-add's powers, while the carousel behind it stays.
+ *
+ * @summary Quick-add opened from a slide on desktop.
+ */
 export const QuickAddInASlideDesktop: Story = { ...at('desktop'), ...withQuickAdd, tags: ['!manifest'] };
-/** @summary The same check on a phone, where quick-add is a sheet. */
+/**
+ * Use for the same check on a phone, where quick-add is a sheet.
+ *
+ * @summary Quick-add opened from a slide on a phone.
+ */
 export const QuickAddInASlideMobile: Story = { ...at('mobile'), ...withQuickAdd, tags: ['!manifest'] };

@@ -7,7 +7,11 @@ import { cn } from '@/lib/utils/cn';
 
 type Embla = ReturnType<typeof useEmblaCarousel>;
 
-const CarouselContext = createContext<{ setViewport: Embla[0]; api: Embla[1] } | null>(null);
+const CarouselContext = createContext<{
+  setViewport: Embla[0];
+  /** Embla, once it has measured; none while its options turn it off. */
+  api: Embla[1];
+} | null>(null);
 
 function useCarouselContext() {
   const context = useContext(CarouselContext);
@@ -22,25 +26,24 @@ function useCarouselContext() {
 export function useCarousel() {
   const { api } = useCarouselContext();
   // Read at render: `Carousel` renders again at every event that changes these.
-  const on = api?.internalEngine().options.active ? api : undefined;
   return {
-    count: on?.scrollSnapList().length ?? 0,
-    selected: on?.selectedScrollSnap() ?? 0,
-    canScrollPrev: on?.canScrollPrev() ?? false,
-    canScrollNext: on?.canScrollNext() ?? false,
-    scrollPrev: () => on?.scrollPrev(),
-    scrollNext: () => on?.scrollNext(),
-    scrollTo: (index: number) => on?.scrollTo(index),
+    count: api?.scrollSnapList().length ?? 0,
+    selected: api?.selectedScrollSnap() ?? 0,
+    canScrollPrev: api?.canScrollPrev() ?? false,
+    canScrollNext: api?.canScrollNext() ?? false,
+    scrollPrev: () => api?.scrollPrev(),
+    scrollNext: () => api?.scrollNext(),
+    scrollTo: (index: number) => api?.scrollTo(index),
   };
 }
 
-/** What moves by the arrow keys itself: a film seeks, a field moves its cursor or its choice. */
+/** Elements that use the arrow keys themselves: a film seeks, a field moves its cursor or its choice. */
 const OWN_ARROW_KEYS = 'video, input, select, textarea';
 
 /**
- * A named row of slides that arrows, dots, the left and right arrow keys and a finger move (shadcn's carousel on Embla, #456). Give it
+ * A named row of slides that its arrows, the left and right arrow keys and a finger move (shadcn's carousel on Embla, #456). Give it
  * `aria-label` or `aria-labelledby`; inside go `CarouselContent` with a `CarouselItem` per slide, then `CarouselPrevious` and
- * `CarouselNext`. For a page section that is a swipe row on a phone use `SectionCarousel`; for lens cards, `CollectionCarousel`.
+ * `CarouselNext`; dots are drawn by the caller, with `useCarousel`. For a page section that is a swipe row on a phone use `SectionCarousel`; for lens cards, `CollectionCarousel`.
  *
  * @summary A named carousel, moved by its arrows, the arrow keys and a finger.
  */
@@ -50,28 +53,35 @@ export function Carousel({ opts, ...props }: Omit<ComponentProps<'section'>, 'on
 }) {
   // Embla moves the slides by script, which the global reduced-motion rule cannot reach: there they change place at once.
   const [setViewport, api] = useEmblaCarousel({ ...opts, breakpoints: { ...opts?.breakpoints, '(prefers-reduced-motion: reduce)': { duration: 0 } } });
+  const active = api?.internalEngine().options.active ? api : undefined;
   const [, changed] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
     if (!api) return;
-    api.on('select', changed).on('reInit', changed);
-    return () => { api.off('select', changed).off('reInit', changed); };
+    // A drag let go glides at a speed of its own, whatever `duration` says.
+    const stopGlide = () => {
+      const { options, scrollBody } = api.internalEngine();
+      if (!options.duration) scrollBody.useDuration(0);
+    };
+    api.on('select', changed).on('reInit', changed).on('pointerUp', stopGlide);
+    return () => { api.off('select', changed).off('reInit', changed).off('pointerUp', stopGlide); };
   }, [api]);
 
-  // shadcn listens on the way down, before a slide's contents. Here they come first, and a pop-up opened from a slide, a child
-  // in React but not in the page, keeps all its keys. While Embla is off the browser scrolls the row by the keys itself.
+  // Not shadcn's `onKeyDownCapture`, which takes a key before the slide's contents see it: here they handle it first.
+  // React also passes on the keys of a pop-up opened from a slide, though it is elsewhere in the page: `contains` leaves those out.
+  // While Embla is off, the browser scrolls the row by the keys itself.
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target as Element;
-    if (!api?.internalEngine().options.active || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!active || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!event.currentTarget.contains(target) || target.closest(OWN_ARROW_KEYS)) return;
-    if (event.key === 'ArrowLeft') api.scrollPrev();
-    else if (event.key === 'ArrowRight') api.scrollNext();
+    if (event.key === 'ArrowLeft') active.scrollPrev();
+    else if (event.key === 'ArrowRight') active.scrollNext();
     else return;
     event.preventDefault();
   };
 
   return (
-    <CarouselContext value={{ setViewport, api }}>
+    <CarouselContext value={{ setViewport, api: active }}>
       <section data-slot="carousel" aria-roledescription="carousel" {...props} onKeyDown={onKeyDown} />
     </CarouselContext>
   );
@@ -98,7 +108,8 @@ export function CarouselItem({ className, ...props }: ComponentProps<'div'> & { 
 type ArrowProps = Omit<ComponentProps<'button'>, 'children' | 'onClick' | 'disabled'> & { 'aria-label': string };
 
 function Arrow({ off, className, onClick, ...props }: ComponentProps<'button'> & { off: boolean }) {
-  // `aria-disabled`, not `disabled`, which would drop the keyboard focus as the arrow turns off.
+  // `aria-disabled`, not `disabled`, which would drop the keyboard focus as the arrow turns off. No frame draws an arrow that
+  // is off (#456): it takes the quantity stepper's 50%.
   return <button type="button" aria-disabled={off || undefined} onClick={off ? undefined : onClick} className={cn('flex items-center justify-center aria-disabled:cursor-default aria-disabled:opacity-50', className)} {...props} />;
 }
 

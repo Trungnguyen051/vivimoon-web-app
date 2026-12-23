@@ -23,6 +23,8 @@ beforeEach(() => {
     addEventListener: (_: string, heard: () => void) => listeners.set(query, (listeners.get(query) ?? new Set()).add(heard)),
     removeEventListener: (_: string, heard: () => void) => listeners.get(query)?.delete(heard),
   }));
+  // Embla lets a carousel be dragged only where it is laid out.
+  vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return size(this); });
   vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
     return this.getAttribute('role') === 'group' ? [...this.parentElement!.children].indexOf(this) * 400 : 0;
@@ -77,5 +79,17 @@ describe('Carousel', () => {
     cross('(prefers-reduced-motion: reduce)', true);
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(slidesAt()).toBe('translate3d(-700px,0px,0px)');
+  });
+
+  it('does not glide after a drag is let go under reduced motion', async () => {
+    on.add('(prefers-reduced-motion: reduce)');
+    row();
+    const frames = async (n: number) => { while (n--) await new Promise(requestAnimationFrame); };
+    const slide = screen.getAllByRole('group')[0];
+    fireEvent.mouseDown(slide, { clientX: 400, button: 0 });
+    for (const clientX of [380, 250, 100]) { fireEvent.mouseMove(document, { clientX }); await frames(2); }
+    fireEvent.mouseUp(document, { clientX: 100 });
+    await frames(3);
+    expect(slidesAt()).toBe('translate3d(-400px,0px,0px)');
   });
 });

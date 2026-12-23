@@ -45,7 +45,8 @@ export const Desktop: Story = {
     await userEvent.click(next);
     await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
     await expect(previous).not.toHaveAttribute('aria-disabled');
-    while (!next.hasAttribute('aria-disabled')) await userEvent.keyboard('{ArrowRight}');
+    for (const _ of photos) await userEvent.keyboard('{ArrowRight}');
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.getAllByRole('button').at(-2)).toHaveAttribute('aria-current', 'true');
     await expect(next).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
