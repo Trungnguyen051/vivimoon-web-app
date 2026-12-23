@@ -36,6 +36,17 @@ beforeEach(() => {
 });
 
 describe('SuccessView (#415)', () => {
+  it.each([
+    { left: 'this order', orderId: 'VVM-ABC123', lines: [] },
+    { left: 'an older order, unpaid', orderId: 'VVM-OLDER1', lines: ['l1'] },
+  ])('takes out the lines of the order it shows only: the note checkout left is of $left (#508)', async ({ orderId, lines }) => {
+    const line = { lineKey: 'l1', productId: 'p1', variantId: 'v1', name: 'Aqua', sku: 'S1', unitPrice: 578_000, currency: 'VND' as const, quantity: 1 };
+    useCartStore.setState({ lines: [line] });
+    sessionStorage.setItem('vivimoon-last-order', JSON.stringify({ orderId, currency: 'VND', value: 578_000, lines: [line], isBuyNow: false }));
+    await renderView();
+    expect(useCartStore.getState().lines.map((l) => l.lineKey)).toEqual(lines);
+  });
+
   it('draws the title, the code with its copy button and both buttons, each followed', async () => {
     await renderView();
     expect(screen.getByRole('heading', { level: 1, name: t.title })).toBeInTheDocument();

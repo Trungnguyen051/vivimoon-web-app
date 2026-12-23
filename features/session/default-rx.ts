@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { apiRequest } from '@/lib/api/client';
 import { defaultRxSchema, type DefaultRx } from '@/lib/api/schemas/rx';
 import type { User } from '@/lib/api/schemas/auth';
+import { deviceStorage } from '@/lib/utils/browser-storage';
 import { useSessionStore } from './session-store';
 import { sessionFlag } from './session-flag';
 
@@ -16,7 +17,7 @@ export const useGuestRxStore = create<{ rx: DefaultRx | null; loaded: boolean }>
 function readGuestRx(): DefaultRx | null {
   try {
     // Device storage is untrusted: anything but a valid Default Rx reads as none.
-    const parsed = defaultRxSchema.safeParse(JSON.parse(localStorage.getItem(GUEST_RX_KEY) ?? 'null'));
+    const parsed = defaultRxSchema.safeParse(JSON.parse(deviceStorage.getItem(GUEST_RX_KEY) ?? 'null'));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -47,11 +48,7 @@ export function useDefaultRx() {
       if (result.ok) setUser(result.data);
       return result.ok;
     }
-    try {
-      localStorage.setItem(GUEST_RX_KEY, JSON.stringify(rx));
-    } catch {
-      // Storage blocked (private mode): the choice still holds for this page.
-    }
+    deviceStorage.setItem(GUEST_RX_KEY, JSON.stringify(rx));
     useGuestRxStore.setState({ rx, loaded: true });
     return true;
   }

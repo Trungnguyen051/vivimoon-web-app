@@ -1,3 +1,5 @@
+import { visitStorage } from '@/lib/utils/browser-storage';
+
 const KEY = 'vivimoon:order-opened-from-list';
 const ENTRY = 'ordersListBack';
 
@@ -7,7 +9,7 @@ const ENTRY = 'ordersListBack';
  * A modified click (a new tab) does not leave the list, so it is not marked.
  */
 export function markOpenedFromList(detailHref: string): void {
-  try { sessionStorage.setItem(KEY, detailHref); } catch { /* storage blocked: the detail's link then goes to the list's address */ }
+  visitStorage.setItem(KEY, detailHref);
 }
 
 /** Whether a click is the plain left click that navigates this tab. */
@@ -24,8 +26,8 @@ export const isPlainClick = (e: { button: number; metaKey: boolean; ctrlKey: boo
 export function openedFromList(detailHref: string): boolean {
   try {
     if (history.state?.[ENTRY]) return true;
-    if (sessionStorage.getItem(KEY) !== detailHref) return false;
-    sessionStorage.removeItem(KEY);
+    if (visitStorage.getItem(KEY) !== detailHref) return false;
+    visitStorage.removeItem(KEY);
     history.replaceState({ ...history.state, [ENTRY]: true }, '');
     return true;
   } catch {

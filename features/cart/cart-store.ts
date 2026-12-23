@@ -1,7 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { storageOrMemory } from '@/lib/utils/browser-storage';
+import { deviceStorage } from '@/lib/utils/browser-storage';
 import { cartReducer, cartCount, readPersistedLine } from './cart-reducer';
 import type { CartLine, CartState } from './cart.types';
 
@@ -14,7 +14,7 @@ import type { CartLine, CartState } from './cart.types';
  * tab closes. A browser that blocks storage gets a cart in memory: without a
  * storage, persist adds no `useCartStore.persist` and CartHydrator crashes (#494).
  */
-export const CART_STORAGE = createJSONStorage<CartState>(() => storageOrMemory(() => localStorage));
+export const CART_STORAGE = createJSONStorage<CartState>(() => deviceStorage);
 
 export interface CartStore extends CartState {
   /**
