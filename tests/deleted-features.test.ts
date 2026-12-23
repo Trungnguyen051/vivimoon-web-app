@@ -96,8 +96,12 @@ const DELETED_PAGES = ['/en/account/orders/o1/review/l1', '/en/account/loyalty']
 
 const THIS_FILE = 'tests/deleted-features.test.ts';
 
-const namesIn = (source: string) =>
-  DELETED_NAMES.filter((name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(withoutComments(source)));
+// Built once: a pattern per name per file timed this guard out on a busy machine.
+const PATTERNS = DELETED_NAMES.map((name) => ({ name, pattern: new RegExp(`(?<![\\w-])${name}(?![\\w-])`) }));
+const namesIn = (source: string) => {
+  const code = withoutComments(source);
+  return PATTERNS.filter(({ pattern }) => pattern.test(code)).map(({ name }) => name);
+};
 
 describe('deleted features', () => {
   it('leaves no deleted component or store in the code', () => {
