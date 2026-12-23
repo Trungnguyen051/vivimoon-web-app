@@ -40,7 +40,7 @@ export function siteMetadata(locale: Locale): Metadata {
 
 type PageFacts = {
   locale: Locale;
-  /** The page's address without the language and without a query, e.g. `/articles`. */
+  /** The page's address without the language, e.g. `/articles`. A listed page gives no query: it would end up in the canonical address. */
   path: string;
   /** The page's own name; the root layout adds " | Vivimoon". Only Home leaves it out, and shows the site's title. */
   title?: string;

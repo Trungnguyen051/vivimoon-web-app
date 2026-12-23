@@ -72,6 +72,16 @@ describe.each(locales)('the results page (%s)', (locale) => {
     expect(await generateMetadata(propsAt(`/${locale}/search?q=Gr%C3%A0y`))).toEqual({ title: fill(t.title, { q: 'Grày' }), robots: { index: false, follow: false } });
   });
 
+  // A share preview is followed to its share address: without the words that is the product list, not these results.
+  it('gives a shared link the words, the tab, the order and the page of its own address', async () => {
+    vi.stubEnv('SITE_URL', 'https://example.com');
+    const asked = '/search?q=gray&tab=lens&sort=price-asc&page=2';
+    const { openGraph, alternates } = await generateMetadata(propsAt(`/${locale}${asked}`));
+    expect(openGraph?.url).toBe(`https://example.com/${locale}${asked}`);
+    expect(alternates).toBeUndefined();
+    vi.unstubAllEnvs();
+  });
+
   it('shows the first lenses, then the first Articles, in the order received', async () => {
     const found = await mockSearch.getResults({ q: 'lens', tab: 'all' });
     await open(`/${locale}/search?q=lens`);

@@ -28,7 +28,9 @@ export async function generateMetadata({ params, searchParams }: SearchPageProps
   if (!isLocale(locale)) notFound();
   const asked = readSearch(query);
   const t = getDictionary(locale).search;
-  return pageMetadata({ locale, path: '/search', title: asked ? fill(t.title, { q: asked.q }) : t.noWordsTitle, listed: false });
+  // Its words are the page, so a shared link keeps them: without them this address is the product list.
+  const path = asked ? searchHref(locale, asked.q, asked.tab, asked).slice(`/${locale}`.length) : '/search';
+  return pageMetadata({ locale, path, title: asked ? fill(t.title, { q: asked.q }) : t.noWordsTitle, listed: false });
 }
 
 /**
