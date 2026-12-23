@@ -68,6 +68,11 @@ const DELETED_NAMES = [
   'listFeaturedFaqEntries', 'FEATURED_LIMIT', 'shortAnswer', 'CONTACT_CHANNELS', 'TOPIC_ICONS', 'COLOURED_FAMILIES',
   'topicNav', 'allTopics', 'noneInTopic', 'topicsTitle', 'policiesTitle', 'trackingTitle', 'contactSubtitle',
   'heroSubtitle', 'commonSearches', 'featuredTitle', 'seeDetail', 'seeAllFaq', 'clearSearch', 'returnPolicy',
+  // The Article page (#501): the lenses inside an Article, its closing banner with the two links it ended on, and the table that
+  // led a Reading Theme to a collection.
+  'reading-themes', 'READING_THEME_ENTRIES', 'ReadingThemeEntry', 'ReadingThemeDestination', 'readingThemeEntry', 'readingThemeDestination',
+  'readingThemeHref', 'readingThemeQuery', 'inThisArticle', 'collectionBannerTitle', 'collectionBannerCount', 'collectionBannerCta',
+  'backToIndex', 'browseAll',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

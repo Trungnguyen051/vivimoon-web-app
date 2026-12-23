@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { localizedTextSchema, localizedBodySchema, articleSchema } from './editorial';
+import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema, articleSchema } from './editorial';
 import { locales } from '@/lib/i18n/config';
+import { articles } from '@/content/mock';
+
+const body = Object.fromEntries(locales.map((locale) => [locale, [{ id: 'a', kind: 'paragraph', text: 'a' }]]));
 
 describe('editorial schemas', () => {
   /**
@@ -11,6 +14,7 @@ describe('editorial schemas', () => {
   it.each([
     ['localizedText', localizedTextSchema],
     ['localizedBody', localizedBodySchema],
+    ['localizedBlocks', localizedBlocksSchema],
   ])('%s covers exactly the supported locales', (_name, schema) => {
     expect(Object.keys(schema.shape).sort()).toEqual([...locales].sort());
   });
@@ -18,7 +22,7 @@ describe('editorial schemas', () => {
   it('rejects a publishedAt that is not a plain date', () => {
     const article = {
       slug: 'x', image: '/x.png', publishedAt: '28/09/2026', readingTheme: 'beginner', author: 'A',
-      title: { vi: 'a', en: 'a' }, excerpt: { vi: 'a', en: 'a' }, body: { vi: ['a'], en: ['a'] },
+      title: { vi: 'a', en: 'a' }, excerpt: { vi: 'a', en: 'a' }, body,
     };
 
     expect(articleSchema.safeParse(article).success).toBe(false);
@@ -34,7 +38,7 @@ describe('editorial schemas', () => {
   it('requires a Reading Theme the taxonomy actually has', () => {
     const article = {
       slug: 'x', image: '/x.png', publishedAt: '2026-09-28', author: 'A',
-      title: { vi: 'a', en: 'a' }, excerpt: { vi: 'a', en: 'a' }, body: { vi: ['a'], en: ['a'] },
+      title: { vi: 'a', en: 'a' }, excerpt: { vi: 'a', en: 'a' }, body,
     };
 
     expect(articleSchema.safeParse(article).success).toBe(false);
@@ -43,7 +47,7 @@ describe('editorial schemas', () => {
   });
 
   /**
-   * Every card and every article states a dateline of author · reading time · date
+   * The Knowledge index states, on every Article it lists, author · reading time · date
    * (#129). Reading time is derived and the date is already required, so the byline is
    * the only one of the three a fixture could omit — and an empty one renders as a
    * dangling separator rather than as anything a reader can see is missing.
@@ -51,11 +55,16 @@ describe('editorial schemas', () => {
   it('requires a byline with something in it', () => {
     const article = {
       slug: 'x', image: '/x.png', publishedAt: '2026-09-28', readingTheme: 'care',
-      title: { vi: 'a', en: 'a' }, excerpt: { vi: 'a', en: 'a' }, body: { vi: ['a'], en: ['a'] },
+      title: { vi: 'a', en: 'a' }, excerpt: { vi: 'a', en: 'a' }, body,
     };
 
     expect(articleSchema.safeParse(article).success).toBe(false);
     expect(articleSchema.safeParse({ ...article, author: '' }).success).toBe(false);
     expect(articleSchema.safeParse({ ...article, author: 'Ngọc Hân' }).success).toBe(true);
+  });
+
+  it('takes a body of blocks, not of plain strings, and every sample Article is one', () => {
+    for (const article of articles) expect(articleSchema.safeParse(article).error, article.slug).toBeUndefined();
+    expect(articleSchema.safeParse({ ...articles[0], body: { vi: ['a'], en: ['a'] } }).success).toBe(false);
   });
 });

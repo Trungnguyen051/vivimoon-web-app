@@ -15,6 +15,7 @@ export const localizedTextSchema = z.object({
 /** Ids that tell a list's items apart: a repeat would key two cards alike. */
 export const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
 
+/** A text written as plain paragraphs: an FAQ Entry's answer, a Guide's notes. An Article or a Policy has blocks. */
 export const localizedBodySchema = z.object({
   vi: z.array(z.string().min(1)).min(1),
   en: z.array(z.string().min(1)).min(1),
@@ -36,9 +37,8 @@ const blocksSchema = z.array(bodyBlockSchema).min(1).refine(uniqueIds, 'two bloc
 export const localizedBlocksSchema = z.object({ vi: blocksSchema, en: blocksSchema });
 
 /**
- * The subject an Article is grouped under (GLOSSARY.md). It files the Knowledge index —
- * today the chip row, and the card eyebrows and article breadcrumb that #129 and #130
- * add — and chooses which Collection the article merchandises beside its body (ADR-0018).
+ * The subject an Article is grouped under (GLOSSARY.md). It files Articles and nothing else:
+ * the Knowledge index's chips, a card's eyebrow, a row's short label (ADR-0032).
  *
  * Named Reading Theme rather than Topic because the Support section's Topic files FAQ
  * Entries and Guides; the two are separated by what they file, and one word across both
@@ -55,12 +55,11 @@ export const readingThemeSchema = z.enum([
 
 /**
  * An Article: one editorial piece behind the homepage's Kiến thức section. Body is
- * paragraphs rather than markup, so rendering needs no parser and the fixtures
+ * blocks rather than markup, so rendering needs no parser and the fixtures
  * cannot inject markup into the page.
  *
  * It carries no product reference by design (ADR-0018): that independence is what lets
- * editorial migrate to a CMS ahead of catalog. The lenses beside an article are composed
- * at the page from its Reading Theme instead.
+ * editorial migrate to a CMS ahead of catalog.
  */
 export const articleSchema = z.object({
   slug: z.string().min(1),
@@ -77,16 +76,16 @@ export const articleSchema = z.object({
   readingTheme: readingThemeSchema,
   title: localizedTextSchema,
   excerpt: localizedTextSchema,
-  body: localizedBodySchema,
+  body: localizedBlocksSchema,
 });
 
 /**
  * One finished makeup look, captioned with the lens worn in it (#131).
  *
  * Its own schema rather than a corner of `Article`: a Makeup Look leads with the look
- * and mentions the lens, where an Article leads with words and merchandises through its
- * Reading Theme. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md`
- * was changed to draw that distinction and reusing either shape would blur it back.
+ * and mentions the lens, where an Article leads with words and references no
+ * Product. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md` was
+ * changed to draw that distinction and reusing either shape would blur it back.
  *
  * `productSlug` is the one place editorial names a catalog thing. It is a slug rather
  * than a product ID, and resolves to a route rather than to a Product, so this stays a

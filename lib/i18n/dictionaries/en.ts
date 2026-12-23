@@ -1,4 +1,5 @@
 import type { AccessoryCategoryId } from '@/lib/products/accessory-categories';
+import type { ReadingTheme } from '@/lib/api/schemas/editorial';
 import type { Tier } from '@/components/ui/tier';
 
 export const en = {
@@ -26,8 +27,6 @@ export const en = {
     card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
     removeFilter: 'Remove filter {name}',
     imageView: 'Picture', views: { closeUp: 'Close-up', eye: 'Lens', face: 'Model' },
-    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
-    browseAll: 'See all lenses',
   },
   home: {
     viewAll: 'VIEW ALL',
@@ -71,7 +70,7 @@ export const en = {
     invalid: 'That does not look like an email address.',
   },
   articles: {
-    title: 'Knowledge', backToIndex: 'All articles',
+    title: 'Knowledge',
     subtitle: 'From your very first lens to the day you graduate — Vivimoon tells you everything.',
     /* The chip row. `allThemes` is the absence of a filter, not a seventh Reading Theme. */
     allThemes: 'All',
@@ -83,6 +82,14 @@ export const en = {
       occasion: 'Lenses by occasion',
       care: 'Lens care',
     },
+    readingThemesShort: {
+      beginner: 'Beginners',
+      comfort: 'Comfort',
+      natural: 'Natural lenses',
+      makeup: 'Makeup look',
+      occasion: 'Occasions',
+      care: 'Care',
+    } satisfies Record<ReadingTheme, string>,
     filterLabel: 'Filter articles by subject',
     searchLabel: 'Search articles',
     searchPlaceholder: 'What are you wondering about?',
@@ -95,10 +102,8 @@ export const en = {
     showMore: 'Show more articles',
     readingTime: '{count} min read',
     makeupLooksTitle: 'How these lenses look on a face',
-    inThisArticle: 'Lenses for this subject',
-    collectionBannerTitle: 'See the whole collection',
-    collectionBannerCount: { one: '{count} product available', other: '{count} products available' },
-    collectionBannerCta: 'Browse the collection',
+    articleCrumb: 'Article',
+    relatedTitle: 'Related articles',
     noResults: 'No articles here yet',
     showAll: 'Show all articles',
   },

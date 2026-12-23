@@ -37,6 +37,15 @@ describe('reading time', () => {
     expect(readingMinutes([''])).toBe(1);
   });
 
+  it('counts an Article\'s paragraphs and subheadings, and nothing for its pictures', () => {
+    const text = (count: number) => bodyOf(count).join(' ');
+    // 280 words round to one minute and 320 to two, so each block below decides the answer.
+    const paragraph = { id: 'p', kind: 'paragraph', text: text(280) } as const;
+    expect(readingMinutes([paragraph])).toBe(1);
+    expect(readingMinutes([paragraph, { id: 's', kind: 'subheading', text: text(40) }])).toBe(2);
+    expect(readingMinutes([paragraph, { id: 'i', kind: 'picture', src: `/${text(40)}.jpg`, alt: text(40) }])).toBe(1);
+  });
+
   /**
    * Vietnamese writes syllables as separate words, so the same article counts higher in
    * Vietnamese than in English. The figure is therefore computed per locale rather than

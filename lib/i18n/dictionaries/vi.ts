@@ -25,8 +25,6 @@ export const vi: Dictionary = {
     card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
     removeFilter: 'Bỏ lọc {name}',
     imageView: 'Kiểu ảnh', views: { closeUp: 'Cận mắt', eye: 'Lens', face: 'Ảnh mẫu' },
-    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
-    browseAll: 'Xem tất cả mẫu lens',
   },
   home: {
     /** Every "Xem tất cả" on Products Home: the product list with no filter on. */
@@ -73,7 +71,7 @@ export const vi: Dictionary = {
     invalid: 'Email này chưa đúng. Bạn kiểm tra lại giúp mình nhé.',
   },
   articles: {
-    title: 'Kiến thức', backToIndex: 'Tất cả bài viết',
+    title: 'Kiến thức',
     subtitle: 'Từ lần đầu đeo lens đến ngày cận thật xinh — Vivimoon kể hết cho bạn nè.',
     /* The chip row. `allThemes` is the absence of a filter, not a seventh Reading Theme. */
     allThemes: 'Tất cả',
@@ -84,6 +82,15 @@ export const vi: Dictionary = {
       makeup: 'Makeup look',
       occasion: 'Lens theo dịp',
       care: 'Chăm sóc lens',
+    },
+    /** On a phone's Article row (`1141:12655`), which draws them in capitals. */
+    readingThemesShort: {
+      beginner: 'Người mới',
+      comfort: 'Độ êm',
+      natural: 'Lens tự nhiên',
+      makeup: 'Makeup look',
+      occasion: 'Theo dịp',
+      care: 'Chăm sóc',
     },
     filterLabel: 'Lọc bài viết theo chủ đề đọc',
     searchLabel: 'Tìm bài viết',
@@ -97,12 +104,9 @@ export const vi: Dictionary = {
     showMore: 'Xem thêm bài viết',
     readingTime: '{count} phút đọc',
     makeupLooksTitle: 'Lens lên mắt trông thế nào?',
-    inThisArticle: 'Lens cho chủ đề đọc này',
-    collectionBannerTitle: 'Xem cả bộ sưu tập',
-    /* Vietnamese has one form; the key is still a record so both locales share a
-       shape and `Dictionary` holds the parity. */
-    collectionBannerCount: { one: '{count} sản phẩm đang có', other: '{count} sản phẩm đang có' },
-    collectionBannerCta: 'Xem bộ sưu tập',
+    /** The Article page's own step in its breadcrumb: the fixed word, not the title (`1091:1448`). */
+    articleCrumb: 'Bài viết',
+    relatedTitle: 'Bài viết liên quan',
     noResults: 'Chưa có bài viết nào ở đây',
     showAll: 'Xem tất cả bài viết',
   },
