@@ -11,7 +11,7 @@ export const vi: Dictionary = {
       color: 'Màu sắc', expiry: 'Hạn sử dụng', diameter: 'Đường kính (GDIA)', accessories: 'Phụ kiện',
     },
   },
-  common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
+  common: { shopNow: 'Mua ngay', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
     mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', image: 'Ảnh', close: 'Đóng', notifications: 'Thông báo' },
   announcement: {

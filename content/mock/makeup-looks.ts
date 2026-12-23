@@ -39,7 +39,7 @@ export const makeupLooks: MakeupLook[] = [
     id: 'cool-weekend',
     image: '/images/makeup-looks/look-4.jpg',
     video: '/videos/tv-4.webm',
-    title: { vi: 'Look tông lạnh dạo phố', en: 'A cool look for the weekend' },
+    title: { vi: 'Look tông lạnh dạo phố', en: 'A cool-toned look for a day in town' },
     lensName: 'Slayed Gray',
     productSlug: 'slayed-gray',
   },

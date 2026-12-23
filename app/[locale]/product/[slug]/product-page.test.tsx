@@ -621,7 +621,8 @@ describe('the product page: tones, buyers\' photos, videos and related lenses', 
     const section = within(screen.getByRole('region', { name: dict.pdp.related }));
     expect(section.getAllByRole('link', { name: new RegExp(`^${dict.collection.card.details} `) }).map((a) => a.getAttribute('href')))
       .toEqual(related.map((p) => `/${locale}/product/${p.slug}`));
-    expect(section.queryByRole('link', { name: dict.common.seeMore })).not.toBeInTheDocument();
+    // Every link opens one of those lenses: none leads on to a longer list.
+    for (const link of section.getAllByRole('link')) expect(related.map((p) => `/${locale}/product/${p.slug}`)).toContain(link.getAttribute('href'));
   });
 
   it.each(locales)('leaves out the tones, the photos, the videos and the related lenses whole when the lens has none, in %s', async (locale) => {
