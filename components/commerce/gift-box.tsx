@@ -25,7 +25,7 @@ export function GiftBox({ title, image, items }: {
         <ul className="flex min-w-0 flex-1 flex-col gap-1 self-center lg:block lg:columns-2 lg:gap-6">
           {items.map((item) => (
             <li key={item.id} className="flex break-inside-avoid items-center gap-1 text-body-12 text-neutral-1 lg:pb-1 lg:text-body-16 lg:text-neutral-2">
-              <Moon02 className="size-3 shrink-0" aria-hidden />
+              <Moon02 className="size-3 shrink-0 stroke-1" aria-hidden />
               {item.text}
             </li>
           ))}
