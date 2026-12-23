@@ -90,6 +90,9 @@ export const MoreLinesDesktop: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: /Xem thêm 1 sản phẩm/ }));
     await expect(canvas.queryByRole('button', { name: /Xem thêm/ })).not.toBeInTheDocument();
+    // The button is gone, so focus is on the lines it revealed; let go before the shot, as the frame draws no ring.
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('UL'));
+    (document.activeElement as HTMLElement).blur();
   },
 };
 

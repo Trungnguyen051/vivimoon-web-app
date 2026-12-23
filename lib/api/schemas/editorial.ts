@@ -12,6 +12,9 @@ export const localizedTextSchema = z.object({
   en: z.string().min(1),
 });
 
+/** Ids that tell a list's items apart: a repeat would key two cards alike. */
+export const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
+
 export const localizedBodySchema = z.object({
   vi: z.array(z.string().min(1)).min(1),
   en: z.array(z.string().min(1)).min(1),

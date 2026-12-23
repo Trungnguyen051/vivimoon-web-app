@@ -43,7 +43,7 @@ export const orders: StoredOrder[] = [
     totals: { subtotal: 220_000, discount: 0, appliedVouchers: [], shipping: 30_000, total: 250_000, currency: 'VND' },
     address: HOME_ADDRESS,
     shippingMethod: 'standard',
-    payment: { method: 'ewallet', status: 'pending' },
+    payment: { method: 'ewallet', status: 'paid' },
     userId: 'u-001',
   },
   {
@@ -59,7 +59,7 @@ export const orders: StoredOrder[] = [
     address: HOME_ADDRESS,
     shippingMethod: 'standard',
     carrierTrackingCode: 'SPX2330404994944',
-    payment: { method: 'qr', status: 'pending' },
+    payment: { method: 'qr', status: 'paid' },
     userId: 'u-001',
   },
   {
@@ -72,7 +72,7 @@ export const orders: StoredOrder[] = [
     address: HOME_ADDRESS,
     shippingMethod: 'express',
     carrierTrackingCode: 'SPX2330401187320',
-    payment: { method: 'qr', status: 'pending' },
+    payment: { method: 'qr', status: 'paid' },
     userId: 'u-001',
   },
   {
@@ -96,7 +96,7 @@ export const orders: StoredOrder[] = [
     totals: { subtotal: 250_000, discount: 0, appliedVouchers: [], shipping: 30_000, total: 280_000, currency: 'VND' },
     address: OFFICE_ADDRESS,
     shippingMethod: 'standard',
-    payment: { method: 'ewallet', status: 'pending' },
+    payment: { method: 'ewallet', status: 'paid' },
     userId: 'u-002',
   },
   {
@@ -109,7 +109,7 @@ export const orders: StoredOrder[] = [
     address: OFFICE_ADDRESS,
     shippingMethod: 'standard',
     carrierTrackingCode: 'GHN5K8Q2W7XR',
-    payment: { method: 'qr', status: 'pending' },
+    payment: { method: 'qr', status: 'paid' },
     userId: 'u-002',
   },
   {
@@ -122,7 +122,7 @@ export const orders: StoredOrder[] = [
     address: OFFICE_ADDRESS,
     shippingMethod: 'standard',
     carrierTrackingCode: 'GHN5K3M9P1TD',
-    payment: { method: 'qr', status: 'pending' },
+    payment: { method: 'qr', status: 'paid' },
     userId: 'u-002',
   },
   {

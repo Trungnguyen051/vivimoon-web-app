@@ -8,36 +8,39 @@ import { OrderDetailView } from './order-detail-view';
 
 const dict = getDictionary('vi');
 
+type Args = { paid: boolean };
+
 /**
- * One order in full, as the member's detail and the tracking result draw it (`1295:28765`, `1355:25857`). These stories show the **tracking
- * result's** use: the public order has no `actions`, so no buttons and no sticky bar, and no back link for a visitor who is not signed in
- * (designer answer 9). For the member's detail with its buttons, around the account frame, see `Account/OrderDetailPage`.
+ * One order in full, as the member's detail and the tracking result draw it. These stories show the **tracking result's** use for someone
+ * who does not own the order (`1075:1526`, `2301:66689`): no back link, no Order Actions and no button (ADR 0039). For its owner's one
+ * button, and the masked read someone gets by the carrier's code (ADR 0022), see `Lookups/TrackOrderPage`; for the member's detail with its buttons, around the account frame, `Account/OrderDetailPage`.
  *
- * @summary The order detail as the tracking result draws it: no actions, no back link, at 1440 and 375.
+ * @summary The order as the tracking result draws it for a visitor: no actions, no back link, at 1440 and 375.
  */
 const meta = {
   title: 'Commerce/OrderDetailView',
   // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3, D5); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
   loaders: [
-    async () => {
-      // The tracking result is the public order: the owner's `actions` are not on it.
-      const { actions: _actions, ...order } = (await mockOrders.get('order-seed-3'))!;
-      return { order, lines: await withProducts(order.lines) };
+    async ({ args }) => {
+      const order = (await mockOrders.lookUp('VVM-SEED0003', null))!;
+      return { order: { ...order, paid: args.paid }, lines: await withProducts(order.lines) };
     },
   ],
+  args: { paid: true },
   render: (_args, { loaded }) => (
-    <div className="mx-auto w-full max-w-[1000px] p-4 lg:p-10">
-      <OrderDetailView order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} signedIn={false} titleAs="h2" />
+    // The preview pads 24px where the route has 16 on a phone: the result is 343px wide at 375, 800px on desktop, as its frames.
+    <div className="mx-auto max-w-[800px] max-lg:-mx-2">
+      <OrderDetailView place="tracking" order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} />
     </div>
   ),
   play: async ({ canvas, loaded }) => {
     await expect(canvas.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: loaded.order.code }) })).toBeVisible();
     await expect(canvas.queryAllByRole('button')).toHaveLength(0);
-    await expect(canvas.queryByRole('link', { name: dict.orders.title })).not.toBeInTheDocument();
+    await expect(canvas.queryAllByRole('link')).toHaveLength(0);
     await expect(document.querySelector('[data-sticky-bar]')).toBeNull();
   },
-} satisfies Meta;
+} satisfies Meta<Args>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -45,5 +48,5 @@ type Story = StoryObj<typeof meta>;
 /** @summary Use to check the tracking result at 1440 for an order on its way: the timeline across, the cards, the waybill and no buttons. */
 export const TrackingResultDesktop: Story = { globals: { viewport: { value: 'desktop' } } };
 
-/** @summary Use to check the tracking result on a phone: the vertical timeline, "Nền tảng" above the waybill and no sticky bar. */
-export const TrackingResultMobile: Story = { globals: { viewport: { value: 'mobile' } } };
+/** @summary Use to check the tracking result on a phone, for an order not paid yet: the vertical timeline with "Đã thanh toán" empty, "Nền tảng" above the waybill and no sticky bar. */
+export const TrackingResultMobile: Story = { args: { paid: false }, globals: { viewport: { value: 'mobile' } } };

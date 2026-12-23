@@ -177,6 +177,7 @@ export function AddToCart({
         <QuantityStepper
           value={box.quantity}
           onChange={box.setQuantity}
+          min={1}
           decreaseLabel={dict.common.decreaseQty}
           increaseLabel={dict.common.increaseQty}
         />

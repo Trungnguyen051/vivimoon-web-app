@@ -75,7 +75,7 @@ describe('the Support hub service surface', () => {
 
     // Order Lookup's one field (ADR-0022), submitting to the Track Order page.
     expect(within(tracking).getByLabelText(viDict.tracking.code)).toHaveAttribute('name', 'code');
-    expect(within(tracking).getByRole('button', { name: viDict.tracking.submit })).toBeInTheDocument();
+    expect(within(tracking).getByRole('button')).toHaveTextContent(viDict.tracking.submitDesktop);
     expect(within(tracking).getByRole('search')).toHaveAttribute('action', '/vi/orders/track');
   });
 

@@ -1,4 +1,5 @@
 'use client';
+import { MAX_LINE_QUANTITY } from '@/lib/api/schemas/cart';
 import { useEffect, useRef, useState } from 'react';
 import type { DefaultRx, LensPower, LineRx, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { useDefaultRx } from '@/features/session/default-rx';
@@ -52,7 +53,7 @@ export function useBuyBox(powers: LensPower[]) {
     canBuy: powers.some((p) => p.available),
     setUnit,
     pick,
-    setQuantity: (next: number) => setQuantityState(Math.max(1, next)),
+    setQuantity: (next: number) => setQuantityState(Math.min(MAX_LINE_QUANTITY, Math.max(1, next))),
   };
 }
 

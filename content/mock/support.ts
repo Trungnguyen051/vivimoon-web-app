@@ -572,21 +572,21 @@ export const faqEntries: FaqEntry[] = [
     featured: false,
     question: { vi: 'Điểm thưởng được tính thế nào?', en: 'How do loyalty points work?' },
     shortAnswer: {
-      vi: 'Mỗi đơn hoàn tất được cộng điểm, và điểm có thể đổi thành ưu đãi ở lần mua sau.',
-      en: 'Every completed order earns points, which become discounts on a later order.',
+      vi: 'Hạng thẻ tính theo tổng chi tiêu các đơn "Đã giao", cộng dồn trọn đời theo số điện thoại.',
+      en: 'Your member tier follows the total spent on delivered orders, added up for life under your phone number.',
     },
     answer: {
       vi: [
-        'Điểm được cộng khi đơn hàng hoàn tất, không phải khi đặt, nên đơn bị huỷ sẽ không tính điểm.',
-        'Số điểm và lịch sử tích điểm nằm trong mục khách hàng thân thiết của tài khoản.',
+        'Đơn được tính khi đã giao, không phải khi đặt. Đơn huỷ hoặc hoàn không tính.',
+        'Đơn hàng được tính cho số điện thoại tích điểm bạn nhập lúc thanh toán.',
       ],
       en: [
-        'Points are credited when an order completes rather than when it is placed, so a cancelled order earns none.',
-        'Your balance and history are in the loyalty section of your account.',
+        'An order counts once it is delivered, not when it is placed. A cancelled or returned order does not count.',
+        'It counts toward the loyalty phone number you typed at checkout.',
       ],
     },
     links: [
-      { href: '/loyalty', label: { vi: 'Xem điểm của tôi', en: 'See your points' } },
+      { href: '/loyalty', label: { vi: 'Xem hạng thẻ của tôi', en: 'See your member tier' } },
     ],
   },
   {

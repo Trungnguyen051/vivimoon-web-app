@@ -11,13 +11,15 @@ import { cn } from '@/lib/utils/cn';
  * @summary A sideways-scrolling row of cards, with an optional progress bar on a phone.
  */
 export function SwipeRow({
-  children, className, progress = false,
+  children, className, progress = false, label,
 }: {
   children: ReactNode;
   /** Classes for the scrolling row itself: its gap, and from which width it stops scrolling. */
   className?: string;
   /** Show the progress bar under the row below the kit's desktop breakpoint. */
   progress?: boolean;
+  /** Names the row and lets the keyboard scroll it. Pass it when the cards hold no link or button, which would do that. */
+  label?: string;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState({ width: 1, left: 0 });
@@ -37,7 +39,7 @@ export function SwipeRow({
 
   return (
     <div className="flex w-full flex-col items-center gap-8">
-      <div ref={row} className={cn('-mx-4 flex w-[calc(100%+2rem)] snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-10 md:w-[calc(100%+5rem)] md:scroll-px-10 md:px-10', className)}>
+      <div ref={row} {...(label && { role: 'group', 'aria-label': label, tabIndex: 0 })} className={cn('-mx-4 flex w-[calc(100%+2rem)] snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-10 md:w-[calc(100%+5rem)] md:scroll-px-10 md:px-10', className)}>
         {children}
       </div>
       {progress ? (

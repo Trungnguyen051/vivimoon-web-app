@@ -37,6 +37,7 @@ export const ERROR_CODES = [
   'phone_registered',
   'no_account',
   'same_password',
+  'phone_unverified',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
@@ -53,4 +54,5 @@ export const HTTP_STATUS: Record<ErrorCode, number> = {
   phone_registered: 409,
   no_account: 404,
   same_password: 409,
+  phone_unverified: 403,
 };

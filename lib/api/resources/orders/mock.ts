@@ -4,10 +4,10 @@ import { phoneKey } from '@/lib/api/schemas/auth';
 import { pricing } from '@/lib/api/resources/pricing';
 import { catalog } from '@/lib/api/resources/catalog';
 import { payments } from '@/lib/api/resources/payments';
-import { loyalty } from '@/lib/api/resources/loyalty';
-// The mock itself, not the resource index: account's mock reaches back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
+// The mocks themselves, not the resource indexes: they reach back here through auth's, and an index evaluated mid-cycle reads its mock before it exists.
+import { addSpend } from '@/lib/api/resources/loyalty/mock';
 import { mockAccount } from '@/lib/api/resources/account/mock';
-import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOrderRequest, StoredOrder } from '@/lib/api/schemas/orders';
+import type { LoyaltyCard, Order, OrderAction, OrderList, PaymentAction, PlaceOrderRequest, PublicOrder, StoredOrder } from '@/lib/api/schemas/orders';
 import type { OrderStatus } from '@/lib/orders/statuses';
 import { ORDERS_PAGE_SIZE, orderInTab, tabRecord, type OrderTab } from '@/lib/orders/display-status';
 import { normalizeOrderCode } from '@/lib/api/schemas/orders';
@@ -18,14 +18,10 @@ import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
 /** The loyalty card's words as the frames draw them (ADR 0041, 1098:77651 and 1097:69421); the backend writes these in the real thing. */
 // Members see tier progress too (no points, designer answer 1).
 // shortcut: Vietnamese only, whatever the locale; the backend writes it in the shopper's language.
-const guestCard = {
+const LOYALTY_CARD: LoyaltyCard = {
   title: 'Bạn sắp lên hạng Vip Vilenser',
   body: 'Còn 3.750.000đ nữa để lên SVIP Vilenser — giảm 15% mọi đơn và được tặng 01 đôi lens 6 tháng vào tháng sinh nhật',
 };
-
-/** A member with no points to earn gets no card, and the page leaves it out. */
-const loyaltyCard = (userId: string | null, points: number): { loyaltyCard?: LoyaltyCard } =>
-  userId ? (points > 0 ? { loyaltyCard: guestCard } : {}) : { loyaltyCard: guestCard };
 
 /** Thrown by the mock so the route handler can map it to an envelope. */
 export class OrderError extends Error {
@@ -47,6 +43,8 @@ const SALES_CHANNEL = 'Website';
 // several orders), so a shallow copy would let a future in-place mutation
 // (#11's status updates) corrupt the shared fixture and survive a reset.
 let store = seededStore();
+/** The Loyalty Phone each order was placed with, by order id: kept here so no order read carries it. A seed order has none. */
+const loyaltyPhones = new Map<string, string>();
 
 /**
  * The Order Actions each status allows: the backend's rule, which the pages never hold (ADR 0039, backend-expectations
@@ -75,6 +73,7 @@ const asListed = (order: StoredOrder): Order => {
 /** Test helper — restores the fixture state between cases. */
 export function resetMockOrdersState(): void {
   store = seededStore();
+  loyaltyPhones.clear();
 }
 
 /**
@@ -93,6 +92,14 @@ function joinIn(orders: Map<string, StoredOrder>, phone: string, userId: string)
   const joining = [...orders.values()].filter((o) => !o.userId && phoneKey(o.address.phone) === key);
   for (const o of joining) o.userId = userId;
   return joining.length;
+}
+
+/** The phone an order counts toward: its Loyalty Phone, or its recipient's when it has none (ADR-0044). */
+const phoneOf = (order: StoredOrder) => loyaltyPhones.get(order.id) ?? order.address.phone;
+
+/** The orders counted under a phone, whatever their status, oldest first: the mock backend's own, for the Loyalty Lookup. */
+export function ordersToward(phone: string): StoredOrder[] {
+  return [...store.values()].filter((o) => phoneKey(phoneOf(o)) === phoneKey(phone)).sort((a, b) => a.placedAt.localeCompare(b.placedAt));
 }
 
 function randomSuffix(): string {
@@ -190,7 +197,6 @@ export const mockOrders = {
         appliedVouchers: priced.appliedVouchers,
         shipping: priced.shipping,
         total: priced.total,
-        pointsToEarn: priced.pointsToEarn ?? 0,
         // Present whenever any line priced, and the guard above means at
         // least one did — an all-unavailable cart never reaches here.
         currency: priced.currency!,
@@ -205,23 +211,17 @@ export const mockOrders = {
         // COD places with no intent (ADR-0025).
         ...(input.paymentMethod === 'cod' ? {} : { intent: await payments.createIntent({ method: input.paymentMethod }) }),
       },
-      ...loyaltyCard(userId, priced.pointsToEarn ?? 0),
+      loyaltyCard: LOYALTY_CARD,
       ...(input.note ? { note: input.note } : {}),
       ...(userId ? { userId } : input.email ? { guestEmail: input.email } : {}),
     };
     store.set(order.id, order);
 
-    // What the backend does on placement (ADR-0028): a member's points are awarded and the method they paid
-    // with remembered; a guest's points are held by phone (ADR-0024). The steps don't depend on each other,
-    // and a failed one never turns a placed order into an error the shopper might retry into a duplicate.
-    if (userId) {
-      await Promise.allSettled([
-        loyalty.award(userId, order),
-        mockAccount.update(userId, { preferredPaymentMethod: order.payment.method }),
-      ]);
-    } else {
-      await loyalty.hold(input.loyaltyPhone, order).catch(() => {});
-    }
+    loyaltyPhones.set(order.id, input.loyaltyPhone);
+
+    // What the backend does on placement (ADR-0028): a member's payment method is remembered, and a failure
+    // never turns a placed order into an error the shopper might retry into a duplicate.
+    if (userId) await mockAccount.update(userId, { preferredPaymentMethod: order.payment.method }).catch(() => {});
     return withActions(order);
   },
 
@@ -256,7 +256,7 @@ export const mockOrders = {
     return order ? withActions(order) : null;
   },
 
-  /** Called when an account verifies its phone, alongside crediting Held Points (ADR-0026). Returns how many joined. */
+  /** Called when an account verifies its phone (ADR-0026). Returns how many joined. */
   async joinGuestOrders(phone: string, userId: string): Promise<number> {
     return joinIn(store, phone, userId);
   },
@@ -272,7 +272,11 @@ export const mockOrders = {
     return withActions(order);
   },
 
-  /** The member says it arrived: only an order that allows `received` (shipped, out for delivery) becomes delivered; ownership is the route's check. */
+  /**
+   * The member says it arrived: only an order that allows `received` (shipped, out for delivery) becomes delivered,
+   * which is when cash on delivery is paid; ownership is the route's check. Delivery is when its total counts toward its Loyalty Phone's tier, once
+   * (ADR-0044); an order with none counts toward its recipient's phone.
+   */
   async received(id: string): Promise<Order> {
     const order = store.get(id);
     if (!order) throw new OrderError('order not found', 'not_found');
@@ -280,10 +284,25 @@ export const mockOrders = {
       throw new OrderError(`a ${order.status} order cannot be marked received`, 'conflict');
     }
     order.status = 'delivered';
+    // Cash is taken at the door.
+    if (order.payment.method === 'cod') order.payment.status = 'paid';
+    addSpend(phoneOf(order), order.totals.total);
     return withActions(order);
   },
 
-  /** Order Lookup (ADR-0022): by Order Code alone, public, leniently normalized. */
+  /**
+   * Order Lookup (ADR-0022), public: an Order Code first, then a Carrier Tracking Code. `viewerId` is the session's member, who
+   * may own the order. The Order Code is a secret and shows everything; the carrier's is on the parcel, so only the owner sees all.
+   */
+  async lookUp(code: string, viewerId: string | null): Promise<PublicOrder | null> {
+    const byOrderCode = await mockOrders.findByCode(code);
+    const order = byOrderCode ?? findByCarrierTrackingCode(code);
+    if (!order) return null;
+    const ownedByViewer = order.userId === viewerId;
+    return byOrderCode || ownedByViewer ? { ...order, paid: isPaid(order), ownedByViewer } : maskedRead(order);
+  },
+
+  /** The stored order by its Order Code, leniently normalized. Never by a Carrier Tracking Code: the QR page reads and cancels by this. */
   async findByCode(code: string): Promise<StoredOrder | null> {
     const normalized = normalizeOrderCode(code);
     if (!normalized) return null;
@@ -319,6 +338,43 @@ export const mockOrders = {
     return order;
   },
 };
+
+const isPaid = (order: StoredOrder) => order.payment.status === 'paid';
+
+/** Read as leniently as an Order Code. */
+function findByCarrierTrackingCode(code: string): StoredOrder | undefined {
+  const normalized = normalizeOrderCode(code);
+  return normalized ? [...store.values()].find((o) => o.carrierTrackingCode?.toUpperCase() === normalized) : undefined;
+}
+
+/**
+ * What someone who read the parcel's label gets (ADR-0022, amended). The fields of the order, its lines and totals are named one by one,
+ * so one added later stays out until it is let in here. A line's key is replaced because it spells out the powers (`lineKey()`).
+ */
+function maskedRead(order: StoredOrder): PublicOrder {
+  const { id, status, placedAt, gifts, shippingMethod, carrierTrackingCode, salesChannel, address } = order;
+  const { subtotal, discount, shipping, total, currency } = order.totals;
+  const digits = address.phone.replace(/\D/g, '');
+  return {
+    id, status, placedAt, gifts, shippingMethod, carrierTrackingCode, salesChannel,
+    // The amounts only: a used Voucher names the order it went to, code and all (`usedOn`).
+    totals: { subtotal, discount, shipping, total, currency, appliedVouchers: [] },
+    // No character of the secret, nor its length: it finds nothing when looked up.
+    code: 'VVM-********',
+    lines: order.lines.map(({ variantId, quantity, unitPrice, lineTotal, currency, discountPercent, compareAtUnitPrice, purchaseUnit, variantLabel }, i) => ({
+      lineKey: `line-${i + 1}`, variantId, quantity, unitPrice, lineTotal, currency, discountPercent, compareAtUnitPrice, purchaseUnit, variantLabel,
+    })),
+    address: {
+      // Each word's first letter; a one-letter word shows none.
+      recipient: address.recipient.normalize('NFC').trim().split(/\s+/).map((word) => `${word.length > 1 ? word[0] : ''}***`).join(' '),
+      // The last three digits; none of a number too short to hide the rest.
+      phone: `**** *** ${digits.length < 9 ? '' : digits.slice(-3)}`.trim(),
+      province: address.province,
+    },
+    paid: isPaid(order),
+    ownedByViewer: false,
+  };
+}
 
 /**
  * A QR order still awaiting its transfer when the hold runs out is expired (#205).

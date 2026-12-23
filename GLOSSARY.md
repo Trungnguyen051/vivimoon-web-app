@@ -76,11 +76,11 @@ _Avoid_: Freebie, gift with purchase (in code)
 A PDP action that takes the shopper's current Rx selection straight to checkout as a single-line cart, leaving their existing Cart untouched.
 
 **Order Code**:
-The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up (ADR-0022), so it is never sequential.
+The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up in full (ADR-0022), so it is never sequential, and Order Lookup masks it for anyone but the owner who came by the Carrier Tracking Code.
 _Avoid_: Order number, order ID (the internal `id` is a different thing)
 
 **Order Action**:
-Something a shopper may do to an Order now: cancel, confirm it was received, return, buy again. Each Order carries the ones it allows, and the order card, the order detail and Order Lookup draw exactly those (ADR-0039). The storefront holds no rule about which status allows what.
+Something a shopper may do to an Order now: cancel, confirm it was received, return, buy again. Each Order carries the ones it allows, and the order card and the order detail draw exactly those; Order Lookup draws none (ADR-0039). The storefront holds no rule about which status allows what.
 _Avoid_: Order button, status rule
 
 **Display Status**:
@@ -88,31 +88,27 @@ One of the five names an Order shows on its pill and its tab in the order histor
 _Avoid_: Tab status, status group
 
 **Order Lookup**:
-The public Track Order page: an Order Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link.
+The public Track Order page: an Order Code or a Carrier Tracking Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link. By the Order Code anyone sees the whole Order; by the Carrier Tracking Code only the signed-in member who owns it does, and anyone else sees who it is for masked (ADR-0022). It draws no Order Actions: the signed-in member who owns the Order gets one link to its order detail, anyone else none (ADR-0039).
 _Avoid_: Tracking link, track request
 
 **Carrier Tracking Code**:
-The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present only once the Order has shipped. Distinct from the Order Code.
+The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present only once the Order has shipped. Distinct from the Order Code: it is printed on the parcel, so it is not a secret. Order Lookup takes it too, and masks the Order for anyone but its owner (ADR-0022).
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:
-A per-account points balance and history, plus a member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser) and a total spend kept per phone number. An order earns one point per 10.000₫ paid. Whether an order spends points is the backend's: checkout has no control for it (ADR-0038). Points spent and earned both appear in the history. The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart. Earn and spend rates are provisional pending Vivimoon's real program design.
-_Avoid_: Rewards, points program
+A member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser), earned by the total spend kept per Loyalty Phone: the totals of delivered orders, added up for life, cancelled and returned orders left out. A member's tier is the tier of their account's phone. There are no points (ADR-0044). The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart.
+_Avoid_: Rewards, points, points program
 
 **Loyalty Lookup**:
-The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account.
+The public page where a phone number, once verified by a one-time code, shows that phone's member tier and total spend. It signs nobody in and needs no account; the code opens that phone only, for a limited time, and a signed-in member's own phone needs none.
 _Avoid_: Points lookup, tier check
 
 **Account Menu**:
-The panel a signed-in shopper opens from the header's account icon: a greeting, the member tier card, the birthday banner while the account has no birthday, and one list of rows (account info, order history, voucher wallet, address book, change password, sign out). The account pages' sidebar is built from the same list. It is the only account menu on mobile.
+The panel a signed-in shopper opens from the header's account icon: a greeting, the member tier card, the birthday banner while the account has no birthday, and one list of rows (account info, order history, voucher wallet, address book, Favorites, change password, sign out). The account pages' sidebar is built from the same list. It is the only account menu on mobile.
 _Avoid_: Account hub, side menu (in code), account drawer
 
-**Held Points**:
-Loyalty points earned by a guest order, kept against the order's Loyalty Phone until an account verifies that phone, at which point they are credited to it (ADR-0024). They cannot be spent while held.
-_Avoid_: Pending points, guest points
-
 **Loyalty Phone**:
-The phone number an order's points are for, typed at checkout as "Số điện thoại tích điểm", apart from the recipient's phone. What it does is the backend's (ADR-0038).
+The phone number whose spend counts toward a tier: typed at checkout as "Số điện thoại tích điểm", apart from the recipient's phone. An order counts toward it once delivered (ADR-0044).
 _Avoid_: Points phone, member phone
 
 **Shipping Option**:

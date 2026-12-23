@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InputOTP, InputOTPSlot } from '@/components/ui/input-otp';
-import { useAuthStore } from './auth-store';
 import { linkClass, lockedLine } from './step-parts';
 import { useOnce } from './use-once';
 
@@ -37,19 +36,19 @@ function refusalLine(error: ApiError, locale: Locale, dict: Dict['code'], otherw
   return lockedLine(error, locale, dict.locked) ?? otherwise;
 }
 
-/** Asks for a new code the plain way: the phone, the purpose and the channel. */
-const requestCode = (phone: string, purpose: OtpPurpose) => (channel: OtpChannel) =>
+/** Asks for a code the plain way: the phone, the purpose and the channel (unasked, the backend sends by Zalo). */
+export const requestCode = (phone: string, purpose: OtpPurpose) => (channel?: OtpChannel) =>
   apiRequest<OtpChallenge>('/api/auth/otp/request', { method: 'POST', body: { identifier: phone, purpose, channel } });
 
 /**
- * @summary The pop-up's shared code step, for any flow that proves a phone; the step that sends the first code renders it and moves there with `go('otp')`.
+ * @summary The shared code step of a pop-up, for any flow that proves a phone: the flow asks for the first code, then renders this with its `challenge`.
  *
  * "Xác thực số điện thoại" (frames 1219:29094 desktop, 1430:29308 mobile): names the channel the
  * API reported and the phone, one field drawn as six boxes with the first focused, "Xác nhận" off until six digits.
  * A 60 second countdown, then "Gửi lại mã" (same channel) or "Nhận mã qua SMS"; each restarts it.
  * A wrong code shows the tries left and does not bring the resend row forward (designer gap 8).
- * "Đổi số điện thoại" returns to the step that opened it. It knows nothing of the flow it
- * serves: what a verified result means is `onVerified`'s.
+ * It knows nothing of the flow it serves: what a verified result means is `onVerified`'s, and where
+ * "Đổi số điện thoại" goes is `onChangePhone`'s.
  */
 export function CodeStep({
   locale,
@@ -59,6 +58,7 @@ export function CodeStep({
   challenge: firstChallenge,
   send = requestCode(phone, purpose),
   onVerified,
+  onChangePhone,
   code = '',
   refusal,
   secondsLeft: startAt = RESEND_AFTER_S,
@@ -74,6 +74,8 @@ export function CodeStep({
   send?: (channel: OtpChannel) => Promise<ApiResult<OtpChallenge>>;
   /** What a verified code does: the flow's ending. Returning `false` says the answer was not one the flow can end with, and the step shows its failure line. */
   onVerified: (result: OtpVerifyResult) => void | false;
+  /** "Đổi số điện thoại": the sign-in pop-up goes back a step, the Loyalty Lookup closes its pop-up. Without it the link is not drawn. */
+  onChangePhone?: () => void;
   /** The digits the boxes start with. The stories feed mock data here: the project has no network mock. */
   code?: string;
   /** An API refusal the red line starts with, as a story's mock answer. */
@@ -81,7 +83,6 @@ export function CodeStep({
   /** Where the countdown starts, in seconds; 0 starts on the resend row. For the stories. */
   secondsLeft?: number;
 }) {
-  const back = useAuthStore((s) => s.back);
   const [challenge, setChallenge] = useState(firstChallenge);
   const [value, setValue] = useState(code);
   const [secondsLeft, setSecondsLeft] = useState(startAt);
@@ -134,9 +135,11 @@ export function CodeStep({
         <DialogDescription>
           {fill(dict.code.sent, { length: OTP_LENGTH, channel: dict.code.channels[challenge.channel], phone: formatPhone(phone) })}
         </DialogDescription>
-        <button type="button" onClick={back} className={cn(linkClass, 'self-start')}>
-          {dict.code.changePhone}
-        </button>
+        {onChangePhone ? (
+          <button type="button" onClick={onChangePhone} className={cn(linkClass, 'self-start')}>
+            {dict.code.changePhone}
+          </button>
+        ) : null}
       </DialogHeader>
 
       {challenge.devCode ? (
@@ -174,11 +177,10 @@ export function CodeStep({
           ))}
         </InputOTP>
 
-        {/* With its icon, and Body 14 at both widths, as the code step's frames draw it. */}
-        <FieldError live id={ERROR_ID} className="flex items-center gap-2 text-body-14">
+        <FieldError live id={ERROR_ID} className="flex items-center gap-2">
           {error ? (
             <>
-              <AlertCircle aria-hidden className="size-6 shrink-0 lg:size-5" />
+              <AlertCircle aria-hidden className="size-5 shrink-0" />
               <span>{error}</span>
             </>
           ) : null}

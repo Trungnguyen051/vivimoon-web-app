@@ -1,5 +1,7 @@
 'use client';
 
+import { useId } from 'react';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight } from '@untitledui/icons';
@@ -10,6 +12,7 @@ import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { TierTag } from '@/components/ui/tier';
+import { Progress, ProgressIndicator, ProgressTrack } from '@/components/ui/progress';
 import { ACCOUNT_MENU_ROWS, rowHref, type AccountMenuRow } from '@/features/account-menu/rows';
 import { useSignOut } from '@/features/account-menu/sign-out';
 import { useChangePassword } from '@/features/account-menu/change-password';
@@ -39,6 +42,8 @@ const ROW_LOOK = {
  * tier (no `next`, no "chi tiêu thêm") and empty below it.
  */
 function ProfileCard({ name, member, locale, dict }: { name: string; member?: LoyaltyMember; locale: Locale; dict: AccountShellDict }) {
+  const spendId = useId();
+  const percent = member ? (member.progress ?? (member.next ? 0 : 1)) * 100 : 0;
   return (
     <div className="flex flex-col gap-2 rounded-[24px] bg-primary-1 p-6">
       <div className="flex items-center gap-1">
@@ -46,14 +51,19 @@ function ProfileCard({ name, member, locale, dict }: { name: string; member?: Lo
         {member ? <TierTag tier={member.tier} className="shrink-0">{dict.tiers[member.tier]}</TierTag> : null}
       </div>
       {member?.next ? (
-        <p className="text-body-12 text-neutral-2">
+        <p id={spendId} className="text-body-12 text-neutral-2">
           {fill(dict.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] })}
         </p>
       ) : null}
       {member ? (
-        <div data-testid="tier-progress" className="h-1 overflow-clip rounded-[2px] bg-primary-2">
-          <div className="h-1 rounded-[2px] bg-primary-4" style={{ width: `${(member.progress ?? (member.next ? 0 : 1)) * 100}%` }} />
-        </div>
+        <Progress
+          value={percent} aria-valuenow={Math.round(percent)}
+          {...(member.next ? { 'aria-labelledby': spendId } : { 'aria-label': dict.tiers[member.tier] })}
+        >
+          <ProgressTrack data-testid="tier-progress" className="overflow-clip rounded-[2px] bg-primary-2">
+            <ProgressIndicator className="rounded-[2px] bg-primary-4" />
+          </ProgressTrack>
+        </Progress>
       ) : null}
     </div>
   );

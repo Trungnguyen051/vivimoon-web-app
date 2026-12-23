@@ -4,13 +4,17 @@ import { pricing, PricingError } from '@/lib/api/resources/pricing';
 import { locations } from '@/lib/api/resources/locations';
 import { account } from '@/lib/api/resources/account';
 import { AddressError } from '@/lib/api/resources/account/mock';
+import { auth } from '@/lib/api/resources/auth';
 import { AuthError } from '@/lib/api/resources/auth/mock';
 import { search } from '@/lib/api/resources/search';
+import { loyalty } from '@/lib/api/resources/loyalty';
 import { orders } from '@/lib/api/resources/orders';
 import { OrderError } from '@/lib/api/resources/orders/mock';
 import { vouchers } from '@/lib/api/resources/vouchers';
 import { VoucherSaveError } from '@/lib/api/resources/vouchers/mock';
 import { accountPatchSchema, addressCreateSchema, addressPatchSchema } from '@/lib/api/schemas/account';
+import { otpRequestSchema, otpVerifySchema } from '@/lib/api/schemas/auth';
+import { loyaltyLookupRequestSchema } from '@/lib/api/schemas/loyalty';
 import { priceCartRequestSchema, voucherSaveSchema } from '@/lib/api/schemas/cart';
 import { cancelRequestSchema } from '@/lib/api/schemas/orders';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
@@ -30,6 +34,9 @@ import type { z } from 'zod';
 const ok = (data: unknown) => HttpResponse.json({ ok: true, data });
 export const fail = (code: ErrorCode, message: string, extra: Record<string, unknown> = {}) =>
   HttpResponse.json({ ok: false, error: { code, message, ...extra } }, { status: HTTP_STATUS[code] });
+
+/** When a story's Loyalty Lookup was read: 09:30 · 12/11/2026 in Vietnam, as `1007:3317` draws it. */
+export const LOOKED_UP_AT = '2026-11-12T02:30:00.000Z';
 
 const sessionUserId = () => useSessionStore.getState().user?.id ?? null;
 
@@ -59,6 +66,14 @@ async function ownOrder(id: string) {
   const order = await orders.get(id);
   return !order || order.userId !== userId ? { response: fail('not_found', 'Order not found') } : { order };
 }
+
+const authError = (error: unknown) => {
+  if (error instanceof AuthError) return fail(error.code, error.message, error.details);
+  throw error;
+};
+
+/** The code the last request sent: what the shopper reads on their phone. A story types it, and no picture draws it. */
+export let sentCode = '';
 
 const addressError = (error: unknown) => {
   if (error instanceof AddressError) return fail(error.code, error.message);
@@ -109,9 +124,37 @@ export const handlers: HttpHandler[] = [
     try {
       return ok(await account.update(userId, body.data));
     } catch (error) {
-      if (error instanceof AuthError) return fail(error.code, error.message, error.details);
-      throw error;
+      return authError(error);
     }
+  }),
+
+  // The code step's two calls. As outside mock mode, the answer carries no `devCode`: it is random, and a picture must not move.
+  http.post('/api/auth/otp/request', async ({ request }) => {
+    const body = await parsedBody(otpRequestSchema, request);
+    if ('response' in body) return body.response;
+    try {
+      const { devCode = '', ...challenge } = await auth.requestOtp(body.data);
+      sentCode = devCode;
+      return ok(challenge);
+    } catch (error) {
+      return authError(error);
+    }
+  }),
+  http.post('/api/auth/otp/verify', async ({ request }) => {
+    const body = await parsedBody(otpVerifySchema, request);
+    if ('response' in body) return body.response;
+    try {
+      return ok(await auth.verifyOtp(body.data));
+    } catch (error) {
+      return authError(error);
+    }
+  }),
+  // The Loyalty Lookup: the signed-in member's own phone, or one a code unlocked; any other is `phone_unverified`. Its time is the frames', as a picture must not move.
+  http.post('/api/loyalty/lookup', async ({ request }) => {
+    const body = await parsedBody(loyaltyLookupRequestSchema, request);
+    if ('response' in body) return body.response;
+    const result = await loyalty.lookup(body.data, sessionUserId());
+    return result ? ok({ ...result, updatedAt: LOOKED_UP_AT }) : fail('phone_unverified', 'Verify this phone to see its member tier');
   }),
 
   http.get('/api/checkout', async () => {

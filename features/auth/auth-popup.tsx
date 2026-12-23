@@ -3,8 +3,6 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { LG_UP } from '@/lib/utils/breakpoints';
 import { useSessionStore } from '@/features/session/session-store';
 import { showToast } from '@/features/toast/toast-store';
 import { CLOSING_FAILS, useAuthStore } from './auth-store';
@@ -14,6 +12,7 @@ import { CompleteProfileStep } from './complete-profile-step';
 import { WelcomeStep, type WelcomeDict } from './welcome-step';
 import { sitePath, useLeave } from './use-signed-in';
 import { ForgotPasswordFlow } from './forgot-password-step';
+import { StepPopup } from './step-popup';
 
 type Props = {
   dict: Dictionary['auth'];
@@ -24,10 +23,8 @@ type Props = {
 /**
  * @summary The sign-in pop-up's container with its close rules; to show the pop-up, mount `AuthPopup` and call `openAuth`.
  *
- * The pop-up's container (spec #343, ADR 0030), open while the store says so. The kit Dialog
- * gives it 343px with 24px padding on mobile and 560px with 40px on desktop; it grows with its
- * step up to 90% of the screen, then the step scrolls under the fixed X. It closes by X, or Esc
- * on desktop only, never by the backdrop; closing before the account exists shows the red toast,
+ * The pop-up's container (spec #343, ADR 0030), open while the store says so, in the shared
+ * `StepPopup` (its size and close rules). Closing before the account exists shows the red toast,
  * and after it, the page refreshes (or goes to `next`) with no toast. An opening with `leaveTo`
  * goes there on a failing close. It has no address of its own, so a page change (Back, a link)
  * closes it quietly (story 9).
@@ -39,7 +36,6 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
   const pathname = usePathname();
   // The page each opening happened on: openings that land first and open after (the account frame, the opener on Home) count from there.
   const openedOn = useRef({ openingId, pathname });
-  const popupRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
 
   // A move to another step inside the open pop-up hands focus to its first field, as opening does;
@@ -57,9 +53,7 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
     else if (live.isOpen && openedOn.current.pathname !== pathname) close();
   }, [isOpen, openingId, pathname, close]);
 
-  function onOpenChange(open: boolean, { reason }: { reason: string }) {
-    if (open) return;
-    if (reason !== 'close-press' && !(reason === 'escape-key' && window.matchMedia(LG_UP).matches)) return;
+  function onClose() {
     // A member already signed in (the forgot-password step handed over from "Đổi mật khẩu") abandons nothing: no failure toast.
     if (CLOSING_FAILS[step] && useSessionStore.getState().status !== 'authenticated') {
       showToast('error', dict.signInFailed);
@@ -72,17 +66,7 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent
-        ref={popupRef}
-        closeLabel={closeLabel}
-        // The step's first field takes focus with its keypad, even when the pop-up was opened by touch.
-        initialFocus={() => popupRef.current?.querySelector('input') ?? popupRef.current?.querySelector<HTMLElement>('[data-initial-focus]') ?? true}
-        className="flex max-h-[90dvh] flex-col p-0 lg:p-0"
-      >
-        <div ref={stepRef} className="min-h-0 overflow-y-auto p-6 lg:p-10">{children}</div>
-      </DialogContent>
-    </Dialog>
+    <StepPopup open={isOpen} onClose={onClose} closeLabel={closeLabel} stepRef={stepRef}>{children}</StepPopup>
   );
 }
 

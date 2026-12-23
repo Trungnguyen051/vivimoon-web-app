@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { distinctColorVariants } from '@/lib/products/variant-colors';
 import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
-import { localizedTextSchema } from './editorial';
+import { localizedTextSchema, uniqueIds } from './editorial';
 import { defaultRxSchema, lensPowerSchema, type DefaultRx } from './rx';
 
 /**
@@ -45,9 +45,6 @@ export const productVideoSchema = z.object({
   video: z.string().min(1).optional(),
   views: z.number().int().nonnegative(),
 });
-
-/** Ids that tell a list's items apart: a repeat would key two cards alike. */
-const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
 
 /** One of the description's three texts: an optional opening paragraph, then at least one line. */
 const detailTextSchema = z.object({

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { formatCount, formatPrice, formatPublishedDate } from './format';
+import { formatCount, formatPhone, formatPrice, formatPublishedDate } from './format';
 
 describe('formatCount', () => {
   it('shortens thousands the way the storefront writes them', () => {
@@ -49,5 +49,15 @@ describe('formatPublishedDate', () => {
     expect(formatPublishedDate('2026-03-01', 'vi')).toContain('2026');
     expect(formatPublishedDate('2026-03-01', 'en')).toContain('2026');
     expect(formatPublishedDate('2026-03-01', 'vi')).not.toBe(formatPublishedDate('2026-03-01', 'en'));
+  });
+});
+
+describe('formatPhone', () => {
+  it('groups digits as the frames write them, a half-typed number too', () => {
+    expect(['0938123123', '09381', ''].map(formatPhone)).toEqual(['0938 123 123', '0938 1', '']);
+  });
+
+  it('leaves a phone the backend masked or already spaced as it was sent', () => {
+    for (const sent of ['*******123', '0938***123', '0938 123 123']) expect(formatPhone(sent)).toBe(sent);
   });
 });

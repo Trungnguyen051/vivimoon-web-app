@@ -253,7 +253,7 @@ export function NewPasswordStep({
  * sign-in does, with "Đặt lại mật khẩu thành công!".
  */
 export function ForgotPasswordFlow({ locale, dict, phone: initialPhone = '' }: { locale: Locale; dict: Dict; /** Pre-fills the phone field. */ phone?: string }) {
-  const { step, go } = useAuthStore();
+  const { step, go, back } = useAuthStore();
   const [phone, setPhone] = useState(() => digitsOf(initialPhone));
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [resetToken, setResetToken] = useState<string | null>(null);
@@ -269,6 +269,7 @@ export function ForgotPasswordFlow({ locale, dict, phone: initialPhone = '' }: {
         phone={phone}
         purpose="reset"
         challenge={challenge}
+        onChangePhone={back}
         onVerified={(result) => {
           // A reset code answers with a reset token; a session here would be the backend's mistake.
           if (result.kind !== 'reset') return false;

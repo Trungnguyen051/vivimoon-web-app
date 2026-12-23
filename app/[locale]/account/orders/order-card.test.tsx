@@ -119,9 +119,19 @@ describe('OrderCard lines', () => {
     expect(screen.getByText('Lens 1')).toBeInTheDocument();
     expect(screen.getByText('Lens 2')).toBeInTheDocument();
     expect(screen.queryByText('Lens 3')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: fillCount(dict.orders.card.showMore, 1, 'vi') }));
+    const more = screen.getByRole('button', { name: fillCount(dict.orders.card.showMore, 1, 'vi') });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    // The button goes once pressed, so its link to the lines is there while they are closed.
+    const list = document.getElementById(more.getAttribute('aria-controls')!)!;
+    expect(list).not.toBeVisible();
+    await userEvent.click(more);
+    expect(list).toBeVisible();
+    expect(list).toContainElement(screen.getByText('Lens 3'));
     expect(screen.getByText('Lens 3')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Xem thêm/ })).not.toBeInTheDocument();
+    // The button is gone, so focus is on the lines it revealed.
+    expect(document.activeElement).toContainElement(screen.getByText('Lens 3'));
+    expect(document.activeElement).not.toContainElement(screen.getByText('Lens 2'));
   });
 
   it.each([1, 2, 3, 5])('counts the hidden lines of %i lines as "Xem thêm" only past two', (count) => {

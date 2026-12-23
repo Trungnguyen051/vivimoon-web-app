@@ -18,7 +18,7 @@ const items = (count: number) => photos.slice(0, count).map((photo, i) => (
   </div>
 ));
 
-/** The shell of the product page's tones, photos and videos sections, drawn here with the buyers' photos: desktop `1097:30402`, mobile `1129:4114`. */
+/** The shell of the product page's tones, photos and videos sections, drawn here with the buyers' photos: desktop `1097:30402`, mobile `1129:4114`. The members' testimonials use it with the arrows by the heading (`1007:3105`). */
 const meta = {
   title: 'Commerce/SectionCarousel',
   component: SectionCarousel,
@@ -51,6 +51,23 @@ export const Mobile: Story = {
     await expect(canvas.queryByRole('button', { name: `${labels.next}: ${t.title}` })).toBeNull();
     const row = canvas.getByRole('img', { name: fill(t.photo, { n: 1 }) }).parentElement!.parentElement!.parentElement!;
     await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+  },
+};
+
+/** @summary Use for `arrows="heading"` at 1440 (`1007:3105`): two round arrows by a 28px heading, and no dots. A phone never shows arrows. */
+export const ArrowsByHeadingDesktop: Story = {
+  args: { arrows: 'heading', subtitle: undefined },
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvas, userEvent }) => {
+    const first = canvas.getByRole('img', { name: fill(t.photo, { n: 1 }) });
+    const start = first.getBoundingClientRect().left;
+    await userEvent.click(await canvas.findByRole('button', { name: `${labels.next}: ${t.title}` }));
+    // The slide takes about a second to come to rest.
+    await waitFor(() => expect(first.getBoundingClientRect().left).toBeLessThan(start - 200), { timeout: 5000 });
+    await userEvent.click(canvas.getByRole('button', { name: `${labels.previous}: ${t.title}` }));
+    await waitFor(() => expect(Math.abs(first.getBoundingClientRect().left - start)).toBeLessThan(0.01), { timeout: 5000 });
+    await expect(canvas.queryByRole('button', { name: dot(1) })).toBeNull();
+    (document.activeElement as HTMLElement).blur();
   },
 };
 

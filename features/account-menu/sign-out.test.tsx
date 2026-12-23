@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Header } from '@/components/layout/header';
 import { homePath, locales, type Locale } from '@/lib/i18n/config';
@@ -52,7 +52,7 @@ function network(logout: () => Response = () => ok(null)) {
 const signedOut = (fetchMock: ReturnType<typeof network>) => fetchMock.mock.calls.some(([path]) => path === '/api/auth/logout');
 
 /** Opens the menu on `path` and taps "Đăng xuất"; returns the confirm. */
-async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
+async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`, tap: (row: HTMLElement) => unknown = userEvent.click) {
   nav.path = path;
   const dict = getDictionary(locale);
   render(
@@ -63,8 +63,8 @@ async function askToSignOut(locale: Locale = 'vi', path = `/${locale}/about`) {
   );
   await userEvent.click(screen.getByRole('button', { name: dict.account.title }));
   const menu = await screen.findByRole('dialog');
-  await userEvent.click(within(menu).getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
-  const confirm = await screen.findByRole('dialog', { name: dict.accountMenu.signOut.title });
+  await tap(within(menu).getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
+  const confirm = await screen.findByRole('alertdialog', { name: dict.accountMenu.signOut.title });
   return { dict, confirm: within(confirm) };
 }
 
@@ -84,7 +84,7 @@ afterEach(() => {
 
 /** Backing out leaves everything as it was: still signed in, the menu still open behind, the cart and its voucher untouched. */
 async function expectNothingChanged(fetchMock: ReturnType<typeof network>, title: string) {
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: title })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole('alertdialog', { name: title })).not.toBeInTheDocument());
   expect(signedOut(fetchMock)).toBe(false);
   expect(useSessionStore.getState().status).toBe('authenticated');
   expect(useCartStore.getState()).toMatchObject({ lines: [LINE], voucherCode: 'VIVI50' });
@@ -107,12 +107,21 @@ describe('backing out', () => {
     await expectNothingChanged(fetchMock, dict.accountMenu.signOut.title);
   });
 
+  it('focus goes back to "Đăng xuất" even when the tap did not focus it, as in Safari', async () => {
+    network();
+    const { dict, confirm } = await askToSignOut('vi', undefined, fireEvent.click); // a bare click moves no focus
+    await userEvent.click(confirm.getByRole('button', { name: dict.accountMenu.signOut.cancel }));
+    await waitFor(() => expect(screen.getByRole('button', { name: dict.accountMenu.rows['sign-out'] })).toHaveFocus());
+  });
+
   it.each([['desktop', true], ['mobile', false]])('Esc changes nothing, on %s', async (_, desktop) => {
     atWidth(desktop);
     const fetchMock = network();
     const { dict } = await askToSignOut();
     await userEvent.keyboard('{Escape}');
     await expectNothingChanged(fetchMock, dict.accountMenu.signOut.title);
+    // Back on the row that asked.
+    await waitFor(() => expect(screen.getByRole('button', { name: dict.accountMenu.rows['sign-out'] })).toHaveFocus());
   });
 
   it('the backdrop does not close it: only "Bỏ qua", X and Esc do', async () => {
@@ -120,7 +129,7 @@ describe('backing out', () => {
     const { dict } = await askToSignOut();
     const backdrops = document.querySelectorAll('[data-slot="dialog-overlay"]');
     await userEvent.click(backdrops[backdrops.length - 1]);
-    expect(screen.getByRole('dialog', { name: dict.accountMenu.signOut.title })).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: dict.accountMenu.signOut.title })).toBeInTheDocument();
     expect(signedOut(fetchMock)).toBe(false);
   });
 });
@@ -170,7 +179,7 @@ describe('confirming', () => {
     await userEvent.click(inConfirm.getByRole('button', { name: dict.accountMenu.signOut.confirm }));
 
     // The red line inside the confirm, which stays so the member can try again.
-    const confirm = screen.getByRole('dialog', { name: dict.accountMenu.signOut.title });
+    const confirm = screen.getByRole('alertdialog', { name: dict.accountMenu.signOut.title });
     expect(await within(confirm).findByRole('alert')).toHaveTextContent(dict.accountMenu.signOut.failed);
     expect(within(confirm).getByRole('button', { name: dict.accountMenu.signOut.confirm })).toBeEnabled();
     expect(useSessionStore.getState().status).toBe('authenticated');

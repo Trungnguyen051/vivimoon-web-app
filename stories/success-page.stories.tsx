@@ -11,7 +11,7 @@ const t = dict.orderSuccess;
 const baseOrder: PaymentOrder = {
   id: 'o1', code: 'VVM-ABC123', status: 'placed', placedAt: '2026-09-30T03:00:00Z',
   lines: [{ lineKey: 'l1', variantId: 'v1', quantity: 1, unitPrice: 578_000, lineTotal: 578_000, currency: 'VND' }],
-  totals: { subtotal: 578_000, discount: 0, appliedVouchers: [], shipping: 0, total: 578_000, currency: 'VND', pointsToEarn: 58 },
+  totals: { subtotal: 578_000, discount: 0, appliedVouchers: [], shipping: 0, total: 578_000, currency: 'VND' },
   address: { recipient: 'Nguyễn Thu Hà', phone: '0912345678', line1: '1 Trần Duy Hưng', ward: 'Dịch Vọng', province: 'HN' },
   payment: { method: 'cod', status: 'pending' },
 };
@@ -46,7 +46,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** @summary A member's order success at 1440: the points earned in the loyalty card. */
+/** @summary A member's order success at 1440: tier progress in the loyalty card. */
 export const MemberDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   args: { order: member },
