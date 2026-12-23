@@ -53,32 +53,32 @@ const editShown = (badge: string): NonNullable<Story['play']> => async (context)
 
 /** @summary The member's two saved Addresses, the default badged, each with "Sửa" and "Sử dụng", at 1440. Frame 1098:76839. */
 export const ListDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...desktop, play: listShown(t.defaultBadge) };
 
 /** @summary The same list on a phone. Frame 1136:10999. */
 export const ListMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...mobile, play: listShown(t.defaultBadgeShort) };
 
 /** @summary "Sửa địa chỉ" for a non-default Address: the form with its email, the round default tick, "Xoá địa chỉ" and "Lưu chỉnh sửa", at 1440. Frame 1098:78433. */
 export const EditDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...desktop, play: editShown(t.defaultBadge) };
 
 /** @summary The same edit view on a phone. Frame 1136:11153. */
 export const EditMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...mobile, play: editShown(t.defaultBadgeShort) };
 
 /** @summary "Thêm địa chỉ": the empty form with "Lưu địa chỉ" and no "Xoá địa chỉ", at 1440. */
 export const AddDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...desktop,
   play: async (context) => {
     await listShown(t.defaultBadge)(context);

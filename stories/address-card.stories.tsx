@@ -18,8 +18,8 @@ const ADDRESS: SavedAddress = { id: 'a1', recipient: 'Nguyễn Văn A', phone: '
  */
 const meta = {
   title: 'Account/AddressCard',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1 the badge's gold text on its tint, D2 white on the gold "Đặt làm mặc định"); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1 the badge's gold text on its tint, D2 white on the gold "Đặt làm mặc định"); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   decorators: [(Story) => <div className="-m-6 p-4 lg:p-10"><Story /></div>],
   args: { dict: t, onEdit: fn(), onSetDefault: fn() },
   render: (args) => <AddressCard {...args} />,

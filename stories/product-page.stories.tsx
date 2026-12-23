@@ -97,8 +97,8 @@ async function phoneLayoutHolds() {
  */
 const meta = {
   title: 'Products/ProductPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D5, D6); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen' },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D5, D6); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen' },
   /** `-m-6` undoes the preview's padding, so the page has the screen's full width as on the route, its own gutter only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   beforeEach: () => localStorage.removeItem(RECENTLY_VIEWED_KEY),

@@ -22,8 +22,8 @@ const LONG: SavedAddress[] = Array.from({ length: 8 }, (_, i) => ({ ...TWO[1], i
  * @summary Stories of the Address Book's list: two Addresses, a long list, empty and at the limit, at 1440 and 375.
  */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   title: 'Commerce/AddressBookList',
   component: AddressBookList,
   args: { addresses: TWO, limit: 10, desktop: true, dict, onUse: fn(), onEdit: fn(), onAdd: fn() },

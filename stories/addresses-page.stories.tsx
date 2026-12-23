@@ -39,8 +39,8 @@ const THIRD = { recipient: 'Trần Thu Hà', phone: '0912345678', line1: '45 Tr�
  */
 const meta = {
   title: 'Account/AddressesPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1 the badge's gold text, D2 white on the gold buttons, D3 the grey empty-state line and select placeholders); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/addresses' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1 the badge's gold text, D2 white on the gold buttons, D3 the grey empty-state line and select placeholders); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/addresses' } } },
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   beforeEach: async ({ args }) => {

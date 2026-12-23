@@ -21,8 +21,8 @@ const meta = {
   title: 'Auth/CompleteProfileStep',
   component: AuthPopup,
   args: { locale: 'vi', dict: dict.auth, shared: dict, closeLabel: dict.common.close },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useSessionStore.getState().setUser(MEMBER);
     useAuthStore.setState({ isOpen: true, step: 'complete-profile', from: 'otp', openingId: 1, phone: MEMBER.phone, next: undefined });

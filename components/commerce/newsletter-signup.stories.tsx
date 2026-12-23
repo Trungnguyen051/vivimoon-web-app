@@ -11,8 +11,8 @@ const dict = getDictionary('vi').newsletter;
 const meta = {
   title: 'Knowledge/NewsletterSignup',
   component: NewsletterSignup,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D10); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen' },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D10); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen' },
   globals: { viewport: { value: 'mobile' } },
   /** `-m-6` undoes the preview's padding: the band runs edge to edge. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],

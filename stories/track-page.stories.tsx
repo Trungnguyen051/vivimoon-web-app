@@ -24,8 +24,8 @@ const CARRIER_TRACKING_CODE = 'SPX2330404994944';
  */
 const meta = {
   title: 'Lookups/TrackOrderPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
   /** `-m-6` undoes the preview's padding: the hero's band runs edge to edge. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   loaders: [

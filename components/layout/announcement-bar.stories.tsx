@@ -15,8 +15,8 @@ function Frame() {
 }
 
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   title: 'Layout/AnnouncementBar', component: AnnouncementBar, args: { claims } } satisfies Meta<typeof AnnouncementBar>;
 
 export default meta;

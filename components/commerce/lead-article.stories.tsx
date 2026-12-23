@@ -13,8 +13,8 @@ const dict = getDictionary('vi');
 const meta = {
   title: 'Knowledge/LeadArticle',
   component: LeadArticle,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   args: { article: drawn, locale: 'vi', dict },
 } satisfies Meta<typeof LeadArticle>;
 export default meta;

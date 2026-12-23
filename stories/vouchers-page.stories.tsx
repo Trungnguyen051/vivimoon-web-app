@@ -51,8 +51,8 @@ function pinned(wallet: Wallet): Wallet {
  */
 const meta = {
   title: 'Account/VouchersPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D8; the mobile refusal stories also draw #D42E2E on the cream code box, 4.36:1, a candidate D10 the build session is asked to add); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/vouchers' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D8; the mobile refusal stories also draw #D42E2E on the cream code box, 4.36:1, a candidate D10 the build session is asked to add); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/vouchers' } } },
   /** `-m-6` undoes the preview's padding, so the frame has the screen's full width, its own padding only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   // "Dùng" is off until the stored cart has loaded; the app's CartHydrator does that on every page.
