@@ -253,12 +253,9 @@ export const pricedCartSchema = z.object({
   currency: currencySchema.optional(),
 });
 
-export type VoucherType = z.infer<typeof voucherTypeSchema>;
 export type VoucherStatus = z.infer<typeof voucherStatusSchema>;
 export type Voucher = z.infer<typeof voucherSchema>;
 export type Wallet = z.infer<typeof walletSchema>;
-export type PriceLineInput = z.infer<typeof priceLineInputSchema>;
-export type ShippingSelection = z.infer<typeof shippingSelectionSchema>;
 export type PriceCartRequest = z.infer<typeof priceCartRequestSchema>;
 export type PricedLine = z.infer<typeof pricedLineSchema>;
 export type UnavailableLine = z.infer<typeof unavailableLineSchema>;

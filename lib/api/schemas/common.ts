@@ -21,8 +21,6 @@ export function envelopeSchema<T extends z.ZodTypeAny>(inner: T) {
   ]);
 }
 
-export const okEnvelopeSchema = z.object({ ok: z.literal(true) });
-
 /** Error codes the frontend branches on. Anything else is treated as unknown. */
 export const ERROR_CODES = [
   'validation_failed',

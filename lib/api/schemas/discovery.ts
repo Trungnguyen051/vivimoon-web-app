@@ -112,7 +112,6 @@ export const productsHomeSchema = z.object({
   returnsBanner: pictureSchema.optional(),
 });
 
-export type QuizOption = z.infer<typeof quizOptionSchema>;
 export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
 export type QuizDefinition = z.infer<typeof quizDefinitionSchema>;
 export type Picture = z.infer<typeof pictureSchema>;

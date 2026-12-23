@@ -42,7 +42,6 @@ export const faqEntrySchema = z.object({
   links: z.array(supportLinkSchema).refine(uniqueIds, 'two links of an answer share an id'),
 });
 
-export type SupportLink = z.infer<typeof supportLinkSchema>;
 export type FaqEntry = z.infer<typeof faqEntrySchema>;
 
 /** The eight Policies by name, which is also the end of each one's address: `/support/policies/<name>` (ADR-0032). */
@@ -143,7 +142,6 @@ export const guideSchema = z.object({
   related: z.array(z.object({ kind: z.enum(['guide', 'article']), slug: z.string().min(1) })),
 });
 
-export type GuideStep = z.infer<typeof guideStepSchema>;
 export type Guide = z.infer<typeof guideSchema>;
 
 /**

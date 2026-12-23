@@ -17,5 +17,3 @@ export const catalog: Catalog =
           'catalog is set to upstream but lib/api/resources/catalog/upstream.ts does not exist yet',
         );
       })();
-
-export { minPrice } from './mock';

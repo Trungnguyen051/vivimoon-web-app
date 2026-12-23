@@ -7,6 +7,7 @@ CI is the full gate. This machine runs little, so it stays free for builds. Deci
 Run only:
 
 - `npm run typecheck` and `npm run lint`;
+- `npm run knip` (5 seconds): it fails on a file, export, type or dependency nothing uses. Search for the name, then delete it; if knip cannot see the use, or an ADR or open issue plans one, exempt that one name with the reason, in `knip.jsonc` or as `@public` on the export;
 - the unit tests your change touches: `npm test -- --changed origin/master` (name your integration branch instead when you have one);
 - the repo-wide guards: `npx vitest run --project unit tests`. They read the whole source (a banned word, a missing title), so `--changed` cannot tell that your change touches them. About 6 seconds;
 - the story files you wrote or changed: `npx vitest run --project storybook <story files>`. It takes seconds and checks the play function, accessibility and layout. It compares no picture and writes none. The `Playing` stories of TvCarousel, ProductVideos and MakeupLooks, and MakeupLooks' `Paused Mobile`, fail here on every branch, `master` included (the clip does not start in the local browser); CI is their proof.
@@ -18,7 +19,7 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 ## In CI (`.github/workflows/ci.yml`)
 
 - It runs on every PR and on `master` after each merge. `scripts/ci-run.sh <branch>`, in the background (a subagent: in the foreground, Bash `timeout` 600000), waits for a pushed branch's run and prints `HEAD <sha>`, the run's link and its result (about 3 minutes). On a red run it also names the failed jobs and says when the only cause is new or changed pictures. With an open PR it waits for the PR's own run; with none (a ticket branch) it asks for one.
-- Jobs, side by side: `static` (typecheck, lint), `unit` in 3 batches, `pages`, `pictures` in 4 batches, and `checks`, which passes only when the others did. `checks` is the one check `master` requires.
+- Jobs, side by side: `static` (typecheck, lint, knip), `unit` in 3 batches, `pages`, `pictures` in 4 batches, and `checks`, which passes only when the others did. `checks` is the one check `master` requires.
 - A PR that changes only documents (`docs/`, `*.md`) skips `unit`, `pages` and `pictures`. `.claude/` is code.
 - `pages` builds the app and requests every page from a real server, signed out and as a member (`scripts/smoke-pages.mjs`): a Server Component that fails there passes every story. A new dynamic route needs a sample address in that script.
 - Read a red run with `gh run view <id> --log-failed`, narrowed with grep; never the whole log.

@@ -59,7 +59,6 @@ export const chipPower = (sph: number): string => String(Math.abs(sph));
 
 /** Multifocal only. Contact multifocals ship banded, not as a numeric ADD. */
 export const addBands = ['LOW', 'MID', 'HIGH'] as const;
-export type AddBand = (typeof addBands)[number];
 
 /** Toric only — deferred past M2, rendered by no selector. */
 export const cylValues = [-0.75, -1.25, -1.75, -2.25] as const;

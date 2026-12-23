@@ -46,8 +46,6 @@ export const shippingQuoteRequestSchema = z.object({
 
 export const shippingQuoteResponseSchema = z.array(shippingOptionSchema);
 
-export type Address = z.infer<typeof addressSchema>;
 export type CheckoutRead = z.infer<typeof checkoutReadSchema>;
 export type ShippingOptionLabel = z.infer<typeof shippingOptionLabelSchema>;
 export type ShippingOption = z.infer<typeof shippingOptionSchema>;
-export type ShippingQuoteRequest = z.infer<typeof shippingQuoteRequestSchema>;

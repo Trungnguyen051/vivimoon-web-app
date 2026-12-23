@@ -122,8 +122,6 @@ export const passwordResetSchema = z.object({
   newPassword: passwordSchema,
 });
 
-export const sessionSchema = z.object({ user: userSchema.nullable() });
-
 export type User = z.infer<typeof userSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
