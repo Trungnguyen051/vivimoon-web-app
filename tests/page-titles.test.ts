@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { locales } from '@/lib/i18n/config';
 import { SEGMENT_ROOT } from './route-tree';
 import { sourceFiles, withoutComments } from './source-files';
+
+// An order that exists, for the two pages that ask for one before they name themselves.
+vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: async () => Response.json({ ok: true, data: {} }) }));
 
 /**
  * Every page names itself through the one helper (`lib/seo/page-metadata.ts`, spec #526): without it a page falls back to the
@@ -39,4 +43,37 @@ describe('every page gets its title from the helper', () => {
       expect(read(path)).not.toMatch(/\brobots:|\balternates:|\bcanonical:|export const metadata\b/);
     },
   );
+});
+
+/** The words of spec #526, "Title texts"; the pages it leaves "as today" have their own tests, and Search too. Home shows the site's title. */
+const TITLES: Record<string, [vi: string | undefined, en: string | undefined, params?: Record<string, string>]> = {
+  home: [undefined, undefined],
+  products: ['Sản phẩm', 'Products'],
+  'collection/[slug]': ['Tất cả mẫu lens', 'All lenses', { slug: 'all-lenses' }],
+  'product/[slug]': ['Aqua Daily Clear', 'Aqua Daily Clear', { slug: 'aqua-daily-clear' }],
+  articles: ['Kiến thức', 'Knowledge'],
+  'articles/[slug]': ['5 màu lens phù hợp nhất với tông da vàng Việt Nam 2025', 'The 5 lens colours that suit warm Vietnamese skin tones best in 2025', { slug: 'mau-lens-hop-tong-da-vang' }],
+  support: ['Hỗ trợ', 'Support'],
+  'support/guides/[slug]': ['Cách đeo và tháo lens cho người mới', 'How to put in and take out lenses, for first-timers', { slug: 'cach-deo-va-thao-lens' }],
+  cart: ['Giỏ hàng', 'Your Cart'],
+  'checkout/(flow)': ['Đặt hàng', 'Checkout'],
+  'checkout/(flow)/qr/[code]': ['Thanh toán', 'Payment', { code: 'VVM-SEED0001' }],
+  'checkout/success': ['Đặt hàng thành công!', 'Order placed!'],
+  'orders/track': ['Tra cứu đơn hàng', 'Track order'],
+  'account/profile': ['Tài khoản của tôi', 'My account'],
+  'account/orders': ['Lịch sử đơn hàng', 'Order history'],
+  'account/orders/[id]': ['Đơn hàng', 'Order', { id: 'order-seed-1' }],
+  'account/vouchers': ['Ví Voucher', 'Voucher Wallet'],
+  'account/addresses': ['Sổ địa chỉ', 'Address book'],
+  'account/favorites': ['Yêu thích', 'Favorites'],
+};
+
+describe('each page is named as the spec writes it', () => {
+  it.each(Object.entries(TITLES))('%s', async (route, [vietnamese, english, params]) => {
+    const { generateMetadata } = await import(/* @vite-ignore */ `../app/[locale]/${route}/page.tsx`);
+    for (const locale of locales) {
+      const { title } = await generateMetadata({ params: Promise.resolve({ locale, ...params }) });
+      expect(title, locale).toBe(locale === 'vi' ? vietnamese : english);
+    }
+  });
 });
