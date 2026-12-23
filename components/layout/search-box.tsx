@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { SearchMd } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
@@ -54,14 +54,13 @@ function Group({ title, action, children }: { title: string; action?: ReactNode;
  * and a way to all results. The field is a plain GET form, so Enter opens the results
  * listing with or without JavaScript.
  *
- * The panel hangs under the field (the header). `onNavigate` runs when a link in the panel
- * is followed; `onDismiss` when focus leaves the box or Escape is pressed.
+ * The panel hangs under the field, inside whatever positioned box holds the two (the header's
+ * popover, which also opens and closes it). `onNavigate` runs when a link in the panel is followed.
  */
 export function SearchBox({
-  locale, dict, inputRef, onNavigate, onDismiss, className,
+  locale, dict, onNavigate,
 }: {
-  locale: Locale; dict: Dictionary; inputRef?: Ref<HTMLInputElement>;
-  onNavigate?: () => void; onDismiss?: () => void; className?: string;
+  locale: Locale; dict: Dictionary; onNavigate?: () => void;
 }) {
   const t = dict.search;
   const [text, setText] = useState('');
@@ -100,15 +99,7 @@ export function SearchBox({
   const chip = 'border px-3 py-1.5 text-sm transition-colors hover:border-foreground/40';
 
   return (
-    <div
-      className={className}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) onDismiss?.();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onDismiss?.();
-      }}
-    >
+    <>
       <form
         action={productListPath(locale)}
         role="search"
@@ -117,7 +108,9 @@ export function SearchBox({
       >
         <SearchMd aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <input
-          ref={inputRef}
+          // Focused as it mounts, inside the press that opened it, so a phone raises its keyboard. The popover's own first
+          // focus comes a frame later (on a touch it is the panel's, not the field's) and leaves focus alone once it is inside.
+          autoFocus
           name="q"
           type="search"
           required
@@ -134,7 +127,7 @@ export function SearchBox({
       </form>
 
       <div
-        // Keeps the field focused while a link is pressed, so the box isn't dismissed before the click lands.
+        // Keeps the field focused while a link or "clear" is pressed.
         onMouseDown={(e) => e.preventDefault()}
         className="absolute inset-x-0 top-full mt-2 max-h-[70vh] space-y-5 overflow-y-auto border bg-background p-5 text-left shadow-lg"
       >
@@ -221,6 +214,6 @@ export function SearchBox({
           </>
         )}
       </div>
-    </div>
+    </>
   );
 }

@@ -6,6 +6,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { Progress, ProgressIndicator, ProgressTrack } from '@/components/ui/progress';
 
 /**
  * @summary The cart's Freeship bar: how much more buys free shipping, and how far the cart is.
@@ -27,17 +28,9 @@ export function FreeshipProgress({ freeShipping, currency, locale, dict, classNa
         {text}
       </p>
       <div className="flex flex-col items-end gap-1">
-        <div
-          role="progressbar"
-          aria-label={dict.progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(percent)}
-          aria-valuetext={text}
-          className="h-1 w-full overflow-hidden rounded-full bg-neutral-5"
-        >
-          <div className="h-full rounded-full bg-neutral-1" style={{ width: `${percent}%` }} />
-        </div>
+        <Progress value={percent} aria-label={dict.progress} aria-valuenow={Math.round(percent)} aria-valuetext={text} className="w-full">
+          <ProgressTrack><ProgressIndicator /></ProgressTrack>
+        </Progress>
         <p className="text-body-14 text-neutral-1 lg:text-body-16">{money(freeShipping.threshold)}</p>
       </div>
     </div>

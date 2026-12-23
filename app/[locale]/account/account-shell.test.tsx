@@ -113,7 +113,7 @@ describe('AccountShell', () => {
     const { dict, sidebar } = shell(locale, `/${locale}/account/orders`);
     await userEvent.click(sidebar.getByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
     expect(fetchMock).not.toHaveBeenCalled();
-    const confirm = within(screen.getByRole('dialog', { name: dict.accountMenu.signOut.title }));
+    const confirm = within(screen.getByRole('alertdialog', { name: dict.accountMenu.signOut.title }));
     await userEvent.click(confirm.getByRole('button', { name: dict.accountMenu.signOut.confirm }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith(homePath(locale)));
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
@@ -133,6 +133,19 @@ describe('the profile card', () => {
       const spend = member.next && fill(dict.account.profileCard.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] });
       if (spend) expect(within(card).getByText(spend)).toBeInTheDocument();
       else expect(within(card).queryByText(/\d/)).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(locales.flatMap((locale) => TIERS.map((tier) => [locale, tier] as const)))(
+    'in %s reads the %s bar out, named by the line above it or, on the top tier, by the tier',
+    (locale, tier) => {
+      const member = memberAt(tier, { progress: 0.437 });
+      const { dict } = shell(locale, undefined, USER.name, member);
+      const name = member.next
+        ? fill(dict.account.profileCard.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] })
+        : dict.tiers[tier];
+      // A computed accessible name has plain spaces, so the price's no-break ones are made plain to match it.
+      expect(screen.getByRole('progressbar', { name: name.replace(/\s+/g, ' ') })).toHaveAttribute('aria-valuenow', '44');
     },
   );
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { MAX_LINE_QUANTITY } from '@/lib/api/schemas/cart';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddToCart } from './add-to-cart';
@@ -194,6 +195,23 @@ describe('AddToCart — price, quantity and placement (spec #384)', () => {
     await userEvent.click(unitButton('single'));
     expect(screen.getByText('110.000₫')).toBeInTheDocument();
     expect(screen.getByText(dict.pdp.perUnit.single)).toBeInTheDocument();
+  });
+
+  it('turns minus off at 1 and plus off at the most a line may hold, each keeping the focus', async () => {
+    renderBox();
+    const [minus, plus] = [dict.common.decreaseQty, dict.common.increaseQty].map((name) => screen.getByRole('button', { name }));
+    expect(minus).toHaveAttribute('aria-disabled', 'true');
+    expect(plus).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(plus);
+    expect(minus).not.toHaveAttribute('aria-disabled', 'true');
+    for (let n = 2; n < MAX_LINE_QUANTITY + 2; n++) fireEvent.click(plus);
+    expect(plus.previousElementSibling).toHaveTextContent(String(MAX_LINE_QUANTITY));
+    expect(plus).toHaveAttribute('aria-disabled', 'true');
+    plus.focus();
+    await userEvent.click(plus);
+    expect(plus).toHaveFocus();
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines[0].quantity).toBe(MAX_LINE_QUANTITY);
   });
 
   it('never lets the quantity go below 1', async () => {

@@ -101,7 +101,7 @@ const reloadButton = (dict: Dict) => screen.getByRole('button', { name: dict.loy
 async function signOut(dict: Dict) {
   const menu = render(<AccountMenu open onOpenChange={() => {}} locale="vi" dict={dict} />);
   await userEvent.click(await screen.findByRole('button', { name: dict.accountMenu.rows['sign-out'] }));
-  const confirm = await screen.findByRole('dialog', { name: dict.accountMenu.signOut.title });
+  const confirm = await screen.findByRole('alertdialog', { name: dict.accountMenu.signOut.title });
   await userEvent.click(within(confirm).getByRole('button', { name: dict.accountMenu.signOut.confirm }));
   await waitFor(() => expect(nav.refresh).toHaveBeenCalled());
   menu.unmount();

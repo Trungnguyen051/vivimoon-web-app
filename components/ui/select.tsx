@@ -43,9 +43,6 @@ const triggerLooks = {
     "border-b border-neutral-1 bg-transparent pb-2 text-body-14 data-[size=sm]:text-body-12 [&_svg]:size-6",
 } as const
 
-// The boxed look for a native <select> that must stay native (the buy-box power picker, #275).
-export const selectFieldClass = triggerLooks.field
-
 function SelectTrigger({
   className,
   size = "default",

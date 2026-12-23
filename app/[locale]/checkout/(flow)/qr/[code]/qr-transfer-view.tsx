@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, ChevronUp } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
@@ -10,7 +10,8 @@ import { apiRequest } from '@/lib/api/client';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { showToast } from '@/features/toast/toast-store';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
@@ -44,6 +45,7 @@ export function QrTransferView({
   const [error, setError] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const cancelButton = useRef<HTMLButtonElement>(null);
 
   const remaining = qrExpiresAt(order) - now;
   const expired = order.payment.status === 'expired' || remaining <= 0;
@@ -83,7 +85,6 @@ export function QrTransferView({
 
   const { address } = order;
   const collapsible = !desktop && lines.length > COLLAPSED_LINES;
-  const shown = collapsible && !showAll ? lines.slice(0, COLLAPSED_LINES) : lines;
   const Chevron = showAll ? ChevronUp : ChevronDown;
   const info: { key: string; label: string; value: string; desktopOnly?: boolean }[] = [
     { key: 'recipient', label: t.recipient, value: address.recipient },
@@ -128,7 +129,11 @@ export function QrTransferView({
           {error ? <p role="alert" className="text-body-14 text-red-2">{t.failed}</p> : null}
           {/* Cancel first side by side; stacked on a phone with the confirm on top. */}
           <div className="flex w-full flex-col-reverse gap-2 lg:flex-row lg:justify-center lg:gap-6">
-            <Button type="button" variant="outline" tone="red" size="lg" disabled={busy} onClick={() => setConfirming(true)} className="w-full lg:w-auto">
+            {/* Focus comes back here as the cancel is sent, so it stays focusable while off; that makes it `aria-disabled`, which the kit's `disabled:` colours miss. */}
+            <Button
+              ref={cancelButton} type="button" variant="outline" tone="red" size="lg" disabled={busy} focusableWhenDisabled onClick={() => setConfirming(true)}
+              className="w-full aria-disabled:pointer-events-none aria-disabled:border-neutral-4 aria-disabled:text-neutral-4 lg:w-auto"
+            >
               {t.cancel}
             </Button>
             {expired ? (
@@ -141,8 +146,8 @@ export function QrTransferView({
           </div>
         </section>
 
-        <section
-          aria-labelledby="qr-order"
+        <Collapsible
+          open={showAll} onOpenChange={setShowAll} render={<section aria-labelledby="qr-order" />}
           className="flex flex-col gap-4 border-t-8 border-neutral-6 bg-white px-4 py-5 max-lg:-mx-4 lg:gap-5 lg:self-start lg:rounded-[40px] lg:border lg:border-neutral-5 lg:p-8 lg:shadow-[0_0_6px_#00000014]"
         >
           <h2 id="qr-order" className="text-body-18 text-neutral-1 lg:text-title-28">{t.card}</h2>
@@ -156,37 +161,38 @@ export function QrTransferView({
           </dl>
           <hr className="border-0 border-t border-neutral-5" />
           <div className="lg:max-h-[420px] lg:overflow-y-auto" data-testid="qr-lines">
-            <CheckoutOrderLines lines={shown} priced={order} locale={locale} dict={dict} />
+            <CheckoutOrderLines
+              lines={lines} priced={order} locale={locale} dict={dict}
+              more={collapsible ? { id: 'qr-more-lines', after: COLLAPSED_LINES, open: showAll } : undefined}
+            />
           </div>
           {collapsible ? (
-            <button
-              type="button" aria-expanded={showAll} onClick={() => setShowAll((o) => !o)}
-              className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
+            <CollapsibleTrigger aria-controls="qr-more-lines" className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
               {showAll ? t.showLess : fill(t.showMore, { n: lines.length - COLLAPSED_LINES })}
               <Chevron aria-hidden className="size-3.5" />
-            </button>
+            </CollapsibleTrigger>
           ) : null}
           <CartTotals
             subtotal={order.totals.subtotal} subtotalCount={lines.reduce((n, l) => n + l.quantity, 0)}
             saved={order.totals.discount} shipping={order.totals.shipping} total={order.totals.total}
             currency={order.totals.currency} locale={locale} dict={dict}
           />
-        </section>
+        </Collapsible>
       </div>
       {/* "Huỷ đơn hàng" asks first (owner, on #411), then cancels at once as before. */}
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t.cancelTitle}</DialogTitle>
-            <DialogDescription>{t.cancelBody}</DialogDescription>
-          </DialogHeader>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        {/* Named, as Safari does not focus a tapped button. */}
+        <AlertDialogContent closeLabel={dict.common.close} finalFocus={cancelButton}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.cancelTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{t.cancelBody}</AlertDialogDescription>
+          </AlertDialogHeader>
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{t.cancelKeep}</Button>
             <Button tone="red" className="flex-1" disabled={busy} onClick={() => { setConfirming(false); void act('cancel'); }}>{t.cancel}</Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   );
 }

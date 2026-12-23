@@ -180,6 +180,9 @@ export const ScrollingMobile: Story = {
     await new Promise((done) => setTimeout(done, 400));
     await shown();
     await userEvent.keyboard('{Escape}');
+    // Escape gives focus back to the search icon; drop it, so no focus ring is in the shot.
+    await waitFor(() => expect(within(header as HTMLElement).getByRole('button', { name: dict.common.search })).toHaveFocus());
+    (document.activeElement as HTMLElement).blur();
     scroll(0);
     await waitFor(() => expect(header.getBoundingClientRect().top).toBeGreaterThan(0));
   },
@@ -253,6 +256,9 @@ export const MoreLinesDesktop: Story = {
     await expect(more).toBeVisible();
     await userEvent.click(more);
     await expect(canvas.queryByRole('button', { name: /Xem thêm/ })).not.toBeInTheDocument();
+    // The button is gone, so focus is on the lines it revealed; let go before the shot, as the frame draws no ring.
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('UL'));
+    (document.activeElement as HTMLElement).blur();
   },
 };
 
