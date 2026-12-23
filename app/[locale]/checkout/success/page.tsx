@@ -16,12 +16,16 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
   return { ...(await titled(props)), referrer: 'no-referrer' };
 }
 
-/** Through the route, not the resource: the placed order lives in its module instance (ADR-0002). `null` is "no such order". */
+/**
+ * Through the route, not the resource: the placed order lives in its module instance (ADR-0002). `null` is "no such order". Any
+ * other failure is the error page's: the order may be an unpaid QR one, which must not be thanked for or counted.
+ */
 async function readOrder(code: string): Promise<PaymentOrder | null> {
   const response = await fetchViaSelf(`/api/orders/payment?code=${encodeURIComponent(code)}`);
-  if (!response.ok) return null;
+  if (response.status === 404) return null;
   const result = (await response.json()) as ApiResult<PaymentOrder>;
-  return result.ok ? result.data : null;
+  if (!result.ok) throw new Error(`Success order lookup failed: ${result.error.message}`);
+  return result.data;
 }
 
 /** "Đặt hàng thành công!" (#206), keyed by `?code=`. A missing or unknown code still thanks the shopper, without the order's details. */

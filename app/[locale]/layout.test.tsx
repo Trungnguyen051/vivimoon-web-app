@@ -25,7 +25,7 @@ vi.mock('next/navigation', async (orig) => ({
 // Each piece the layout mounts is stood in for by its name, so the test reads what the layout puts on screen.
 const { stub } = vi.hoisted(() => ({ stub: (name: string) => () => <div data-testid={name} /> }));
 vi.mock('@/components/layout/announcement-bar', () => ({ AnnouncementBar: stub('bar') }));
-const header = vi.hoisted(() => vi.fn((props: { opening: unknown }) => <div data-testid="header" data-slot={typeof props.opening} />));
+const header = vi.hoisted(() => vi.fn((props: { opening: unknown }) => <div data-testid="header" />));
 vi.mock('@/components/layout/header', () => ({ Header: header }));
 vi.mock('@/components/layout/footer', () => ({ Footer: stub('footer') }));
 vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-sync') }));
