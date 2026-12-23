@@ -127,7 +127,8 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
         {/* The price is drawn 4px up into the name's row, and the spec line 8px under the price (2520:67601). */}
         <div className="-mb-5 flex items-start justify-between gap-4">
           <p className="min-w-0 text-title-32 text-neutral-1">{product.name}</p>
-          <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className={buttonVariants({ variant: 'link', size: 'lg' })}>
+          {/* `cn` drops the padding, height and text size of `lg` that `link` takes back. */}
+          <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className={cn(buttonVariants({ variant: 'link', size: 'lg' }))}>
             {dict.collection.card.details}
             <ChevronRight aria-hidden />
           </Link>
