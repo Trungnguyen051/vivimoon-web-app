@@ -6,8 +6,8 @@ import { listingHref, readListing } from '@/lib/products/listing-url';
 /** The address `navigate` last asked for, until an address lands: the router says nothing of one on its way. */
 let asked: string | null = null;
 
-/** Whether a filter, a sort or a view was picked and its list has not arrived. Another navigation now would drop it. */
-export const listingUnderWay = () => asked !== null;
+/** The params of a filter, a sort, a view or a saved power whose list has not arrived, or null. Another navigation now would drop it. */
+export const listingUnderWay = () => asked;
 
 /** The Listing the URL holds (`lib/products/listing-url.ts`), and a way to go to an edited one, keeping the scroll. */
 export function useSetParams() {
@@ -22,7 +22,8 @@ export function useSetParams() {
     pathname,
     listing: readListing(params),
     navigate(next: URLSearchParams, { replace = false } = {}) {
-      if (next.toString() !== search) asked = next.toString();
+      // The address on screen again asks for no list, and drops the one on its way.
+      asked = next.toString() === search ? null : next.toString();
       router[replace ? 'replace' : 'push'](listingHref(pathname, next), {
         scroll: false,
       });

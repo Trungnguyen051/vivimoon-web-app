@@ -16,7 +16,7 @@ import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import { quiz } from '@/content/mock/quiz';
 import { fill } from '@/lib/i18n/fill';
-import { browserMarks, clearQuizClosed, listingSize, markDesktop, markFiltersHidden, markQuizClosed, type ListingMarks } from '@/lib/products/listing-marks';
+import { DESKTOP_COOKIE, QUIZ_CLOSED_COOKIE, browserMarks, clearQuizClosed, listingSize, markDesktop, markFiltersHidden, markQuizClosed, type ListingMarks } from '@/lib/products/listing-marks';
 import { atWidth } from '@/tests/at-width';
 import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
 
@@ -455,7 +455,7 @@ describe('the quiz card on the product list (spec #365, #374; only the X hides i
     // The card stays until the list without it arrives (answer 22).
     expect(card()).not.toBeNull();
     expect(refresh).toHaveBeenCalledOnce();
-    expect(written.mock.calls.map(([cookie]) => cookie)).toEqual([expect.stringMatching(member ? /; max-age=\d+$/ : /^(?!.*(max-age|expires))/i)]);
+    expect(written.mock.calls.map(([cookie]) => cookie).filter((cookie) => cookie.startsWith(QUIZ_CLOSED_COOKIE))).toEqual([expect.stringMatching(member ? /; max-age=\d+$/ : /^(?!.*(max-age|expires))/i)]);
     written.mockRestore();
     await open('/vi/collection/all-lenses?sort=price-asc');
     expect(card()).toBeNull();
@@ -672,5 +672,29 @@ describe('the list’s size, three rows on desktop (spec #526, answer 22)', () =
     await open('/vi/collection/all-lenses?page=3');
     await user.click(screen.getByRole('button', { name: dict.filters.hide }));
     expect(replace).toHaveBeenCalledOnce();
+  });
+
+  // A view keeps the page, so the page moves with it (538-3); a filter starts at page 1 by itself.
+  it('keeps a view picked just before the press, on the page that holds the first lens shown', async () => {
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses?page=3');
+    const face = within(screen.getByRole('group', { name: dict.collection.imageView })).getByRole('button', { name: new RegExp(`^${dict.collection.views.face}$`) });
+    await userEvent.click(face);
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses?page=3&view=face');
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    // Page 3 at 8 starts at the 17th lens, which page 2 holds at 11.
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses?view=face&page=2');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  // Another window's width, or cookies cleared while the list is open (538-2).
+  it.each([['of a phone-wide window', () => markDesktop(false)], ['gone', () => { document.cookie = `${DESKTOP_COOKIE}=; path=/; max-age=0`; }]])('a press marks this window’s width first, when the mark is %s', async (_, spoil) => {
+    atWidth(true);
+    await open('/vi/collection/all-lenses');
+    spoil();
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(browserMarks()).toEqual({ desktop: true, filtersHidden: true, quizClosed: false });
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });
