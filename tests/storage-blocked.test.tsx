@@ -117,7 +117,7 @@ describe('with site storage blocked', () => {
     expect(result.current.defaultRx).toEqual({ left: -1, right: -2 });
   });
 
-  it('a mark for the visit (a closed quiz card, a cleared power) holds until it is taken off', () => {
+  it('a mark for the visit (a closed power box, a cleared power) holds until it is taken off', () => {
     const flag = sessionFlag('test-flag');
     expect(flag.get()).toBe(false);
     flag.set(true);

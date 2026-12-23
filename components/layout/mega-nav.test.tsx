@@ -19,6 +19,7 @@ const FACETS = viDict.nav.facets;
 const NAV = getNavItems(viDict, 'vi');
 
 const pathname = vi.hoisted(() => ({ current: '/vi/home', search: '' }));
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => pathname.current,

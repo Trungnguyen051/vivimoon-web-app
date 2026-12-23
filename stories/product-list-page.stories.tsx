@@ -21,7 +21,7 @@ const meta = {
   title: 'Products/ProductListPage',
   // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D5); remove it once fixed.
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen' },
-  // The quiz card and the mobile power box's X each hold for the visit; every story starts a new one.
+  // The mobile power box's X holds for the visit; every story starts a new one.
   beforeEach: () => sessionStorage.clear(),
 } satisfies Meta;
 export default meta;
