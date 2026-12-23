@@ -65,7 +65,7 @@ export function PowerSheet({ open, onOpenChange, product, locale, dict, box }: {
         <DrawerHeader className="pt-6 pb-3">
           <DrawerTitle className="text-body-16 text-neutral-2">{dict.pdp.chooseRx}</DrawerTitle>
         </DrawerHeader>
-        <MobileBody product={product} locale={locale} dict={dict} onClose={() => onOpenChange(false)} sheet={box} />
+        <MobileBody product={product} locale={locale} dict={dict} onClose={() => onOpenChange(false)} box={box} />
       </DrawerContent>
     </Drawer>
   );

@@ -125,12 +125,16 @@ export function AddToCart({
   };
 
   // Synchronous double-submit guard (CODING_STANDARDS): a second activation in the same task, before
-  // React re-renders, adds nothing; it is released once the task is done, so a second tap adds again.
-  const adding = useRef(false);
+  // React re-renders, does nothing; it is released once the task is done, so a second tap adds again.
+  const busy = useRef(false);
+  const pressedTwice = () => {
+    if (busy.current) return true;
+    busy.current = true;
+    setTimeout(() => { busy.current = false; });
+    return false;
+  };
   const onAdd = () => {
-    if (adding.current || toSheet()) return;
-    adding.current = true;
-    setTimeout(() => { adding.current = false; });
+    if (pressedTwice() || toSheet()) return;
     const line = buildLine();
     // No mini cart opens (spec #384): the picture flies to the header's cart, before quick-add closes.
     const landed = flyToCart(flyFrom?.() ?? null, () => add(line));
@@ -144,7 +148,7 @@ export function AddToCart({
   // touched, so it survives an abandoned or completed buy-now checkout
   // unchanged (app/[locale]/checkout/page.tsx). Nothing flies and no toast shows.
   const onBuyNow = () => {
-    if (toSheet()) return;
+    if (pressedTwice() || toSheet()) return;
     setBuyNowLine(buildLine());
     trackAddToCart();
     router.push(`/${locale}/checkout`);

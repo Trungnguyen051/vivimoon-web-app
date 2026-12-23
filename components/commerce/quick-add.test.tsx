@@ -4,13 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { ProductCard } from './product-card';
 import { CollectionCarousel } from './collection-carousel';
 import { useCartStore } from '@/features/cart/cart-store';
-import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
+import { useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { specLine } from '@/lib/products/plp-card';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { atWidth } from '@/tests/at-width';
+import { endFlights, flight, startFlights } from '@/tests/flight';
 import { resetToasts, toasts } from '@/tests/toasts';
 import type { Product } from '@/lib/types';
 
@@ -135,28 +136,17 @@ describe.each([
   });
 
   describe('with a cart icon to fly to', () => {
-    let land: () => void;
-    let animate: ReturnType<typeof vi.fn>;
-    beforeEach(() => {
-      const finished = new Promise<void>((resolve) => { land = resolve; });
-      animate = vi.fn(() => ({ finished }));
-      Element.prototype.animate = animate as unknown as Element['animate'];
-      document.body.insertAdjacentHTML('beforeend', `<a data-handle="${CART_ICON_HANDLE}"></a>`);
-    });
-    afterEach(() => {
-      delete (Element.prototype as Partial<Element>).animate;
-      document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`)?.remove();
-      useCartBadgeHold.setState({ held: null });
-    });
+    beforeEach(startFlights);
+    afterEach(endFlights);
 
     it('toasts the added lens once, when its picture has landed', async () => {
       renderCard();
       await open();
       await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.addToCart }));
       await gone();
-      expect(animate).toHaveBeenCalled();
+      expect(flight.animate).toHaveBeenCalled();
       expect(toasts()).toEqual([]);
-      land();
+      flight.land();
       await waitFor(() => expect(toasts()).toEqual([{ tone: 'success', message: 'Added Mocha Brown (L 0 · R 0) to your cart' }]));
       expect(useCartBadgeHold.getState().held).toBeNull();
     });
@@ -175,7 +165,7 @@ describe.each([
       });
       expect(useCartStore.getState().lines).toEqual([]);
       await gone();
-      expect(animate).not.toHaveBeenCalled();
+      expect(flight.animate).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);
     });
   });

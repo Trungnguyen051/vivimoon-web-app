@@ -11,8 +11,9 @@ import { fill } from '@/lib/i18n/fill';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
+import { endFlights, flight, startFlights } from '@/tests/flight';
 import { lastToast, resetToasts, toasts } from '@/tests/toasts';
-import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
+import { useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { chipPower } from '@/lib/products/rx-ranges';
 import { atWidth } from '@/tests/at-width';
 import { catalog } from '@/lib/api/resources/catalog';
@@ -335,32 +336,22 @@ describe('buying from the product page', () => {
       expect(toast()).toMatchObject({ tone: 'success', message: fill(dict.pdp.added.single, { name: sixMonth.name, power: p2 }) });
     });
 
-    it('follows "Mua ngay" from the sheet to checkout, with no toast', async () => {
+    it('follows "Mua ngay" from the sheet to checkout, closing it, with no toast', async () => {
       await renderProduct(sixMonth.slug);
       const body = await openSheet();
       await userEvent.click(within(body).getByRole('button', { name: en.common.buyNow }));
       expect(push).toHaveBeenCalledWith('/en/checkout');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(useCartStore.getState().lines).toEqual([]);
       expect(toast()).toBeUndefined();
     });
   });
 
   describe('with a flight', () => {
-    let land: () => void;
-    let animate: ReturnType<typeof vi.fn>;
-    beforeEach(() => {
-      const finished = new Promise<void>((resolve) => { land = resolve; });
-      animate = vi.fn(() => ({ finished }));
-      Element.prototype.animate = animate as unknown as Element['animate'];
-      document.body.insertAdjacentHTML('beforeend', `<a data-handle="${CART_ICON_HANDLE}"></a>`);
-    });
-    afterEach(() => {
-      delete (Element.prototype as Partial<Element>).animate;
-      document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`)?.remove();
-      useCartBadgeHold.setState({ held: null });
-    });
+    beforeEach(startFlights);
+    afterEach(endFlights);
     /** The picture the flight copied: the copy keeps the source's `sizes`. */
-    const flewFrom = () => (animate.mock.contexts[1] as HTMLElement).getAttribute('sizes');
+    const flewFrom = () => (flight.animate.mock.contexts[1] as HTMLElement).getAttribute('sizes');
     const gallerySizes = () => within(screen.getByTestId('lens-viewer-main')).getByRole('img').getAttribute('sizes');
 
     it('flies from the gallery\'s main picture on a phone, and toasts when it lands', async () => {
@@ -371,7 +362,7 @@ describe('buying from the product page', () => {
       expect(flewFrom()).toBe(gallerySizes());
       expect(useCartStore.getState().lines).toHaveLength(1);
       expect(toasts()).toEqual([]);
-      land();
+      flight.land();
       await waitFor(() => expect(toasts()).toHaveLength(1));
     });
 
@@ -384,7 +375,7 @@ describe('buying from the product page', () => {
       await userEvent.click(within(body).getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe('88px');
       expect(toasts()).toEqual([]);
-      land();
+      flight.land();
       await waitFor(() => expect(toasts()).toHaveLength(1));
     });
 
@@ -394,7 +385,7 @@ describe('buying from the product page', () => {
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe(gallerySizes());
       expect(toasts()).toEqual([]);
-      land();
+      flight.land();
       await waitFor(() => expect(toasts()).toEqual([
         { tone: 'success', message: fill(en.pdp.added.pair, { name: sixMonth.name, left: firstPower, right: firstPower }) },
       ]));
@@ -406,7 +397,7 @@ describe('buying from the product page', () => {
       await renderProduct(sixMonth.slug);
       gridOnScreen(true);
       await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
-      expect(animate).not.toHaveBeenCalled();
+      expect(flight.animate).not.toHaveBeenCalled();
       expect(toast()).toBeUndefined();
     });
   });

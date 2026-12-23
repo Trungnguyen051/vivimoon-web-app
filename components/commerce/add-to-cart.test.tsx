@@ -8,10 +8,11 @@ import { PLACEMENTS, type BuyBoxPlacement } from './rx-selector';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
-import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
+import { useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { locales } from '@/lib/i18n/config';
+import { locales, type Locale } from '@/lib/i18n/config';
 import { track } from '@/lib/analytics/analytics';
+import { endFlights, flight, startFlights } from '@/tests/flight';
 import { resetToasts, toasts } from '@/tests/toasts';
 import type { Product } from '@/lib/types';
 
@@ -317,6 +318,16 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 1 })]);
   });
 
+  it('goes to checkout once for two clicks on "Mua ngay" in the same task', () => {
+    renderBox();
+    act(() => {
+      fireEvent.click(buyNowButton());
+      fireEvent.click(buyNowButton());
+    });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(track).mock.calls.filter(([event]) => event.name === 'add_to_cart')).toHaveLength(1);
+  });
+
   it('adds again for a second, separate tap', async () => {
     renderBox();
     await userEvent.click(addButton());
@@ -332,20 +343,12 @@ describe('AddToCart — the line (spec #384)', () => {
   });
 
   describe('the flight (spec #384)', () => {
-    let animate: ReturnType<typeof vi.fn>;
-    let land: () => void;
     beforeEach(() => {
-      const finished = new Promise<void>((resolve) => { land = resolve; });
-      animate = vi.fn(() => ({ finished }));
-      Element.prototype.animate = animate as unknown as Element['animate'];
-      document.body.insertAdjacentHTML('beforeend', `<a data-handle="${CART_ICON_HANDLE}"></a><img id="from" src="/a.jpg" />`);
+      startFlights();
+      document.body.insertAdjacentHTML('beforeend', '<img id="from" src="/a.jpg" />');
     });
     afterEach(async () => {
-      // A picture left in the air would hold the next test's landing: flights are counted across the page.
-      land();
-      await waitFor(() => expect(useCartBadgeHold.getState().held).toBeNull());
-      delete (Element.prototype as Partial<Element>).animate;
-      document.querySelector(`[data-handle="${CART_ICON_HANDLE}"]`)?.remove();
+      await endFlights();
       document.getElementById('from')?.remove();
     });
     const flyFrom = () => document.getElementById('from');
@@ -353,15 +356,24 @@ describe('AddToCart — the line (spec #384)', () => {
     it('plays on "Thêm vào giỏ" from the picture it is given, with the line already in the cart', async () => {
       render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
       await userEvent.click(addButton());
-      expect(animate).toHaveBeenCalled();
+      expect(flight.animate).toHaveBeenCalled();
       expect(useCartStore.getState().lines).toHaveLength(1);
     });
 
     it('never plays on "Mua ngay", which shows no toast', async () => {
       render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
       await userEvent.click(buyNowButton());
-      expect(animate).not.toHaveBeenCalled();
+      expect(flight.animate).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);
+    });
+
+    it('toasts each of two adds in the air, once the last has landed', async () => {
+      render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await userEvent.click(addButton());
+      await userEvent.click(addButton());
+      expect(toasts()).toEqual([]);
+      flight.land();
+      await waitFor(() => expect(toasts()).toHaveLength(2));
     });
 
     it.each(Object.keys(PLACEMENTS) as BuyBoxPlacement[])('toasts the added lens once, when the badge shows it, in the %s placement', async (placement) => {
@@ -370,7 +382,7 @@ describe('AddToCart — the line (spec #384)', () => {
       await userEvent.click(addButton());
       expect(onDone).toHaveBeenCalledTimes(1);
       expect(toasts()).toEqual([]);
-      land();
+      flight.land();
       await waitFor(() => expect(toasts()).toEqual([{ tone: 'success', message: 'Added Hazel (L 0 · R 0) to your cart' }]));
       expect(useCartBadgeHold.getState().held).toBeNull();
     });
@@ -416,10 +428,12 @@ describe('AddToCart — an accessory (spec #384)', () => {
     expect(line.lineKey).toBe('v1');
   });
 
-  it.each([['vi', 'Đã thêm Hazel vào giỏ'], ['en', 'Added Hazel to your cart']] as const)('toasts its name alone, in %s', async (locale, message) => {
+  /** Written out from spec #526, one for every locale. */
+  const added: Record<Locale, string> = { vi: 'Đã thêm Hazel vào giỏ', en: 'Added Hazel to your cart' };
+  it.each(locales)('toasts its name alone, in %s', async (locale) => {
     render(<AddToCart product={makeProduct({ requiresRx: false, powers: [] })} locale={locale} dict={getDictionary(locale)} placement="quickDesktop" />);
     await userEvent.click(screen.getByRole('button', { name: getDictionary(locale).common.addToCart }));
-    await waitFor(() => expect(toasts()).toEqual([{ tone: 'success', message }]));
+    await waitFor(() => expect(toasts()).toEqual([{ tone: 'success', message: added[locale] }]));
   });
 });
 

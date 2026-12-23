@@ -151,11 +151,11 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
  * buttons pinned. The product page's "Chọn độ cận" sheet (1129:4497) is the same body with the page's
  * shared choice and no "Chi tiết" (spec #384).
  *
- * @summary Mobile quick-add's body, and the "Chọn độ cận" sheet's with `sheet`; open it through `QuickAdd` or `ProductBuyBox`.
+ * @summary Mobile quick-add's body, and the "Chọn độ cận" sheet's with `box`; open it through `QuickAdd` or `ProductBuyBox`.
  */
-export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps & {
-  /** The page's buy box state, for the product page's sheet. */
-  sheet?: BuyBoxState;
+export function MobileBody({ product, locale, dict, onClose, box }: BodyProps & {
+  /** The product page's buy box state. With it this is that page's "Chọn độ cận" sheet; without it, quick-add. */
+  box?: BuyBoxState;
 }) {
   const picture = useRef<HTMLDivElement>(null);
   const variant = product.variants[0];
@@ -172,7 +172,7 @@ export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps 
             {product.requiresRx ? <span className="text-body-12 text-neutral-3">{dict.pdp.perUnit.single}</span> : null}
           </div>
           <p className="text-body-12 text-neutral-3">{buyBoxSpecLine(product, dict, locale)}</p>
-          {sheet ? null : <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
+          {box ? null : <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
             {dict.collection.card.details}
             <ChevronRight aria-hidden className="size-6" />
           </Link>}
@@ -182,8 +182,8 @@ export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps 
         product={product}
         locale={locale}
         dict={dict}
-        placement={sheet ? 'sheet' : 'quickMobile'}
-        box={sheet}
+        placement={box ? 'sheet' : 'quickMobile'}
+        box={box}
         flyFrom={() => picture.current?.querySelector('img') ?? null}
         onDone={onClose}
       />

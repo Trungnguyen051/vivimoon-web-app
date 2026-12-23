@@ -102,7 +102,7 @@ export const SwipeClosesMobile: Story = {
   },
 };
 
-/** The gallery above the buy box, with the site's toast host, so the add from the bar flies and toasts as on the page. */
+/** The gallery above the buy box, with the site's toast host, so an add flies and toasts as on the page. */
 const withGalleryAndToast: Story['decorators'] = [
   (Story) => (
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[624px_minmax(0,1fr)] lg:gap-14">
