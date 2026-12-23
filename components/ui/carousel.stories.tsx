@@ -20,7 +20,7 @@ const meta = {
   title: 'Kit/Carousel',
   component: Carousel,
   subcomponents: { CarouselContent, CarouselItem, CarouselPrevious, CarouselNext },
-  args: { 'aria-label': t.title, className: 'flex flex-col gap-4', children: 1 },
+  args: { labels: dict.common, 'aria-label': t.title, className: 'flex flex-col gap-4', children: 1 },
   render: ({ children, ...args }) => (
     <Carousel {...args}>
       <CarouselContent>

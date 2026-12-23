@@ -10,7 +10,7 @@ import { SectionCarousel } from './section-carousel';
 
 const dict = getDictionary('vi');
 const t = dict.pdp.photos;
-const labels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
+const labels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide };
 const dot = (n: number) => fill(`${dict.common.goToSlide}: ${t.title}`, { n });
 /** The buyers' photos as plain items: the carousel sizes nothing, each item sizes itself. */
 const photos = products.find((p) => p.buyerPhotos)!.buyerPhotos!;
@@ -37,8 +37,8 @@ export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent }) => {
     await waitFor(() => expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true'));
-    await expect(canvas.getByRole('region', { name: t.title })).toHaveAttribute('aria-roledescription', 'carousel');
-    for (const slide of canvas.getAllByRole('group')) await expect(slide).toHaveAttribute('aria-roledescription', 'slide');
+    await expect(canvas.getByRole('region', { name: t.title })).toHaveAttribute('aria-roledescription', dict.common.carousel);
+    for (const slide of canvas.getAllByRole('group')) await expect(slide).toHaveAttribute('aria-roledescription', dict.common.slide);
     const previous = canvas.getByRole('button', { name: `${labels.previous}: ${t.title}` });
     const next = canvas.getByRole('button', { name: `${labels.next}: ${t.title}` });
     // The row ends, so an arrow turns off at its end and keeps the focus that turned it off (#456).

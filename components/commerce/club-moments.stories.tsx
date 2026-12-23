@@ -7,7 +7,7 @@ import { ClubMoments } from './club-moments';
 const dict = getDictionary('vi');
 const t = dict.loyaltyClub;
 const { moments, testimonials } = await mockLoyalty.club();
-const labels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
+const labels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide };
 const arrow = (way: 'previous' | 'next') => `${labels[way]}: ${t.testimonials.title}`;
 
 /**

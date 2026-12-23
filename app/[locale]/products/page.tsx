@@ -36,7 +36,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
     }));
 
   const productHref = (product: Product) => `/${l}/product/${product.slug}`;
-  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
+  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide };
 
   return (
     <PageTransition>
@@ -44,6 +44,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
         {/* Full-bleed and flush under the header: the hero sits outside PageContainer (ADR-0013). */}
         {home.heroSlides.length > 0 ? (
           <HeroCarousel
+            title={dict.home.hero.title}
             labels={carouselLabels}
             slides={home.heroSlides.map((slide) => ({
               id: slide.id, image: slide.picture.src, alt: slide.picture.alt[l], href: `/${l}${slide.href}`,

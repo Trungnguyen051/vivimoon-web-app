@@ -5,7 +5,7 @@ import { en } from '@/lib/i18n/dictionaries/en';
 import { fill } from '@/lib/i18n/fill';
 
 const t = en.pdp.videos;
-const labels = { previous: 'Previous slide', next: 'Next slide', goToSlide: 'Go to slide {n}' };
+const labels = { previous: 'Previous slide', next: 'Next slide', goToSlide: 'Go to slide {n}', carousel: 'carousel', slide: 'slide' };
 
 /** The product page test plays the clips; here, what the page's mock never sends. */
 describe('ProductVideos', () => {

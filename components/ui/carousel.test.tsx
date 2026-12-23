@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LG_UP } from '@/lib/utils/breakpoints';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, useCarousel } from './carousel';
@@ -33,14 +34,15 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const Count = () => <output>{useCarousel().count}</output>;
-const row = (opts?: Parameters<typeof Carousel>[0]['opts']) => render(
-  <Carousel aria-label="Photos" opts={{ align: 'start', containScroll: 'trimSnaps', ...opts }}>
+const parts = (opts?: Parameters<typeof Carousel>[0]['opts']) => (
+  <Carousel aria-label="Photos" labels={{ carousel: 'băng chuyền', slide: 'ảnh' }} opts={{ align: 'start', containScroll: 'trimSnaps', ...opts }}>
     <CarouselContent>{[1, 2, 3].map((n) => <CarouselItem key={n} aria-label={`${n}/3`} style={{ marginRight: 0 }} />)}</CarouselContent>
     <Count />
     <CarouselPrevious aria-label="Previous" />
     <CarouselNext aria-label="Next" />
-  </Carousel>,
+  </Carousel>
 );
+const row = (opts?: Parameters<typeof Carousel>[0]['opts']) => render(parts(opts));
 const count = () => screen.getByRole('status').textContent;
 const off = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
 const slidesAt = () => screen.getAllByRole('group')[0].parentElement!.style.transform;
@@ -65,7 +67,14 @@ describe('Carousel', () => {
     expect([off('Previous'), off('Next')]).toEqual([true, true]);
   });
 
-  it('never turns an arrow off when it loops', () => {
+  it('calls itself and its slides by the words it is given', () => {
+    row();
+    expect(screen.getByRole('region', { name: 'Photos' })).toHaveAttribute('aria-roledescription', 'băng chuyền');
+    for (const slide of screen.getAllByRole('group')) expect(slide).toHaveAttribute('aria-roledescription', 'ảnh');
+  });
+
+  it('never turns an arrow off when it loops, in the server\'s page either', () => {
+    expect(renderToString(parts({ loop: true }))).not.toContain('aria-disabled=');
     row({ loop: true });
     expect([off('Previous'), off('Next')]).toEqual([false, false]);
   });

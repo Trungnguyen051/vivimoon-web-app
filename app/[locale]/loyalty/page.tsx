@@ -30,7 +30,7 @@ export default async function LoyaltyPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const { loyaltyLookup, loyaltyClub, auth, tiers, accountMenu, common, checkout } = getDictionary(locale);
-  const carousel = { previous: common.previousSlide, next: common.nextSlide, goToSlide: common.goToSlide };
+  const carousel = { previous: common.previousSlide, next: common.nextSlide, goToSlide: common.goToSlide, carousel: common.carousel, slide: common.slide };
   const [own, club] = await Promise.all([readOwn(), loyalty.club()]);
   return (
     <PageTransition>

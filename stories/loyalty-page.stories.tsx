@@ -37,7 +37,7 @@ const meta = {
     own: null,
     locale: 'vi',
     club: await mockLoyalty.club(),
-    dict: { loyaltyLookup: t, loyaltyClub: dict.loyaltyClub, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone, carousel: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide } },
+    dict: { loyaltyLookup: t, loyaltyClub: dict.loyaltyClub, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone, carousel: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide } },
   },
 } satisfies Meta<typeof LoyaltyView>;
 

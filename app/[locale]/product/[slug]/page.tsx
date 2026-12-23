@@ -42,7 +42,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const [related, returnsBanner] = await Promise.all([catalog.getRelatedProducts(product, 8), discovery.getReturnsBanner()]);
 
   const t = dict.pdp;
-  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
+  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide };
   const videos = (product.videos ?? []).map((v) => ({ id: v.id, title: v.title[l], poster: v.poster, video: v.video }));
   const description = descriptionFromRead(product, dict, l);
   const gift = product.giftBox;

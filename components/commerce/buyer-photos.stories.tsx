@@ -23,7 +23,7 @@ const meta = {
     title: t.title,
     subtitle: t.subtitle,
     photoLabel: t.photo,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide },
+    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(t.subtitle)).toBeVisible();

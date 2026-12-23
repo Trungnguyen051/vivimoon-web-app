@@ -23,7 +23,7 @@ const meta = {
   args: {
     videos,
     lensName: lens.name,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide },
+    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide },
     dict: t,
   },
 } satisfies Meta<typeof ProductVideos>;

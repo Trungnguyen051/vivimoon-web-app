@@ -14,6 +14,8 @@ export const en = {
   },
   common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
+    /** What a screen reader calls a carousel and each of its slides, after their names. */
+    carousel: 'carousel', slide: 'slide',
     mainNav: 'Main navigation', breadcrumb: 'Breadcrumb', image: 'Image', close: 'Close', notifications: 'Notifications' },
   announcement: {
     freeShipping: 'FREE SHIPPING ON ORDERS FROM 300.000₫',
@@ -30,6 +32,8 @@ export const en = {
     browseAll: 'See all lenses',
   },
   home: {
+    /** The hero carousel's name for assistive technology: the frame draws no heading over it. */
+    hero: { title: 'Featured campaigns' },
     viewAll: 'VIEW ALL',
     seeLenses: 'See lenses',
     moments: {

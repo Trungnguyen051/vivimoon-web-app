@@ -76,7 +76,7 @@ export function TvCarousel({
   const titleId = useId();
 
   return (
-    <Carousel opts={DESKTOP_CAROUSEL} id="vivimoon-tv" aria-labelledby={titleId} className="flex flex-col items-center gap-4 bg-white py-10 lg:gap-10 lg:px-10 lg:py-20">
+    <Carousel opts={DESKTOP_CAROUSEL} labels={labels} id="vivimoon-tv" aria-labelledby={titleId} className="flex flex-col items-center gap-4 bg-white py-10 lg:gap-10 lg:px-10 lg:py-20">
       <div className="flex flex-col gap-2 px-4 text-center lg:w-166.5 lg:px-0">
         <h2 id={titleId} className="text-title-32 text-neutral-1 lg:text-title-48">{title}</h2>
         <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p>

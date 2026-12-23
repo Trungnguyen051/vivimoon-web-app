@@ -71,10 +71,10 @@ export function SectionCarousel({
   const desktop = useDesktop();
   const byHeading = arrows === 'heading';
   // The section's title rides along: a page with several carousels would otherwise announce a run of identical arrows.
-  const titledLabels = { previous: `${labels.previous}: ${title}`, next: `${labels.next}: ${title}`, goToSlide: `${labels.goToSlide}: ${title}` };
+  const titledLabels = { ...labels, previous: `${labels.previous}: ${title}`, next: `${labels.next}: ${title}`, goToSlide: `${labels.goToSlide}: ${title}` };
 
   return (
-    <Carousel opts={DESKTOP_CAROUSEL} aria-labelledby={titleId} className={cn('flex flex-col gap-4 lg:gap-10', byHeading && 'lg:gap-7', className)}>
+    <Carousel opts={DESKTOP_CAROUSEL} labels={labels} aria-labelledby={titleId} className={cn('flex flex-col gap-4 lg:gap-10', byHeading && 'lg:gap-7', className)}>
       <div className={cn('flex flex-col gap-1 lg:gap-2', byHeading && 'lg:flex-row lg:items-center lg:justify-between')}>
         <h2 id={titleId} className={cn('text-neutral-1', byHeading ? 'text-title-24 lg:text-title-28' : 'text-title-20 lg:text-title-48')}>{title}</h2>
         {subtitle ? <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p> : null}

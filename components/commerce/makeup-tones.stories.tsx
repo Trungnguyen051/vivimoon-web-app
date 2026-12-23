@@ -22,7 +22,7 @@ const meta = {
     tones,
     title,
     note: dict.pdp.tones.note,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide },
+    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide },
   },
   play: async ({ canvas }) => {
     for (const tone of tones) await expect(canvas.getByRole('group', { name: tone.title })).toBeInTheDocument();
