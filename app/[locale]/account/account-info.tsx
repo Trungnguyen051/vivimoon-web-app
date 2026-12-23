@@ -16,7 +16,7 @@ import { AccountStickyBar, AccountTitle } from '@/components/layout/account-fram
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Radio } from '@/components/ui/radio';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 type Gender = (typeof genderSchema.options)[number];
 /** What the form holds: the member's fields as text, `''` for none. */
@@ -89,7 +89,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
   const router = useRouter();
   const pathname = usePathname();
   const { busy, once } = useOnce();
-  const ids = { name: useId(), phone: useId(), email: useId(), dob: useId(), dobNote: useId(), nameError: useId(), emailError: useId(), dobError: useId() };
+  const ids = { name: useId(), phone: useId(), email: useId(), dob: useId(), dobNote: useId(), nameError: useId(), emailError: useId(), dobError: useId(), gender: useId() };
   const [saved, setSaved] = useState(user);
   const [editing, setEditing] = useState(edit !== undefined);
   const [form, setForm] = useState(() => toForm(user));
@@ -261,17 +261,17 @@ export function AccountInfo({ user, dict, genders, edit }: {
             <FieldError live id={ids.dobError}>{errors.dob}</FieldError>
             <FieldDescription id={ids.dobNote}>{saved.dobLocked ? dict.birthdayLocked : dict.birthdayOnce}</FieldDescription>
           </Field>
-          <fieldset className="lg:col-span-2">
-            <legend className="mb-3 text-body-12 text-neutral-1 lg:text-body-14">{dict.gender}</legend>
-            <div className="flex gap-8">
+          <div className="lg:col-span-2">
+            <p id={ids.gender} className="mb-3 text-body-12 text-neutral-1 lg:text-body-14">{dict.gender}</p>
+            <RadioGroup aria-labelledby={ids.gender} value={form.gender || null} onValueChange={(gender: Gender) => change({ gender })} className="flex gap-8">
               {genderSchema.options.map((gender) => (
                 <label key={gender} className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
-                  <Radio name="gender" value={gender} checked={form.gender === gender} onChange={() => change({ gender })} />
+                  <RadioGroupItem value={gender} />
                   {genders[gender]}
                 </label>
               ))}
-            </div>
-          </fieldset>
+            </RadioGroup>
+          </div>
         </div>
 
         {/* The frame's sticky bar on a phone; from desktop the same two buttons sit at the right of the card, so there is one set in the page. */}

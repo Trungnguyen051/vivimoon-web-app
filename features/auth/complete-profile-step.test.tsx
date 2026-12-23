@@ -77,7 +77,7 @@ describe('complete profile', () => {
     // A birthday after today is refused by the API, which would fail the whole step: the picker stops at today, as account info's does.
     expect(screen.getByLabelText(t.dob)).toHaveAttribute('max', todayIso());
     await waitFor(() => expect(screen.getByLabelText(t.dob)).toHaveFocus());
-    const genders = within(screen.getByRole('group', { name: t.gender })).getAllByRole('radio');
+    const genders = within(screen.getByRole('radiogroup', { name: t.gender })).getAllByRole('radio');
     expect(genders.map((r) => r.closest('label')!.textContent)).toEqual([t.genders.female, t.genders.male, t.genders.other]);
     expect(screen.getByRole('radio', { name: t.genders.female })).toBeChecked();
 

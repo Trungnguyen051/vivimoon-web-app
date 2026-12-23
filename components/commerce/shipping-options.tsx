@@ -1,7 +1,9 @@
 'use client';
+import { useId } from 'react';
 import { Flash, Truck01 } from '@untitledui/icons';
 import type { ShippingOptionLabel } from '@/lib/api/schemas/checkout';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { RadioCard } from './radio-card';
 
 /**
@@ -20,18 +22,22 @@ export function ShippingOptions({ options, value, onChange, dict, error }: {
   /** Shown under the options, in red. */
   error?: string;
 }) {
+  const errorId = useId();
   return (
     <div className="flex flex-col gap-3">
-      <div role="radiogroup" aria-label={dict.checkout.shipping.title} aria-invalid={Boolean(error)} className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-2">
+      <RadioGroup
+        id="shippingOptionId"
+        aria-label={dict.checkout.shipping.title} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
+        value={value ?? null} onValueChange={onChange} className="gap-3 lg:grid-cols-2 lg:gap-2"
+      >
         {options.map((o) => (
           <RadioCard
-            key={o.id} name="shipping-option" value={o.id} checked={value === o.id}
-            onChange={() => onChange(o.id)} icon={o.id === 'express' ? Flash : Truck01} title={o.label}
+            key={o.id} value={o.id} icon={o.id === 'express' ? Flash : Truck01} title={o.label}
           />
         ))}
-      </div>
+      </RadioGroup>
       {/* Mounted before its text arrives, so the message is announced; empty, it takes no room. */}
-      <p role="alert" className="text-body-12 text-red-2 empty:hidden">{error}</p>
+      <p id={errorId} role="alert" className="text-body-12 text-red-2 empty:hidden">{error}</p>
     </div>
   );
 }
