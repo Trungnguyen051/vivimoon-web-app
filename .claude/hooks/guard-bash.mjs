@@ -20,7 +20,7 @@ const GRAPHIFY =
   "graphify update in the repo's main folder is blocked: it rewrites tracked graphify-out/ files that cannot be restored there, and the next pull fails. Run it in your own worktree.";
 
 const SUITE =
-  'The whole suites run in CI, not here (docs/agents/checks.md). Stories: npx vitest run --project storybook <file>.stories.tsx, each path written out (zsh keeps $S as one word), without --update (CI draws the baselines). Unit tests: npm test -- --changed origin/master, or name the files. Everything: scripts/ci-run.sh <pushed branch>.';
+  'The whole suites run in CI, not here (docs/agents/checks.md). Stories: npx vitest run --project storybook <file>.stories.tsx, each path written out (zsh keeps $S as one word), without --update (CI draws the baselines). Unit tests: npm test -- --changed origin/master, or npx vitest run --project unit <files>. Everything: scripts/ci-run.sh <pushed branch>.';
 
 const PREFIXES = new Set(['scripts/suite-lock.sh', 'do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
 const SHELLS = new Set(['bash', 'sh', 'zsh']);
@@ -182,27 +182,31 @@ function checkGraphify(args, cwd, isMainFolder) {
   return dir !== null && isMainFolder(dir) ? GRAPHIFY : null;
 }
 
-/** Vitest's own arguments: denied when they name no story file (stories) or narrow nothing (unit), or redraw stories. */
+// Vitest options whose value is the next word; that word is no file filter.
+const VALUE_OPTIONS = new Set(['--project', '--config', '-c', '--root', '-r', '--dir', '--outputFile', '--reporter', '--testNamePattern', '-t', '--exclude', '--bail', '--retry', '--maxWorkers', '--pool', '--environment', '--testTimeout']);
+
+/** Vitest's own arguments: denied when they redraw stories, or do not say which part of a suite to run. */
 function checkVitest(args) {
-  const values = args.map((w) => w.value);
-  if (['run', 'watch', 'dev'].includes(values[0])) values.shift();
-  const redraws = values.some((v) => /^(-u|--update)(=|$)/.test(v));
-  const storybook = values.some((v, i) => v === '--project=storybook' || (v === '--project' && values[i + 1] === 'storybook'));
-  const story = args.some((w) => w.value.includes('.stories.') && !w.expands && !w.value.includes('*'));
-  if (redraws && (storybook || story)) return SUITE;
+  const has = (option) => args.some((w) => w.value === option || w.value.startsWith(`${option}=`));
+  const project = (name) => args.some((w, i) => w.value === `--project=${name}` || (w.value === name && args[i - 1]?.value === '--project'));
+  const filters = args.filter((w, i) => !w.value.startsWith('-') && !VALUE_OPTIONS.has(args[i - 1]?.value) && !['run', 'watch', 'dev'].includes(w.value));
+  const story = filters.some((w) => w.value.includes('.stories.') && !w.expands && !w.value.includes('*'));
+  if ((project('storybook') || story) && (has('-u') || has('--update'))) return SUITE;
   // `--shard` is how CI asks for its batches.
-  if (values.some((v) => /^--(shard|version|help)(=|$)/.test(v))) return null;
-  if (storybook) return story ? null : SUITE;
-  // A bare word after an option is that option's value (`--project unit`), not a file.
-  const narrowed = values.some((v, i) => /^--changed(=|$)/.test(v) || (!v.startsWith('-') && (/[./]/.test(v) || !values[i - 1]?.startsWith('-'))));
-  return narrowed ? null : SUITE;
+  if (has('--shard') || has('--version') || has('--help')) return null;
+  if (project('storybook')) return story ? null : SUITE;
+  if (project('unit')) return has('--changed') || filters.length > 0 ? null : SUITE;
+  // With no project named, a folder, a word, `related` and `--changed` pick stories too: only a file is narrow.
+  return story || filters.some((w) => w.value.includes('.test.')) ? null : SUITE;
 }
 
 /** The words a command gets: its redirections (`> out.txt`, `2>&1`) left out. */
 const withoutRedirects = (args) =>
   args.filter((w, i) => !/^(\d*|&)[<>]/.test(w.value) && !/^(\d*|&)(<|>>?)$/.test(args[i - 1]?.value ?? ''));
 
-const TEST_SCRIPTS = { t: [], test: [], 'test:watch': [], 'test:full': [], 'test:visual': [{ value: '--project=storybook' }] };
+// What each npm script already says to Vitest (package.json).
+const UNIT = [{ value: '--project=unit' }];
+const TEST_SCRIPTS = { t: UNIT, test: UNIT, 'test:watch': UNIT, 'test:full': [], 'test:visual': [{ value: '--project=storybook' }] };
 
 function checkNpm(args) {
   let i = args.findIndex((w) => !w.value.startsWith('-'));

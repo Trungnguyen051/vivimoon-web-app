@@ -24,7 +24,8 @@ export default async function AccountLayout({
   const [user, loyalty] = await Promise.all([
     readAccount<User>('/api/account'),
     readAccount<LoyaltyRead>('/api/loyalty').catch((error) => {
-      // Next's own signals are no failed read (a build stops the page here, at its cookies).
+      // Next's own signals are no failed read (a build stops the page here, at its cookies). `/api/loyalty` never answers
+      // `not_found`, so no 404 leaves here.
       unstable_rethrow(error);
       console.error('Account loyalty read failed', error);
       return null;

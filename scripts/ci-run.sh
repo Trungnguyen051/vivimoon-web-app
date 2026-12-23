@@ -35,7 +35,8 @@ done
 [ -n "$id" ] || { echo "ci-run: the run for $branch at $sha never showed up (a PR that conflicts with its base gets no run)" >&2; exit 2; }
 
 # `gh run watch` also ends when its connection drops: only the run's own status says it is over.
-for _ in $(seq 60); do
+# 30 tries of 10 s, so the message below comes before a subagent's Bash `timeout` (600000).
+for _ in $(seq 30); do
   gh run watch "$id" --interval 20 > /dev/null 2>&1 || true
   status=$(gh run view "$id" --json status --jq .status) || status=
   [ "$status" = completed ] && break
