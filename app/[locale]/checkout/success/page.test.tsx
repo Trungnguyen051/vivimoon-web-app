@@ -90,6 +90,7 @@ beforeEach(() => {
   useCartStore.setState({ lines: [line], hydrated: true, buyNowLine: null });
   save();
 });
+afterEach(() => { vi.restoreAllMocks(); });
 
 describe.each(locales)('Success page (%s)', (locale) => {
   it.each([
@@ -161,7 +162,6 @@ describe.each(locales)('Success page (%s)', (locale) => {
       render() { return this.state.failed ? <p>error page</p> : this.props.children; }
     }
     beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
-    afterEach(() => { vi.restoreAllMocks(); });
 
     /** What the server answers an address with; its own throw is the error page too. */
     const served = async (address: string): Promise<ReactNode> => {
@@ -277,7 +277,6 @@ describe.each(locales)('Success page (%s)', (locale) => {
           }
         }
       }
-      vi.restoreAllMocks();
     },
   );
 
@@ -297,7 +296,6 @@ describe.each(locales)('Success page (%s)', (locale) => {
         expect(hops, `reads ${pattern.toString(2)}, then ${settled.length ? 'down' : 'up'}`).toBeLessThanOrEqual(early + 2);
       }
     }
-    vi.restoreAllMocks();
   });
 
   it('keeps the code out of the Referer header, and the page out of search engines', async () => {

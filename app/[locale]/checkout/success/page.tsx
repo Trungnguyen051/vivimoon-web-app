@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect, unstable_rethrow } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { firstParam } from '@/lib/utils/search-params';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
 import type { ApiResult } from '@/lib/api/client';
 import { normalizeOrderCode, type PaymentOrder } from '@/lib/api/schemas/orders';
@@ -45,9 +46,7 @@ export default async function SuccessPage({ params, searchParams }: {
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const query = (await searchParams).code;
-  const raw = Array.isArray(query) ? query[0] : query;
-  const code = normalizeOrderCode(raw ?? '');
+  const code = normalizeOrderCode(firstParam((await searchParams).code) ?? '');
 
   const [read, lenses] = await Promise.all([
     code ? readOrder(code) : null,

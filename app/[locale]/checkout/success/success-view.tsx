@@ -49,12 +49,17 @@ const cardTitle = 'flex items-start gap-2 text-title-20 text-neutral-1 lg:items-
 const cardText = 'text-body-14 text-neutral-2 lg:text-body-16';
 const social = 'flex size-9 items-center justify-center rounded-2xl border border-primary-4 p-px lg:size-13';
 
-/** Order success (ADR 0038): the same page for a guest and a member; the loyalty card's words are the read's. */
 type ViewProps = {
   /** The product row: the page's server read of best-selling lenses. */
   lenses?: Product[]; locale: Locale; dict: Dictionary;
 };
 
+/**
+ * Order success (ADR 0038): the same page for a guest and a member; the loyalty card's words are the read's. With no order to
+ * draw it from, use `SuccessWithoutOrder`, which decides what the address may say.
+ *
+ * @summary The order success page, which counts the order it shows.
+ */
 export function SuccessView({ order, savedCode, lenses = [], locale, dict }: ViewProps & {
   order: PaymentOrder | null;
   /** With no `order`: the saved order this page may count (`SuccessWithoutOrder` decides). */
@@ -194,6 +199,8 @@ type WithoutOrderProps = ViewProps & {
 /**
  * The success address when the server has no order to show. Only the order checkout saved in this browser can say what to do,
  * so the server draws a blank and the browser decides before any heading (#529 follow-up).
+ *
+ * @summary The success address with no order from the server: thanks, the QR page or the error page.
  */
 export function SuccessWithoutOrder(props: WithoutOrderProps) {
   const inBrowser = useSyncExternalStore(onceMounted, () => true, () => false);
@@ -208,7 +215,7 @@ function FromSavedOrder({ code, readFailed, ...view }: WithoutOrderProps) {
   const method = paymentMethodTypeSchema.safeParse(matching?.paymentMethod).data;
   // A QR order may be unpaid: its QR page asks, and sends a paid one back. With the route down that page is the error page's,
   // which forwards nowhere, so the two come to rest.
-  const qrPath = method === 'qr' ? `/${view.locale}/checkout/qr/${encodeURIComponent(matching!.orderId)}` : null;
+  const qrPath = matching && method === 'qr' ? `/${view.locale}/checkout/qr/${encodeURIComponent(matching.orderId)}` : null;
   useEffect(() => {
     if (qrPath) router.replace(qrPath);
   }, [qrPath, router]);
