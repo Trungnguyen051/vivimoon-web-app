@@ -10,6 +10,7 @@ import { apiRequest } from '@/lib/api/client';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { showToast } from '@/features/toast/toast-store';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
@@ -84,7 +85,6 @@ export function QrTransferView({
 
   const { address } = order;
   const collapsible = !desktop && lines.length > COLLAPSED_LINES;
-  const shown = collapsible && !showAll ? lines.slice(0, COLLAPSED_LINES) : lines;
   const Chevron = showAll ? ChevronUp : ChevronDown;
   const info: { key: string; label: string; value: string; desktopOnly?: boolean }[] = [
     { key: 'recipient', label: t.recipient, value: address.recipient },
@@ -146,8 +146,8 @@ export function QrTransferView({
           </div>
         </section>
 
-        <section
-          aria-labelledby="qr-order"
+        <Collapsible
+          open={showAll} onOpenChange={setShowAll} render={<section aria-labelledby="qr-order" />}
           className="flex flex-col gap-4 border-t-8 border-neutral-6 bg-white px-4 py-5 max-lg:-mx-4 lg:gap-5 lg:self-start lg:rounded-[40px] lg:border lg:border-neutral-5 lg:p-8 lg:shadow-[0_0_6px_#00000014]"
         >
           <h2 id="qr-order" className="text-body-18 text-neutral-1 lg:text-title-28">{t.card}</h2>
@@ -161,23 +161,23 @@ export function QrTransferView({
           </dl>
           <hr className="border-0 border-t border-neutral-5" />
           <div className="lg:max-h-[420px] lg:overflow-y-auto" data-testid="qr-lines">
-            <CheckoutOrderLines lines={shown} priced={order} locale={locale} dict={dict} />
+            <CheckoutOrderLines
+              lines={lines} priced={order} locale={locale} dict={dict}
+              more={collapsible ? { id: 'qr-more-lines', after: COLLAPSED_LINES, open: showAll } : undefined}
+            />
           </div>
           {collapsible ? (
-            <button
-              type="button" aria-expanded={showAll} onClick={() => setShowAll((o) => !o)}
-              className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
+            <CollapsibleTrigger aria-controls="qr-more-lines" className="flex items-center justify-center gap-1 text-body-14 text-neutral-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
               {showAll ? t.showLess : fill(t.showMore, { n: lines.length - COLLAPSED_LINES })}
               <Chevron aria-hidden className="size-3.5" />
-            </button>
+            </CollapsibleTrigger>
           ) : null}
           <CartTotals
             subtotal={order.totals.subtotal} subtotalCount={lines.reduce((n, l) => n + l.quantity, 0)}
             saved={order.totals.discount} shipping={order.totals.shipping} total={order.totals.total}
             currency={order.totals.currency} locale={locale} dict={dict}
           />
-        </section>
+        </Collapsible>
       </div>
       {/* "Huỷ đơn hàng" asks first (owner, on #411), then cancels at once as before. */}
       <AlertDialog open={confirming} onOpenChange={setConfirming}>

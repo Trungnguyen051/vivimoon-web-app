@@ -203,8 +203,16 @@ describe('QrTransferView', () => {
     expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(2);
     expect(screen.queryByText('Hoả tốc (1-2 giờ)')).toBeInTheDocument(); // hidden by CSS below lg, not removed
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Xem thêm 1 sản phẩm' }));
+    const more = screen.getByRole('button', { name: 'Xem thêm 1 sản phẩm' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    const list = document.getElementById(more.getAttribute('aria-controls')!)!;
+    expect(list).not.toBeVisible();
+    await user.click(more);
     expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(3);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(more).toHaveAttribute('aria-controls', list.id);
+    expect(list).toContainElement(screen.getByText('Kính 3'));
+    expect(list).not.toHaveAttribute('tabindex'); // focus stays on the button here
     await user.click(screen.getByRole('button', { name: t.showLess }));
     expect(screen.getAllByText(/^Kính \d$/)).toHaveLength(2);
   });
