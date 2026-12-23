@@ -3,11 +3,7 @@
  * definition of a Product. Edit `lib/api/schemas/catalog.ts`, not this file.
  */
 export type {
-  ProductLine,
-  ReplacementSchedule,
-  ProductBadge,
   Currency,
-  ProductSpecs,
   Variant,
   Product,
 } from '@/lib/api/schemas/catalog';

@@ -67,7 +67,6 @@ export type AddressPatch = z.infer<typeof addressPatchSchema>;
 
 /** POST /api/account/favorites body (M3.4, issue #8). */
 export const favoriteCreateSchema = z.object({ productId: z.string().min(1) });
-export type FavoriteCreate = z.infer<typeof favoriteCreateSchema>;
 
 /** What every `/api/account/addresses` route answers: the Addresses and the limit. */
 export type AddressList = { addresses: SavedAddress[]; limit: number };

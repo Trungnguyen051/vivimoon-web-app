@@ -29,9 +29,6 @@ export const cancelRequestSchema = z
   });
 export type CancelRequest = z.infer<typeof cancelRequestSchema>;
 
-/** Where the order confirmation goes (ADR-0025). Only the order read still carries it: the request no longer sends one (#411), and the success ticket drops the field. */
-export const notificationChannelSchema = z.enum(['zalo', 'sms', 'email']);
-
 export const placeOrderRequestSchema = z.object({
   lines: z.array(priceLineInputSchema).min(1),
   address: addressSchema,
@@ -148,7 +145,6 @@ export type OrderList = z.infer<typeof orderListSchema>;
 /** An order as the mock keeps it: the actions are worked out on every read from its status, never stored. */
 export type StoredOrder = Omit<Order, 'actions'>;
 
-export type NotificationChannel = z.infer<typeof notificationChannelSchema>;
 export type PlaceOrderRequest = z.infer<typeof placeOrderRequestSchema>;
 export type OrderLine = z.infer<typeof orderLineSchema>;
 export type Order = z.infer<typeof orderSchema>;

@@ -110,9 +110,6 @@ export const variantSchema = z.object({
   }
 });
 
-/** Lens or accessory (GLOSSARY.md "Product Kind"). Only lenses are listed, take an Rx or a Purchase Unit. */
-export const productKindSchema = z.enum(['lens', 'accessory']);
-
 export const productSchema = z.object({
   // Absent reads as a lens: every product before Product Kind was one.
   kind: z.literal('lens').optional(),
@@ -453,23 +450,14 @@ export function parseProductQueryLoose(input: Record<string, unknown>): ProductQ
   return productQuerySchema.parse(kept);
 }
 
-export type ProductLine = z.infer<typeof productLineSchema>;
-export type ReplacementSchedule = z.infer<typeof replacementScheduleSchema>;
 export type ProductBadge = z.infer<typeof productBadgeSchema>;
 export type Currency = z.infer<typeof currencySchema>;
-export type ReviewSource = z.infer<typeof reviewSourceSchema>;
-export type MakeupStyle = z.infer<typeof makeupStyleSchema>;
-export type LensSeries = z.infer<typeof lensSeriesSchema>;
-export type Occasion = z.infer<typeof occasionSchema>;
-export type ProductSpecs = z.infer<typeof productSpecsSchema>;
 export type Variant = z.infer<typeof variantSchema>;
 export type Product = z.infer<typeof productSchema>;
 export type Accessory = z.infer<typeof accessorySchema>;
 /** Anything the catalogue can price: a lens or an accessory. */
 export type CatalogItem = Product | Accessory;
 export type Collection = z.infer<typeof collectionSchema>;
-export type Review = z.infer<typeof reviewSchema>;
-export type ReviewTag = z.infer<typeof reviewTagSchema>;
 export type ProductQuery = z.infer<typeof productQuerySchema>;
 export type FilterGroupId = z.infer<typeof filterGroupIdSchema>;
 export type FilterOption = z.infer<typeof filterOptionSchema>;
@@ -478,4 +466,3 @@ export type ListingSort = z.infer<typeof listingSortSchema>;
 export type ListingAnswer = z.infer<typeof listingSchema>;
 export type ProductMenu = z.infer<typeof productMenuSchema>;
 export type ProductMenuGroup = ProductMenu['groups'][number];
-export type ProductVideo = z.infer<typeof productVideoSchema>;
