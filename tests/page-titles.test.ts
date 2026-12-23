@@ -20,8 +20,10 @@ const read = (path: string) => withoutComments(readFileSync(path, 'utf8'));
 const pages = sourceFiles(SEGMENT_ROOT).filter((path) => path.endsWith('/page.tsx'));
 
 /** The catch-all only throws `notFound()`, and the retired addresses only redirect: no tab ever shows them. */
-const RENDERS_NOTHING = ['[...rest]', '(auth)/forgot-password', '(auth)/sign-in', '(auth)/sign-up', 'account', 'support/faq']
-  .map((route) => `${SEGMENT_ROOT}/${route}/page.tsx`);
+const RENDERS_NOTHING = [
+  '[...rest]/page.tsx', '(auth)/forgot-password/page.tsx', '(auth)/sign-in/page.tsx', '(auth)/sign-up/page.tsx',
+  'account/page.tsx', 'support/faq/page.tsx',
+].map((page) => `${SEGMENT_ROOT}/${page}`);
 
 const callsHelper = (source: string) =>
   /from '@\/lib\/seo\/page-metadata'/.test(source) && /\b(?:fixedPageMetadata|pageMetadata)\(/.test(source);
