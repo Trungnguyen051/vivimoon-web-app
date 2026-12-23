@@ -20,6 +20,7 @@ import { atWidth } from '@/tests/at-width';
 import { formatDate, formatTime } from '@/lib/utils/format';
 import { products } from '@/content/mock';
 import { lineKey } from '@/lib/cart/line-key';
+import { chipPower } from '@/lib/products/rx-ranges';
 import type { Product } from '@/lib/types';
 
 vi.mock('@/lib/api/client', () => ({ apiRequest: vi.fn() }));
@@ -607,7 +608,7 @@ describe('CartPage — the list (spec #399)', () => {
       // The line's own power is listed even if the read does not list it.
       expect(powers.length).toBeGreaterThan(0);
       for (const power of powers) {
-        const option = options.find((o) => o.textContent === String(Math.abs(power.sph)))!;
+        const option = options.find((o) => o.textContent === chipPower(power.sph))!;
         expect(option, String(power.sph)).toBeTruthy();
         if (!power.available) expect(option).toHaveAttribute('aria-disabled', 'true');
       }
@@ -620,11 +621,9 @@ describe('CartPage — the list (spec #399)', () => {
       const select = screen.getByRole('combobox', { name: dict.rx.power });
       await waitFor(() => expect(select).toBeEnabled(), { timeout: 2000 });
       await userEvent.click(select);
-      const read = await mockCatalog.getListing({ ids: 'p-aqua-daily' });
-      const other = read!.products[0].powers.find((p) => p.available && p.sph !== -2.5 && p.sph !== 0)!;
-      await userEvent.click(await screen.findByRole('option', { name: String(Math.abs(other.sph)) }));
+      await userEvent.click(await screen.findByRole('option', { name: '1.0' }));
       const [line] = useCartStore.getState().lines;
-      expect(line).toMatchObject({ quantity: 3, rx: { sph: other.sph } });
+      expect(line).toMatchObject({ quantity: 3, rx: { sph: -1 } });
       expect(line.lineKey).not.toBe('aq');
     });
 

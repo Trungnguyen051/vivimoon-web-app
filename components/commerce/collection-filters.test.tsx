@@ -11,6 +11,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { FILTER_GROUP_IDS } from '@/lib/api/schemas/catalog';
 import { readListing } from '@/lib/products/listing-url';
+import { chipPower } from '@/lib/products/rx-ranges';
 import { fill } from '@/lib/i18n/fill';
 
 // Most tests render the whole list page. On an idle CI runner the slowest takes under 4 s; on a busy machine the
@@ -284,8 +285,6 @@ describe('the mobile filter sheet (#371)', () => {
 describe('the power box "Độ cận của bạn" (#373)', () => {
   const dict = getDictionary('vi');
   const y = dict.filters.sidebar.yourRx;
-  /** A power as the box draws it: the magnitude, no minus sign, no trailing zeros. */
-  const shown = (sph: number) => String(Math.abs(sph));
   const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   const member = {
     id: 'u-001', phone: '0912345678', name: 'Mai', createdAt: '2026-01-15T09:00:00.000Z', defaultRx: { left: -1.5, right: -2 },
@@ -294,7 +293,7 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
   const pageBox = () => screen.getByRole('button', { name: y.close }).closest('section')!;
   const pick = async (scope: HTMLElement, eye: string, sph: number) => {
     await userEvent.click(within(scope).getByRole('combobox', { name: eye }));
-    await userEvent.click(await screen.findByRole('option', { name: shown(sph) }));
+    await userEvent.click(await screen.findByRole('option', { name: chipPower(sph) }));
   };
   const openSheet = async () => {
     await userEvent.click(screen.getByText(dict.filters.sidebar.title, { selector: 'button' })); // by text: see `control`
@@ -333,13 +332,13 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     expect(within(box).getByRole('combobox', { name: d.rx.rightEye })).toHaveTextContent('0');
   });
 
-  it('lists 0 and then the powers the read offers, as magnitudes with no trailing zeros', async () => {
+  it('lists 0 and then the powers the read offers, as magnitudes, a whole one with ".0"', async () => {
     await open('/vi/collection/all-lenses');
     await userEvent.click(within(column()).getByRole('combobox', { name: dict.rx.leftEye }));
     const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
-    expect(options).toEqual(['0', ...powers.map(shown)]);
-    for (const text of options) expect(text).not.toMatch(/-|\.\d*0$/);
-    expect(options).toEqual(expect.arrayContaining(['0.5', '1', '1.25']));
+    expect(options).toEqual(['0', ...powers.map(chipPower)]);
+    for (const text of options) expect(text).not.toContain('-');
+    expect(options).toEqual(expect.arrayContaining(['0.5', '1.0', '1.25']));
   });
 
   it('on desktop writes the power to the address at once, on page 1, and saves a guest’s Default Rx on the device', async () => {
@@ -347,6 +346,14 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     await pick(column(), dict.rx.leftEye, powers[1]);
     expect(lastUrl()).toBe(`/vi/collection/all-lenses?color=brown&rx=${powers[1]},0`);
     expect(JSON.parse(localStorage.getItem(GUEST_RX_KEY)!)).toEqual({ left: powers[1], right: 0 });
+  });
+
+  it('sends the number -1 for the option written "1.0": the address and the saved Default Rx (#539)', async () => {
+    await open('/vi/collection/all-lenses');
+    await userEvent.click(within(column()).getByRole('combobox', { name: dict.rx.leftEye }));
+    await userEvent.click(await screen.findByRole('option', { name: '1.0' }));
+    expect(lastUrl()).toBe('/vi/collection/all-lenses?rx=-1,0');
+    expect(JSON.parse(localStorage.getItem(GUEST_RX_KEY)!)).toEqual({ left: -1, right: 0 });
   });
 
   it('saves a member’s Default Rx to the account', async () => {
@@ -378,7 +385,7 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
 
   it('writes no rx= once both eyes are back at 0', async () => {
     await open('/vi/collection/all-lenses?color=brown&rx=0,-1');
-    expect(within(column()).getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent('1');
+    expect(within(column()).getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent('1.0');
     await pick(column(), dict.rx.rightEye, 0);
     expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown');
     expect(JSON.parse(localStorage.getItem(GUEST_RX_KEY)!)).toEqual({ left: 0, right: 0 });
@@ -388,7 +395,7 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     await open('/vi/collection/all-lenses');
     await pick(column(), dict.rx.leftEye, -3);
     await open(lastUrl());
-    expect(within(column()).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('3');
+    expect(within(column()).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('3.0');
     const answer = (await mockCatalog.getListing(readListing(new URLSearchParams(search)).query))!;
     const shownSlugs = [...document.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')].map((a) => a.getAttribute('href')!.split('/product/')[1]);
     expect(shownSlugs).toEqual(answer.products.map((p) => p.slug));
@@ -431,7 +438,7 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     const box = within(sheet).getByRole('region', { name: y.title });
     await pick(box, dict.rx.leftEye, powers[4]);
     await userEvent.click(control(sheet, 'occasion', option('occasion')));
-    expect(within(box).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(shown(powers[4]));
+    expect(within(box).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(chipPower(powers[4]));
     expect(push).not.toHaveBeenCalled();
     expect(localStorage.getItem(GUEST_RX_KEY)).toBeNull();
 
@@ -449,7 +456,7 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     expect(localStorage.getItem(GUEST_RX_KEY)).toBeNull();
 
     sheet = await openSheet();
-    expect(within(sheet).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('1');
+    expect(within(sheet).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('1.0');
   });
 
   it('is never a chip, and "Xoá lọc" in the sheet leaves it', async () => {
@@ -457,7 +464,7 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     const sheet = await openSheet();
     expect(chipNames(sheet)).toEqual(['Nâu']);
     await userEvent.click(within(sheet).getByRole('button', { name: dict.filters.clearFilters }));
-    expect(within(sheet).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('1');
+    expect(within(sheet).getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('1.0');
   });
 
   it('has no "Nhập độ" sheet any more', async () => {
