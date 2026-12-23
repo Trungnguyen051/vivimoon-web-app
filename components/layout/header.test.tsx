@@ -148,6 +148,15 @@ describe('Header', () => {
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(href!, { stripLocale: true }))).not.toBeNull();
   });
 
+  it.each([
+    ['vi', 0, 'Giỏ hàng'], ['vi', 1, 'Giỏ hàng, 1 sản phẩm'], ['vi', 3, 'Giỏ hàng, 3 sản phẩm'],
+    ['en', 0, 'Your Cart'], ['en', 1, 'Your Cart, 1 item'], ['en', 3, 'Your Cart, 3 items'],
+  ] as const)('names the cart link with its count, said once, in %s with %i', (locale, count, name) => {
+    useCartStore.setState({ lines: count ? [line('a', count)] : [], hydrated: true });
+    render(<Header locale={locale} dict={getDictionary(locale)} menu={MENU} opening={OPENING} />);
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', `/${locale}/cart`);
+  });
+
   /** The fly-to-cart flight aims at these two (spec #326): exactly one of each, with or without a count. */
   describe.each([
     ['an empty cart', []],
@@ -162,7 +171,7 @@ describe('Header', () => {
       const badge = container.querySelectorAll(`[data-handle="${CART_BADGE_HANDLE}"]`);
       expect(icon).toHaveLength(1);
       expect(badge).toHaveLength(1);
-      expect(icon[0]).toBe(screen.getByRole('link', { name: viDict.cart.title }));
+      expect(icon[0]).toBe(screen.getByRole('link', { name: lines.length ? 'Giỏ hàng, 3 sản phẩm' : 'Giỏ hàng' }));
       expect(icon[0]).toContainElement(badge[0] as HTMLElement);
     });
 

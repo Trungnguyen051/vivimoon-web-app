@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ShoppingCart01, User01 } from '@untitledui/icons';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { fillCount } from '@/lib/i18n/fill';
 import type { ProductMenu } from '@/lib/api/schemas/catalog';
 import type { SearchOpening } from '@/lib/api/schemas/search';
 import { Logo } from './logo';
@@ -104,7 +105,7 @@ export function Header({ locale, dict, menu, opening }: {
         >
           <User01 className="size-6" />
         </button>
-        <Link href={`/${locale}/cart`} aria-label={dict.cart.title} data-handle={CART_ICON_HANDLE} className={ACTION_CLASS}>
+        <Link href={`/${locale}/cart`} aria-label={count ? fillCount(dict.cart.linkCount, count, locale) : dict.cart.title} data-handle={CART_ICON_HANDLE} className={ACTION_CLASS}>
           <ShoppingCart01 className="size-6" />
           {/* Mounted at zero, so its handle resolves before the first add. */}
           <span

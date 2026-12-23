@@ -51,7 +51,7 @@ const at = (place: keyof typeof PLACES, story: Story = {}): Story => {
     ...story,
     args: { placement, ...story.args },
     globals: { viewport: { value: viewport } },
-    decorators: [(Story) => <div className={column}><Story /></div>],
+    decorators: [(Story) => <div data-column className={column}><Story /></div>],
   };
 };
 
@@ -76,6 +76,28 @@ const pair: Story = {
     await expect(canvas.getByRole('group', { name: dict.rx.leftGrid })).toBeVisible();
     await expect(canvas.getByRole('group', { name: dict.rx.rightGrid })).toBeVisible();
     await tabsPastThePowers({ canvas, userEvent });
+  },
+};
+/**
+ * The page's column is 264px at 1024 wide (249 beside a scrollbar), 623 at 1383 and 624 at 1384, where two eyes of six chips first fit side by side: no
+ * chip lies on another or leaves the column, and both labels stay in the switch (#555).
+ */
+const pairInEveryColumn: Story = {
+  play: async (context) => {
+    const { canvas, canvasElement } = context;
+    const column = canvasElement.querySelector<HTMLElement>('[data-column]')!;
+    const box = (el: Element) => el.getBoundingClientRect();
+    const [left, right] = [dict.rx.leftGrid, dict.rx.rightGrid].map((name) => canvas.getByRole('group', { name }));
+    for (const [width, isSideBySide] of [[249, false], [264, false], [440, false], [623, false], [624, true]] as const) {
+      column.style.width = `${width}px`;
+      await expect(box(left).top === box(right).top).toBe(isSideBySide);
+      const end = { left: isSideBySide ? box(right).left : box(column).right, right: box(column).right };
+      for (const chip of left.children) await expect(box(chip).right).toBeLessThanOrEqual(end.left);
+      for (const chip of right.children) await expect(box(chip).right).toBeLessThanOrEqual(end.right);
+      for (const half of canvas.getByRole('group', { name: dict.pdp.buyAs }).children) await expect(half.scrollWidth).toBeLessThanOrEqual(half.clientWidth);
+    }
+    column.style.width = '';
+    await pair.play!(context);
   },
 };
 const single: Story = {
@@ -148,7 +170,7 @@ export const HintOpenQuickMobile = at('quickMobile', hintTapped);
 export const AccessoryQuickMobile = at('quickMobile', accessoryStory);
 
 /** @summary The desktop product page's buy box beside the gallery: six chips a row, grids side by side, "Số lượng" (1095:26210). */
-export const PairPageDesktop = at('pageDesktop', pair);
+export const PairPageDesktop = at('pageDesktop', pairInEveryColumn);
 /** @summary Check the desktop page after "Mua theo chiếc": one six-a-row grid under the switch. */
 export const SinglePageDesktop = at('pageDesktop', single);
 /** @summary Check the desktop page for a returning shopper: the saved powers already picked. */

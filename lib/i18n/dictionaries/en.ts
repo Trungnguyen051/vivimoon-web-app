@@ -213,7 +213,7 @@ export const en = {
     unavailableNote: 'Unavailable items are not included in the total.',
     unavailableBlocksCheckout: 'Remove unavailable items to continue.',
     priceError: 'We couldn’t update your total. Please try again.',
-    titleCount: 'Your Cart ({count})',
+    titleCount: 'Your Cart ({count})', linkCount: { one: 'Your Cart, {count} item', other: 'Your Cart, {count} items' },
     selectAll: 'Select all ({count})', selectLine: 'Select {name}',
     subtotalCount: 'Subtotal ({count})',
     orderButton: 'Place order', savedBar: 'You save {amount}', retry: 'Try again',

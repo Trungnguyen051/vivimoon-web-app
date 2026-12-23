@@ -599,9 +599,11 @@ describe("a member's own result", () => {
     noResult(dict);
   });
 
-  it.each(locales)('leaves the form and says so when it cannot be read, in %s', async (locale) => {
+  it.each(locales)('leaves the form, says so and logs it when it cannot be read, in %s', async (locale) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     selfFetch.mockImplementation(async () => DOWN());
     const { dict, t } = await open(locale);
+    expect(log).toHaveBeenCalledExactlyOnceWith('Loyalty own result read failed', expect.any(Error));
     expect(screen.getByRole('alert')).toHaveTextContent(t.failed);
     noResult(dict);
     expect(submit(dict)).toBeEnabled();
