@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { CarouselItem } from '@/components/ui/carousel';
 import type { LoyaltyClub } from '@/lib/api/schemas/loyalty';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -66,17 +67,19 @@ export function ClubMoments({ moments, testimonials, locale, dict, tierNames, la
           <div className={COLUMN}>
             <SectionCarousel title={dict.testimonials.title} labels={labels} arrows="heading" rowClassName="items-start gap-3 lg:items-stretch lg:gap-5">
               {testimonials.map(({ id, name, avatar, tier, quote }) => (
-                <figure key={id} className="flex w-65 shrink-0 snap-start flex-col gap-3 rounded-2xl border border-neutral-5 bg-white p-4 lg:w-[calc((100%-3.75rem)/4)] lg:rounded-[20px] lg:border-[#efe3d8] lg:p-5 lg:shadow-[0_6px_16px_#49342b0d]">
-                  <figcaption className="flex items-center gap-2.5 lg:gap-3">
-                    <Image src={avatar} alt="" width={44} height={44} className="size-10 shrink-0 rounded-full object-cover lg:size-11" />
-                    <div className="flex min-w-0 flex-col items-start gap-1">
-                      {/* The desktop frame writes the name in Be Vietnam Pro SemiBold; the phone's keeps the body font. */}
-                      <span className="text-body-14 text-neutral-1 lg:font-(family-name:--font-be-vietnam-pro) lg:text-[15px] lg:leading-[19px] lg:font-semibold lg:text-[#111]">{name}</span>
-                      <TierTag tier={tier}>{tierNames[tier]}</TierTag>
-                    </div>
-                  </figcaption>
-                  <blockquote className="text-body-14 text-neutral-2">“{quote[locale]}”</blockquote>
-                </figure>
+                <CarouselItem key={id} aria-label={name} className="flex w-65 lg:w-[calc((100%-3.75rem)/4)]">
+                  <figure className="flex w-full flex-col gap-3 rounded-2xl border border-neutral-5 bg-white p-4 lg:rounded-[20px] lg:border-[#efe3d8] lg:p-5 lg:shadow-[0_6px_16px_#49342b0d]">
+                    <figcaption className="flex items-center gap-2.5 lg:gap-3">
+                      <Image src={avatar} alt="" width={44} height={44} className="size-10 shrink-0 rounded-full object-cover lg:size-11" />
+                      <div className="flex min-w-0 flex-col items-start gap-1">
+                        {/* The desktop frame writes the name in Be Vietnam Pro SemiBold; the phone's keeps the body font. */}
+                        <span className="text-body-14 text-neutral-1 lg:font-(family-name:--font-be-vietnam-pro) lg:text-[15px] lg:leading-[19px] lg:font-semibold lg:text-[#111]">{name}</span>
+                        <TierTag tier={tier}>{tierNames[tier]}</TierTag>
+                      </div>
+                    </figcaption>
+                    <blockquote className="text-body-14 text-neutral-2">“{quote[locale]}”</blockquote>
+                  </figure>
+                </CarouselItem>
               ))}
             </SectionCarousel>
           </div>

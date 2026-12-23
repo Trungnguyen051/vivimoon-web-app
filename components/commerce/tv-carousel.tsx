@@ -1,14 +1,13 @@
 'use client';
-import { useCallback, useEffect, useReducer, useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import useEmblaCarousel from 'embla-carousel-react';
-import { ArrowRight, ChevronLeft, ChevronRight, Play } from '@untitledui/icons';
+import { ArrowRight, Play } from '@untitledui/icons';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { fill } from '@/lib/i18n/fill';
-import { LG_UP } from '@/lib/utils/breakpoints';
 import { cn } from '@/lib/utils/cn';
-import { CarouselDots } from './carousel-dots';
 import type { CarouselLabels } from './hero-carousel';
+import { DESKTOP_CAROUSEL, RowControls } from './section-carousel';
 
 /**
  * One VIVIMOON TV clip already resolved to one locale. `id` is its identity: poster, name and tags
@@ -30,8 +29,6 @@ export type TvCard = {
   /** The product's page. */
   href: string;
 };
-
-const NAV = 'flex size-6 items-center justify-center text-neutral-1';
 
 function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
   const [playing, setPlaying] = useState(false);
@@ -76,90 +73,49 @@ export function TvCarousel({
   /** The play control's name, with `{name}` for the product's ("Phát video: {name}"). */
   playLabel: string;
 }) {
-  // A carousel from the kit's desktop breakpoint; below it the row scrolls natively under a finger.
-  const [ref, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', active: false, breakpoints: { [LG_UP]: { active: true } } });
-  const [selected, setSelected] = useState(0);
-  const [, remeasured] = useReducer((n: number) => n + 1, 0);
-  // Read at render: `embla` arrives as state once it has measured, and each event below re-renders.
-  const snaps = embla?.scrollSnapList() ?? [];
-
-  const onSelect = useCallback(() => {
-    if (embla) setSelected(embla.selectedScrollSnap());
-  }, [embla]);
-
-  useEffect(() => {
-    if (!embla) return;
-    // A re-measure (the window crossing the breakpoint) can change the snaps but not the selection.
-    const onReInit = () => {
-      onSelect();
-      remeasured();
-    };
-    embla.on('select', onSelect).on('reInit', onReInit);
-    return () => {
-      embla.off('select', onSelect).off('reInit', onReInit);
-    };
-  }, [embla, onSelect]);
+  const titleId = useId();
 
   return (
-    <section id="vivimoon-tv" className="flex flex-col items-center gap-4 bg-white py-10 lg:gap-10 lg:px-10 lg:py-20">
+    <Carousel opts={DESKTOP_CAROUSEL} id="vivimoon-tv" aria-labelledby={titleId} className="flex flex-col items-center gap-4 bg-white py-10 lg:gap-10 lg:px-10 lg:py-20">
       <div className="flex flex-col gap-2 px-4 text-center lg:w-166.5 lg:px-0">
-        <h2 className="text-title-32 text-neutral-1 lg:text-title-48">{title}</h2>
+        <h2 id={titleId} className="text-title-32 text-neutral-1 lg:text-title-48">{title}</h2>
         <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p>
       </div>
 
-      <div ref={ref} className="w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0">
-        <div className="flex gap-4 lg:gap-3">
-          {items.map((item) => (
-            <div key={item.id} role="group" aria-label={item.name} className="flex w-60 shrink-0 snap-start flex-col gap-3 lg:w-[calc((100%-36px)/4)]">
-              <Clip item={item} playLabel={playLabel} />
-              <Link
-                href={item.href}
-                className="grid grid-cols-[32px_1fr_24px] items-start gap-x-3 gap-y-2 rounded-xl bg-neutral-1 p-5 drop-shadow-[0_0_2px_#0000001f] lg:gap-y-4 lg:rounded-3xl"
-              >
-                <span className="relative size-8 overflow-hidden rounded-full">
-                  <Image src={item.lensImage} alt="" fill className="object-cover" sizes="32px" />
-                </span>
-                <ArrowRight aria-hidden className="col-start-3 row-start-1 size-6 text-neutral-3" />
-                <span className="col-span-3 line-clamp-2 text-body-14 text-white lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:min-h-14 lg:text-body-18">{item.name}</span>
-                <span className="col-span-3 flex flex-wrap gap-1 lg:col-span-1 lg:col-start-2">
-                  {item.tags.map((tag, i) => (
-                    <span
-                      key={`${item.id}-${i}`}
-                      // Tinted on desktop only: the phone frame `1122:449` draws every tag grey.
-                      style={tag.color ? ({ '--tag-color': tag.color.text, '--tag-background': tag.color.background } as CSSProperties) : undefined}
-                      className={cn(
-                        'rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14',
-                        tag.color && 'lg:bg-(--tag-background) lg:text-(--tag-color)',
-                      )}
-                    >
-                      {tag.label}
-                    </span>
-                  ))}
-                </span>
-              </Link>
-            </div>
-          ))}
-        </div>
-      </div>
+      <CarouselContent className="w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0" rowClassName="gap-4 lg:gap-3">
+        {items.map((item) => (
+          <CarouselItem key={item.id} aria-label={item.name} className="flex w-60 flex-col gap-3 lg:w-[calc((100%-36px)/4)]">
+            <Clip item={item} playLabel={playLabel} />
+            <Link
+              href={item.href}
+              className="grid grid-cols-[32px_1fr_24px] items-start gap-x-3 gap-y-2 rounded-xl bg-neutral-1 p-5 drop-shadow-[0_0_2px_#0000001f] lg:gap-y-4 lg:rounded-3xl"
+            >
+              <span className="relative size-8 overflow-hidden rounded-full">
+                <Image src={item.lensImage} alt="" fill className="object-cover" sizes="32px" />
+              </span>
+              <ArrowRight aria-hidden className="col-start-3 row-start-1 size-6 text-neutral-3" />
+              <span className="col-span-3 line-clamp-2 text-body-14 text-white lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:min-h-14 lg:text-body-18">{item.name}</span>
+              <span className="col-span-3 flex flex-wrap gap-1 lg:col-span-1 lg:col-start-2">
+                {item.tags.map((tag, i) => (
+                  <span
+                    key={`${item.id}-${i}`}
+                    // Tinted on desktop only: the phone frame `1122:449` draws every tag grey.
+                    style={tag.color ? ({ '--tag-color': tag.color.text, '--tag-background': tag.color.background } as CSSProperties) : undefined}
+                    className={cn(
+                      'rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14',
+                      tag.color && 'lg:bg-(--tag-background) lg:text-(--tag-color)',
+                    )}
+                  >
+                    {tag.label}
+                  </span>
+                ))}
+              </span>
+            </Link>
+          </CarouselItem>
+        ))}
+      </CarouselContent>
 
-      {snaps.length > 1 ? (
-        <div className="flex items-center justify-center gap-3 max-lg:hidden">
-          <button type="button" aria-label={labels.previous} onClick={() => embla?.scrollPrev()} className={NAV}>
-            <ChevronLeft className="size-6" />
-          </button>
-          <CarouselDots
-            count={snaps.length}
-            selected={selected}
-            onSelect={(i) => embla?.scrollTo(i)}
-            label={labels.goToSlide}
-            tone="tv"
-            className="gap-2"
-          />
-          <button type="button" aria-label={labels.next} onClick={() => embla?.scrollNext()} className={NAV}>
-            <ChevronRight className="size-6" />
-          </button>
-        </div>
-      ) : null}
-    </section>
+      <RowControls labels={labels} />
+    </Carousel>
   );
 }
