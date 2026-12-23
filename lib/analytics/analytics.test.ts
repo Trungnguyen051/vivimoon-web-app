@@ -13,12 +13,18 @@ const product = {
 } as Product;
 
 describe('toGa4Items', () => {
-  it('maps product+variant to GA4 item shape', () => {
-    const [item] = toGa4Items([{ product, variant: product.variants[0], quantity: 2 }]);
+  it('maps a product and what was chosen of it to GA4 item shape', () => {
+    const [item] = toGa4Items([{ product, sku: 'SKU1', price: 250_000, quantity: 2 }]);
     expect(item).toEqual({
-      item_id: 'SKU1', item_name: 'Aqua', item_brand: 'Vivimoon',
-      item_category: 'trongSuot', price: 125_000, quantity: 2,
+      item_id: 'p1', item_variant: 'SKU1', item_name: 'Aqua', item_brand: 'Vivimoon',
+      item_category: 'trongSuot', price: 250_000, quantity: 2,
     });
+  });
+
+  it('names no variant where none is chosen, at the cheapest one\'s price', () => {
+    expect(toGa4Items([{ product }])).toEqual([{
+      item_id: 'p1', item_name: 'Aqua', item_brand: 'Vivimoon', item_category: 'trongSuot', price: 125_000, quantity: 1,
+    }]);
   });
 });
 
@@ -89,8 +95,8 @@ describe('what Google is told', () => {
   });
 
   it('is an event with its own params and the page it happened on', () => {
-    analytics.track({ name: 'purchase', params: { transaction_id: 'order-1', currency: 'VND', value: 100_000, items: [] } });
-    expect(events()).toEqual([['event', 'purchase', { transaction_id: 'order-1', currency: 'VND', value: 100_000, items: [], ...context('/vi/product/aqua', '') }]]);
+    analytics.track({ name: 'purchase', params: { transaction_id: 'order-1', currency: 'VND', value: 100_000, shipping: 0, items: [] } });
+    expect(events()).toEqual([['event', 'purchase', { transaction_id: 'order-1', currency: 'VND', value: 100_000, shipping: 0, items: [], ...context('/vi/product/aqua', '') }]]);
   });
 
   it('is one page view for each address, however often the page asks', () => {

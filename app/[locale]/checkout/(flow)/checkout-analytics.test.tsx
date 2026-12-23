@@ -21,11 +21,12 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const line = (key: string, overrides: Partial<CartLine> = {}): CartLine => ({
   lineKey: key, productId: 'p0', variantId: `v-${key}`, name: `Lens ${key}`, sku: `SKU-${key}`, unitPrice: 100_000, currency: 'VND', quantity: 1, ...overrides,
 });
-/** Not the lines' own prices or currency, nor the total: only the server's subtotal and currency can be what is sent. */
-const PRICED = { lines: [], unavailableLines: [], subtotal: 333_000, discount: 13_000, appliedVouchers: [], shipping: 15_000, total: 335_000, currency: 'USD' };
-const ORDER = { id: 'order-internal-1', code: 'VVM-SECRET1', status: 'placed', payment: { method: 'cod', status: 'pending' }, totals: { total: 335_000, currency: 'VND' } };
+/** Every price is 111.000 USD, the lines' own 100.000 VND: only the server's prices, subtotal and currency can be what is sent. */
+const at = (key: string, quantity = 1) => ({ lineKey: key, variantId: `v-${key}`, quantity, unitPrice: 111_000, lineTotal: 111_000 * quantity, currency: 'USD' });
+const PRICED = { lines: [at('a', 2), at('b')], unavailableLines: [], subtotal: 333_000, discount: 13_000, appliedVouchers: [], shipping: 15_000, total: 335_000, currency: 'USD' };
+const ORDER = { id: 'order-internal-1', code: 'VVM-SECRET1', status: 'placed', payment: { method: 'cod', status: 'pending' }, totals: { total: 335_000, shipping: 15_000, appliedVouchers: [], currency: 'VND' }, lines: [at('a', 2), at('b')] };
 const FAILED = { ok: false, error: { code: 'internal', message: 'x' } };
-const item = (key: string, quantity = 1) => ({ item_id: `SKU-${key}`, item_name: `Lens ${key}`, item_brand: 'Vivimoon', item_category: '', price: 100_000, quantity });
+const item = (key: string, quantity = 1) => ({ item_id: 'p0', item_variant: `SKU-${key}`, item_name: `Lens ${key}`, item_brand: 'Vivimoon', item_category: '', price: 111_000, quantity });
 
 /** Answers each price request with what `price` gives, and every order with `ORDER`. */
 function api(price: () => Response | Promise<Response> = () => json({ ok: true, data: PRICED })) {
@@ -56,12 +57,20 @@ describe('begin_checkout', () => {
     }));
   });
 
+  it('leaves out a line the server cannot price, so the items still add up to the subtotal', async () => {
+    api(() => json({ ok: true, data: { ...PRICED, lines: [at('a', 2)], unavailableLines: [{ lineKey: 'b', variantId: 'v-b' }], subtotal: 222_000 } }));
+    await open();
+    await waitFor(() => expect(track).toHaveBeenCalledExactlyOnceWith({
+      name: 'begin_checkout', params: { currency: 'USD', value: 222_000, items: [item('a', 2)] },
+    }));
+  });
+
   it('carries the Buy Now line alone, without its lens power', async () => {
-    api();
+    api(() => json({ ok: true, data: { ...PRICED, lines: [at('now')], subtotal: 111_000 } }));
     useCartStore.setState({ buyNowLine: line('now', { purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -3.25 }, right: { sph: -4.5 } } }) });
     await open();
     await waitFor(() => expect(track).toHaveBeenCalledExactlyOnceWith({
-      name: 'begin_checkout', params: { currency: 'USD', value: 333_000, items: [item('now')] },
+      name: 'begin_checkout', params: { currency: 'USD', value: 111_000, items: [item('now')] },
     }));
   });
 
@@ -109,7 +118,7 @@ describe('begin_checkout', () => {
     expect(track).not.toHaveBeenCalled();
   });
 
-  it('that throws leaves checkout as it was: the order is placed, its id saved for the success page', async () => {
+  it('that throws leaves checkout as it was: the order is placed, its id and amounts saved for the success page', async () => {
     track.mockImplementation(() => { throw new Error('blocked'); });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     api();
@@ -119,7 +128,7 @@ describe('begin_checkout', () => {
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
     await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-SECRET1'));
-    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ internalId: 'order-internal-1', orderId: 'VVM-SECRET1' });
+    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ orderId: 'VVM-SECRET1', order: { id: 'order-internal-1', totals: ORDER.totals, lines: ORDER.lines } });
     expect(useCartStore.getState().lines).toHaveLength(3);
     expect(track).toHaveBeenCalledOnce();
   });

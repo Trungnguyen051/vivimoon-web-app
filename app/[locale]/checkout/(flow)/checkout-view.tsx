@@ -145,7 +145,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     if (!priced?.currency || counted.current) return;
     counted.current = true;
     try {
-      track({ name: 'begin_checkout', params: { currency: priced.currency, value: priced.subtotal, items: cartLinesToGa4Items(lines) } });
+      track({ name: 'begin_checkout', params: { currency: priced.currency, value: priced.subtotal, items: cartLinesToGa4Items(lines, priced) } });
     } catch (error) {
       console.error('begin_checkout was not counted', error); // a throw in an effect would take checkout to the error page
     }
@@ -200,9 +200,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       'vivimoon-last-order',
       JSON.stringify({
         orderId: result.data.code, // the Order Code: the success page finds the order by it
-        internalId: result.data.id, // what Google gets as the order's name, never the code (#549)
-        currency: result.data.totals.currency,
-        value: result.data.totals.total,
+        // What Google is told of the order: its name there is the id, never the code (#549).
+        order: { id: result.data.id, totals: result.data.totals, lines: result.data.lines },
         lines,
         isBuyNow,
         // The success page's only way to know a QR order when the server cannot name it (success-view.tsx).
