@@ -116,29 +116,39 @@ const expectTitleAndTerms = async (frame: unknown) => {
   await waitFor(() => expect(Math.round(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom)).toBe(gap));
 };
 
-/** The ticket in the wallet's pop-up fills its column, with "Dùng" whole and as large as `1355:27125` draws it and no text under it and the date on one line, on phones of 375 and 360. */
+/**
+ * The ticket in the wallet's pop-up stays in its column on phones of 375 and 360: "Dùng" is whole at the kit's phone size,
+ * no text runs under it, and the date is not broken in two. On a short screen the ticket and the terms scroll and "Sử dụng ngay" stays in the pop-up.
+ */
 const expectTicketInColumn = async () => {
   const dialog = screen.getByRole('dialog');
-  const ticket = screen.getByRole('heading', { name: dict.voucherTicket.termsTitle }).nextElementSibling as HTMLElement;
+  const ticket = screen.getByRole('heading', { name: dict.voucherTicket.termsTitle }).nextElementSibling!.firstElementChild as HTMLElement;
   const use = within(ticket).getByRole('button', { name: dict.voucherTicket.use });
   for (const phone of [375, 360]) {
     // The pop-up keeps 16px on each side of the screen and 24px of its own.
     dialog.style.width = `${phone - 32}px`;
     await waitFor(() => expect(Math.round(ticket.getBoundingClientRect().width)).toBe(phone - 80));
-    await expect(use.offsetHeight).toBe(40);
+    await expect(use.getBoundingClientRect().right).toBeLessThan(ticket.getBoundingClientRect().right);
+    await expect(use.offsetHeight).toBe(32);
+    await expect(getComputedStyle(use).fontSize).toBe('14px');
+    await expect(getComputedStyle(within(ticket).getByText(WALLET_ACTIVE.title)).fontSize).toBe('18px');
     await expect(use.scrollWidth).toBeLessThanOrEqual(use.clientWidth);
     for (const text of ticket.querySelectorAll('p, span')) {
       const range = document.createRange();
       range.selectNodeContents(text);
       await expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(use.getBoundingClientRect().left);
     }
-    const expiry = within(ticket).getByText(/^HSD/).firstChild!;
+    const written = formatDate(WALLET_ACTIVE.expiresAt);
+    const expiry = within(ticket).getByText(new RegExp(written)).firstChild!;
     const date = document.createRange();
-    date.setStart(expiry, 'HSD '.length);
+    date.setStart(expiry, expiry.textContent!.indexOf(written));
     date.setEnd(expiry, expiry.textContent!.length);
     await expect(date.getClientRects()).toHaveLength(1);
   }
+  dialog.style.maxHeight = '320px';
+  await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow }).getBoundingClientRect().bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom);
   dialog.style.width = '';
+  dialog.style.maxHeight = '';
 };
 
 const conditionsOpen: Story = {
