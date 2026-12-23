@@ -112,7 +112,8 @@ The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they ar
 - Every Article is found by Search and can be a related Article, the featured one included.
 - An Article's body and a Policy's body are a list of blocks: paragraph, subheading or picture. No markup.
 - Backend decides which Articles are related to an Article. The storefront shows the first three; the mock returns the newest others with the same Reading Theme.
-- A Makeup Look carries a picture, the lens it wears and, when there is one, a video. The storefront shows the play control only when a video is present.
+- A Makeup Look carries a picture, the lens it wears and, when there is one, a video. The storefront shows the play control only when a video is present. The mock returns five, the last without a video.
+- An Article never has the address name `makeup-looks`: `/articles/makeup-looks` is the page "Xem tất cả video" opens, and it would hide that Article.
 - Backend supplies the FAQ Entries and their order. The mock returns the eight questions the design draws.
 - Backend supplies the eight Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`, `promotions`, `complaints`): title, optional picture, and the body once its text exists. A Policy with no body shows its title only; an unknown name answers nothing and the page is not found. The mock holds the returns text the design draws; the other seven have no text in the design yet.
 - Backend decides which Policies the Support hub shows a card for, and their order. The mock returns the six drawn, `returns-warranty`, `shipping`, `payment`, `privacy`, `membership` and `terms`; the footer links the other two.

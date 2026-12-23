@@ -1,9 +1,12 @@
+import { createElement, type ComponentProps } from 'react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ArticlesPage from './page';
 import ArticlePage from './[slug]/page';
+import AllVideosPage from './makeup-looks/page';
 import CollectionPage from '../collection/[slug]/page';
+import ProductPage from '../product/[slug]/page';
 import { articles, makeupLooks } from '@/content/mock';
 import { quiz } from '@/content/mock/quiz';
 import { editorial } from '@/lib/api/resources/editorial';
@@ -15,6 +18,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { withLongResults } from '@/tests/long-results';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const push = vi.fn();
 const search = '';
@@ -24,6 +28,11 @@ vi.mock('next/navigation', async (importOriginal) => ({
   usePathname: () => '/vi/collection/all-lenses',
   useSearchParams: () => new URLSearchParams(search),
 }));
+/** The real link, with its `scroll` prop where a test can read it: the prop never reaches the page's HTML. */
+vi.mock('next/link', async (importOriginal) => {
+  const { default: Link } = await importOriginal<typeof import('next/link')>();
+  return { default: (props: ComponentProps<typeof Link>) => createElement(Link, { ...props, ...{ 'data-scroll': String(props.scroll) } }) };
+});
 afterEach(() => {
   vi.restoreAllMocks();
   // An answered quiz stays answered for the visit.
@@ -88,7 +97,7 @@ describe('the Knowledge list', () => {
     await open();
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([t.title]);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      featured.title.vi, t.makeupLooksTitle, t.listTitle, dict.quiz.title, t.quizCta.title, dict.newsletter.title,
+      featured.title.vi, t.makeupLooks.title, t.listTitle, dict.quiz.title, t.quizCta.title, dict.newsletter.title,
     ]);
   });
 
@@ -170,12 +179,17 @@ describe('the Knowledge list’s rows (phone)', () => {
     });
   });
 
+  it('keeps the reader’s place when more rows are asked for', async () => {
+    await open();
+    expect(showMore()).toHaveAttribute('data-scroll', 'false');
+  });
+
   it('says so when nothing matches, and keeps the rest of the page', async () => {
     await open({ q: 'khong-co-bai-nao-ten-the-nay' });
     expect(screen.getByText('Không tìm thấy bài viết phù hợp')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.listTitle })).not.toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: t.searchLabel })).toHaveValue('khong-co-bai-nao-ten-the-nay');
-    expect(screen.getByRole('heading', { name: t.makeupLooksTitle })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: t.makeupLooks.title })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: dict.quiz.title })).toBeInTheDocument();
   });
 
@@ -268,10 +282,49 @@ describe('the Knowledge list’s address', () => {
 });
 
 describe('the Knowledge list’s other blocks', () => {
-  it('shows the Makeup Looks, each opening its lens, whatever narrows the list', async () => {
+  it.each(locales)('shows each Makeup Look with "Lens dùng", which opens that lens (%s)', async (locale) => {
+    await open({}, locale);
+    const { makeupLooks: words } = getDictionary(locale).articles;
+    const links = makeupLooks.map((look) => {
+      const link = within(section(words.title)).getByRole('link', { name: fill(words.lensUsed, { name: look.lensName }) });
+      return { look, slug: href(link).replace(`/${locale}/product/`, '') };
+    });
+    expect(within(section(words.title)).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(makeupLooks.map((look) => look.title[locale]));
+    for (const { look, slug } of links) {
+      cleanup();
+      render(await ProductPage({ params: Promise.resolve({ locale, slug }) }));
+      expect(screen.getByRole('heading', { level: 1, name: look.lensName })).toBeInTheDocument();
+    }
+  });
+
+  it.each(locales)('sends "Xem tất cả video" to its own page, not to an Article (%s)', async (locale) => {
+    await open({}, locale);
+    const { makeupLooks: words } = getDictionary(locale).articles;
+    const address = href(within(section(words.title)).getByRole('link', { name: words.all }));
+    expect(address).toBe(`/${locale}/articles/makeup-looks`);
+    // The fixed route wins over an Article's; every Article keeps its own address.
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(address, { stripLocale: true }))).toEqual({ viaDynamic: false });
+    for (const { slug } of articles) expect(resolveRoute(SEGMENT_ROOT, ['articles', slug]), slug).toEqual({ viaDynamic: true });
+    cleanup();
+    render(await AllVideosPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole('heading', { level: 1, name: words.title })).toBeInTheDocument();
+  });
+
+  // Which width hides them is the page stories' to hold (`knowledge-list-page.stories.tsx`); here, what counts as narrowed.
+  it('hides the Makeup Looks on a phone while a chip or a search narrows the list, and brings them back when cleared', async () => {
+    const hidden = () => section(t.makeupLooks.title).closest('.max-lg\\:hidden') !== null;
     await open({ theme: 'care' });
-    const links = within(section(t.makeupLooksTitle)).getAllByRole('link');
-    expect(links.map(href)).toEqual(makeupLooks.map((look) => `/vi/product/${look.productSlug}`));
+    expect(hidden()).toBe(true);
+    await follow(href(within(screen.getByRole('navigation', { name: t.filterLabel })).getByRole('link', { name: t.allThemes })));
+    expect(hidden()).toBe(false);
+    cleanup();
+    await open({ q: 'lens' });
+    expect(hidden()).toBe(true);
+    for (const query of [{ q: '' }, { sort: 'oldest' }, { page: '2' }, { shown: '12' }]) {
+      cleanup();
+      await open(query);
+      expect(hidden(), JSON.stringify(query)).toBe(false);
+    }
   });
 
   it('asks the three questions on desktop; the third answer opens the product list with those filters', async () => {

@@ -38,6 +38,7 @@ export default async function ArticlesPage({ params, searchParams }: {
 
   const asked = readArticleList(query);
   const { theme, q, sort, shown } = asked;
+  const narrowed = Boolean(theme || q);
   const read = (start: number, size: number) => editorial.listArticles({ readingTheme: theme, q, sort, start, size });
   const cardsOn = (n: number) => read((n - 1) * CARDS_PER_PAGE, CARDS_PER_PAGE);
 
@@ -98,19 +99,17 @@ export default async function ArticlesPage({ params, searchParams }: {
           </PageContainer>
         ) : null}
 
+        {/* A phone's results come right under its chips (spec #499, Departs from Figma row 24). */}
         {looks.length > 0 ? (
-          <PageContainer className="py-8 md:py-8 lg:py-18">
+          <div className={narrowed ? 'max-lg:hidden' : undefined}>
             <MakeupLooks
-              title={t.makeupLooksTitle}
-              looks={looks.map((look) => ({
-                id: look.id,
-                title: look.title[locale],
-                image: look.image,
-                lensName: look.lensName,
-                href: `/${locale}/product/${look.productSlug}`,
+              looks={looks.map(({ id, title, image, video, lensName, productSlug }) => ({
+                id, title: title[locale], image, video, lensName, href: `/${locale}/product/${productSlug}`,
               }))}
+              allHref={`${articleListPath(locale)}/makeup-looks`}
+              dict={t.makeupLooks}
             />
-          </PageContainer>
+          </div>
         ) : null}
 
         {total > 0 ? (
@@ -159,7 +158,7 @@ export default async function ArticlesPage({ params, searchParams }: {
               ) : null}
             </section>
           </PageContainer>
-        ) : theme || q ? (
+        ) : narrowed ? (
           // Not drawn: the words Search uses (spec #499, Departs from Figma row 20).
           <PageContainer className="py-8 text-center text-body-14 text-neutral-2 md:py-8 lg:hidden">{dict.search.empty.title.blog}</PageContainer>
         ) : null}

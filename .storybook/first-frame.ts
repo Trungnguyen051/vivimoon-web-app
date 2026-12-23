@@ -12,3 +12,14 @@ export async function holdFirstFrame(video: HTMLVideoElement) {
   video.currentTime = 0;
   await waitFor(() => expect(video.seeking).toBe(false));
 }
+
+/**
+ * The same shot for a part that shows a paused video another way: the video goes on playing, at no speed, on its first frame.
+ * Only for a video without the browser's own control bar.
+ */
+export async function playOnFirstFrame(video: HTMLVideoElement) {
+  await waitFor(() => expect(video.currentTime).toBeGreaterThan(0), { timeout: 4000 });
+  video.playbackRate = 0;
+  video.currentTime = 0;
+  await waitFor(() => expect(video.seeking).toBe(false));
+}

@@ -100,7 +100,15 @@ export const en = {
     listTitle: 'Latest articles',
     showMore: 'Show more articles',
     readingTime: '{count} min read',
-    makeupLooksTitle: 'How these lenses look on a face',
+    makeupLooks: {
+      title: 'Makeup looks with Vivimoon',
+      line: 'See the lenses with each makeup style',
+      lineMobile: 'See the lenses on real eyes with each makeup style',
+      play: 'Play video: {title}',
+      pause: 'Pause video: {title}',
+      lensUsed: 'Lens used: {name}',
+      all: 'See all videos',
+    },
     articleCrumb: 'Article',
     relatedTitle: 'Related articles',
     quizCta: {

@@ -190,7 +190,7 @@ _Avoid_: Read length, duration
 **Makeup Look**:
 One finished makeup look shown on camera, captioned with the lens worn in it. Makeup Looks sit on the Knowledge index because a shopper judging a lens is judging it on a face, not on a product shot. Distinct from VIVIMOON TV: a Makeup Look leads with the look and mentions the lens, where VIVIMOON TV leads with the product.
 
-A Makeup Look is a short portrait video that plays inside its card, and its caption opens the lens it wears. One that has no video yet shows its picture with no play control: a control that plays nothing misrepresents the content more than a still does.
+A Makeup Look has a picture, may carry a short portrait video that plays inside its card, one card at a time, and its caption opens the lens it wears. One with no video shows its picture with no play control: a control that plays nothing misrepresents the content more than a still does.
 _Avoid_: Look video, tutorial, VIVIMOON TV (a different band — see below)
 
 **VIVIMOON TV**:

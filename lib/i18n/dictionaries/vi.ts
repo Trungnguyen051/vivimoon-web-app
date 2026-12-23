@@ -103,7 +103,16 @@ export const vi: Dictionary = {
     listTitle: 'Bài viết mới nhất',
     showMore: 'Xem thêm bài viết',
     readingTime: '{count} phút đọc',
-    makeupLooksTitle: 'Lens lên mắt trông thế nào?',
+    makeupLooks: {
+      title: 'Makeup look cùng Vivimoon',
+      /** Desktop and a phone each draw their own line (`1090:1374`, `1141:12573`). */
+      line: 'Xem lens với từng phong cách trang điểm',
+      lineMobile: 'Xem lens lên mắt thật với từng phong cách trang điểm',
+      play: 'Phát video: {title}',
+      pause: 'Tạm dừng video: {title}',
+      lensUsed: 'Lens dùng: {name}',
+      all: 'Xem tất cả video',
+    },
     /** The Article page's own step in its breadcrumb: the fixed word, not the title (`1091:1448`). */
     articleCrumb: 'Bài viết',
     relatedTitle: 'Bài viết liên quan',
