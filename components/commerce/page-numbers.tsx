@@ -10,13 +10,13 @@ const ALL_SHOWN = 7;
 
 /**
  * The page numbers a row shows, the gaps between them being "…" (#493): the first, the last, the current page and its
- * neighbours. By either end it is three numbers at each end, as the frames draw page 1 of 14.
+ * neighbours. By either end it is three numbers at each end, as the frames draw page 1 of 14; no frame draws a middle
+ * page (designer question, PR #505). A gap of one page shows its number, which takes the same place.
  */
 function shownPages(page: number, pageCount: number): number[] {
-  const byAnEnd = page <= 2 || page >= pageCount - 1;
-  const atEachEnd = byAnEnd ? 3 : 1;
-  return Array.from({ length: pageCount }, (_, i) => i + 1).filter((n) =>
-    pageCount <= ALL_SHOWN || n <= atEachEnd || n > pageCount - atEachEnd || Math.abs(n - page) <= 1);
+  const atEachEnd = page <= 2 || page >= pageCount - 1 ? 3 : 1;
+  const kept = (n: number) => pageCount <= ALL_SHOWN || n <= atEachEnd || n > pageCount - atEachEnd || Math.abs(n - page) <= 1;
+  return Array.from({ length: pageCount }, (_, i) => i + 1).filter((n) => kept(n) || (kept(n - 1) && kept(n + 1)));
 }
 
 /**
