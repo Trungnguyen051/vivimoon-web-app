@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
@@ -10,6 +10,8 @@ import AccessoriesPage, { generateMetadata as accessoriesMeta } from '@/app/[loc
 import MakeupLooksPage, { generateMetadata as makeupLooksMeta } from '@/app/[locale]/articles/makeup-looks/page';
 import type { EmptyTitledPageProps as Props } from '@/components/layout/empty-titled-page';
 import { SEGMENT_ROOT, resolveRoute } from './route-tree';
+
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 
 /**
  * The addresses the drawn header, the footer and the Knowledge list link to before their pages exist

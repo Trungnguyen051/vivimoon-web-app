@@ -17,14 +17,16 @@ import { minutesAndDate } from '@/lib/editorial/minutes-and-date';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { clearQuizClosed } from '@/lib/products/listing-marks';
 import { withLongResults } from '@/tests/long-results';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const push = vi.fn();
 const search = '';
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/vi/collection/all-lenses',
   useSearchParams: () => new URLSearchParams(search),
 }));
@@ -35,8 +37,7 @@ vi.mock('next/link', async (importOriginal) => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  // An answered quiz stays answered for the visit.
-  sessionStorage.clear();
+  clearQuizClosed();
 });
 
 const dict = getDictionary('vi');
@@ -409,6 +410,10 @@ describe('the Knowledge list’s other blocks', () => {
     for (const question of quiz.questions) await user.click(within(card).getByRole('button', { name: question.options[0].label.vi }));
     expect(push).toHaveBeenLastCalledWith('/vi/collection/all-lenses?color=brown%2Cblack&replacement=daily');
     expect(document.querySelectorAll('a[href*="/quiz"]')).toHaveLength(0);
+    // Answered here, the card still shows on the list (spec #526, answer 21).
+    cleanup();
+    render(await CollectionPage({ params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve({ color: 'brown,black', replacement: 'daily' }) }));
+    expect(screen.getByRole('heading', { level: 2, name: dict.quiz.title })).toBeInTheDocument();
   });
 
   it.each(locales)('sends a phone’s quiz button to the product list, where the quiz is (%s)', async (locale) => {

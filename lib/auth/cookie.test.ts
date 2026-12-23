@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { signSession, verifySession, SESSION_COOKIE, sessionCookieOptions } from './cookie';
+import { signSession, verifySession, sessionCookieOptions } from './cookie';
+import { SESSION_COOKIE } from './session-cookie';
 
 const THIRTY_ONE_DAYS_MS = 31 * 24 * 60 * 60 * 1000;
 

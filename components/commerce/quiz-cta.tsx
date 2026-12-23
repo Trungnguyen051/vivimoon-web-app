@@ -6,7 +6,7 @@ import { ListingQuizLink } from './quiz-card';
 
 /**
  * A phone's way from the Knowledge list to the quiz (`1141:12701`): a title, a line and "Làm quiz chọn lens", a link to the
- * product list, where the quiz is a card among the lenses, also for a shopper who closed or answered it before in the visit. To
+ * product list, where the quiz is a card among the lenses, also for a shopper who closed it before. To
  * ask the questions in place, as desktop does, use `QuizCard`.
  *
  * @summary The quiz card with one button, which opens the product list.

@@ -38,6 +38,7 @@ function post(body: unknown): Request {
 }
 
 const SESSION_COOKIE = 'vivimoon_session';
+const QUIZ_CLOSED_COOKIE = 'vivimoon-quiz-closed';
 
 describe('auth routes', () => {
   beforeEach(() => {
@@ -228,6 +229,39 @@ describe('auth routes', () => {
     await login(post({ identifier: '0912345678', password: 'vivimoon123' }));
     await logout();
     expect(jar.has(SESSION_COOKIE)).toBe(false);
+  });
+
+  describe('the mark of a closed quiz card (spec #526, answer 21)', () => {
+    const data = async (res: Response) => (await res.json()).data;
+    const code = (challenge: { otpId: string; devCode: string }) => post({ otpId: challenge.otpId, code: challenge.devCode });
+    /** Every way a session starts: a route that calls `startSession`. */
+    const SIGN_INS: Record<string, () => Promise<Response>> = {
+      'a password': () => login(post({ identifier: '0912345678', password: 'vivimoon123' })),
+      'a sign-in code': async () => otpVerify(code(await data(await otpRequest(post({ identifier: '0912345678', purpose: 'login' }))))),
+      'a registration’s code': async () => otpVerify(code(await data(await register(post({ phone: '0900000003', name: 'Mới', password: 'abcdefg1' }))))),
+      'a new password': async () => {
+        const verified = await data(await otpVerify(code(await data(await otpRequest(post({ identifier: '0912345678', purpose: 'reset' }))))));
+        expect(jar.has(QUIZ_CLOSED_COOKIE)).toBe(true);
+        return passwordReset(post({ resetToken: verified.resetToken, newPassword: 'newpassword1' }));
+      },
+    };
+
+    it.each(Object.entries(SIGN_INS))('is deleted by a sign-in with %s', async (_, signIn) => {
+      jar.set(QUIZ_CLOSED_COOKIE, '1');
+      expect((await signIn()).status).toBe(200);
+      expect(jar.has(SESSION_COOKIE)).toBe(true);
+      expect(jar.has(QUIZ_CLOSED_COOKIE)).toBe(false);
+    });
+
+    it('stays after a refused sign-in, and after signing out', async () => {
+      jar.set(QUIZ_CLOSED_COOKIE, '1');
+      expect((await login(post({ identifier: '0912345678', password: 'wrong-password1' }))).status).toBe(401);
+      expect(jar.has(QUIZ_CLOSED_COOKIE)).toBe(true);
+      await login(post({ identifier: '0912345678', password: 'vivimoon123' }));
+      jar.set(QUIZ_CLOSED_COOKIE, '1');
+      await logout();
+      expect(jar.has(QUIZ_CLOSED_COOKIE)).toBe(true);
+    });
   });
 
   it('issues and verifies an OTP end to end', async () => {

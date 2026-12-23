@@ -1,6 +1,6 @@
 # One product list; tiles and the quiz are filters on it
 
-**Status:** accepted. Settled in the Finalize UI restyle map of December 2026 (issue #314).
+**Status:** accepted. Settled in the Finalize UI restyle map of December 2026 (issue #314). Amended below: only the X hides the quiz card on the list.
 
 The app had many ways into lenses. Each Occasion was a Collection with its own page and advice header; coloured lenses and daily lenses had Collections of their own; the Quiz was a page of scored questions whose answers produced Quiz Matches, a best pick with reasons, and a Listing sorted by match. The Listing paged with "Xem thêm" and counted its pages in `?show=`.
 
@@ -27,3 +27,10 @@ Consequences:
 - The Listing and Search both page by number and share one pagination control and one product card.
 - A shared link written with `?show=` or `minPrice` opens the list unfiltered on page 1; the storefront is not live, so none are in circulation.
 - Products Home and the list hold no tile, count, option list or sort rule of their own; `docs/backend-expectations.md` lists what they read.
+
+## Amendment (spec #526, designer answer 21, owner, 23 Dec)
+
+- "On the list the third answer filters in place and the card goes" no longer holds. The third answer still filters in place; the card stays, back at its first question. Only its X hides it: not two filter groups, not a total under six, not an answer given here or on another page.
+- "The last two last for the visit" now holds for the mobile power box alone. A closed quiz card stays away until the next sign-in, and for a guest until the browser is closed. Closing it is still not part of the address.
+- The mark is one cookie, which the browser writes and the server reads before it draws the list (`lib/products/listing-marks.ts`), so a closed card is absent from the first HTML. A guest's ends with the browser; a member's lasts as long as a sign-in does (30 days). Every successful sign-in deletes it, in `startSession`; signing out leaves it. The backend keeps nothing.
+- Known limit, accepted: Safari keeps a cookie written by a page's script for 7 days at most, so there a member's closed card can come back after 7 days.
