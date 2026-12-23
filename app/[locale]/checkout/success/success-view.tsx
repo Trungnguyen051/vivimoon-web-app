@@ -12,6 +12,7 @@ import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 import { productListPath } from '@/lib/products/listing-url';
+import { orderSnapshotStorage } from '@/lib/utils/browser-storage';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 
@@ -45,7 +46,7 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
   const { track } = useAnalytics();
 
   useEffect(() => {
-    const raw = sessionStorage.getItem('vivimoon-last-order');
+    const raw = orderSnapshotStorage.getItem('vivimoon-last-order');
     if (!raw) return;
     const placed = JSON.parse(raw) as LastOrder;
     // `value` comes from the placed order's server-computed total (app/[locale]/checkout/page.tsx):
@@ -53,7 +54,7 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
     if (placed.value !== null) {
       track({ name: 'purchase', params: { transaction_id: placed.orderId, currency: placed.currency, value: placed.value, items: cartLinesToGa4Items(placed.lines) } });
     }
-    sessionStorage.removeItem('vivimoon-last-order');
+    orderSnapshotStorage.removeItem('vivimoon-last-order');
     // A buy-now order never drew from the real cart (spec §10). Only the lines this order was placed with
     // leave the cart; unticked ones stay (GLOSSARY.md "Cart Line").
     if (!placed.isBuyNow) {
