@@ -414,7 +414,7 @@ export const en = {
     addBirthday: 'Add now',
     // One name per Account Menu row (features/account-menu/rows.ts).
     rows: {
-      'account-info': 'Account info', orders: 'Order history', vouchers: 'Voucher wallet', addresses: 'Address book',
+      'account-info': 'Account info', orders: 'Order history', vouchers: 'Voucher wallet', addresses: 'Address book', favorites: 'Favorites',
       'change-password': 'Change password', 'sign-out': 'Sign out',
     },
     failed: 'We could not load your tier and vouchers.',
