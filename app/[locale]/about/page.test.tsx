@@ -91,7 +91,7 @@ describe('the About page', () => {
   });
 
   // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
-  it('marks itself for the footer straight under its last section's own padding', async () => {
+  it('marks itself for the footer straight under the last section', async () => {
     await open('vi');
     expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
   });
