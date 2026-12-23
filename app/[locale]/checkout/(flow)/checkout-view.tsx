@@ -28,6 +28,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocations } from '@/features/locations/use-locations';
 import { fillCount } from '@/lib/i18n/fill';
+import { visitStorage } from '@/lib/utils/browser-storage';
 import { AddressBook } from '@/components/commerce/address-book';
 import { AddressBookTrigger } from '@/components/commerce/address-book-trigger';
 import { CheckoutOrderLines } from './checkout-order-lines';
@@ -179,7 +180,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     // Snapshot for the success page, which fires `purchase`, clears the cart (not for
     // a buy-now order, spec §10) and cleans this entry up. `lines` still has the
     // display fields the order's re-priced lines don't carry.
-    sessionStorage.setItem(
+    visitStorage.setItem(
       'vivimoon-last-order',
       JSON.stringify({
         orderId: result.data.code,
