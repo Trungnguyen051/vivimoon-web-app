@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useContext, useEffect, useReducer, type ComponentProps, type KeyboardEvent } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, type ComponentProps, type KeyboardEvent } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { cn } from '@/lib/utils/cn';
 
 type Embla = ReturnType<typeof useEmblaCarousel>;
@@ -11,6 +12,9 @@ const CarouselContext = createContext<{
   setViewport: Embla[0];
   /** Embla, once it has measured; none while its options turn it off. */
   api: Embla[1];
+  loop: boolean;
+  /** What a screen reader calls a slide. */
+  slide: string;
 } | null>(null);
 
 function useCarouselContext() {
@@ -21,20 +25,38 @@ function useCarouselContext() {
 
 /**
  * Where the carousel around this part stands: `count` stops (0 before it has measured, and while Embla is off), the `selected` one,
- * whether it can go each way, and `scrollTo`. For the parts a carousel draws itself, as its dots.
+ * whether it can go each way (a loop always can), and `scrollTo`. For the parts a carousel draws itself, as its dots.
  */
 export function useCarousel() {
-  const { api } = useCarouselContext();
+  const { api, loop } = useCarouselContext();
   // Read at render: `Carousel` renders again at every event that changes these.
   return {
     count: api?.scrollSnapList().length ?? 0,
     selected: api?.selectedScrollSnap() ?? 0,
-    canScrollPrev: api?.canScrollPrev() ?? false,
-    canScrollNext: api?.canScrollNext() ?? false,
+    canScrollPrev: loop || (api?.canScrollPrev() ?? false),
+    canScrollNext: loop || (api?.canScrollNext() ?? false),
     scrollPrev: () => api?.scrollPrev(),
     scrollNext: () => api?.scrollNext(),
     scrollTo: (index: number) => api?.scrollTo(index),
   };
+}
+
+const controls = (slide: Element) => [...slide.querySelectorAll<HTMLElement>('a, button')];
+
+/**
+ * For a carousel that shows one slide at a time, each with the same controls: a `ref` for the selected slide. The focus a slide holds
+ * as it leaves goes to the same control of the one that comes; it would stay out of sight, or be dropped with an `inert` slide.
+ */
+export function useFocusFollows() {
+  const { selected } = useCarousel();
+  const inView = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const held = document.activeElement as HTMLElement;
+    const left = held.closest('[data-slot="carousel-item"]');
+    if (!left || left === inView.current || left.parentElement !== inView.current?.parentElement) return;
+    controls(inView.current)[controls(left).indexOf(held)]?.focus({ preventScroll: true });
+  }, [selected]);
+  return inView;
 }
 
 /** Elements that use the arrow keys themselves: a film seeks, a field moves its cursor or its choice. */
@@ -47,7 +69,9 @@ const OWN_ARROW_KEYS = 'video, input, select, textarea';
  *
  * @summary A named carousel, moved by its arrows, the arrow keys and a finger.
  */
-export function Carousel({ opts, ...props }: Omit<ComponentProps<'section'>, 'onKeyDown'> & {
+export function Carousel({ opts, labels, ...props }: Omit<ComponentProps<'section'>, 'onKeyDown'> & {
+  /** The dictionary's words for "carousel" and "slide", which a screen reader says after their names. */
+  labels: Pick<CarouselLabels, 'carousel' | 'slide'>;
   /** Embla's options: `loop`, `align`, and `active` or `breakpoints` to leave the row to the browser at some widths. */
   opts?: Parameters<typeof useEmblaCarousel>[0];
 }) {
@@ -81,8 +105,8 @@ export function Carousel({ opts, ...props }: Omit<ComponentProps<'section'>, 'on
   };
 
   return (
-    <CarouselContext value={{ setViewport, api: active }}>
-      <section data-slot="carousel" aria-roledescription="carousel" {...props} onKeyDown={onKeyDown} />
+    <CarouselContext value={{ setViewport, api: active, loop: opts?.loop ?? false, slide: labels.slide }}>
+      <section data-slot="carousel" aria-roledescription={labels.carousel} {...props} onKeyDown={onKeyDown} />
     </CarouselContext>
   );
 }
@@ -102,7 +126,8 @@ export function CarouselContent({ className, rowClassName, children, ...props }:
 
 /** One slide, as wide as its class says. Its `aria-label` is what the slide shows, or its place ("1/4"). @summary One named slide. */
 export function CarouselItem({ className, ...props }: ComponentProps<'div'> & { 'aria-label': string }) {
-  return <div role="group" aria-roledescription="slide" data-slot="carousel-item" className={cn('shrink-0 snap-start', className)} {...props} />;
+  const { slide } = useCarouselContext();
+  return <div role="group" aria-roledescription={slide} data-slot="carousel-item" className={cn('shrink-0 snap-start', className)} {...props} />;
 }
 
 type ArrowProps = Omit<ComponentProps<'button'>, 'children' | 'onClick' | 'disabled'> & { 'aria-label': string };

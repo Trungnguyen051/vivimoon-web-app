@@ -49,6 +49,12 @@ const eslintConfig = defineConfig([
       "no-restricted-properties": ["error", ...["window", "globalThis", "self"].flatMap((object) => ["localStorage", "sessionStorage"].map((property) => ({ object, property, message: STORAGE })))],
     },
   },
+  {
+    // One carousel sets Embla up: its keys, names and reduced motion hold for every carousel (#457).
+    files: ["components/**", "features/**", "app/**"],
+    ignores: ["components/ui/carousel.tsx"],
+    rules: { "no-restricted-imports": ["error", { name: "embla-carousel-react", message: "Use Carousel from components/ui/carousel." }] },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

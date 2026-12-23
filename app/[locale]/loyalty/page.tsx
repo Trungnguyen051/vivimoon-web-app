@@ -3,6 +3,7 @@ import { notFound, unstable_rethrow } from 'next/navigation';
 import { loyalty } from '@/lib/api/resources/loyalty';
 import type { LoyaltyLookup } from '@/lib/api/schemas/loyalty';
 import { isLocale } from '@/lib/i18n/config';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../account/read-account';
@@ -30,7 +31,7 @@ export default async function LoyaltyPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const { loyaltyLookup, loyaltyClub, auth, tiers, accountMenu, common, checkout } = getDictionary(locale);
-  const carousel = { previous: common.previousSlide, next: common.nextSlide, goToSlide: common.goToSlide };
+  const carousel = carouselLabels(common);
   const [own, club] = await Promise.all([readOwn(), loyalty.club()]);
   return (
     <PageTransition>

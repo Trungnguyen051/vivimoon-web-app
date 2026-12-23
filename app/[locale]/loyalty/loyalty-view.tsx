@@ -10,7 +10,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { ClubFaq } from '@/components/commerce/club-faq';
 import { ClubMoments } from '@/components/commerce/club-moments';
 import { ClubReasons } from '@/components/commerce/club-reasons';
-import type { CarouselLabels } from '@/components/commerce/hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { JoinBanner } from '@/components/commerce/join-banner';
 import { LookupHelper, LookupHero } from '@/components/commerce/lookup-hero';
 import { TierTable } from '@/components/commerce/tier-table';

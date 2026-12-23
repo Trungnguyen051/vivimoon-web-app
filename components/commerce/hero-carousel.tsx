@@ -1,9 +1,8 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
-import useEmblaCarousel from 'embla-carousel-react';
-import { ChevronLeft, ChevronRight } from '@untitledui/icons';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, useCarousel, useFocusFollows } from '@/components/ui/carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { cn } from '@/lib/utils/cn';
 import { CarouselDots } from './carousel-dots';
 
@@ -17,71 +16,52 @@ import { CarouselDots } from './carousel-dots';
  */
 export type HeroSlideCard = { id: string; image: string; href: string; alt: string };
 
-/** Icon-only controls have no visible text, so their labels are the whole accessible name. */
-export type CarouselLabels = {
-  previous: string; next: string;
-  /** The dictionary's "go to slide" text, holding `{n}` for the slide's number. */
-  goToSlide: string;
-};
+const ARROW = 'absolute top-1/2 size-8 -translate-y-1/2 rounded-full bg-white/80 text-neutral-1 lg:size-14 [&_svg]:size-4 lg:[&_svg]:size-6';
 
-const ARROW = 'absolute top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-neutral-1 lg:size-14';
-
-/**
- * Products Home's hero (Figma `1094:5677`, mobile in `1122:169`): full-bleed campaign pictures,
- * each opening the page it advertises, with arrows and dots. For a row of cards use `CategoryGrid`
- * or `TvCarousel` instead.
- *
- * @summary Full-bleed campaign slides, each one a link, with arrows and dots.
- */
-export function HeroCarousel({ slides, labels }: { slides: HeroSlideCard[]; labels: CarouselLabels }) {
-  const [ref, embla] = useEmblaCarousel({ loop: true });
-  const [selected, setSelected] = useState(0);
-
-  const onSelect = useCallback(() => {
-    if (embla) setSelected(embla.selectedScrollSnap());
-  }, [embla]);
-
-  useEffect(() => {
-    if (!embla) return;
-    embla.on('init', onSelect);
-    embla.on('reInit', onSelect);
-    embla.on('select', onSelect);
-    return () => {
-      embla.off('init', onSelect);
-      embla.off('reInit', onSelect);
-      embla.off('select', onSelect);
-    };
-  }, [embla, onSelect]);
-
+function HeroSlides({ slides, labels }: { slides: HeroSlideCard[]; labels: CarouselLabels }) {
+  const { selected, scrollTo } = useCarousel();
+  const inView = useFocusFollows();
   return (
-    <div className="relative overflow-hidden">
-      <div className="overflow-hidden" ref={ref}>
-        <div className="flex">
-          {slides.map((s, i) => (
-            <Link key={s.id} href={s.href} className="relative aspect-[2/1] min-w-0 flex-[0_0_100%]">
+    <>
+      <CarouselContent>
+        {slides.map((s, i) => (
+          <CarouselItem key={s.id} ref={i === selected ? inView : undefined} aria-label={`${i + 1}/${slides.length}`} className="w-full">
+            <Link href={s.href} className="relative block aspect-[2/1]">
               <Image src={s.image} alt={s.alt} fill className="object-cover" priority={i === 0} sizes="100vw" />
               {/* Drawn per width: a short shade under the dots on a phone, the bottom fifth on desktop. */}
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/40 to-transparent lg:inset-0 lg:h-auto lg:from-black/50 lg:via-transparent lg:via-20%" />
             </Link>
-          ))}
-        </div>
-      </div>
+          </CarouselItem>
+        ))}
+      </CarouselContent>
 
-      <button type="button" aria-label={labels.previous} onClick={() => embla?.scrollPrev()} className={cn(ARROW, 'left-3 lg:left-10')}>
-        <ChevronLeft className="size-4 lg:size-6" />
-      </button>
-      <button type="button" aria-label={labels.next} onClick={() => embla?.scrollNext()} className={cn(ARROW, 'right-3 lg:right-10')}>
-        <ChevronRight className="size-4 lg:size-6" />
-      </button>
+      {slides.length > 1 ? (
+        <>
+          <CarouselPrevious aria-label={labels.previous} className={cn(ARROW, 'left-3 lg:left-10')} />
+          <CarouselNext aria-label={labels.next} className={cn(ARROW, 'right-3 lg:right-10')} />
+          <CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={labels.goToSlide} tone="hero" className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1.5 lg:bottom-8 lg:gap-2" />
+        </>
+      ) : null}
+    </>
+  );
+}
 
-      <CarouselDots
-        count={slides.length}
-        selected={selected}
-        onSelect={(i) => embla?.scrollTo(i)}
-        label={labels.goToSlide}
-        tone="hero"
-        className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1.5 lg:bottom-8 lg:gap-2"
-      />
-    </div>
+/**
+ * Products Home's hero (Figma `1094:5677`, mobile in `1122:169`): full-bleed campaign pictures,
+ * each opening the page it advertises, with arrows and dots (one alone has none). For a row of cards use `CategoryGrid`
+ * or `TvCarousel` instead.
+ *
+ * @summary Full-bleed campaign slides, each one a link, with arrows and dots.
+ */
+export function HeroCarousel({ title, slides, labels }: {
+  /** The section's name for assistive technology; the frame draws no heading. */
+  title: string;
+  slides: HeroSlideCard[];
+  labels: CarouselLabels;
+}) {
+  return (
+    <Carousel opts={{ loop: true }} labels={labels} aria-label={title} className="relative overflow-hidden">
+      <HeroSlides slides={slides} labels={labels} />
+    </Carousel>
   );
 }

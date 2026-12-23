@@ -5,7 +5,7 @@ import { Play } from '@untitledui/icons';
 import { CarouselItem } from '@/components/ui/carousel';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
-import type { CarouselLabels } from './hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { SectionCarousel } from './section-carousel';
 
 /** A clip already resolved to one locale. `id` is its identity; without `video` it shows its poster and no play control. */

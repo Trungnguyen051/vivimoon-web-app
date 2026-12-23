@@ -1,4 +1,5 @@
 import { isLocale, type Locale } from '@/lib/i18n/config';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { HeroCarousel } from '@/components/commerce/hero-carousel';
 import { CategoryGrid } from '@/components/commerce/category-grid';
@@ -36,7 +37,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
     }));
 
   const productHref = (product: Product) => `/${l}/product/${product.slug}`;
-  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide };
+  const labels = carouselLabels(dict.common);
 
   return (
     <PageTransition>
@@ -44,7 +45,8 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
         {/* Full-bleed and flush under the header: the hero sits outside PageContainer (ADR-0013). */}
         {home.heroSlides.length > 0 ? (
           <HeroCarousel
-            labels={carouselLabels}
+            title={dict.home.hero.title}
+            labels={labels}
             slides={home.heroSlides.map((slide) => ({
               id: slide.id, image: slide.picture.src, alt: slide.picture.alt[l], href: `/${l}${slide.href}`,
             }))}
@@ -78,7 +80,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
         {home.featuredLenses.length > 0 ? (
           <FeaturedLensCarousel
             title={dict.home.featured.title}
-            labels={carouselLabels}
+            labels={labels}
             ctaLabel={dict.home.featured.cta}
             slides={home.featuredLenses.map((lens) => ({
               id: lens.product.id,
@@ -111,7 +113,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
           <TvCarousel
             title={dict.home.tv.title}
             subtitle={dict.home.tv.subtitle}
-            labels={carouselLabels}
+            labels={labels}
             playLabel={dict.home.tv.play}
             items={home.tvItems.map((item) => ({
               id: item.id,

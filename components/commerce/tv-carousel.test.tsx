@@ -14,7 +14,7 @@ describe('TvCarousel', () => {
       <TvCarousel
         title="VIVIMOON TV"
         subtitle="Xem chi tiết lens"
-        labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}' }}
+        labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}', carousel: 'băng chuyền', slide: 'slide' }}
         playLabel="Phát video: {name}"
         items={[{ id: 'a', ...clip }, { id: 'b', ...clip }]}
       />,
@@ -31,7 +31,7 @@ describe('TvCarousel', () => {
       <TvCarousel
         title="VIVIMOON TV"
         subtitle="Xem chi tiết lens"
-        labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}' }}
+        labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}', carousel: 'băng chuyền', slide: 'slide' }}
         playLabel="Phát video: {name}"
         items={[{ ...clip, tags: [{ label: '1 tháng' }, { label: 'Màu nâu', color: { text: '#6a5115', background: '#e8dfcd' } }] }]}
       />,

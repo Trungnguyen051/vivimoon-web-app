@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 
@@ -16,7 +15,7 @@ const TONES = {
  * @summary A carousel's "go to slide N" dots, the selected one drawn long; for page numbers use `Pagination`.
  */
 export function CarouselDots({
-  count, selected, onSelect, label, tone, className, ...rest
+  count, selected, onSelect, label, tone, className,
 }: {
   count: number;
   selected: number;
@@ -26,10 +25,11 @@ export function CarouselDots({
   label: string;
   /** Which carousel's drawing the dots take. */
   tone: keyof typeof TONES;
-} & Omit<ComponentProps<'div'>, 'onSelect'>) {
+  className?: string;
+}) {
   const { shape, on, off } = TONES[tone];
   return (
-    <div className={cn('flex', className)} {...rest}>
+    <div className={cn('flex', className)}>
       {Array.from({ length: count }, (_, i) => (
         <button
           type="button"

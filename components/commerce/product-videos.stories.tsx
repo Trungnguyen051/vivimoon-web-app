@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 import { holdFirstFrame } from '@/.storybook/first-frame';
 import { products } from '@/content/mock';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { ProductVideos } from './product-videos';
@@ -23,7 +24,7 @@ const meta = {
   args: {
     videos,
     lensName: lens.name,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide },
+    labels: carouselLabels(dict.common),
     dict: t,
   },
 } satisfies Meta<typeof ProductVideos>;

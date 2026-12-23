@@ -62,6 +62,21 @@ describe('Products Home (spec #365, #370)', () => {
     }
   });
 
+  it.each(locales)('announces the hero and the featured lens as carousels, in the page\'s language (%s)', async (locale) => {
+    const { common, home } = getDictionary(locale);
+    await openHome(locale);
+    for (const [name, slides] of [
+      [home.hero.title, HOME.heroSlides.map((_, i, all) => `${i + 1}/${all.length}`)],
+      [home.featured.title, HOME.featuredLenses.map((lens) => lens.product.name)],
+    ] as const) {
+      const region = screen.getByRole('region', { name });
+      expect(region).toHaveAttribute('aria-roledescription', common.carousel);
+      const groups = within(region).getAllByRole('group');
+      expect(groups.map((slide) => slide.getAttribute('aria-label'))).toEqual(slides);
+      for (const slide of groups) expect(slide).toHaveAttribute('aria-roledescription', common.slide);
+    }
+  });
+
   /** Walked from the read: each tile lands on the list with its option on and its chip showing. */
   describe.each(locales)('in %s', (locale) => {
     const dict = getDictionary(locale);
@@ -151,6 +166,18 @@ describe('Products Home (spec #365, #370)', () => {
     expect(screen.queryByRole('heading', { name: dict.home.shopByFilter.title })).not.toBeInTheDocument();
   });
 
+  it('draws no arrows and no dots for one campaign or one featured lens', async () => {
+    const home = await discovery.getProductsHome();
+    vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...home, heroSlides: home.heroSlides.slice(0, 1), featuredLenses: home.featuredLenses.slice(0, 1) });
+    await openHome();
+    const { hero, featured } = getDictionary('vi').home;
+    for (const { title } of [hero, featured]) {
+      const region = screen.getByRole('region', { name: title });
+      expect(within(region).getByRole('link')).toBeInTheDocument();
+      expect(within(region).queryAllByRole('button')).toEqual([]);
+    }
+  });
+
   it('leaves the hero out with no slide', async () => {
     const home = await discovery.getProductsHome();
     vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...home, heroSlides: [] });
@@ -225,11 +252,12 @@ describe('Products Home (spec #365, #372)', () => {
         expect(figure).toHaveTextContent(spec.value);
       }
     }
-    // Arrows and one dot per lens move between them (driven in the FeaturedLensCarousel stories).
+    // Arrows and one dot per lens move between them (driven in the FeaturedLensCarousel stories). Each slide draws the dots; only those of the one in view can be reached.
     const dict = getDictionary(locale);
     expect(within(region).getByRole('button', { name: dict.common.previousSlide })).toBeInTheDocument();
     expect(within(region).getByRole('button', { name: dict.common.nextSlide })).toBeInTheDocument();
-    expect(within(region).getAllByRole('button', { name: new RegExp(`^${fill(dict.common.goToSlide, { n: '\\d' })}$`) })).toHaveLength(HOME.featuredLenses.length);
+    const dots = within(region).getAllByRole('button', { name: new RegExp(`^${fill(dict.common.goToSlide, { n: '\\d' })}$`) });
+    expect(dots.filter((dot) => !dot.closest('[inert]'))).toHaveLength(HOME.featuredLenses.length);
   });
 
   it.each(locales)('opens each featured lens’s product page from "XEM CHI TIẾT LENS" (%s)', async (locale) => {

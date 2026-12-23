@@ -13,6 +13,8 @@ export const vi: Dictionary = {
   },
   common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
+    /** What a screen reader calls a carousel and each of its slides, after their names. */
+    carousel: 'băng chuyền', slide: 'slide',
     mainNav: 'Điều hướng chính', breadcrumb: 'Đường dẫn', image: 'Ảnh', close: 'Đóng', notifications: 'Thông báo' },
   announcement: {
     freeShipping: 'MIỄN PHÍ VẬN CHUYỂN ĐƠN TỪ 300.000₫',
@@ -29,6 +31,8 @@ export const vi: Dictionary = {
     browseAll: 'Xem tất cả mẫu lens',
   },
   home: {
+    /** The hero carousel's name for assistive technology: the frame draws no heading over it. */
+    hero: { title: 'Chương trình nổi bật' },
     /** Every "Xem tất cả" on Products Home: the product list with no filter on. */
     viewAll: 'XEM TẤT CẢ',
     /** Under an Occasion or makeup look tile: it opens the product list with that one filter on. */
