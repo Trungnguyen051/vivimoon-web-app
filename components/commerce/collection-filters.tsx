@@ -1,6 +1,7 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import Image from 'next/image';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
@@ -206,25 +207,21 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
       );
     case 'chips':
       return (
-        <div className="flex flex-wrap gap-2">
+        <ToggleGroup multiple aria-label={name} value={options.map((option) => option.id).filter(on)} className="flex-wrap gap-2">
           {options.map((option) => (
-            <button
+            <ToggleGroupItem
               key={option.id}
-              type="button"
-              aria-pressed={on(option.id)}
-              onClick={() => toggle(option.id)}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-body-16 transition-colors duration-fast ease-out focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                on(option.id) ? 'border-neutral-1 bg-neutral-1 text-white' : 'border-neutral-4 bg-white text-neutral-1',
-              )}
+              value={option.id}
+              onPressedChange={() => toggle(option.id)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-4 bg-white px-4 py-2 text-body-16 text-neutral-1 transition-colors duration-fast ease-out aria-pressed:border-neutral-1 aria-pressed:bg-neutral-1 aria-pressed:text-white"
             >
               {option.image ? (
                 <Image src={option.image} alt="" width={16} height={16} className="size-4 rounded-full object-cover" />
               ) : null}
               {option.label[locale]}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       );
     case 'checks':
       return (

@@ -159,7 +159,7 @@ Examples:
 | `components/layout/account-frame.stories.tsx` | 1295:28268, 1352:25188, 1352:25374, 1355:25304, 1357:27165, 1424:103643 | 2 |
 | `components/layout/search-panel.stories.tsx` | 1334:32911, 1334:33325, 1334:33731, 1350:23624, 1350:23703, 1350:23775 | 7 |
 | `components/ui/breadcrumb.stories.tsx` | none named | 2 |
-| `components/ui/tabs.stories.tsx` | 1095:12358, 1125:314 | 2 |
+| `components/ui/tabs.stories.tsx` | none named | 2 |
 | `features/auth/auth-popup.stories.tsx` | 1219:25983, 1219:26335, 1219:26687, 1429:29159, 1429:29206, 1429:29253 | 8 |
 | `features/auth/code-step.stories.tsx` | 1219:29094, 1219:29427, 1430:29308, 1430:29334 | 5 |
 | `features/auth/complete-profile-step.stories.tsx` | 1196:24767, 1430:29379 | 2 |

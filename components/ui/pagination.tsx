@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils/cn"
  * The Figma kit's Pagination (#277): round 32px items, the current page filled Neutral/01,
  * chevrons either side. Mobile is the smaller type and chevron below `lg`. Built as drawn,
  * a kit quirk: on mobile the current page is a 24px disc among 32px items. Compose it from
- * `PaginationContent`, `PaginationItem` and the links; for switching views in place use `Tabs`.
+ * `PaginationContent`, `PaginationItem` and the links; for switching views in place use `ToggleGroup`.
  *
  * @summary Page-number navigation with previous and next arrows.
  */

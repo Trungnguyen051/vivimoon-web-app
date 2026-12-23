@@ -9,6 +9,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { buttonVariants } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { AddToCart, type OnAdded } from './add-to-cart';
 import type { BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
@@ -105,23 +106,18 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
           ) : null}
         </div>
         {images.length > 1 ? (
-          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+          <ToggleGroup aria-label={dict.common.image} value={[String(active)]} onValueChange={([i]) => setActive(Number(i))} className="gap-2 overflow-x-auto [scrollbar-width:none]">
             {images.map((src, i) => (
-              <button
+              <ToggleGroupItem
                 key={src}
-                type="button"
+                value={String(i)}
                 aria-label={`${dict.common.image} ${i + 1}`}
-                aria-pressed={i === active}
-                onClick={() => setActive(i)}
-                className={cn(
-                  'relative size-[88px] shrink-0 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                  i === active && 'border border-neutral-1',
-                )}
+                className="relative size-[88px] shrink-0 overflow-hidden rounded-lg bg-muted aria-pressed:border aria-pressed:border-neutral-1"
               >
                 <Image src={src} alt="" fill sizes="88px" className="object-cover" />
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         ) : null}
       </div>
 
