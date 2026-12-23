@@ -17,6 +17,8 @@ export default defineConfig({
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
           globals: true,
+          // Beside other builds a test takes 5-6 times as long: the slowest went from 2 s to 14 s with three runs side by side (#466).
+          testTimeout: 20_000,
           // `.claude` holds the agent harness's worktrees — full checkouts of this repo nested
           // inside it. Collected, every test here runs twice: once against this tree and once
           // against whatever branch that worktree has out.

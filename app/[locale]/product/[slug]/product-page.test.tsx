@@ -240,6 +240,20 @@ describe('buying from the product page', () => {
       },
     );
 
+    it('Escape closes only the power hint open in the sheet, then the sheet', async () => {
+      await renderProduct(sixMonth.slug);
+      const dialog = await openSheet();
+      act(() => within(dialog).getByRole('button', { name: en.rx.hint.title }).focus());
+      expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+
+      await userEvent.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+      expect(sheet()).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
     it.each(locales)('draws the sheet with the picture, name, price, spec line and buy box, its buttons pinned, and no "Chi tiết", in %s', async (locale) => {
       const dict = getDictionary(locale);
       expect(dict.pdp.chooseRx.trim()).not.toBe('');

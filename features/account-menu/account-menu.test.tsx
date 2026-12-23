@@ -240,6 +240,14 @@ describe('the rows', () => {
     expect(menu.getByRole('button', { name: dict.accountMenu.rows['change-password'] })).toBeInTheDocument();
   });
 
+  it.each([['vi', 'Yêu thích'], ['en', 'Favorites']] as const)('draws "Yêu thích" last of the pages, opening the favourites page, in %s (#423)', async (locale, name) => {
+    network();
+    const { menu } = await openMenu(locale);
+    const rows = menu.getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows.indexOf(name)).toBe(4);
+    expect(menu.getByRole('link', { name })).toHaveAttribute('href', `/${locale}/account/favorites`);
+  });
+
   it.each(ACCOUNT_MENU_ROWS.filter((row) => row.group === 'pages'))('$id closes the menu as it opens its page', async (row) => {
     network();
     const { dict, menu } = await openMenu();
@@ -278,7 +286,7 @@ describe('the rows', () => {
   it('shows nothing the frames do not draw', async () => {
     network();
     const { menu } = await openMenu('vi');
-    for (const text of ['Mới', 'Xem quyền lợi', 'Hỗ trợ', 'Tích điểm', 'Yêu thích']) expect(menu.queryByText(text, { exact: false })).not.toBeInTheDocument();
+    for (const text of ['Mới', 'Xem quyền lợi', 'Hỗ trợ', 'Tích điểm']) expect(menu.queryByText(text, { exact: false })).not.toBeInTheDocument();
   });
 });
 

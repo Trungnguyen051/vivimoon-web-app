@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SearchMd, ShoppingCart01, User01 } from '@untitledui/icons';
@@ -9,6 +9,7 @@ import type { ProductMenu } from '@/lib/api/schemas/catalog';
 import { Logo } from './logo';
 import { MegaNav } from './mega-nav';
 import { MobileNav } from './mobile-nav';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SearchBox } from './search-box';
 import { useCart } from '@/features/cart/use-cart';
 import { CART_BADGE_HANDLE, CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
@@ -59,11 +60,7 @@ export function Header({ locale, dict, menu }: {
     setMenuPath(pathname);
     setMenuOpen(false);
   }
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (searchOpen) inputRef.current?.focus();
-  }, [searchOpen]);
+  const menuRow = useRef<HTMLDivElement>(null);
 
   // `data-site-header`: the toast stack starts under this element's bottom edge (`ToastHost`).
   // On a phone it is `--site-header-height` tall: the order history's tabs stick at that offset (app/globals.css).
@@ -75,42 +72,36 @@ export function Header({ locale, dict, menu }: {
         </Link>
         <MobileNav locale={locale} dict={dict} menu={menu} />
 
-        {/* Under the top bar on mobile; over the menu row on desktop, which leaves the
-            accessibility tree while the box is open (#74). */}
-        <div
-          className={cn(
-            searchOpen ? 'absolute inset-x-0 top-full bg-background px-4 pb-3' : 'hidden',
-            'lg:relative lg:inset-auto lg:flex lg:flex-1 lg:items-center lg:justify-center lg:bg-transparent lg:p-0',
-          )}
-        >
+        <Popover open={searchOpen} onOpenChange={setSearchOpen}>
+          {/* Under the top bar on mobile; over the menu row on desktop, which leaves the
+              accessibility tree while the box is open (#74). */}
           <div
-            className={cn('transition-opacity duration-fast ease-out', searchOpen && 'opacity-0')}
-            aria-hidden={searchOpen || undefined}
-            inert={searchOpen}
+            ref={menuRow}
+            className={cn(
+              searchOpen ? 'absolute inset-x-0 top-full bg-background px-4 pb-3' : 'hidden',
+              'lg:relative lg:inset-auto lg:flex lg:flex-1 lg:items-center lg:justify-center lg:bg-transparent lg:p-0',
+            )}
           >
-            <MegaNav locale={locale} dict={dict} menu={menu} />
-          </div>
-          {searchOpen ? (
-            <SearchBox
-              locale={locale}
-              dict={dict}
-              inputRef={inputRef}
-              onNavigate={() => setSearchOpen(false)}
-              onDismiss={() => setSearchOpen(false)}
+            <div
+              className={cn('transition-opacity duration-fast ease-out', searchOpen && 'opacity-0')}
+              aria-hidden={searchOpen || undefined}
+              inert={searchOpen}
+            >
+              <MegaNav locale={locale} dict={dict} menu={menu} />
+            </div>
+            <PopoverContent
+              inline={menuRow}
+              aria-label={dict.common.search}
               className="relative lg:absolute lg:inset-x-0"
-            />
-          ) : null}
-        </div>
+            >
+              <SearchBox locale={locale} dict={dict} onNavigate={() => setSearchOpen(false)} />
+            </PopoverContent>
+          </div>
 
-        <button
-          type="button"
-          aria-label={dict.common.search}
-          aria-expanded={searchOpen}
-          onClick={() => setSearchOpen((open) => !open)}
-          className={cn(ACTION_CLASS, 'lg:mr-2')}
-        >
-          <SearchMd className="size-6" />
-        </button>
+          <PopoverTrigger aria-label={dict.common.search} className={cn(ACTION_CLASS, 'lg:mr-2')}>
+            <SearchMd className="size-6" />
+          </PopoverTrigger>
+        </Popover>
         <Link href={homePath(locale)} className="absolute left-1/2 -translate-x-1/2 lg:hidden">
           <Logo className="h-8" priority />
         </Link>

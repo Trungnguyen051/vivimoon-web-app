@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Waits for the full CI check of a pushed branch and prints `HEAD <sha>`, the run's link and its result; exits non-zero
-# unless every check passed. The output is the branch's proof that the full suites ran (docs/agents/checks.md).
+# unless every check passed. A red run also names its failed jobs and says when only pictures are new or changed.
+# The output is the branch's proof that the full suites ran (docs/agents/checks.md).
 # A branch with an open PR gets a run on every push, so that run is the one waited for; a branch with none (a ticket
-# branch of a multi-ticket build) has a run requested for it. Takes about 3 minutes: run it in the background.
-# Usage: scripts/ci-run.sh <pushed branch>
+# branch of a multi-ticket build) has a run requested for it. Takes about 3 minutes: run it in the background,
+# or from a subagent in the foreground with the Bash tool's `timeout` at 600000 (its default cuts the run off at 2).
+# Usage: scripts/ci-run.sh <pushed branch>     Self-check: scripts/ci-run.test.sh
 set -euo pipefail
 branch=${1:?usage: ci-run.sh <pushed branch>}
 sha=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
@@ -34,4 +36,19 @@ done
 gh run watch "$id" --interval 20 > /dev/null || true
 echo "HEAD $sha"
 gh run view "$id" --json url,conclusion --jq '"run \(.url)", "conclusion \(.conclusion)"'
-[ "$(gh run view "$id" --json conclusion --jq .conclusion)" = success ]
+[ "$(gh run view "$id" --json conclusion --jq .conclusion)" = success ] && exit
+
+failed=$(gh run view "$id" --json jobs --jq '.jobs[] | select(.name != "checks" and (.conclusion | IN("success", "skipped") | not)) | .name')
+echo "failed ${failed//$'\n'/, }"
+# The failed jobs where every failure is a story with a new or different picture. Any other failure makes the two counts differ.
+# `Z ` ends a line's time: the log repeats each error in a note without one, which must not count twice.
+pictures=$({ gh run view "$id" --log-failed || true; } | awk -F'\t' '
+  / FAIL |Vitest caught/ { failures[$1]++ }
+  /Z (No existing reference screenshot found|Screenshot does not match the stored reference)/ { shots[$1]++ }
+  END { for (job in failures) if (failures[job] == shots[job]) n++; print n + 0 }')
+if [ -n "$failed" ] && [ "$pictures" -eq "$(wc -l <<< "$failed")" ]; then
+  echo "Only new or changed pictures. Next: scripts/accept-pictures.sh $id, then open every diff."
+else
+  echo "Not only pictures. Next: gh run view $id --log-failed, narrowed with grep."
+fi
+exit 1

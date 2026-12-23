@@ -9,9 +9,9 @@ description: "Implement the result of /to-spec and /to-tickets in code. Use when
 # Local additions to keep on re-sync: step 3 (integration worktree, evidence
 # repo), steps 4-5 (per-ticket code review, evidence folder with criteria.md,
 # evidence reviewer gate before merge, merger commits the evidence) and the
-# sibling IMPLEMENTER.md (with its "Using less" rules), check-evidence.sh (with its self-check),
+# sibling IMPLEMENTER.md (with its "Using less" rules), check-evidence.sh (with its self-check), round-stories.sh,
 # the merger report form and the Models and effort line, and the code-review target
-# (branch range, run from the worktree) in step 7, and the context-rules pointers (under Models
+# (branch range, run from the worktree) in step 7, the fast-forward merge the session runs itself (step 5), the fresh session for step 7, and the context-rules pointers (under Models
 # and effort, and in step 7) with medium effort for small fix rounds.
 ---
 
@@ -23,7 +23,7 @@ The goal is the entire spec implemented on a single **integration branch**, with
 
 The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed.
 
-Delegate all hands-on work, including debugging, to subagents, each started with a fresh context window.
+Delegate all hands-on work, including debugging, to subagents (a fast-forward merge is the one exception, step 5), each started with a fresh context window.
 
 Communication to and from subagents should be sparse. Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.
 
@@ -45,7 +45,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `implement` to build the ticket (TDD, commit, `code-review`, commit the fixes);
    - merges the integration branch tip into its own branch;
-   - then runs only `npm run typecheck`, `npm run lint`, `npm test -- --changed <integration branch>`, the repo-wide guards (`npx vitest run --project unit tests`) and the story files it wrote or changed (`npx vitest run --project storybook <story files>`, no pictures compared), never the full suites on this machine ([checks](../../../docs/agents/checks.md)); pushes its branch, runs `scripts/ci-run.sh <its branch>` in the background for the full suites, and saves **evidence** to a per-ticket folder in a shared directory outside the repo:
+   - then runs only `npm run typecheck`, `npm run lint`, `npm test -- --changed <integration branch>`, the repo-wide guards (`npx vitest run --project unit tests`) and the story files it wrote or changed (`npx vitest run --project storybook <story files>`, no pictures compared), never the full suites on this machine ([checks](../../../docs/agents/checks.md)); pushes its branch, runs `scripts/ci-run.sh <its branch>` in the foreground (Bash `timeout` 600000) for the full suites, and saves **evidence** to a per-ticket folder in a shared directory outside the repo:
      - `typecheck.txt`, `lint.txt`, `test.txt` (the `--changed` run): each command's full output, under a first line `HEAD <sha>` from `git rev-parse HEAD` when it ran;
      - `ci.txt`: the output of `scripts/ci-run.sh` (`HEAD <sha>`, the run's link, `conclusion success`);
      - `code-review.md`: the code review's report;
@@ -55,13 +55,13 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - runs `.claude/skills/implement-spec/check-evidence.sh <evidence-folder> <worktree> <ticket>` until it prints `evidence OK`;
    - reports done with a pointer to that folder, not a summary of it.
 
-   An implementer stopped by a usage limit is resumed with SendMessage, not restarted. One that reports `blocked: handoff at <path>` is replaced by a fresh implementer on the same branch, briefed with that file.
+   An implementer stopped by a usage limit is resumed with SendMessage, not restarted. One stopped by a connection error is resumed the same way: test the connection in the same turn, and if it is still down, schedule a retry in 5 minutes before you end the turn. One that reports `blocked: handoff at <path>` is replaced by a fresh implementer on the same branch, briefed with that file.
 
-   Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents. A change from outside the build (a resumed or messaged agent, an owner decision) goes through the build session as a ticket-sized note in `notes/index.md`, never as a push to the integration branch, so reviews and evidence cover it. When an owner decision conflicts with a spec or ticket line, edit that line on the issue.
+   Record every new or changed rule in `notes/index.md` in the evidence directory, and still message the running agents whose work it changes. A sibling's merge is not such a change (step 6 of their brief takes in the latest tip), and a message can push a builder's running command into the background. A change from outside the build (a resumed or messaged agent, an owner decision) goes through the build session as a ticket-sized note in `notes/index.md`, never as a push to the integration branch, so reviews and evidence cover it. When an owner decision conflicts with a spec or ticket line, edit that line on the issue.
 
    When agent teams are enabled, spawn each implementer as a teammate so it gets its own pane.
 
-5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, merge the work to the integration branch with a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`), runs `npm run typecheck` and `npm run lint` on the integration branch, pushes it and runs `scripts/ci-run.sh <integration branch>` in the background instead of any suite here. The merger reports in this form and no other:
+5. Once an **implementer subagent** completes, an **evidence reviewer subagent** judges its evidence folder against the ticket's acceptance criteria and the spec. It first runs `check-evidence.sh` on the folder (with `BASE=<integration branch>`); any FAIL it prints is a fail. It edits no code and answers pass, or fail with the unmet criteria. A missing screenshot or missing test output for a criterion is a fail. On fail, send the criteria back to a fresh **implementer subagent** on the same branch. On pass, when the merge is a fast-forward of a commit whose `ci.txt` is green, run it yourself: merge, commit the ticket's evidence folder, run typecheck and lint, push; that commit needs no second CI run. If typecheck or lint fails, do not push: a fresh implementer fixes it. Any other merge goes to a **merger subagent**, which also commits the ticket's evidence folder in the evidence repo (`git add <that folder>` only, never `-A`), runs `npm run typecheck` and `npm run lint` on the integration branch, pushes it and runs `scripts/ci-run.sh <integration branch>` in the foreground (Bash `timeout` 600000) instead of any suite here. The merger reports in this form and no other:
 
    ```
    merge <sha>
@@ -72,9 +72,9 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
    An evidence reviewer on Sonnet maps criteria to proof well but does not open the PNGs (the #436 reviewers said so): never report a visual review from it, and keep the owner's by-eye comparison of the stories in `stories.md`.
 
-   The orchestrator trusts that line and opens a log only when a code is non-zero or `ci` is not `success`; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself.
+   The orchestrator trusts that line and opens a log only when a code is non-zero or `ci` is not `success`; `check-evidence.sh` is its single gate for an evidence folder, so it does not open the folder itself. For a round's report it runs `.claude/skills/implement-spec/round-stories.sh <build evidence folder> <round> <ticket>...`, which writes `stories-round<N>.md` and prints the part for the owner.
 
-   Skip the merger's CI run when the merge is a fast-forward of a commit whose `ci.txt` already shows success for that sha (it reports that run). When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
+   When the same test appears in two tickets' `slow-tests.md`, open a fix for it then.
 
    Wait for an agent by its completion notification; never start an agent just to wait.
 
@@ -82,7 +82,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`; a big diff is reviewed by area, noise left out ([context rules](../../../docs/agents/context-rules.md)). Fix all issues raised by the code review in a single fresh **fixer subagent**, on Opus at `effort: high`.
+7. For a spec of 6 or more tickets, the session that ran steps 1-6 writes a handoff file, reports it and stops; a fresh session does this step onward. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch, started from the integration worktree with the target `origin/master...HEAD`; a big diff is reviewed by area, noise left out ([context rules](../../../docs/agents/context-rules.md)). Fix all issues raised by the code review in a single fresh **fixer subagent**, on Opus at `effort: high`.
 
 8. If a draft PR exists, rewrite its body (keeping the closing references), comment the code review's reports on it and mark it ready for review. Merging follows [checks](../../../docs/agents/checks.md): a PR that adds, changes or removes a baseline picture waits for the owner's approval after their Storybook-against-Figma comparison, then turn auto-merge on (`gh pr merge --auto --squash`) without asking again; a PR that changes no picture gets it turned on once it is open and ready. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
