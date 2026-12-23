@@ -11,7 +11,7 @@ import type { Article } from '@/lib/api/schemas/editorial';
  * Lead Article band and the rest the grid, which pages six at a time — so a shorter set
  * would leave both the second page and the "more articles" control unexercised. The
  * Reading Themes are spread deliberately: `natural` and `comfort` have three Articles each,
- * and `beginner`, `occasion` and `care` one, so an Article with none related shows too.
+ * `makeup` two, and `beginner`, `occasion` and `care` one, so an Article with none related shows too.
  * The first Article's body has all three kinds of block, as frame `1091:1480` draws one.
  *
  * Reading Time is not a field here on purpose: it is counted off the body

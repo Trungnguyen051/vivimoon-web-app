@@ -27,6 +27,9 @@ const DRAWN = ['cach-deo-lens-lan-dau', 'dia-va-gdia-la-gi', 'lens-cho-ngay-ky-y
   return article;
 });
 
+const BLOCKS = 'savage-gray-hay-slayed-gray';
+const ALONE = 'cach-deo-lens-lan-dau';
+
 const page = (slug: string) => ArticlePage({ params: Promise.resolve({ locale: 'vi', slug }) });
 
 const at = (slug: string, viewport: 'desktop' | 'mobile', related?: typeof DRAWN): Story => ({
@@ -48,7 +51,11 @@ const at = (slug: string, viewport: 'desktop' | 'mobile', related?: typeof DRAWN
     await expect(canvas.getByRole('link', { current: 'page' })).toHaveStyle({ color: 'rgb(26, 26, 26)' });
     const line = canvasElement.querySelector('article header p');
     await expect(line).toHaveStyle({ fontSize: phone ? '12px' : '14px', color: 'rgb(153, 153, 153)' });
-    for (const picture of canvasElement.querySelectorAll('article img')) {
+    // The picture under the title; the drawn Article's text has two more, and a subheading.
+    const pictures = canvasElement.querySelectorAll('article img');
+    await expect(pictures).toHaveLength(slug === BLOCKS ? 3 : 1);
+    await expect(canvasElement.querySelectorAll('article h2')).toHaveLength(slug === BLOCKS ? 1 : 0);
+    for (const picture of pictures) {
       await expect(picture).toHaveStyle(phone ? { width: '343px', height: '220px', borderRadius: '16px' } : { width: '800px', height: '440px', borderRadius: '24px' });
     }
 
@@ -69,14 +76,23 @@ const at = (slug: string, viewport: 'desktop' | 'mobile', related?: typeof DRAWN
   },
 });
 
-const BLOCKS = 'savage-gray-hay-slayed-gray';
-const ALONE = 'cach-deo-lens-lan-dau';
-
-/** @summary An Article on desktop: title, reading time and date, picture, text with a subheading and pictures, three related cards (1091:1424). */
+/**
+ * Where an Article on the Knowledge list or in Search opens: the whole Article to read, then where to read on.
+ * @summary An Article on desktop: title, reading time and date, picture, text with a subheading and pictures, three related cards (1091:1424).
+ */
 export const RelatedDesktop: Story = at(BLOCKS, 'desktop', DRAWN);
-/** @summary The same Article on a phone, its related Articles as rows (1141:12746). */
+/**
+ * The same page on a phone, for its tighter column and for what a phone draws otherwise.
+ * @summary The same Article on a phone, its related Articles as rows (1141:12746).
+ */
 export const RelatedMobile: Story = at(BLOCKS, 'mobile', DRAWN);
-/** @summary An Article the read relates nothing to, on desktop: the page ends on the text. */
+/**
+ * When the read relates nothing to an Article, the section is left out whole, its heading too.
+ * @summary An Article with none related on desktop: the page ends on the text.
+ */
 export const NoRelatedDesktop: Story = at(ALONE, 'desktop');
-/** @summary An Article the read relates nothing to, on a phone. */
+/**
+ * The same on a phone: the footer follows the text's own bottom room.
+ * @summary An Article with none related on a phone.
+ */
 export const NoRelatedMobile: Story = at(ALONE, 'mobile');

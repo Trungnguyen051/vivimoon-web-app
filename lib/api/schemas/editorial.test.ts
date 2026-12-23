@@ -47,7 +47,7 @@ describe('editorial schemas', () => {
   });
 
   /**
-   * Every card and every article states a dateline of author · reading time · date
+   * The Knowledge index states, on every Article it lists, author · reading time · date
    * (#129). Reading time is derived and the date is already required, so the byline is
    * the only one of the three a fixture could omit — and an empty one renders as a
    * dangling separator rather than as anything a reader can see is missing.

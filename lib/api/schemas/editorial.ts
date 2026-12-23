@@ -83,8 +83,9 @@ export const articleSchema = z.object({
  * One finished makeup look, captioned with the lens worn in it (#131).
  *
  * Its own schema rather than a corner of `Article`: a Makeup Look leads with the look
- * and mentions the lens, where an Article leads with words and names no lens. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md`
- * was changed to draw that distinction and reusing either shape would blur it back.
+ * and mentions the lens, where an Article leads with words and references no
+ * Product. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md` was
+ * changed to draw that distinction and reusing either shape would blur it back.
  *
  * `productSlug` is the one place editorial names a catalog thing. It is a slug rather
  * than a product ID, and resolves to a route rather than to a Product, so this stays a

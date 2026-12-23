@@ -3,7 +3,7 @@ import type { BodyBlock } from '@/lib/api/schemas/editorial';
 /**
  * Minutes to read an Article, derived from its body rather than authored beside it.
  *
- * The design states the figure twice — on every card and in an article's dateline — and a
+ * The design states the figure on every card and row and under an Article's title, and a
  * stored number is a second source of truth that goes stale the moment a paragraph is
  * edited, with nothing to catch it. Deriving costs a word count and cannot drift.
  *
@@ -15,7 +15,7 @@ import type { BodyBlock } from '@/lib/api/schemas/editorial';
  */
 const WORDS_PER_MINUTE = 200;
 
-export function readingMinutes(body: (string | BodyBlock)[]): number {
+export function readingMinutes(body: string[] | BodyBlock[]): number {
   const texts = body.map((part) => (typeof part === 'string' ? part : part.kind === 'picture' ? '' : part.text));
   const words = texts.join(' ').trim().split(/\s+/).filter(Boolean).length;
   // Never zero: a one-paragraph article still takes a moment, and "0 phút đọc" reads as

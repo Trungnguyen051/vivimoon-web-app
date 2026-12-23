@@ -61,6 +61,9 @@ describe('an Article page', () => {
       expect(picture.getAttribute('src')).toContain(encodeURIComponent(drawn.image));
       expect(article).not.toHaveTextContent(drawn.author);
 
+      // One subheading and two pictures between the paragraphs, so the frames' shape shows (`1091:1480`).
+      expect(drawn.body[locale].map((b) => b.kind))
+        .toEqual(['paragraph', 'subheading', 'paragraph', 'picture', 'paragraph', 'picture', 'paragraph']);
       const shown = [...body.children].map((el) => [el.tagName, el.textContent || el.getAttribute('alt')]);
       const tags = { paragraph: 'P', subheading: 'H2', picture: 'IMG' };
       expect(shown).toEqual(drawn.body[locale].map((b) => [tags[b.kind], b.kind === 'picture' ? b.alt : b.text]));
@@ -68,12 +71,19 @@ describe('an Article page', () => {
   );
 
   it.each(locales)('shows the related Articles as cards and as rows, each opening its Article (%s)', async (locale) => {
-    const expected = (await editorial.listRelatedArticles(drawn.slug)).map((a) => `/${locale}/articles/${a.slug}`);
+    const related = await editorial.listRelatedArticles(drawn.slug);
+    const expected = related.map((a) => `/${locale}/articles/${a.slug}`);
     expect(expected.length).toBeGreaterThan(0);
     await open(drawn.slug, locale);
     const [cards, rows] = relatedLists(locale);
     expect(hrefsIn(cards)).toEqual(expected);
     expect(hrefsIn(rows)).toEqual(expected);
+    // Followed: each address is the related Article's own page.
+    for (const [i, href] of expected.entries()) {
+      cleanup();
+      await open(href.split('/').at(-1)!, locale);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(related[i].title[locale]);
+    }
   });
 
   it('shows the first three related Articles, in the order the read returns them', async () => {
