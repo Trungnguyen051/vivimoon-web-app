@@ -16,7 +16,7 @@ function Views() {
 }
 
 /**
- * The `segmented` look, for a few views of the same list side by side. The `default` look draws nothing of its own:
+ * The `segmented` look, for a few views of the same list side by side. The `default` look is only the focus ring:
  * see Commerce/PowerChip for the power chips and Commerce/CollectionFilters for the colour chips, a `multiple` set.
  *
  * @summary A set of toggle buttons with one Tab stop, one of them always chosen.

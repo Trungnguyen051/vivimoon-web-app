@@ -5,7 +5,6 @@ import { Toggle as TogglePrimitive } from '@base-ui/react/toggle';
 import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui/react/toggle-group';
 import { cn } from '@/lib/utils/cn';
 
-/** `segmented` is the product list's "View mode" (1095:12358, 1125:314): a Neutral/06 tray whose chosen button is filled Neutral/01. */
 const looks = {
   default: { group: '', item: 'focus-visible:ring-3 focus-visible:ring-ring/50' },
   segmented: {
@@ -28,7 +27,10 @@ const VariantContext = createContext<Variant>('default');
  */
 // shortcut: Base UI loses the Tab stop when the button holding it turns off while mounted; no set here does, sync it as `RadioGroup` does if one ever will.
 export function ToggleGroup<Value extends string>({ variant = 'default', className, multiple, onValueChange, ...props }: Omit<ToggleGroupPrimitive.Props<Value>, 'defaultValue' | 'onValueChange'> & {
-  /** `segmented` draws a grey tray with the chosen button filled dark; `default` draws nothing, the buttons bring their own look. */
+  /**
+   * `segmented` is the product list's "View mode" (1095:12358, 1125:314): a Neutral/06 tray whose chosen button is filled Neutral/01.
+   * `default` gives only the focus ring; the buttons bring their own look, as the power chips (1095:26210) and colour chips (1095:11511) do.
+   */
   variant?: Variant;
   /** Called with everything pressed after the press; never with nothing, unless `multiple`. */
   onValueChange?: (value: Value[]) => void;

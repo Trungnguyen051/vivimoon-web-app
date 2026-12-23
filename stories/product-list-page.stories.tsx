@@ -90,7 +90,7 @@ export const ColorSectionDesktop: Story = {
     await expect(within(section as HTMLElement).queryAllByRole('button', { pressed: true })).toHaveLength(0);
   },
 };
-/** @summary The list on a phone: "Bộ lọc" and the sort above the view tabs, two columns. */
+/** @summary The list on a phone: "Bộ lọc" and the sort above the views, two columns. */
 export const DefaultMobile: Story = { ...at({}, 'mobile'), play: defaultPlay };
 
 /** @summary Check the cards switch to the lens picture when "Lens" is chosen, on desktop. */
