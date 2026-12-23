@@ -44,10 +44,8 @@ export function sphSteps(): number[] {
 
 /**
  * Display form of an sph power: always two decimals, always signed except
- * plano. Lives here rather than in a component because the selector's options
- * and the cart/order line summaries must render the same power identically —
- * if they drift, a shopper sees a line labelled with a power the selector
- * never offered.
+ * plano. Only the cart, checkout and order line summaries write a power this
+ * way ("−2.50"); a chip, a select and the added toast use `chipPower`.
  */
 export function formatSph(v: number): string {
   if (v === 0) return '0.00';
