@@ -3,7 +3,8 @@
 @import "shadcn/tailwind.css";
 
 /* The finalized UI kit (Figma "Vivimoon Website" › UI kit), named as in Figma (#269, ADR-0027).
-   Where a swatch label and its stored variable disagree, the label wins: Neutral/05 and Green 02. */
+   Neutral/05 is the variable's #E5E5E5, which the frames use, not its swatch label's #E6E6E6 (#444); Green 02 follows its label.
+   Corners are Tailwind's own radius scale, which is the frames' (2, 4, 8, 12, 16, 24, 32): never set `--radius` (#444). */
 @theme static {
   --color-primary-1: #F4F0E8;
   --color-primary-2: #EEE4D1;
@@ -15,7 +16,7 @@
   --color-neutral-2: #595959;
   --color-neutral-3: #999999;
   --color-neutral-4: #CCCCCC;
-  --color-neutral-5: #E6E6E6;
+  --color-neutral-5: #E5E5E5;
   --color-neutral-6: #F5F5F5;
   --color-red-1: #FFD7D7;
   --color-red-2: #D42E2E;
@@ -70,13 +71,6 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* shadcn's role tokens, pointed at the kit. Light only: the kit has no dark palette (#269). */
@@ -99,7 +93,6 @@
   --border: var(--color-neutral-5);
   --input: var(--color-neutral-5);
   --ring: var(--color-primary-4);
-  --radius: 0.625rem;
 }
 
 /* Text styles: Title/* is DFVN Mighty Wings, Body/* is UTM Avo, all weight 400, letter-spacing 0.
@@ -141,10 +134,10 @@
   }
 }
 
-/* The site header's height on a phone: py-1, a size-10 button and a 1px border, 49px at the default font size. The order history's tabs
-   stick at that offset. */
+/* The site header's height on a phone: a 56px row and its 1px line, 57px at the default font size (1157:42581). The order history's
+   tabs stick at that offset. */
 :root {
-  --site-header-height: calc(3rem + 1px);
+  --site-header-height: calc(3.5rem + 1px);
 }
 
 /* Phone order history (`ScrollAwayRow`): the header and the tabs slide off together on the way down and back on the way up. Both stay

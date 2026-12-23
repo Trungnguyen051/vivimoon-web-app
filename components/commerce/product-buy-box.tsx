@@ -83,7 +83,7 @@ export function PowerSheet({ open, onOpenChange, product, locale, dict, box, onA
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[24px]">
+      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-3xl">
         <SheetHeader>
           <SheetTitle className="text-body-16 text-neutral-2">{dict.pdp.chooseRx}</SheetTitle>
         </SheetHeader>

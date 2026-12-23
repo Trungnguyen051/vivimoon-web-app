@@ -83,7 +83,8 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
         </>
       ) : (
         <AccountEmptyState
-          icon={<Package />} title={t.empty.title} text={t.empty.text}
+          // Black on the phone's frame (1355:25304), gold on the desktop one (1295:28268): waits for the designer.
+          icon={<Package className="text-neutral-1" />} title={t.empty.title} text={t.empty.text}
           action={<Link href={productListPath(locale)} className={cn(buttonVariants({ size: 'lg' }), 'max-lg:h-12')}>{t.empty.shop}</Link>}
         />
       )}

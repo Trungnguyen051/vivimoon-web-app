@@ -50,7 +50,7 @@ const look = (tag: HTMLElement) => {
 };
 /** `#rrggbb` as the browser reports a computed colour. */
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
-const grey = { color: rgb('#1a1a1a'), backgroundColor: rgb('#e6e6e6') };
+const grey = { color: rgb('#1a1a1a'), backgroundColor: rgb('#e5e5e5') };
 
 /**
  * @summary Use to check the desktop section against `1094:5897`: four clips in view, the arrows and dots move along, a colour tag tinted.

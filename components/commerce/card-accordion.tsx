@@ -29,7 +29,7 @@ export function CardAccordion({ items, variant = 'product' }: {
         <AccordionItem
           key={item.id}
           value={item.id}
-          className={cn('rounded-[16px] border border-neutral-4 bg-white p-4 data-open:border-neutral-1', !club && 'lg:px-6 lg:py-5')}
+          className={cn('rounded-2xl border border-neutral-4 bg-white p-4 data-open:border-neutral-1', !club && 'lg:px-6 lg:py-5')}
         >
           {/* `border-0`: the kit part's own 1px border would make the card 2px taller than drawn. `text-wrap`: a title breaks its lines plainly, as drawn, where the base style balances headings. */}
           <AccordionTrigger className={cn('items-center gap-4 border-0 py-0 text-wrap text-body-18 text-neutral-1', club ? 'lg:text-body-16' : 'lg:text-body-20', TOGGLE)}>

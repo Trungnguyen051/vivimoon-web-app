@@ -67,6 +67,9 @@ const openTo = (facet?: ProductMenuGroup['id']): Story['play'] => async ({ canva
   if (facet) {
     await userEvent.click(await screen.findByRole('button', { name: dict.nav.products }));
     await userEvent.click(screen.getByRole('button', { name: dict.nav.facets[facet] }));
+    // 1121:66: a 56px row, and 44px for each group inside it.
+    await expect(screen.getByRole('button', { name: dict.nav.products }).offsetHeight).toBe(56);
+    await expect(screen.getByRole('button', { name: dict.nav.facets[facet] }).offsetHeight).toBe(44);
   }
   await settle();
   // Opening and clicking leave a focus ring on a row, which the frames do not draw.

@@ -100,9 +100,9 @@ export function VoucherTicket({
       </div>
       <div
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-2 rounded-r-[16px] border-y border-r border-primary-2 bg-white p-3 lg:border-primary-4',
+          'flex min-w-0 flex-1 items-center gap-2 rounded-r-2xl border-y border-r border-primary-2 bg-white p-3 lg:border-primary-4',
           popup && 'relative',
-          wallet && 'gap-3 rounded-r-[24px] border-neutral-6 py-2 pr-3 pl-2 pb-3 lg:border-neutral-6 lg:py-4 lg:pr-5 lg:pl-4',
+          wallet && 'gap-3 rounded-r-3xl border-neutral-6 py-2 pr-3 pl-2 pb-3 lg:border-neutral-6 lg:py-4 lg:pr-5 lg:pl-4',
         )}
       >
         <div className={cn('flex min-w-0 flex-1 flex-col gap-2 lg:gap-3', wallet && 'gap-1 lg:gap-1')}>

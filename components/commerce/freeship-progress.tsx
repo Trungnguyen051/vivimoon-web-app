@@ -22,7 +22,7 @@ export function FreeshipProgress({ freeShipping, currency, locale, dict, classNa
   const money = (n: number) => formatPrice(n, currency, locale);
   const text = fill(dict.remaining, { amount: money(freeShipping.missing) });
   return (
-    <div className={cn('flex flex-col gap-2 rounded-[16px] border border-neutral-4 bg-neutral-6 p-4', className)}>
+    <div className={cn('flex flex-col gap-2 rounded-2xl border border-neutral-4 bg-neutral-6 p-4', className)}>
       <p className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
         <Truck01 aria-hidden className="size-6 shrink-0" />
         {text}

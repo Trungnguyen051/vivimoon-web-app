@@ -79,10 +79,10 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
         </div>
 
         {reads === 'loading' ? (
-          <div aria-busy className="h-28 shrink-0 rounded-[16px] bg-neutral-6 lg:h-34 lg:rounded-[24px]" />
+          <div aria-busy className="h-28 shrink-0 rounded-2xl bg-neutral-6 lg:h-34 lg:rounded-3xl" />
         ) : reads === 'failed' ? (
           // In place of the tier card; the rows below still work (CODING_STANDARDS: a visible failure state).
-          <div role="alert" className="flex flex-col items-start gap-3 rounded-[16px] bg-neutral-6 p-3 lg:rounded-[24px] lg:p-6">
+          <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-neutral-6 p-3 lg:rounded-3xl lg:p-6">
             <p className="text-body-14 text-neutral-2 lg:text-body-16">{t.failed}</p>
             <Button variant="outline" tone="black" size="sm" onClick={onRetry}>{t.retry}</Button>
           </div>
@@ -91,7 +91,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
         )}
 
         {hasBirthday ? null : (
-          <section className="flex shrink-0 flex-col items-start gap-4 rounded-[16px] bg-primary-4 p-3 text-white lg:rounded-[24px] lg:p-6">
+          <section className="flex shrink-0 flex-col items-start gap-4 rounded-2xl bg-primary-4 p-3 text-white lg:rounded-3xl lg:p-6">
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <span className="flex size-8 items-center justify-center rounded-full bg-primary-3 lg:size-10">
@@ -126,7 +126,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
           const out = row.id === 'sign-out';
           const body = (
             <>
-              <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-[12px] lg:size-10', out ? 'bg-red-1' : 'bg-neutral-6')}>
+              <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-xl lg:size-10', out ? 'bg-red-1' : 'bg-neutral-6')}>
                 <Icon className={cn('size-5', out && 'text-red-2')} />
               </span>
               <span className={cn('flex flex-1 items-center gap-2 text-body-14 lg:text-body-16', out ? 'text-red-2' : 'text-neutral-1')}>
@@ -140,7 +140,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
             </>
           );
           // The frames draw "Đổi mật khẩu" with 8px all round, its icon 4px left of the other rows'.
-          const rowClass = cn('flex w-full items-center gap-3 rounded-[16px] px-3 py-2 text-left', row.id === 'change-password' && 'px-2');
+          const rowClass = cn('flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left', row.id === 'change-password' && 'px-2');
           return (
             <li key={row.id}>
               {row.group === 'actions' ? (
@@ -185,7 +185,7 @@ function TierCard({ member, locale, dict, onNavigate }: { member: LoyaltyMember;
     <Link
       href={`/${locale}/loyalty`}
       onClick={onNavigate}
-      className={cn('flex shrink-0 flex-col gap-4 rounded-[16px] p-3 lg:rounded-[24px] lg:p-6', reached === 0 ? 'bg-neutral-6' : 'bg-primary-1')}
+      className={cn('flex shrink-0 flex-col gap-4 rounded-2xl p-3 lg:rounded-3xl lg:p-6', reached === 0 ? 'bg-neutral-6' : 'bg-primary-1')}
     >
       <span className="flex items-center gap-1">
         {member.next ? (
@@ -199,10 +199,10 @@ function TierCard({ member, locale, dict, onNavigate }: { member: LoyaltyMember;
       </span>
       {member.next ? null : <span className="text-body-14 text-neutral-2 lg:text-body-16">{member.topTierBenefit}</span>}
       <span className="relative block h-12">
-        <span className="absolute top-1 left-3.5 h-1 w-(--mobile) rounded-[2px] bg-neutral-4 lg:w-(--desktop)" style={trackOffset(MOBILE_TRACK.end - 14, '100% - 28px')} />
+        <span className="absolute top-1 left-3.5 h-1 w-(--mobile) rounded-xs bg-neutral-4 lg:w-(--desktop)" style={trackOffset(MOBILE_TRACK.end - 14, '100% - 28px')} />
         {/* Filled up to the member's own dot, the whole track on the top tier; the backend gives no spend, so nothing between dots. */}
         <span
-          className="absolute top-1 left-3.5 h-1 w-(--mobile) rounded-[2px] bg-primary-4 lg:w-(--desktop)"
+          className="absolute top-1 left-3.5 h-1 w-(--mobile) rounded-xs bg-primary-4 lg:w-(--desktop)"
           style={trackOffset((reached === steps ? MOBILE_TRACK.end : MOBILE_TRACK.dots[member.tier] + 6) - 14, `(100% - 28px) * ${reached / steps}`)}
         />
         {member.tiers.map((tier, i) => (

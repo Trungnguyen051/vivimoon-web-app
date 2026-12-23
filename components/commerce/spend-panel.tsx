@@ -57,7 +57,7 @@ export function SpendPanel({ tier, tiers, totalSpend, next, progress = 0, topTie
   const filledTo = (width: 'phone' | 'desktop') => `${from[width] + (to[width] - from[width]) * progress}%`;
 
   return (
-    <div data-slot="spend-panel" className={cn('flex min-w-0 flex-col gap-5 rounded-[24px] border border-[#efe3d8] bg-white p-4 shadow-card-2 lg:p-8', className)}>
+    <div data-slot="spend-panel" className={cn('flex min-w-0 flex-col gap-5 rounded-3xl border border-[#efe3d8] bg-white p-4 shadow-card-2 lg:p-8', className)}>
       <div className="flex flex-col gap-0.5">
         <p className="text-body-12 text-neutral-2 lg:text-body-16">{dict.loyaltyLookup.totalSpend}</p>
         {/* Desktop fills the amount with the frames' `color/ink` #111, which has no token. */}
@@ -95,7 +95,7 @@ export function SpendPanel({ tier, tiers, totalSpend, next, progress = 0, topTie
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 rounded-[16px] bg-primary-2 p-3 text-body-14 text-neutral-1 lg:px-4.5 lg:py-3.5 lg:text-body-16">
+      <div className="flex items-center gap-2.5 rounded-2xl bg-primary-2 p-3 text-body-14 text-neutral-1 lg:px-4.5 lg:py-3.5 lg:text-body-16">
         <Star04 aria-hidden className="size-6 shrink-0 stroke-[1.5] text-primary-4" />
         {next ? (
           <p className="min-w-0 flex-1">{fill(dict.loyaltyLookup.toNext, { amount: money(next.remaining), tier: dict.tiers[next.tier], benefit: next.benefit[locale] })}</p>

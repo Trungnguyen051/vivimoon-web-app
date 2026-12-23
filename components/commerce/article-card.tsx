@@ -30,7 +30,7 @@ export function ArticleCard({ article, locale, readingTime, words = '' }: {
   return (
     <Link
       href={`/${locale}/articles/${article.slug}`}
-      className="flex h-full flex-col gap-3.5 rounded-3xl border border-neutral-5 bg-white p-2 shadow-card-1 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:px-4 lg:pt-4 lg:pb-5"
+      className="flex h-full flex-col gap-3.5 rounded-[20px] border border-neutral-5 bg-white p-2 shadow-card-1 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:px-4 lg:pt-4 lg:pb-5"
     >
       <span className="relative block h-50 shrink-0 overflow-hidden rounded-xl">
         <Image src={article.image} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover" />

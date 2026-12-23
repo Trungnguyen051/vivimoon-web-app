@@ -14,12 +14,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The drawn corners of the card and of its icon tile (#444). */
+async function corners(canvas: Parameters<NonNullable<Story['play']>>[0]['canvas'], card: string, tile: string) {
+  const label = canvas.getByRole('radio').closest('label')!;
+  await expect(getComputedStyle(label).borderRadius).toBe(card);
+  await expect(getComputedStyle(label.querySelector('svg')!.parentElement!).borderRadius).toBe(tile);
+}
+
 /** @summary Use it for an option not picked yet; pressing it calls `onChange`. */
 export const Off: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole('radio', { name: 'Hoả tốc (1-2 giờ)' }));
     await expect(args.onChange).toHaveBeenCalled();
+    await corners(canvas, '16px', '16px');
   },
 };
 
@@ -40,8 +48,8 @@ export const On: Story = { args: { checked: true }, globals: { viewport: { value
 /** @summary The picked card on a phone: the desktop look, a gold border on white. The mobile frame 1133:9229 draws a cream fill; it is not applied (the designer's answer of 21 Dec: the desktop look on mobile too). */
 export const OnMobile: Story = { args: { checked: true }, globals: { viewport: { value: 'mobile' } }, play: pickedLook };
 
-/** @summary The same card on a phone: 32px tile, 14px label. */
-export const Mobile: Story = { globals: { viewport: { value: 'mobile' } } };
+/** @summary The same card on a phone: 32px tile, 14px label, corners 12 and 8. */
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, play: ({ canvas }) => corners(canvas, '12px', '8px') };
 
 /** @summary An option whose tile is a picture, as the MoMo mark is. */
 export const WithMark: Story = { args: { icon: undefined, mark: '/payment/momo.png', title: 'Ví điện tử Momo', value: 'ewallet' }, globals: { viewport: { value: 'desktop' } } };

@@ -45,7 +45,7 @@ export function VoucherCard({
   };
 
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-[16px] border border-neutral-5 p-4 lg:gap-4 lg:p-6">
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3 rounded-2xl border border-neutral-5 p-4 lg:gap-4 lg:p-6">
       <div className="flex items-center justify-between">
         <h2 id={`${id}-title`} className="text-body-18 text-neutral-1 lg:text-title-24">{t.title}</h2>
         <button type="button" onClick={onViewAll} className="flex items-center gap-0.5 text-body-12 text-primary-4 max-lg:tap-44 lg:hidden">

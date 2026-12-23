@@ -24,7 +24,7 @@ export function ArticleRow({ article, locale, dict, ...link }: PanelLinkProps & 
       href={`/${locale}/articles/${article.slug}`}
       className="flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <span className="relative h-14 w-22 shrink-0 overflow-hidden rounded-md bg-muted">
+      <span className="relative h-14 w-22 shrink-0 overflow-hidden rounded-lg bg-muted">
         <Image src={article.image} alt="" fill sizes="88px" className="object-cover" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">

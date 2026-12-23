@@ -17,13 +17,13 @@ import { cn } from '@/lib/utils/cn';
 const ROW = 'flex w-full items-center justify-between py-4 text-body-16 text-neutral-1';
 const ROW_TRIGGER = cn(
   ROW,
-  'rounded-none hover:no-underline **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:text-neutral-1',
+  'rounded-none border-0 hover:no-underline **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:text-neutral-1',
 );
 /** A row inside an open Sản phẩm or Tra cứu: Body 14, indented, a 20px chevron, gold while open (1121:66). */
 const SUB_ROW = 'flex w-full items-center justify-between py-3 text-body-14 text-neutral-2';
 const SUB_TRIGGER = cn(
   SUB_ROW,
-  'rounded-none hover:no-underline aria-expanded:text-primary **:data-[slot=accordion-trigger-icon]:size-5 **:data-[slot=accordion-trigger-icon]:text-current',
+  'rounded-none border-0 hover:no-underline aria-expanded:text-primary **:data-[slot=accordion-trigger-icon]:size-5 **:data-[slot=accordion-trigger-icon]:text-current',
 );
 /** The divider sits under an open panel, so the item carries it, not the trigger. */
 const PANEL = 'pb-3 pl-6 [&_a]:no-underline';

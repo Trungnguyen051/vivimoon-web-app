@@ -44,12 +44,12 @@ function currentSection(items: NavItem[], pathname: string, locale: Locale): str
  * Where the panel opens: flush under the header, which sits 21.5px below the items. The 80px row
  * centres a 37px item (28 line + 8 padding + 1 underline), so (80 - 37) / 2 = 21.5 (Figma 1094:5676:
  * row at y 21.5; panel 1095:10791 at y 80). Sản phẩm's panel is drawn starting 78px left of the
- * item, Tra cứu's centred under it.
+ * item, Tra cứu's 74px (1408:94451).
  */
 const SIDE_OFFSET = 21.5;
 const PANEL_ALIGN = {
   products: { align: 'start', alignOffset: -78 },
-  lookup: { align: 'center', alignOffset: 0 },
+  lookup: { align: 'start', alignOffset: -74 },
 } as const;
 
 export function MegaNav({ locale, dict, menu }: { locale: Locale; dict: Dictionary; menu: ProductMenu }) {

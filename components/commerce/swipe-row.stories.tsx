@@ -3,7 +3,7 @@ import { expect } from 'storybook/test';
 import { SwipeRow } from './swipe-row';
 
 const CARDS = ['Thường', 'Vilenser', 'Vip Vilenser', 'SVip Vilenser'];
-const card = 'flex h-30 w-60 shrink-0 snap-start items-center justify-center rounded-[16px] bg-primary-1 text-body-14';
+const card = 'flex h-30 w-60 shrink-0 snap-start items-center justify-center rounded-2xl bg-primary-1 text-body-14';
 
 /**
  * A row wider than the screen, under the page's gutter. The cards here are plain boxes; the real ones are lens cards, tiles

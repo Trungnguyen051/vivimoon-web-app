@@ -98,7 +98,7 @@ export function ToastContent({ className, ...props }: ToastPrimitive.Content.Pro
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
-      className={cn("flex items-center gap-2 px-4 py-3 lg:justify-between lg:py-4 lg:pr-4 lg:pl-6", className)}
+      className={cn("flex items-center gap-2 px-4 py-3 lg:justify-between lg:gap-0 lg:py-4 lg:pr-4 lg:pl-6", className)}
       {...props}
     />
   )

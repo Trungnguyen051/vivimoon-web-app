@@ -72,7 +72,7 @@ export function VoucherCodeBox({ dict, error, errorText, onApply, onType, varian
   );
   return (
     <form
-      className={cn('flex flex-col gap-3', wallet && 'gap-0 rounded-[16px] bg-primary-1 p-3 lg:rounded-[24px] lg:bg-neutral-6 lg:p-6')}
+      className={cn('flex flex-col gap-3', wallet && 'gap-0 rounded-2xl bg-primary-1 p-3 lg:rounded-3xl lg:bg-neutral-6 lg:p-6')}
       onSubmit={async (e) => {
         e.preventDefault();
         if (!code.trim()) return;

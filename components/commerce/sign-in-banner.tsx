@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils/cn';
  */
 export function SignInBanner({ dict, onSignIn, className }: { dict: Dictionary['signInBanner']; onSignIn: () => void; className?: string }) {
   return (
-    <div className={cn('flex flex-col gap-3 rounded-[16px] border border-primary-3 bg-primary-1 p-4 lg:flex-row lg:items-center lg:gap-2', className)}>
+    <div className={cn('flex flex-col gap-3 rounded-2xl border border-primary-3 bg-primary-1 p-4 lg:flex-row lg:items-center lg:gap-2', className)}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
           <FaceWink aria-hidden className="size-6 shrink-0" />

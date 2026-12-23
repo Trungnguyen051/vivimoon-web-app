@@ -72,7 +72,17 @@ export const DesktopWithCount: Story = { globals: { viewport: { value: 'desktop'
  *
  * @summary The mobile header with an empty cart.
  */
-export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: emptyCart, render: () => <Frame /> };
+export const Mobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: emptyCart,
+  render: () => <Frame />,
+  play: async ({ canvas }) => {
+    // 1157:42581: a 56px row and its 1px line, the glyphs 16px down.
+    const header = canvas.getByRole('banner').getBoundingClientRect();
+    await expect(header.height).toBe(57);
+    await expect(canvas.getByRole('link', { name: dict.cart.title }).querySelector('svg')!.getBoundingClientRect().top - header.top).toBe(16);
+  },
+};
 /**
  * Use to check the cart badge on the mobile top bar once a line is in the cart.
  *
@@ -140,8 +150,12 @@ export const Lookup: Story = {
   globals: { viewport: { value: 'desktop' } },
   render: () => <Frame />,
   play: async () => {
-    await userEvent.hover(await screen.findByRole('button', { name: dict.nav.lookup }));
+    const item = await screen.findByRole('button', { name: dict.nav.lookup });
+    await userEvent.hover(item);
     await screen.findByRole('link', { name: dict.nav.loyaltyLookup });
     await expectPanelFlushUnderHeader();
+    // 1408:94451: the panel starts 74px left of its item.
+    const panel = document.querySelector('[data-slot="navigation-menu-popup"]')!.getBoundingClientRect();
+    await expect(item.getBoundingClientRect().left - panel.left).toBeCloseTo(74, 0);
   },
 };

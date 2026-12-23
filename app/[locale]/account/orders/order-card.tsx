@@ -71,7 +71,7 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
   const wide = 'max-lg:flex-1 lg:w-39';
 
   return (
-    <article className="overflow-clip rounded-[24px] border border-neutral-5 bg-white shadow-card-1">
+    <article className="overflow-clip rounded-3xl border border-neutral-5 bg-white shadow-card-1">
       <div className="flex flex-col gap-2 p-4 lg:px-6 lg:py-5">
         <div className="flex items-start gap-1">
           <Link href={detailHref} onClick={opened} className="min-w-0 flex-1 text-body-18 text-neutral-1 hover:underline lg:flex-none">
