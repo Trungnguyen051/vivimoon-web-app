@@ -200,7 +200,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       'vivimoon-last-order',
       JSON.stringify({
         orderId: result.data.code, // the Order Code: the success page finds the order by it
-        id: result.data.id, // what Google gets as the order's name, never the code (#549)
+        internalId: result.data.id, // what Google gets as the order's name, never the code (#549)
         currency: result.data.totals.currency,
         value: result.data.totals.total,
         lines,

@@ -21,8 +21,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const line = (key: string, overrides: Partial<CartLine> = {}): CartLine => ({
   lineKey: key, productId: 'p0', variantId: `v-${key}`, name: `Lens ${key}`, sku: `SKU-${key}`, unitPrice: 100_000, currency: 'VND', quantity: 1, ...overrides,
 });
-/** Neither the lines' snapshots nor the total add up to this subtotal: only the server's own can be the value sent. */
-const PRICED = { lines: [], unavailableLines: [], subtotal: 333_000, discount: 13_000, appliedVouchers: [], shipping: 15_000, total: 335_000, currency: 'VND' };
+/** Not the lines' own prices or currency, nor the total: only the server's subtotal and currency can be what is sent. */
+const PRICED = { lines: [], unavailableLines: [], subtotal: 333_000, discount: 13_000, appliedVouchers: [], shipping: 15_000, total: 335_000, currency: 'USD' };
 const ORDER = { id: 'order-internal-1', code: 'VVM-SECRET1', status: 'placed', payment: { method: 'cod', status: 'pending' }, totals: { total: 335_000, currency: 'VND' } };
 const FAILED = { ok: false, error: { code: 'internal', message: 'x' } };
 const item = (key: string, quantity = 1) => ({ item_id: `SKU-${key}`, item_name: `Lens ${key}`, item_brand: 'Vivimoon', item_category: '', price: 100_000, quantity });
@@ -52,7 +52,7 @@ describe('begin_checkout', () => {
     api();
     await open();
     await waitFor(() => expect(track).toHaveBeenCalledExactlyOnceWith({
-      name: 'begin_checkout', params: { currency: 'VND', value: 333_000, items: [item('a', 2), item('b')] },
+      name: 'begin_checkout', params: { currency: 'USD', value: 333_000, items: [item('a', 2), item('b')] },
     }));
   });
 
@@ -61,7 +61,7 @@ describe('begin_checkout', () => {
     useCartStore.setState({ buyNowLine: line('now', { purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -3.25 }, right: { sph: -4.5 } } }) });
     await open();
     await waitFor(() => expect(track).toHaveBeenCalledExactlyOnceWith({
-      name: 'begin_checkout', params: { currency: 'VND', value: 333_000, items: [item('now')] },
+      name: 'begin_checkout', params: { currency: 'USD', value: 333_000, items: [item('now')] },
     }));
   });
 
@@ -119,7 +119,7 @@ describe('begin_checkout', () => {
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
     await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-SECRET1'));
-    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ id: 'order-internal-1', orderId: 'VVM-SECRET1' });
+    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ internalId: 'order-internal-1', orderId: 'VVM-SECRET1' });
     expect(useCartStore.getState().lines).toHaveLength(3);
     expect(track).toHaveBeenCalledOnce();
   });

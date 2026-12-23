@@ -9,9 +9,11 @@ import { toGa4Items } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 
 export function ProductGrid({
-  products, locale, dict, listId, className, images, fourth,
+  products, locale, dict, listId, viewKey, className, images, fourth,
 }: {
   products: Product[]; locale: Locale; dict: Dictionary; listId: string; className?: string;
+  /** What tells two views of one list apart when `listId` does not: the words of a Search. Compared here, never sent to Google. */
+  viewKey?: string;
   /** Each card's picture for the chosen view, by product id (the PLP). */
   images?: Record<string, string>;
   /** A tile placed at grid position 4, or last after three lenses or fewer: the PLP's quiz card. */
@@ -19,16 +21,16 @@ export function ProductGrid({
 }) {
   const { track } = useAnalytics();
   // The same list whose lenses only grew or only shrank is the same view (the quiz card's X, a heart taken off, a refresh).
-  const viewed = useRef<{ listId: string; ids: string[] }>(null);
+  const viewed = useRef<{ listId: string; viewKey?: string; ids: string[] }>(null);
   useEffect(() => {
     // An emptied list is not remembered: every page would count as grown from it.
     if (products.length === 0) return;
     const last = viewed.current;
     const ids = products.map((p) => p.id);
-    viewed.current = { listId, ids };
-    if (last?.listId === listId && (last.ids.every((id) => ids.includes(id)) || ids.every((id) => last.ids.includes(id)))) return;
+    viewed.current = { listId, viewKey, ids };
+    if (last?.listId === listId && last.viewKey === viewKey && (last.ids.every((id) => ids.includes(id)) || ids.every((id) => last.ids.includes(id)))) return;
     track({ name: 'view_item_list', params: { item_list_id: listId, items: toGa4Items(products.map((p) => ({ product: p }))) } });
-  }, [listId, products, track]);
+  }, [listId, viewKey, products, track]);
 
   const card = (p: Product) => (
     <ProductCard

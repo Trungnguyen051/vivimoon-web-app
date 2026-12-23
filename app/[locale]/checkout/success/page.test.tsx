@@ -86,7 +86,7 @@ const heading = (locale: Locale) => screen.queryByRole('heading', { name: getDic
 const line = { lineKey: 'l1', productId: 'p1', variantId: 'v1', name: 'Lens', sku: 'S', unitPrice: 100_000, currency: 'VND' as const, quantity: 1 };
 /** What checkout saves for an order, as `overrides` say it differs. */
 const save = (overrides: Record<string, unknown> = {}) => sessionStorage.setItem('vivimoon-last-order', JSON.stringify(
-  { id: ID, orderId: CODE, currency: 'VND', value: 100_000, lines: [line], isBuyNow: false, paymentMethod: 'cod', ...overrides },
+  { internalId: ID, orderId: CODE, currency: 'VND', value: 100_000, lines: [line], isBuyNow: false, paymentMethod: 'cod', ...overrides },
 ));
 
 /** What checkout left behind for this order: its snapshot, and the line it was placed with still in the cart. */
@@ -148,7 +148,7 @@ describe.each(locales)('Success page (%s)', (locale) => {
   describe('an entry saved before checkout wrote the id', () => {
     it.each([['no id', undefined], ['an id that is no text', 7]])('(%s) is counted by the id of the order the server names', async (_, id) => {
       order = orderWith('cod', 'pending');
-      save({ id });
+      save({ internalId: id });
       render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
       expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'purchase', params: expect.objectContaining({ transaction_id: ID }) });
     });
@@ -156,7 +156,7 @@ describe.each(locales)('Success page (%s)', (locale) => {
     it('is thanked for, not counted, when the server names none: never by its Order Code', async () => {
       down = 'error';
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      save({ id: undefined });
+      save({ internalId: undefined });
       render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
       expect(heading(locale)).toBeInTheDocument();
       expect(track).not.toHaveBeenCalled();

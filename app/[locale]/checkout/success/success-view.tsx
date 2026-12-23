@@ -23,7 +23,7 @@ type LastOrder = {
   /** The Order Code, a secret (ADR 0022): it finds the order and is never sent to Google. */
   orderId: string;
   /** The order's internal id, sent to Google. Absent from an entry saved before checkout wrote it. */
-  id?: unknown;
+  internalId?: unknown;
   currency: string; value: number | null;
   lines: { lineKey: string; sku: string; name: string; unitPrice: number; quantity: number }[];
   isBuyNow?: boolean;
@@ -80,7 +80,7 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
     // `value` comes from the placed order's server-computed total (app/[locale]/checkout/page.tsx):
     // a purchase event without it would misreport revenue, so this only fires once a real order exists.
     // With no internal id from either side it is not counted: the Order Code never stands in for it.
-    const id = order?.id ?? placed.id;
+    const id = order?.id ?? placed.internalId;
     if (placed.value !== null && typeof id === 'string') {
       try {
         track({ name: 'purchase', params: { transaction_id: id, currency: placed.currency, value: placed.value, items: cartLinesToGa4Items(placed.lines) } });

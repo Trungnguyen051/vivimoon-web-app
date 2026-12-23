@@ -48,8 +48,8 @@ function EmptyBlock({ kind, action, dict }: { kind: SearchTab; action?: ReactNod
   );
 }
 
-function LensGrid({ lenses, locale, dict }: { lenses: Product[]; locale: Locale; dict: Dictionary }) {
-  return <ProductGrid products={lenses} locale={locale} dict={dict} listId="search" className="gap-2.75 lg:gap-4" />;
+function LensGrid({ lenses, words, locale, dict }: { lenses: Product[]; words?: string; locale: Locale; dict: Dictionary }) {
+  return <ProductGrid products={lenses} locale={locale} dict={dict} listId="search" viewKey={words} className="gap-2.75 lg:gap-4" />;
 }
 
 /**
@@ -59,11 +59,15 @@ function LensGrid({ lenses, locale, dict }: { lenses: Product[]; locale: Locale;
  *
  * @summary The results page's lenses.
  */
-export function LensResults({ lenses, headed, tight, locale, dict }: BlockProps & { lenses: Product[] }) {
+export function LensResults({ lenses, words, headed, tight, locale, dict }: BlockProps & {
+  lenses: Product[];
+  /** The words searched for. */
+  words: string;
+}) {
   const { shop } = dict.search.empty;
   return (
     <Block title={dict.search.tabs.lens} headed={headed} tight={tight}>
-      {lenses.length > 0 ? <LensGrid lenses={lenses} locale={locale} dict={dict} /> : (
+      {lenses.length > 0 ? <LensGrid lenses={lenses} words={words} locale={locale} dict={dict} /> : (
         <EmptyBlock
           kind="lens"
           dict={dict}

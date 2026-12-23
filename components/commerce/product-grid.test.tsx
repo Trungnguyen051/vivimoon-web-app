@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { ProductGrid } from './product-grid';
@@ -42,8 +42,17 @@ describe('ProductGrid’s view_item_list', () => {
   it('is measured against the lenses last shown, not the first ones', () => {
     const { rerender } = render(grid(4));
     rerender(grid(6));
-    rerender(grid(4, 'all-lenses', 1)); // three of the six
+    rerender(grid(6, 'all-lenses', 3)); // three of the six, two of them not among the first four
     expect(track).toHaveBeenCalledOnce();
+  });
+
+  it('a click on a card names the lens and its list (select_item)', () => {
+    const { container } = render(grid(3));
+    const link = container.querySelectorAll('a[aria-hidden="true"]')[1];
+    link.addEventListener('click', (e) => e.preventDefault());
+    fireEvent.click(link);
+    expect(track).toHaveBeenCalledTimes(2);
+    expect(track.mock.lastCall![0]).toMatchObject({ name: 'select_item', params: { item_list_id: 'all-lenses', items: [{ item_name: products[1].name }] } });
   });
 
   it('is sent again for another list, whatever lenses they share', () => {

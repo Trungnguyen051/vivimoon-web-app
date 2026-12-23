@@ -92,7 +92,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
             <>
               {/* Right-aligned, 24px over the grid on a phone and 40 on desktop: the product list's toolbar. */}
               {tab === 'lens' && lensTotal > 0 ? <ListingSort dict={dict} sorts={SEARCH_SORTS} className="self-end lg:mb-4" /> : null}
-              {tab !== 'blog' ? <LensResults {...block} lenses={lenses} /> : null}
+              {tab !== 'blog' ? <LensResults {...block} lenses={lenses} words={q} /> : null}
               {tab !== 'lens' ? <ArticleResults {...block} articles={articles} words={q} /> : null}
               <PageNumbers
                 page={page}
