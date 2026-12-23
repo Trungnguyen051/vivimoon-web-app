@@ -4,6 +4,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { defaultLocale, homePath, locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { showToast } from '@/features/toast/toast-store';
+import { queued } from '@/tests/analytics-queue';
 import { resetToasts } from '@/tests/toasts';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -29,7 +30,6 @@ vi.mock('@/components/layout/announcement-bar', () => ({ AnnouncementBar: stub('
 const header = vi.hoisted(() => vi.fn<(props: { opening: unknown }) => React.ReactNode>(() => <div data-testid="header" />));
 vi.mock('@/components/layout/header', () => ({ Header: header }));
 vi.mock('@/components/layout/footer', () => ({ Footer: stub('footer') }));
-vi.mock('@next/third-parties/google', () => ({ GoogleAnalytics: ({ gaId }: { gaId: string }) => <div data-testid="analytics">{gaId}</div> }));
 vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-sync') }));
 
 const shell = ['bar', 'header'];
@@ -48,13 +48,30 @@ describe('the root layout', () => {
     expect(document.documentElement).toHaveAttribute('lang', locale);
   });
 
-  it('draws the document with the fonts, the saved cart loaded and, when it has an id, analytics', async () => {
+  // Google's tag, script and preload link alike. jsdom loads neither.
+  const googleTags = () => [...document.querySelectorAll('script, link')].filter((tag) => /google/i.test(tag.outerHTML));
+
+  it('asks Google for nothing and queues nothing without a measurement ID', async () => {
     onTestFinished(() => void vi.unstubAllEnvs());
+    vi.stubEnv('NEXT_PUBLIC_GA_ID', '');
+    await renderAt('vi', '/vi/stores');
+    expect(googleTags()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+  });
+
+  it('draws the document with the fonts, the saved cart loaded and, when it has an id, analytics', async () => {
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      delete window.dataLayer;
+      googleTags().forEach((tag) => tag.remove());
+    });
     useCartStore.setState({ hydrated: false });
     vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST');
     await renderAt('vi', '/vi/stores');
     expect(document.documentElement).toHaveClass('font');
-    expect(screen.getByTestId('analytics')).toHaveTextContent('G-TEST');
+    expect(googleTags().map((tag) => tag.getAttribute('src') ?? tag.getAttribute('href'))).toContain('https://www.googletagmanager.com/gtag/js?id=G-TEST');
+    document.title = 'Vivimoon'; // Next writes it; the page view waits for it
+    await waitFor(() => expect(queued().filter(([, name]) => name === 'page_view')).toHaveLength(1));
     await waitFor(() => expect(useCartStore.getState().hydrated).toBe(true));
   });
 
