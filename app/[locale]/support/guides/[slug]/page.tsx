@@ -66,13 +66,13 @@ export default async function GuidePage({
       guide.related.map(async (ref) => {
         if (ref.kind === 'guide') {
           const other = await support.getGuideBySlug(ref.slug);
-          return other && { href: `/${locale}/support/guides/${other.slug}`, title: other.title[locale] };
+          return other && { id: `guide/${other.slug}`, href: `/${locale}/support/guides/${other.slug}`, title: other.title[locale] };
         }
         const article = await editorial.getArticleBySlug(ref.slug);
-        return article && { href: `/${locale}/articles/${article.slug}`, title: article.title[locale] };
+        return article && { id: `article/${article.slug}`, href: `/${locale}/articles/${article.slug}`, title: article.title[locale] };
       }),
     )
-  ).filter((card): card is { href: string; title: string } => card !== null && card !== undefined);
+  ).filter((card): card is { id: string; href: string; title: string } => card !== null && card !== undefined);
 
   return (
     <PageTransition>
@@ -173,7 +173,7 @@ export default async function GuidePage({
               <h2 className="font-heading text-2xl">{copy.related}</h2>
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {related.map((card) => (
-                  <li key={card.href}>
+                  <li key={card.id}>
                     <Link href={card.href} className="block h-full rounded-xl border p-5 transition-colors hover:bg-muted">
                       <span className="text-base font-medium">{card.title}</span>
                     </Link>

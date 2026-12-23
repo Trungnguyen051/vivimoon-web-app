@@ -101,25 +101,25 @@ describe.each(locales)('the results page (%s)', (locale) => {
 
   const sortBox = () => screen.queryByRole('combobox', { name: dict.filters.sort });
 
-  it('sorts the Lens tab by the product list’s sorts without "discount", each in the address and back on page 1', () => withLongResults(async () => {
+  it('offers the product list’s sorts without "discount" on the Lens tab', () => withLongResults(async () => {
     await open(`/${locale}/search?q=lens&tab=lens`);
     expect(sortBox()).toHaveTextContent(dict.filters.sorts.default);
     await userEvent.click(sortBox()!);
     expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(
       (['default', 'bestselling', 'price-asc', 'price-desc', 'newest'] as const).map((sort) => dict.filters.sorts[sort]),
     );
+  }));
 
-    for (const sort of SEARCH_SORTS) {
-      await open(`/${locale}/search?q=lens&tab=lens&sort=${sort === 'newest' ? 'price-asc' : 'newest'}&page=2`);
-      push.mockClear();
-      await userEvent.click(sortBox()!);
-      await userEvent.click(await screen.findByRole('option', { name: dict.filters.sorts[sort] }));
-      const next = push.mock.lastCall![0] as string;
-      expect(next).toBe(`/${locale}/search?q=lens&tab=lens${sort === 'default' ? '' : `&sort=${sort}`}`);
-      await open(next);
-      expect(sortBox()).toHaveTextContent(dict.filters.sorts[sort]);
-      expect(lensSlugs()).toEqual((await mockSearch.getResults({ q: 'lens', tab: 'lens', sort })).lenses.map((lens) => lens.slug));
-    }
+  it.each(SEARCH_SORTS)('sorts the Lens tab by %s, in the address and back on page 1', (sort) => withLongResults(async () => {
+    await open(`/${locale}/search?q=lens&tab=lens&sort=${sort === 'newest' ? 'price-asc' : 'newest'}&page=2`);
+    push.mockClear();
+    await userEvent.click(sortBox()!);
+    await userEvent.click(await screen.findByRole('option', { name: dict.filters.sorts[sort] }));
+    const next = push.mock.lastCall![0] as string;
+    expect(next).toBe(`/${locale}/search?q=lens&tab=lens${sort === 'default' ? '' : `&sort=${sort}`}`);
+    await open(next);
+    expect(sortBox()).toHaveTextContent(dict.filters.sorts[sort]);
+    expect(lensSlugs()).toEqual((await mockSearch.getResults({ q: 'lens', tab: 'lens', sort })).lenses.map((lens) => lens.slug));
   }));
 
   it('draws the sort above found lenses on the Lens tab only', async () => {
