@@ -183,10 +183,10 @@ export function AddressBookForm({
       <label className="text-body-14 text-neutral-1 lg:text-body-16 flex items-center gap-2">
         <Checkbox
           // The desktop edit frames (1098:78433, 1297:31072) draw it round.
-          className={address ? 'lg:[&>input]:rounded-full' : undefined}
+          className={address ? 'lg:rounded-full' : undefined}
           checked={makeDefault}
           disabled={address?.isDefault}
-          onChange={(e) => setMakeDefault(e.target.checked)}
+          onCheckedChange={setMakeDefault}
         />
         {t.setDefault}
       </label>

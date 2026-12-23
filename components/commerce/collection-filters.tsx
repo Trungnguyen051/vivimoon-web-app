@@ -235,7 +235,7 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
         <div className="flex flex-col gap-2.5">
         {options.map((option) => (
           <label key={option.id} className="flex cursor-pointer items-center gap-2.5 text-body-16 text-neutral-1">
-            <Checkbox checked={on(option.id)} onChange={() => toggle(option.id)} />
+            <Checkbox checked={on(option.id)} onCheckedChange={() => toggle(option.id)} />
             {option.label[locale]}
           </label>
         ))}

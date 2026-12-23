@@ -164,7 +164,9 @@ describe('AddressBook', () => {
     await userEvent.click(within(await card('12 Lê Lợi, Bến Nghé, Hồ Chí Minh')).getByRole('button', { name: t.edit }));
     const box = screen.getByRole('checkbox', { name: t.setDefault });
     expect(box).toBeChecked();
-    expect(box).toBeDisabled();
+    expect(box).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(screen.getByText(t.setDefault));
+    expect(box).toBeChecked();
     expect(screen.queryByRole('button', { name: t.remove })).not.toBeInTheDocument();
   });
 

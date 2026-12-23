@@ -55,7 +55,9 @@ const ROLE = { one: 'radio', chips: 'button', checks: 'checkbox' } as const;
 // tests past 5 s on CI (#383).
 const control = (scope: HTMLElement, groupId: string, o: Option, locale: Locale = 'vi') => {
   const role = ROLE[FILTER_GROUPS.find((g) => g.id === groupId)!.control];
-  const el = role === 'button' ? within(scope).getByText(o.label[locale], { selector: 'button' }) : within(scope).getByLabelText(o.label[locale]);
+  // The kit's checkbox keeps a hidden native input beside it, which the label also names.
+  const el = role === 'button' ? within(scope).getByText(o.label[locale], { selector: 'button' })
+    : within(scope).getByLabelText(o.label[locale], { selector: ':not([aria-hidden])' });
   expect(el).toHaveRole(role);
   return el;
 };
@@ -148,7 +150,9 @@ describe('the desktop filter column (#371)', () => {
     expect(push.mock.lastCall![1]).toEqual({ scroll: false });
 
     await open(lastUrl());
-    expect(control(column(), g.id, o)).toHaveAttribute(g.control === 'chips' ? 'aria-pressed' : 'checked', g.control === 'chips' ? 'true' : '');
+    const picked = control(column(), g.id, o);
+    if (g.control === 'chips') expect(picked).toHaveAttribute('aria-pressed', 'true');
+    else expect(picked).toBeChecked();
     const narrowed = (await mockCatalog.getListing(readListing(new URLSearchParams(search)).query))!;
     expect(narrowed.total).toBeGreaterThan(0);
     expect(narrowed.total).toBeLessThan(everyLens);

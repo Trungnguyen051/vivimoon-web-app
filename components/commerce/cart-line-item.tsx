@@ -113,7 +113,7 @@ export function CartLineItem({
     <div className="flex items-start gap-3 lg:items-center lg:gap-4">
       <Checkbox
         checked={ticked}
-        onChange={(e) => onTick(line.lineKey, e.target.checked)}
+        onCheckedChange={(on) => onTick(line.lineKey, on)}
         aria-label={fill(dict.cart.selectLine, { name: title })}
       />
       {item}
