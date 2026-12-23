@@ -25,6 +25,8 @@ type Context = Parameters<NonNullable<Story['play']>>[0];
 const send = async ({ canvas, userEvent }: Context, email: string) => {
   await userEvent.type(canvas.getByRole('textbox', { name: dict.emailLabel }), email);
   await userEvent.click(canvas.getByRole('button', { name: dict.submit }));
+  // The button is off while it sends, and only sometimes keeps its focus ring after: let go of it, so the picture is the same each time.
+  (document.activeElement as HTMLElement).blur();
 };
 
 /**
