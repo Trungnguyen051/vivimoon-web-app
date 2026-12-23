@@ -1,28 +1,29 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { visitStorage } from '@/lib/utils/browser-storage';
 
 export type SessionFlag = ReturnType<typeof sessionFlag>;
 
 /**
  * An on/off mark that lasts the visit (session storage), with who to tell when it changes.
- * Storage that is blocked (private mode) reads as off and is never thrown from.
+ * With storage blocked it holds until a reload; storage that fails on a read or a write reads as off and is never thrown from.
  */
 export function sessionFlag(key: string) {
   const listeners = new Set<() => void>();
   return {
     get(): boolean {
       try {
-        return sessionStorage.getItem(key) === '1';
+        return visitStorage.getItem(key) === '1';
       } catch {
         return false;
       }
     },
     set(on: boolean) {
       try {
-        if (on) sessionStorage.setItem(key, '1');
-        else sessionStorage.removeItem(key);
+        if (on) visitStorage.setItem(key, '1');
+        else visitStorage.removeItem(key);
       } catch {
-        // Storage blocked: the mark is lost at the next page, which every caller can live with.
+        // The write failed (storage full): the mark is lost, which every caller can live with.
       }
       listeners.forEach((listener) => listener());
     },

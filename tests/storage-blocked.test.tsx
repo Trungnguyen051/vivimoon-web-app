@@ -7,6 +7,7 @@ import { useCartStore } from '@/features/cart/cart-store';
 import { readRecentSearches, writeRecentSearches } from '@/features/recent-searches/recent-searches';
 import { readRecentlyViewed, recordViewed } from '@/features/recently-viewed/recently-viewed';
 import { useDefaultRx } from '@/features/session/default-rx';
+import { sessionFlag } from '@/features/session/session-flag';
 import { useSessionStore } from '@/features/session/session-store';
 import { CheckoutView } from '@/app/[locale]/checkout/(flow)/checkout-view';
 import { QrTransferView } from '@/app/[locale]/checkout/(flow)/qr/[code]/qr-transfer-view';
@@ -107,5 +108,14 @@ describe('with site storage blocked', () => {
     await waitFor(() => expect(result.current).toMatchObject({ ready: true, defaultRx: null }));
     await act(() => result.current.save({ left: -1, right: -2 }));
     expect(result.current.defaultRx).toEqual({ left: -1, right: -2 });
+  });
+
+  it('a mark for the visit (a closed quiz card, a cleared power) holds until it is taken off', () => {
+    const flag = sessionFlag('test-flag');
+    expect(flag.get()).toBe(false);
+    flag.set(true);
+    expect(flag.get()).toBe(true);
+    flag.set(false);
+    expect(flag.get()).toBe(false);
   });
 });

@@ -15,5 +15,5 @@ export function storageOrMemory(browser: () => Storage): Pick<Storage, 'getItem'
   }
 }
 
-/** Holds the order just placed, from checkout to its success page (`vivimoon-last-order`). */
-export const orderSnapshotStorage = storageOrMemory(() => sessionStorage);
+/** What lasts the visit: the order just placed, from checkout to its success page (`vivimoon-last-order`), and the session flags. */
+export const visitStorage = storageOrMemory(() => sessionStorage);
