@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { loyalty } from '@/lib/api/resources/loyalty';
 import type { LoyaltyLookup } from '@/lib/api/schemas/loyalty';
@@ -8,14 +7,11 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../account/read-account';
 import { LoyaltyView } from './loyalty-view';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
 type Props = { params: Promise<{ locale: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
-  if (!isLocale(locale)) notFound();
-  return { title: getDictionary(locale).loyaltyLookup.title };
-}
+export const generateMetadata = fixedPageMetadata({ path: '/loyalty', listed: true, title: (dict) => dict.loyaltyLookup.title });
 
 /** The signed-in member's own result, `null` for a visitor. A failure leaves the form, which can still ask, with a line that says so. */
 async function readOwn(): Promise<LoyaltyLookup | null | 'failed'> {

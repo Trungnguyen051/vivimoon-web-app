@@ -3,6 +3,11 @@ import type { ReadingTheme } from '@/lib/api/schemas/editorial';
 import type { Tier } from '@/components/ui/tier';
 
 export const en = {
+  /** The browser tab where a page has no name of its own (Home), and the description search engines show. */
+  site: {
+    title: 'Vivimoon — High-Quality Contact Lenses',
+    description: 'Shop premium daily, monthly, and colored contact lenses at Vivimoon.',
+  },
   nav: {
     new: 'New', men: 'Men', women: 'Women', sport: 'Sport', accessories: 'Accessories', sale: 'Sale',
     about: 'About Vivimoon', products: 'Products', knowledge: 'Knowledge', support: 'Support', orderTracking: 'Track order',
@@ -491,6 +496,8 @@ export const en = {
   quickAdd: { title: 'Quick add to cart', details: 'View details' },
   search: {
     title: 'Search results for “{q}”',
+    /** The browser tab with no words searched for. */
+    noWordsTitle: 'Search',
     field: { label: 'Search words', placeholder: 'Search lenses and articles…', clear: 'Clear the words' },
     tabsLabel: 'Filter results by kind', tabLabel: '{label} ({count})',
     tabs: { all: 'All', lens: 'Lenses', blog: 'Articles' },

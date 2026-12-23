@@ -14,8 +14,8 @@ const STATUSES = [...new Set(Object.values(DISPLAY_STATUS))];
 const meta = {
   title: 'Commerce/OrderStatusPill',
   component: OrderStatusPill,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5, red text on its tint, and D9, green text on its tint); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5, red text on its tint, and D9, green text on its tint); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   render: () => (
     <div className="flex flex-wrap gap-2 bg-white p-4">
       {STATUSES.map((s) => <OrderStatusPill key={s} status={s} label={dict.orders.display[s]} />)}

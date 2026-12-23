@@ -16,6 +16,7 @@ import { productListPath } from '@/lib/products/listing-url';
 import { readSearch, searchHref, searchPath } from '@/lib/search/search-url';
 import { cn } from '@/lib/utils/cn';
 import { ArticleResults, LensResults, NothingFound } from './result-blocks';
+import { pageMetadata } from '@/lib/seo/page-metadata';
 
 type SearchPageProps = {
   params: Promise<{ locale: string }>;
@@ -24,10 +25,12 @@ type SearchPageProps = {
 
 export async function generateMetadata({ params, searchParams }: SearchPageProps): Promise<Metadata> {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
+  if (!isLocale(locale)) notFound();
   const asked = readSearch(query);
-  // The page answers both with something else: not found, or the product list.
-  if (!isLocale(locale) || !asked) return {};
-  return { title: fill(getDictionary(locale).search.title, { q: asked.q }) };
+  const t = getDictionary(locale).search;
+  // Its words are the page, so a shared link keeps them: without them this address is the product list.
+  const path = asked ? searchHref(locale, asked.q, asked.tab, asked).slice(`/${locale}`.length) : '/search';
+  return pageMetadata({ locale, path, title: asked ? fill(t.title, { q: asked.q }) : t.noWordsTitle, listed: false });
 }
 
 /**

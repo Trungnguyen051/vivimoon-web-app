@@ -3,8 +3,8 @@ import { ProductTag } from './product-tag';
 
 /** Mirrors the kit's "tag/ Product" frame: Bán chạy, then Mới. */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   title: 'UI/Product tag', component: ProductTag } satisfies Meta<typeof ProductTag>;
 
 export default meta;

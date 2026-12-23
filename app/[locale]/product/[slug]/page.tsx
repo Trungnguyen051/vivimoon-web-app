@@ -24,6 +24,15 @@ import {
 } from '@/components/ui/breadcrumb';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
+import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = titleFromRead(async ({ params }: { params: Promise<{ locale: string; slug: string }> }) => {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) notFound();
+  const product = await catalog.getProductBySlug(slug);
+  if (!product) notFound();
+  return pageMetadata({ locale, path: `/product/${slug}`, title: product.name, listed: true });
+});
 
 /**
  * The product page (spec #384). Its top follows 1095:26210 on desktop and 1129:2451 + 1129:2463 on a

@@ -19,8 +19,8 @@ type Args = { paid: boolean };
  */
 const meta = {
   title: 'Commerce/OrderDetailView',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3, D5); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3, D5); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/orders/track' } } },
   loaders: [
     async ({ args }) => {
       const order = (await mockOrders.lookUp('VVM-SEED0003', null))!;

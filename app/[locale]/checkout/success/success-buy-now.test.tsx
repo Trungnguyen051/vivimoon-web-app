@@ -12,7 +12,7 @@ async function renderSuccessPage() {
   await act(async () => {
     render(
       <Suspense fallback={null}>
-        <SuccessView order={null} locale="en" dict={getDictionary('en')} />
+        <SuccessView order={null} savedCode="VVM-TEST1" locale="en" dict={getDictionary('en')} />
       </Suspense>,
     );
     await Promise.resolve();

@@ -11,8 +11,8 @@ const t = getDictionary('vi').articles;
 const meta = {
   title: 'Knowledge/ReadingThemeChips',
   component: ReadingThemeChips,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   globals: { viewport: { value: 'mobile' } },
   /** The preview's 24px padding less 8: a phone's 16px gutter, which the row runs through to the screen's edge. */
   decorators: [(Story) => <div className="-mx-2 overflow-x-clip"><Story /></div>],

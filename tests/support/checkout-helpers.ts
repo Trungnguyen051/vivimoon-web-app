@@ -15,7 +15,7 @@ export function stubFetch(inner: (path: string, init?: RequestInit) => unknown) 
 
 /** Opens the Select labelled `label` and picks `name`, as a shopper does. */
 export async function pick(label: string, name: string) {
-  await userEvent.click(await screen.findByLabelText(label));
+  await userEvent.click(await screen.findByRole('combobox', { name: label }));
   await userEvent.click(await screen.findByRole('option', { name }));
 }
 

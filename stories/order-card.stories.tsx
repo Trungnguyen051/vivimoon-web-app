@@ -24,8 +24,8 @@ type Args = { id: 'order-seed-1' | 'order-seed-3' | 'order-seed-4' | 'order-seed
  */
 const meta = {
   title: 'Account/OrderCard',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D5), and D9 (the delivered pill's green text on its tint); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D5), and D9 (the delivered pill's green text on its tint); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders' } } },
   decorators: [(Story) => <div className="-m-6 bg-neutral-6 p-4 lg:p-10"><Story /></div>],
   // The signed-in member: the cancel and received `POST`s (the handlers' session) read the store.
   beforeEach: () => {

@@ -5,6 +5,9 @@ import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { readAccount } from '../read-account';
 import { AddressesView } from './addresses-view';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/account/addresses', listed: false, title: (dict) => dict.addresses.title });
 
 export default async function AddressesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

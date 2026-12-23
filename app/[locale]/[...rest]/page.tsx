@@ -19,3 +19,8 @@ import { notFound } from 'next/navigation';
 export default function CatchAllNotFound(): never {
   notFound();
 }
+
+/** Thrown here too, so a move to such an address inside the app is titled by `[locale]/not-found.tsx`, not with the site's default. */
+export function generateMetadata(): never {
+  notFound();
+}

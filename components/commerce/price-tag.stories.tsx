@@ -31,8 +31,8 @@ export const Regular: Story = {
 
 /** @summary A sale: the price in the primary colour, the was-price struck through and the discount. */
 export const OnSale: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { compareAtPrice: 125_000, className: 'text-body-20' },
   play: async ({ canvas }) => {
     await expect(canvas.getByText('125.000₫')).toBeVisible();

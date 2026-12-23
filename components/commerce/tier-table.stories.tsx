@@ -50,8 +50,8 @@ export const Desktop: Story = {
 /** @summary Use for the tiers on a phone (`1139:11891`): four cards to swipe, or to scroll with the arrow keys, and the footnote. */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3, D11); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3, D11); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   play: async ({ canvas }) => {
     const row = canvas.getByRole('group', { name: t.title });
     const cards = canvas.getAllByRole('heading', { level: 3 }).map((heading) => heading.parentElement!);

@@ -6,6 +6,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { PageTransition } from '@/components/layout/page-transition';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
 /**
  * The two panels as the Home frames draw them, mobile first and desktop from `lg`.
@@ -32,6 +33,8 @@ const PANELS = [
     gap: 'lg:gap-6',
   },
 ] as const;
+
+export const generateMetadata = fixedPageMetadata({ path: '/home', listed: true });
 
 /**
  * Home, the splash (ADR-0033). The locale layout leaves its bar, header and overlays

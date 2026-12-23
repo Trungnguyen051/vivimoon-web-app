@@ -113,6 +113,8 @@ The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they ar
 - An Article's body and a Policy's body are a list of blocks: paragraph, subheading or picture. No markup.
 - Backend decides which Articles are related to an Article. The storefront shows the first three; the mock returns the newest others with the same Reading Theme.
 - A Makeup Look carries a picture, the lens it wears and, when there is one, a video. The storefront shows the play control only when a video is present. The mock returns five, the last without a video.
+- The sitemap reads the storefront's whole lists: every lens (`catalog.listProducts`), Article (`editorial.listArticles`), guide and Collection. An Article list asked for with no size is the whole list, not a first window: a shorter answer leaves pages out of the sitemap with no error.
+- An address name (the slug of a lens, a Collection, an Article or a guide) holds lower-case ASCII letters, digits and hyphens only. A Vietnamese letter or a space makes the page not found, and an `&` makes the whole sitemap unreadable.
 - An Article never has the address name `makeup-looks`: `/articles/makeup-looks` is the page "Xem tất cả video" opens, and it would hide that Article.
 - Backend supplies the FAQ Entries and their order. The mock returns the eight questions the design draws.
 - Backend supplies the eight Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`, `promotions`, `complaints`): title, optional picture, and the body once its text exists. A Policy with no body shows its title only; an unknown name answers nothing and the page is not found. The mock holds the returns text the design draws; the other seven have no text in the design yet.

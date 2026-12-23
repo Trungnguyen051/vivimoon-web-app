@@ -14,8 +14,12 @@ const t = getDictionary('vi').articles.makeupLooks;
 const show = (looks = cards) => render(<MakeupLooks looks={looks} allHref="/vi/articles/makeup-looks" dict={t} />);
 const card = (title: string) => screen.getByRole('heading', { level: 3, name: title }).closest<HTMLElement>('[data-slot="makeup-look"]')!;
 
-/** jsdom plays nothing: `play`, `pause` and `paused` stand in, firing what a browser fires. A video runs when a test fires `playing`. */
+/**
+ * jsdom plays nothing: `play`, `pause` and `paused` stand in, firing what a browser fires. A video runs when a test fires `playing`.
+ * It lays nothing out either, so the section is given a width: one of none reads as hidden.
+ */
 const media = () => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1440);
   const on = new Set<HTMLMediaElement>();
   vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(function (this: HTMLMediaElement) { return !on.has(this); });
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) { on.add(this); fireEvent.play(this); });
@@ -150,6 +154,17 @@ describe('MakeupLooks', () => {
     expect(video.paused).toBe(false);
     resize!(0);
     expect(video.paused).toBe(true);
+  });
+
+  // A keyboard's play key calls `play()` on the last video, which may be one the page has since hidden.
+  it('pauses at once a video that starts while the section has no width', async () => {
+    media();
+    show();
+    const { video } = parts(1);
+    Object.defineProperty(video.closest('section'), 'offsetWidth', { value: 0 });
+    await video.play();
+    expect(video.paused).toBe(true);
+    atRest(1);
   });
 
   it.each(['while it loads', 'after it started'])('goes back to rest when the video breaks %s, and the next press loads it again', async (when) => {

@@ -11,8 +11,8 @@ const meta = {
   title: 'Search/ArticleRow',
   component: ArticleRow,
   args: { article, locale: 'vi', dict: getDictionary('vi') },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('link')).toHaveAttribute('href', `/vi/articles/${article.slug}`);
     // The title is not coloured, whatever was typed (`1334:33717`).

@@ -13,8 +13,8 @@ const dict = getDictionary('vi').tracking;
 const meta = {
   title: 'Commerce/OrderLookupForm',
   component: OrderLookupForm,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { locale: 'vi', dict },
   render: (args) => (
     <div className="max-w-[394px]">

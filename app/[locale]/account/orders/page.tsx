@@ -8,6 +8,9 @@ import { parseOrderPage, parseOrderTab } from '@/lib/orders/display-status';
 import { firstParam } from '@/lib/utils/search-params';
 import { readAccount } from '../read-account';
 import { OrdersView } from './orders-view';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/account/orders', listed: false, title: (dict) => dict.orders.title });
 
 /** `/account/orders?status=&page=`: the tab and the page are the address, so Back returns to them (ADR 0039). */
 export default async function OrderHistoryPage({ params, searchParams }: {

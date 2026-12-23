@@ -85,7 +85,7 @@ describe('with site storage blocked', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
     checkout.unmount();
 
-    render(<SuccessView order={null} locale="en" dict={dict} />);
+    render(<SuccessView order={null} savedCode="VVM-X" locale="en" dict={dict} />);
     await waitFor(() => expect(useCartStore.getState().lines).toEqual([]));
   });
 

@@ -1,6 +1,11 @@
 import type { Dictionary } from './en';
 
 export const vi: Dictionary = {
+  /** The browser tab where a page has no name of its own (Home), and the description search engines show. */
+  site: {
+    title: 'Vivimoon — Kính áp tròng chất lượng cao',
+    description: 'Mua kính áp tròng theo ngày, theo tháng và kính áp tròng màu cao cấp tại Vivimoon.',
+  },
   nav: {
     new: 'Mới', men: 'Nam', women: 'Nữ', sport: 'Thể thao', accessories: 'Phụ kiện', sale: 'Giảm giá',
     about: 'Về Vivimoon', products: 'Sản phẩm', knowledge: 'Kiến thức', support: 'Hỗ trợ', orderTracking: 'Tra cứu đơn hàng',
@@ -499,6 +504,8 @@ export const vi: Dictionary = {
   search: {
     /** The results page's title as each width writes it (`1336:33286`, `1351:23951`); the browser tab carries the desktop one. */
     title: 'Kết quả tìm kiếm cho “{q}”',
+    /** The browser tab with no words searched for. */
+    noWordsTitle: 'Tìm kiếm',
     field: { label: 'Từ khoá tìm kiếm', placeholder: 'Tìm mẫu lens, bài viết…', clear: 'Xoá từ khoá' },
     tabsLabel: 'Lọc kết quả theo loại', tabLabel: '{label} ({count})',
     tabs: { all: 'Tất cả', lens: 'Lens', blog: 'Bài viết' },

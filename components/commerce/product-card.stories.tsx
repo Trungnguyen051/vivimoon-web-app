@@ -26,8 +26,8 @@ const viewed = { ...lens('mystic-daily-colored'), cardBadge: undefined, discount
  * mobile cards in `1253:43357` (165.5 wide, the buttons stacked).
  */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D5); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D5); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   title: 'Commerce/ProductCard',
   component: ProductCard,
   args: { locale: 'vi', dict, product: plain },

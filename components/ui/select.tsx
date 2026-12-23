@@ -1,9 +1,13 @@
 "use client"
 
+import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 
 import { cn } from "@/lib/utils/cn"
 import { ChevronDown, ChevronUp } from "@untitledui/icons"
+
+/** The trigger's element, for the open list to take its name from: Base UI leaves the list unnamed (#516). */
+const TriggerContext = React.createContext<React.RefObject<HTMLButtonElement | null>>({ current: null })
 
 /**
  * A dropdown to pick one value from a list (#275), built on Base UI. Compose it with
@@ -12,7 +16,14 @@ import { ChevronDown, ChevronUp } from "@untitledui/icons"
  *
  * @summary Dropdown for picking one value from a list.
  */
-const Select = SelectPrimitive.Root
+function Select<Value, Multiple extends boolean | undefined = false>(props: SelectPrimitive.Root.Props<Value, Multiple>) {
+  const trigger = React.useRef<HTMLButtonElement>(null)
+  return (
+    <TriggerContext value={trigger}>
+      <SelectPrimitive.Root {...props} />
+    </TriggerContext>
+  )
+}
 
 // Exported so the story can draw the open list statically (#275): white, 8px corners, Card/1 shadow.
 export const selectListClass = "rounded-lg bg-white text-neutral-1 shadow-card-1"
@@ -49,7 +60,7 @@ function SelectTrigger({
   variant = "field",
   children,
   ...props
-}: SelectPrimitive.Trigger.Props & {
+}: Omit<SelectPrimitive.Trigger.Props, "ref"> & {
   /** `sm` is the compact trigger used in cart lines; `default` fits forms. */
   size?: "sm" | "default"
   /** `field` is the boxed look for forms; `underline` is the borderless sort control. */
@@ -57,6 +68,7 @@ function SelectTrigger({
 }) {
   return (
     <SelectPrimitive.Trigger
+      ref={React.useContext(TriggerContext)}
       data-slot="select-trigger"
       data-size={size}
       data-variant={variant}
@@ -92,6 +104,19 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
+  const triggerRef = React.useContext(TriggerContext)
+  // The name is copied, not pointed at: a browser reads a list labelled by a combobox as the combobox's value ("Mới nhất"), not its name.
+  // shortcut: copied once, when the list first mounts (the trigger's first focus or open); redo it on change if a trigger is ever renamed in place.
+  const nameByTrigger = React.useCallback(
+    (list: HTMLElement | null) => {
+      const trigger = triggerRef.current
+      if (!list || !trigger) return
+      const labelledBy = trigger.getAttribute("aria-labelledby")
+      if (labelledBy) list.setAttribute("aria-labelledby", labelledBy)
+      else list.setAttribute("aria-label", trigger.getAttribute("aria-label") ?? trigger.labels[0]?.textContent ?? "")
+    },
+    [triggerRef]
+  )
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
@@ -112,7 +137,7 @@ function SelectContent({
           {...props}
         >
           <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
+          <SelectPrimitive.List ref={nameByTrigger}>{children}</SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>

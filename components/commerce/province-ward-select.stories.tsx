@@ -23,8 +23,8 @@ type Story = StoryObj<typeof meta>;
 
 /** @summary Use it before a province is picked: the ward is disabled. */
 export const Empty: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => { await expect(canvas.getByLabelText(t.ward)).toBeDisabled(); },
 };
@@ -42,8 +42,8 @@ export const Loading: Story = {
 };
 /** @summary When the read fails: one notice under the selects, with "Thử lại". */
 export const Failed: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { failed: true },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent, args }) => {
@@ -53,6 +53,6 @@ export const Failed: Story = {
 };
 /** @summary The pair on a phone. */
 export const Mobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { province: 'Hà Nội', wards: locations['Hà Nội'] }, globals: { viewport: { value: 'mobile' } } };
