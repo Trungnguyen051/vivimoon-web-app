@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
 import { Suspense } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -326,6 +327,17 @@ describe('Checkout form: placing the order', () => {
     expect(snapshot).not.toHaveProperty('email');
   });
 
+  // The success address needs it when the server cannot name the order: a saved QR order is never thanked for there.
+  it.each(paymentMethodTypeSchema.options)('saves the payment method the placed order says, %s, with the success snapshot', async (method) => {
+    api(() => json({ ok: true, data: { ...ORDER, payment: { method, status: 'pending' } } }));
+    await renderCheckoutPage();
+    await fillCheckoutForm();
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ paymentMethod: method });
+  });
+
   it.each([
     { storage: 'free', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
     { storage: 'full', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
@@ -345,7 +357,7 @@ describe('Checkout form: placing the order', () => {
 
     // The success page still knows the order: its lines leave the cart.
     cleanup();
-    render(<SuccessView order={null} locale="en" dict={dict} />);
+    render(<SuccessView order={null} savedCode="VVM-X" locale="en" dict={dict} />);
     await waitFor(() => expect(useCartStore.getState().lines).toEqual([]));
   });
 

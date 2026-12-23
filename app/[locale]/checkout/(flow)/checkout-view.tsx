@@ -190,6 +190,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
         value: result.data.totals.total,
         lines,
         isBuyNow,
+        // The success page's only way to know a QR order when the server cannot name it (success-view.tsx).
+        paymentMethod: result.data.payment.method,
       }),
     );
     router.push(placedOrderPath(result.data, locale));
