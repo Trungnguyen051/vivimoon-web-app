@@ -1,111 +1,143 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import SupportPage from './page';
-import { faqEntries } from '@/content/mock';
-import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { en } from '@/lib/i18n/dictionaries/en';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { support } from '@/lib/api/resources/support';
+import type { FaqEntry } from '@/lib/api/schemas/support';
 import { locales } from '@/lib/i18n/config';
-import { filterFaqEntries } from '@/lib/support/faq-filter';
-import { FEATURED_LIMIT } from '@/lib/api/resources/support/mock';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import ArticlePage from '@/app/[locale]/articles/[slug]/page';
+import GuidePage from '@/app/[locale]/support/guides/[slug]/page';
+import { policyAt } from '@/tests/policy-at';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import SupportPage from './page';
 
-const hub = viDict.support.hub;
-const featured = faqEntries.filter((entry) => entry.featured);
+afterEach(() => vi.restoreAllMocks());
 
-async function renderHub() {
-  return render(await SupportPage({ params: Promise.resolve({ locale: 'vi' }) }));
-}
+const renderHub = async (locale: string) => render(await SupportPage({ params: Promise.resolve({ locale }) }));
+
+/** The one drawn list of cards (`1358:27945`) and of questions (`1330:72764`), each in its order. */
+const CARDS = ['Đổi trả & bảo hành', 'Vận chuyển', 'Thanh toán', 'Bảo mật thông tin', 'Thành viên Vivimoon', 'Điều khoản điều kiện'];
+const QUESTIONS = [
+  'Đăng ký hội viên có mất phí không? Cách tham gia như thế nào?',
+  'Hạng thẻ được xét dựa trên tiêu chí nào?',
+  'Sau bao lâu thì hệ thống update tổng tiền mua hàng?',
+  'Hạng thẻ có bị reset theo năm không?',
+  'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?',
+  'Ưu đãi sinh nhật áp dụng thế nào? Tôi có sửa được ngày sinh không?',
+  'Điều kiện để được Freeship là gì?',
+  'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?',
+];
 
 describe('the Support hub', () => {
-  it('asks the hero question and offers a box that searches the FAQ page', async () => {
-    await renderHub();
-    const box = screen.getByRole('searchbox', { name: hub.searchLabel });
+  it('shows the title, the cards, the questions and the contact block as drawn, and nothing else', async () => {
+    const { container } = await renderHub('vi');
 
-    expect(screen.getByRole('heading', { level: 1, name: hub.heroTitle })).toBeInTheDocument();
-    expect(box).toHaveAttribute('name', 'q');
-    expect(box.closest('form')).toHaveAttribute('action', '/vi/support/faq');
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'Hỗ trợ', 'Câu hỏi thường gặp', ...QUESTIONS, 'Cần hỗ trợ thêm?',
+    ]);
+    // The cards stand between the title and the questions; after them come the three contact links.
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([
+      ...CARDS, 'Hotline 0909.000.000', 'vivimoon@gmail.com', 'Chat Zalo / Messenger',
+    ]);
+    const lastCard = screen.getByRole('link', { name: CARDS[5] });
+    const order = [screen.getByRole('heading', { level: 1 }), lastCard, screen.getByRole('heading', { name: 'Câu hỏi thường gặp' })];
+    for (const [i, el] of order.slice(1).entries()) {
+      expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // No search box, no order lookup form.
+    expect(container.querySelector('form, input')).toBeNull();
+    expect(container).not.toHaveTextContent(/Facebook|Instagram/);
   });
 
-  it('offers the common searches as links carrying their own query', async () => {
-    await renderHub();
-    const chips = screen.getByRole('navigation', { name: hub.commonSearches });
+  it.each(locales)('opens the Policy page of every card (%s)', async (locale) => {
+    const policies = await support.listHubPolicies();
+    await renderHub(locale);
+    const hrefs = policies.map((policy) => screen.getByRole('link', { name: policy.title[locale] }).getAttribute('href')!);
+    cleanup();
 
-    expect(within(chips).getAllByRole('link')).toHaveLength(hub.chips.length);
-    for (const chip of hub.chips) {
-      expect(within(chips).getByRole('link', { name: chip }))
-        .toHaveAttribute('href', `/vi/support/faq?q=${encodeURIComponent(chip)}`);
+    expect(hrefs).toHaveLength(CARDS.length);
+    for (const [i, href] of hrefs.entries()) {
+      render(await policyAt(href));
+      expect(screen.getByRole('heading', { level: 1 }), href).toHaveTextContent(policies[i].title[locale]);
+      cleanup();
     }
   });
 
-  it('renders the five featured questions with their authored short answers', async () => {
-    await renderHub();
+  it.each(locales)('keeps the order of the Policies and the questions the reads return (%s)', async (locale) => {
+    const policies = (await support.listHubPolicies()).toReversed();
+    const entries = (await support.listFaqEntries()).toReversed();
+    vi.spyOn(support, 'listHubPolicies').mockResolvedValue(policies);
+    vi.spyOn(support, 'listFaqEntries').mockResolvedValue(entries);
+    await renderHub(locale);
 
-    expect(featured).toHaveLength(5);
-    for (const entry of featured) {
-      expect(screen.getByRole('heading', { level: 3, name: entry.question.vi })).toBeInTheDocument();
-      expect(screen.getByText(entry.shortAnswer.vi)).toBeInTheDocument();
+    expect(screen.getAllByRole('link').slice(0, policies.length).map((a) => a.textContent)).toEqual(policies.map((p) => p.title[locale]));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(entries.map((e) => e.question[locale]));
+  });
+
+  it.each(locales)('starts with every question closed and opens each in place (%s)', async (locale) => {
+    const user = userEvent.setup();
+    const entries = await support.listFaqEntries();
+    await renderHub(locale);
+
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveAttribute('aria-expanded', 'false');
+    for (const entry of entries) {
+      expect(screen.queryByText(entry.answer[locale][0])).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: entry.question[locale] }));
+      for (const paragraph of entry.answer[locale]) expect(screen.getByText(paragraph)).toBeVisible();
+    }
+    // None of the drawn answers carries a link, so none shows an empty list of them.
+    expect(screen.queryByRole('list', { name: getDictionary(locale).support.answerLinks })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('shows the links of an open answer, each opening its page (%s)', async (locale) => {
+    const [entry] = await support.listFaqEntries();
+    const [guide] = await support.listGuides();
+    const links: FaqEntry['links'] = [
+      { href: `/support/guides/${guide.slug}`, label: { vi: 'Hướng dẫn', en: 'The guide' } },
+      { href: '/articles/mau-lens-hop-tong-da-vang', label: { vi: 'Bài viết', en: 'The article' } },
+    ];
+    vi.spyOn(support, 'listFaqEntries').mockResolvedValue([{ ...entry, links }]);
+    await renderHub(locale);
+    await userEvent.click(screen.getByRole('button', { name: entry.question[locale] }));
+    const list = within(screen.getByRole('list', { name: getDictionary(locale).support.answerLinks }));
+    const hrefs = links.map((link) => list.getByRole('link', { name: link.label[locale] }).getAttribute('href')!);
+    cleanup();
+
+    expect(hrefs).toEqual(links.map((link) => `/${locale}${link.href}`));
+    for (const [i, Page] of [GuidePage, ArticlePage].entries()) {
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(hrefs[i], { stripLocale: true })), hrefs[i]).toEqual({ viaDynamic: true });
+      render(await Page({ params: Promise.resolve({ locale, slug: hrefs[i].split('/').at(-1)! }) }));
+      expect(screen.getByRole('heading', { level: 1 }), hrefs[i]).toBeInTheDocument();
+      cleanup();
     }
   });
 
-  /**
-   * The short answer is authored, never a truncation — a sentence cut mid-word on the
-   * first screen of the help section reads as a bug rather than as a summary.
-   */
-  it('shows a short answer that is not a prefix of the full one', async () => {
-    for (const entry of featured) {
-      const full = entry.answer.vi.join(' ');
-      expect(entry.shortAnswer.vi.trim()).not.toBe('');
-      expect(full.startsWith(entry.shortAnswer.vi)).toBe(false);
-      expect(entry.shortAnswer.vi.endsWith('…')).toBe(false);
-    }
+  it.each(locales)('leaves the questions out whole when there is none, and the cards likewise (%s)', async (locale) => {
+    vi.spyOn(support, 'listFaqEntries').mockResolvedValue([]);
+    vi.spyOn(support, 'listHubPolicies').mockResolvedValue([]);
+    await renderHub(locale);
+    const { nav, support: t } = getDictionary(locale);
+
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual([nav.support, t.contact.title]);
+    // The contact block's list only.
+    expect(screen.getAllByRole('list')).toHaveLength(1);
   });
 
-  it('points every card at its own answer, with the Topic the sidebar will show', async () => {
-    await renderHub();
-    const links = screen.getAllByRole('link', { name: hub.seeDetail });
+  it.each([
+    ['vi', 'Đội ngũ CSKH Vivimoon hỗ trợ 8:00 – 22:00 mỗi ngày.', 'Chat Zalo / Messenger'],
+    ['en', 'The Vivimoon care team is here 8:00 – 22:00 every day.', 'Chat on Zalo / Messenger'],
+  ] as const)('says when a person answers, starts the call and the message, and opens Zalo (%s)', async (locale, hours, chat) => {
+    await renderHub(locale);
+    const contact = within(screen.getByRole('region', { name: getDictionary(locale).support.contact.title }));
 
-    expect(links).toHaveLength(featured.length);
-    links.forEach((link, i) => {
-      const entry = featured[i];
-      expect(link).toHaveAttribute('href', `/vi/support/faq?category=${entry.topic}#faq-${entry.slug}`);
-    });
+    expect(contact.getByText(hours)).toBeInTheDocument();
+    expect(contact.getByRole('link', { name: 'Hotline 0909.000.000' })).toHaveAttribute('href', 'tel:0909000000');
+    expect(contact.getByRole('link', { name: 'vivimoon@gmail.com' })).toHaveAttribute('href', 'mailto:vivimoon@gmail.com');
+    expect(contact.getByRole('link', { name: chat })).toHaveAttribute('href', 'https://zalo.me/0909000000');
+    expect(contact.getAllByRole('link')).toHaveLength(3);
   });
 
-  it('opens the unfiltered FAQ page from the see-all control', async () => {
-    await renderHub();
-
-    expect(screen.getByRole('link', { name: hub.seeAllFaq })).toHaveAttribute('href', '/vi/support/faq');
-  });
-
-  /** The stub it replaced is gone, and so is the copy that served it. */
-  it('no longer says the hub is coming', async () => {
-    await renderHub();
-
-    expect('comingSoon' in viDict.support).toBe(false);
-  });
-
-  /**
-   * A chip is an entry point, and one that lands on "no questions match" is worse than
-   * one fewer. These are measured against the real filter rather than translated from
-   * the other locale's list: `returns` and `prescription` both read fine and found
-   * nothing useful, because the words appear only inside full answers — which the
-   * search deliberately does not read (ADR-0020).
-   */
-  it.each(locales)('%s: every common-search chip finds at least one answer', (locale) => {
-    const dict = locale === 'vi' ? viDict : en;
-
-    for (const chip of dict.support.hub.chips) {
-      expect(
-        filterFaqEntries(faqEntries, { q: chip }).length,
-        `${locale} chip "${chip}" lands on an empty FAQ page`,
-      ).toBeGreaterThan(0);
-    }
-  });
-
-  /** The row is drawn five across, so the resource must not hand back a sixth. */
-  it('shows no more cards than the row has places', async () => {
-    await renderHub();
-
-    expect(screen.getAllByRole('link', { name: hub.seeDetail }).length)
-      .toBeLessThanOrEqual(FEATURED_LIMIT);
+  it('is not found under an unknown locale', async () => {
+    await expect(SupportPage({ params: Promise.resolve({ locale: 'fr' }) })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
   });
 });

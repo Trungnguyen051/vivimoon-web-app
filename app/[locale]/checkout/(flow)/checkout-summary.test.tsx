@@ -101,7 +101,6 @@ describe('Checkout summary — desktop', () => {
     await screen.findByText('Subtotal (3)');
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /edit cart/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(dict.returnPolicy.terms, { exact: false })).not.toBeInTheDocument();
     expect(screen.queryByText(/promo code|change code/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /place order/i })).not.toBeInTheDocument();
   });

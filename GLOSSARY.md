@@ -217,11 +217,11 @@ How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 t
 _Avoid_: Lifespan, Duration, Replacement schedule, Wear duration (one concept — Expiry is the canonical shopper-facing term; `replacement` is the wire name only)
 
 **Topic**:
-One of the six subjects a Guide is filed under: Người mới đeo lens, Chọn lens & độ cận, Đơn hàng & thanh toán, Giao hàng, Đổi trả & bảo hành, Tài khoản & ưu đãi. Every Guide carries exactly one. A Topic is no longer shown for FAQ Entries: the Support hub lists them all in one list (ADR-0032).
+One of the six subjects a Guide is filed under: Người mới đeo lens, Chọn lens & độ cận, Đơn hàng & thanh toán, Giao hàng, Đổi trả & bảo hành, Tài khoản & ưu đãi. Every Guide carries exactly one. It files Guides only, and no screen names it: an FAQ Entry carries none, and the Support hub shows every one in one list (ADR-0032).
 _Avoid_: Category, help category, support section; `chủ đề đọc` — that is a Reading Theme
 
 **FAQ Entry**:
-One question Vivimoon answers, with its answer in every supported locale. FAQ Entries are listed on the Support hub, each opening in place, in the order the backend returns them. An answer may carry links to Guides, Articles or elsewhere in the storefront; those links are a field beside the prose, not markup inside it, so an answer still needs no parser.
+One question Vivimoon answers: a question, its answer in every supported locale, and nothing that files or ranks it. FAQ Entries are listed on the Support hub, each opening in place, in the order the backend returns them. An answer may carry links to Guides, Articles or elsewhere in the storefront; those links are a field beside the prose, not markup inside it, so an answer still needs no parser.
 _Avoid_: FAQ (ambiguous with the page that lists them), Question, Help item
 
 **Guide**:

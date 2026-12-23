@@ -114,6 +114,8 @@ The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they ar
 - The lens count in an article's closing banner is counted from the collection it opens, never authored.
 - Backend supplies the FAQ Entries and their order. The mock returns the eight questions the design draws.
 - Backend supplies the eight Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`, `promotions`, `complaints`): title, optional picture, and the body once its text exists. A Policy with no body shows its title only; an unknown name answers nothing and the page is not found. The mock holds the returns text the design draws; the other seven have no text in the design yet.
+- Backend decides which Policies the Support hub shows a card for, and their order. The mock returns the six drawn, `returns-warranty`, `shipping`, `payment`, `privacy`, `membership` and `terms`; the footer links the other two.
+- An FAQ Entry is a slug, a question, an answer (paragraphs per language) and its links (a path with no locale, and a label). The storefront shows them all, each closed at first; with none it leaves the section out.
 - Return and warranty terms are Policy content. The storefront states no window of its own.
 
 ## Products Home and the product list

@@ -4,7 +4,7 @@ import { CardAccordion } from './card-accordion';
  * "Lens này có êm không?" (spec #384): the lens's questions as the drawn accordion, the first open.
  * Desktop (1095:27938) draws no heading over it, so there the heading is read but not shown.
  *
- * @summary The product page's questions about wearing the lens; for the support centre's FAQ use its own page.
+ * @summary The product page's questions about wearing the lens; the shop's own FAQ is on the Support hub.
  */
 export function BeginnerFaq({ title, entries }: {
   /** The section's heading, already in the page's language. */

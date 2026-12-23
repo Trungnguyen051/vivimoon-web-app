@@ -513,7 +513,7 @@ describe('CartPage — sign-in (#204)', () => {
     expect(screen.getByRole('checkbox', { name: /Hazel/ })).not.toBeChecked();
   });
 
-  it('draws none of the removed blocks: points prompt, payment chips, returns box, VAT line, in-card button (spec #399)', async () => {
+  it('draws none of the removed blocks: points prompt, payment chips, VAT line, in-card button (spec #399)', async () => {
     realPricing();
     useSessionStore.setState({ status: 'anonymous' });
     useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30', 2)], hydrated: true });
@@ -522,7 +522,6 @@ describe('CartPage — sign-in (#204)', () => {
     await screen.findByText('Subtotal (2)');
     expect(screen.queryByText(/Sign in to use .* points/)).not.toBeInTheDocument();
     expect(screen.queryByText('Cash on delivery')).not.toBeInTheDocument();
-    expect(screen.queryByText(getDictionary('en').returnPolicy.terms)).not.toBeInTheDocument();
     expect(screen.queryByText(/VAT included/)).not.toBeInTheDocument();
     expect(screen.queryByText('Proceed to checkout')).not.toBeInTheDocument();
     // "Đặt hàng" is the only way to checkout.

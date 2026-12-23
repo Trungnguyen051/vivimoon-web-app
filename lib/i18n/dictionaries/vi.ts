@@ -477,10 +477,6 @@ export const vi: Dictionary = {
   },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
   quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
-  /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
-  returnPolicy: {
-    terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
-  },
   search: {
     /** The results page's title as each width writes it (`1336:33286`, `1351:23951`); the browser tab carries the desktop one. */
     title: 'Kết quả tìm kiếm cho “{q}”',
@@ -644,45 +640,14 @@ export const vi: Dictionary = {
     badge: 'Đã thông báo Bộ Công Thương',
   },
   support: {
-    hub: {
-      heroTitle: 'Vivimoon giúp gì được cho bạn nè?',
-      heroSubtitle: 'Gõ câu hỏi của bạn, hoặc xem những điều người mới hay băn khoăn nhất.',
-      searchLabel: 'Tìm câu hỏi',
-      searchPlaceholder: 'Bạn đang thắc mắc điều gì?',
-      commonSearches: 'Hay được hỏi',
-      featuredTitle: 'Người mới hay hỏi',
-      seeDetail: 'Xem chi tiết',
-      seeAllFaq: 'XEM TẤT CẢ CÁC CÂU HỎI THƯỜNG GẶP',
-      chips: ['đeo lens', 'độ cận', 'giao hàng', 'đổi trả'],
-    },
-    /* PROVISIONAL — owner: Vivimoon. The policy windows below (15 days, 30 days,
-       300.000₫) are plausible rather than confirmed. */
-    service: {
-      topicsTitle: 'Chọn chủ đề bạn cần',
-      policiesTitle: 'Chính sách nhanh',
-      trackingTitle: 'Theo dõi đơn hàng của bạn',
-      contactTitle: 'Vẫn cần người thật?',
-      contactSubtitle: 'Vivimoon trả lời trong giờ hành chính, thứ Hai đến thứ Bảy.',
-      channels: {
-        hotline: 'Hotline',
-        email: 'Email',
-        facebook: 'Facebook',
-        instagram: 'Instagram',
-      },
-      policies: {
-        shipping: { title: 'Giao hàng & phí vận chuyển', body: 'Nội thành 1–2 ngày làm việc, tỉnh xa 3–5 ngày. Miễn phí vận chuyển cho đơn từ 300.000₫.' },
-        returns: { title: 'Đổi trả', body: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở.' },
-        warranty: { title: 'Bảo hành', body: 'Lens lỗi do nhà sản xuất được đổi mới trong 30 ngày, kèm ảnh chụp tem và vỉ.' },
-        payment: { title: 'Thanh toán', body: 'Chuyển khoản, ví điện tử, thẻ nội địa và quốc tế, hoặc thanh toán khi nhận hàng.' },
-      },
-    },
-    topics: {
-      'nguoi-moi-deo-lens': 'Người mới đeo lens',
-      'chon-lens-va-do-can': 'Chọn lens & độ cận',
-      'don-hang-va-thanh-toan': 'Đơn hàng & thanh toán',
-      'giao-hang': 'Giao hàng',
-      'doi-tra-va-bao-hanh': 'Đổi trả & bảo hành',
-      'tai-khoan-va-uu-dai': 'Tài khoản & ưu đãi',
+    faqTitle: 'Câu hỏi thường gặp',
+    /** Names the links under an answer for a screen reader. */
+    answerLinks: 'Xem thêm',
+    contact: {
+      title: 'Cần hỗ trợ thêm?',
+      hours: 'Đội ngũ CSKH Vivimoon hỗ trợ {hours} mỗi ngày.',
+      hotline: 'Hotline {number}',
+      chat: 'Chat Zalo / Messenger',
     },
     guide: {
       updatedOn: 'Cập nhật',
@@ -697,18 +662,6 @@ export const vi: Dictionary = {
       feedbackNo: 'CHƯA',
       feedbackThanks: 'Cảm ơn bạn đã phản hồi nha!',
       feedbackError: 'Chưa ghi nhận được. Bạn thử lại giúp mình nhé.',
-    },
-    faq: {
-      title: 'Câu hỏi thường gặp',
-      allTopics: 'Tất cả',
-      topicNav: 'Chủ đề hỗ trợ',
-      answerLinks: 'Xem thêm',
-      searchLabel: 'Tìm câu hỏi',
-      searchPlaceholder: 'Bạn đang thắc mắc điều gì?',
-      noResults: 'Chưa có câu hỏi nào khớp với tìm kiếm này',
-      noneInTopic: 'Chủ đề này chưa có câu hỏi nào',
-      clearSearch: 'Xem tất cả câu hỏi',
-      resultsFor: 'Kết quả cho',
     },
   },
   /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */
