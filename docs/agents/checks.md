@@ -11,6 +11,8 @@ Run only:
 - the repo-wide guards: `npx vitest run --project unit tests`. They read the whole source (a banned word, a missing title), so `--changed` cannot tell that your change touches them. About 6 seconds;
 - the story files you wrote or changed: `npx vitest run --project storybook <story files>`. It takes seconds and checks the play function, accessibility and layout. It compares no picture and writes none.
 
+A test that times out (20 s) while other builds run is re-run alone, by its file, before it counts as red.
+
 Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here, nor `npx storybook tools test run` without story files (it runs every story). They are CI's.
 
 ## In CI (`.github/workflows/ci.yml`)

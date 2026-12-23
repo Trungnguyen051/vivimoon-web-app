@@ -2,6 +2,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+const STORAGE = "Use deviceStorage or visitStorage from lib/utils/browser-storage, or sessionFlag from features/session.";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -39,17 +41,12 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["components/**", "features/**", "app/**"],
-    ignores: [
-      "features/session/**",
-      "**/*.test.{ts,tsx}",
-      "app/[[]locale]/checkout/(flow)/checkout-view.tsx",
-      "app/[[]locale]/checkout/success/success-view.tsx",
-      "app/[[]locale]/checkout/(flow)/qr/[[]code]/qr-transfer-view.tsx",
-    ],
+    // A browser that blocks storage throws on the read of either name: checkout, cart and every page failed there (#494).
+    files: ["components/**", "features/**", "app/**", "lib/**"],
+    ignores: ["lib/utils/browser-storage.ts", "**/*.test.{ts,tsx}", "**/*.stories.tsx"],
     rules: {
-      "no-restricted-globals": ["error", { name: "sessionStorage", message: "Use sessionFlag from features/session." }],
-      "no-restricted-properties": ["error", { object: "window", property: "sessionStorage", message: "Use sessionFlag from features/session." }],
+      "no-restricted-globals": ["error", ...["localStorage", "sessionStorage"].map((name) => ({ name, message: STORAGE }))],
+      "no-restricted-properties": ["error", ...["window", "globalThis", "self"].flatMap((object) => ["localStorage", "sessionStorage"].map((property) => ({ object, property, message: STORAGE })))],
     },
   },
   // Override default ignores of eslint-config-next.
