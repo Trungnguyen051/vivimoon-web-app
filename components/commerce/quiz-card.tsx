@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { XClose } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { QuizQuestion, TileFilter } from '@/lib/api/schemas/discovery';
-import { filtersHref, setFilters } from '@/lib/products/listing-url';
+import { filtersHref, productListPath, setFilters } from '@/lib/products/listing-url';
 import { showQuizCard } from '@/lib/products/plp-card';
 import { cn } from '@/lib/utils/cn';
 import { sessionFlag, useSessionFlag } from '@/features/session/session-flag';
@@ -195,4 +196,14 @@ export function ListingQuizCard({
       />
     </div>
   );
+}
+
+/**
+ * A link to the product list for a shopper who asks for the quiz: a press shows its card there again, closed or answered before
+ * in the visit. For any other way to the list use a plain `Link`.
+ *
+ * @summary The link behind `QuizCta`'s button.
+ */
+export function ListingQuizLink({ locale, className, children }: { locale: Locale; className?: string; children: ReactNode }) {
+  return <Link href={productListPath(locale)} className={className} onClick={() => quizDone.set(false)}>{children}</Link>;
 }

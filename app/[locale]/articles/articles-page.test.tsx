@@ -347,4 +347,25 @@ describe('the Knowledge list’s other blocks', () => {
     render(await CollectionPage({ params: Promise.resolve({ locale, slug: 'all-lenses' }), searchParams: Promise.resolve({}) }));
     expect(screen.getByRole('heading', { level: 2, name: getDictionary(locale).quiz.title })).toBeInTheDocument();
   });
+
+  it('brings the quiz card back on the product list after it was closed, by a press on the phone’s quiz button only', async () => {
+    const user = userEvent.setup();
+    const openProductList = async () => {
+      cleanup();
+      render(await CollectionPage({ params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve({}) }));
+    };
+    const card = () => screen.queryByRole('heading', { level: 2, name: dict.quiz.title });
+    await openProductList();
+    await user.click(screen.getByRole('button', { name: dict.quiz.close }));
+    expect(card()).toBeNull();
+    cleanup();
+    await open();
+    await openProductList();
+    expect(card()).toBeNull();
+    cleanup();
+    await open();
+    await user.click(screen.getByRole('link', { name: t.quizCta.button }));
+    await openProductList();
+    expect(card()).toBeInTheDocument();
+  });
 });
