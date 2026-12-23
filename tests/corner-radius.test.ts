@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sourceFiles, isTest, withoutComments } from './source-files';
 
-/** The corners the frames draw that are no step of Tailwind's radius scale, which they otherwise follow (#444, ADR 0027). */
+/** The corners the frames draw that are no step of Tailwind's radius scale, which they otherwise follow (#444, ADR 0027).
+ *  140px and 220px are half the featured lens's photo on each width: with `rounded-t-full` the browser shrinks its bottom corners to nothing (#531). */
 const DRAWN_OFF_SCALE = ['20px', '28px', '40px', '140px', '220px'];
 
 describe('corner radius', () => {

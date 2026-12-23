@@ -74,6 +74,7 @@ export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: strin
       en: 'Natural-toned contact lenses, made to flatter your eyes and fit every moment of your day.',
     },
     image: `${P}/featured-key-visual.jpg`,
+    lensImage: `${P}/lens-clear.png`,
     specs: [
       { label: { vi: 'Đường kính', en: 'Diameter' }, value: '14.2mm' },
       { label: { vi: 'Độ ẩm', en: 'Water content' }, value: '55%' },
@@ -88,6 +89,7 @@ export const featuredLenses: (Omit<FeaturedLens, 'product'> & { productId: strin
       en: 'Smoky violet with a shimmer for standout evenings, worn once and thrown away.',
     },
     image: `${P}/featured-key-visual.jpg`,
+    lensImage: `${P}/lens-8.png`,
     specs: [
       { label: { vi: 'Đường kính', en: 'Diameter' }, value: '14.2mm' },
       { label: { vi: 'Độ ẩm', en: 'Water content' }, value: '50%' },

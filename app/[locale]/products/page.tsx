@@ -88,7 +88,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
               name: lens.product.name,
               text: lens.text[l],
               image: lens.image,
-              lensImage: cardImage(lens.product, 'eye'),
+              lensImage: lens.lensImage,
               specs: lens.specs.map((spec) => ({ label: spec.label[l], value: spec.value })),
               href: productHref(lens.product),
             }))}
