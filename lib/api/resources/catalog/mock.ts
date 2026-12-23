@@ -84,7 +84,7 @@ export const mockCatalog = {
 
   /**
    * The Listing read (spec #365): a Collection, narrowed by the query's filters and Default Rx,
-   * in its sort, one page of `LISTING_PAGE_SIZE`. With it, what the page draws its
+   * in its sort, one page of the `size` asked for, `LISTING_PAGE_SIZE` without one. With it, what the page draws its
    * controls from: the filter groups and the powers. A page past the end is answered with the
    * last page. Null for a Collection that does not exist.
    */
@@ -95,12 +95,14 @@ export const mockCatalog = {
       products.filter((p) => collection.productIds.includes(p.id) && applies(p, query)),
       query.sort,
     );
-    const page = Math.min(query.page ?? 1, Math.max(1, Math.ceil(result.length / LISTING_PAGE_SIZE)));
+    const pageSize = query.size ?? LISTING_PAGE_SIZE;
+    const page = Math.min(query.page ?? 1, Math.max(1, Math.ceil(result.length / pageSize)));
     return {
       collection,
-      products: result.slice((page - 1) * LISTING_PAGE_SIZE, page * LISTING_PAGE_SIZE),
+      products: result.slice((page - 1) * pageSize, page * pageSize),
       total: result.length,
       page,
+      pageSize,
       groups: filterGroups.map((group) => ({ id: group.id, options: listedOptions(group.id) })),
       powers: LISTING_POWERS,
     };

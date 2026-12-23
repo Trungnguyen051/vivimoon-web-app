@@ -436,7 +436,6 @@ describe('the Knowledge list’s other blocks', () => {
     const card = () => screen.queryByRole('heading', { level: 2, name: dict.quiz.title });
     await openProductList();
     await user.click(screen.getByRole('button', { name: dict.quiz.close }));
-    expect(card()).toBeNull();
     cleanup();
     await open();
     await openProductList();

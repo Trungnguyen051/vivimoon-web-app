@@ -16,7 +16,8 @@ import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import { quiz } from '@/content/mock/quiz';
 import { fill } from '@/lib/i18n/fill';
-import { clearQuizClosed, markQuizClosed } from '@/lib/products/listing-marks';
+import { browserMarks, clearQuizClosed, listingSize, markDesktop, markFiltersHidden, markQuizClosed, type ListingMarks } from '@/lib/products/listing-marks';
+import { atWidth } from '@/tests/at-width';
 import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
 
 let search = '';
@@ -35,17 +36,23 @@ vi.mock('next/navigation', async (importOriginal) => ({
 type SearchParams = Record<string, string | string[] | undefined>;
 
 /** The page as the server renders it at an address, with the real dictionary and the mock catalog. */
-async function open(address: string, locale: 'vi' | 'en' = 'vi') {
-  cleanup();
+async function drawn(address: string, locale: 'vi' | 'en') {
   const url = new URL(address, 'https://vivimoon.test');
   search = url.search;
   pathname = url.pathname;
   const slug = url.pathname.split('/collection/')[1];
   const searchParams: SearchParams = Object.fromEntries(url.searchParams);
-  return render(await CollectionPage({
+  return CollectionPage({
     params: Promise.resolve({ locale, slug }),
     searchParams: Promise.resolve(searchParams),
-  }));
+  });
+}
+
+async function open(address: string, locale: 'vi' | 'en' = 'vi') {
+  cleanup();
+  const view = render(await drawn(address, locale));
+  // `answer` is the server's to a refresh: the page again, over the one on screen.
+  return { ...view, answer: async () => view.rerender(await drawn(address, locale)) };
 }
 
 /** Where the page forwards an address to, or null when it opens there. */
@@ -283,18 +290,22 @@ describe('the product list page (spec #365, #368)', () => {
   });
 
   describe('hiding the filters (desktop)', () => {
+    beforeEach(() => markFiltersHidden(false));
+
     it.each(locales)('"Ẩn bộ lọc" hides the column and "Hiện bộ lọc" brings it back, the address untouched (%s)', async (locale) => {
       const dict = getDictionary(locale);
-      await open(`/${locale}/collection/all-lenses?color=brown`, locale);
+      const { answer } = await open(`/${locale}/collection/all-lenses?color=brown`, locale);
       const column = () => screen.queryByRole('complementary');
       expect(column()).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+      await answer();
       expect(column()).not.toBeInTheDocument();
       // The grid widens: the frame the grid reads its columns from says the column is hidden.
       expect(screen.getByRole('button', { name: dict.filters.show }).closest('[data-filters]')).toHaveAttribute('data-filters', 'hidden');
 
       await userEvent.click(screen.getByRole('button', { name: dict.filters.show }));
+      await answer();
       expect(column()).toBeInTheDocument();
       expect(push).not.toHaveBeenCalled();
       expect(replace).not.toHaveBeenCalled();
@@ -302,15 +313,17 @@ describe('the product list page (spec #365, #368)', () => {
 
     it.each(locales)('the button is announced as open or closed, and names the column it opens, never as pressed (%s)', async (locale) => {
       const dict = getDictionary(locale);
-      await open(`/${locale}/collection/all-lenses`, locale);
+      const { answer } = await open(`/${locale}/collection/all-lenses`, locale);
       const hide = screen.getByRole('button', { name: dict.filters.hide, expanded: true });
       expect(hide).toHaveAttribute('aria-controls', screen.getByRole('complementary').id);
       expect(hide).not.toHaveAttribute('aria-pressed');
 
       await userEvent.click(hide);
+      await answer();
       const show = screen.getByRole('button', { name: dict.filters.show, expanded: false });
       expect(show).toHaveFocus();
       await userEvent.keyboard('{Enter}');
+      await answer();
       expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toHaveFocus();
     });
 
@@ -322,13 +335,15 @@ describe('the product list page (spec #365, #368)', () => {
       expect(trigger).not.toHaveAttribute('aria-pressed');
     });
 
-    it('shows the filters again on a new visit', async () => {
+    it('keeps the filters hidden on the next visit, until the mark goes with the browser', async () => {
       const dict = getDictionary('vi');
       await open('/vi/collection/all-lenses');
       await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
       await open('/vi/collection/all-lenses');
+      expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+      markFiltersHidden(false);
+      await open('/vi/collection/all-lenses');
       expect(screen.getByRole('complementary')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: dict.filters.hide })).toBeInTheDocument();
     });
   });
 
@@ -437,8 +452,8 @@ describe('the quiz card on the product list (spec #365, #374; only the X hides i
     await open('/vi/collection/all-lenses');
     const written = vi.spyOn(document, 'cookie', 'set');
     await user.click(screen.getByRole('button', { name: labels.close }));
-    expect(card()).toBeNull();
-    // The lists already read hold the card, so the browser asks for them again.
+    // The card stays until the list without it arrives (answer 22).
+    expect(card()).not.toBeNull();
     expect(refresh).toHaveBeenCalledOnce();
     expect(written.mock.calls.map(([cookie]) => cookie)).toEqual([expect.stringMatching(member ? /; max-age=\d+$/ : /^(?!.*(max-age|expires))/i)]);
     written.mockRestore();
@@ -488,5 +503,150 @@ describe('the quiz card on the product list (spec #365, #374; only the X hides i
     })();
     await open(`/vi/collection/all-lenses?${narrow}`);
     expect(card()).not.toBeNull();
+  });
+});
+
+describe('the list’s size, three rows on desktop (spec #526, answer 22)', () => {
+  const dict = getDictionary('vi');
+  const mixes = [true, false].flatMap((desktop) => [false, true].flatMap((filtersHidden) => [false, true].map((quizClosed) => ({ desktop, filtersHidden, quizClosed }))));
+  const named = (marks: ListingMarks) => [Object.entries(marks).filter(([, on]) => on).map(([mark]) => mark).join(' + ') || 'none', marks] as const;
+
+  const wear = (marks: ListingMarks) => {
+    markDesktop(marks.desktop);
+    markFiltersHidden(marks.filtersHidden);
+    if (marks.quizClosed) markQuizClosed(false);
+    else clearQuizClosed();
+  };
+
+  /** The page's HTML as the server sends it, before any script runs. */
+  async function firstHtml(sp: SearchParams = {}) {
+    const root = document.createElement('div');
+    root.innerHTML = renderToString(await CollectionPage({
+      params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve(sp),
+    }));
+    return {
+      lenses: [...root.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')].map((a) => a.getAttribute('href')!.split('/product/')[1]),
+      pages: Math.max(...[...root.querySelectorAll(`nav[aria-label="${dict.collection.pagination.label}"] a`)].map((a) => Number(a.textContent)).filter(Boolean)),
+      column: root.querySelector('aside') !== null,
+      filters: root.querySelector('[data-filters]')!.getAttribute('data-filters'),
+      card: root.textContent!.includes(dict.quiz.title),
+    };
+  }
+
+  beforeEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    search = '';
+    pathname = '/vi/collection/all-lenses';
+    wear({ desktop: false, filtersHidden: false, quizClosed: false });
+    for (const router of [push, replace, refresh]) router.mockClear();
+  });
+
+  it.each(mixes.map(named))('is right in the first HTML: %s', async (_, marks) => {
+    wear(marks);
+    const size = listingSize(marks);
+    const { products, total } = (await mockCatalog.getListing({ size }))!;
+    expect(await firstHtml()).toEqual({
+      lenses: gridNames(products), pages: Math.ceil(total / size), column: !marks.filtersHidden,
+      filters: marks.filtersHidden ? 'hidden' : 'shown', card: !marks.quizClosed,
+    });
+    expect(products).toHaveLength(size);
+  });
+
+  it('takes no size from the address', async () => {
+    wear({ desktop: true, filtersHidden: true, quizClosed: true });
+    expect((await firstHtml({ size: '9' })).lenses).toHaveLength(12);
+  });
+
+  it('asks for nothing on arrival when the marks are right, and keeps the width’s mark up to date', async () => {
+    const turn = atWidth(true);
+    await open('/vi/collection/all-lenses');
+    expect(browserMarks().desktop).toBe(true);
+    turn();
+    expect(browserMarks().desktop).toBe(false);
+    // 8 lenses at both widths while the card and the filters show.
+    expect(refresh).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('hides and shows the filters by the server: the list on screen stays, and the answer has the new size', async () => {
+    const user = userEvent.setup();
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses');
+    await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(browserMarks().filtersHidden).toBe(true);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toBeInTheDocument();
+    expect(await shownNames()).toHaveLength(8);
+
+    await open('/vi/collection/all-lenses');
+    expect(await shownNames()).toHaveLength(11);
+    await user.click(screen.getByRole('button', { name: dict.filters.show, expanded: false }));
+    expect(browserMarks().filtersHidden).toBe(false);
+    // Page 1 is page 1 at every size: the address is left alone.
+    expect(replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('moves to the page that holds the first lens of the page shown, the last page too, without a history entry', async () => {
+    const user = userEvent.setup();
+    atWidth(true);
+    markDesktop(true);
+    const last = Math.ceil((await mockCatalog.getListing())!.total / 8);
+    // `99` is answered with the last page, so that is the page the shopper is on.
+    for (const [asked, page] of [[3, 3], [last, last], [99, last]]) {
+      markFiltersHidden(false);
+      replace.mockClear();
+      await open(`/vi/collection/all-lenses?sort=price-asc&page=${asked}`);
+      const [first] = await shownNames();
+      await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+      expect(replace).toHaveBeenCalledOnce();
+      expect(replace.mock.lastCall![1]).toEqual({ scroll: false });
+      const moved = lastNavigation(replace);
+      expect(moved).toBe(`/vi/collection/all-lenses?sort=price-asc&page=${Math.floor(((page - 1) * 8) / 11) + 1}`);
+      await open(moved);
+      expect(await shownNames()).toContain(first);
+    }
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('asks again when the width turns, or was wrong on arrival, once the size depends on it', async () => {
+    markFiltersHidden(true);
+    // The mark says phone; the screen is a desktop.
+    const turn = atWidth(true);
+    await open('/vi/collection/all-lenses');
+    expect(refresh).toHaveBeenCalledOnce();
+    await open('/vi/collection/all-lenses');
+    expect(await shownNames()).toHaveLength(11);
+    refresh.mockClear();
+    turn();
+    expect(browserMarks().desktop).toBe(false);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('without a connection hides the column over the lenses on screen, and asks once there is one', async () => {
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses?page=2');
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(screen.getByRole('button', { name: dict.filters.show, expanded: false })).toBeInTheDocument();
+    expect(await shownNames()).toHaveLength(8);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses');
+  });
+
+  it('with cookies blocked the button still works, over the lenses on screen', async () => {
+    atWidth(true);
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('');
+    await open('/vi/collection/all-lenses');
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(screen.getByRole('button', { name: dict.filters.show, expanded: false })).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

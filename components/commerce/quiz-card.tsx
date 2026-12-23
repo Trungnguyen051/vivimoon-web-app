@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { XClose } from '@untitledui/icons';
@@ -10,6 +10,7 @@ import { filtersHref, productListPath, setFilters } from '@/lib/products/listing
 import { clearQuizClosed, markQuizClosed } from '@/lib/products/listing-marks';
 import { cn } from '@/lib/utils/cn';
 import { fill } from '@/lib/i18n/fill';
+import { ListingMarksContext } from './use-listing-marks';
 import { useSetParams } from './use-set-params';
 
 /** The drawn wash behind both looks (Figma `1094:5700`, `1098:71327`). */
@@ -34,7 +35,7 @@ type Look = 'section' | 'grid';
  * @summary The three-question quiz whose answers become filters on the product list.
  */
 export function QuizCard({
-  look, questions, locale, labels, onDone, onClose,
+  look, questions, locale, labels, onDone, onClose, closing,
 }: {
   look: Look;
   /** The quiz read's questions, in order. */
@@ -45,6 +46,8 @@ export function QuizCard({
   onDone?: (filters: TileFilter[]) => void;
   /** Draws the X, which removes the card. */
   onClose?: () => void;
+  /** The X was pressed and the list without the card is on its way. */
+  closing?: boolean;
 }) {
   const router = useRouter();
   const [answers, setAnswers] = useState<TileFilter[][]>([]);
@@ -153,7 +156,7 @@ export function QuizCard({
         <div className="flex items-start gap-3">
           <h2 id={titleId} className="flex-1 text-title-20 text-white lg:text-title-28">{labels.title}</h2>
           {onClose ? (
-            <button type="button" aria-label={labels.close} onClick={onClose} className="shrink-0 rounded-sm text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <button type="button" aria-label={labels.close} aria-busy={closing} onClick={onClose} className="shrink-0 rounded-sm text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-busy:cursor-progress aria-busy:opacity-50">
               <XClose className="size-6" aria-hidden />
             </button>
           ) : null}
@@ -182,9 +185,8 @@ export function ListingQuizCard({
   member: boolean;
 }) {
   const { listing, navigate } = useSetParams();
-  const router = useRouter();
-  const [closed, setClosed] = useState(false);
-  if (closed) return null;
+  const marks = use(ListingMarksContext);
+  if (marks?.shown.quizClosed) return null;
   return (
     <div className="max-lg:col-span-2">
       <QuizCard
@@ -192,13 +194,8 @@ export function ListingQuizCard({
         questions={questions}
         locale={locale}
         labels={labels}
-        onClose={() => {
-          markQuizClosed(member);
-          setClosed(true);
-          // Lists read before hold the card, for Back to show again: this drops them. Offline, Next answers a failed refresh with a
-          // full page load, which ends on the browser's error page.
-          if (navigator.onLine) router.refresh();
-        }}
+        onClose={() => marks?.press('quizClosed', true, () => markQuizClosed(member))}
+        closing={marks?.busy === 'quizClosed'}
         onDone={(filters) => navigate(setFilters(listing.params, filters))}
       />
     </div>

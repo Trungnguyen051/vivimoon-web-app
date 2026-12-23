@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, waitFor, within } from 'storybook/test';
 import { fill } from '@/lib/i18n/fill';
+import { cookies } from '@storybook/nextjs-vite/headers.mock';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { DESKTOP_COOKIE, FILTERS_HIDDEN_COOKIE, QUIZ_CLOSED_COOKIE } from '@/lib/products/listing-marks';
 import { CARD_VIEWS, type CardView } from '@/lib/products/plp-card';
 
 const dict = getDictionary('vi');
@@ -28,16 +30,22 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The page at an address: the loader renders it, and the router hooks read the same params. */
-const at = (query: Record<string, string>, viewport: 'desktop' | 'mobile'): Story => ({
+/** The page at an address: the loader renders it from the browser's marks (ADR 0036), and the router hooks read the same params. */
+const at = (query: Record<string, string>, viewport: 'desktop' | 'mobile', marks: string[] = []): Story => ({
   globals: { viewport: { value: viewport } },
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: PATH, query } } },
-  loaders: [async () => ({
-    page: await CollectionPage({
+  loaders: [async () => {
+    // The browser holds them and the server reads them, as on the site.
+    for (const mark of [QUIZ_CLOSED_COOKIE, FILTERS_HIDDEN_COOKIE, DESKTOP_COOKIE]) {
+      const value = mark === DESKTOP_COOKIE ? viewport === 'desktop' : marks.includes(mark);
+      document.cookie = `${mark}=${value ? '1' : '0'}; path=/`;
+      cookies().set(mark, value ? '1' : '0');
+    }
+    return { page: await CollectionPage({
       params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }),
       searchParams: Promise.resolve(query),
-    }),
-  })],
+    }) };
+  }],
   render: (_, { loaded }) => <div>{loaded.page}</div>,
 });
 
@@ -121,17 +129,27 @@ export const ModelViewDesktop: Story = view('face', 'desktop');
 /** @summary Check the cards switch to the model picture when "Ảnh mẫu" is chosen, on a phone. */
 export const ModelViewMobile: Story = view('face', 'mobile');
 
-/** @summary "Ẩn bộ lọc" after a press: the column goes, the pill fills, and the grid runs four across. */
-export const FiltersHiddenDesktop: Story = {
-  ...at({}, 'desktop'),
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: dict.filters.hide }));
-    await expect(canvas.getByRole('button', { name: dict.filters.show, expanded: false })).toBeVisible();
-    await expect(canvas.queryByRole('complementary')).not.toBeInTheDocument();
-    const grid = canvasElement.querySelector('[class*="grid-cols-4"]');
-    if (!grid) throw new Error('No product grid with a four-column class');
-    await expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(4);
-  },
+/** The list on desktop fills three rows: how many lenses, in how many columns, with the quiz card fourth or gone (spec #526, answer 22). */
+const rowsPlay = (lenses: number, columns: number, card: boolean): Story['play'] => async ({ canvas, canvasElement }) => {
+  const grid = canvasElement.querySelector('[class*="grid-cols-4"]');
+  if (!grid) throw new Error('No product grid with a four-column class');
+  await expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(columns);
+  await expect(grid.children).toHaveLength(columns * 3);
+  await expect(canvasElement.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')).toHaveLength(lenses);
+  const title = canvas.queryByRole('heading', { level: 2, name: dict.quiz.title });
+  if (card) await expect(grid.children[3]).toContainElement(title);
+  else await expect(title).not.toBeInTheDocument();
+  const hidden = columns === 4;
+  await expect(canvas.getByRole('button', { name: hidden ? dict.filters.show : dict.filters.hide, expanded: !hidden })).toBeVisible();
+  await expect(canvas.queryAllByRole('complementary')).toHaveLength(hidden ? 0 : 1);
+};
+/** @summary The filters hidden with "Ẩn bộ lọc": the pill fills and four columns hold 11 lenses and the quiz card (1095:14499). */
+export const FiltersHiddenDesktop: Story = { ...at({}, 'desktop', [FILTERS_HIDDEN_COOKIE]), play: rowsPlay(11, 4, true) };
+/** @summary The quiz card closed beside the filters: 9 lenses, one where the card was (not drawn; the designer's answer 22). */
+export const QuizClosedDesktop: Story = { ...at({}, 'desktop', [QUIZ_CLOSED_COOKIE]), play: rowsPlay(9, 3, false) };
+/** @summary The quiz card closed and the filters hidden: 12 lenses in four columns (not drawn; the designer's answer 22). */
+export const QuizClosedFiltersHiddenDesktop: Story = {
+  ...at({}, 'desktop', [QUIZ_CLOSED_COOKIE, FILTERS_HIDDEN_COOKIE]), play: rowsPlay(12, 4, false),
 };
 
 const empty = { color: 'vivid', price: 'over-500k' };

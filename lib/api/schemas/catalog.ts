@@ -338,8 +338,10 @@ export const filterGroupIdSchema = z.enum(FILTER_GROUP_IDS);
 export const LISTING_SORTS = ['default', 'bestselling', 'newest', 'price-asc', 'price-desc', 'discount'] as const;
 export const listingSortSchema = z.enum(LISTING_SORTS);
 
-/** One page of the Listing: the read serves this many lenses and the pagination counts pages by it. */
+/** One page of the Listing when the read is asked for no size, and the fewest it can be asked for. */
 export const LISTING_PAGE_SIZE = 8;
+/** The most lenses one page can be asked for: the product list's three rows of four. */
+export const LISTING_PAGE_SIZE_MAX = 12;
 
 /** One option of a filter group: the API's id and label; Dòng lens adds a description line, Màu sắc a lens picture. */
 export const filterOptionSchema = z.object({
@@ -367,10 +369,12 @@ export const filterGroupSchema = z.object({
 /** The Listing read's answer: one page of lenses, the total, the filter groups and the powers the dropdowns offer. */
 export const listingSchema = z.object({
   collection: collectionSchema,
-  products: z.array(productSchema).max(LISTING_PAGE_SIZE),
+  products: z.array(productSchema).max(LISTING_PAGE_SIZE_MAX),
   total: z.number().int().nonnegative(),
   /** The page served: a page past the end is answered with the last one. */
   page: z.number().int().positive(),
+  /** The size the page was served at: what the page numbers are counted by. */
+  pageSize: z.number().int().min(LISTING_PAGE_SIZE).max(LISTING_PAGE_SIZE_MAX),
   groups: z.array(filterGroupSchema).length(FILTER_GROUP_IDS.length),
   /** The myopia powers a Default Rx may be chosen from, as negative sph; 0 is always offered besides. */
   powers: z.array(z.number().negative()),
@@ -428,6 +432,9 @@ export const productQuerySchema = z.object({
   sort: blankToUndefined(listingSortSchema),
   /** A page number from 1; written as digits only. */
   page: blankToUndefined(z.string().regex(/^[1-9]\d*$/, 'page must be a whole number from 1').transform(Number)),
+  /** How many lenses a page holds; `LISTING_PAGE_SIZE` without it. The product list page is its only caller (ADR 0036). */
+  size: blankToUndefined(z.string().regex(/^\d+$/, 'size must be a whole number').transform(Number)
+    .pipe(z.number().min(LISTING_PAGE_SIZE).max(LISTING_PAGE_SIZE_MAX))),
 });
 
 /**

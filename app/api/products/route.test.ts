@@ -4,7 +4,7 @@ import { GET as getProduct } from './[slug]/route';
 import { GET as getCollection } from '../collections/[slug]/route';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
-import { FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_SORTS, listingSchema } from '@/lib/api/schemas/catalog';
+import { FILTER_GROUP_IDS, LISTING_PAGE_SIZE, LISTING_PAGE_SIZE_MAX, LISTING_SORTS, listingSchema } from '@/lib/api/schemas/catalog';
 
 function req(url: string): Request {
   return new Request(`http://localhost${url}`);
@@ -22,7 +22,8 @@ describe.each([
     expect(body.ok).toBe(true);
     expect(listingSchema.safeParse(body.data).success).toBe(true);
     expect(body.data.products).toHaveLength(LISTING_PAGE_SIZE);
-    expect(body.data.total).toBeGreaterThan(LISTING_PAGE_SIZE);
+    expect(body.data.pageSize).toBe(LISTING_PAGE_SIZE);
+    expect(body.data.total).toBeGreaterThan(LISTING_PAGE_SIZE_MAX);
     expect(body.data.groups.map((g: { id: string }) => g.id)).toEqual([...FILTER_GROUP_IDS]);
   });
 
@@ -41,7 +42,13 @@ describe.each([
     expect((await json('?rx=-2.5,-7')).data.total).toBe((await mockCatalog.getListing({ rx: '-2.5,-7' }))!.total);
   });
 
-  it.each(['sort=match', 'page=0', 'page=abc', 'rx=abc', 'material=moisture,breathable', `ids=${Array.from({ length: LISTING_PAGE_SIZE + 1 }, (_, i) => `p${i}`).join(',')}`])(
+  it.each([8, 9, 10, 11, 12])('takes a size and names it beside the page and the total (%i)', async (size) => {
+    const { data } = await json(`?size=${size}&page=2`);
+    expect(data).toMatchObject({ page: 2, pageSize: size });
+    expect(data.products).toHaveLength(size);
+  });
+
+  it.each(['sort=match', 'page=0', 'page=abc', 'size=7', 'size=13', 'size=0', 'size=-9', 'size=8.5', 'size=9.0', 'size=1e1', 'size=abc', 'rx=abc', 'material=moisture,breathable', `ids=${Array.from({ length: LISTING_PAGE_SIZE + 1 }, (_, i) => `p${i}`).join(',')}`])(
     'rejects %s with validation_failed and names the field', async (search) => {
       const res = await get(`?${search}`);
       const body = await res.json();

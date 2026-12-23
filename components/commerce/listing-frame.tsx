@@ -1,15 +1,17 @@
 'use client';
 import Image from 'next/image';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { LISTING_SORTS, listingSortSchema, type ListingSort as Sort } from '@/lib/api/schemas/catalog';
 import { CARD_VIEWS, type CardView } from '@/lib/products/plp-card';
+import { markFiltersHidden, type ListingMarks } from '@/lib/products/listing-marks';
 import { setSort, setView } from '@/lib/products/listing-url';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FilterToggle } from '@/components/ui/filter-toggle';
 import { cn } from '@/lib/utils/cn';
+import { ListingMarksContext, useListingMarks } from './use-listing-marks';
 import { useSetParams } from './use-set-params';
 
 /** The view's own small picture and its zoom inside the box that clips it, the same at both widths (504:2892, 1116:412); `width` is what the zoom shows at `lg`. */
@@ -21,14 +23,19 @@ const VIEW_PICTURES: Record<CardView, { src: string; width: number; zoom: string
 
 /**
  * The product list's frame below the banner (desktop 1098:70787, 1095:14499): "Ẩn bộ lọc" /
- * "Hiện bộ lọc" above the filter column and the list beside it. Hiding the column is page state,
- * not the address, so a reload shows it again; the grid widens from three columns to four.
+ * "Hiện bộ lọc" above the filter column and the list beside it. Hiding the column is a mark the server reads,
+ * not the address (ADR 0036), and holds until the browser is closed; the grid widens from three columns to four.
  * Mobile has no column: its filters open in a sheet from the toolbar.
  *
  * @summary The product list's filter column and list, with the desktop button that hides the column; not for any other page.
  */
-export function ListingFrame({ dict, filters, chips, children }: {
+export function ListingFrame({ dict, marks, page, pageSize, filters, chips, children }: {
   dict: Dictionary;
+  /** The marks the server drew the list from. */
+  marks: ListingMarks;
+  /** The page served, and the size it was served at: when the size changes, the shopper is moved to the page that holds its first lens. */
+  page: number;
+  pageSize: number;
   /** The desktop filter column. */
   filters: ReactNode;
   /** The desktop chips, drawn on the button's row above the list (1095:9685). */
@@ -36,12 +43,21 @@ export function ListingFrame({ dict, filters, chips, children }: {
   /** The toolbar, the grid and the pagination. */
   children: ReactNode;
 }) {
-  const [shown, setShown] = useState(true);
+  const listing = useListingMarks(marks, page, pageSize);
+  const shown = !listing.shown.filtersHidden;
   return (
-    <Collapsible open={shown} onOpenChange={setShown} data-filters={shown ? 'shown' : 'hidden'} className="group/listing">
+    <Collapsible
+      open={shown}
+      onOpenChange={(open) => listing.press('filtersHidden', !open, () => markFiltersHidden(!open))}
+      data-filters={shown ? 'shown' : 'hidden'}
+      className="group/listing"
+    >
       <div className="mb-4 hidden items-start gap-10 lg:flex">
         <div className="w-74 shrink-0">
-          <CollapsibleTrigger render={<FilterToggle shown={shown} />}>
+          <CollapsibleTrigger
+            aria-busy={listing.busy === 'filtersHidden'}
+            render={<FilterToggle shown={shown} className="aria-busy:cursor-progress aria-busy:opacity-50" />}
+          >
             {shown ? dict.filters.hide : dict.filters.show}
           </CollapsibleTrigger>
         </div>
@@ -50,7 +66,9 @@ export function ListingFrame({ dict, filters, chips, children }: {
       <div className="flex items-start gap-10">
         {/* Sticky below the site header; the column inside scrolls by itself (1095:18643). */}
         <CollapsibleContent render={<aside />} className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-74 shrink-0 flex-col lg:flex">{filters}</CollapsibleContent>
-        <div className="min-w-0 flex-1">{children}</div>
+        <ListingMarksContext value={listing}>
+          <div className="min-w-0 flex-1">{children}</div>
+        </ListingMarksContext>
       </div>
     </Collapsible>
   );

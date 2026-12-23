@@ -1,6 +1,6 @@
 # One product list; tiles and the quiz are filters on it
 
-**Status:** accepted. Settled in the Finalize UI restyle map of December 2026 (issue #314). Amended below: only the X hides the quiz card on the list.
+**Status:** accepted. Settled in the Finalize UI restyle map of December 2026 (issue #314). Amended below: only the X hides the quiz card on the list, and the list is always three rows on desktop.
 
 The app had many ways into lenses. Each Occasion was a Collection with its own page and advice header; coloured lenses and daily lenses had Collections of their own; the Quiz was a page of scored questions whose answers produced Quiz Matches, a best pick with reasons, and a Listing sorted by match. The Listing paged with "Xem thêm" and counted its pages in `?show=`.
 
@@ -34,3 +34,12 @@ Consequences:
 - "The last two last for the visit" now holds for the mobile power box alone. A closed quiz card stays away until the next sign-in, and for a guest until the browser is closed. Closing it is still not part of the address.
 - The mark is one cookie, which the browser writes and the server reads before it draws the list (`lib/products/listing-marks.ts`), so a closed card is absent from the first HTML. A guest's ends with the browser; a member's lasts as long as a sign-in does (30 days). Every successful sign-in deletes it, in `startSession`; signing out leaves it. The backend keeps nothing.
 - Known limit, accepted: Safari keeps a cookie written by a page's script for 7 days at most, so there a member's closed card can come back after 7 days.
+
+## Amendment (spec #526, designer answer 22, owner, 23 Dec)
+
+- "with 8 lenses a page" no longer holds on desktop (1024 and wider). The list always fills three rows, of 3 columns beside the filters and 4 with them hidden, and the quiz card takes one tile: 8, 9, 11 or 12 lenses. A phone keeps 8. The Listing read takes the size (8 to 12; none means 8) and names it in its answer, which the page numbers are counted by; the backend still decides the page.
+- "The last two last for the visit" no longer holds for the filters either (the line's first item, page state until now): hiding them lasts until the browser is closed. It is still not part of the address.
+- Three facts only the browser knows decide the size: the card is closed, the filters are hidden, the screen is desktop-wide. Each is a cookie the browser writes, beside the closed mark above; the server reads them before it draws, so the first HTML is right and nothing is fetched after load. Without cookies the size is 8 at both widths. The width's cookie lasts a year, so it outlasts the other two.
+- A change (the X, the filter button, the width crossing 1024) writes its cookie and asks the server for the page again; the list on screen stays until the answer, then columns, card and lenses change together. When the size changes the shopper is moved, without a history entry, to the page that holds the first lens they were on. Without a connection, or with cookies blocked, the press changes only what is drawn and the lenses stay.
+- Rejected: the size in the address (`?size=11`). Every link to the list is drawn without knowing it, so a returning shopper would see 8 lenses and then a correction on every entry.
+- Known limits: the same `?page=3` holds other lenses at another size, and older history entries keep their page number; the first list after the screen changed between phone and desktop width, with the card closed or the filters hidden, is drawn for the old width and then asked for again.
