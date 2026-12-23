@@ -28,11 +28,12 @@ function showCurrentLink(nav: HTMLElement | null) {
  * A row of links between the pages of one section, drawn as the Account tab (#277): an underline
  * marks the current one. These are navigation links, not tabs, so each is its own Tab stop. Name the
  * row with `aria-label` and compose it with `TabLink`. To switch a view in place use `ToggleGroup`.
+ * A row wider than its place scrolls sideways, never up and down.
  *
  * @summary Underlined navigation links between a section's pages.
  */
 function TabLinks({ className, ...props }: React.ComponentPropsWithoutRef<"nav">) {
-  return <nav ref={showCurrentLink} data-slot="tab-links" className={cn("flex w-fit items-center gap-6 text-neutral-3", className)} {...props} />
+  return <nav ref={showCurrentLink} data-slot="tab-links" className={cn("flex w-fit items-center gap-6 overflow-x-auto overflow-y-hidden text-neutral-3", className)} {...props} />
 }
 
 /**

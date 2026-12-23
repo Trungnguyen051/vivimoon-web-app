@@ -209,6 +209,8 @@ export const DeliveredTabMobile: Story = {
     const current = within(nav).getByRole('link', { current: 'page' }).getBoundingClientRect();
     await expect(current.left).toBeGreaterThanOrEqual(row.left);
     await expect(current.right).toBeLessThanOrEqual(row.right);
+    // It moves sideways only: its half-pixel height leaves 1px over, which a finger could drag up and down.
+    await expect(getComputedStyle(nav).overflowY).toBe('hidden');
     // The row scrolled, not the page.
     await expect(window.scrollY).toBe(0);
   },
