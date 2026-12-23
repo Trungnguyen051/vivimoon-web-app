@@ -27,7 +27,8 @@ function Block({ block }: { block: BodyBlock }) {
     case 'paragraph':
       return <p className="wrap-break-word whitespace-pre-line">{block.text}</p>;
     case 'subheading':
-      return <h2 className="wrap-break-word text-body-18 text-neutral-1 lg:text-title-28">{block.text}</h2>;
+      // `text-wrap`: the frame fills the first line (`1141:12782`); headings are balanced everywhere else.
+      return <h2 className="text-wrap wrap-break-word text-body-18 text-neutral-1 lg:text-title-28">{block.text}</h2>;
     case 'picture':
       return <BodyPicture src={block.src} alt={block.alt} />;
     default:

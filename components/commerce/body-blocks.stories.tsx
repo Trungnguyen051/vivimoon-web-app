@@ -48,6 +48,6 @@ export const Desktop: Story = at('desktop', {
 /** @summary Use to check a body on a phone: 14px black text, an 18px subheading in the text font, a 343 by 220 picture, 12px between blocks. */
 export const Mobile: Story = at('mobile', {
   paragraph: { fontSize: '14px', lineHeight: '20px', color: 'rgb(26, 26, 26)' },
-  subheading: { fontSize: '18px', lineHeight: '28px', color: 'rgb(26, 26, 26)' },
+  subheading: { fontSize: '18px', lineHeight: '28px', textWrap: 'wrap', color: 'rgb(26, 26, 26)' },
   picture: { width: '343px', height: '220px', borderRadius: '16px' },
 });
