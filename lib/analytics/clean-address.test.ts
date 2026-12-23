@@ -20,6 +20,7 @@ describe('cleanAddress', () => {
     ['a QR address with an encoded “checkout”', `/vi/%63heckout/qr/${CODE}`, '/vi/checkout/qr/order'],
     ['a QR address with an encoded slash', `/vi/checkout/qr%2F${CODE}`, '/vi/checkout/qr/order'],
     ['a code of another shape on the QR page, all encoded', '/vi/%63heckout%2Fqr%2F0912345678', '/vi/checkout/qr/order'],
+    ['a QR address with an encoded line break', '/vi/checkout/qr/x%0A0912345678', '/vi/checkout/qr/order'],
     ['a code right under checkout', `/vi/checkout/${CODE}`, '/vi/checkout/order'],
     ['a code under Order Lookup, as a path', `/vi/orders/track/${CODE}?page=2`, '/vi/orders/track/order?page=2'],
     ['a code right under the language', `/vi/${CODE}`, '/vi/order'],

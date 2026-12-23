@@ -22,7 +22,7 @@ function cleanPath(pathname: string): string {
     return '/unreadable';
   }
   if (path.includes('%')) return '/unreadable';
-  const clean = path.replace(/\/checkout\/[^/]+\/.+/is, '/checkout/qr/order').replace(/[^/]*vvm[^/]*/gi, 'order');
+  const clean = path.replace(/\/checkout\/[^/]+\/[^]+/i, '/checkout/qr/order').replace(/[^/]*vvm[^/]*/gi, 'order');
   return clean === path ? pathname : encodeURI(clean);
 }
 
