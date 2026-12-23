@@ -1,76 +1,151 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect } from 'storybook/test';
+import { expect, spyOn } from 'storybook/test';
 import ArticlesPage from '@/app/[locale]/articles/page';
+import { articles } from '@/content/mock';
+import { editorial } from '@/lib/api/resources/editorial';
+import { CARDS_PER_PAGE, ROWS_PER_STEP } from '@/lib/editorial/list-url';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
 const dict = getDictionary('vi');
 const t = dict.articles;
 type Canvas = Parameters<NonNullable<StoryObj['play']>>[0]['canvas'];
 
-/** Each section by something only it holds, in the page's order. */
-const SECTIONS = {
-  title: (c: Canvas) => c.getByRole('heading', { level: 1, name: t.title }),
-  lead: (c: Canvas) => c.getByText(t.leadEyebrow),
-  themes: (c: Canvas) => c.getByRole('navigation', { name: t.filterLabel }),
-  search: (c: Canvas) => c.getByRole('searchbox', { name: t.searchLabel }),
-  articles: (c: Canvas) => c.getByRole('heading', { level: 2, name: t.gridTitle }),
-  makeupLooks: (c: Canvas) => c.getByRole('heading', { level: 2, name: t.makeupLooksTitle }),
-  quiz: (c: Canvas) => c.getByRole('heading', { level: 2, name: dict.quiz.title }),
-  newsletter: (c: Canvas) => c.getByRole('heading', { level: 2, name: dict.newsletter.title }),
-};
-type Section = keyof typeof SECTIONS;
+/** The frame draws 14 pages; the mock fills one. The rest is generated here and fed through the read, not padded into the mock. */
+const PAGES = 14;
+const manyArticles = Array.from({ length: PAGES * CARDS_PER_PAGE }, (_, i) => {
+  const article = articles[i % articles.length];
+  return { ...article, slug: `${article.slug}-${i}` };
+});
 
 /**
- * The Knowledge list page as the server renders it, fed by the editorial mock: the title, the Lead Article, the Reading
- * Theme chips, the search box and the sort, the grid of Articles, the Makeup Looks, the quiz and the newsletter form.
+ * The Knowledge list as the server renders it, read from the editorial mock: on desktop (`1088:1371`) the Lead Article, the
+ * Makeup Looks, the cards with their page numbers and the quiz; on a phone (`1141:12505`) the title, the search box and the
+ * chips first, rows with "Xem thêm bài viết" in place of the cards, a quiz button and the newsletter form.
  *
- * @summary The Knowledge list page on the sample Articles: whole at 1440 and 375, and section by section on a phone.
+ * @summary The Knowledge list page at 1440 and 375: whole, on many pages, narrowed, and with nothing found.
  */
 const meta = {
   title: 'Knowledge/KnowledgeListPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3); remove it once fixed.
   parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/articles' } } },
   /** `-m-6` undoes the preview's padding, so the page has the screen's full width, its own gutter only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
-  loaders: [async () => ({ page: await ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve({}) }) })],
-  render: (_, { loaded }) => <div>{loaded.page}</div>,
-  play: async ({ canvas }) => {
-    const marks = Object.values(SECTIONS).map((find) => find(canvas));
-    for (let i = 1; i < marks.length; i++) {
-      await expect(marks[i - 1].compareDocumentPosition(marks[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
-  },
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The page on a phone with only these sections left in it, for a full-size picture: the whole page's is scaled down to 4,000px (#466). */
-const onlyMobile = (...keep: Section[]): Story => ({
-  globals: { viewport: { value: 'mobile' } },
+const listOf = (canvas: Canvas) => canvas.getByRole('heading', { level: 2, name: t.listTitle }).closest('section')!;
+const articleLinks = (canvas: Canvas) =>
+  [...listOf(canvas).querySelectorAll<HTMLElement>('a[href*="/articles/"]')].filter((a) => a.checkVisibility());
+
+/**
+ * What each width draws, and what the other width's screen reader and keyboard never meet: `ByRole` finds only what is in the
+ * accessibility tree, and a `display: none` part is in neither that nor the tab order.
+ */
+const drawsDesktop = async (canvas: Canvas) => {
+  await expect(canvas.getByRole('heading', { level: 1, name: t.title })).toHaveStyle({ position: 'absolute', width: '1px' });
+  await expect(canvas.queryByRole('searchbox')).toBeNull();
+  await expect(canvas.queryByRole('navigation', { name: t.filterLabel })).toBeNull();
+  await expect(canvas.queryByRole('combobox')).toBeNull();
+  await expect(canvas.queryByRole('link', { name: t.showMore })).toBeNull();
+  await expect(canvas.queryByRole('link', { name: t.quizCta.button })).toBeNull();
+  await expect(canvas.queryByRole('textbox', { name: dict.newsletter.emailLabel })).toBeNull();
+  await expect(canvas.getByRole('heading', { level: 2, name: dict.quiz.title })).toBeVisible();
+  await expect(canvas.getByRole('heading', { level: 2, name: t.listTitle })).toHaveStyle({ fontSize: '48px', color: 'rgb(26, 26, 26)' });
+  const [card] = articleLinks(canvas);
+  await expect(card).toHaveStyle({ borderTopLeftRadius: '20px' });
+  await expect(Math.round(card.getBoundingClientRect().width)).toBe(437);
+};
+const drawsMobile = async (canvas: Canvas) => {
+  await expect(canvas.getByRole('heading', { level: 1, name: t.title })).toHaveStyle({ fontSize: '20px', color: 'rgb(26, 26, 26)' });
+  await expect(canvas.getByRole('searchbox', { name: t.searchLabel })).toBeVisible();
+  await expect(canvas.getByRole('navigation', { name: t.filterLabel })).toBeVisible();
+  await expect(canvas.queryByRole('navigation', { name: dict.collection.pagination.label })).toBeNull();
+  await expect(canvas.queryByRole('heading', { level: 2, name: dict.quiz.title })).toBeNull();
+  await expect(canvas.getByRole('link', { name: t.quizCta.button })).toBeVisible();
+  await expect(canvas.getByRole('textbox', { name: dict.newsletter.emailLabel })).toBeVisible();
+};
+
+const at = (viewport: 'desktop' | 'mobile', query: Record<string, string> = {}, play?: (canvas: Canvas) => Promise<void>, many = false): Story => ({
+  globals: { viewport: { value: viewport } },
+  loaders: [async () => {
+    const page = () => ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(query) });
+    if (!many) return { page: await page() };
+    const { featured } = await editorial.listArticles();
+    const spy = spyOn(editorial, 'listArticles').mockImplementation(async ({ start = 0, size = manyArticles.length } = {}) => ({
+      featured, articles: manyArticles.slice(start, start + size), total: manyArticles.length,
+    }));
+    try {
+      return { page: await page() };
+    } finally {
+      spy.mockRestore();
+    }
+  }],
+  render: (_, { loaded }) => <div>{loaded.page}</div>,
   play: async ({ canvas }) => {
-    const kept = keep.map((section) => SECTIONS[section](canvas));
-    // The column that holds every section: the page's title and its last section meet there.
-    let column: HTMLElement = SECTIONS.title(canvas);
-    const last = SECTIONS.newsletter(canvas);
-    while (!column.contains(last)) column = column.parentElement!;
-    for (const child of column.children) child.toggleAttribute('hidden', !kept.some((mark) => child.contains(mark)));
-    for (const mark of kept) await expect(mark).toBeVisible();
-    await expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(4000);
+    await (viewport === 'desktop' ? drawsDesktop : drawsMobile)(canvas);
+    await play?.(canvas);
   },
 });
 
+/** On this page of 14: twelve cards, the Lead Article still on top, and the page's number marked. */
+const onPage = (n: number) => async (canvas: Canvas) => {
+  await expect(articleLinks(canvas)).toHaveLength(CARDS_PER_PAGE);
+  await expect(canvas.getByRole('link', { name: t.readNow })).toBeVisible();
+  await expect(canvas.getByRole('link', { current: 'page' })).toHaveTextContent(String(n));
+  await expect(canvas.getByRole('link', { name: String(PAGES) })).toHaveAttribute('href', `/vi/articles?page=${PAGES}`);
+};
+const noLead = (canvas: Canvas) => expect(canvas.queryByRole('link', { name: t.readNow })).toBeNull();
+
 /**
- * Where "Kiến thức" in the menu lands: nothing narrowed, the newest Article leading and the next six in the grid.
- * @summary The whole Knowledge list on desktop.
+ * Where "Kiến thức" in the menu lands: the featured Article leads, and one page holds the others, so no page numbers.
+ * @summary The Knowledge list on desktop, on the sample Articles.
  */
-export const DefaultDesktop: Story = { globals: { viewport: { value: 'desktop' } } };
-/** @summary The whole Knowledge list on a phone, for the order of its sections; the stories below show each at full size. */
-export const DefaultMobile: Story = { globals: { viewport: { value: 'mobile' } } };
-/** @summary The top of the list on a phone: the title, the Lead Article, the Reading Themes, the search box and the sort. */
-export const TopMobile: Story = onlyMobile('title', 'lead', 'themes', 'search');
-/** @summary The grid of Articles on a phone, one to a row, with the button that shows more. */
-export const ArticlesMobile: Story = onlyMobile('articles');
-/** @summary The Makeup Looks on a phone, one to a row. */
-export const MakeupLooksMobile: Story = onlyMobile('makeupLooks');
-/** @summary The quiz and the newsletter form that close the page on a phone. */
-export const QuizAndNewsletterMobile: Story = onlyMobile('quiz', 'newsletter');
+export const DefaultDesktop: Story = at('desktop', {}, async (canvas) => {
+  await expect(articleLinks(canvas)).toHaveLength(articles.length - 1);
+  await expect(canvas.queryByRole('navigation', { name: dict.collection.pagination.label })).toBeNull();
+});
+/**
+ * The same on a phone: six rows, then a button for more.
+ * @summary The Knowledge list on a phone, on the sample Articles.
+ */
+export const DefaultMobile: Story = at('mobile', {}, async (canvas) => {
+  await expect(articleLinks(canvas)).toHaveLength(ROWS_PER_STEP);
+  await expect(canvas.getByRole('link', { name: t.showMore })).toHaveAttribute('href', `/vi/articles?shown=${2 * ROWS_PER_STEP}`);
+});
+/**
+ * With more Articles than one page holds, twelve cards and the page numbers, as the frame draws them.
+ * @summary Page 1 of 14 on desktop.
+ */
+export const ManyPagesDesktop: Story = at('desktop', {}, onPage(1), true);
+/**
+ * Further in, the Lead Article stays on top and the numbers fold on both sides.
+ * @summary Page 7 of 14 on desktop.
+ */
+export const MiddlePageDesktop: Story = at('desktop', { page: '7' }, onPage(7), true);
+/**
+ * After a chip: only its Articles, the featured one among them, and no Lead Article above.
+ * @summary A phone's list narrowed to "Người mới đeo lens".
+ */
+export const NarrowedMobile: Story = at('mobile', { theme: 'beginner' }, async (canvas) => {
+  await noLead(canvas);
+  await expect(canvas.getByRole('link', { current: true })).toHaveTextContent(t.readingThemes.beginner);
+  await expect(articleLinks(canvas)).toHaveLength(articles.filter((a) => a.readingTheme === 'beginner').length);
+});
+/**
+ * When no Article matches the words: one line in the list's place, its heading and sort gone.
+ * @summary A phone's list with nothing found.
+ */
+export const NothingFoundMobile: Story = at('mobile', { q: 'kính râm' }, async (canvas) => {
+  await noLead(canvas);
+  await expect(canvas.getByText(dict.search.empty.title.blog)).toBeVisible();
+  await expect(canvas.queryByRole('heading', { level: 2, name: t.listTitle })).toBeNull();
+});
+/**
+ * After "Xem thêm bài viết" brought the last ones: every row, and no button.
+ * @summary A phone's list with every Article shown.
+ */
+export const AllShownMobile: Story = at('mobile', { shown: '12' }, async (canvas) => {
+  await expect(articleLinks(canvas)).toHaveLength(articles.length - 1);
+  await expect(canvas.queryByRole('link', { name: t.showMore })).toBeNull();
+});
