@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, onTestFinished } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MakeupLooks } from './makeup-looks';
@@ -49,7 +49,10 @@ describe('MakeupLooks', () => {
   });
 
   it('stays at rest, with no error, when the browser refuses to play', async () => {
-    media(() => Promise.reject(new DOMException('not allowed', 'NotAllowedError')));
+    // Not a spy: a spy handles the refusal itself, and an unhandled one is what must fail here.
+    const { play } = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('not allowed', 'NotAllowedError'));
+    onTestFinished(() => { HTMLMediaElement.prototype.play = play; });
     show();
     const button = screen.getByRole('button', { name: `Phát video: ${cards[0].title}` });
     await userEvent.click(button);
