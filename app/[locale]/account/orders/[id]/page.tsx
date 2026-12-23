@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, unstable_rethrow } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { withProducts } from '@/components/commerce/history-lines';
@@ -15,7 +15,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   // An unknown order's tab says so, and not "Đơn hàng". React asks once for this and the page (same address, same cookies).
-  await readOrder(id);
+  try {
+    await readOrder(id);
+  } catch (error) {
+    // Only "not found" leaves here: any other failure is the page's to show, and a throw would drop the title and the mark.
+    unstable_rethrow(error);
+  }
   return pageMetadata({ locale, path: `/account/orders/${id}`, title: getDictionary(locale).orderDetail.title, listed: false });
 }
 

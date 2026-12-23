@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, redirect, unstable_rethrow } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fetchViaSelf } from '@/lib/api/server-fetch';
@@ -27,7 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale, code } = await params;
   if (!isLocale(locale)) notFound();
   // An unknown code's tab says so, and not "Thanh toán". React asks once for this and the page (same address, same cookies).
-  await readOrder(code);
+  try {
+    await readOrder(code);
+  } catch (error) {
+    // Only "not found" leaves here. Any other failure is the page's to show, and its address still holds the code: a throw would drop `referrer`.
+    unstable_rethrow(error);
+  }
   const facts = pageMetadata({ locale, path: `/checkout/qr/${code}`, title: getDictionary(locale).qrPayment.title, listed: false });
   return { ...facts, referrer: 'no-referrer' };
 }

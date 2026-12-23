@@ -5,7 +5,8 @@ import { SEGMENT_ROOT } from './route-tree';
 import { sourceFiles, withoutComments } from './source-files';
 
 // An order that exists, for the two pages that ask for one before they name themselves.
-vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: async () => Response.json({ ok: true, data: {} }) }));
+const { fetchViaSelf } = vi.hoisted(() => ({ fetchViaSelf: vi.fn(async () => Response.json({ ok: true, data: {} })) }));
+vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf }));
 
 /**
  * Every page names itself through the one helper (`lib/seo/page-metadata.ts`, spec #526): without it a page falls back to the
@@ -75,5 +76,12 @@ describe('each page is named as the spec writes it', () => {
       const { title } = await generateMetadata({ params: Promise.resolve({ locale, ...params }) });
       expect(title, locale).toBe(locale === 'vi' ? vietnamese : english);
     }
+  });
+
+  it('an order that cannot be read keeps its name and stays out of search engines', async () => {
+    fetchViaSelf.mockResolvedValueOnce(Response.json({ ok: false, error: { code: 'server', message: 'down' } }));
+    const { generateMetadata } = await import('../app/[locale]/account/orders/[id]/page');
+    expect(await generateMetadata({ params: Promise.resolve({ locale: 'vi', id: 'order-seed-1' }) }))
+      .toEqual({ title: 'Đơn hàng', robots: { index: false, follow: false } });
   });
 });
