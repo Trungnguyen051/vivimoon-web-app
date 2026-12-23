@@ -28,11 +28,12 @@ describe('sessionFlag', () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 
-  it('reads off and never throws when storage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+  it('holds for the visit when storage is full', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
     const flag = sessionFlag('test-flag');
-    expect(() => flag.set(true)).not.toThrow();
+    flag.set(true);
+    expect(flag.get()).toBe(true);
+    flag.set(false);
     expect(flag.get()).toBe(false);
   });
 });

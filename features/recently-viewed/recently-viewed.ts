@@ -21,9 +21,5 @@ export function readRecentlyViewed(): string[] {
 /** Puts a product at the front, dropping its older entry and anything past the cap. */
 export function recordViewed(productId: string): void {
   const ids = [productId, ...readRecentlyViewed().filter((id) => id !== productId)].slice(0, RECENTLY_VIEWED_MAX);
-  try {
-    deviceStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(ids));
-  } catch {
-    // Storage full: the page still works, the lens just is not remembered.
-  }
+  deviceStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(ids));
 }

@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CheckoutView } from './checkout-view';
+import { SuccessView } from '../success/success-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locations, shippingOptionLabels } from '@/content/mock';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -323,6 +324,43 @@ describe('Checkout form: placing the order', () => {
     expect(snapshot).toMatchObject({ orderId: 'VVM-X', isBuyNow: false, lines: [expect.objectContaining({ lineKey: 'a' })] });
     expect(snapshot).not.toHaveProperty('createAccount');
     expect(snapshot).not.toHaveProperty('email');
+  });
+
+  it.each([
+    { storage: 'free', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
+    { storage: 'full', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
+    { storage: 'full', method: 'qr', payment: /Scan QR/, lands: '/en/checkout/qr/VVM-X' },
+  ])('an accepted $method order goes on and is placed once, however often Pay is pressed (storage $storage) (#508)', async ({ storage, method, payment, lands }) => {
+    const f = api(() => json({ ok: true, data: { ...ORDER, payment: { method, status: 'pending', ...(method === 'qr' ? { intent: { id: 'pi-1', method, status: 'pending', qrCode: 'x' } } : {}) } } }));
+    if (storage === 'full') vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full.', 'QuotaExceededError'); });
+    await renderCheckoutPage();
+    await fillCheckoutForm({ payment });
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalledWith(lands));
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await act(async () => { await new Promise((done) => setTimeout(done, 50)); });
+    expect(f.mock.calls.filter((c) => c[0] === '/api/orders')).toHaveLength(1);
+
+    // The success page still knows the order: its lines leave the cart.
+    cleanup();
+    render(<SuccessView order={null} locale="en" dict={dict} />);
+    await waitFor(() => expect(useCartStore.getState().lines).toEqual([]));
+  });
+
+  it('a refused order can be placed again', async () => {
+    let refuse = true;
+    const f = api(() => (refuse ? json({ ok: false, error: { code: 'internal', message: 'x' } }, 500) : json({ ok: true, data: ORDER })));
+    await renderCheckoutPage();
+    await fillCheckoutForm();
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error' }));
+    refuse = false;
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
+    expect(f.mock.calls.filter((c) => c[0] === '/api/orders')).toHaveLength(2);
   });
 
   it('sends a QR order to its transfer page', async () => {

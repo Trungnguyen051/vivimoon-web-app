@@ -171,9 +171,10 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
         paymentMethod: data.paymentMethod,
       },
     });
-    placing.current = false;
     if (!result.ok) {
-      // The form keeps its values.
+      // The form keeps its values and can be sent again. An accepted order keeps `placing` on: until the next page shows,
+      // or if anything below fails, Pay must not place it twice (#508).
+      placing.current = false;
       showToast('error', t.errors.orderFailed);
       return;
     }
