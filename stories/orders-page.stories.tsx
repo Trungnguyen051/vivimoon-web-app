@@ -5,6 +5,7 @@ import { AccountShell } from '@/app/[locale]/account/account-shell';
 import { OrdersView } from '@/app/[locale]/account/orders/orders-view';
 import { withProducts } from '@/components/commerce/history-lines';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
 import { useSessionStore } from '@/features/session/session-store';
@@ -52,7 +53,7 @@ const meta = {
       }));
       // A second page: the same read, drawn as page 2 of 2.
       const paged = args.secondPage ? { ...list, page: 2, pageCount: 2 } : list;
-      return { list: paged, cards, member: (await mockLoyalty.get(args.who)).member, menu: await mockCatalog.getProductMenu() };
+      return { list: paged, cards, member: (await mockLoyalty.get(args.who)).member, menu: await mockCatalog.getProductMenu(), opening: await mockSearch.getOpeningContent('vi') };
     },
   ],
   render: (args, { loaded }) => (
@@ -129,7 +130,7 @@ export const AllMobile: Story = {
 export const ScrollingMobile: Story = {
   args: { who: 'u-001', tab: 'all' }, ...mobile,
   render: (args, { loaded }) => (
-    <SiteShell locale="vi" dict={dict} menu={loaded.menu}>
+    <SiteShell locale="vi" dict={dict} menu={loaded.menu} opening={loaded.opening}>
       <AccountShell
         locale="vi"
         name={NAMES[args.who]}

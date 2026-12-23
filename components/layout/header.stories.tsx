@@ -1,14 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import { expect, screen, userEvent } from 'storybook/test';
 import { Header } from './header';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/lib/api/schemas/cart';
 import type { ProductMenuGroup } from '@/lib/api/schemas/catalog';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { mockSearch } from '@/lib/api/resources/search/mock';
 
 /** The product menu as the shell hands it over: the catalog's product-menu read. */
 const MENU = await mockCatalog.getProductMenu();
+/** What the search panel opens with, as the shell hands it over: Search's opening-content read. */
+const OPENING = await mockSearch.getOpeningContent('vi');
 
 /**
  * Mirrors the header's frames (#331): 1094:5676 at 1440, 1157:42581 at 375, each with an
@@ -31,7 +34,7 @@ const line: CartLine = {
 function Frame() {
   return (
     <div className="-m-6">
-      <Header locale="vi" dict={dict} menu={MENU} />
+      <Header locale="vi" dict={dict} menu={MENU} opening={OPENING} />
     </div>
   );
 }
@@ -42,7 +45,7 @@ const at = (pathname: string) => ({ nextjs: { appDirectory: true, navigation: { 
 const meta = {
   title: 'Layout/Header',
   component: Header,
-  args: { locale: 'vi', dict, menu: MENU },
+  args: { locale: 'vi', dict, menu: MENU, opening: OPENING },
   parameters: at('/vi/home'),
 } satisfies Meta<typeof Header>;
 
@@ -142,50 +145,3 @@ export const Lookup: Story = {
     await expectPanelFlushUnderHeader();
   },
 };
-
-/** The icon opens the box, presses again to close it, and Escape and Tab close it too; the story leaves it open. */
-const searchOpen = (viewport: 'desktop' | 'mobile'): Story => ({
-  beforeEach: oneInCart,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
-  globals: { viewport: { value: viewport } },
-  render: () => <Frame />,
-  play: async ({ canvas, userEvent }) => {
-    const icon = canvas.getByRole('button', { name: dict.common.search });
-    const field = () => screen.queryByRole('searchbox', { name: dict.common.search });
-    const open = async () => {
-      await userEvent.click(icon);
-      await waitFor(() => expect(field()).toHaveFocus());
-    };
-    const closed = () => waitFor(() => expect(field()).not.toBeInTheDocument());
-
-    await open();
-    await userEvent.click(icon);
-    await closed();
-
-    await open();
-    await userEvent.keyboard('{Escape}');
-    await closed();
-    await expect(icon).toHaveFocus();
-
-    await open();
-    const panel = screen.getByRole('dialog', { name: dict.common.search });
-    for (let i = 0; i < 20 && panel.contains(document.activeElement); i++) await userEvent.tab();
-    await closed();
-
-    await open();
-  },
-});
-
-/**
- * Use to check a change to the header or the search box on desktop, where the box covers the menu row and takes it out of reach.
- *
- * @summary Desktop search box open over the menu row, with its panel of popular searches.
- */
-export const SearchOpenDesktop = searchOpen('desktop');
-/**
- * Use to check a change to the header or the search box on a phone, where the box drops under the top bar over the page.
- *
- * @summary Phone search box open under the top bar.
- */
-export const SearchOpenMobile = searchOpen('mobile');

@@ -5,7 +5,6 @@ import {
 } from '@/lib/api/schemas/catalog';
 import { accessories, collections } from '@/content/mock';
 import { filterGroups } from '@/content/mock/filter-groups';
-import { matchesSearch } from './search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { sphSteps } from '@/lib/products/rx-ranges';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
@@ -469,58 +468,6 @@ describe('mockCatalog', () => {
       for (const p of products) {
         for (const image of Object.values(p.cardImages ?? {})) expect(p.images, p.name).toContain(image);
       }
-    });
-  });
-
-  describe('Search results (#259)', () => {
-    it('keeps only the lenses that match every typed word', async () => {
-      const all = await mockCatalog.listProducts();
-      const { total } = (await mockCatalog.getListing({ q: 'nau tu nhien' }))!;
-      expect(total).toBeGreaterThan(0);
-      expect(total).toBeLessThan(all.length);
-      expect(all.filter((p) => matchesSearch(p, 'nâu tự nhiên'))).toHaveLength(total);
-    });
-
-    it('combines with a filter and a Default Rx', async () => {
-      const q = 'nâu';
-      const base = (await mockCatalog.getListing({ q }))!.total;
-      const filtered = await mockCatalog.listProducts({ q, replacement: 'monthly' });
-      expect(filtered.every((p) => p.replacement === 'monthly' && matchesSearch(p, q))).toBe(true);
-      expect((await mockCatalog.getListing({ q, rx: '-9,-9' }))!.total).toBeLessThanOrEqual(base);
-    });
-
-    it('never returns an accessory, and nothing for words no lens states', async () => {
-      const accessoryIds = new Set(accessories.map((a) => a.id));
-      expect((await mockCatalog.listProducts({ q: 'lens' })).some((p) => accessoryIds.has(p.id))).toBe(false);
-      expect((await mockCatalog.getListing({ q: 'zzzz' }))!.total).toBe(0);
-    });
-  });
-
-  describe('Search suggestions (#260)', () => {
-    it('offers the first three results in best-selling order and the real total', async () => {
-      const full = await mockCatalog.listProducts({ q: 'lens', sort: 'bestselling' });
-      const { products, total } = await mockCatalog.searchSuggestions('lens');
-      expect(total).toBe(full.length);
-      expect(products.map((p) => p.id)).toEqual(full.slice(0, 3).map((p) => p.id));
-    });
-
-    it('suggests at most three categories, each with the size of the listing it opens', async () => {
-      const { categories } = await mockCatalog.searchSuggestions('lens nâu khoá ẩm 1 tháng');
-      expect(categories).toHaveLength(3);
-      for (const category of categories) {
-        const params = Object.fromEntries(new URLSearchParams(category.query));
-        expect(category.count, category.id).toBe((await mockCatalog.getListing(params))!.total);
-        expect(category.count, category.id).toBeGreaterThan(0);
-      }
-    });
-
-    it('names the category the words name', async () => {
-      const { categories } = await mockCatalog.searchSuggestions('nâu');
-      expect(categories.map((c) => c.id)).toEqual(['color:brown']);
-    });
-
-    it('offers nothing for words no lens states', async () => {
-      expect(await mockCatalog.searchSuggestions('zzzz')).toEqual({ categories: [], products: [], total: 0 });
     });
   });
 });

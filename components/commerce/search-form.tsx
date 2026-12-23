@@ -3,7 +3,7 @@ import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 /**
- * The one search box this storefront has — three surfaces, one shape.
+ * The box that searches a page's own content — three surfaces, one shape.
  *
  * A GET form, so searching works with JavaScript disabled: the same URL-as-state the
  * collection filters use, which is also what makes a result linkable and shareable.
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils/cn';
  * three copies would be three chances for one of them to lose its label, its
  * `type="search"` or its no-JS submit without anything failing to say so.
  *
- * It is not storefront search. Each caller's `action` points at the page that filters
+ * It is not storefront Search, which is `SearchField`. Each caller's `action` points at the page that filters
  * its own content (ADR-0020) — this component owns the control, never the query.
  */
 export function SearchForm({
@@ -23,7 +23,7 @@ export function SearchForm({
   className,
   children,
 }: {
-  /** The page that reads `?q=` — never a search endpoint, because there isn't one. */
+  /** The page that reads `?q=` — never Search's results page. */
   action: string;
   /** The accessible name. Required: the icon is decorative and the placeholder is not a label. */
   label: string;

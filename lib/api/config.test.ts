@@ -43,8 +43,19 @@ describe('resolveMode', () => {
     expect(() => resolveMode('commerce')).toThrow(/catalog/i);
   });
 
+  it.each(['catalog', 'editorial'])('refuses search upstream while %s is still mocked', (dep) => {
+    process.env.UPSTREAM_API_BASE_URL = 'https://api.example.com';
+    process.env.API_MODE_DEFAULT = 'upstream';
+    expect(resolveMode('search')).toBe('upstream');
+
+    process.env[`API_MODE_${dep.toUpperCase()}`] = 'mock';
+    expect(() => resolveMode('search')).toThrow(dep);
+    process.env.API_MODE_SEARCH = 'mock';
+    expect(resolveMode('search')).toBe('mock');
+  });
+
   it('exposes every resource name', () => {
-    expect(RESOURCES).toEqual(['catalog', 'identity', 'discovery', 'commerce', 'editorial', 'support', 'newsletter']);
+    expect(RESOURCES).toEqual(['catalog', 'identity', 'discovery', 'commerce', 'editorial', 'support', 'newsletter', 'search']);
   });
 
   it('reads timeout with a default', () => {

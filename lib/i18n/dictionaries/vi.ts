@@ -482,9 +482,28 @@ export const vi: Dictionary = {
     terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
   },
   search: {
-    resultsFor: 'Kết quả cho “{q}”', breadcrumb: 'Kết quả tìm kiếm', none: 'Không tìm thấy lens nào cho “{q}”',
-    popular: 'Tìm kiếm phổ biến', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá',
-    categories: 'Danh mục gợi ý', products: 'Sản phẩm phù hợp', seeAll: 'Xem tất cả {n} kết quả cho “{q}”',
+    /** The results page's title as each width writes it (`1336:33286`, `1351:23951`); the browser tab carries the desktop one. */
+    title: 'Kết quả tìm kiếm cho “{q}”',
+    field: { label: 'Từ khoá tìm kiếm', placeholder: 'Tìm mẫu lens, bài viết…', clear: 'Xoá từ khoá' },
+    tabsLabel: 'Lọc kết quả theo loại', tabLabel: '{label} ({count})',
+    tabs: { all: 'Tất cả', lens: 'Lens', blog: 'Bài viết' },
+    /** The empty blocks and "nothing found" (`1408:90351`, `1408:90404`, `1336:33747`, `1351:24343`); the button reads as each width writes it. */
+    empty: {
+      title: { all: 'Không tìm thấy kết quả phù hợp', lens: 'Không tìm thấy mẫu lens phù hợp', blog: 'Không tìm thấy bài viết phù hợp' },
+      text: 'Kiểm tra lại chính tả hoặc thử từ khoá ngắn hơn – ví dụ tên mẫu lens (Sandkiss, Olive Air) hay chủ đề bài viết (bảo quản, cách đeo).',
+      shop: { desktop: 'XEM TẤT CẢ MẪU LENS', mobile: 'Mua sắm ngay' },
+    },
+    popularKeywords: 'Từ khoá phổ biến', suggested: 'Có thể bạn sẽ thích',
+    resultsFor: 'Kết quả cho “{q}”',
+    /** The header's panel (`1334:33240`, `1350:23624`); its popular keywords carry `popularKeywords`. */
+    panel: {
+      back: 'Quay lại', recent: 'Tìm kiếm gần đây', clearRecent: 'Xoá tất cả', removeRecent: 'Xoá “{q}” khỏi tìm kiếm gần đây', bestSellers: 'Bán chạy',
+      /** While typing (`1334:33654`, `1350:23703`); the lens and Article headings carry `tabs`. */
+      suggestedKeywords: 'Gợi ý từ khoá', count: { one: '{count} kết quả', other: '{count} kết quả' }, fill: 'Điền “{q}” vào ô tìm kiếm', article: 'Bài viết',
+      /** Read out to a screen reader only: the frames draw nothing (`1334:34060`, `1350:23775`). */
+      nothing: 'Không có gợi ý',
+      failed: 'Không tải được gợi ý. Nhấn Enter để tìm.',
+    },
   },
   /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {

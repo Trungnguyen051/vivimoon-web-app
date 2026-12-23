@@ -28,15 +28,18 @@ export function lineLabel(product: Product, dict: Dictionary): string | undefine
   return line && dict.collection.card.lines[line];
 }
 
-/** "Khoá ẩm • 1 tháng • GDIA 13.3" — the card's spec line as drawn: Dòng lens, replacement, then GDIA or, for a clear lens, "Trong suốt". */
-export function specLine(product: Product, dict: Dictionary): string {
+/**
+ * "Khoá ẩm • 1 tháng • GDIA 13.3" — the card's spec line as drawn: Dòng lens, replacement, then GDIA or, for a clear lens, "Trong suốt".
+ * The card draws "•" between them (`1098:70787`), Search's lens row "·" (`1334:33301`).
+ */
+export function specLine(product: Product, dict: Dictionary, dot: '•' | '·' = '•'): string {
   return [
     lineLabel(product, dict),
     dict.filters.replacements[product.replacement],
     product.productLine === 'trongSuot'
       ? dict.filters.productLines.trongSuot
       : product.specs.graphicDiameter && `GDIA ${mm(product.specs.graphicDiameter)}`,
-  ].filter(Boolean).join(' • ');
+  ].filter(Boolean).join(` ${dot} `);
 }
 
 /**
@@ -52,9 +55,9 @@ export function buyBoxSpecLine(product: Product, dict: Dictionary, locale: Local
 
 /**
  * Whether the quiz card takes its slot in the list's grid (spec #365): not with two or more filter
- * groups on, a total under six, Search words, or once it was answered or closed this visit. The power
+ * groups on, a total under six, or once it was answered or closed this visit. The power
  * is not a filter group.
  */
 export const showQuizCard = (listing: Listing, total: number, dismissed: boolean) =>
-  !dismissed && !listing.query.q?.trim() && total >= 6
+  !dismissed && total >= 6
   && FILTER_GROUP_IDS.filter((group) => listing.picked[group].length > 0).length < 2;

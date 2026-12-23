@@ -6,8 +6,8 @@
  * `đ` needs saying separately: it is a letter in its own right rather than `d` carrying
  * a mark, so NFD does not decompose it and `'Đ'.toLowerCase()` yields `'đ'`, not `'d'`.
  *
- * Shared rather than copied. The Knowledge index and the FAQ page both search authored
- * Vietnamese, and two foldings that drift would mean the same query finding a lens
+ * Shared rather than copied. Search, the Knowledge index and the FAQ page all search
+ * authored Vietnamese, and two foldings that drift would mean the same query finding a lens
  * article but not the answer about lenses — with nothing failing to say so. Both sides
  * of every comparison fold through here, which is what keeps it symmetric.
  */
@@ -31,6 +31,16 @@ export function fold(text: string): string {
 export function foldedIncludes(values: string[], term: string): boolean {
   const needle = fold(term);
   return values.some((value) => fold(value).includes(needle));
+}
+
+/** The typed words of a Search, folded: what a match and its colouring both look for. */
+export const foldedWords = (query: string): string[] => fold(query).split(/\s+/).filter(Boolean);
+
+/** Whether every typed word appears somewhere in the text, in any order; a query with no words matches nothing. */
+export function includesEveryWord(text: string, query: string): boolean {
+  const words = foldedWords(query);
+  const folded = fold(text);
+  return words.length > 0 && words.every((word) => folded.includes(word));
 }
 
 /**

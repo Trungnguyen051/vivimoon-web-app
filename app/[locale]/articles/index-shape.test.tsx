@@ -41,7 +41,7 @@ describe('the Knowledge index', () => {
 
     expect(screen.getByText(viDict.articles.leadEyebrow)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: newest.title.vi })).toBeInTheDocument();
-    // Eight fixtures: one leads, six fill the first page, one is left to ask for.
+    // One leads, six fill the first page, the rest are left to ask for.
     expect(within(grid()).getAllByRole('link')).toHaveLength(CARDS_PER_PAGE);
     expect(screen.getByRole('link', { name: viDict.articles.showMore })).toBeInTheDocument();
   });

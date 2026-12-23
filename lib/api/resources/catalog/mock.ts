@@ -1,11 +1,9 @@
 import { products, accessories, collections } from '@/content/mock';
-import { LISTING_PAGE_SIZE, parseProductQueryLoose, parseRxPair } from '@/lib/api/schemas/catalog';
+import { LISTING_PAGE_SIZE, parseRxPair } from '@/lib/api/schemas/catalog';
 import type {
   Accessory, CatalogItem, Collection, ListingAnswer, ListingSort, Product, ProductMenu, ProductQuery, Variant,
 } from '@/lib/api/schemas/catalog';
-import type { LocalizedText } from '@/lib/api/schemas/editorial';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
-import { matchesSearch, suggestedCategories } from './search';
 import { sphSteps } from '@/lib/products/rx-ranges';
 import { filterGroups, listedOptions } from '@/content/mock/filter-groups';
 import { productMenu } from '@/content/mock/product-menu';
@@ -44,8 +42,7 @@ function applies(p: Product, query: ProductQuery): boolean {
     if (picked.length && !picked.some((id) => group.options.find((o) => o.id === id)?.matches(p))) return false;
   }
   if (query.rx !== undefined && !inStockForBothEyes(p, query.rx)) return false;
-  if (query.ids !== undefined && !splitSet(query.ids).includes(p.id)) return false;
-  return query.q === undefined || matchesSearch(p, query.q);
+  return query.ids === undefined || splitSet(query.ids).includes(p.id);
 }
 
 /** The discount a lens's cheapest variant carries, as a share of its compare-at price; 0 without one. */
@@ -74,13 +71,6 @@ function sortProducts(list: Product[], sort: ListingSort = 'default'): Product[]
 /** The powers the Listing's dropdowns offer: the myopia steps the buy box stocks, nearest first. */
 const LISTING_POWERS = sphSteps().filter((sph) => sph < 0).reverse();
 
-/** A Suggested Category as the catalog returns it: its id, its name in both locales, the filter it opens, its size. */
-export type SearchSuggestions = {
-  categories: { id: string; label: LocalizedText; query: string; count: number }[];
-  products: Product[];
-  total: number;
-};
-
 export const mockCatalog = {
   async getProductBySlug(slug: string): Promise<Product | null> {
     return products.find((p) => p.slug === slug) ?? null;
@@ -93,8 +83,8 @@ export const mockCatalog = {
   },
 
   /**
-   * The Listing read (spec #365): a Collection, narrowed by the query's filters, Default Rx and
-   * Search words, in its sort, one page of `LISTING_PAGE_SIZE`. With it, what the page draws its
+   * The Listing read (spec #365): a Collection, narrowed by the query's filters and Default Rx,
+   * in its sort, one page of `LISTING_PAGE_SIZE`. With it, what the page draws its
    * controls from: the filter groups and the powers. A page past the end is answered with the
    * last page. Null for a Collection that does not exist.
    */
@@ -119,23 +109,6 @@ export const mockCatalog = {
   /** The header's product menu (spec #365): four groups in the drawn order, the lens ones built from the Listing read's filter groups. */
   async getProductMenu(): Promise<ProductMenu> {
     return productMenu;
-  },
-
-  /**
-   * What the Search panel shows while typing (#260): up to three Suggested Categories with
-   * how many lenses each holds, the first three results in best-selling order, and the total.
-   */
-  async searchSuggestions(q: string): Promise<SearchSuggestions> {
-    const result = await this.listProducts({ q, sort: 'bestselling' });
-    if (result.length === 0) return { categories: [], products: [], total: 0 };
-    const categories = suggestedCategories(q, Infinity)
-      .map((category) => ({
-        ...category,
-        count: products.filter((p) => applies(p, parseProductQueryLoose(Object.fromEntries(new URLSearchParams(category.query))))).length,
-      }))
-      .filter((category) => category.count > 0)
-      .slice(0, 3);
-    return { categories, products: result.slice(0, 3), total: result.length };
   },
 
   /** The cart's accessory variant picker reads this. */

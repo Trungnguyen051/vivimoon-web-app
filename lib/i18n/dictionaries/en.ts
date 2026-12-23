@@ -476,9 +476,23 @@ export const en = {
     terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
   },
   search: {
-    resultsFor: 'Results for “{q}”', breadcrumb: 'Search results', none: 'No lenses found for “{q}”',
-    popular: 'Popular searches', recent: 'Recent searches', clearRecent: 'Clear',
-    categories: 'Suggested categories', products: 'Matching lenses', seeAll: 'See all {n} results for “{q}”',
+    title: 'Search results for “{q}”',
+    field: { label: 'Search words', placeholder: 'Search lenses and articles…', clear: 'Clear the words' },
+    tabsLabel: 'Filter results by kind', tabLabel: '{label} ({count})',
+    tabs: { all: 'All', lens: 'Lenses', blog: 'Articles' },
+    empty: {
+      title: { all: 'No results found', lens: 'No matching lenses found', blog: 'No matching articles found' },
+      text: 'Check the spelling or try fewer words, such as a lens name (Sandkiss, Olive Air) or an article topic (storing lenses, putting a lens in).',
+      shop: { desktop: 'SEE ALL LENSES', mobile: 'Shop now' },
+    },
+    popularKeywords: 'Popular keywords', suggested: 'You may like',
+    resultsFor: 'Results for “{q}”',
+    panel: {
+      back: 'Back', recent: 'Recent searches', clearRecent: 'Clear all', removeRecent: 'Remove “{q}” from recent searches', bestSellers: 'Best sellers',
+      suggestedKeywords: 'Suggested keywords', count: { one: '{count} result', other: '{count} results' }, fill: 'Put “{q}” in the search field', article: 'Article',
+      nothing: 'No suggestions',
+      failed: 'Could not load suggestions. Press Enter to search.',
+    },
   },
   /** The quiz card (spec #365): its intro as each frame writes it, per look and width. Questions and options are the read's. */
   quiz: {

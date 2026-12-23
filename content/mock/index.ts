@@ -14,3 +14,4 @@ export { articles } from './articles';
 export { makeupLooks } from './makeup-looks';
 export { faqEntries } from './support';
 export { guides } from './guides';
+export { popularKeywords } from './popular-keywords';

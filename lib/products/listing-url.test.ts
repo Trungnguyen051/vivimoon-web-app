@@ -12,10 +12,10 @@ const everyFilter = FILTER_KEYS.map((key) => `${key}=some-${key}`).join('&');
 describe('readListing', () => {
   it('reads each param', () => {
     const listing = readListing(params(
-      'color=brown,clear&replacement=daily&price=100k-300k&rx=-2.5,-3&q=nâu&sort=newest&view=face&page=3',
+      'color=brown,clear&replacement=daily&price=100k-300k&rx=-2.5,-3&sort=newest&view=face&page=3',
     ));
     expect(listing.query).toEqual({
-      color: 'brown,clear', replacement: 'daily', price: '100k-300k', rx: '-2.5,-3', q: 'nâu', sort: 'newest', page: 3,
+      color: 'brown,clear', replacement: 'daily', price: '100k-300k', rx: '-2.5,-3', sort: 'newest', page: 3,
     });
     expect(listing.picked.color).toEqual(['brown', 'clear']);
     expect(listing.picked.price).toEqual(['100k-300k']);
@@ -73,7 +73,7 @@ describe('readListing', () => {
   });
 
   describe('isFiltered', () => {
-    it.each(['sort=newest', 'q=nâu', 'view=eye&page=2', 'rx=-1,-1', 'utm_source=zalo'])(
+    it.each(['sort=newest', 'view=eye&page=2', 'rx=-1,-1', 'utm_source=zalo'])(
       'is not filtered by %s: only the eight filter params filter', (search) => {
         expect(readListing(params(search)).isFiltered).toBe(false);
       });
@@ -119,9 +119,9 @@ describe('editing a Listing', () => {
     expect(text(setRx(params('rx=-1,-1&color=brown'), { left: 0, right: 0 }))).toBe('color=brown');
   });
 
-  it('"Xoá lọc" removes the eight filter params and keeps the power, the sort, the view and the Search words', () => {
-    expect(text(clearFilters(params(`${everyFilter}&rx=-1,-1&sort=price-asc&view=eye&q=nâu`))))
-      .toBe('rx=-1,-1&sort=price-asc&view=eye&q=nâu');
+  it('"Xoá lọc" removes the eight filter params and keeps the power, the sort and the view', () => {
+    expect(text(clearFilters(params(`${everyFilter}&rx=-1,-1&sort=price-asc&view=eye`))))
+      .toBe('rx=-1,-1&sort=price-asc&view=eye');
   });
 
   it('writes a chosen sort, and nothing for the default order', () => {
@@ -181,11 +181,11 @@ describe('setFilters (the quiz’s answers)', () => {
     { group: 'color', option: 'brown' }, { group: 'color', option: 'black' }, { group: 'replacement', option: 'daily' },
   ] as const;
 
-  it('replaces the filters on with the ones given, keeping the power, sort, view and words, on page 1', () => {
-    const at = params('material=moisture&color=gray&occasion=party&rx=-1,-1&sort=price-asc&view=eye&q=nâu&page=3');
+  it('replaces the filters on with the ones given, keeping the power, sort and view, on page 1', () => {
+    const at = params('material=moisture&color=gray&occasion=party&rx=-1,-1&sort=price-asc&view=eye&page=3');
     const listing = readListing(setFilters(at, [...answers]));
     expect(listing.picked).toEqual({ ...Object.fromEntries(FILTER_KEYS.map((key) => [key, []])), color: ['brown', 'black'], replacement: ['daily'] });
-    expect(listing.query).toMatchObject({ rx: '-1,-1', sort: 'price-asc', q: 'nâu' });
+    expect(listing.query).toMatchObject({ rx: '-1,-1', sort: 'price-asc' });
     expect(listing.view).toBe('eye');
     expect(listing.page).toBe(1);
   });

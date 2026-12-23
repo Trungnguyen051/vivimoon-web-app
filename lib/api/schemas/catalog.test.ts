@@ -307,17 +307,6 @@ describe('parseProductQueryLoose', () => {
   });
 });
 
-describe('productQuerySchema — q (#259)', () => {
-  it('accepts and trims typed words', () => {
-    expect(productQuerySchema.parse({ q: '  nâu tự nhiên ' })).toEqual({ q: 'nâu tự nhiên' });
-  });
-  it('reads a blank q as absent and rejects an over-long one', () => {
-    expect(productQuerySchema.parse({ q: '' })).toEqual({});
-    expect(productQuerySchema.safeParse({ q: 'x'.repeat(81) }).success).toBe(false);
-    expect(parseProductQueryLoose({ q: '   ', replacement: 'daily' })).toEqual({ replacement: 'daily' });
-  });
-});
-
 describe('productDetailsSchema (spec #384)', () => {
   const details = products.find((p) => p.details)!.details!;
   const withFeatures = (lines: typeof details.texts.features.lines) => ({ ...details, texts: { ...details.texts, features: { lines } } });

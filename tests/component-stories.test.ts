@@ -15,7 +15,6 @@ const NO_STORIES: Record<string, string> = {
   'components/commerce/guide-feedback.tsx': WHEN,
   'components/commerce/lead-article.tsx': WHEN,
   'components/commerce/line-summary.tsx': WHEN,
-  'components/commerce/listing-frame.tsx': WHEN,
   'components/commerce/makeup-looks.tsx': WHEN,
   'components/commerce/newsletter-signup.tsx': WHEN,
   'components/commerce/picture-morph.tsx': WHEN,
@@ -30,7 +29,6 @@ const NO_STORIES: Record<string, string> = {
   'components/layout/logo.tsx': WHEN,
   'components/layout/mega-nav.tsx': WHEN,
   'components/layout/page-container.tsx': WHEN,
-  'components/layout/search-box.tsx': WHEN,
   'components/layout/site-chrome.tsx': WHEN,
 };
 

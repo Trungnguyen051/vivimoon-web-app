@@ -19,4 +19,3 @@ export const catalog: Catalog =
       })();
 
 export { minPrice } from './mock';
-export type { SearchSuggestions } from './mock';

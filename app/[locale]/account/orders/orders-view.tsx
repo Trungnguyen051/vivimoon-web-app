@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { Package } from '@untitledui/icons';
 import { buttonVariants } from '@/components/ui/button';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { TabLink, TabLinks } from '@/components/ui/tabs';
 import { AccountEmptyState, AccountTitle } from '@/components/layout/account-frame';
+import { PageNumbers } from '@/components/commerce/page-numbers';
 import type { HistoryLine } from '@/components/commerce/history-lines';
 import type { Order, OrderList } from '@/lib/api/schemas/orders';
 import type { Locale } from '@/lib/i18n/config';
@@ -41,8 +41,8 @@ export type OrdersViewProps = {
 /**
  * The order history page below the frame (`1295:28284`, `1355:25320`; empty `1295:28099`, `1355:25254`): the title, a tab for each
  * display status with its count (each tab an address, the row scrolls sideways on a phone, sticks under the site header
- * and hides and returns with it: `ScrollAwayRow`), the page's order cards and the kit's
- * Pagination under them. With no orders at all the tabs go and the empty state shows; a tab with none shows the same empty state.
+ * and hides and returns with it: `ScrollAwayRow`), the page's order cards and the
+ * page numbers under them. With no orders at all the tabs go and the empty state shows; a tab with none shows the same empty state.
  * It takes the server page's read as props, so a story renders it with mock data.
  *
  * Use `OrderDetailView` for a single order.
@@ -79,30 +79,7 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
               <li key={order.id}><OrderCard order={order} lines={lines} locale={locale} dict={cardDict} /></li>
             ))}
           </ul>
-          {pageCount > 1 ? (
-            // shortcut: every page number is drawn; add the kit's ellipsis when a history runs past about seven pages.
-            <Pagination aria-label={dict.collection.pagination.label}>
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    render={<Link href={ordersHref(locale, tab, Math.max(1, page - 1))} />}
-                    aria-label={dict.collection.pagination.previous} disabled={page === 1}
-                  />
-                </PaginationItem>
-                {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
-                  <PaginationItem key={n}>
-                    <PaginationLink render={<Link href={ordersHref(locale, tab, n)} />} isActive={n === page}>{n}</PaginationLink>
-                  </PaginationItem>
-                ))}
-                <PaginationItem>
-                  <PaginationNext
-                    render={<Link href={ordersHref(locale, tab, Math.min(pageCount, page + 1))} />}
-                    aria-label={dict.collection.pagination.next} disabled={page === pageCount}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          ) : null}
+          <PageNumbers page={page} pageCount={pageCount} hrefFor={(n) => ordersHref(locale, tab, n)} dict={dict} />
         </>
       ) : (
         <AccountEmptyState

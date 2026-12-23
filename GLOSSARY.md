@@ -151,6 +151,10 @@ _Avoid_: PLP (in prose), results page, product grid
 Finding lenses and Articles by typing words. A Search's results are a page of their own, split into lenses and Articles; it is not a Listing, so its lenses can be sorted and paged but not filtered. What a Search matches, and in what order, is the backend's answer; the storefront shows it as received. A Guide, an FAQ Entry and an accessory are never results.
 _Avoid_: Query (the typed words, not the concept), lookup, tìm kiếm (in code), Suggested Category (removed with the Finalize UI)
 
+**Opening Content**:
+What Search shows while there are no words to answer: the popular keywords and four best-selling lenses, which the backend supplies. The search panel shows it before anything is typed, together with this device's recent searches, and the results page shows it when a Search finds nothing. In code it is `opening`, of type `SearchOpening`.
+_Avoid_: Default content, empty state (the block that says a kind has no results), suggestions (what the panel shows while typing)
+
 **Home**:
 The storefront's front door: two picture panels, one opening About and one opening Products Home, above the footer. Home carries no header, menu, search, account or cart; it only sends the visitor one of two ways. The logo on every other page returns here, and "Trang chủ" in a designer note means this page (ADR-0033).
 _Avoid_: Homepage (meant Products Home before the Finalize UI), landing page, splash (in copy)
