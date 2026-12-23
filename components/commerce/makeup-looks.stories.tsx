@@ -80,7 +80,8 @@ const oneAtATime: Story['play'] = async ({ canvas, canvasElement, userEvent }) =
   await expect(canvas.getByRole('button', { name: playName(0) })).toBeVisible();
   await expect(canvas.getByRole('button', { name: pauseName(1) })).toBeVisible();
 
-  second.currentTime = second.duration - 0.1;
+  // To the end by speed: Storybook's server sends no part of a file, so a jump forward does nothing.
+  second.playbackRate = 16;
   await canvas.findByRole('button', { name: playName(1) }, { timeout: 4000 });
   await waitFor(() => expect(second).not.toBeVisible());
 

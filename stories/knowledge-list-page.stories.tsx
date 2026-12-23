@@ -56,8 +56,6 @@ const drawsDesktop = async (canvas: Canvas) => {
   const [card] = articleLinks(canvas);
   await expect(card).toHaveStyle({ borderTopLeftRadius: '20px' });
   await expect(Math.round(card.getBoundingClientRect().width)).toBe(437);
-  // Short enough for a picture at full size, so desktop needs no story per section (#466).
-  await expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(4000);
 };
 const drawsMobile = async (canvas: Canvas) => {
   await expect(canvas.getByRole('heading', { level: 1, name: t.title })).toHaveStyle({ fontSize: '20px', color: 'rgb(26, 26, 26)' });
@@ -88,6 +86,8 @@ const at = (viewport: 'desktop' | 'mobile', query: Record<string, string> = {}, 
   render: (_, { loaded }) => <div>{loaded.page}</div>,
   play: async ({ canvas }) => {
     await (viewport === 'desktop' ? drawsDesktop : drawsMobile)(canvas);
+    // Short enough for a picture at full size, so the page needs no story per section (#466).
+    await expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(4000);
     await play?.(canvas);
   },
 });
@@ -104,6 +104,14 @@ const onPage = (n: number) => async (canvas: Canvas) => {
   await expect(canvas.getByRole('link', { name: String(PAGES) })).toHaveAttribute('href', `/vi/articles?page=${PAGES}`);
 };
 const noLead = (canvas: Canvas) => expect(canvas.queryByRole('link', { name: t.readNow })).toBeNull();
+const looks = (canvas: Canvas) => canvas.queryByRole('heading', { level: 2, name: t.makeupLooks.title });
+/** A phone's narrowed list: no Lead Article and no Makeup Looks, so what was found, or not, comes right under the chips. */
+const underTheChips = async (canvas: Canvas, first: HTMLElement) => {
+  await noLead(canvas);
+  await expect(looks(canvas)).toBeNull();
+  const chips = canvas.getByRole('navigation', { name: t.filterLabel }).getBoundingClientRect();
+  await expect(Math.round(first.getBoundingClientRect().top - chips.bottom)).toBeLessThanOrEqual(32);
+};
 
 /**
  * Where "Kiến thức" in the menu lands: the featured Article leads, and one page holds the others, so no page numbers.
@@ -118,6 +126,7 @@ export const DefaultDesktop: Story = at('desktop', {}, async (canvas) => {
  * @summary The Knowledge list on a phone, on the sample Articles.
  */
 export const DefaultMobile: Story = at('mobile', {}, async (canvas) => {
+  await expect(looks(canvas)).toBeVisible();
   await expect(articleLinks(canvas)).toHaveLength(ROWS_PER_STEP);
   await expect(canvas.getByRole('link', { name: t.showMore })).toHaveAttribute('href', `/vi/articles?shown=${2 * ROWS_PER_STEP}`);
 });
@@ -132,21 +141,30 @@ export const ManyPagesDesktop: Story = at('desktop', {}, onPage(1), true);
  */
 export const MiddlePageDesktop: Story = at('desktop', { page: '7' }, onPage(7), true);
 /**
- * After a chip: only its Articles, the featured one among them, and no Lead Article above.
+ * An address with a Reading Theme opened on desktop: no Lead Article, but the Makeup Looks stay.
+ * @summary Desktop's list narrowed to "Người mới đeo lens".
+ */
+export const NarrowedDesktop: Story = at('desktop', { theme: 'beginner' }, async (canvas) => {
+  await noLead(canvas);
+  await expect(looks(canvas)).toBeVisible();
+});
+/**
+ * After a chip: only its Articles, the featured one among them, right under the chips: no Lead Article, no Makeup Looks.
  * @summary A phone's list narrowed to "Người mới đeo lens".
  */
 export const NarrowedMobile: Story = at('mobile', { theme: 'beginner' }, async (canvas) => {
-  await noLead(canvas);
+  await underTheChips(canvas, listOf(canvas));
   await expect(canvas.getByRole('link', { current: true })).toHaveTextContent(t.readingThemes.beginner);
   await expect(articleLinks(canvas)).toHaveLength(articles.filter((a) => a.readingTheme === 'beginner').length);
 });
 /**
- * When no Article matches the words: one line in the list's place, its heading and sort gone.
+ * When no Article matches the words: one line right under the chips, in the list's place.
  * @summary A phone's list with nothing found.
  */
 export const NothingFoundMobile: Story = at('mobile', { q: 'kính râm' }, async (canvas) => {
-  await noLead(canvas);
-  await expect(canvas.getByText(dict.search.empty.title.blog)).toBeVisible();
+  const line = canvas.getByText(dict.search.empty.title.blog);
+  await expect(line).toBeVisible();
+  await underTheChips(canvas, line);
   await expect(canvas.queryByRole('heading', { level: 2, name: t.listTitle })).toBeNull();
 });
 /**
@@ -157,30 +175,3 @@ export const AllShownMobile: Story = at('mobile', { shown: '12' }, async (canvas
   await expect(articleLinks(canvas)).toHaveLength(articles.length - 1);
   await expect(canvas.queryByRole('link', { name: t.showMore })).toBeNull();
 });
-
-/** Something only that section holds. */
-const SECTIONS = {
-  head: (c: Canvas) => c.getByRole('heading', { level: 1, name: t.title }),
-  chips: (c: Canvas) => c.getByRole('navigation', { name: t.filterLabel }),
-  lead: (c: Canvas) => c.getByRole('link', { name: t.readNow }),
-  makeupLooks: (c: Canvas) => c.getByRole('heading', { level: 2, name: t.makeupLooks.title }),
-  articles: (c: Canvas) => c.getByRole('heading', { level: 2, name: t.listTitle }),
-  quiz: (c: Canvas) => c.getByRole('link', { name: t.quizCta.button }),
-  newsletter: (c: Canvas) => c.getByRole('heading', { level: 2, name: dict.newsletter.title }),
-};
-/** The page on a phone with only these sections left in it, for a full-size picture: the whole page's is scaled down to 4,000px (#466). */
-const onlyMobile = (...keep: (keyof typeof SECTIONS)[]): Story => at('mobile', {}, async (canvas) => {
-  const kept = keep.map((section) => SECTIONS[section](canvas));
-  const page = SECTIONS.head(canvas).closest('[data-footer-flush]')!;
-  for (const child of page.children) child.toggleAttribute('hidden', !kept.some((mark) => child.contains(mark)));
-  for (const mark of kept) await expect(mark).toBeVisible();
-  await expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(4000);
-});
-/** @summary The top of the list on a phone: the title, the search box, the Reading Themes and the Lead Article. */
-export const TopMobile: Story = onlyMobile('head', 'chips', 'lead');
-/** @summary The Makeup Looks on a phone, one to a row. */
-export const MakeupLooksMobile: Story = onlyMobile('makeupLooks');
-/** @summary The list of Articles on a phone: its heading and sort, six rows and the button that shows more. */
-export const ArticlesMobile: Story = onlyMobile('articles');
-/** @summary The quiz button and the newsletter form that close the page on a phone. */
-export const QuizAndNewsletterMobile: Story = onlyMobile('quiz', 'newsletter');
