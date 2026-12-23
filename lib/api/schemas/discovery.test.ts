@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { quizDefinitionSchema, tvTagSchema } from './discovery';
+import { featuredLensSchema, quizDefinitionSchema, tvTagSchema } from './discovery';
 
 const question = (id: string) => ({
   id,
@@ -65,5 +65,17 @@ describe('tvTagSchema (#380, ADR-0041)', () => {
   it('refuses one colour without the other: a tinted tag needs both to be drawn', () => {
     expect(() => tvTagSchema.parse({ label, color: { text: '#6a5115' } })).toThrow();
     expect(() => tvTagSchema.parse({ label, color: { background: '#e8dfcd' } })).toThrow();
+  });
+});
+
+describe('featuredLensSchema (#531, ADR-0041)', () => {
+  const { lensImage } = featuredLensSchema.shape;
+
+  it('takes a lens with no lens picture: the slide draws none', () => {
+    expect(lensImage.parse(undefined)).toBeUndefined();
+  });
+
+  it('refuses an empty lens picture, which would draw an empty box', () => {
+    expect(() => lensImage.parse('')).toThrow();
   });
 });

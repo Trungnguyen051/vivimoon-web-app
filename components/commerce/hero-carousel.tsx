@@ -38,7 +38,7 @@ function HeroSlides({ slides, labels }: { slides: HeroSlideCard[]; labels: Carou
       {slides.length > 1 ? (
         <>
           <CarouselPrevious aria-label={labels.previous} className={cn(ARROW, 'left-3 lg:left-10')} />
-          <CarouselNext aria-label={labels.next} className={cn(ARROW, 'right-3 lg:right-10')} />
+          <CarouselNext aria-label={labels.next} className={cn(ARROW, 'right-4 lg:right-10')} />
           <CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={labels.goToSlide} tone="hero" className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1.5 lg:bottom-8 lg:gap-2" />
         </>
       ) : null}

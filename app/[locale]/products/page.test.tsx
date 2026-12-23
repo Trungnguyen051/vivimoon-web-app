@@ -246,7 +246,7 @@ describe('Products Home (spec #365, #372)', () => {
       expect(within(slide).getByText(lens.eyebrow[locale])).toBeInTheDocument();
       expect(within(slide).getByRole('heading', { name: lens.product.name })).toBeInTheDocument();
       expect(within(slide).getByText(lens.text[locale])).toBeInTheDocument();
-      expect(imgSrcs(slide)).toContain(lens.image);
+      expect(imgSrcs(slide)).toEqual([lens.image, lens.lensImage]);
       expect(lens.specs).toHaveLength(3);
       for (const spec of lens.specs) {
         const figure = within(slide).getByText(spec.label[locale]).parentElement!;
@@ -259,6 +259,19 @@ describe('Products Home (spec #365, #372)', () => {
     expect(within(region).getByRole('button', { name: dict.common.nextSlide })).toBeInTheDocument();
     const dots = within(region).getAllByRole('button', { name: new RegExp(`^${fill(dict.common.goToSlide, { n: '\\d' })}$`) });
     expect(dots.filter((dot) => !dot.closest('[inert]'))).toHaveLength(HOME.featuredLenses.length);
+  });
+
+  it('draws no lens and no empty box over the key visual of a featured lens without a lens picture', async () => {
+    const home = await discovery.getProductsHome();
+    const [first, second] = home.featuredLenses;
+    vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...home, featuredLenses: [{ ...first, lensImage: undefined }, second] });
+    await openHome();
+    const region = screen.getByRole('region', { name: getDictionary('vi').home.featured.title });
+    const [without, withLens] = home.featuredLenses.map((lens) => within(region).getByRole('group', { name: lens.product.name }));
+    expect(imgSrcs(without)).toEqual([first.image]);
+    // Nothing stands between the key visual and the card of figures.
+    expect(without.querySelector('dl')!.previousElementSibling).toContainElement(without.querySelector('img'));
+    expect(imgSrcs(withLens)).toEqual([second.image, second.lensImage]);
   });
 
   it.each(locales)('opens each featured lens’s product page from "XEM CHI TIẾT LENS" (%s)', async (locale) => {

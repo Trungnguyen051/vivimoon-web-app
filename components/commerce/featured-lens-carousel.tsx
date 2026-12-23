@@ -16,8 +16,8 @@ export type FeaturedSlide = {
   text: string;
   /** The key visual: the model wearing the lens. */
   image: string;
-  /** The lens itself (its "Lens" view picture), drawn as a circle over the key visual's edge. */
-  lensImage: string;
+  /** The lens itself, a transparent cut-out over the key visual's edge: in a ring on a phone, bare on desktop (68.62px from the left, Figma `1094:6467`), as each frame draws. Absent, nothing is drawn there. */
+  lensImage?: string;
   /** The three figures in the dark card ("Đường kính", "Độ ẩm", "Base curve"). */
   specs: { label: string; value: string }[];
   /** The lens's product page. */
@@ -27,7 +27,7 @@ export type FeaturedSlide = {
 /** The leaves drawn behind the section (Figma `1097:36921`), part of its look, not content. */
 const LEAVES = '/images/products-home/featured-leaves.svg';
 
-const ARROW = 'size-11 shrink-0 rounded-full bg-white text-neutral-1 drop-shadow-[0_0_6px_#00000014] max-lg:hidden [&_svg]:size-6';
+const ARROW = 'size-11 shrink-0 rounded-full bg-white text-primary-5 drop-shadow-[0_0_6px_#00000014] max-lg:hidden [&_svg]:size-6';
 
 /** The slides; each carries its own dots, which are drawn inside the copy column. Only the one in view can be reached. */
 function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[]; dotLabel: string; ctaLabel: string }) {
@@ -44,16 +44,19 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
           <div className="flex flex-col items-center gap-2 text-center lg:col-start-1 lg:row-start-2 lg:items-start lg:text-left">
             <p className="text-body-14 text-primary-4 lg:text-body-18">{s.eyebrow}</p>
             <h2 className="text-title-32 text-neutral-1 lg:w-116 lg:text-title-64">{s.name}</h2>
-            <p className="text-body-14 text-neutral-2 lg:w-116 lg:text-body-20 lg:text-primary-5">{s.text}</p>
+            <p className="text-body-14 text-neutral-2 lg:mt-3 lg:w-116 lg:text-body-20 lg:text-primary-5">{s.text}</p>
           </div>
 
           <div className="relative flex flex-col items-center lg:col-start-2 lg:row-span-full lg:h-135 lg:w-140">
-            <div className="relative h-85 w-70 overflow-hidden rounded-t-[140px] rounded-b-2xl bg-neutral-4 lg:absolute lg:top-0 lg:right-0 lg:h-135 lg:w-110 lg:rounded-t-full lg:rounded-b-3xl">
+            {/* The arc is half the width, not `rounded-t-full`: a larger radius shrinks the bottom corners to nothing. */}
+            <div className="relative h-85 w-70 overflow-hidden rounded-t-[140px] rounded-b-2xl bg-neutral-4 lg:absolute lg:top-0 lg:right-0 lg:h-135 lg:w-110 lg:rounded-t-[220px]">
               <Image src={s.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 440px, 280px" />
             </div>
-            <span className="absolute top-47.5 -left-8 size-20 overflow-hidden rounded-full border-4 border-white/80 shadow-card-1 lg:top-67.5 lg:left-17 lg:size-26 lg:border-0">
-              <Image src={s.lensImage} alt="" fill className="object-cover" sizes="104px" />
-            </span>
+            {s.lensImage ? (
+              <span className="absolute top-47.5 -left-8 size-20 max-lg:overflow-hidden max-lg:rounded-full max-lg:border-4 max-lg:border-white/80 max-lg:shadow-card-1 lg:top-67.5 lg:left-[68.62px] lg:size-25.75">
+                <Image src={s.lensImage} alt="" fill className="object-cover lg:object-contain" sizes="104px" />
+              </span>
+            ) : null}
             <dl className="relative -mt-5 flex gap-4 rounded-xl bg-primary-5 px-3.5 py-2.5 whitespace-nowrap lg:absolute lg:top-96 lg:left-0 lg:mt-0 lg:gap-6 lg:rounded-3xl lg:px-5.5 lg:py-4 lg:shadow-[0_14px_36px_0_#0000001a]">
               {/* The read gives exactly three figures in a fixed order and no id: position is their identity. */}
               {s.specs.map((spec, i) => (
@@ -65,7 +68,7 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
             </dl>
           </div>
 
-          <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'lg:col-start-1 lg:row-start-3 lg:mt-5 lg:justify-self-start')}>{ctaLabel}</Link>
+          <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'max-lg:h-12 lg:col-start-1 lg:row-start-3 lg:mt-5 lg:justify-self-start')}>{ctaLabel}</Link>
           {slides.length > 1 ? <div className="lg:col-start-1 lg:row-start-4 lg:mt-14"><CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 lg:gap-2" /></div> : null}
         </CarouselItem>
       ))}
@@ -94,9 +97,9 @@ export function FeaturedLensCarousel({
   return (
     <Carousel opts={{ loop: true }} labels={labels} aria-label={title} className="relative overflow-hidden bg-primary-1 lg:bg-[linear-gradient(118deg,#fff7f4_0%,#e6d3af_97%)]">
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(83deg,#fff7f4_0%,#e6d3af_107%)] opacity-60 lg:hidden" />
-      <Image src={LEAVES} alt="" width={575} height={583} unoptimized className="absolute -top-8 -left-10 h-110 w-108.5 opacity-57 mix-blend-multiply lg:-top-35 lg:-left-11 lg:h-145.75 lg:w-143.75 lg:opacity-100" />
+      <Image src={LEAVES} alt="" width={575} height={583} unoptimized className="absolute -top-8.25 -left-10.25 h-110 w-108.5 opacity-34 mix-blend-multiply lg:-top-35 lg:-left-11 lg:h-145.75 lg:w-143.75 lg:opacity-100" />
 
-      <div className="relative flex items-center gap-10 px-4 py-8 lg:p-10">
+      <div className="relative flex items-center gap-10 px-4 py-8 lg:px-10 lg:py-17.25">
         {slides.length > 1 ? <CarouselPrevious aria-label={labels.previous} className={ARROW} /> : null}
         <FeaturedSlides slides={slides} dotLabel={labels.goToSlide} ctaLabel={ctaLabel} />
         {slides.length > 1 ? <CarouselNext aria-label={labels.next} className={ARROW} /> : null}

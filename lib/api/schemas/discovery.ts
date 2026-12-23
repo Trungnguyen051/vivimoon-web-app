@@ -79,6 +79,8 @@ export const featuredLensSchema = z.object({
   eyebrow: localizedTextSchema,
   text: localizedTextSchema,
   image: z.string().min(1),
+  /** The lens alone, a transparent PNG drawn over the key visual (ADR-0041); absent, no lens is drawn there. */
+  lensImage: z.string().min(1).optional(),
   specs: z.array(z.object({ label: localizedTextSchema, value: z.string().min(1) })).length(3),
 });
 

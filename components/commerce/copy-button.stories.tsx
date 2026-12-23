@@ -18,7 +18,20 @@ type Story = StoryObj<typeof meta>;
 const desktop = { viewport: { value: 'desktop' } };
 const mobile = { viewport: { value: 'mobile' } };
 
-export const Default: Story = { globals: desktop };
+/**
+ * Use beside a code a shopper may paste elsewhere, where the frame draws no icon of its own.
+ *
+ * @summary The kit's copy icon at 16px, with the 1.5px line every icon has.
+ */
+export const Default: Story = {
+  globals: desktop,
+  play: async ({ canvas }) => {
+    const icon = canvas.getByRole('button', { name: 'Copy order code' }).querySelector('svg')!;
+    await expect(icon).toHaveStyle({ width: '16px', height: '16px', strokeWidth: '1.5px', stroke: 'rgb(89, 89, 89)' });
+    // Without it the line shrinks with the icon, to 1px here.
+    await expect(icon.querySelector('path')).toHaveStyle({ vectorEffect: 'non-scaling-stroke' });
+  },
+};
 
 export const CustomIcon: Story = {
   globals: desktop,
