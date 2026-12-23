@@ -102,7 +102,7 @@ export function ShopByFilter({
           </div>
         ) : null}
 
-        <Link href={viewAllHref} className={buttonVariants({ size: 'lg' })}>{viewAllLabel}</Link>
+        <Link href={viewAllHref} className={buttonVariants({ size: 'lg', className: 'max-lg:h-12' })}>{viewAllLabel}</Link>
       </PageContainer>
     </section>
   );

@@ -91,7 +91,7 @@ export function CategoryGrid({
           )}
         </SwipeRow>
 
-        {viewAll('lg:hidden')}
+        {viewAll('h-12 lg:hidden')}
       </PageContainer>
     </section>
   );

@@ -79,6 +79,9 @@ export const DefaultDesktop: Story = {
     await userEvent.click(canvas.getByRole('button', { name: dict.common.previousSlide }));
     await expect(dot(canvas, 1)).toHaveAttribute('aria-current', 'true');
     await expect(canvas.getAllByRole('link', { name: dict.home.featured.cta })[0]).toHaveAttribute('href', slides[0].href);
+    for (const name of [dict.common.previousSlide, dict.common.nextSlide]) {
+      await expect(canvas.getByRole('button', { name })).toHaveStyle({ color: 'rgb(107, 79, 29)' });
+    }
     await restsAtStart(canvas);
   },
 };
@@ -86,8 +89,9 @@ export const DefaultDesktop: Story = {
 /** @summary Use to check the phone section against `1122:282`: no arrows, the dots move between lenses. */
 export const DefaultMobile: Story = {
   ...at('mobile'),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.queryByRole('button', { name: dict.common.nextSlide })).toBeNull();
+    await expect(canvasElement.querySelector('img[src*="featured-leaves"]')).toHaveStyle({ opacity: '0.34' });
     await userEvent.click(dot(canvas, 2));
     await expect(dot(canvas, 2)).toHaveAttribute('aria-current', 'true');
     await userEvent.click(dot(canvas, 1));
