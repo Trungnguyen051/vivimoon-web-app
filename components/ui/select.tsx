@@ -105,11 +105,15 @@ function SelectContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   const triggerRef = React.useContext(TriggerContext)
-  // A trigger named by another element hands that reference on; one with an `aria-label` or a `<label>` is pointed at itself.
+  // The name is copied, not pointed at: a browser reads a list labelled by a combobox as the combobox's value ("Mới nhất"), not its name.
+  // shortcut: copied once, when the list first opens; redo it on change if a trigger is ever renamed in place.
   const nameByTrigger = React.useCallback(
     (list: HTMLElement | null) => {
       const trigger = triggerRef.current
-      if (list && trigger) list.setAttribute("aria-labelledby", trigger.getAttribute("aria-labelledby") ?? trigger.id)
+      if (!list || !trigger) return
+      const labelledBy = trigger.getAttribute("aria-labelledby")
+      if (labelledBy) list.setAttribute("aria-labelledby", labelledBy)
+      else list.setAttribute("aria-label", trigger.getAttribute("aria-label") ?? trigger.labels[0]?.textContent ?? "")
     },
     [triggerRef]
   )

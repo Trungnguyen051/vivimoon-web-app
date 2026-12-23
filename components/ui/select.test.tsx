@@ -21,7 +21,10 @@ describe('Select', () => {
     ['a label pointing at it', <><label htmlFor="province">Tỉnh</label>{list(<SelectTrigger id="province"><SelectValue /></SelectTrigger>)}</>],
   ])('names its open list as its trigger, named by %s', async (_, ui) => {
     render(ui);
-    await userEvent.click(screen.getByRole('combobox', { name: 'Tỉnh' }));
-    expect(await screen.findByRole('listbox', { name: 'Tỉnh' })).toBeInTheDocument();
+    const trigger = screen.getByRole('combobox', { name: 'Tỉnh' });
+    await userEvent.click(trigger);
+    const open = await screen.findByRole('listbox', { name: 'Tỉnh' });
+    // jsdom reads a list pointed at its trigger as named; Chromium reads the trigger's value instead.
+    expect(open).not.toHaveAttribute('aria-labelledby', trigger.id);
   });
 });
