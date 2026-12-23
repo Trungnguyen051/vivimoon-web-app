@@ -1,0 +1,81 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LG_UP } from '@/lib/utils/breakpoints';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, useCarousel } from './carousel';
+
+/** Each media query that matches now; `cross` changes one, as a resize or a setting does. */
+const on = new Set<string>();
+const listeners = new Map<string, Set<() => void>>();
+const cross = (query: string, matches: boolean) => act(() => {
+  if (matches) on.add(query); else on.delete(query);
+  // A copy: Embla listens again, on the same query, from inside its own answer.
+  [...(listeners.get(query) ?? [])].forEach((heard) => heard());
+});
+
+/** jsdom lays nothing out, so three slides of 400 stand in a window of `width`. Embla also needs a margin written out: jsdom answers '' for none. */
+let width = 500;
+const size = (el: HTMLElement) => (el.getAttribute('role') === 'group' ? 400 : width);
+
+beforeEach(() => {
+  on.clear(); listeners.clear(); width = 500;
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    get matches() { return on.has(query); },
+    addEventListener: (_: string, heard: () => void) => listeners.set(query, (listeners.get(query) ?? new Set()).add(heard)),
+    removeEventListener: (_: string, heard: () => void) => listeners.get(query)?.delete(heard),
+  }));
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return size(this); });
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.getAttribute('role') === 'group' ? [...this.parentElement!.children].indexOf(this) * 400 : 0;
+  });
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const Count = () => <output>{useCarousel().count}</output>;
+const row = (opts?: Parameters<typeof Carousel>[0]['opts']) => render(
+  <Carousel aria-label="Photos" opts={{ align: 'start', containScroll: 'trimSnaps', ...opts }}>
+    <CarouselContent>{[1, 2, 3].map((n) => <CarouselItem key={n} aria-label={`${n}/3`} style={{ marginRight: 0 }} />)}</CarouselContent>
+    <Count />
+    <CarouselPrevious aria-label="Previous" />
+    <CarouselNext aria-label="Next" />
+  </Carousel>,
+);
+const count = () => screen.getByRole('status').textContent;
+const off = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-disabled') === 'true';
+const slidesAt = () => screen.getAllByRole('group')[0].parentElement!.style.transform;
+
+describe('Carousel', () => {
+  it('counts its stops and turns its arrows on and off as the window crosses the desktop width', () => {
+    row({ active: false, breakpoints: { [LG_UP]: { active: true } } });
+    expect(count()).toBe('0');
+    // The browser scrolls the row itself here, so the key is left to it.
+    expect(fireEvent.keyDown(screen.getByRole('button', { name: 'Next' }), { key: 'ArrowRight' })).toBe(true);
+
+    cross(LG_UP, true);
+    expect(count()).toBe('3');
+    expect([off('Previous'), off('Next')]).toEqual([true, false]);
+
+    cross(LG_UP, false);
+    expect(count()).toBe('0');
+
+    width = 1200;
+    cross(LG_UP, true);
+    expect(count()).toBe('1');
+    expect([off('Previous'), off('Next')]).toEqual([true, true]);
+  });
+
+  it('never turns an arrow off when it loops', () => {
+    row({ loop: true });
+    expect([off('Previous'), off('Next')]).toEqual([false, false]);
+  });
+
+  it('goes to the next slide at once under reduced motion, where it otherwise glides', () => {
+    row();
+    const start = slidesAt();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(slidesAt()).toBe(start);
+
+    cross('(prefers-reduced-motion: reduce)', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(slidesAt()).toBe('translate3d(-700px,0px,0px)');
+  });
+});

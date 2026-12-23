@@ -24,7 +24,7 @@ const meta = {
     labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide },
   },
   play: async ({ canvas }) => {
-    for (const tone of tones) await expect(canvas.getByRole('article', { name: tone.title })).toBeInTheDocument();
+    for (const tone of tones) await expect(canvas.getByRole('group', { name: tone.title })).toBeInTheDocument();
     await expect(canvas.getAllByText(dict.pdp.tones.note)).toHaveLength(tones.length);
   },
 } satisfies Meta<typeof MakeupTones>;
@@ -51,7 +51,7 @@ export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('button', { name: `${dict.common.nextSlide}: ${title}` })).toBeNull();
-    const row = canvas.getByRole('article', { name: tones[0].title }).parentElement!.parentElement!;
+    const row = canvas.getByRole('group', { name: tones[0].title }).parentElement!.parentElement!;
     await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
   },
 };

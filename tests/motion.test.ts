@@ -92,6 +92,8 @@ const CONVERTED = [
   'stories/products-home-page.stories.tsx',
   'components/ui/tabs.tsx',
   'components/ui/toggle-group.tsx',
+  'components/ui/carousel.tsx',
+  'components/ui/carousel.stories.tsx',
   'lib/products/lens-line.ts',
   'content/mock/product-menu.ts',
   // Quick-add and the product page (spec #384): the buy box (#385).
@@ -161,9 +163,10 @@ const CONVERTED = [
 
 /**
  * The flight moves with `Element.animate()`, which the global CSS rule cannot reach, so it is the
- * one file that asks for reduced motion itself (spec #384, "Reduced motion: no flight and no bump").
+ * first file that asks for reduced motion itself (spec #384, "Reduced motion: no flight and no bump").
+ * The shared carousel is the other: Embla moves its slides by script (#456).
  */
-const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts'];
+const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts', 'components/ui/carousel.tsx'];
 
 const GLOBALS = 'app/globals.css';
 

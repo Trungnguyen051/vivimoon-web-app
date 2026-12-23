@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Play } from '@untitledui/icons';
+import { CarouselItem } from '@/components/ui/carousel';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import type { CarouselLabels } from './hero-carousel';
@@ -65,9 +66,10 @@ export function ProductVideos({
       rowClassName="gap-3"
     >
       {videos.map((v) => (
-        <div
+        <CarouselItem
           key={v.id}
-          className="flex w-50 shrink-0 snap-start flex-col gap-2.5 rounded-[20px] bg-white px-2 pt-2 pb-3 shadow-card-1 lg:w-[calc((100%-36px)/4)] lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none"
+          aria-label={v.title}
+          className="flex w-50 flex-col gap-2.5 rounded-[20px] bg-white px-2 pt-2 pb-3 shadow-card-1 lg:w-[calc((100%-36px)/4)] lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none"
         >
           <Clip clip={v} playLabel={dict.play} />
           {/* Desktop draws the clip alone. */}
@@ -76,7 +78,7 @@ export function ProductVideos({
             {/* The frame draws an arrow; the line is no link (spec), so the arrow is decoration. */}
             <p className="text-body-12 text-primary-4">{fill(dict.lensUsed, { name: lensName })}&nbsp;<span aria-hidden="true">→</span></p>
           </div>
-        </div>
+        </CarouselItem>
       ))}
     </SectionCarousel>
   );

@@ -62,8 +62,15 @@ export const DefaultDesktop: Story = {
     await expect(look(canvas.getByText(tintedTag))).toEqual({ color: rgb(brownTag.text), backgroundColor: rgb(brownTag.background) });
     await expect(look(canvas.getByText(greyTag))).toEqual(grey);
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
+    await expect(canvas.getByRole('region', { name: dict.home.tv.title })).toHaveAttribute('aria-roledescription', 'carousel');
+    for (const slide of canvas.getAllByRole('group')) await expect(slide).toHaveAttribute('aria-roledescription', 'slide');
+    const previous = canvas.getByRole('button', { name: dict.common.previousSlide });
+    await expect(previous).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dict.common.nextSlide }));
     await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
+    await expect(previous).not.toHaveAttribute('aria-disabled');
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dot(1) }));
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
   },
