@@ -96,17 +96,16 @@ describe('begin_checkout', () => {
   });
 
   it('is not sent with nothing priced: an answer that priced no line, or an empty cart', async () => {
-    const { prices } = api(() => json({ ok: true, data: { ...PRICED, subtotal: 0, total: 0, currency: undefined } }));
+    api(() => json({ ok: true, data: { ...PRICED, subtotal: 0, total: 0, currency: undefined } }));
     await open();
-    await waitFor(() => expect(prices()).toBeGreaterThan(0));
-    await act(async () => { await new Promise((done) => setTimeout(done, 50)); });
+    await waitFor(() => expect(pay()).toBeEnabled()); // the answer is in: Pay waits for it
     expect(track).not.toHaveBeenCalled();
 
     cleanup();
     useCartStore.setState({ lines: [] });
-    api();
+    const { prices } = api();
     await open();
-    await act(async () => { await new Promise((done) => setTimeout(done, 50)); });
+    expect(prices()).toBe(0); // nothing to price is not asked for
     expect(track).not.toHaveBeenCalled();
   });
 
