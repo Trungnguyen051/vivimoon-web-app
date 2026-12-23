@@ -178,10 +178,10 @@ describe('quick-add on mobile (1127:1444)', () => {
   beforeEach(() => atWidth(false));
   const dict = getDictionary('en');
 
-  it('is the kit bottom Sheet with "Mua ngay" and "Thêm vào giỏ"', async () => {
+  it('is the kit Drawer with "Mua ngay" and "Thêm vào giỏ"', async () => {
     renderCard();
     await open();
-    expect(quickAdd()).toHaveAttribute('data-side', 'bottom');
+    expect(quickAdd()).toHaveAttribute('data-slot', 'drawer-content');
     expect(within(quickAdd()).getByRole('button', { name: dict.common.buyNow })).toBeInTheDocument();
     expect(within(quickAdd()).getByRole('button', { name: dict.common.addToCart })).toBeInTheDocument();
   });
@@ -197,9 +197,9 @@ describe('quick-add on mobile (1127:1444)', () => {
 });
 
 describe.each([
-  ['mobile', false, 'data-side', 'bottom'],
-  ['desktop', true, 'data-slot', 'dialog-content'],
-] as const)('quick-add on %s, opened from the cart\'s product rows (spec #384)', (_width, desktop, attr, value) => {
+  ['mobile', false, 'drawer-content'],
+  ['desktop', true, 'dialog-content'],
+] as const)('quick-add on %s, opened from the cart\'s product rows (spec #384)', (_width, desktop, slot) => {
   beforeEach(() => atWidth(desktop));
   const dict = getDictionary('en');
 
@@ -208,7 +208,7 @@ describe.each([
       <CollectionCarousel title={dict.cart.addMoreForFreeship} products={[product]} locale="en" dict={dict} />,
     );
     await open();
-    expect(quickAdd()).toHaveAttribute(attr, value);
+    expect(quickAdd()).toHaveAttribute('data-slot', slot);
     expect(within(quickAdd()).getByText(`${specLine(product, dict)} • 3.2k sold`)).toBeInTheDocument();
     expect(within(quickAdd()).getByRole('button', { name: dict.common.addToCart })).toBeInTheDocument();
   });
