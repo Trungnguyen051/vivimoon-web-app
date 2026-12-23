@@ -2,25 +2,45 @@ import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import { defaultLocale, isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
+import { siteUrl } from './site-url';
 
 /** The languages search engines may list. English stays out until its text has been read (spec #526); adding it here is that change. */
 const LISTED_LOCALES: readonly Locale[] = ['vi'];
 
 const UNLISTED = { robots: { index: false, follow: false } } satisfies Metadata;
 
-/** What the root layout says for every page of a language: the title's shape, the description, and the mark on a language that is not listed. */
+/** The one address of a page that may be listed in this language, without a query; none while `SITE_URL` is empty. */
+export function canonicalUrl(locale: Locale, path: string): string | undefined {
+  const site = siteUrl();
+  return site && LISTED_LOCALES.includes(locale) ? `${site}/${locale}${path}` : undefined;
+}
+
+/**
+ * What a shared link shows: the site's one picture, and the page's own address when it is given. Nothing while `SITE_URL`
+ * is empty: Next would fill in `localhost`, which is also why the picture is in `public/` and is not an `opengraph-image` file.
+ */
+function sharing(path?: string): Metadata {
+  const site = siteUrl();
+  if (!site) return {};
+  const picture = { url: `${site}/share.png`, width: 1200, height: 630, alt: 'Vivimoon' };
+  // A page's `openGraph` replaces the root layout's whole, so both are written together.
+  return { openGraph: { ...(path ? { url: `${site}${path}` } : {}), images: [picture] } };
+}
+
+/** What the root layout says for every page of a language: the title's shape, the description, the share picture, and the mark on a language that is not listed. */
 export function siteMetadata(locale: Locale): Metadata {
   const { site } = getDictionary(locale);
   return {
     title: { template: '%s | Vivimoon', default: site.title },
     description: site.description,
     ...(LISTED_LOCALES.includes(locale) ? {} : UNLISTED),
+    ...sharing(),
   };
 }
 
 type PageFacts = {
   locale: Locale;
-  /** The page's address without the language and without a query, e.g. `/articles`. */
+  /** The page's address without the language, e.g. `/articles`. A listed page gives no query: it would end up in the canonical address. */
   path: string;
   /** The page's own name; the root layout adds " | Vivimoon". Only Home leaves it out, and shows the site's title. */
   title?: string;
@@ -28,12 +48,15 @@ type PageFacts = {
   listed: boolean;
 };
 
-/**
- * A page's head facts, the only place a page's title and robots mark are written (spec #526). `locale` and `path` are the
- * address its canonical link is built from (#528).
- */
-export function pageMetadata({ title, listed }: PageFacts): Metadata {
-  return { ...(title ? { title } : {}), ...(listed ? {} : UNLISTED) };
+/** A page's head facts, the only place a page's title, robots mark and addresses are written (spec #526). */
+export function pageMetadata({ locale, path, title, listed }: PageFacts): Metadata {
+  const canonical = listed ? canonicalUrl(locale, path) : undefined;
+  return {
+    ...(title ? { title } : {}),
+    ...(listed ? {} : UNLISTED),
+    ...(canonical ? { alternates: { canonical } } : {}),
+    ...sharing(`/${locale}${path}`),
+  };
 }
 
 /**

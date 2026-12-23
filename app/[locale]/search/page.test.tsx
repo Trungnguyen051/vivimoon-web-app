@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SearchPage, { generateMetadata } from './page';
@@ -70,6 +70,16 @@ describe.each(locales)('the results page (%s)', (locale) => {
     expect(title).toHaveTextContent(fill(t.title, { q: 'Grày' }));
     expect(title).toHaveTextContent(fill(t.resultsFor, { q: 'Grày' }));
     expect(await generateMetadata(propsAt(`/${locale}/search?q=Gr%C3%A0y`))).toEqual({ title: fill(t.title, { q: 'Grày' }), robots: { index: false, follow: false } });
+  });
+
+  // A share preview is followed to its share address: without the words that is the product list, not these results.
+  it('gives a shared link the words, the tab, the order and the page of its own address', async () => {
+    vi.stubEnv('SITE_URL', 'https://example.com');
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const asked = '/search?q=gray&tab=lens&sort=price-asc&page=2';
+    const { openGraph, alternates } = await generateMetadata(propsAt(`/${locale}${asked}`));
+    expect(openGraph?.url).toBe(`https://example.com/${locale}${asked}`);
+    expect(alternates).toBeUndefined();
   });
 
   it('shows the first lenses, then the first Articles, in the order received', async () => {
