@@ -6,7 +6,7 @@ import { proxy } from '@/proxy';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import RetiredFaqPage from './page';
 
-/** Where a browser lands from an old address: through the proxy, then this route. Neither carries a query on, and a Location's own `#` replaces the browser's. */
+/** Where a browser lands from an old address: through the proxy, which keeps the query, then this route, which drops it. A Location's own `#` replaces the browser's. */
 async function follow(address: string): Promise<string> {
   let url = new URL(address, 'http://localhost');
   const hop = proxy(new NextRequest(url)).headers.get('location');
@@ -14,7 +14,9 @@ async function follow(address: string): Promise<string> {
   const segments = pathSegments(url.pathname, { stripLocale: false });
   expect(resolveRoute(SEGMENT_ROOT, segments.slice(1)), url.pathname).toEqual({ viaDynamic: false });
   expect(segments.slice(1)).toEqual(['support', 'faq']);
-  const error = await RetiredFaqPage({ params: Promise.resolve({ locale: segments[0] }) }).catch((e: unknown) => e);
+  // Handed over as Next does, whatever the page reads.
+  const props = { params: Promise.resolve({ locale: segments[0] }), searchParams: Promise.resolve(Object.fromEntries(url.searchParams)) };
+  const error = await RetiredFaqPage(props).catch((e: unknown) => e);
   if (!isRedirectError(error)) throw error;
   return getURLFromRedirectError(error);
 }

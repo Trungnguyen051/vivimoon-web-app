@@ -49,6 +49,12 @@ describe('an Article page', () => {
     },
   );
 
+  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
+  it('marks itself for the footer straight under it, as the frames draw', async () => {
+    await open(drawn.slug, 'vi');
+    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
+  });
+
   it.each([['vi', '1 phút đọc · 18/11/2026'], ['en', '1 min read · 18/11/2026']] as const)(
     'shows the title, one line with the Reading Time and the date, the picture, then the text (%s)',
     async (locale, line) => {

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readingMinutes } from './reading-time';
-import { articles } from '@/content/mock';
-import { locales } from '@/lib/i18n/config';
+import { minutesAndDate } from './minutes-and-date';
+import type { Locale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 
 /** A body of exactly `words` words, spread over three paragraphs the way an article is. */
 function bodyOf(words: number): string[] {
@@ -53,10 +54,10 @@ describe('reading time', () => {
    * reason the body is passed in rather than the Article.
    */
   it('counts each locale separately', () => {
-    for (const article of articles) {
-      for (const locale of locales) {
-        expect(readingMinutes(article.body[locale])).toBeGreaterThanOrEqual(1);
-      }
-    }
+    const blocks = (words: number) => bodyOf(words).map((text, i) => ({ id: `p${i}`, kind: 'paragraph' as const, text }));
+    const article = { publishedAt: '2026-11-18', body: { vi: blocks(600), en: blocks(400) } };
+    const line = (locale: Locale) => minutesAndDate(article, locale, getDictionary(locale).articles.readingTime);
+    expect(line('vi')).toContain('3 phút đọc');
+    expect(line('en')).toContain('2 min read');
   });
 });

@@ -101,6 +101,12 @@ describe('the Knowledge list', () => {
     ]);
   });
 
+  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
+  it('marks itself for the footer straight under it, as the frames draw', async () => {
+    await open();
+    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
+  });
+
   it('leaves out whole what has nothing in it', async () => {
     vi.spyOn(editorial, 'listArticles').mockResolvedValue({ featured: null, articles: [], total: 0 });
     vi.spyOn(editorial, 'listMakeupLooks').mockResolvedValue([]);
@@ -152,6 +158,8 @@ describe('the Knowledge list’s pages (desktop)', () => {
         if (n > 1) await follow(href(within(pages()!).getByRole('link', { name: String(n) })));
         expect(slugsIn(lists().cards)).toEqual(slugs(all.slice((n - 1) * CARDS_PER_PAGE, n * CARDS_PER_PAGE)));
         expect(within(pages()!).getByRole('link', { current: 'page' })).toHaveTextContent(String(n));
+        // A number opens its page at the top.
+        for (const link of within(pages()!).getAllByRole('link')) expect(link).not.toHaveAttribute('data-scroll', 'false');
         expect(href(lead())).toBe(`/vi/articles/${FEATURED_SLUG}`);
       }
       // Past the end is the last page.
@@ -186,6 +194,14 @@ describe('the Knowledge list’s rows (phone)', () => {
       expect(slugsIn(lists().rows)).toEqual(slugs(all));
       expect(showMore()).toBeNull();
     });
+  });
+
+  it('keeps the Reading Theme, the search and the sort in "Xem thêm bài viết" and in the page numbers', async () => {
+    // More than the mock holds under one Reading Theme: enough for both controls.
+    vi.spyOn(editorial, 'listArticles').mockResolvedValue({ featured: null, articles: listed, total: 2 * CARDS_PER_PAGE });
+    await open({ theme: 'natural', q: 'lens', sort: 'oldest' });
+    expect(href(showMore())).toBe('/vi/articles?theme=natural&q=lens&sort=oldest&shown=12');
+    expect(href(within(pages()!).getByRole('link', { name: '2' }))).toBe('/vi/articles?theme=natural&q=lens&sort=oldest&page=2');
   });
 
   it('keeps the reader’s place when more rows are asked for', async () => {

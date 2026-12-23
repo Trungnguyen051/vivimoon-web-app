@@ -54,6 +54,12 @@ describe('the Policy pages', () => {
     }
   });
 
+  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
+  it('mark themselves for the footer straight under them, as the frames draw', async () => {
+    render(await PolicyPage(props('vi', 'returns-warranty')));
+    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
+  });
+
   it.each(locales)('open the Support hub from the breadcrumb (%s)', async (locale) => {
     render(await PolicyPage(props(locale, 'shipping')));
     const href = screen.getByRole('link', { name: getDictionary(locale).nav.support }).getAttribute('href')!;
@@ -73,6 +79,9 @@ describe('the Policy pages', () => {
     expect(paragraph).toHaveClass('whitespace-pre-line');
     expect(lines).toHaveLength(25);
     expect(lines[0]).toBe('Vivimoon mong muốn mang lại trải nghiệm “WOW” cho mọi khách hàng — ngay cả sau khi đã mua và sử dụng sản phẩm.');
+    // The two lines that state how long.
+    expect(lines[1]).toBe('Vì vậy, nếu bạn chưa thật sự hài lòng, Vivimoon sẵn sàng hỗ trợ đổi hàng trong vòng 60 ngày, dù sản phẩm đã được sử dụng.');
+    expect(lines[3]).toBe('Thời gian đổi hàng: Trong vòng 60 ngày kể từ ngày mua hàng.');
     expect(lines.at(-1)).toBe('Hoặc trực tiếp tại cửa hàng Vivimoon gần nhất.');
     // A body has no links: the hotline in it is plain text (Departs from Figma row 6).
     expect(paragraph.querySelector('a')).toBeNull();
@@ -97,6 +106,8 @@ describe('the Policy pages', () => {
     render(await PolicyPage(props('en', 'returns-warranty')));
     const lines = screen.getByText(/^Vivimoon wants/).textContent!.split('\n');
     expect(lines).toHaveLength(25);
+    expect(lines[1]).toBe('So if you are not truly satisfied, Vivimoon is happy to exchange it within 60 days, even if the product has been used.');
+    expect(lines[3]).toBe('Exchange period: Within 60 days of the purchase date.');
     expect(lines.at(-1)).toBe('Or visit your nearest Vivimoon store.');
   });
 

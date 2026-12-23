@@ -49,6 +49,12 @@ describe('the Support hub', () => {
     expect(container).not.toHaveTextContent(/Facebook|Instagram/);
   });
 
+  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
+  it('marks itself for the footer straight under it, as the frames draw', async () => {
+    await renderHub('vi');
+    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
+  });
+
   it.each(locales)('opens the Policy page of every card (%s)', async (locale) => {
     const policies = await support.listHubPolicies();
     await renderHub(locale);

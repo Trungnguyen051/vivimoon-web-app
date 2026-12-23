@@ -103,6 +103,9 @@ describe('mockEditorial', () => {
       'silicone-hydrogel-vs-lens-thuong',
       'mat-nhay-cam-deo-lens-mau',
     ]);
+    // "lens" is in every title of the theme; this word is in one, so the search counts too.
+    const narrower = await mockEditorial.listArticles({ readingTheme: 'comfort', q: 'silicone', sort: 'oldest' });
+    expect(slugs(narrower.articles)).toEqual(['silicone-hydrogel-vs-lens-thuong']);
   });
 
   it('returns nothing when a filter matches nothing, rather than everything', async () => {
