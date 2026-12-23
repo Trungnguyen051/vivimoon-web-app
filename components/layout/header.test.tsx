@@ -1,5 +1,7 @@
+import { popularSearches } from '@/content/search';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { atWidth } from '@/tests/at-width';
 import userEvent from '@testing-library/user-event';
 import { Header } from './header';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -44,6 +46,53 @@ describe('Header', () => {
     nav.pathname = '/vi';
     nav.search = '';
     useCartStore.setState({ lines: [] });
+  });
+
+  const icon = () => screen.getByRole('button', { name: viDict.common.search });
+  const field = () => screen.queryByRole('searchbox', { name: viDict.common.search });
+  const openSearch = async () => {
+    await userEvent.click(icon());
+    await screen.findByRole('searchbox', { name: viDict.common.search });
+    await waitFor(() => expect(field()).toHaveFocus());
+  };
+
+  it.each([['desktop', true], ['mobile', false]])('on %s, closes the search box when the icon is pressed again with the field focused', async (_, desktop) => {
+    atWidth(desktop);
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
+    await openSearch();
+
+    await userEvent.click(icon());
+
+    await waitFor(() => expect(field()).not.toBeInTheDocument());
+    expect(icon()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('gives the keyboard back to the icon on Escape', async () => {
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
+    await openSearch();
+
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(icon()).toHaveFocus());
+    expect(field()).not.toBeInTheDocument();
+  });
+
+  it('closes the search box on a press outside it', async () => {
+    render(<><Header locale="vi" dict={viDict} menu={MENU} /><button type="button">outside</button></>);
+    await openSearch();
+
+    await userEvent.click(screen.getByRole('button', { name: 'outside' }));
+
+    await waitFor(() => expect(field()).not.toBeInTheDocument());
+  });
+
+  it('closes the search box when a suggestion is followed', async () => {
+    render(<Header locale="vi" dict={viDict} menu={MENU} />);
+    await openSearch();
+
+    await userEvent.click(screen.getByRole('link', { name: popularSearches.vi[0] }));
+
+    await waitFor(() => expect(field()).not.toBeInTheDocument());
   });
 
   it('opens the search field focused, and closes it on Escape', async () => {

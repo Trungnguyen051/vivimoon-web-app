@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, userEvent } from 'storybook/test';
+import { expect, screen, userEvent, waitFor } from 'storybook/test';
 import { Header } from './header';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useCartStore } from '@/features/cart/cart-store';
@@ -142,3 +142,50 @@ export const Lookup: Story = {
     await expectPanelFlushUnderHeader();
   },
 };
+
+/** The icon opens the box, presses again to close it, and Escape and Tab close it too; the story leaves it open. */
+const searchOpen = (viewport: 'desktop' | 'mobile'): Story => ({
+  beforeEach: oneInCart,
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  globals: { viewport: { value: viewport } },
+  render: () => <Frame />,
+  play: async ({ canvas, userEvent }) => {
+    const icon = canvas.getByRole('button', { name: dict.common.search });
+    const field = () => screen.queryByRole('searchbox', { name: dict.common.search });
+    const open = async () => {
+      await userEvent.click(icon);
+      await waitFor(() => expect(field()).toHaveFocus());
+    };
+    const closed = () => waitFor(() => expect(field()).not.toBeInTheDocument());
+
+    await open();
+    await userEvent.click(icon);
+    await closed();
+
+    await open();
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    await expect(icon).toHaveFocus();
+
+    await open();
+    const panel = screen.getByRole('dialog', { name: dict.common.search });
+    for (let i = 0; i < 20 && panel.contains(document.activeElement); i++) await userEvent.tab();
+    await closed();
+
+    await open();
+  },
+});
+
+/**
+ * Use to check a change to the header or the search box on desktop, where the box covers the menu row and takes it out of reach.
+ *
+ * @summary Desktop search box open over the menu row, with its panel of popular searches.
+ */
+export const SearchOpenDesktop = searchOpen('desktop');
+/**
+ * Use to check a change to the header or the search box on a phone, where the box drops under the top bar over the page.
+ *
+ * @summary Phone search box open under the top bar.
+ */
+export const SearchOpenMobile = searchOpen('mobile');
