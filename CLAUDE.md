@@ -6,6 +6,10 @@ Every build, fix, plan and review session follows `docs/agents/context-rules.md`
 
 Every session that pushes follows `docs/agents/checks.md`: what to run on this machine (little), what CI runs (everything), where baseline pictures come from, and when a PR merges itself.
 
+### iPhone Safari
+
+A fault seen only on an iPhone, or a change to what stands at the top of its screen: read `docs/agents/iphone-safari.md` first. No desktop browser and no story shows it.
+
 ### Issue tracker
 
 Issues live as GitHub issues (`Trungnguyen051/vivimoon-web-app`), via the `gh` CLI. See `docs/agents/issue-tracker.md`.

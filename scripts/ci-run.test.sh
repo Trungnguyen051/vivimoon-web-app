@@ -12,9 +12,11 @@ cat > "$bin/gh" <<'STUB'
 # DROPS: how many watches end while the run is still going. Until it is over it has no conclusion.
 over() { [ "$(wc -l < "$(dirname "$0")/watches")" -gt "$DROPS" ]; }
 over || CONCLUSION=
+# TWIN: the result of a second run of the same commit, 78, which is listed once the first one has been watched.
+[ "$3" != 78 ] || CONCLUSION=$TWIN
 case "$*" in
   "pr list"*) echo 1 ;;
-  "run list"*) echo 77 ;;
+  "run list"*) if [ -n "$TWIN" ] && [ -s "$(dirname "$0")/watches" ]; then echo 78; else echo 77; fi ;;
   # PUSHED: a push while the run is watched moves the branch.
   "run watch"*)
     echo watched >> "$(dirname "$0")/watches"
@@ -34,7 +36,7 @@ expect() {
   local code=0
   echo abc123 > "$bin/sha"
   : > "$bin/watches"
-  out=$(PATH="$bin:$PATH" CI_RUN_PAUSE=0 DROPS=$DROPS PUSHED=$PUSHED CONCLUSION=$CONCLUSION JOBS=$JOBS LOG=$LOG "$here/ci-run.sh" b) || code=$?
+  out=$(PATH="$bin:$PATH" CI_RUN_PAUSE=0 TWIN=${TWIN:-} DROPS=$DROPS PUSHED=$PUSHED CONCLUSION=$CONCLUSION JOBS=$JOBS LOG=$LOG "$here/ci-run.sh" b) || code=$?
   [ "$code" = "$2" ] && [[ $(head -1 <<< "$out") = "HEAD abc123" ]] && [[ $(tail -1 <<< "$out") = "$3"* ]] || { echo "FAIL: $1 (exit $code)"; echo "$out"; exit 1; }
 }
 new='pictures (1)\tStories\t2026-12-22T22:27:54.36Z FAIL  a.stories.tsx > A\npictures (1)\tStories\t2026-12-22T22:27:54.36Z No existing reference screenshot found.\n'
@@ -59,6 +61,11 @@ expect "a run cancelled by a newer push" 1 "Replaced by a newer push (def456)"
 ! grep -q '^failed' <<< "$out" || { echo "FAIL: a replaced run lists no failed jobs"; echo "$out"; exit 1; }
 PUSHED=
 expect "a run cancelled by hand" 1 "Cancelled, with no newer push"
+TWIN=success
+expect "GitHub started two runs for one push and cancelled the first" 0 "conclusion success"
+TWIN=cancelled
+expect "both runs of one commit cancelled" 1 "Cancelled, with no newer push"
+TWIN=
 DROPS=99 code=0
 : > "$bin/watches"
 out=$(PATH="$bin:$PATH" CI_RUN_PAUSE=0 DROPS=$DROPS PUSHED= "$here/ci-run.sh" b 2>&1) || code=$?
