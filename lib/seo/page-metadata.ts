@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, unstable_rethrow } from 'next/navigation';
 import { defaultLocale, isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
 
@@ -34,6 +34,21 @@ type PageFacts = {
  */
 export function pageMetadata({ title, listed }: PageFacts): Metadata {
   return { ...(title ? { title } : {}), ...(listed ? {} : UNLISTED) };
+}
+
+/**
+ * `generateMetadata` for a page that reads a thing to name itself. When that read fails, the head is left to the root layout, so
+ * the error page keeps the site's title: Next writes no title at all when this throws. "Not found" is Next's own signal and gets out.
+ */
+export function titleFromRead<Props>(generate: (props: Props) => Promise<Metadata>) {
+  return async (props: Props): Promise<Metadata> => {
+    try {
+      return await generate(props);
+    } catch (error) {
+      unstable_rethrow(error);
+      return {};
+    }
+  };
 }
 
 /** The 404's title, in the address's language, or the default one when the address has none. Next adds `noindex` to every 404 itself. */
