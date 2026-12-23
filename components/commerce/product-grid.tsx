@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -18,7 +18,12 @@ export function ProductGrid({
   fourth?: ReactNode;
 }) {
   const { track } = useAnalytics();
+  // A refresh of the page brings the same lenses in a new array: that is not a second view of the list.
+  const viewed = useRef('');
   useEffect(() => {
+    const view = [listId, ...products.map((p) => p.id)].join();
+    if (viewed.current === view) return;
+    viewed.current = view;
     track({ name: 'view_item_list', params: { item_list_id: listId, items: toGa4Items(products.map((p) => ({ product: p }))) } });
   }, [listId, products, track]);
 

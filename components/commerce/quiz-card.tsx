@@ -195,8 +195,9 @@ export function ListingQuizCard({
         onClose={() => {
           markQuizClosed(member);
           setClosed(true);
-          // Lists read before hold the card, for Back to show again: this drops them.
-          router.refresh();
+          // Lists read before hold the card, for Back to show again: this drops them. Offline, Next answers a failed refresh with a
+          // full page load, which ends on the browser's error page.
+          if (navigator.onLine) router.refresh();
         }}
         onDone={(filters) => navigate(setFilters(listing.params, filters))}
       />

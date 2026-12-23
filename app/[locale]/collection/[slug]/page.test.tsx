@@ -450,6 +450,16 @@ describe('the quiz card on the product list (spec #365, #374; only the X hides i
     expect(card()).not.toBeNull();
   });
 
+  it('closes with its X without a connection, and asks for nothing: a failed refresh would load the page anew', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await open('/vi/collection/all-lenses');
+    await userEvent.click(screen.getByRole('button', { name: labels.close }));
+    online.mockRestore();
+    expect(card()).toBeNull();
+    expect(await shownNames()).toHaveLength(LISTING_PAGE_SIZE);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('is absent from the server’s own HTML once closed', async () => {
     const html = async () => renderToString(await CollectionPage({
       params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve({}),
