@@ -21,7 +21,8 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 - It runs on every PR and on `master` after each merge. `scripts/ci-run.sh <branch>`, in the background (a subagent: in the foreground, Bash `timeout` 600000), waits for a pushed branch's run and prints `HEAD <sha>`, the run's link and its result (about 3 minutes). On a red run it also names the failed jobs and says when the only cause is new or changed pictures; on a cancelled run it says whether a newer push replaced it, and names no jobs. Exit 2 is no verdict (the run is not over, or never showed up): do what its message says, and look for no fault. With an open PR it waits for the PR's own run; with none (a ticket branch) it asks for one.
 - Jobs, side by side: `static` (typecheck, lint, knip), `unit` in 3 batches, `pages`, `pictures` in 4 batches, and `checks`, which passes only when the others did. `checks` is the one check `master` requires.
 - A PR that changes only documents (`docs/`, `*.md`) skips `unit`, `pages` and `pictures`. `.claude/` is code.
-- `pages` builds the app and requests every page from a real server, signed out and as a member (`scripts/smoke-pages.mjs`): a Server Component that fails there passes every story. A new dynamic route needs a sample address in that script.
+- `pages` builds the app and requests every page from a real server, signed out and as a member (`scripts/smoke-pages.mjs`): a Server Component that fails there passes every story. A new dynamic route needs a sample address in `scripts/site-pages.mjs`.
+- `sweep.yml` is started by hand (`gh workflow run sweep.yml --ref <branch>`) and gates nothing: every page in three browsers at three widths (`scripts/sweep-pages.mjs`), its findings in the run's summary. Red means it found something.
 - Read a red run with `gh run view <id> --log-failed`, narrowed with grep; never the whole log.
 
 ## Pictures
@@ -30,7 +31,7 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 - When `pictures` fails on a play function, an accessibility rule or a layout check, fix the code.
 - When it fails because a story looks different, or is new: `scripts/accept-pictures.sh <run id>` puts the pictures CI drew in place and lists each changed one with its diff. Open every diff. Commit the pictures you meant to change and push; one you did not mean to change is a bug in your change.
 - Delete the baseline of a story you delete or rename: nothing removes it for you.
-- A new Playwright version moves the image tag in `ci.yml` with it, in one PR, with the baselines it redraws.
+- A new Playwright version moves the image tag in `ci.yml` and `sweep.yml` with it, in one PR, with the baselines it redraws.
 
 ## Merging
 

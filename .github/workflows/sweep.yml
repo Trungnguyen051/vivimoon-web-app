@@ -1,0 +1,33 @@
+# The machine pass of the final sweep (spec #526): every page in three browsers, then five journeys on a slow phone.
+# Started by hand only, never on a PR: `gh workflow run sweep.yml --ref <branch>`. Its findings are the run's summary; a run
+# with findings is red. Nothing waits for it: `checks` in ci.yml is the only gate.
+name: Sweep
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sweep:
+    runs-on: ubuntu-24.04
+    # The image holds all three browsers. Pinned as in ci.yml: the two move together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          flavour: playwright-container
+      - name: Build
+        run: npm run build
+      - name: Every page in three browsers
+        run: node scripts/sweep-pages.mjs
+      - name: Show the findings
+        if: always()
+        run: cat sweep/findings.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sweep-findings
+          path: sweep/findings.md
