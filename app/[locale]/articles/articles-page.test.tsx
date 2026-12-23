@@ -248,7 +248,7 @@ describe('the Knowledge list’s rows (phone)', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('combobox', { name: t.sortLabel }));
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Mới nhất', 'Cũ nhất']);
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Mới nhất', 'Cũ nhất']);
     await user.click(screen.getByRole('option', { name: 'Mới nhất' }));
     expect(push).toHaveBeenLastCalledWith('/vi/articles?theme=natural&q=lens', { scroll: false });
   });
