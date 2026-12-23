@@ -17,7 +17,7 @@ export function Checkbox({ className, ...props }: Omit<React.ComponentProps<'inp
         className="peer size-6 cursor-pointer appearance-none rounded-sm border border-neutral-4 bg-white transition-colors checked:border-primary-4 checked:bg-primary-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed"
         {...props}
       />
-      <Check aria-hidden className="pointer-events-none absolute inset-1 hidden size-4 text-white peer-checked:block" />
+      <Check aria-hidden className="pointer-events-none absolute inset-1 hidden size-4 stroke-1 text-white peer-checked:block" />
     </span>
   );
 }

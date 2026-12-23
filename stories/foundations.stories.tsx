@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
+import { SearchLg } from '@untitledui/icons';
 
 /** Mirrors the kit's "01. Foundations" frame (Figma UI kit › Foundations) so the two can be compared side by side. */
 const colors = {
@@ -185,5 +186,38 @@ export const CornerRadii: Story = {
   render: () => <Corners />,
   play: async ({ canvas }) => {
     for (const [name, size] of radii) await expect(getComputedStyle(canvas.getByTestId(name)).borderRadius).toBe(size);
+  },
+};
+
+/** The sizes the frames draw most icons at. */
+const iconSizes = ['size-6', 'size-5', 'size-4'] as const;
+
+/**
+ * Use to size an icon: the class sets the box, and the line stays 1.5px at every size. An icon drawn with another line says so in
+ * px with its own class, such as `stroke-1`.
+ *
+ * @summary The icon line, 1.5px at 24, 20 and 16px.
+ */
+export const IconLines: Story = {
+  render: () => (
+    <section className="flex flex-col gap-6">
+      <h2 className="text-title-32">Nét icon</h2>
+      <div className="flex gap-6">
+        {[...iconSizes, 'size-6 stroke-1'].map((size) => (
+          <div key={size} className="flex flex-col items-center gap-2">
+            <SearchLg data-testid={size} className={size} />
+            <span className="text-body-14 text-neutral-2">{size}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  ),
+  play: async ({ canvas }) => {
+    const line = (size: string) => {
+      const { strokeWidth, vectorEffect } = getComputedStyle(canvas.getByTestId(size).firstElementChild!);
+      return [strokeWidth, vectorEffect];
+    };
+    for (const size of iconSizes) await expect(line(size)).toEqual(['1.5px', 'non-scaling-stroke']);
+    await expect(line('size-6 stroke-1')).toEqual(['1px', 'non-scaling-stroke']);
   },
 };

@@ -34,7 +34,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
         >
           <div className="flex min-w-0 flex-col gap-4 lg:flex-1 lg:gap-5">
             <p className="flex items-center gap-1.5 text-body-12 text-primary-4 lg:gap-2 lg:text-body-16">
-              <span aria-hidden className="flex shrink-0 [&_svg]:size-4 [&_svg]:stroke-[1.5] lg:[&_svg]:size-6">{eyebrowIcon}</span>
+              <span aria-hidden className="flex shrink-0 [&_svg]:size-4 lg:[&_svg]:size-6">{eyebrowIcon}</span>
               {eyebrow}
             </p>
             <div className="flex flex-col gap-4 lg:gap-2">
@@ -66,7 +66,7 @@ export function LookupHelper({ id, icon, children }: {
 }) {
   return (
     <FieldDescription className="flex items-center justify-center gap-1.5 text-neutral-3 lg:gap-2">
-      <span aria-hidden className="flex shrink-0 [&_svg]:size-4 [&_svg]:stroke-[2.25] lg:[&_svg]:size-6 lg:[&_svg]:stroke-[1.5]">
+      <span aria-hidden className="flex shrink-0 [&_svg]:size-4 lg:[&_svg]:size-6">
         {icon}
       </span>
       <span id={id} className="min-w-0">{children}</span>

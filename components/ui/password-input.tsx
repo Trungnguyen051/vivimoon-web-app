@@ -33,7 +33,7 @@ function PasswordInput({
         disabled={disabled}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => setShown((value) => !value)}
-        className="absolute top-1/2 right-3 flex -translate-y-1/2 rounded-sm text-neutral-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:text-neutral-2 lg:right-4 [&_svg]:size-5 [&_svg]:stroke-[1.2] lg:[&_svg]:size-6 lg:[&_svg]:stroke-1"
+        className="absolute top-1/2 right-3 flex -translate-y-1/2 rounded-sm text-neutral-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:text-neutral-2 lg:right-4 [&_svg]:size-5 [&_svg]:stroke-1 lg:[&_svg]:size-6"
       >
         {shown ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
       </button>

@@ -117,7 +117,7 @@ export function ToastClose({ className, ...props }: ToastPrimitive.Close.Props &
       className={cn("relative shrink-0 after:absolute after:-inset-2 after:content-['']", className)}
       {...props}
     >
-      <XClose className="size-5" />
+      <XClose className="size-5 stroke-1" />
     </ToastPrimitive.Close>
   )
 }

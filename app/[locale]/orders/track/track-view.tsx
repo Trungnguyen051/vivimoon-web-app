@@ -36,15 +36,15 @@ export function TrackOrderView({ order, lines, typed, locale, dict }: {
       {order === undefined ? (
         <Empty className="gap-3 rounded-none px-4 pt-12 pb-14 lg:gap-5 lg:px-10 lg:pt-20 lg:pb-24">
           <EmptyMedia className="mb-0 size-14 rounded-full bg-primary-1 text-primary-4 lg:size-20 lg:border lg:border-primary-2">
-            <SearchMd className="size-6 stroke-[1.5] lg:hidden" aria-hidden />
-            <SearchLg className="size-8 stroke-[1.125] max-lg:hidden" aria-hidden />
+            <SearchMd className="size-6 lg:hidden" aria-hidden />
+            <SearchLg className="size-8 max-lg:hidden" aria-hidden />
           </EmptyMedia>
           <EmptyDescription className="text-neutral-2 lg:text-body-18">{t.idle}</EmptyDescription>
         </Empty>
       ) : order === null ? (
         <Empty className="gap-2.5 rounded-none px-4 pt-10 pb-14 text-wrap lg:gap-4 lg:px-10 lg:pt-18 lg:pb-22">
           <EmptyMedia className="mb-0 size-14 rounded-full bg-red-1 text-red-2 lg:size-20">
-            <XCircle className="size-6 stroke-[1.5] lg:size-9 lg:stroke-[1]" aria-hidden />
+            <XCircle className="size-6 lg:size-9" aria-hidden />
           </EmptyMedia>
           <h2 className="text-body-18 text-neutral-1 lg:text-title-28">{t.notFoundTitle}</h2>
           <EmptyDescription className="max-w-[460px] text-neutral-2 lg:text-body-16">{t.notFoundBody}</EmptyDescription>
@@ -53,7 +53,7 @@ export function TrackOrderView({ order, lines, typed, locale, dict }: {
             className="inline-flex items-center gap-1 text-body-14 text-primary-4 hover:underline underline-offset-4 lg:gap-1.5 lg:pt-2 lg:text-body-16"
           >
             {t.contactSupport}
-            <ArrowRight className="size-4 stroke-[2.25] lg:size-4.5 lg:stroke-2" aria-hidden />
+            <ArrowRight className="size-4 lg:size-4.5" aria-hidden />
           </Link>
         </Empty>
       ) : (

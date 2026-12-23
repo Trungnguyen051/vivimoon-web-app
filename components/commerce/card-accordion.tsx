@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils/cn';
 
-/** The kit's chevron, 1.5px thick as drawn, in its 32px grey circle (1096:29931). */
+/** The kit's chevron in its 32px grey circle (1096:29931). */
 const TOGGLE =
-  '**:data-[slot=accordion-trigger-icon]:stroke-[1.5] **:data-[slot=accordion-trigger-icon]:size-8 **:data-[slot=accordion-trigger-icon]:rounded-full **:data-[slot=accordion-trigger-icon]:bg-neutral-6 **:data-[slot=accordion-trigger-icon]:p-1 **:data-[slot=accordion-trigger-icon]:text-neutral-1';
+  '**:data-[slot=accordion-trigger-icon]:size-8 **:data-[slot=accordion-trigger-icon]:rounded-full **:data-[slot=accordion-trigger-icon]:bg-neutral-6 **:data-[slot=accordion-trigger-icon]:p-1 **:data-[slot=accordion-trigger-icon]:text-neutral-1';
 
 /**
  * The kit's "FAQ item" cards (`891:219`): white, with a round toggle, the open one outlined dark. On the product page the first

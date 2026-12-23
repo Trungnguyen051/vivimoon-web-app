@@ -24,7 +24,7 @@ export function FreeshipProgress({ freeShipping, currency, locale, dict, classNa
   return (
     <div className={cn('flex flex-col gap-2 rounded-2xl border border-neutral-4 bg-neutral-6 p-4', className)}>
       <p className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
-        <Truck01 aria-hidden className="size-6 shrink-0" />
+        <Truck01 aria-hidden className="size-6 shrink-0 stroke-1" />
         {text}
       </p>
       <div className="flex flex-col items-end gap-1">

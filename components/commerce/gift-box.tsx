@@ -15,7 +15,7 @@ export function GiftBox({ title, image, items }: {
   return (
     <section aria-label={title} className="flex flex-col overflow-hidden rounded-sm border border-neutral-1">
       <p className="flex items-center gap-2.5 bg-neutral-1 px-3 py-2 text-body-12 text-white lg:text-body-16">
-        <Gift01 className="size-4 shrink-0" aria-hidden />
+        <Gift01 className="size-4 shrink-0 stroke-1" aria-hidden />
         {title}
       </p>
       <div className="flex items-start gap-2 px-3 py-2 lg:items-center">

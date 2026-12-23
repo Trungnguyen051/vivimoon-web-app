@@ -46,17 +46,17 @@ export function LoyaltyResult({ result, headingRef, reloadFailed, onReload, loca
               role="status"
               className="order-1 col-span-2 text-body-12 text-neutral-3 lg:order-none lg:col-span-1 lg:mb-0.5 lg:flex lg:items-center lg:gap-1.5 lg:text-body-14 lg:text-neutral-2"
             >
-              <RefreshCw04 aria-hidden className="size-6 stroke-[1.5] max-lg:hidden" />
+              <RefreshCw04 aria-hidden className="size-6 max-lg:hidden" />
               {fill(t.updatedAt, { time: formatTime(result.updatedAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(result.updatedAt) })}
             </p>
-            {/* The phone's icon is 14px with the drawn 1.5px line. The box around the words is a finger's size. */}
+            {/* The box around the words is a finger's size. */}
             <Button
               variant="link"
               size="lg"
               onClick={onReload}
               className="relative gap-1 text-body-12 text-primary-4 after:absolute after:-inset-3 after:content-[''] lg:text-blue"
             >
-              <RefreshCw04 aria-hidden className="size-3.5 stroke-[2.57] lg:hidden" />
+              <RefreshCw04 aria-hidden className="size-3.5 lg:hidden" />
               {t.reload}
             </Button>
             <FieldError live className="order-2 col-span-full">{reloadFailed ? t.reloadFailed : null}</FieldError>
