@@ -723,7 +723,7 @@ describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh to
         ['the chevron', (sheet) => { fireEvent.click(within(sheet).getByRole('button', { name: new RegExp(dict.cart.showDetails) })); }],
         ['the close button', (sheet) => { fireEvent.click(within(sheet).getByRole('button', { name: dict.common.close })); }],
         ['Escape', async () => { await userEvent.keyboard('{Escape}'); }],
-        ['a tap outside', async () => { await userEvent.click(document.querySelector('[data-slot="drawer-overlay"]')!); }],
+        ['a tap outside', async () => { await userEvent.click(document.querySelector('[data-slot="drawer-viewport"]')!); }],
       ];
       for (const [, close] of closers) {
         const view = await open(priced(), locale);
@@ -733,6 +733,18 @@ describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh to
         await waitFor(() => expect(screen.queryByRole('dialog', { name: dict.cart.paymentDetails })).not.toBeInTheDocument());
         view.unmount();
       }
+    });
+
+    it('closes when the window grows to desktop, and stays closed when it shrinks back', async () => {
+      const turn = atWidth(false);
+      await open(priced());
+      fireEvent.click(bar().getByRole('button', { name: /Show payment details/ }));
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      act(turn);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      act(turn);
+      expect(bar().getByRole('button', { name: /Show payment details/ })).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('counts one unit in the singular', async () => {

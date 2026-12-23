@@ -83,7 +83,7 @@ export function PowerSheet({ open, onOpenChange, product, locale, dict, box, onA
 }) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent closeLabel={dict.common.close} className="max-h-[92dvh] rounded-t-3xl [--drawer-x-top:24px]">
+      <DrawerContent closeLabel={dict.common.close} className="max-h-[92dvh] [--drawer-x-top:24px]">
         <DrawerHeader className="pt-6 pb-3">
           <DrawerTitle className="text-body-16 text-neutral-2">{dict.pdp.chooseRx}</DrawerTitle>
         </DrawerHeader>

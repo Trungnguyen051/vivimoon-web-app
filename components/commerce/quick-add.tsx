@@ -68,7 +68,7 @@ export function QuickAdd({
   ) : (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger render={trigger}>{label}</DrawerTrigger>
-      <DrawerContent closeLabel={dict.common.close} className="max-h-[92dvh] rounded-t-3xl">
+      <DrawerContent closeLabel={dict.common.close} className="max-h-[92dvh]">
         <DrawerHeader>
           {/* "Thêm nhanh vào giỏ" on every state; the frames' "Xem nhanh sản phẩm" is not followed (spec #384, #315). */}
           <DrawerTitle className="text-body-18 text-neutral-1">{dict.quickAdd.title}</DrawerTitle>

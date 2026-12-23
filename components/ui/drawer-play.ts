@@ -6,7 +6,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * One finger on `target`, moved by `x` and `y` px in about `ms`, then lifted. The browser does not scroll for a finger made in a
  * script, so set `scrollTop` first to stand for a list that was scrolled.
  */
-async function finger(target: Element, { x = 0, y = 0, ms = 160 }) {
+async function dragFinger(target: Element, { x = 0, y = 0, ms = 160 }) {
   const box = target.getBoundingClientRect();
   const from = { x: box.left + box.width / 2, y: box.top + Math.min(box.height / 2, 40) };
   const send = (type: string, part: number) => {
@@ -22,25 +22,38 @@ async function finger(target: Element, { x = 0, y = 0, ms = 160 }) {
   send('touchend', 1);
 }
 
-/** Every bottom sheet's check: a short or a sideways drag leaves it open, a swipe down from `from` closes it. */
-export async function swipeCloses(sheet: HTMLElement, from: Element) {
-  await finger(from, { y: 40, ms: 400 });
-  await finger(from, { x: 160 });
+async function staysOpen(sheet: HTMLElement) {
   // Longer than the closing slide: a sheet on its way out would be gone.
   await wait(400);
   await expect(sheet).toBeVisible();
-  await finger(from, { y: 240 });
-  await waitFor(() => expect(sheet).not.toBeInTheDocument());
 }
 
-/** A long sheet's check: with `list` in the middle, a swipe down over it only scrolls; back at its top, the same swipe closes the sheet. */
-export async function scrollsBeforeItCloses(sheet: HTMLElement, list: HTMLElement) {
-  await expect(list.scrollHeight - list.clientHeight, 'the sheet has nothing to scroll').toBeGreaterThan(40);
-  list.scrollTop = (list.scrollHeight - list.clientHeight) / 2;
-  await finger(list, { y: 240 });
-  await wait(400);
-  await expect(sheet).toBeVisible();
-  list.scrollTop = 0;
-  await finger(list, { y: 240 });
+/**
+ * Every bottom sheet's check: a short or a sideways drag leaves it open; a swipe down from `from`, its title unless told, closes it
+ * and gives focus back to `opener`.
+ */
+export async function swipeCloses(sheet: HTMLElement, opener: HTMLElement, from: Element = sheet.querySelector('[data-slot="drawer-title"]')!) {
+  await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement));
+  await dragFinger(from, { y: 40, ms: 400 });
+  await dragFinger(from, { x: 160 });
+  await staysOpen(sheet);
+  await dragFinger(from, { y: 240 });
   await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  await waitFor(() => expect(opener).toHaveFocus());
+  opener.blur();
+}
+
+/** A long sheet's check: with its list in the middle, a swipe down over it only scrolls; back at its top, the same swipe closes the sheet. */
+export async function scrollsBeforeItCloses(sheet: HTMLElement, opener: HTMLElement) {
+  const scrolls = (el: Element) => getComputedStyle(el).overflowY === 'auto' && el.scrollHeight - el.clientHeight > 40;
+  const list = [...sheet.querySelectorAll<HTMLElement>('*')].find(scrolls)!;
+  await expect(list, 'the sheet has nothing to scroll').toBeDefined();
+  list.scrollTop = (list.scrollHeight - list.clientHeight) / 2;
+  await dragFinger(list, { y: 240 });
+  await staysOpen(sheet);
+  list.scrollTop = 0;
+  await dragFinger(list, { y: 240 });
+  await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  await waitFor(() => expect(opener).toHaveFocus());
+  opener.blur();
 }

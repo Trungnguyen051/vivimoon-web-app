@@ -45,25 +45,31 @@ const open: NonNullable<Story['play']> = async ({ canvas, userEvent }) => {
 export const Mobile: Story = { play: open };
 
 /**
- * Every way out ends the same: the handle's swipe, the X, Esc and a tap outside close it, and focus goes back to what opened it.
+ * Every way out ends the same: a swipe from the title or the handle, the X, Esc and a tap outside close it, and focus goes back to what opened it.
  *
  * @summary Closed by a swipe down, the X, Esc or a tap outside.
  */
 export const ClosesMobile: Story = {
+  tags: ['!manifest'],
   play: async (context) => {
     const { canvas, userEvent } = context;
-    const outside = () => userEvent.click(document.querySelector('[data-slot="drawer-overlay"]')!);
+    const opener = canvas.getByRole('button', { name: 'Open' });
+    const part = (name: string) => document.querySelector(`[data-slot="drawer-${name}"]`)!;
+    for (const from of ['title', 'handle']) {
+      await open(context);
+      await swipeCloses(screen.getByRole('dialog'), opener, part(from));
+    }
     for (const close of [
-      () => swipeCloses(screen.getByRole('dialog'), screen.getByRole('heading', { name: 'Delivery' })),
       () => userEvent.click(screen.getByRole('button', { name: 'Close' })),
       () => userEvent.keyboard('{Escape}'),
-      outside,
+      // What a finger outside the sheet lands on.
+      () => userEvent.click(part('viewport')),
     ]) {
       await open(context);
       await close();
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      await waitFor(() => expect(canvas.getByRole('button', { name: 'Open' })).toHaveFocus());
+      await waitFor(() => expect(opener).toHaveFocus());
     }
-    (document.activeElement as HTMLElement).blur();
+    opener.blur();
   },
 };

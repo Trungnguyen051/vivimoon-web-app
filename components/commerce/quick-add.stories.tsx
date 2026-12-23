@@ -106,13 +106,14 @@ export const MobileSingle: Story = {
 
 /** @summary Check on a small phone that quick-add closes by a swipe down, and that its long body scrolls first. */
 export const SwipeClosesMobile: Story = {
+  tags: ['!manifest'],
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
-    await swipeCloses(await opened({ canvas, userEvent }), screen.getByRole('heading', { name: dict.quickAdd.title }));
+    const opener = canvas.getByRole('button', { name: `${dict.common.addToCart} ${lens.name}` });
+    await swipeCloses(await opened({ canvas, userEvent }), opener);
     const sheet = await opened({ canvas, userEvent });
     // The height a 375 by 667 phone leaves it: 92% of the screen.
     sheet.style.maxHeight = '613px';
-    await scrollsBeforeItCloses(sheet, screen.getByRole('link', { name: dict.collection.card.details }).closest<HTMLElement>('.overflow-y-auto')!);
-    (document.activeElement as HTMLElement).blur();
+    await scrollsBeforeItCloses(sheet, opener);
   },
 };

@@ -23,8 +23,10 @@ export function DrawerTrigger(props: DrawerPrimitive.Trigger.Props) {
 }
 
 /**
- * The panel, its handle, its X and the dimmed page (frames 1129:4497, 1135:9691). The X sits 19px down; a sheet whose title sits
- * elsewhere moves it with `[--drawer-x-top:…]` in `className`.
+ * The panel, its handle, its X and the dimmed page. The X sits 19px down; a sheet whose title sits elsewhere (1129:4497,
+ * 1135:9691) moves it with `[--drawer-x-top:…]` in `className`.
+ *
+ * @summary The bottom sheet's panel, with its handle and its X.
  */
 export function DrawerContent({ className, children, closeLabel, ...props }: Omit<DrawerPrimitive.Popup.Props, 'ref' | 'initialFocus'> & {
   /** The X's accessible name, from the dictionary. */
@@ -53,7 +55,7 @@ export function DrawerContent({ className, children, closeLabel, ...props }: Omi
           )}
           {...props}
         >
-          <span aria-hidden className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-sm bg-neutral-4" />
+          <span aria-hidden data-slot="drawer-handle" className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-sm bg-neutral-4" />
           {/* A mouse selects text in here; only a finger swipes from it. */}
           <DrawerPrimitive.Content data-slot="drawer-body" className="flex min-h-0 flex-1 flex-col">
             {children}

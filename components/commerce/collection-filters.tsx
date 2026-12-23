@@ -424,7 +424,7 @@ export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
       <DrawerTrigger render={<FilterToggle className="h-10 gap-1.5 rounded-xl border-neutral-4 px-3" />}>
         {t.title}
       </DrawerTrigger>
-      <DrawerContent closeLabel={dict.common.close} className="max-h-[calc(100dvh-5rem)] rounded-t-3xl">
+      <DrawerContent closeLabel={dict.common.close} className="max-h-[calc(100dvh-5rem)]">
         <DrawerHeader><DrawerTitle className="text-body-20">{t.title}</DrawerTitle></DrawerHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-4">
           <FilterChipList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />

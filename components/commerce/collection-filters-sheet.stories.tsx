@@ -61,27 +61,26 @@ export const ScrolledMobile: Story = {
 
 /** @summary Check on a phone that a swipe down closes the filters and drops what was not applied, as the X does, and that the long list scrolls first. */
 export const SwipeClosesMobile: Story = {
+  tags: ['!manifest'],
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
     const t = dict.filters.sidebar;
+    const opener = canvas.getByRole('button', { name: t.title });
     const open = async () => {
-      await userEvent.click(canvas.getByRole('button', { name: t.title }));
-      const sheet = await screen.findByRole('dialog', { name: t.title });
-      await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement));
-      return sheet;
+      await userEvent.click(opener);
+      return screen.findByRole('dialog', { name: t.title });
     };
     const pick = () => screen.getByRole('radio', { name: optionOf('material').label.vi });
 
     let sheet = await open();
     await userEvent.click(pick());
     await expect(pick()).toBeChecked();
-    await swipeCloses(sheet, screen.getByRole('heading', { name: t.title }));
+    await swipeCloses(sheet, opener);
 
     sheet = await open();
     await expect(pick()).not.toBeChecked();
     // The height a 375 by 667 phone leaves it.
     sheet.style.maxHeight = '587px';
-    await scrollsBeforeItCloses(sheet, screen.getByRole('region', { name: t.yourRx.title }).closest<HTMLElement>('.overflow-y-auto')!);
-    (document.activeElement as HTMLElement).blur();
+    await scrollsBeforeItCloses(sheet, opener);
   },
 };

@@ -9,6 +9,7 @@ import { useGuestRxStore } from '@/features/session/default-rx';
 import { useCartStore } from '@/features/cart/cart-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { chipPower } from '@/lib/products/rx-ranges';
+import { Button } from '@/components/ui/button';
 import { swipeCloses } from '@/components/ui/drawer-play';
 import { hintLetsGo } from './power-hint-play';
 import { LensViewer } from './lens-viewer';
@@ -61,10 +62,15 @@ export const NoBarDesktop: Story = {
 };
 
 /** The sheet opened by the bar, holding the page's choice. */
-function OpenSheet() {
+function OpenSheet({ closed = false }: { closed?: boolean }) {
   const box = useBuyBox(lens.powers);
-  const [open, setOpen] = useState(true);
-  return <PowerSheet open={open} onOpenChange={setOpen} product={lens} locale="vi" dict={dict} box={box} onAdded={fn()} />;
+  const [open, setOpen] = useState(!closed);
+  return (
+    <>
+      {closed ? <Button tone="black" onClick={() => setOpen(true)}>{lens.name}</Button> : null}
+      <PowerSheet open={open} onOpenChange={setOpen} product={lens} locale="vi" dict={dict} box={box} onAdded={fn()} />
+    </>
+  );
 }
 
 /** @summary Use when a phone shopper taps the bar with the power grid off screen: the "Chọn độ cận" sheet with the page's choice, no "Chi tiết" (1129:4497). */
@@ -86,12 +92,13 @@ export const ChooseRxSheetMobile: Story = {
 
 /** @summary Check on a phone that a swipe down from its title closes the "Chọn độ cận" sheet. */
 export const SwipeClosesMobile: Story = {
+  tags: ['!manifest'],
   globals: { viewport: { value: 'mobile' } },
-  render: () => <><p>{lens.name}</p><OpenSheet /></>,
-  play: async () => {
-    const sheet = await screen.findByRole('dialog', { name: dict.pdp.chooseRx });
-    await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement));
-    await swipeCloses(sheet, screen.getByRole('heading', { name: dict.pdp.chooseRx }));
+  render: () => <OpenSheet closed />,
+  play: async ({ canvas, userEvent }) => {
+    const opener = canvas.getByRole('button', { name: lens.name });
+    await userEvent.click(opener);
+    await swipeCloses(await screen.findByRole('dialog', { name: dict.pdp.chooseRx }), opener);
   },
 };
 
