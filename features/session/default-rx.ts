@@ -48,11 +48,7 @@ export function useDefaultRx() {
       if (result.ok) setUser(result.data);
       return result.ok;
     }
-    try {
-      deviceStorage.setItem(GUEST_RX_KEY, JSON.stringify(rx));
-    } catch {
-      // Storage full: the choice still holds for this page.
-    }
+    deviceStorage.setItem(GUEST_RX_KEY, JSON.stringify(rx));
     useGuestRxStore.setState({ rx, loaded: true });
     return true;
   }

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { lineKey } from '@/lib/cart/line-key';
 import type { RxInput } from '@/lib/api/schemas/rx';
 import type { CartLine } from './cart.types';
@@ -30,6 +30,8 @@ beforeEach(() => {
   localStorage.clear();
   vi.resetModules();
 });
+
+afterEach(() => { vi.restoreAllMocks(); });
 
 describe('useCartStore — delegation to cartReducer', () => {
   it('keeps the same variant at different prescriptions as two lines', async () => {
@@ -294,6 +296,23 @@ describe('useCartStore — buyNowLine (Task 12)', () => {
 });
 
 describe('useCartStore — resilience', () => {
+  it('works for the visit when storage is full, and the older saved cart never comes back over it (#508)', async () => {
+    seed([makeLine(rxA)]);
+    const store = await freshStore();
+    await store.persist.rehydrate();
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full.', 'QuotaExceededError'); });
+
+    store.getState().add(makeLine(rxB));
+    store.getState().updateQty(lineKey('v1', rxB), 3);
+    store.getState().remove(lineKey('v1', rxA));
+    await store.persist.rehydrate();
+    expect(store.getState().lines.map((l) => [l.lineKey, l.quantity])).toEqual([[lineKey('v1', rxB), 3]]);
+
+    setItem.mockRestore();
+    store.getState().updateQty(lineKey('v1', rxB), 2);
+    expect(JSON.parse(localStorage.getItem(KEY)!).state.lines).toMatchObject([{ lineKey: lineKey('v1', rxB), quantity: 2 }]);
+  });
+
   it('falls back to an empty cart on an unparseable stored value', async () => {
     localStorage.setItem(KEY, 'not json {{{');
     const store = await freshStore();

@@ -6,25 +6,17 @@ export type SessionFlag = ReturnType<typeof sessionFlag>;
 
 /**
  * An on/off mark that lasts the visit (session storage), with who to tell when it changes.
- * With storage blocked it holds until a reload; storage that fails on a read or a write reads as off and is never thrown from.
+ * With storage blocked or full it holds until a reload.
  */
 export function sessionFlag(key: string) {
   const listeners = new Set<() => void>();
   return {
     get(): boolean {
-      try {
-        return visitStorage.getItem(key) === '1';
-      } catch {
-        return false;
-      }
+      return visitStorage.getItem(key) === '1';
     },
     set(on: boolean) {
-      try {
-        if (on) visitStorage.setItem(key, '1');
-        else visitStorage.removeItem(key);
-      } catch {
-        // The write failed (storage full): the mark is lost, which every caller can live with.
-      }
+      if (on) visitStorage.setItem(key, '1');
+      else visitStorage.removeItem(key);
       listeners.forEach((listener) => listener());
     },
     subscribe(listener: () => void) {

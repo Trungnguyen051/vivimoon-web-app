@@ -9,7 +9,7 @@ const ENTRY = 'ordersListBack';
  * A modified click (a new tab) does not leave the list, so it is not marked.
  */
 export function markOpenedFromList(detailHref: string): void {
-  try { visitStorage.setItem(KEY, detailHref); } catch { /* storage full: the detail's link then goes to the list's address */ }
+  visitStorage.setItem(KEY, detailHref);
 }
 
 /** Whether a click is the plain left click that navigates this tab. */

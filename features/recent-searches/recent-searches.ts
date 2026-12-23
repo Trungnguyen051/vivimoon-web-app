@@ -23,9 +23,5 @@ export function readRecentSearches(): string[] {
 }
 
 export function writeRecentSearches(recent: string[]): void {
-  try {
-    deviceStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recent));
-  } catch {
-    // Storage full: Search still works, the words just are not remembered.
-  }
+  deviceStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recent));
 }
