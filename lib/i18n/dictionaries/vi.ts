@@ -521,8 +521,12 @@ export const vi: Dictionary = {
   },
   orderDetail: {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',
-    /** The timeline's last step reads "Đã nhận" on desktop (1295:28765) and the display status "Đã giao" on a phone (1355:25857); the other steps are the display statuses. */
-    receivedStep: 'Đã nhận',
+    /**
+     * The timeline's steps that are not display statuses. `receivedStep` is the last one of the detail on desktop (1295:28902) and of the
+     * tracking result on a phone (2301:66696), which also draws `placedStep` and `paidStep`; `paidStepOpen` is what a screen reader hears
+     * after `paidStep` while the order is not paid.
+     */
+    receivedStep: 'Đã nhận', placedStep: 'Đã đặt hàng', paidStep: 'Đã thanh toán', paidStepOpen: 'chưa hoàn tất',
     lineItems: 'Sản phẩm',
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
     shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
@@ -534,12 +538,55 @@ export const vi: Dictionary = {
     },
   },
   tracking: {
-    title: 'Tra cứu đơn hàng', subtitle: 'Nhập mã đơn hàng của bạn để xem trạng thái giao hàng và thông tin chi tiết.',
-    code: 'Mã đơn hàng', placeholder: 'Nhập mã đơn hàng, ví dụ: #VVM-7K2Q9XM4P8RT3ZB6', submit: 'Tra cứu',
+    eyebrow: 'Đơn hàng', title: 'Tra cứu đơn hàng',
+    subtitle: 'Nhập số điện thoại để xem tổng chi tiêu tích lũy, hạng thẻ hiện tại và những đặc quyền đang chờ bạn',
+    code: 'Mã đơn hàng/ Mã vận đơn', placeholder: 'Nhập mã đơn hàng, ví dụ: #VV001234',
+    helper: 'Mã đơn hàng được gửi qua email hoặc SMS khi bạn đặt hàng, ví dụ: #VV001234',
+    submit: 'Tra cứu', submitDesktop: 'Tra cứu đơn hàng',
     idle: 'Nhập mã đơn hàng để xem kết quả tra cứu.',
-    notFoundTitle: 'Không tìm thấy đơn hàng', notFoundBefore: 'Mã đơn hàng ',
-    notFoundAfter: ' không tồn tại. Vui lòng kiểm tra lại hoặc liên hệ Vivimoon để được hỗ trợ.',
-    contactSupport: 'Liên hệ hỗ trợ →', backToAccount: '← Quay lại tài khoản',
+    notFoundTitle: 'Không tìm thấy đơn hàng',
+    notFoundBody: 'Mã đơn hàng không tồn tại. Vui lòng kiểm tra lại mã hoặc liên hệ bộ phận hỗ trợ của Vivimoon để được giúp đỡ.',
+    contactSupport: 'Liên hệ hỗ trợ',
+    openOrder: 'Xem chi tiết đơn hàng', openOrderDesktop: 'Chi tiết đơn hàng',
+  },
+  /** The Loyalty Lookup (frames 972:5076, 1007:3305; phone 1139:11805, 1140:12757). The phone field and the code step are `auth`'s words. */
+  loyaltyLookup: {
+    eyebrow: 'Thành viên vivimoon', title: 'Tra cứu hạng thành viên',
+    subtitle: 'Nhập số điện thoại để xem tổng chi tiêu tích lũy, hạng thẻ hiện tại và những đặc quyền đang chờ bạn',
+    submit: 'Tra cứu', helper: 'Mã OTP sẽ được gửi tới số điện thoại để xác thực',
+    // No frame draws a failed lookup: one sentence in the red line.
+    failed: 'Chưa tra cứu được. Vui lòng thử lại.',
+    result: 'Kết quả tra cứu', greeting: 'Xin chào', greetingNamed: 'Xin chào, {name}',
+    card: { name: 'Tên', phone: 'Số điện thoại', memberSince: 'Thành viên từ' },
+    totalSpend: 'Tổng chi tiêu', toNext: 'Còn {amount} nữa để lên {tier} — {benefit}',
+    updatedAt: 'Cập nhật lúc {time} · {date}', reload: 'Tải lại',
+    // No frame draws a failed reload: the old figures stay and one red line says so.
+    reloadFailed: 'Chưa tải lại được. Vui lòng thử lại.',
+  },
+  /** The Loyalty Lookup page's member club, in the frames' words: "tích điểm" and "Cộng dồn điểm" stay until the designer renames them (#422). */
+  loyaltyClub: {
+    reasons: {
+      title: 'Tại sao nên tham gia Vivimoon Club?',
+      points: { title: 'Tự động tích điểm', body: 'Tự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký' },
+      discount: { title: 'Giảm giá mỗi đơn hàng', body: 'Giảm 5% – 15% trên mọi đơn theo hạng thẻ, tự động trừ khi thanh toán' },
+      birthday: { title: 'Quà sinh nhật hàng năm', body: 'Đặc quyền cho 01 đôi lens 6 tháng: giảm 20%, 50% hoặc tặng miễn phí' },
+      lifetime: { title: 'Tích lũy trọn đời', body: 'Cộng dồn điểm theo số điện thoại đến trọn đời' },
+    },
+    tiers: {
+      title: 'Tất cả hạng thẻ', subtitle: 'Thăng hạng và tận hưởng hàng loạt đặc quyền hấp dẫn ngay khi mua sắm tại Vivimoon',
+      minSpend: 'Mức chi tiêu tối thiểu (*)', footnote: '(*) Tổng chi tiêu tích luỹ theo số điện thoại',
+      discount: 'Giảm giá mọi đơn hàng', discountNote: 'Tự động trừ tại giỏ hàng',
+      birthday: 'Ưu đãi sinh nhật', birthdayNote: 'Áp dụng cho 01 đôi lens 6 tháng',
+      birthdayPercent: 'Giảm {percent}%', birthdayOffers: { general: 'Theo chương trình chung', free: 'Miễn phí' },
+    },
+    banner: {
+      title: 'Trở thành hội viên Vivimoon',
+      body: 'Chỉ cần đơn hàng đầu tiên giao thành công — số điện thoại của bạn sẽ tự động trở thành thẻ hội viên, tích lũy trọn đời.',
+      shop: 'Mua đơn đầu tiên', lookUp: 'Tra cứu hạng',
+    },
+    moments: { title: 'Vivimoon moments', subtitle: 'Khoảnh khắc lung linh của các Vilenser cùng Vivimoon' },
+    testimonials: { title: 'Chia sẻ của hội viên' },
+    faq: { title: 'FAQ – Câu hỏi thường gặp' },
   },
   addressBook: {
     title: 'Sổ địa chỉ', open: 'Chọn từ địa chỉ đã lưu', openShort: 'Chọn địa chỉ đã lưu', close: 'Đóng',
@@ -657,7 +704,6 @@ export const vi: Dictionary = {
     promotions: 'Chính sách khuyến mãi',
     complaints: 'Tiếp nhận & xử lý khiếu nại',
     accessories: 'Phụ kiện',
-    loyalty: 'Tra cứu tích điểm',
     terms: 'Điều khoản sử dụng',
     privacy: 'Chính sách bảo mật',
   },

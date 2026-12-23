@@ -57,6 +57,9 @@ const DELETED_NAMES = [
   'discountLabel', 'isCurrentlyValid',
   // The address page (#435): the inline-form manager and the old page's dictionary words.
   'AddressesManager', 'addresses-manager', 'AddressEditor', 'addNew',
+  // Retiring points (#422): the earn rule, the ledger and its history, and the points a guest's order held by phone.
+  'pointsToEarn', 'pointsEarnedFor', 'loyaltyHistory', 'loyaltyEntrySchema', 'LoyaltyEntry',
+  'loyaltyBalanceSchema', 'LoyaltyBalance', 'claimHeld',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

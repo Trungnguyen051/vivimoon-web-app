@@ -56,7 +56,7 @@ const meta = {
       member={loaded.member}
       dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}
     >
-      <OrderDetail order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} signedIn />
+      <OrderDetail order={loaded.order} lines={loaded.lines} locale="vi" dict={dict} />
     </AccountShell>
     <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>

@@ -23,8 +23,7 @@ const { POST: otpRequest } = await import('./otp/request/route');
 const { POST: otpVerify } = await import('./otp/verify/route');
 const { POST: passwordReset } = await import('./password/reset/route');
 const { resetMockAuthState, MAX_TRIES, LOCK_MS } = await import('@/lib/api/resources/auth/mock');
-const { resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
-const { loyalty } = await import('@/lib/api/resources/loyalty');
+const { addSpend, mockLoyalty, resetMockLoyaltyState } = await import('@/lib/api/resources/loyalty/mock');
 const { resetMockOrdersState } = await import('@/lib/api/resources/orders/mock');
 const { GET: listOrders, POST: placeOrder } = await import('../orders/route');
 const { GET: orderDetail } = await import('../orders/[id]/route');
@@ -168,25 +167,14 @@ describe('auth routes', () => {
     expect(jar.get(SESSION_COOKIE)).toBeTruthy();
   });
 
-  it('verifying a sign-up credits the Held Points for that phone, exactly once (ADR-0024)', async () => {
-    const order = { id: 'order-guest', code: 'VVM-GUEST', totals: { total: 580_000, pointsToEarn: 58 } } as Order;
-    await loyalty.hold('0900 000 004', order); // typed with spaces at checkout
-    await loyalty.hold('0999999999', order); // someone else's number stays held
-
+  it("gives a new account the tier of its phone's delivered orders (ADR-0044)", async () => {
+    addSpend('0900 000 004', 1_600_000); // typed with spaces at checkout
     const { data } = await (await register(post({ phone: '+84900000004', name: 'Mới', password: 'abcdefg1' }))).json();
     const { data: verified } = await (await otpVerify(post({ otpId: data.otpId, code: data.devCode }))).json();
-    const userId = verified.user.id;
-    expect((await loyalty.get(userId)).balance).toBe(58);
-    expect((await loyalty.get(userId)).history[0].orderId).toBe('order-guest');
-
-    // A later OTP sign-in verifies the phone again but has nothing left to credit.
-    const challenge = await (await otpRequest(post({ identifier: '0900000004', purpose: 'login' }))).json();
-    await otpVerify(post({ otpId: challenge.data.otpId, code: challenge.data.devCode }));
-    expect((await loyalty.get(userId)).balance).toBe(58);
-    expect(await loyalty.claimHeld('0999999999', 'u-other')).toBe(58);
+    expect((await mockLoyalty.get(verified.user.id)).member).toMatchObject({ tier: 'vilenser', tierUp: 'vilenser' });
   });
 
-  it('verifying a phone joins every guest order placed with it, once, and still credits Held Points once (ADR-0026)', async () => {
+  it('verifying a phone joins every guest order placed with it, once (ADR-0026)', async () => {
     const guestOrder = async (phone: string) => (await (await placeOrder(post({
       lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1, rx: { sameBothEyes: true, right: { sph: -2.5 }, left: { sph: -2.5 } } }],
       address: { recipient: 'Mới', phone, line1: '1 Le Loi', ward: 'Bến Nghé', province: 'Hồ Chí Minh', },
@@ -197,23 +185,18 @@ describe('auth routes', () => {
     const someoneElses = await guestOrder('0999999999');
 
     const { data } = await (await register(post({ phone: '0900000005', name: 'Mới', password: 'abcdefg1' }))).json();
-    const { data: verified } = await (await otpVerify(post({ otpId: data.otpId, code: data.devCode }))).json();
-    const userId = verified.user.id;
+    await otpVerify(post({ otpId: data.otpId, code: data.devCode }));
     const historyIds = async () => ((await (await listOrders(new Request('http://x/api/orders'))).json()).data.orders as Order[]).map((o) => o.id).sort();
     const detail = (id: string) => orderDetail(post({}), { params: Promise.resolve({ id }) });
 
     expect(await historyIds()).toEqual(mine.map((o) => o.id).sort());
     expect((await detail(mine[0].id)).status).toBe(200);
     expect((await detail(someoneElses.id)).status).toBe(404);
-    const earned = mine.reduce((sum, o) => sum + (o.totals.pointsToEarn ?? 0), 0);
-    expect(earned).toBeGreaterThan(0);
-    expect((await loyalty.get(userId)).balance).toBe(earned);
 
-    // A later OTP sign-in verifies the phone again: nothing joins or pays out twice.
+    // A later OTP sign-in verifies the phone again: nothing joins twice.
     const challenge = await (await otpRequest(post({ identifier: '0900000005', purpose: 'login' }))).json();
     await otpVerify(post({ otpId: challenge.data.otpId, code: challenge.data.devCode }));
     expect(await historyIds()).toEqual(mine.map((o) => o.id).sort());
-    expect((await loyalty.get(userId)).balance).toBe(earned);
   });
 
   it('400s a registration without a password', async () => {

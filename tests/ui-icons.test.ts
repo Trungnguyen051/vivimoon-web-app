@@ -70,6 +70,36 @@ const PRODUCTS = [
   'app/[locale]/cart/cart-view.tsx',
 ];
 
+/** Files the tickets of spec #466 touched; a later ticket of the spec adds each file it touches. */
+const LOOKUPS = [
+  'app/[locale]/account/layout.tsx',
+  'app/[locale]/account/orders/[id]/order-detail.tsx',
+  'app/[locale]/account/orders/[id]/page.tsx',
+  'app/[locale]/loyalty/loyalty-result.tsx',
+  'app/[locale]/loyalty/loyalty-view.tsx',
+  'app/[locale]/loyalty/page.tsx',
+  'app/[locale]/orders/track/page.tsx',
+  'app/[locale]/orders/track/track-view.tsx',
+  'components/commerce/card-accordion.tsx',
+  'components/commerce/club-faq.tsx',
+  'components/commerce/club-moments.tsx',
+  'components/commerce/club-reasons.tsx',
+  'components/commerce/join-banner.tsx',
+  'components/commerce/lookup-hero.tsx',
+  'components/commerce/member-card.tsx',
+  'components/commerce/order-detail-view.tsx',
+  'components/commerce/order-lookup-form.tsx',
+  'components/commerce/order-status-timeline.tsx',
+  'components/commerce/spend-panel.tsx',
+  'components/commerce/tier-table.tsx',
+  'components/layout/site-shell.tsx',
+  'features/auth/auth-popup.tsx',
+  'features/auth/code-step.tsx',
+  'features/auth/forgot-password-step.tsx',
+  'features/auth/sign-up-step.tsx',
+  'features/auth/step-popup.tsx',
+];
+
 /**
  * The kit draws its icons from `@untitledui/icons`, so a `lucide-react` import in the basic
  * components would be a second icon set nobody designed (#279). shadcn pastes lucide back in
@@ -89,7 +119,7 @@ describe('component icons', () => {
   });
 
   /** The site shell draws the designer's icons too (spec #326); a shell ticket adds each file it converts. */
-  it.each([...SHELL, ...PRODUCTS])('imports no lucide-react in %s', (path) => {
+  it.each([...SHELL, ...PRODUCTS, ...LOOKUPS])('imports no lucide-react in %s', (path) => {
     expect(withoutComments(readFileSync(path, 'utf8'))).not.toMatch(LUCIDE);
   });
 });

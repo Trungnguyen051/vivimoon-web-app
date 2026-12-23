@@ -11,7 +11,6 @@ import ComplaintsPage, { generateMetadata as complaintsMeta } from '@/app/[local
 import TermsPage, { generateMetadata as termsMeta } from '@/app/[locale]/support/policies/terms/page';
 import PrivacyPage, { generateMetadata as privacyMeta } from '@/app/[locale]/support/policies/privacy/page';
 import AccessoriesPage, { generateMetadata as accessoriesMeta } from '@/app/[locale]/collection/accessories/page';
-import LoyaltyPage, { generateMetadata as loyaltyMeta } from '@/app/[locale]/loyalty/page';
 import type { EmptyTitledPageProps as Props } from '@/components/layout/empty-titled-page';
 import { SEGMENT_ROOT, resolveRoute } from './route-tree';
 
@@ -36,7 +35,6 @@ const PAGES: EmptyPage[] = [
   { path: 'support/policies/terms', Page: TermsPage, meta: termsMeta, title: (d) => d.emptyPages.terms },
   { path: 'support/policies/privacy', Page: PrivacyPage, meta: privacyMeta, title: (d) => d.emptyPages.privacy },
   { path: 'collection/accessories', Page: AccessoriesPage, meta: accessoriesMeta, title: (d) => d.emptyPages.accessories },
-  { path: 'loyalty', Page: LoyaltyPage, meta: loyaltyMeta, title: (d) => d.emptyPages.loyalty },
 ];
 
 const props = (locale: string, searchParams: SearchParams = {}): Props => ({

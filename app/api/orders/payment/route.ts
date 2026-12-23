@@ -5,8 +5,9 @@ import { apiOk, apiFail } from '@/lib/api/response';
 import { parseBody } from '@/lib/api/route-helpers';
 
 /**
- * The QR transfer page's order (#205), by Order Code alone like Order Lookup
- * (ADR-0022): a guest has no session, and the code is the credential.
+ * The QR transfer page's order (#205), by Order Code alone
+ * (ADR-0022): a guest has no session, and the code is the credential. Unlike
+ * Order Lookup it takes no Carrier Tracking Code, which is no secret.
  */
 export async function GET(request: Request) {
   const code = new URL(request.url).searchParams.get('code') ?? '';

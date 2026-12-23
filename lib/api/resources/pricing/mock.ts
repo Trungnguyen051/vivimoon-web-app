@@ -1,6 +1,5 @@
 import { catalog } from '@/lib/api/resources/catalog';
 import { shipping } from '@/lib/api/resources/shipping';
-import { pointsEarnedFor } from '@/lib/loyalty/rules';
 import { vouchers as walletVouchers, cartVoucher } from '@/content/mock';
 import type { Currency } from '@/lib/api/schemas/catalog';
 import { lensesIn, purchaseUnitOf } from '@/lib/api/schemas/rx';
@@ -289,7 +288,6 @@ export const mockPricing = {
       shipping: shippingFee,
       ...(shippingMethod ? { shippingMethod, shippingEtaDays } : {}),
       total,
-      pointsToEarn: pointsEarnedFor(total),
       currency,
     };
   },

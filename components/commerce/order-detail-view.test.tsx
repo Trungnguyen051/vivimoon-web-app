@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useCartStore } from '@/features/cart/cart-store';
 import { resetToasts } from '@/tests/toasts';
 import { ORDER_ACTIONS } from '@/lib/api/resources/orders/mock';
-import type { Order, OrderAction } from '@/lib/api/schemas/orders';
+import type { Order, OrderAction, PublicOrder } from '@/lib/api/schemas/orders';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { fill } from '@/lib/i18n/fill';
@@ -44,18 +44,24 @@ function order(overrides: Partial<Order> = {}): Order {
   };
 }
 
-/** The view as the pages draw it: the order, its catalogue lines, the actions the order carries. */
-async function renderView(o: Order, { locale = 'vi', signedIn = true, actions = true }: { locale?: Locale; signedIn?: boolean; actions?: boolean } = {}) {
-  const lines = await withProducts(o.lines);
-  // The tracking result's public order has no `actions` at all.
-  const { actions: _actions, ...publicOrder } = o;
-  render(<OrderDetailView order={actions ? o : publicOrder} lines={lines} locale={locale} dict={getDictionary(locale)} signedIn={signedIn} onOrder={actions ? vi.fn() : undefined} />);
+/** The same order as the tracking result reads it: no actions and nothing of its owner or payment. */
+function publicOrder(overrides: Partial<PublicOrder> = {}): PublicOrder {
+  const { actions: _actions, payment: _payment, ...rest } = order();
+  return { ...rest, ownedByViewer: false, ...overrides };
 }
 
-/** The detail as a page draws it, for a test that renders it more than once. */
-async function detailElement() {
-  const o = order();
-  return <OrderDetailView order={o} lines={await withProducts(o.lines)} locale="vi" dict={getDictionary('vi')} signedIn onOrder={vi.fn()} />;
+/** The member's detail as its page draws it. */
+async function detailElement(o = order(), locale: Locale = 'vi') {
+  return <OrderDetailView place="detail" order={o} lines={await withProducts(o.lines)} locale={locale} dict={getDictionary(locale)} onOrder={vi.fn()} />;
+}
+async function renderView(o: Order, { locale = 'vi' }: { locale?: Locale } = {}) {
+  render(await detailElement(o, locale));
+}
+
+/** The tracking result as its page draws it. */
+async function renderTracking(overrides: Partial<PublicOrder> = {}, locale: Locale = 'vi') {
+  const o = publicOrder(overrides);
+  render(<OrderDetailView place="tracking" order={o} lines={await withProducts(o.lines)} locale={locale} dict={getDictionary(locale)} />);
 }
 
 const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent);
@@ -78,9 +84,8 @@ describe('OrderDetailView header', () => {
     expect(screen.getByText(dict.orders.display[display], { selector: `[data-status="${display}"]` })).toBeInTheDocument();
   });
 
-  it('can draw the code as an h2, where the page has its own h1 (the tracking page)', async () => {
-    const lines = await withProducts(order().lines);
-    render(<OrderDetailView order={order()} lines={lines} locale="vi" dict={getDictionary('vi')} signedIn={false} titleAs="h2" />);
+  it('draws the code as an h2 on the tracking result, whose page has its own h1', async () => {
+    await renderTracking();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: /VVM-TEST0001/ })).toBeInTheDocument();
   });
@@ -201,8 +206,30 @@ describe('OrderDetailView delivery card', () => {
   });
 
   it('keeps the sales channel on the tracking result, which has no actions', async () => {
-    await renderView(order({ salesChannel: 'Website' }), { signedIn: false, actions: false });
+    await renderTracking({ salesChannel: 'Website' });
     expect(field(dict.orderDetail.salesChannel)).toHaveTextContent('Website');
+  });
+});
+
+// What someone who typed the parcel's code gets (ADR-0022, amended): the same view, drawing the strings it is sent.
+describe('OrderDetailView of a masked read', () => {
+  const field = (dict: ReturnType<typeof getDictionary>, id: 'recipient' | 'phone' | 'address') =>
+    screen.getByText(dict.orderDetail[id], { selector: 'dt' }).nextElementSibling!.textContent;
+
+  it.each(locales)('draws masked words as sent, the province alone and a line without powers, in %s', async (locale) => {
+    const dict = getDictionary(locale);
+    const { recipient, phone, province } = { recipient: 'N*** H***', phone: '*******000', province: 'TP.HCM' };
+    const [line] = order().lines;
+    await renderTracking({
+      code: 'VVM-********', address: { recipient, phone, province }, lines: [{ ...line, purchaseUnit: 'pair' }],
+    }, locale);
+    expect(screen.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: 'VVM-********' }) })).toBeInTheDocument();
+    expect(field(dict, 'recipient')).toBe(recipient);
+    expect(field(dict, 'phone')).toBe(phone);
+    expect(field(dict, 'address')).toBe(province);
+    // The line's own words: its name and its count, with nothing between them.
+    const words = [...screen.getByText('x1').parentElement!.children].map((el) => el.textContent);
+    expect(words).toEqual(['', 'x1']);
   });
 });
 
@@ -264,18 +291,12 @@ describe('OrderDetailView actions', () => {
     expect(useCartStore.getState().lines).toEqual([]);
   });
 
-  it('draws no buttons and no bar on the tracking result, whatever the order\'s status', async () => {
-    await renderView(order({ status: 'delivered' }), { signedIn: false, actions: false });
-    expect(buttons()).toEqual([]);
-    expect(document.querySelector('[data-sticky-bar]')).toBeNull();
-  });
-
   // The tracking page renders the view as a Server Component: a function prop on any element it returns crosses to a client
   // component and the page answers 500 ("Event handlers cannot be passed to Client Component props"). jsdom never serialises
   // props, so walk the elements the server would.
-  it('passes no function prop to any element when rendered without `onOrder`, as the tracking page (a Server Component) does', async () => {
-    const { actions: _actions, ...publicOrder } = order({ status: 'delivered' });
-    const tree = OrderDetailView({ order: publicOrder, lines: await withProducts(publicOrder.lines), locale: 'vi', dict: getDictionary('vi'), signedIn: false });
+  it('passes no function prop to any element of the tracking result, whose page is a Server Component', async () => {
+    const o = publicOrder({ status: 'delivered', ownedByViewer: true });
+    const tree = OrderDetailView({ place: 'tracking', order: o, lines: await withProducts(o.lines), locale: 'vi', dict: getDictionary('vi') });
     const functionProps: string[] = [];
     const walk = (node: unknown): void => {
       if (Array.isArray(node)) return node.forEach(walk);
@@ -289,6 +310,46 @@ describe('OrderDetailView actions', () => {
   });
 });
 
+describe('OrderDetailView on the tracking result', () => {
+  it.each(locales)('draws the owner one button, to the order\'s own page, in the words of each width, in %s', async (locale) => {
+    const t = getDictionary(locale).tracking;
+    await renderTracking({ ownedByViewer: true }, locale);
+    const [button, ...others] = screen.getAllByRole('link');
+    expect(others).toEqual([]);
+    expect(within(button).getByText(t.openOrder)).toHaveClass('lg:hidden');
+    expect(within(button).getByText(t.openOrderDesktop)).toHaveClass('max-lg:hidden');
+    const href = button.getAttribute('href')!;
+    expect(href).toBe(`/${locale}/account/orders/o1`);
+    expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).toEqual({ viaDynamic: true });
+    expect(document.querySelector('[data-sticky-bar]')).toBeNull();
+  });
+
+  it.each(ORDER_STATUSES)('draws no Order Actions, no back link and, for anyone but the owner, no button on a %s order', async (status) => {
+    await renderTracking({ status });
+    expect(buttons()).toEqual([]);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-sticky-bar]')).toBeNull();
+  });
+
+  it('keeps the owner\'s button on a cancelled or returned order, which draws its pill and no steps', async () => {
+    const dict = getDictionary('vi');
+    for (const status of ['cancelled', 'returned'] as const) {
+      await renderTracking({ status, ownedByViewer: true });
+      expect(screen.getByText(dict.orders.display[DISPLAY_STATUS[status]], { selector: '[data-status]' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: dict.orderDetail.status })).not.toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: dict.orderDetail.status })).not.toBeInTheDocument();
+      expect(screen.getByRole('link')).toHaveAttribute('href', '/vi/account/orders/o1');
+      cleanup();
+    }
+  });
+
+  it.each([[true, 'done'], [false, 'upcoming'], [undefined, 'upcoming']])('ticks "Đã thanh toán" from the order\'s `paid` (%s)', async (paid, state) => {
+    const { paidStep } = getDictionary('vi').orderDetail;
+    await renderTracking({ status: 'shipped', paid });
+    expect(screen.getByText(paidStep).closest('li')).toHaveAttribute('data-state', state);
+  });
+});
+
 describe('OrderDetailView back link', () => {
   const dict = getDictionary('vi');
   const backLink = () => screen.getByRole('link', { name: dict.orders.title });
@@ -298,11 +359,6 @@ describe('OrderDetailView back link', () => {
     const href = backLink().getAttribute('href')!;
     expect(href).toBe('/vi/account/orders');
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
-  });
-
-  it('is drawn for a signed-in member only', async () => {
-    await renderView(order(), { signedIn: false, actions: false });
-    expect(screen.queryByRole('link', { name: dict.orders.title })).not.toBeInTheDocument();
   });
 
   it('opened any other way, follows its address and does not go Back', async () => {

@@ -22,3 +22,5 @@ Consequences:
 - The rules in the mock adapters are provisional by design. Their tests describe what the frontend expects of the backend, and `docs/backend-expectations.md` lists those expectations for the backend developer.
 - In the in-between state where identity is real and commerce is still mocked, the mock's Held Points are never claimed and guest orders never join, because the real phone verification knows nothing of the mock. That state is for checking screens, and the gap is accepted.
 - A future review that finds rules in a mock adapter should read this before proposing to move them.
+
+**Note (ADR-0044):** points and Held Points are gone. The follow-on steps the mocks still play are saving the payment method on placement, joining guest orders on verification, and counting an order's total toward its Loyalty Phone on delivery.

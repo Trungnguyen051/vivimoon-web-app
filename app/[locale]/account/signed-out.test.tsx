@@ -139,7 +139,7 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     await waitFor(() => expect(nav.refresh).toHaveBeenCalledOnce());
     expect(nav.push).not.toHaveBeenCalled();
     // The refresh renders the same address again, now with the session.
-    selfFetch.mockImplementation(async (path: string) => ok(path === '/api/loyalty' ? { balance: 0, history: [], member: MEMBER } : USER));
+    selfFetch.mockImplementation(async (path: string) => ok(path === '/api/loyalty' ? { member: MEMBER } : USER));
     view.rerender(await AccountLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
     expect(screen.getByTestId('page')).toBeInTheDocument();
     expect(screen.getByText(USER.name)).toBeInTheDocument();

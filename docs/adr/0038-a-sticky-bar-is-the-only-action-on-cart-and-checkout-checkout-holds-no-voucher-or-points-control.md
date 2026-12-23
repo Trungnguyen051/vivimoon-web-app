@@ -36,3 +36,4 @@ Where the shell shows on these pages is ADR-0034.
 - The storefront adds up no money (ADR-0003): the discount total, its split, the line's discount percent and the free-shipping amount left all come in the pricing response, listed in `docs/backend-expectations.md`.
 - States the design does not draw keep today's behaviour in the new layout: a line no longer sold, an accessory line, an expired QR code, a MoMo order, a wrong phone or email format.
 - Deleted with this: `MiniCart`, `AddressCards`, `ShippingBlock`, `SpendTierProgress`, `CartUpsell`, `VoucherPicker`.
+- Amended 22 Dec 2026 (#422, ADR-0044): the designer says there are no points at all, so there is nothing for a checkout points control to decide, and the success page's card shows progress to the next member tier. The Loyalty Phone stays.

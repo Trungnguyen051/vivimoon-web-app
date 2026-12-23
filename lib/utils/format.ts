@@ -58,8 +58,14 @@ export function formatDate(date: string): string {
   return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(date));
 }
 
-/** A phone's digits as the frames write them, "0938 123 123" (spec #343): 4, 3, then the rest. */
+/** A month the API sends as "2025-03", as the frames write it in both locales: "03/2025". */
+export function formatMonth(month: string): string {
+  return month.split('-').reverse().join('/');
+}
+
+/** A phone's digits as the frames write them, "0938 123 123" (spec #343): 4, 3, then the rest. Anything but digits (a phone the backend masked) stays as sent. */
 export function formatPhone(digits: string): string {
+  if (/\D/.test(digits)) return digits;
   return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)].filter(Boolean).join(' ');
 }
 
