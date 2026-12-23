@@ -585,6 +585,14 @@ describe('CartPage — the list (spec #399)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Remove Ocean/ }));
     expect(useCartStore.getState().lines).toEqual([pair]);
     expect(removes()).toEqual([]);
+
+    // Unticked, which is the way to order the rest, it is no longer asked about: what the server said of it still holds.
+    act(() => useCartStore.setState({ lines: [lens('Ocean', 'v-gone', 3), pair] }));
+    await screen.findByText('No longer available', {}, { timeout: 2000 });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Ocean' }));
+    await waitFor(() => expect(screen.queryByText('No longer available')).not.toBeInTheDocument(), { timeout: 2000 });
+    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    expect(removes()).toEqual([{ name: 'remove_from_cart', params }]);
   });
 
   it('"Xoá" on a line removes it at once and sends its remove_from_cart', async () => {

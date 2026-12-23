@@ -84,9 +84,14 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     if (refusedCode && voucherCode?.toUpperCase() === refusedCode.toUpperCase()) setVoucherCode(undefined);
   }, [refusedCode, voucherCode, setVoucherCode]);
 
+  // An unticked line is not asked about, so what the server has said of it is kept for as long as the cart is open.
+  const goneRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const l of result?.unavailableLines ?? []) goneRef.current.add(l.lineKey);
+  }, [result]);
   /** One `remove_from_cart` for all of them; none when nothing in it can be bought any more. */
   const trackRemoved = (removed: CartLine[]) => {
-    const items = cartLinesToGa4Items(removed, result);
+    const items = cartLinesToGa4Items(removed.filter((l) => !goneRef.current.has(l.lineKey)), result);
     if (items.length === 0) return;
     track({ name: 'remove_from_cart', params: { currency: result?.currency ?? removed[0].currency, value: itemsValue(items), items } });
   };
