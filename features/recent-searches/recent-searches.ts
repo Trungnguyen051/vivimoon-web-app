@@ -1,4 +1,5 @@
 import { fold } from '@/lib/text/fold';
+import { deviceStorage } from '@/lib/utils/browser-storage';
 
 /**
  * Recent searches (spec #484): the words this device searched for, newest first. They live on the device only and are
@@ -14,7 +15,7 @@ export const withSearch = (recent: string[], words: string): string[] =>
 export function readRecentSearches(): string[] {
   try {
     // Device storage is untrusted: anything that is not a list of strings reads as none.
-    const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_SEARCHES_KEY) ?? '[]');
+    const parsed: unknown = JSON.parse(deviceStorage.getItem(RECENT_SEARCHES_KEY) ?? '[]');
     return Array.isArray(parsed) && parsed.every((words) => typeof words === 'string') ? parsed.slice(0, RECENT_SEARCHES_MAX) : [];
   } catch {
     return [];
@@ -23,8 +24,8 @@ export function readRecentSearches(): string[] {
 
 export function writeRecentSearches(recent: string[]): void {
   try {
-    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recent));
+    deviceStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(recent));
   } catch {
-    // Storage blocked (private mode): Search still works, the words just are not remembered.
+    // Storage full: Search still works, the words just are not remembered.
   }
 }

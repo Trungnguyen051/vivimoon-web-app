@@ -15,5 +15,8 @@ export function storageOrMemory(browser: () => Storage): Pick<Storage, 'getItem'
   }
 }
 
+/** What stays on the device: the cart, a guest's Default Rx, the recent lists. */
+export const deviceStorage = storageOrMemory(() => localStorage);
+
 /** What lasts the visit: the order just placed, from checkout to its success page (`vivimoon-last-order`), and the session flags. */
 export const visitStorage = storageOrMemory(() => sessionStorage);

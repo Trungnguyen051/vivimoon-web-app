@@ -35,6 +35,7 @@ export default defineConfig({
           name: 'storybook',
           // Every file shares one browser frame and each test resizes it; in parallel they race.
           fileParallelism: false,
+          globalSetup: ['./.storybook/own-packages.ts'],
           setupFiles: ['./.storybook/vitest.setup.ts'],
           // Pictures are compared only in CI, where the baselines are shot (ci.yml, `pictures`). Anywhere else a story
           // runs for its play function, accessibility and layout checks, and writes no picture.
