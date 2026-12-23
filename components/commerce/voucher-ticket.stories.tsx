@@ -66,7 +66,7 @@ const cartRow: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('radio', { name: CART_VOUCHER.title })).not.toBeChecked();
     await userEvent.click(canvas.getByRole('radio'));
-    await expect(onPick).toHaveBeenCalledWith('VIVI10', expect.anything());
+    await expect(onPick).toHaveBeenCalledWith('VIVI10');
   },
 };
 
@@ -95,7 +95,7 @@ const popup: Story = {
     await expect(canvas.queryByText(/VIVI10/)).not.toBeInTheDocument();
     await expect(canvas.getByText(/Hết hạn lúc/)).toBeVisible();
     await userEvent.click(canvas.getByRole('radio', { name: CART_VOUCHER.title }));
-    await expect(onPick).toHaveBeenCalledWith('VIVI10', expect.anything());
+    await expect(onPick).toHaveBeenCalledWith('VIVI10');
   },
 };
 

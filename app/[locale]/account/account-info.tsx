@@ -263,7 +263,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
           </Field>
           <div className="lg:col-span-2">
             <p id={ids.gender} className="mb-3 text-body-12 text-neutral-1 lg:text-body-14">{dict.gender}</p>
-            <RadioGroup aria-labelledby={ids.gender} value={form.gender || null} onValueChange={(gender) => { if (gender) change({ gender }); }} className="flex gap-8">
+            <RadioGroup aria-labelledby={ids.gender} value={form.gender || null} onValueChange={(gender: Gender) => change({ gender })} className="flex gap-8">
               {genderSchema.options.map((gender) => (
                 <label key={gender} className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
                   <RadioGroupItem value={gender} />

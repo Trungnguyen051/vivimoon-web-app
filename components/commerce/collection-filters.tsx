@@ -186,7 +186,7 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
       return (
         <RadioGroup
           aria-label={name} className="gap-3" value={options.find((option) => on(option.id))?.id ?? null}
-          onValueChange={(id) => { if (id) toggle(id); }}
+          onValueChange={toggle}
         >
           {options.map((option) => (
             <div key={option.id} className="flex items-start gap-3">

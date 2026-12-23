@@ -6,7 +6,7 @@ import { RadioGroup } from '@/components/ui/radio-group';
 import { RadioCard } from './radio-card';
 
 /** The card's props, plus the group's: the pick and what hears of a new one. */
-type Args = React.ComponentProps<typeof RadioCard> & { picked: string | null; onPick: (value: string | null) => void };
+type Args = React.ComponentProps<typeof RadioCard> & { picked: string | null; onPick: (value: string) => void };
 
 /** One option of a checkout choice. Figma frames `1097:68315` (desktop) and `1133:8658` (mobile). */
 const meta = {
@@ -36,7 +36,7 @@ export const Off: Story = {
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole('radio', { name: 'Hoả tốc (1-2 giờ)' })).not.toBeChecked();
     await userEvent.click(canvas.getByText('Hoả tốc (1-2 giờ)'));
-    await expect(args.onPick).toHaveBeenCalledWith('express', expect.anything());
+    await expect(args.onPick).toHaveBeenCalledWith('express');
     await corners(canvas, '16px', '16px');
   },
 };

@@ -55,7 +55,7 @@ export function VoucherPopup({
           <VoucherCodeBox dict={t} error={error} onApply={pick} onType={onClearError} />
           {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
           <p className="text-body-14 text-neutral-1">{t.popupList}</p>
-          <RadioGroup aria-label={t.list} value={applied ?? null} onValueChange={(code) => { if (code) pick(code); }}>
+          <RadioGroup aria-label={t.list} value={applied ?? null} onValueChange={pick}>
             {vouchers.map((v) => (
               <VoucherTicket key={v.code} voucher={v} locale={locale} dict={dict.voucherTicket} placement="popup" />
             ))}

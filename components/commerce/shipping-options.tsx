@@ -26,8 +26,9 @@ export function ShippingOptions({ options, value, onChange, dict, error }: {
   return (
     <div className="flex flex-col gap-3">
       <RadioGroup
+        id="shippingOptionId"
         aria-label={dict.checkout.shipping.title} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
-        value={value ?? null} onValueChange={(picked) => { if (picked) onChange(picked); }} className="gap-3 lg:grid-cols-2 lg:gap-2"
+        value={value ?? null} onValueChange={onChange} className="gap-3 lg:grid-cols-2 lg:gap-2"
       >
         {options.map((o) => (
           <RadioCard

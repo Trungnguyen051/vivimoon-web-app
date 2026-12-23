@@ -36,6 +36,7 @@ export function PaymentMethodPicker({
   return (
     <div className="flex flex-col gap-3">
       <RadioGroup
+        id="paymentMethod"
         aria-label={t.title} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
         value={value ?? null}
         onValueChange={(picked) => { const method = methods.find((m) => m.type === picked); if (method) onChange(method.type); }}

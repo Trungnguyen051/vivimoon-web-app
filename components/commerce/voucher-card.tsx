@@ -58,13 +58,16 @@ export function VoucherCard({
       {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
       <VoucherCodeBox dict={t} error={error} onApply={pick} onType={onClearError} />
       {vouchers.length > 0 ? (
-        <RadioGroup aria-label={t.list} value={applied ?? null} onValueChange={(code) => { if (code) pick(code); }} className="-mr-4 flex gap-2 overflow-x-auto pr-4 lg:-mr-6 lg:pr-6">
-          {vouchers.map((v) => (
-            <div key={v.code} className="w-[280px] shrink-0 lg:w-[342px]">
-              <VoucherTicket voucher={v} locale={locale} dict={dict.voucherTicket} placement="cart" />
-            </div>
-          ))}
-        </RadioGroup>
+        // The row scrolls, not the group: Base UI would scroll a group to its picked radio as the page loads.
+        <div className="-mr-4 overflow-x-auto lg:-mr-6">
+          <RadioGroup aria-label={t.list} value={applied ?? null} onValueChange={pick} className="flex w-max gap-2 pr-4 lg:pr-6">
+            {vouchers.map((v) => (
+              <div key={v.code} className="w-[280px] shrink-0 lg:w-[342px]">
+                <VoucherTicket voucher={v} locale={locale} dict={dict.voucherTicket} placement="cart" />
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
       ) : null}
     </section>
   );

@@ -37,6 +37,21 @@ describe('RadioGroup: the Tab stop follows the options', () => {
   });
 });
 
+describe('RadioGroup: the Tab stop after a change made while focus is in the group', () => {
+  it('is right once focus has left: a refused pick, and an option that went off under the shopper', async () => {
+    const { rerender } = render(<Group value="a" />);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(radio('b')).toHaveFocus();
+    // The server kept "a", and "b" is off now.
+    rerender(<Group value="a" off={['b']} />);
+    await userEvent.tab({ shift: true });
+    expect(document.body).toHaveFocus();
+    await userEvent.tab();
+    expect(radio('a')).toHaveFocus();
+  });
+});
+
 describe('RadioGroup: arrow keys', () => {
   it('skip an option that is off, and it cannot be pressed', async () => {
     const onPick = vi.fn();
