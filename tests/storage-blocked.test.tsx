@@ -15,6 +15,8 @@ import { SuccessView } from '@/app/[locale]/checkout/success/success-view';
 import { products, shippingOptionLabels } from '@/content/mock';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { markOpenedFromList, openedFromList } from '@/lib/orders/back-to-list';
+import { storageOrMemory } from '@/lib/utils/browser-storage';
 import { atWidth } from './at-width';
 import { fillCheckoutForm, stubFetch } from './support/checkout-helpers';
 
@@ -97,10 +99,15 @@ describe('with site storage blocked', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/en/cart'));
   });
 
-  it('the lists kept on the device read as empty and take a write', () => {
+  it('the lists kept on the device open empty and hold for the visit, as does the way back to the order list', () => {
     expect(readRecentSearches()).toEqual([]);
     expect(readRecentlyViewed()).toEqual([]);
-    expect(() => { writeRecentSearches(['gray']); recordViewed('p1'); }).not.toThrow();
+    writeRecentSearches(['gray']);
+    recordViewed('p1');
+    markOpenedFromList('/en/account/orders/o1');
+    expect(readRecentSearches()).toEqual(['gray']);
+    expect(readRecentlyViewed()).toEqual(['p1']);
+    expect(openedFromList('/en/account/orders/o1')).toBe(true);
   });
 
   it("a guest's Default Rx is ready, and holds for the visit once saved", async () => {
@@ -117,5 +124,11 @@ describe('with site storage blocked', () => {
     expect(flag.get()).toBe(true);
     flag.set(false);
     expect(flag.get()).toBe(false);
+  });
+
+  it('a browser that gives null for its storage (some Android in-app browsers) gets the stand-in too', () => {
+    const storage = storageOrMemory(() => null);
+    storage.setItem('a', '1');
+    expect(storage.getItem('a')).toBe('1');
   });
 });

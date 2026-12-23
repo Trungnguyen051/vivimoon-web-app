@@ -46,7 +46,7 @@ const eslintConfig = defineConfig([
     ignores: ["lib/utils/browser-storage.ts", "**/*.test.{ts,tsx}", "**/*.stories.tsx"],
     rules: {
       "no-restricted-globals": ["error", ...["localStorage", "sessionStorage"].map((name) => ({ name, message: STORAGE }))],
-      "no-restricted-properties": ["error", ...["window", "globalThis"].flatMap((object) => ["localStorage", "sessionStorage"].map((property) => ({ object, property, message: STORAGE })))],
+      "no-restricted-properties": ["error", ...["window", "globalThis", "self"].flatMap((object) => ["localStorage", "sessionStorage"].map((property) => ({ object, property, message: STORAGE })))],
     },
   },
   // Override default ignores of eslint-config-next.
