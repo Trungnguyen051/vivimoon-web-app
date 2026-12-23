@@ -16,7 +16,7 @@ export type FeaturedSlide = {
   text: string;
   /** The key visual: the model wearing the lens. */
   image: string;
-  /** The lens itself (its "Lens" view picture), over the key visual's edge: cut to a ringed circle on a phone, whole on desktop, as each frame draws. */
+  /** The lens itself (its "Lens" view picture), over the key visual's edge: cut to a ringed circle on a phone, whole on desktop, as each frame draws, so only a transparent cut-out looks round there. */
   lensImage: string;
   /** The three figures in the dark card ("Đường kính", "Độ ẩm", "Base curve"). */
   specs: { label: string; value: string }[];
