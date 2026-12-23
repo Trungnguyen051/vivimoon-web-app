@@ -86,7 +86,7 @@ export default async function CollectionPage({
           <div className="mb-6 flex flex-wrap items-center justify-between gap-y-6 lg:mb-10 lg:gap-y-4">
             <div className="order-1 lg:hidden"><CollectionFiltersSheet dict={dict} locale={l} groups={groups} powers={powers} /></div>
             <ListingSort dict={dict} className="order-2" />
-            <ListingViews dict={dict} className="order-3 w-full lg:order-1 lg:w-auto" />
+            <ListingViews dict={dict} className="order-3 lg:order-1" />
           </div>
           {products.length === 0 ? (
             <Empty className="rounded-xl border py-16">

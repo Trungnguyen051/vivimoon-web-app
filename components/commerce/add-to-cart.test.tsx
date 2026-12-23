@@ -102,6 +102,29 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
     expect(picked(dict.rx.leftGrid)).toEqual(['0']);
   });
 
+  it('moves along a grid by arrow keys, past the powers that cannot be bought, and picks with Enter or Space', async () => {
+    renderBox(makeProduct({ powers: POWERS.map((p, i) => ({ ...p, available: i !== 1 })) }));
+    const chips = grid(dict.rx.leftGrid).getAllByRole('button');
+    chips[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(chips[2]).toHaveFocus();
+    expect(picked(dict.rx.leftGrid)).toEqual([chips[0].textContent]);
+    await userEvent.keyboard('{Enter}');
+    expect(picked(dict.rx.leftGrid)).toEqual([chips[2].textContent]);
+    await userEvent.keyboard('{ArrowLeft}[Space]');
+    expect(picked(dict.rx.leftGrid)).toEqual([chips[0].textContent]);
+  });
+
+  it('keeps the chosen unit and power when they are pressed again', async () => {
+    renderBox();
+    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
+    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
+    expect(picked(dict.rx.leftGrid)).toEqual(['2.5']);
+    await userEvent.click(unitButton('pair'));
+    expect(unitButton('pair')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('group', { name: dict.rx.rightGrid })).toBeInTheDocument();
+  });
+
   it('picks each eye on its own', async () => {
     renderBox();
     await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
@@ -175,6 +198,13 @@ describe('AddToCart — the starting powers (spec #384)', () => {
     act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
     expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
     expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+  });
+
+  it('counts a press on the chosen power as a pick, so a Default Rx that loads late does not move it', async () => {
+    renderBox();
+    await userEvent.click(chip(dict.rx.leftGrid, '0'));
+    act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
+    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
   });
 
   it('keeps what the shopper picked when a Default Rx loads late', async () => {

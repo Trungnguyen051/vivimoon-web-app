@@ -171,6 +171,13 @@ describe('quick-add on desktop (1095:20870)', () => {
     await userEvent.click(thumbs[1]);
     expect(main()).toContain(encodeURIComponent('/b.jpg'));
     expect(thumbs[1]).toHaveAttribute('aria-pressed', 'true');
+    // One set: pressing the chosen picture keeps it, and the arrow keys move along the pictures.
+    await userEvent.click(thumbs[1]);
+    expect(main()).toContain(encodeURIComponent('/b.jpg'));
+    expect(within(quickAdd()).getByRole('group', { name: dict.common.image })).toContainElement(thumbs[0]);
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    expect(thumbs[2]).toHaveFocus();
+    expect(main()).toContain(encodeURIComponent('/c.jpg'));
   });
 });
 

@@ -164,6 +164,20 @@ describe('the desktop filter column (#371)', () => {
     expect(lastUrl()).toBe(`/vi/collection/all-lenses?${id}=${option(id, 0).id},${option(id, 1).id}`);
   });
 
+  it('makes the colours one named set: arrow keys move along it, Space picks, and the last colour comes off again', async () => {
+    const name = FILTER_GROUPS.find((g) => g.id === 'color')!.name(getDictionary('vi'));
+    await open('/vi/collection/all-lenses');
+    const [first, second] = within(within(column()).getByRole('group', { name })).getAllByRole('button');
+    first.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(second).toHaveFocus();
+    await userEvent.keyboard('[Space]');
+    expect(lastUrl()).toBe(`/vi/collection/all-lenses?color=${option('color', 1).id}`);
+    await open(lastUrl());
+    await userEvent.click(control(column(), 'color', option('color', 1)));
+    expect(lastUrl()).toBe('/vi/collection/all-lenses');
+  });
+
   it('holds one Dòng lens', async () => {
     await open(`/vi/collection/all-lenses?material=${option('material', 0).id}`);
     expect(control(column(), 'material', option('material', 0))).toBeChecked();

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { fill } from '@/lib/i18n/fill';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
@@ -44,7 +44,8 @@ const at = (query: Record<string, string>, viewport: 'desktop' | 'mobile'): Stor
 const view = (v: CardView, viewport: 'desktop' | 'mobile'): Story => ({
   ...at(v === 'closeUp' ? {} : { view: v }, viewport),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('tab', { selected: true })).toHaveTextContent(dict.collection.views[v]);
+    const views = within(canvas.getByRole('group', { name: dict.collection.imageView }));
+    await expect(views.getByRole('button', { pressed: true })).toHaveTextContent(dict.collection.views[v]);
   },
 });
 
@@ -86,10 +87,10 @@ export const ColorSectionDesktop: Story = {
       history.replaceState(history.state, '', location.pathname + location.search);
     }
     await expect(canvas.queryByRole('button', { name: dict.filters.clearFilters })).not.toBeInTheDocument();
-    await expect(canvas.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+    await expect(within(section as HTMLElement).queryAllByRole('button', { pressed: true })).toHaveLength(0);
   },
 };
-/** @summary The list on a phone: "Bộ lọc" and the sort above the view tabs, two columns. */
+/** @summary The list on a phone: "Bộ lọc" and the sort above the views, two columns. */
 export const DefaultMobile: Story = { ...at({}, 'mobile'), play: defaultPlay };
 
 /** @summary Check the cards switch to the lens picture when "Lens" is chosen, on desktop. */
