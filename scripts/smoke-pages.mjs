@@ -19,11 +19,12 @@ const SAMPLES = {
   '/product/[slug]': '/product/aqua-daily-clear',
   '/search': '/search?q=gray',
   '/support/guides/[slug]': '/support/guides/cach-deo-va-thao-lens',
+  '/support/policies/[name]': '/support/policies/returns-warranty',
 };
 /** Pages that draw something else with a query: requested with it as well as without. */
 const QUERIES = { '/orders/track': '?code=VVM-SEED0001', '/checkout/success': '?code=VVM-SEED0001' };
 /** Routes that are not meant to answer 200. Every other one must, to one of the two visitors: a stale sample is not a pass. */
-const EXPECTED = { '/[...rest]': 404, '/account': 307, '/forgot-password': 307, '/sign-in': 307, '/sign-up': 307 };
+const EXPECTED = { '/[...rest]': 404, '/account': 307, '/forgot-password': 307, '/sign-in': 307, '/sign-up': 307, '/support/faq': 308 };
 const MEMBER = { identifier: '0912345678', password: 'vivimoon123' };
 
 const routes = readdirSync(PAGES, { recursive: true })

@@ -9,7 +9,8 @@ import type { PanelLinkProps } from './panel-link';
 
 /**
  * One Article as a row in the search panel ("Search/ Article row", `1333:1345`): picture, title on up to two lines and
- * "Bài viết · 6 phút đọc", all one link to the Article's page. In a list or in Search results use `ArticleCard`.
+ * "Bài viết · 6 phút đọc", all one link to the Article's page. In a list or in Search results use `ArticleCard`; on a phone's
+ * Knowledge pages `KnowledgeArticleRow`.
  *
  * @summary An Article as a small row with its picture and reading time, opening its page.
  */

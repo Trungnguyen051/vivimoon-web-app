@@ -1,230 +1,136 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import ArticlePage from './page';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import ArticlesPage from '@/app/[locale]/articles/page';
 import { articles } from '@/content/mock';
-import { readingThemeDestination, readingThemeQuery } from '@/lib/editorial/reading-themes';
-import { readingMinutes } from '@/lib/editorial/reading-time';
-import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
-import { en as enDict } from '@/lib/i18n/dictionaries/en';
 import { catalog } from '@/lib/api/resources/catalog';
-import { parseProductQueryLoose } from '@/lib/api/schemas/catalog';
-import { fill } from '@/lib/i18n/fill';
+import { editorial } from '@/lib/api/resources/editorial';
+import { locales, type Locale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import ArticlePage from './page';
 
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
-const STRIP_SIZE = 3;
+afterEach(() => vi.restoreAllMocks());
 
-/** The list a theme's banner opens, as the Listing read answers it; null for a theme that leads nowhere. */
-async function listingOf(readingTheme: (typeof articles)[number]['readingTheme']) {
-  const entry = readingThemeDestination(readingTheme);
-  return entry ? catalog.getListing(readingThemeQuery(entry), entry.collection) : null;
-}
+/** The Article whose body has all three kinds of block, and one that is alone under its Reading Theme. */
+const drawn = articles.find((a) => a.slug === 'savage-gray-hay-slayed-gray')!;
+const alone = articles.find((a) => a.slug === 'lens-cho-ngay-ky-yeu')!;
 
-/** How many lenses each article's theme leads to. */
-const counts = new Map(await Promise.all(articles.map(async (a) => [a.slug, (await listingOf(a.readingTheme))?.total ?? 0] as const)));
-const matchCount = (article: (typeof articles)[number]) => counts.get(article.slug)!;
+const open = async (slug: string, locale: Locale = 'vi') =>
+  render(await ArticlePage({ params: Promise.resolve({ locale, slug }) }));
 
-/** One with a destination, and the one without — `care` is the partial half of the table. */
-const merchandised = articles.find((a) => matchCount(a) > 0)!;
-/* A theme with more lenses than the strip shows, so the count in the banner is visibly
-   not just "what you can already see". */
-const bannered = articles.find((a) => matchCount(a) > STRIP_SIZE)!;
-/* And one whose collection is narrowed to exactly one lens below. These had no banner at
-   all until #160, which is also what made the singular copy unreachable (#153). `occasion`
-   opens Bán chạy unnarrowed, which the grown catalog (#194) no longer holds to one lens. */
-const singular = articles.find((a) => a.readingTheme === 'occasion')!;
-const careArticle = articles.find((a) => a.readingTheme === 'care')!;
+/** The section under the text; its cards (desktop) come first, its rows (phone) second. */
+const relatedLists = (locale: Locale = 'vi') => {
+  const section = screen.getByRole('heading', { level: 2, name: getDictionary(locale).articles.relatedTitle }).closest('section')!;
+  return within(section).getAllByRole('list');
+};
+const hrefsIn = (list: HTMLElement) => within(list).getAllByRole('link').map((a) => a.getAttribute('href'));
 
-async function renderArticle(slug: string) {
-  return render(await ArticlePage({ params: Promise.resolve({ locale: 'vi', slug }) }));
-}
+describe('an Article page', () => {
+  it.each([['vi', 'Kiến thức', 'Bài viết'], ['en', 'Knowledge', 'Article']] as const)(
+    'has a breadcrumb whose first part opens the Knowledge list and whose second is a fixed word (%s)',
+    async (locale, first, second) => {
+      await open(drawn.slug, locale);
+      const crumbs = within(screen.getByRole('navigation', { name: getDictionary(locale).common.breadcrumb }));
+      expect(crumbs.getAllByRole('link').map((a) => a.textContent)).toEqual([first, second]);
+      expect(crumbs.getByRole('link', { current: 'page' })).toHaveTextContent(second);
 
-describe('an article page', () => {
-  it('breadcrumbs through Kiến thức to its Reading Theme, and not to its own title', async () => {
-    await renderArticle(merchandised.slug);
-    const crumbs = screen.getByRole('navigation', { name: viDict.common.breadcrumb });
+      const href = crumbs.getByRole('link', { name: first }).getAttribute('href')!;
+      expect(href).toBe(`/${locale}/articles`);
+      // Followed: the address is the list's own page, and that page is the list.
+      expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).toEqual({ viaDynamic: false });
+      cleanup();
+      render(await ArticlesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({}) }));
+      expect(screen.getByRole('heading', { level: 1, name: first })).toBeInTheDocument();
+    },
+  );
 
-    expect(within(crumbs).getByRole('link', { name: viDict.articles.title }))
-      .toHaveAttribute('href', '/vi/articles');
-    expect(within(crumbs).getByRole('link', { name: viDict.articles.readingThemes[merchandised.readingTheme] }))
-      .toHaveAttribute('href', `/vi/articles?theme=${merchandised.readingTheme}`);
-    // The heading sits directly beneath, so repeating the title as a crumb is noise.
-    expect(within(crumbs).queryByText(merchandised.title.vi)).not.toBeInTheDocument();
+  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
+  it('marks itself for the footer straight under it, as the frames draw', async () => {
+    await open(drawn.slug, 'vi');
+    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
   });
 
-  it('states author, derived reading time and date in one dateline', async () => {
-    await renderArticle(merchandised.slug);
-    const minutes = readingMinutes(merchandised.body.vi);
+  it.each([['vi', '1 phút đọc · 18/11/2026'], ['en', '1 min read · 18/11/2026']] as const)(
+    'shows the title, one line with the Reading Time and the date, the picture, then the text (%s)',
+    async (locale, line) => {
+      const { container } = await open(drawn.slug, locale);
+      const article = container.querySelector('article')!;
+      const [header, picture, body] = article.children;
+      expect(article.children).toHaveLength(3);
+      expect([...header.children].map((el) => el.textContent)).toEqual([drawn.title[locale], line]);
+      expect(header.firstElementChild).toBe(screen.getByRole('heading', { level: 1 }));
+      expect(picture.getAttribute('src')).toContain(encodeURIComponent(drawn.image));
+      expect(article).not.toHaveTextContent(drawn.author);
 
-    const dateline = screen.getByText(new RegExp(merchandised.author));
-    expect(dateline).toHaveTextContent(fill(viDict.articles.readingTime, { count: minutes }));
-  });
+      // One subheading and two pictures between the paragraphs, so the frames' shape shows (`1091:1480`).
+      expect(drawn.body[locale].map((b) => b.kind))
+        .toEqual(['paragraph', 'subheading', 'paragraph', 'picture', 'paragraph', 'picture', 'paragraph']);
+      const shown = [...body.children].map((el) => [el.tagName, el.textContent || el.getAttribute('alt')]);
+      const tags = { paragraph: 'P', subheading: 'H2', picture: 'IMG' };
+      expect(shown).toEqual(drawn.body[locale].map((b) => [tags[b.kind], b.kind === 'picture' ? b.alt : b.text]));
+    },
+  );
 
-  it('renders the body as plain paragraphs, with no markup reaching the page', async () => {
-    await renderArticle(merchandised.slug);
-
-    for (const paragraph of merchandised.body.vi) {
-      const rendered = screen.getByText(paragraph);
-      expect(rendered).toBeInTheDocument();
-      /* The Article shape is unchanged: nothing here parses anything.
-
-         Asserted on the paragraphs rather than on the `<article>` landmark, which
-         stopped being a proxy for "the prose" when the lens strip moved inside the
-         body (#154). The strip's product links are markup the landmark is *supposed*
-         to contain; a paragraph is not. */
-      expect(rendered.querySelector('strong, em, a')).toBeNull();
-    }
-  });
-
-  it('sets the lens strip inside the body, with prose on both sides of it', async () => {
-    const { container } = await renderArticle(merchandised.slug);
-    const article = container.querySelector('article')!;
-    const strip = screen.getByRole('heading', { name: viDict.articles.inThisArticle }).closest('section')!;
-
-    // "Partway down", per #130 — not bolted to the end of the piece.
-    expect(article.contains(strip)).toBe(true);
-
-    const paragraphs = merchandised.body.vi.map((text) => screen.getByText(text));
-    const above = paragraphs.filter(
-      (p) => strip.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_PRECEDING,
-    );
-
-    expect(above.length).toBeGreaterThan(0);
-    expect(above.length).toBeLessThan(paragraphs.length);
-  });
-
-  it('shows three real lenses with their real prices', async () => {
-    await renderArticle(merchandised.slug);
-    const strip = screen.getByRole('heading', { name: viDict.articles.inThisArticle }).closest('section')!;
-    const expected = (await listingOf(merchandised.readingTheme))!.products.slice(0, 3);
-
+  it.each(locales)('shows the related Articles as cards and as rows, each opening its Article (%s)', async (locale) => {
+    const related = await editorial.listRelatedArticles(drawn.slug);
+    const expected = related.map((a) => `/${locale}/articles/${a.slug}`);
     expect(expected.length).toBeGreaterThan(0);
-    for (const product of expected) {
-      expect(within(strip).getByText(product.name)).toBeInTheDocument();
+    await open(drawn.slug, locale);
+    const [cards, rows] = relatedLists(locale);
+    expect(hrefsIn(cards)).toEqual(expected);
+    expect(hrefsIn(rows)).toEqual(expected);
+    // Followed: each address is the related Article's own page.
+    for (const [i, href] of expected.entries()) {
+      cleanup();
+      await open(href.split('/').at(-1)!, locale);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(related[i].title[locale]);
     }
   });
 
-  /**
-   * The design's "18" is invented, and #36 is the regression that says so. The banner's link
-   * is followed to the list it opens, and the count is that list's total as the read answers it.
-   */
-  it('states the count of the list its link opens', async () => {
-    await renderArticle(bannered.slug);
-    const link = screen.getByRole('link', { name: viDict.articles.collectionBannerCta });
-    const url = new URL(link.getAttribute('href')!, 'https://vivimoon.test');
-    const listing = await catalog.getListing(parseProductQueryLoose(Object.fromEntries(url.searchParams)), url.pathname.split('/collection/')[1]);
-    const count = listing!.total;
-
-    expect(count).toBeGreaterThan(STRIP_SIZE);
-    const line = fill(count === 1
-      ? viDict.articles.collectionBannerCount.one
-      : viDict.articles.collectionBannerCount.other, { count: count });
-    expect(screen.getByText(line)).toBeInTheDocument();
-  });
-
-  /**
-   * The banner is not gated on size (#160): the only condition #130 states is that the
-   * theme leads somewhere. A collection holding one lens still gets its route in, and
-   * the singular string — dead copy in both locales until this landed — finally renders.
-   */
-  it('banners a collection holding a single lens, in the singular', async () => {
-    const getListing = catalog.getListing.bind(catalog);
-    const spy = vi.spyOn(catalog, 'getListing').mockImplementation(async (query, slug) => {
-      const answer = (await getListing(query, slug))!;
-      return { ...answer, products: answer.products.slice(0, 1), total: 1 };
-    });
-    await renderArticle(singular.slug);
-    spy.mockRestore();
-    const entry = readingThemeDestination(singular.readingTheme)!;
-
-    const line = fill(viDict.articles.collectionBannerCount.one, { count: '1' });
-    expect(screen.getByText(line)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: viDict.articles.collectionBannerCta }))
-      .toHaveAttribute('href', expect.stringContaining(`/vi/collection/${entry.collection}`));
-  });
-
-  /**
-   * The partial half of the table, and the point of it: `care` covers solution, cases
-   * and hygiene, and a lens strip beneath an article about cleaning solution would be
-   * merchandising at a shopper dishonestly.
-   */
-  it('ends cleanly when the Reading Theme leads nowhere', async () => {
-    expect(readingThemeDestination('care')).toBeNull();
-    await renderArticle(careArticle.slug);
-
-    expect(screen.queryByRole('heading', { name: viDict.articles.inThisArticle })).not.toBeInTheDocument();
-    expect(screen.queryByText(viDict.articles.collectionBannerTitle)).not.toBeInTheDocument();
-    // Still a whole article: body and breadcrumb are untouched by the absence.
-    expect(screen.getByRole('heading', { level: 1, name: careArticle.title.vi })).toBeInTheDocument();
-    expect(screen.getByText(careArticle.body.vi[0])).toBeInTheDocument();
-  });
-
-  it('always ends with a way to the product list, with or without a collection banner (#262, spec #365)', async () => {
-    const { unmount } = await renderArticle(merchandised.slug);
-    expect(screen.getByText(viDict.articles.collectionBannerTitle)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: viDict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
-    unmount();
-
-    await renderArticle(careArticle.slug);
-    expect(screen.getByRole('link', { name: viDict.collection.browseAll })).toHaveAttribute('href', '/vi/collection/all-lenses');
-  });
-
-  it('404s on a slug nobody authored', async () => {
-    await expect(renderArticle('khong-co-bai-nao')).rejects.toThrow();
-  });
-
-  /**
-   * The reverse of the rule that used to live here. A banner was hidden whenever the
-   * collection held no more than the strip, on the reasoning that the strip *is* the
-   * collection at that size — plausible, but nobody asked for it, and #160 reversed it.
-   * A theme that leads somewhere says so, whatever the size of where it leads.
-   */
-  it('banners a collection the strip already showed in full', async () => {
-    const whole = articles.find((a) => {
-      const n = matchCount(a);
-      return n > 0 && n <= STRIP_SIZE;
-    });
-    if (!whole) return; // No such fixture today; the rule is still the rule.
-
-    await renderArticle(whole.slug);
-
-    expect(screen.getByRole('heading', { name: viDict.articles.inThisArticle })).toBeInTheDocument();
-    expect(screen.getByText(viDict.articles.collectionBannerTitle)).toBeInTheDocument();
-  });
-
-  /** A destination that holds nothing is not a destination: no "0 products" banner. */
-  it('drops the banner when the collection matches no lens', async () => {
-    const getListing = catalog.getListing.bind(catalog);
-    const spy = vi.spyOn(catalog, 'getListing').mockImplementation(async (query, slug) => ({ ...(await getListing(query, slug))!, products: [], total: 0 }));
-    try {
-      await renderArticle(merchandised.slug);
-    } finally {
-      spy.mockRestore();
+  it('shows the first three related Articles, in the order the read returns them', async () => {
+    const answer = articles.filter((a) => a !== drawn).slice(0, 5).reverse();
+    vi.spyOn(editorial, 'listRelatedArticles').mockResolvedValue(answer);
+    await open(drawn.slug);
+    for (const list of relatedLists()) {
+      expect(hrefsIn(list)).toEqual(answer.slice(0, 3).map((a) => `/vi/articles/${a.slug}`));
     }
-
-    expect(screen.queryByText(viDict.articles.collectionBannerTitle)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: viDict.articles.backToIndex }))
-      .toHaveAttribute('href', '/vi/articles');
   });
 
-  /** Every article offers a way onward, banner or not. */
-  it('ends with a way back to the index when there is no banner', async () => {
-    await renderArticle(careArticle.slug);
-
-    expect(screen.getByRole('link', { name: viDict.articles.backToIndex }))
-      .toHaveAttribute('href', '/vi/articles');
+  it('leaves the related section out whole when there are none', async () => {
+    expect(await editorial.listRelatedArticles(alone.slug)).toEqual([]);
+    const { container } = await open(alone.slug);
+    expect(screen.queryByText(getDictionary('vi').articles.relatedTitle)).not.toBeInTheDocument();
+    expect(container.querySelector('section')).toBeNull();
   });
 
-  /**
-   * English says "1 product", not "1 products". Vietnamese has one form either way,
-   * so a test asserting only in `vi` cannot see this.
-   */
-  it('counts in the right plural for the locale', () => {
-    expect(enDict.articles.collectionBannerCount.one).not.toContain('products');
-    expect(enDict.articles.collectionBannerCount.other).toContain('products');
-    expect(new Intl.PluralRules('en-US').select(1)).toBe('one');
+  /** No lenses, closing banner, Reading Theme label or share control, on any Article: nothing on the page but what the frames draw. */
+  it('links to the Knowledge list and to related Articles only, has no button, and never reads the catalog', async () => {
+    const reads = Object.keys(catalog)
+      .filter((key): key is keyof typeof catalog => typeof catalog[key as keyof typeof catalog] === 'function')
+      .map((key) => vi.spyOn(catalog, key));
+    expect(reads.length).toBeGreaterThan(0);
+
+    for (const article of articles) {
+      const { container } = await open(article.slug);
+      const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href')!);
+      expect(hrefs.filter((href) => !/^\/vi\/articles(\/[\w-]+)?$/.test(href)), article.slug).toEqual([]);
+      expect(screen.queryAllByRole('button'), article.slug).toEqual([]);
+      const read = container.querySelector('article')!;
+      // The breadcrumb, the Article, the related Articles.
+      expect([...read.parentElement!.children].map((el) => el.tagName), article.slug)
+        .toEqual(['NAV', 'ARTICLE', ...((await editorial.listRelatedArticles(article.slug)).length > 0 ? ['SECTION'] : [])]);
+      expect(within(read).queryByText(getDictionary('vi').articles.readingThemes[article.readingTheme]), article.slug).toBeNull();
+      cleanup();
+    }
+    for (const spy of reads) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('shows the not-found page for an address no Article has', async () => {
+    await expect(open('khong-co-bai-nao')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
   });
 });

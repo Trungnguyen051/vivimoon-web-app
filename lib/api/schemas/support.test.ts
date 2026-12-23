@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { topicSchema, faqEntrySchema } from './support';
+import { faqEntrySchema, policyNameSchema, policySchema } from './support';
 import { faqEntries } from '@/content/mock/support';
+import { policies } from '@/content/mock/policies';
 
 const entry = {
-  slug: 'x', topic: 'giao-hang' as const, featured: false,
+  slug: 'x',
   question: { vi: 'a', en: 'a' },
-  shortAnswer: { vi: 'a', en: 'a' },
-  answer: { vi: ['a'], en: ['a'] },
+  answer: { vi: [{ id: 'a', text: 'a' }], en: [{ id: 'a', text: 'a' }] },
   links: [],
 };
 
@@ -28,22 +28,17 @@ describe('support schemas', () => {
     expect(slugs).toEqual([...new Set(slugs)]);
   });
 
-  /**
-   * A sidebar listing a Topic no entry carries renders an empty column, and an entry
-   * under a Topic the sidebar omits is unreachable by browsing. Neither is visible
-   * from the schema alone, so both are held here.
-   */
-  it('files at least one FAQ Entry under every Topic', () => {
-    const used = new Set(faqEntries.map((e) => e.topic));
-    expect([...used].sort()).toEqual([...topicSchema.options].sort());
-  });
-
-  it('marks some FAQ Entries featured, for the hub to show', () => {
-    expect(faqEntries.filter((e) => e.featured).length).toBeGreaterThan(0);
+  it('rejects an answer whose paragraphs or links share an id', () => {
+    const paragraph = entry.answer.vi[0];
+    const link = { id: 'a', href: '/orders/track', label: { vi: 'a', en: 'a' } };
+    const accepts = (change: object) => faqEntrySchema.safeParse({ ...entry, ...change }).success;
+    expect(accepts({ answer: { vi: [paragraph, { ...paragraph, id: 'b' }], en: [paragraph] }, links: [link, { ...link, id: 'b' }] })).toBe(true);
+    expect(accepts({ answer: { vi: [paragraph, paragraph], en: [paragraph] } })).toBe(false);
+    expect(accepts({ links: [link, link] })).toBe(false);
   });
 
   it('rejects an answer link that is not an app-relative path', () => {
-    const link = (href: string) => ({ ...entry, links: [{ href, label: { vi: 'a', en: 'a' } }] });
+    const link = (href: string) => ({ ...entry, links: [{ id: 'a', href, label: { vi: 'a', en: 'a' } }] });
     expect(faqEntrySchema.safeParse(link('https://example.com')).success).toBe(false);
     expect(faqEntrySchema.safeParse(link('orders/track')).success).toBe(false);
     expect(faqEntrySchema.safeParse(link('/orders/track')).success).toBe(true);
@@ -54,12 +49,27 @@ describe('support schemas', () => {
    * Vietnamese storefront, and the page already supplies the locale.
    */
   it('rejects an answer link that carries a locale prefix', () => {
-    const link = (href: string) => ({ ...entry, links: [{ href, label: { vi: 'a', en: 'a' } }] });
-    expect(faqEntrySchema.safeParse(link('/vi/support/faq')).success).toBe(false);
-    expect(faqEntrySchema.safeParse(link('/en/support/faq')).success).toBe(false);
+    const link = (href: string) => ({ ...entry, links: [{ id: 'a', href, label: { vi: 'a', en: 'a' } }] });
+    expect(faqEntrySchema.safeParse(link('/vi/support')).success).toBe(false);
+    expect(faqEntrySchema.safeParse(link('/en/support')).success).toBe(false);
+  });
+});
+
+describe('Policies', () => {
+  it('accepts every authored Policy, one for each name', () => {
+    for (const policy of policies) {
+      const parsed = policySchema.safeParse(policy);
+      expect(parsed.success, `${policy.name}: ${parsed.error?.issues[0]?.message}`).toBe(true);
+    }
+    expect(policies.map((policy) => policy.name)).toEqual(policyNameSchema.options);
   });
 
-  it('rejects a Topic outside the six', () => {
-    expect(faqEntrySchema.safeParse({ ...entry, topic: 'khuyen-mai' }).success).toBe(false);
+  it('rejects a body whose blocks share an id, or with a block of no known kind', () => {
+    const body = (...blocks: unknown[]) => ({ name: 'terms', title: { vi: 'a', en: 'a' }, body: { vi: blocks, en: blocks } });
+    const text = { id: 'a', kind: 'paragraph', text: 'x\ny' };
+    expect(policySchema.safeParse(body(text)).success).toBe(true);
+    expect(policySchema.safeParse(body(text, text)).success).toBe(false);
+    expect(policySchema.safeParse(body({ ...text, kind: 'html' })).success).toBe(false);
+    expect(policySchema.safeParse(body()).success).toBe(false);
   });
 });

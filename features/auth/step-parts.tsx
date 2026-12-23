@@ -4,6 +4,7 @@ import type { ApiError } from '@/lib/api/schemas/common';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { policyPath } from '@/lib/support/policy-path';
 import { cn } from '@/lib/utils/cn';
 import { formatTime } from '@/lib/utils/format';
 import { buttonVariants } from '@/components/ui/button';
@@ -31,11 +32,11 @@ export function LegalLine({ locale, dict, before }: { locale: Locale; dict: Dict
   return (
     <p className="text-center text-body-12 text-neutral-3 lg:text-body-14">
       {before}
-      <Link href={`/${locale}/support/policies/terms`} onClick={close} className="text-neutral-1 underline">
+      <Link href={policyPath(locale, 'terms')} onClick={close} className="text-neutral-1 underline">
         {dict.legal.terms}
       </Link>
       {dict.legal.between}
-      <Link href={`/${locale}/support/policies/privacy`} onClick={close} className="text-neutral-1 underline">
+      <Link href={policyPath(locale, 'privacy')} onClick={close} className="text-neutral-1 underline">
         {dict.legal.privacy}
       </Link>
       {dict.legal.after}

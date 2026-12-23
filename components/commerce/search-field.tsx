@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils/cn';
  * The storefront's Search field (kit "Search/ Field" `1333:1323`): a pill with a magnifier and, once there is text,
  * a round × that empties it and keeps the cursor in it. A GET form to the results page, so it also searches without
  * JavaScript; an empty field sends nothing. Filled, it starts with the words of the page it is on (`1336:33288`, `1351:23953`).
- * The Support hub, the FAQ and the Knowledge list filter their own page: they use `SearchForm`.
+ * The Knowledge list filters its own page: it uses `SearchForm`.
  *
  * @summary The Search field: magnifier, words and a clear button, opening the results page.
  */

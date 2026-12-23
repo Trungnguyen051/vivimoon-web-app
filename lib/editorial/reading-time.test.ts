@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readingMinutes } from './reading-time';
-import { articles } from '@/content/mock';
-import { locales } from '@/lib/i18n/config';
+import { minutesAndDate } from './minutes-and-date';
+import type { Locale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 
 /** A body of exactly `words` words, spread over three paragraphs the way an article is. */
 function bodyOf(words: number): string[] {
@@ -37,6 +38,15 @@ describe('reading time', () => {
     expect(readingMinutes([''])).toBe(1);
   });
 
+  it('counts an Article\'s paragraphs and subheadings, and nothing for its pictures', () => {
+    const text = (count: number) => bodyOf(count).join(' ');
+    // 280 words round to one minute and 320 to two, so each block below decides the answer.
+    const paragraph = { id: 'p', kind: 'paragraph', text: text(280) } as const;
+    expect(readingMinutes([paragraph])).toBe(1);
+    expect(readingMinutes([paragraph, { id: 's', kind: 'subheading', text: text(40) }])).toBe(2);
+    expect(readingMinutes([paragraph, { id: 'i', kind: 'picture', src: `/${text(40)}.jpg`, alt: text(40) }])).toBe(1);
+  });
+
   /**
    * Vietnamese writes syllables as separate words, so the same article counts higher in
    * Vietnamese than in English. The figure is therefore computed per locale rather than
@@ -44,10 +54,10 @@ describe('reading time', () => {
    * reason the body is passed in rather than the Article.
    */
   it('counts each locale separately', () => {
-    for (const article of articles) {
-      for (const locale of locales) {
-        expect(readingMinutes(article.body[locale])).toBeGreaterThanOrEqual(1);
-      }
-    }
+    const blocks = (words: number) => bodyOf(words).map((text, i) => ({ id: `p${i}`, kind: 'paragraph' as const, text }));
+    const article = { publishedAt: '2026-11-18', body: { vi: blocks(600), en: blocks(400) } };
+    const line = (locale: Locale) => minutesAndDate(article, locale, getDictionary(locale).articles.readingTime);
+    expect(line('vi')).toContain('3 phút đọc');
+    expect(line('en')).toContain('2 min read');
   });
 });

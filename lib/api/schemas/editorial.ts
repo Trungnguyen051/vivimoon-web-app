@@ -15,15 +15,30 @@ export const localizedTextSchema = z.object({
 /** Ids that tell a list's items apart: a repeat would key two cards alike. */
 export const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
 
+/** A text written as plain paragraphs: a Guide's notes. An Article or a Policy has blocks. */
 export const localizedBodySchema = z.object({
   vi: z.array(z.string().min(1)).min(1),
   en: z.array(z.string().min(1)).min(1),
 });
 
 /**
- * The subject an Article is grouped under (GLOSSARY.md). It files the Knowledge index —
- * today the chip row, and the card eyebrows and article breadcrumb that #129 and #130
- * add — and chooses which Collection the article merchandises beside its body (ADR-0018).
+ * One block of a body (ADR-0032): a paragraph, a subheading or a picture with its words for a screen reader. No markup,
+ * so content cannot inject any. A paragraph keeps the line breaks in its text.
+ */
+export const bodyBlockSchema = z.discriminatedUnion('kind', [
+  z.object({ id: z.string().min(1), kind: z.literal('paragraph'), text: z.string().min(1) }),
+  z.object({ id: z.string().min(1), kind: z.literal('subheading'), text: z.string().min(1) }),
+  z.object({ id: z.string().min(1), kind: z.literal('picture'), src: z.string().min(1), alt: z.string().min(1) }),
+]);
+
+const blocksSchema = z.array(bodyBlockSchema).min(1).refine(uniqueIds, 'two blocks of a body share an id');
+
+/** A body written as blocks, one list per language. */
+export const localizedBlocksSchema = z.object({ vi: blocksSchema, en: blocksSchema });
+
+/**
+ * The subject an Article is grouped under (GLOSSARY.md). It files Articles and nothing else:
+ * the Knowledge list's chips, the Lead Article's eyebrow, a row's short label (ADR-0032).
  *
  * Named Reading Theme rather than Topic because the Support section's Topic files FAQ
  * Entries and Guides; the two are separated by what they file, and one word across both
@@ -40,12 +55,11 @@ export const readingThemeSchema = z.enum([
 
 /**
  * An Article: one editorial piece behind the homepage's Kiến thức section. Body is
- * paragraphs rather than markup, so rendering needs no parser and the fixtures
+ * blocks rather than markup, so rendering needs no parser and the fixtures
  * cannot inject markup into the page.
  *
  * It carries no product reference by design (ADR-0018): that independence is what lets
- * editorial migrate to a CMS ahead of catalog. The lenses beside an article are composed
- * at the page from its Reading Theme instead.
+ * editorial migrate to a CMS ahead of catalog.
  */
 export const articleSchema = z.object({
   slug: z.string().min(1),
@@ -62,16 +76,16 @@ export const articleSchema = z.object({
   readingTheme: readingThemeSchema,
   title: localizedTextSchema,
   excerpt: localizedTextSchema,
-  body: localizedBodySchema,
+  body: localizedBlocksSchema,
 });
 
 /**
  * One finished makeup look, captioned with the lens worn in it (#131).
  *
  * Its own schema rather than a corner of `Article`: a Makeup Look leads with the look
- * and mentions the lens, where an Article leads with words and merchandises through its
- * Reading Theme. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md`
- * was changed to draw that distinction and reusing either shape would blur it back.
+ * and mentions the lens, where an Article leads with words and references no
+ * Product. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md` was
+ * changed to draw that distinction and reusing either shape would blur it back.
  *
  * `productSlug` is the one place editorial names a catalog thing. It is a slug rather
  * than a product ID, and resolves to a route rather than to a Product, so this stays a
@@ -80,8 +94,10 @@ export const articleSchema = z.object({
  */
 export const makeupLookSchema = z.object({
   id: z.string().min(1),
-  /** The poster frame. A still, because no footage exists — see the type's own note. */
+  /** Its picture, and what its card shows until the video plays. */
   image: z.string().min(1),
+  /** A short portrait video. Without one the card shows its picture and no play button. */
+  video: z.string().min(1).optional(),
   title: localizedTextSchema,
   /** The lens worn in the look, as a shopper reads it on the product page. */
   lensName: z.string().min(1),
@@ -92,20 +108,37 @@ export const makeupLookSchema = z.object({
 export const articleSortSchema = z.enum(['newest', 'oldest']);
 
 /**
- * The Knowledge index's URL state. The chip row, the search box and the sort control are
- * three spellings of this one query, which is why filtering lives in the resource rather
- * than in the page.
+ * What the Knowledge list asks for. The chip row, the search box and the sort control are three spellings of this one
+ * query, which is why filtering lives in the resource rather than in the page.
  */
 export const articleQuerySchema = z.object({
   readingTheme: readingThemeSchema.optional(),
   /** Free text. Matched across every locale, so a search never depends on which one is open. */
   q: z.string().optional(),
   sort: articleSortSchema.optional(),
+  /** Where the window opens in the list, from 0; the list's start without it. */
+  start: z.number().int().min(0).optional(),
+  /** How many Articles the window holds; without it, all that follow. */
+  size: z.number().int().min(1).optional(),
 });
 
+/**
+ * What the list read returns (spec #499). `featured` is the Lead Article, apart from the list and never in it; while a
+ * Reading Theme or a search narrows the list it is null, and the featured Article is a match like any other.
+ */
+export const articleListSchema = z.object({
+  featured: articleSchema.nullable(),
+  /** The Articles of the asked window. */
+  articles: z.array(articleSchema),
+  /** How many Articles the whole list holds, whatever the window. `featured` is not counted; while the list is narrowed it is a match like any other. */
+  total: z.number().int().min(0),
+});
+
+export type BodyBlock = z.infer<typeof bodyBlockSchema>;
 export type LocalizedText = z.infer<typeof localizedTextSchema>;
 export type Article = z.infer<typeof articleSchema>;
 export type ReadingTheme = z.infer<typeof readingThemeSchema>;
 export type ArticleSort = z.infer<typeof articleSortSchema>;
 export type ArticleQuery = z.infer<typeof articleQuerySchema>;
+export type ArticleList = z.infer<typeof articleListSchema>;
 export type MakeupLook = z.infer<typeof makeupLookSchema>;

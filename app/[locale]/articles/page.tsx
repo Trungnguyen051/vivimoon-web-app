@@ -1,242 +1,176 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { SearchLg } from '@untitledui/icons';
-import { isLocale, type Locale } from '@/lib/i18n/config';
-import { getDictionary } from '@/lib/i18n/dictionaries';
-import { editorial } from '@/lib/api/resources/editorial';
-import { discovery } from '@/lib/api/resources/discovery';
-import {
-  articleSortSchema, readingThemeSchema,
-  type Article, type ArticleSort, type ReadingTheme,
-} from '@/lib/api/schemas/editorial';
-import { articleDateline } from '@/lib/editorial/dateline';
-import { CARDS_PER_PAGE, knowledgeIndexLayout } from '@/lib/editorial/index-layout';
-import { firstParam } from '@/lib/utils/search-params';
-import { SearchForm } from '@/components/commerce/search-form';
-import { ArticleCards } from '@/components/commerce/article-cards';
+import { BookOpen01 } from '@untitledui/icons';
+import { ArticleCard } from '@/components/commerce/article-card';
+import { ArticleSort } from '@/components/commerce/article-sort';
+import { KnowledgeArticleRow } from '@/components/commerce/knowledge-article-row';
+import { LeadArticle } from '@/components/commerce/lead-article';
 import { MakeupLooks } from '@/components/commerce/makeup-looks';
 import { NewsletterSignup } from '@/components/commerce/newsletter-signup';
-import { LeadArticle } from '@/components/commerce/lead-article';
+import { PageNumbers } from '@/components/commerce/page-numbers';
 import { QuizCard } from '@/components/commerce/quiz-card';
+import { QuizCta } from '@/components/commerce/quiz-cta';
 import { ReadingThemeChips } from '@/components/commerce/reading-theme-chips';
+import { SearchForm } from '@/components/commerce/search-form';
 import { PageContainer } from '@/components/layout/page-container';
-import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils/cn';
 import { PageTransition } from '@/components/layout/page-transition';
-
-/** The grid's anchor, so showing more lands on the new cards rather than at the top. */
-const GRID_ANCHOR = 'more-articles';
+import { buttonVariants } from '@/components/ui/button';
+import { discovery } from '@/lib/api/resources/discovery';
+import { editorial } from '@/lib/api/resources/editorial';
+import { readingThemeSchema } from '@/lib/api/schemas/editorial';
+import { articleListHref, articleListPath, CARDS_PER_PAGE, readArticleList, ROWS_PER_STEP } from '@/lib/editorial/list-url';
+import { isLocale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { ShowMore } from './show-more';
 
 /**
- * Every control on this page reads a URL a shopper can edit, so each one degrades to its
- * default rather than taking the page down — the same loose reading
- * `parseProductQueryLoose` applies to a product filter.
+ * The Knowledge list, each width from its own frame (desktop `1088:1371`, phone `1141:12505`; ADR-0032). One address holds
+ * both (`lib/editorial/list-url.ts`), and the server does not know the width: it renders desktop's page of cards and a
+ * phone's rows, and CSS shows one. `display: none` keeps the other from screen readers and the Tab key too.
  */
-function readTheme(raw: string | string[] | undefined): ReadingTheme | undefined {
-  const parsed = readingThemeSchema.safeParse(firstParam(raw));
-  return parsed.success ? parsed.data : undefined;
-}
-
-function readSort(raw: string | string[] | undefined): ArticleSort {
-  const parsed = articleSortSchema.safeParse(firstParam(raw));
-  return parsed.success ? parsed.data : 'newest';
-}
-
-export default async function ArticlesPage({
-  params, searchParams,
-}: {
+export default async function ArticlesPage({ params, searchParams }: {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { locale: raw } = await params;
-  if (!isLocale(raw)) notFound();
-  const locale: Locale = raw;
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
+  if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const t = dict.articles;
 
-  const query = await searchParams;
-  const readingTheme = readTheme(query.theme);
-  const q = firstParam(query.q)?.trim() ?? '';
-  const sort = readSort(query.sort);
-  /* Passed raw. `knowledgeIndexLayout` owns the clamp — it has to, because a negative
-     would slice from the end of the list — and defaulting here as well would be the
-     same rule written in two places, where only one of them is tested. */
-  const shown = Number(firstParam(query.shown));
+  const asked = readArticleList(query);
+  const { theme, q, sort, shown } = asked;
+  const narrowed = Boolean(theme || q);
+  const read = (start: number, size: number) => editorial.listArticles({ readingTheme: theme, q, sort, start, size });
+  const cardsOn = (n: number) => read((n - 1) * CARDS_PER_PAGE, CARDS_PER_PAGE);
 
-  /* One query, three spellings. The chips, the box and the sort control all narrow the
-     same list in the resource rather than each filtering what the last one left. */
-  /* Independent reads, so they go together: the band is not part of the query, and
-     awaiting it after the articles would double this page's blocking round trips the
-     day `editorial` resolves to an upstream resource rather than the mock. */
-  const [articles, looks, quiz] = await Promise.all([
-    editorial.listArticles({ readingTheme, q, sort }),
+  const [firstRead, { featured, articles: rows, total }, looks, quiz] = await Promise.all([
+    cardsOn(asked.page),
+    read(0, shown),
     editorial.listMakeupLooks(),
     discovery.getQuizDefinition(),
   ]);
-  const layout = knowledgeIndexLayout(articles, shown);
-
-  /* Every other param is carried through, so changing one control never silently
-     discards the other two. */
-  const hrefWith = (changes: Record<string, string | undefined>, hash?: string) => {
-    const next = new URLSearchParams(
-      Object.entries(query).flatMap(([k, v]) =>
-        v === undefined ? [] : Array.isArray(v) ? v.map((one) => [k, one] as [string, string]) : [[k, v] as [string, string]],
-      ),
-    );
-    for (const [key, value] of Object.entries(changes)) {
-      if (value === undefined) next.delete(key);
-      else next.set(key, value);
-    }
-    /* Truthiness of the serialised string, not `next.size` — that property is Node 19+,
-       and where it is missing `undefined > 0` is quietly false, which would collapse
-       every chip to the unfiltered index with nothing thrown to notice it. */
-    const serialised = next.toString();
-    return `/${locale}/articles${serialised ? `?${serialised}` : ''}${hash ? `#${hash}` : ''}`;
-  };
-
-  /* Showing more raises the count rather than paging, so the lead and the cards already
-     read stay where they are. */
-  const showMoreHref = hrefWith({ shown: String(layout.limit + CARDS_PER_PAGE) }, GRID_ANCHOR);
-
-  const toCard = (article: Article) => ({
-    slug: article.slug,
-    title: article.title[locale],
-    image: article.image,
-    href: `/${locale}/articles/${article.slug}`,
-    eyebrow: dict.articles.readingThemes[article.readingTheme],
-    dateline: articleDateline(article, locale, dict.articles.readingTime),
-  });
+  // A page past the end is answered with the last one, as the product list and Search do.
+  const pageCount = Math.max(1, Math.ceil(total / CARDS_PER_PAGE));
+  const page = Math.min(asked.page, pageCount);
+  const { articles: cards } = page === asked.page ? firstRead : await cardsOn(page);
 
   return (
     <PageTransition>
-      <PageContainer>
-        <div className="flex flex-col gap-10 py-12">
-          <div className="flex flex-col gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{dict.articles.title}</h1>
-            <p className="max-w-2xl text-muted-foreground">{dict.articles.subtitle}</p>
-          </div>
+      {/* `data-footer-flush`: both frames draw the footer straight under the last band. `scroll-mt-32`: a page number lands at the
+          top, clear of the promo bar and the header. */}
+      <div data-footer-flush className="scroll-mt-32">
+        {/* A phone's head (`1141:12532`). No breadcrumb: the frame's is the product list's, left over (spec #499, Departs from Figma
+            row 1). Desktop draws none of it; the title stays there for screen readers. */}
+        <PageContainer className="flex flex-col gap-3 pt-2 pb-4 md:pt-2 md:pb-4 lg:gap-0 lg:p-0">
+          <p className="flex items-center gap-1.5 text-body-12 text-primary-4 lg:hidden">
+            <BookOpen01 aria-hidden className="size-4" />
+            {t.eyebrow}
+          </p>
+          <h1 className="text-title-20 text-neutral-1 lg:sr-only">{t.title}</h1>
+          <p className="text-body-14 text-wrap text-neutral-2 lg:hidden">{t.subtitle}</p>
+          {/* Keyed on what narrows and orders the list: the menu, a chip or the sort, which load no page, fill the box with the
+              address's words again, and words typed but not sent go. */}
+          <SearchForm
+            key={articleListHref(locale, { theme, q, sort })}
+            action={articleListPath(locale)}
+            label={t.searchLabel}
+            placeholder={t.searchPlaceholder}
+            defaultValue={q}
+            className="lg:hidden"
+          >
+            {theme ? <input type="hidden" name="theme" value={theme} /> : null}
+            {sort !== 'newest' ? <input type="hidden" name="sort" value={sort} /> : null}
+          </SearchForm>
+        </PageContainer>
 
-          {layout.lead ? (
-            <LeadArticle
-              eyebrow={dict.articles.leadEyebrow}
-              theme={dict.articles.readingThemes[layout.lead.readingTheme]}
-              title={layout.lead.title[locale]}
-              excerpt={layout.lead.excerpt[locale]}
-              image={layout.lead.image}
-              href={`/${locale}/articles/${layout.lead.slug}`}
-              dateline={articleDateline(layout.lead, locale, dict.articles.readingTime)}
-              ctaLabel={dict.common.seeMore}
-            />
-          ) : null}
-
+        <PageContainer className="py-0 md:py-0 lg:hidden">
           <ReadingThemeChips
-            label={dict.articles.filterLabel}
+            label={t.filterLabel}
             chips={[
-              { id: 'all', label: dict.articles.allThemes, href: hrefWith({ theme: undefined, shown: undefined }), active: readingTheme === undefined },
-              ...readingThemeSchema.options.map((theme) => ({
-                id: theme,
-                label: dict.articles.readingThemes[theme],
-                /* Narrowing resets the page count: a shopper who expanded one list has not
-                   asked to see twelve of the next. */
-                href: hrefWith({ theme, shown: undefined }),
-                active: readingTheme === theme,
+              { id: 'all', label: t.allThemes, href: articleListHref(locale, { q, sort }), active: !theme },
+              ...readingThemeSchema.options.map((id) => ({
+                id, label: t.readingThemes[id], href: articleListHref(locale, { theme: id, q, sort }), active: theme === id,
               })),
             ]}
           />
+        </PageContainer>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            {/* The other two controls ride along as hidden fields rather than being
-                dropped on submit. */}
-            <SearchForm
-              action={`/${locale}/articles`}
-              label={dict.articles.searchLabel}
-              placeholder={dict.articles.searchPlaceholder}
-              defaultValue={q}
-              className="sm:w-80"
-            >
-              {readingTheme ? <input type="hidden" name="theme" value={readingTheme} /> : null}
-              {sort !== 'newest' ? <input type="hidden" name="sort" value={sort} /> : null}
-            </SearchForm>
+        {featured ? (
+          <PageContainer className="pt-4 pb-8 md:pt-4 md:pb-8 lg:pt-14 lg:pb-18 xl:px-30">
+            <LeadArticle article={featured} locale={locale} dict={dict} />
+          </PageContainer>
+        ) : null}
 
-            {/* Links rather than a select: the sort has two options and no JavaScript has to
-                run for either of them to work. */}
-            <nav aria-label={dict.articles.sortLabel} className="flex items-center gap-2">
-              {articleSortSchema.options.map((option) => (
-                <Link
-                  key={option}
-                  href={hrefWith({ sort: option, shown: undefined })}
-                  aria-current={sort === option ? 'true' : undefined}
-                  className={cn(
-                    buttonVariants({ variant: sort === option ? 'solid' : 'outline', size: 'sm' }),
-                  )}
-                >
-                  {dict.articles.sorts[option]}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {layout.lead === undefined ? (
-            <Empty className="rounded-xl border py-16">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <SearchLg />
-                </EmptyMedia>
-                <EmptyTitle>{dict.articles.noResults}</EmptyTitle>
-              </EmptyHeader>
-              {/* Only when something is actually filtering. An upstream editorial resource
-                  that returns nothing at all would otherwise offer a button back to the
-                  page the shopper is already looking at. */}
-              {readingTheme || q ? (
-                <EmptyContent>
-                  <Link
-                    href={`/${locale}/articles`}
-                    className={cn(buttonVariants({ variant: 'outline' }))}
-                  >
-                    {dict.articles.showAll}
-                  </Link>
-                </EmptyContent>
-              ) : null}
-            </Empty>
-          ) : null}
-
-          {/* Omitted entirely below two matches — heading and all. A heading over an empty
-              band reads as a bug rather than as an honest empty. */}
-          {layout.hasGrid ? (
-            <section id={GRID_ANCHOR} className="flex flex-col gap-10">
-              <ArticleCards bordered title={dict.articles.gridTitle} articles={layout.cards.map(toCard)} />
-              {layout.remaining > 0 ? (
-                <div className="flex justify-center">
-                  <Link href={showMoreHref} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
-                    {dict.articles.showMore}
-                  </Link>
-                </div>
-              ) : null}
-            </section>
-          ) : null}
-
-          {/* The band shows every Look there is and is not part of the query, so it
-              renders whatever the chips and the search box do — but an upstream editorial
-              resource may legitimately have none, and a heading over an empty band reads
-              as a bug here for the same reason it does over the grid. */}
-          {looks.length > 0 ? (
+        {/* A phone's results come right under its chips (spec #499, Departs from Figma row 24). */}
+        {looks.length > 0 ? (
+          <div className={narrowed ? 'max-lg:hidden' : undefined}>
             <MakeupLooks
-              title={dict.articles.makeupLooksTitle}
-              looks={looks.map((look) => ({
-                id: look.id,
-                title: look.title[locale],
-                image: look.image,
-                lensName: look.lensName,
-                href: `/${locale}/product/${look.productSlug}`,
+              looks={looks.map(({ id, title, image, video, lensName, productSlug }) => ({
+                id, title: title[locale], image, video, lensName, href: `/${locale}/product/${productSlug}`,
               }))}
+              allHref={`${articleListPath(locale)}/makeup-looks`}
+              dict={t.makeupLooks}
             />
-          ) : null}
+          </div>
+        ) : null}
 
+        {total > 0 ? (
+          <PageContainer className="py-8 md:py-8 lg:pt-18 lg:pb-20">
+            <section className="flex flex-col gap-4 lg:gap-10">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-title-20 text-neutral-1 lg:text-title-48">{t.listTitle}</h2>
+                <div className="lg:hidden">
+                  <ArticleSort
+                    sort={sort}
+                    hrefs={{ newest: articleListHref(locale, { theme, q }), oldest: articleListHref(locale, { theme, q, sort: 'oldest' }) }}
+                    dict={dict}
+                  />
+                </div>
+              </div>
+
+              <ul className="grid grid-cols-3 gap-6 max-lg:hidden">
+                {cards.map((article) => (
+                  <li key={article.slug}><ArticleCard article={article} locale={locale} readingTime={t.readingTime} /></li>
+                ))}
+              </ul>
+              <PageNumbers
+                page={page}
+                pageCount={pageCount}
+                hrefFor={(n) => articleListHref(locale, { ...asked, page: n })}
+                dict={dict}
+                className="justify-start max-lg:hidden"
+              />
+
+              <ul className="flex flex-col divide-y divide-neutral-5 lg:hidden">
+                {rows.map((article) => (
+                  <li key={article.slug} className="py-4 first:pt-0 last:pb-0">
+                    <KnowledgeArticleRow article={article} locale={locale} dict={dict} />
+                  </li>
+                ))}
+              </ul>
+              {/* Gone once every row is there (spec #499, Departs from Figma row 19). */}
+              <ShowMore
+                href={rows.length < total ? articleListHref(locale, { ...asked, shown: shown + ROWS_PER_STEP }) : undefined}
+                className={buttonVariants({ variant: 'outline', className: 'mt-2 h-9 self-center lg:hidden' })}
+              >
+                {t.showMore}
+              </ShowMore>
+            </section>
+          </PageContainer>
+        ) : narrowed ? (
+          // Not drawn at either width: the words Search uses (spec #499, Departs from Figma row 20).
+          <PageContainer className="py-8 text-center text-body-14 text-neutral-2 md:py-8">{dict.search.empty.title.blog}</PageContainer>
+        ) : null}
+
+        <div className="max-lg:hidden">
           <QuizCard look="section" questions={quiz.questions} locale={locale} labels={dict.quiz} />
-
+        </div>
+        <PageContainer className="pt-0 pb-8 md:pt-0 md:pb-8 lg:hidden">
+          <QuizCta count={quiz.questions.length} locale={locale} dict={dict} />
+        </PageContainer>
+        <div className="lg:hidden">
           <NewsletterSignup dict={dict.newsletter} />
         </div>
-      </PageContainer>
+      </div>
     </PageTransition>
   );
 }

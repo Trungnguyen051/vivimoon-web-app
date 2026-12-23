@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
+import { support } from '@/lib/api/resources/support';
 import type { ProductMenu } from '@/lib/api/schemas/catalog';
 import { menuGroupHref, menuValueHref, type MenuValue } from '@/components/layout/facet-value';
 import { getNavItems, type NavItem } from '@/components/layout/nav-items';
@@ -96,6 +97,10 @@ describe('nav destinations', () => {
     await expectBacked(navHrefs());
   });
 
+  it('fails a nav link to a Policy that does not exist', async () => {
+    await expect(expectBacked(['/vi/support/policies/refunds'])).rejects.toThrow(/does not exist/);
+  });
+
   it('opens, for every menu value, a list that offers its option', async () => {
     expect(await offeredNowhere(menu)).toEqual([]);
   });
@@ -136,9 +141,15 @@ async function expectBacked(hrefs: string[]) {
   const slugs = new Set((await catalog.listCollections()).map((collection) => collection.slug));
 
   for (const href of dynamic) {
-    const [segment, slug] = routeSegments(href);
+    const [segment, slug, name] = routeSegments(href);
 
-    // Collections are the only dynamic destination the nav offers. A new one
+    // The footer's Policy pages: `/support/policies/<name>`.
+    if (segment === 'support' && slug === 'policies') {
+      expect(await support.getPolicyByName(name), `nav links to a Policy that does not exist: ${href}`).not.toBeNull();
+      continue;
+    }
+
+    // Collections are the only other dynamic destination the nav offers. A new one
     // resolves through `[param]` and lands here unguarded, so it fails loudly
     // until someone extends this check rather than passing by default.
     expect(segment, `unguarded dynamic nav destination: ${href}`).toBe('collection');

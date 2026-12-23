@@ -168,19 +168,19 @@ Vivimoon's brand page, behind "Về Vivimoon" in the menu and behind Home's "Câ
 _Avoid_: Brand story page, About us, Giới thiệu
 
 **Article**:
-One editorial piece behind Products Home's Kiến thức section, with a title, excerpt and body in every supported locale. Unlike UI copy, an Article's translations live with the content in the fixtures rather than in the dictionary — an article is authored as a whole in each language, and a dictionary key per paragraph would not scale. Its body is a list of blocks (paragraph, subheading, picture), never markup, so rendering needs no parser (ADR-0032). Articles reference no Product, which is why `editorial` is its own resource key rather than part of `discovery`.
+One editorial piece behind Products Home's Kiến thức section, with a title, excerpt and body in every supported locale. Unlike UI copy, an Article's translations live with the content in the fixtures rather than in the dictionary — an article is authored as a whole in each language, and a dictionary key per paragraph would not scale. Its body is a list of blocks (paragraph, subheading, picture), never markup, so rendering needs no parser (ADR-0032). Articles reference no Product, which is why `editorial` is its own resource key rather than part of `discovery`, and an Article's page shows no lenses (ADR-0032). Under the text it shows up to three related Articles, which the backend chooses.
 _Avoid_: Post, blog entry, news item
 
 **Reading Theme**:
-The subject an Article is grouped under — người mới đeo lens, độ êm & thoải mái, lens tự nhiên, makeup look, lens theo dịp, chăm sóc lens. Every Article carries exactly one. It both files the Knowledge index (the chip row, each card's eyebrow, the breadcrumb on an article) and chooses which Collection of lenses the article merchandises beside its body (ADR-0018). "Tất cả" is the absence of a Reading Theme filter rather than a member of the set.
+The subject an Article is grouped under — người mới đeo lens, độ êm & thoải mái, lens tự nhiên, makeup look, lens theo dịp, chăm sóc lens. Every Article carries exactly one. It only files Articles: the Knowledge index's chips, the Lead Article's label, the short label on a mobile row (ADR-0032). It leads to no lenses. "Tất cả" is the absence of a Reading Theme filter rather than a member of the set.
 
-Distinct from a Topic by what it files, not by who sees it: a Reading Theme groups Articles, a Topic groups FAQ Entries and Guides. Both are shopper-visible and both name themselves on screen, which is exactly why one word could not serve both. Not every Reading Theme has lenses behind it — chăm sóc lens is about solution, cases and hygiene, which Vivimoon does not sell — so one may legitimately lead nowhere in the catalog (ADR-0018).
+Distinct from a Topic by what it files: a Reading Theme groups Articles, a Topic groups Guides. Only the Reading Theme names itself on screen (ADR-0032); the two still keep separate words.
 
 On screen it is **chủ đề đọc** in Vietnamese and **subject** in English, against a Topic's **chủ đề** and **topic**. Saying so here because the rename alone did not settle it: the code split cleanly and the copy did not, and every Vietnamese surface called both taxonomies `chủ đề` until #151. `tests/reading-theme-vocabulary.test.ts` holds both words now.
 _Avoid_: Topic (that is the help taxonomy, and the collision is the reason this was renamed), category, tag; in Vietnamese, a bare `chủ đề` — that is a Topic
 
 **Lead Article**:
-The Article given the large treatment at the top of the Knowledge index, under the label "NỔI BẬT". Which Article it is comes from the backend; the storefront does not choose it. It is not repeated in the list below it, and on mobile it is hidden while a Reading Theme or a search narrows the list.
+The Article given the large treatment at the top of the Knowledge index, under the label "NỔI BẬT". Which Article it is comes from the backend; the storefront does not choose it. It is not repeated in the list below it. While a Reading Theme or a search narrows the list there is no Lead Article: it is listed among the matches when it is one.
 _Avoid_: Hero article
 
 **Reading Time**:
@@ -190,7 +190,7 @@ _Avoid_: Read length, duration
 **Makeup Look**:
 One finished makeup look shown on camera, captioned with the lens worn in it. Makeup Looks sit on the Knowledge index because a shopper judging a lens is judging it on a face, not on a product shot. Distinct from VIVIMOON TV: a Makeup Look leads with the look and mentions the lens, where VIVIMOON TV leads with the product.
 
-A Makeup Look is a short portrait video that plays inside its card, and its caption opens the lens it wears. One that has no video yet shows its picture with no play control: a control that plays nothing misrepresents the content more than a still does.
+A Makeup Look has a picture, may carry a short portrait video that plays inside its card, one card at a time, and its caption opens the lens it wears. One with no video shows its picture with no play control: a control that plays nothing misrepresents the content more than a still does.
 _Avoid_: Look video, tutorial, VIVIMOON TV (a different band — see below)
 
 **VIVIMOON TV**:
@@ -217,11 +217,11 @@ How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 t
 _Avoid_: Lifespan, Duration, Replacement schedule, Wear duration (one concept — Expiry is the canonical shopper-facing term; `replacement` is the wire name only)
 
 **Topic**:
-One of the six subjects a Guide is filed under: Người mới đeo lens, Chọn lens & độ cận, Đơn hàng & thanh toán, Giao hàng, Đổi trả & bảo hành, Tài khoản & ưu đãi. Every Guide carries exactly one. A Topic is no longer shown for FAQ Entries: the Support hub lists them all in one list (ADR-0032).
+One of the six subjects a Guide is filed under: Người mới đeo lens, Chọn lens & độ cận, Đơn hàng & thanh toán, Giao hàng, Đổi trả & bảo hành, Tài khoản & ưu đãi. Every Guide carries exactly one. It files Guides only, and no screen names it: an FAQ Entry carries none, and the Support hub shows every one in one list (ADR-0032).
 _Avoid_: Category, help category, support section; `chủ đề đọc` — that is a Reading Theme
 
 **FAQ Entry**:
-One question Vivimoon answers, with its answer in every supported locale. FAQ Entries are listed on the Support hub, each opening in place, in the order the backend returns them. An answer may carry links to Guides, Articles or elsewhere in the storefront; those links are a field beside the prose, not markup inside it, so an answer still needs no parser.
+One question Vivimoon answers: a question, its answer in every supported locale, and nothing that files or ranks it. FAQ Entries are listed on the Support hub, each opening in place, in the order the backend returns them. An answer may carry links to Guides, Articles or elsewhere in the storefront; those links are a field beside the prose, not markup inside it, so an answer still needs no parser.
 _Avoid_: FAQ (ambiguous with the page that lists them), Question, Help item
 
 **Guide**:
@@ -229,5 +229,5 @@ One step-by-step help document — an optional video, an opening note, numbered 
 _Avoid_: Tutorial, how-to, help article, instructional article
 
 **Policy**:
-One of Vivimoon's six standing terms, each a page of its own under Hỗ trợ: Đổi trả & bảo hành, Vận chuyển, Thanh toán, Bảo mật thông tin, Thành viên Vivimoon, Điều khoản điều kiện. A Policy is a title, an optional picture and a body in the same blocks as an Article. Its text is content the backend supplies; the storefront restates none of its terms elsewhere (ADR-0032).
+One of Vivimoon's eight standing terms, each a page of its own under Hỗ trợ: Đổi trả & bảo hành, Vận chuyển, Thanh toán, Bảo mật thông tin, Thành viên Vivimoon, Điều khoản điều kiện, Chính sách khuyến mãi, Tiếp nhận & xử lý khiếu nại. The Support hub shows the first six; the footer links to the last two. A Policy is a title, an optional picture and a body in the same blocks as an Article. Its text is content the backend supplies; the storefront restates none of its terms elsewhere (ADR-0032).
 _Avoid_: Terms page, policy accordion

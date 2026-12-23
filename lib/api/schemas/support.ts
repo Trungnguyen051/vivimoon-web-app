@@ -1,15 +1,7 @@
 import { z } from 'zod';
-import { localizedTextSchema, localizedBodySchema } from './editorial';
+import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema, uniqueIds } from './editorial';
 
-/**
- * The six subjects help content is filed under. One list, not one per screen: the
- * support hub shows all six as tiles and the FAQ sidebar lists the same six beneath
- * "Tất cả", so no Topic is reachable from one screen and invisible on the other.
- *
- * Labels are not here. A Topic's name is chrome, so it lives in the dictionary and
- * gets the parity the `Dictionary` type gives UI copy; this enum is the identity the
- * fixtures and the `?category=` param agree on.
- */
+/** The six subjects a Guide is filed under. No screen names them. */
 export const topicSchema = z.enum([
   'nguoi-moi-deo-lens',
   'chon-lens-va-do-can',
@@ -32,6 +24,7 @@ export const topicSchema = z.enum([
  * in a fixture.
  */
 export const supportLinkSchema = z.object({
+  id: z.string().min(1),
   href: z
     .string()
     .startsWith('/', 'href must be an app-relative path')
@@ -39,26 +32,44 @@ export const supportLinkSchema = z.object({
   label: localizedTextSchema,
 });
 
-/**
- * One question Vivimoon answers.
- *
- * `shortAnswer` is authored rather than derived: it is the line a hub card shows,
- * where a sentence cut mid-word reads as a bug rather than as a summary.
- */
+const answerSchema = z.array(z.object({ id: z.string().min(1), text: z.string().min(1) })).min(1).refine(uniqueIds, 'two paragraphs of an answer share an id');
+
+/** One question Vivimoon answers, shown on the Support hub: the answer is paragraphs, its links beside it. */
 export const faqEntrySchema = z.object({
   slug: z.string().min(1),
-  topic: topicSchema,
-  /** Shown in the hub's "Người mới hay hỏi" row. */
-  featured: z.boolean(),
   question: localizedTextSchema,
-  shortAnswer: localizedTextSchema,
-  answer: localizedBodySchema,
-  links: z.array(supportLinkSchema),
+  answer: z.object({ vi: answerSchema, en: answerSchema }),
+  links: z.array(supportLinkSchema).refine(uniqueIds, 'two links of an answer share an id'),
 });
 
-export type Topic = z.infer<typeof topicSchema>;
 export type SupportLink = z.infer<typeof supportLinkSchema>;
 export type FaqEntry = z.infer<typeof faqEntrySchema>;
+
+/** The eight Policies by name, which is also the end of each one's address: `/support/policies/<name>` (ADR-0032). */
+export const policyNameSchema = z.enum([
+  'returns-warranty',
+  'shipping',
+  'payment',
+  'privacy',
+  'membership',
+  'terms',
+  'promotions',
+  'complaints',
+]);
+
+/**
+ * A Policy: one of Vivimoon's standing terms, on a page of its own. `body` is absent until Vivimoon sends the text;
+ * the page then shows the title alone.
+ */
+export const policySchema = z.object({
+  name: policyNameSchema,
+  title: localizedTextSchema,
+  /** Decorative: the title says what the page is, so it carries no words of its own. */
+  image: z.string().min(1).optional(),
+  body: localizedBlocksSchema.optional(),
+});
+
+export type Policy = z.infer<typeof policySchema>;
 
 /**
  * A plain date that is also a real day.

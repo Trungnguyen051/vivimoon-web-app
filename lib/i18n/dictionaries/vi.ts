@@ -11,7 +11,7 @@ export const vi: Dictionary = {
       color: 'Màu sắc', expiry: 'Hạn sử dụng', diameter: 'Đường kính (GDIA)', accessories: 'Phụ kiện',
     },
   },
-  common: { shopNow: 'Mua ngay', seeMore: 'Xem thêm', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
+  common: { shopNow: 'Mua ngay', addToCart: 'Thêm vào giỏ', buyNow: 'Mua ngay', search: 'Tìm kiếm...', decreaseQty: 'Giảm số lượng', increaseQty: 'Tăng số lượng', menu: 'Menu', goToSlide: 'Chuyển tới slide {n}',
     previous: 'Trước', next: 'Tiếp theo', previousSlide: 'Slide trước', nextSlide: 'Slide tiếp theo',
     /** What a screen reader calls a carousel and each of its slides, after their names. */
     carousel: 'băng chuyền', slide: 'slide',
@@ -27,8 +27,6 @@ export const vi: Dictionary = {
     card: { lines: { moisture: 'Khoá ẩm', breathable: 'Mắt thở' }, details: 'Chi tiết' },
     removeFilter: 'Bỏ lọc {name}',
     imageView: 'Kiểu ảnh', views: { closeUp: 'Cận mắt', eye: 'Lens', face: 'Ảnh mẫu' },
-    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
-    browseAll: 'Xem tất cả mẫu lens',
   },
   home: {
     /** The hero carousel's name for assistive technology: the frame draws no heading over it. */
@@ -66,10 +64,9 @@ export const vi: Dictionary = {
     },
   },
   newsletter: {
-    title: 'Bản tin mỗi tuần từ Vivimoon',
-    subtitle: 'Mẹo đeo lens, màu mới về và ưu đãi riêng — gọn trong một email mỗi tuần.',
+    title: 'Nhận bài mới mỗi tuần',
+    subtitle: 'Mẹo đeo lens, look mới và ưu đãi – không spam, hứa luôn.',
     emailLabel: 'Email của bạn',
-    emailPlaceholder: 'ten@email.com',
     submit: 'Đăng ký',
     pending: 'Đang gửi…',
     success: 'Xong rồi nha! Bản tin tuần này sẽ tới hộp thư của bạn.',
@@ -77,8 +74,9 @@ export const vi: Dictionary = {
     invalid: 'Email này chưa đúng. Bạn kiểm tra lại giúp mình nhé.',
   },
   articles: {
-    title: 'Kiến thức', backToIndex: 'Tất cả bài viết',
-    subtitle: 'Từ lần đầu đeo lens đến ngày cận thật xinh — Vivimoon kể hết cho bạn nè.',
+    eyebrow: 'Góc kiến thức',
+    title: 'Kiến thức',
+    subtitle: 'Từ lần đầu đeo lens đến ngày cận thật xinh – Vivimoon kể hết cho bạn nè.',
     /* The chip row. `allThemes` is the absence of a filter, not a seventh Reading Theme. */
     allThemes: 'Tất cả',
     readingThemes: {
@@ -89,26 +87,45 @@ export const vi: Dictionary = {
       occasion: 'Lens theo dịp',
       care: 'Chăm sóc lens',
     },
+    /** On a phone's Article row (`1141:12655`), which draws them in capitals. */
+    readingThemesShort: {
+      beginner: 'Người mới',
+      comfort: 'Độ êm',
+      natural: 'Lens tự nhiên',
+      makeup: 'Makeup look',
+      occasion: 'Theo dịp',
+      care: 'Chăm sóc',
+    },
     filterLabel: 'Lọc bài viết theo chủ đề đọc',
     searchLabel: 'Tìm bài viết',
-    searchPlaceholder: 'Bạn đang thắc mắc điều gì?',
+    searchPlaceholder: 'Tìm bài viết…',
     sortLabel: 'Sắp xếp',
     sorts: { newest: 'Mới nhất', oldest: 'Cũ nhất' },
-    /* Positional, not a judgement: this is whichever article the current query puts
-       first, so the design's "NỔI BẬT" would claim an editorial choice nobody made. */
-    leadEyebrow: 'Bài mở đầu',
-    gridTitle: 'Bài viết khác',
+    /** Beside the Lead Article's Reading Theme, in capitals. */
+    featured: 'Nổi bật',
+    readNow: 'Đọc ngay',
+    listTitle: 'Bài viết mới nhất',
     showMore: 'Xem thêm bài viết',
     readingTime: '{count} phút đọc',
-    makeupLooksTitle: 'Lens lên mắt trông thế nào?',
-    inThisArticle: 'Lens cho chủ đề đọc này',
-    collectionBannerTitle: 'Xem cả bộ sưu tập',
-    /* Vietnamese has one form; the key is still a record so both locales share a
-       shape and `Dictionary` holds the parity. */
-    collectionBannerCount: { one: '{count} sản phẩm đang có', other: '{count} sản phẩm đang có' },
-    collectionBannerCta: 'Xem bộ sưu tập',
-    noResults: 'Chưa có bài viết nào ở đây',
-    showAll: 'Xem tất cả bài viết',
+    makeupLooks: {
+      title: 'Makeup look cùng Vivimoon',
+      /** Desktop and a phone each draw their own line (`1090:1374`, `1141:12573`). */
+      line: 'Xem lens với từng phong cách trang điểm',
+      lineMobile: 'Xem lens lên mắt thật với từng phong cách trang điểm',
+      play: 'Phát video: {title}',
+      pause: 'Tạm dừng video: {title}',
+      lensUsed: 'Lens dùng: {name}',
+      all: 'Xem tất cả video',
+    },
+    /** The Article page's own step in its breadcrumb: the fixed word, not the title (`1091:1448`). */
+    articleCrumb: 'Bài viết',
+    relatedTitle: 'Bài viết liên quan',
+    /** A phone's quiz card (`1141:12701`). */
+    quizCta: {
+      title: 'Lần đầu đeo lens? Mình gợi ý cho nè',
+      body: 'Trả lời {count} câu hỏi nhanh, Vivimoon chọn giúp mẫu hợp mắt bạn.',
+      button: 'Làm quiz chọn lens',
+    },
   },
   brandStory: {
     headingLine1: 'Sinh ra tại Hàn Quốc',
@@ -481,10 +498,6 @@ export const vi: Dictionary = {
   },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
   quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
-  /** Chính sách đổi trả. `terms` là chuỗi duy nhất nêu thời hạn và dòng lens áp dụng — mọi nơi nhắc tới chính sách đều dùng lại nó. */
-  returnPolicy: {
-    terms: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở',
-  },
   search: {
     /** The results page's title as each width writes it (`1336:33286`, `1351:23951`); the browser tab carries the desktop one. */
     title: 'Kết quả tìm kiếm cho “{q}”',
@@ -640,6 +653,7 @@ export const vi: Dictionary = {
   },
   footer: {
     support: 'Hỗ trợ', returnsPolicy: 'Chính sách đổi trả', shippingPolicy: 'Chính sách giao hàng',
+    promotionsPolicy: 'Chính sách khuyến mãi', complaintsPolicy: 'Tiếp nhận & xử lý khiếu nại',
     allPolicies: 'Xem tất cả chính sách', allStores: 'Xem tất cả cửa hàng',
     contact: 'Liên hệ', socialTitle: 'Mạng xã hội',
     social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
@@ -647,45 +661,14 @@ export const vi: Dictionary = {
     badge: 'Đã thông báo Bộ Công Thương',
   },
   support: {
-    hub: {
-      heroTitle: 'Vivimoon giúp gì được cho bạn nè?',
-      heroSubtitle: 'Gõ câu hỏi của bạn, hoặc xem những điều người mới hay băn khoăn nhất.',
-      searchLabel: 'Tìm câu hỏi',
-      searchPlaceholder: 'Bạn đang thắc mắc điều gì?',
-      commonSearches: 'Hay được hỏi',
-      featuredTitle: 'Người mới hay hỏi',
-      seeDetail: 'Xem chi tiết',
-      seeAllFaq: 'XEM TẤT CẢ CÁC CÂU HỎI THƯỜNG GẶP',
-      chips: ['đeo lens', 'độ cận', 'giao hàng', 'đổi trả'],
-    },
-    /* PROVISIONAL — owner: Vivimoon. The policy windows below (15 days, 30 days,
-       300.000₫) are plausible rather than confirmed. */
-    service: {
-      topicsTitle: 'Chọn chủ đề bạn cần',
-      policiesTitle: 'Chính sách nhanh',
-      trackingTitle: 'Theo dõi đơn hàng của bạn',
-      contactTitle: 'Vẫn cần người thật?',
-      contactSubtitle: 'Vivimoon trả lời trong giờ hành chính, thứ Hai đến thứ Bảy.',
-      channels: {
-        hotline: 'Hotline',
-        email: 'Email',
-        facebook: 'Facebook',
-        instagram: 'Instagram',
-      },
-      policies: {
-        shipping: { title: 'Giao hàng & phí vận chuyển', body: 'Nội thành 1–2 ngày làm việc, tỉnh xa 3–5 ngày. Miễn phí vận chuyển cho đơn từ 300.000₫.' },
-        returns: { title: 'Đổi trả', body: 'Đổi 1–1 miễn phí trong 15 ngày kể từ khi nhận hàng, áp dụng lens khoá ẩm & lens cho mắt thở.' },
-        warranty: { title: 'Bảo hành', body: 'Lens lỗi do nhà sản xuất được đổi mới trong 30 ngày, kèm ảnh chụp tem và vỉ.' },
-        payment: { title: 'Thanh toán', body: 'Chuyển khoản, ví điện tử, thẻ nội địa và quốc tế, hoặc thanh toán khi nhận hàng.' },
-      },
-    },
-    topics: {
-      'nguoi-moi-deo-lens': 'Người mới đeo lens',
-      'chon-lens-va-do-can': 'Chọn lens & độ cận',
-      'don-hang-va-thanh-toan': 'Đơn hàng & thanh toán',
-      'giao-hang': 'Giao hàng',
-      'doi-tra-va-bao-hanh': 'Đổi trả & bảo hành',
-      'tai-khoan-va-uu-dai': 'Tài khoản & ưu đãi',
+    faqTitle: 'Câu hỏi thường gặp',
+    /** Names the links under an answer for a screen reader. */
+    answerLinks: 'Xem thêm',
+    contact: {
+      title: 'Cần hỗ trợ thêm?',
+      hours: 'Đội ngũ CSKH Vivimoon hỗ trợ {hours} mỗi ngày.',
+      hotline: 'Hotline {number}',
+      chat: 'Chat Zalo / Messenger',
     },
     guide: {
       updatedOn: 'Cập nhật',
@@ -701,18 +684,6 @@ export const vi: Dictionary = {
       feedbackThanks: 'Cảm ơn bạn đã phản hồi nha!',
       feedbackError: 'Chưa ghi nhận được. Bạn thử lại giúp mình nhé.',
     },
-    faq: {
-      title: 'Câu hỏi thường gặp',
-      allTopics: 'Tất cả',
-      topicNav: 'Chủ đề hỗ trợ',
-      answerLinks: 'Xem thêm',
-      searchLabel: 'Tìm câu hỏi',
-      searchPlaceholder: 'Bạn đang thắc mắc điều gì?',
-      noResults: 'Chưa có câu hỏi nào khớp với tìm kiếm này',
-      noneInTopic: 'Chủ đề này chưa có câu hỏi nào',
-      clearSearch: 'Xem tất cả câu hỏi',
-      resultsFor: 'Kết quả cho',
-    },
   },
   /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */
   homeSplash: {
@@ -724,11 +695,7 @@ export const vi: Dictionary = {
   /* The pages the header and footer link to before they are designed (spec #326). */
   emptyPages: {
     stores: 'Hệ thống cửa hàng/ showroom',
-    promotions: 'Chính sách khuyến mãi',
-    complaints: 'Tiếp nhận & xử lý khiếu nại',
     accessories: 'Phụ kiện',
-    terms: 'Điều khoản sử dụng',
-    privacy: 'Chính sách bảo mật',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

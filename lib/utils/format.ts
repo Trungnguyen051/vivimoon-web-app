@@ -21,15 +21,7 @@ export function formatCount(n: number, locale: 'en' | 'vi'): string {
   return `${(n / 1000).toLocaleString(toIntlLocale(locale), { maximumFractionDigits: 1, useGrouping: false })}k`;
 }
 
-/*
- * One formatter per locale, built on first use.
- *
- * Three surfaces date authored content — the Knowledge index, an article and a Guide —
- * and a full index datelines up to thirteen articles in one render, where an `Intl`
- * constructor is among the more expensive calls available. Cached rather than rebuilt,
- * and shared rather than copied: three `Intl.DateTimeFormat` literals that drift would
- * date the same article two ways on two pages, with nothing failing to say so.
- */
+/** One formatter per locale, built on first use: an `Intl` constructor is among the more expensive calls available. */
 const publishedDateFormats = new Map<string, Intl.DateTimeFormat>();
 
 /**

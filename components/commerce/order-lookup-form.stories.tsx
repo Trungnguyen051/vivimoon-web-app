@@ -6,8 +6,7 @@ import { OrderLookupForm } from './order-lookup-form';
 const dict = getDictionary('vi').tracking;
 
 /**
- * Order Lookup's form on its own, as the tracking page's hero holds it (`1329:70183`, phone `2301:66522`). The Support hub
- * draws the same form.
+ * Order Lookup's form on its own, as the tracking page's hero holds it (`1329:70183`, phone `2301:66522`).
  *
  * @summary The order lookup form at 1440 and 375, empty and with a typed code.
  */

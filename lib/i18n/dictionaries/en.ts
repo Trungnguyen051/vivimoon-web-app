@@ -1,4 +1,5 @@
 import type { AccessoryCategoryId } from '@/lib/products/accessory-categories';
+import type { ReadingTheme } from '@/lib/api/schemas/editorial';
 import type { Tier } from '@/components/ui/tier';
 
 export const en = {
@@ -12,7 +13,7 @@ export const en = {
       color: 'Color', expiry: 'Expiry', diameter: 'Diameter (GDIA)', accessories: 'Accessories',
     },
   },
-  common: { shopNow: 'Shop Now', seeMore: 'See more', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
+  common: { shopNow: 'Shop Now', addToCart: 'Add to cart', buyNow: 'Buy now', search: 'Search...', decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity', menu: 'Menu', goToSlide: 'Go to slide {n}',
     previous: 'Previous', next: 'Next', previousSlide: 'Previous slide', nextSlide: 'Next slide',
     /** What a screen reader calls a carousel and each of its slides, after their names. */
     carousel: 'carousel', slide: 'slide',
@@ -28,8 +29,6 @@ export const en = {
     card: { lines: { moisture: 'Moisture-lock', breathable: 'Breathable' }, details: 'Details' },
     removeFilter: 'Remove filter {name}',
     imageView: 'Picture', views: { closeUp: 'Close-up', eye: 'Lens', face: 'Model' },
-    /** A way on to the product list, unfiltered, where the scored quiz used to be offered. */
-    browseAll: 'See all lenses',
   },
   home: {
     /** The hero carousel's name for assistive technology: the frame draws no heading over it. */
@@ -64,10 +63,9 @@ export const en = {
     },
   },
   newsletter: {
-    title: 'The weekly digest from Vivimoon',
-    subtitle: 'Wearing tips, new colours and subscriber-only offers — one email a week.',
+    title: 'New articles every week',
+    subtitle: 'Wearing tips, new looks and offers – no spam, promise.',
     emailLabel: 'Your email',
-    emailPlaceholder: 'you@email.com',
     submit: 'Subscribe',
     pending: 'Sending…',
     success: "You're in. This week's digest will land in your inbox.",
@@ -75,8 +73,9 @@ export const en = {
     invalid: 'That does not look like an email address.',
   },
   articles: {
-    title: 'Knowledge', backToIndex: 'All articles',
-    subtitle: 'From your very first lens to the day you graduate — Vivimoon tells you everything.',
+    eyebrow: 'Knowledge corner',
+    title: 'Knowledge',
+    subtitle: 'From your very first lens to the day you graduate – Vivimoon tells you everything.',
     /* The chip row. `allThemes` is the absence of a filter, not a seventh Reading Theme. */
     allThemes: 'All',
     readingThemes: {
@@ -87,24 +86,40 @@ export const en = {
       occasion: 'Lenses by occasion',
       care: 'Lens care',
     },
+    readingThemesShort: {
+      beginner: 'Beginners',
+      comfort: 'Comfort',
+      natural: 'Natural lenses',
+      makeup: 'Makeup look',
+      occasion: 'Occasions',
+      care: 'Care',
+    } satisfies Record<ReadingTheme, string>,
     filterLabel: 'Filter articles by subject',
     searchLabel: 'Search articles',
-    searchPlaceholder: 'What are you wondering about?',
+    searchPlaceholder: 'Search articles…',
     sortLabel: 'Sort',
     sorts: { newest: 'Newest', oldest: 'Oldest' },
-    /* Positional, not a judgement: this is whichever article the current query puts
-       first, so the design's "NỔI BẬT" would claim an editorial choice nobody made. */
-    leadEyebrow: 'Leading the list',
-    gridTitle: 'More articles',
+    featured: 'Featured',
+    readNow: 'Read now',
+    listTitle: 'Latest articles',
     showMore: 'Show more articles',
     readingTime: '{count} min read',
-    makeupLooksTitle: 'How these lenses look on a face',
-    inThisArticle: 'Lenses for this subject',
-    collectionBannerTitle: 'See the whole collection',
-    collectionBannerCount: { one: '{count} product available', other: '{count} products available' },
-    collectionBannerCta: 'Browse the collection',
-    noResults: 'No articles here yet',
-    showAll: 'Show all articles',
+    makeupLooks: {
+      title: 'Makeup looks with Vivimoon',
+      line: 'See the lenses with each makeup style',
+      lineMobile: 'See the lenses on real eyes with each makeup style',
+      play: 'Play video: {title}',
+      pause: 'Pause video: {title}',
+      lensUsed: 'Lens used: {name}',
+      all: 'See all videos',
+    },
+    articleCrumb: 'Article',
+    relatedTitle: 'Related articles',
+    quizCta: {
+      title: 'First time wearing lenses? Let us suggest a pair',
+      body: 'Answer {count} quick questions and Vivimoon picks a design that suits your eyes.',
+      button: 'Take the lens quiz',
+    },
   },
   brandStory: {
     headingLine1: 'Born in Korea',
@@ -475,10 +490,6 @@ export const en = {
   },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
   quickAdd: { title: 'Quick add to cart', details: 'View details' },
-  /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
-  returnPolicy: {
-    terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
-  },
   search: {
     title: 'Search results for “{q}”',
     field: { label: 'Search words', placeholder: 'Search lenses and articles…', clear: 'Clear the words' },
@@ -616,6 +627,7 @@ export const en = {
   },
   footer: {
     support: 'Support', returnsPolicy: 'Returns policy', shippingPolicy: 'Shipping policy',
+    promotionsPolicy: 'Promotions policy', complaintsPolicy: 'Complaints & resolution',
     allPolicies: 'See all policies', allStores: 'See all stores',
     contact: 'Contact', socialTitle: 'Social media',
     social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
@@ -623,52 +635,14 @@ export const en = {
     badge: 'Registered with the Ministry of Industry and Trade',
   },
   support: {
-    hub: {
-      heroTitle: 'What can Vivimoon help you with?',
-      heroSubtitle: 'Type your question, or start from what first-time wearers ask most.',
-      searchLabel: 'Search questions',
-      searchPlaceholder: 'What are you wondering about?',
-      commonSearches: 'Commonly asked',
-      featuredTitle: 'What newcomers ask',
-      seeDetail: 'See details',
-      seeAllFaq: 'SEE ALL FREQUENTLY ASKED QUESTIONS',
-      /* Measured against the real filter, not translated from the Vietnamese list:
-         these are entry points, and one that lands on "no questions match" is worse
-         than one fewer. `returns` matched nothing and `prescription` matched the
-         account answer — both words appear only inside full answers, which the search
-         deliberately does not read. */
-      chips: ['wearing lenses', 'delivery', 'return', 'payment'],
-    },
-    /* PROVISIONAL — owner: Vivimoon. The policy windows below (15 days, 30 days,
-       300.000₫) are plausible rather than confirmed. */
-    service: {
-      topicsTitle: 'Pick the topic you need',
-      policiesTitle: 'Policies at a glance',
-      trackingTitle: 'Track your order',
-      contactTitle: 'Still need a person?',
-      contactSubtitle: 'Vivimoon answers during business hours, Monday to Saturday.',
-      channels: {
-        hotline: 'Hotline',
-        email: 'Email',
-        facebook: 'Facebook',
-        instagram: 'Instagram',
-      },
-      policies: {
-        shipping: { title: 'Delivery & shipping fees', body: '1–2 working days in the city, 3–5 to other provinces. Free shipping on orders from 300.000₫.' },
-        returns: { title: 'Returns', body: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses.' },
-        warranty: { title: 'Warranty', body: 'Manufacturing defects are replaced within 30 days, with a photo of the seal and blister.' },
-        payment: { title: 'Payment', body: 'Bank transfer, e-wallet, domestic and international cards, or cash on delivery.' },
-      },
-    },
-    /* A Topic's name is chrome, so it lives here and gets the parity the `Dictionary`
-       type gives UI copy; the fixtures carry only the slug. */
-    topics: {
-      'nguoi-moi-deo-lens': 'New to lenses',
-      'chon-lens-va-do-can': 'Choosing lenses & power',
-      'don-hang-va-thanh-toan': 'Orders & payment',
-      'giao-hang': 'Delivery',
-      'doi-tra-va-bao-hanh': 'Returns & warranty',
-      'tai-khoan-va-uu-dai': 'Account & offers',
+    faqTitle: 'Frequently asked questions',
+    /** Names the links under an answer for a screen reader. */
+    answerLinks: 'Read more',
+    contact: {
+      title: 'Need more help?',
+      hours: 'The Vivimoon care team is here {hours} every day.',
+      hotline: 'Hotline {number}',
+      chat: 'Chat on Zalo / Messenger',
     },
     guide: {
       updatedOn: 'Updated',
@@ -684,18 +658,6 @@ export const en = {
       feedbackThanks: 'Thanks for telling us.',
       feedbackError: 'That did not register. Please try again.',
     },
-    faq: {
-      title: 'Frequently asked questions',
-      allTopics: 'All',
-      topicNav: 'Help topics',
-      answerLinks: 'Read more',
-      searchLabel: 'Search questions',
-      searchPlaceholder: 'What are you wondering about?',
-      noResults: 'No questions match that search',
-      noneInTopic: 'No questions under this topic yet',
-      clearSearch: 'See all questions',
-      resultsFor: 'Results for',
-    },
   },
   /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */
   homeSplash: {
@@ -707,11 +669,7 @@ export const en = {
   /* The pages the header and footer link to before they are designed (spec #326). */
   emptyPages: {
     stores: 'Stores / showroom',
-    promotions: 'Promotions policy',
-    complaints: 'Complaints & resolution',
     accessories: 'Accessories',
-    terms: 'Terms of use',
-    privacy: 'Privacy policy',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

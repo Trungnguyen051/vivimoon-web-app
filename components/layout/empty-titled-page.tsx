@@ -10,7 +10,7 @@ export type EmptyTitledPageProps = { params: Promise<{ locale: string }>; search
 
 /**
  * A page that is its title inside the Site Shell and nothing else, for an address the
- * drawn header or footer links to before its page is designed (spec #326, ADR 0034).
+ * drawn header, footer or Knowledge list links to before its page is designed (spec #326, ADR 0034).
  * No "coming soon" copy: none is drawn. The title is also the document title.
  *
  * Returns the route's two exports, so each address is one line naming its title.

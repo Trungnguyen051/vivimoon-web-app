@@ -8,6 +8,7 @@ import { auth } from '@/lib/api/resources/auth';
 import { AuthError } from '@/lib/api/resources/auth/mock';
 import { search } from '@/lib/api/resources/search';
 import { loyalty } from '@/lib/api/resources/loyalty';
+import { newsletter } from '@/lib/api/resources/newsletter';
 import { orders } from '@/lib/api/resources/orders';
 import { OrderError } from '@/lib/api/resources/orders/mock';
 import { vouchers } from '@/lib/api/resources/vouchers';
@@ -16,6 +17,7 @@ import { accountPatchSchema, addressCreateSchema, addressPatchSchema } from '@/l
 import { otpRequestSchema, otpVerifySchema } from '@/lib/api/schemas/auth';
 import { loyaltyLookupRequestSchema } from '@/lib/api/schemas/loyalty';
 import { priceCartRequestSchema, voucherSaveSchema } from '@/lib/api/schemas/cart';
+import { subscribeRequestSchema } from '@/lib/api/schemas/newsletter';
 import { cancelRequestSchema } from '@/lib/api/schemas/orders';
 import { productQuerySchema } from '@/lib/api/schemas/catalog';
 import { searchSuggestQuerySchema } from '@/lib/api/schemas/search';
@@ -101,6 +103,12 @@ export const handlers: HttpHandler[] = [
   http.get('/api/search/suggest', async ({ request }) => {
     const query = parsed(searchSuggestQuerySchema, Object.fromEntries(new URL(request.url).searchParams));
     return 'response' in query ? query.response : ok(await search.getSuggestions(query.data));
+  }),
+
+  // The Knowledge list's newsletter form.
+  http.post('/api/newsletter', async ({ request }) => {
+    const body = await parsedBody(subscribeRequestSchema, request);
+    return 'response' in body ? body.response : ok(await newsletter.subscribe(body.data));
   }),
 
   http.get('/api/locations', async ({ request }) => {

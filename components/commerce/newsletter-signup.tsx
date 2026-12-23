@@ -6,19 +6,15 @@ import type { SubscriptionAck } from '@/lib/api/schemas/newsletter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 
 /**
- * The weekly digest sign-up at the foot of the Knowledge index (#132).
+ * "Nhận bài mới mỗi tuần", the form that ends a phone's Knowledge list (`1141:12710`): a title, a line, an email field and
+ * "Đăng ký" on one row. Under them it says that it was sent, or why not. It spans its parent, its own gutter included.
  *
- * Four states, and the two that usually go missing are the ones held by tests here: a
- * pending button that cannot be fired twice, and a failure that says so rather than
- * doing nothing. A form that silently swallows a failed request is worse than one that
- * refuses, because the shopper believes they subscribed.
+ * `noValidate` hands validation to the route rather than the browser: the route names the offending field in its envelope,
+ * and a browser bubble would say something different in a language the dictionary does not own.
  *
- * `noValidate` hands validation to the route rather than the browser: the route already
- * names the offending field in its envelope, and a browser bubble would say something
- * different in a language the dictionary does not own.
+ * @summary The weekly newsletter form, with its sent and failed lines.
  */
 export function NewsletterSignup({ dict }: { dict: Dictionary['newsletter'] }) {
   const [email, setEmail] = useState('');
@@ -37,8 +33,7 @@ export function NewsletterSignup({ dict }: { dict: Dictionary['newsletter'] }) {
 
     setBusy(true);
     setError(null);
-    /* Cleared too, or a second submit after a success renders the confirmation and the
-       failure together — both alerts, disagreeing, in the same section. */
+    // Cleared too, or a second submit after a success would show the confirmation and the failure together.
     setDone(false);
     const result = await apiRequest<SubscriptionAck>('/api/newsletter', {
       method: 'POST', body: { email },
@@ -59,54 +54,35 @@ export function NewsletterSignup({ dict }: { dict: Dictionary['newsletter'] }) {
   }
 
   return (
-    <section className="flex flex-col gap-6 rounded-xl border p-6 md:p-10">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">{dict.title}</h2>
-        <p className="max-w-2xl text-muted-foreground">{dict.subtitle}</p>
-      </div>
+    <section className="flex flex-col gap-2.5 bg-primary-1 px-4 py-8 md:px-10">
+      <h2 className="text-center text-title-20 text-neutral-1">{dict.title}</h2>
+      <p className="text-center text-body-14 text-wrap text-neutral-2">{dict.subtitle}</p>
 
-      {/* Stacked on a phone, side by side from the small breakpoint up. */}
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <Field className="flex-1" data-invalid={error ? true : undefined}>
-          <FieldLabel htmlFor="newsletter-email">{dict.emailLabel}</FieldLabel>
+      <form onSubmit={onSubmit} noValidate className="flex items-center gap-2">
+        <Field className="min-w-0 flex-1" data-invalid={error ? true : undefined}>
+          {/* The frame's only label is the field's placeholder, which is gone once there is text. */}
+          <FieldLabel htmlFor="newsletter-email" className="sr-only">{dict.emailLabel}</FieldLabel>
           <Input
             id="newsletter-email"
             type="email"
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={dict.emailPlaceholder}
+            placeholder={dict.emailLabel}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'newsletter-error' : undefined}
-            // Level with the size="lg" button beside it: 44px, 52px from lg (#273).
-            className="h-11 lg:h-13"
+            className="h-12 rounded-full border-neutral-5 px-3.5"
           />
         </Field>
-        <Button type="submit" disabled={busy} size="lg" className="sm:w-auto">
+        <Button type="submit" disabled={busy} size="lg" className="h-12">
           {busy ? dict.pending : dict.submit}
         </Button>
       </form>
 
-      {/* The live region is always mounted and filled on success, rather than appearing
-          with its text already in it: a polite region that does not exist until its
-          content does is announced unreliably, and a shopper who has just submitted is
-          looking at the button rather than at the line beneath it. */}
-      <div role="status" aria-live="polite">
-        {done ? (
-          /* The live region above carries the semantics, so this is drawing only.
-             `Alert` defaults to `role="alert"`, which here would be a second, assertive
-             announcement of the same sentence — and indistinguishable from the failure. */
-          <Alert role="presentation">
-            <AlertDescription>{dict.success}</AlertDescription>
-          </Alert>
-        ) : null}
-      </div>
-
-      {error ? (
-        <Alert role="alert" id="newsletter-error" variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+      {/* Not drawn: sent and failed keep their lines, in the kit's text (spec #499, Departs from Figma row 21). The live region
+          is always mounted and filled on success: one that appears with its text already in it is announced unreliably. */}
+      <div role="status" className="text-center text-body-14 text-neutral-1 empty:absolute">{done ? dict.success : null}</div>
+      {error ? <p role="alert" id="newsletter-error" className="text-center text-body-14 text-red-2">{error}</p> : null}
     </section>
   );
 }

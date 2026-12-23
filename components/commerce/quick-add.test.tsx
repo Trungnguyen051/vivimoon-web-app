@@ -90,7 +90,7 @@ describe.each([
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the name, the price per lens and the spec line, and no rating, comfort tag or returns line', async () => {
+  it('shows the name, the price per lens and the spec line, and no rating or comfort tag', async () => {
     renderCard();
     await open();
     const body = within(quickAdd());
@@ -102,7 +102,6 @@ describe.each([
     expect(body.queryByText('4.9')).not.toBeInTheDocument();
     expect(body.queryByRole('img', { name: /Rating|Đánh giá/ })).not.toBeInTheDocument();
     expect(body.queryByText(/12h/)).not.toBeInTheDocument();
-    expect(body.queryByText(dict.returnPolicy.terms, { exact: false })).not.toBeInTheDocument();
     expect(body.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
     expect(body.getByText(dict.pdp.quantityOf.pair)).toBeInTheDocument();
   });

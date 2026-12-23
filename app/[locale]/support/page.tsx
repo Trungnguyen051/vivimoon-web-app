@@ -1,221 +1,105 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import {
-  CreditCard, Eye, Glasses, RotateCcw, Truck, UserRound,
-  type LucideIcon,
-} from 'lucide-react';
-import { isLocale, type Locale } from '@/lib/i18n/config';
-import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
+import { ChevronRight, File06, Mail01, MessageChatSquare, Phone } from '@untitledui/icons';
+import { isLocale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { fill } from '@/lib/i18n/fill';
 import { support } from '@/lib/api/resources/support';
-import { topicSchema, type Topic } from '@/lib/api/schemas/support';
-import { CONTACT_CHANNELS } from '@/lib/support/contact-channels';
-import { OrderLookupForm } from '@/components/commerce/order-lookup-form';
-import {
-  Accordion, AccordionItem, AccordionTrigger, AccordionContent,
-} from '@/components/ui/accordion';
-import { SearchForm } from '@/components/commerce/search-form';
+import { SUPPORT_HOURS, contactEmail, contactHotline, contactZalo } from '@/lib/support/contact-channels';
+import { policyPath } from '@/lib/support/policy-path';
+import { CardAccordion } from '@/components/commerce/card-accordion';
 import { PageContainer } from '@/components/layout/page-container';
-import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils/cn';
 import { PageTransition } from '@/components/layout/page-transition';
 
-/**
- * The Support hub's answer surface (#121). A shopper landing on Hỗ trợ is asked one
- * question and given two ways to answer it: a box to type into, and the five things a
- * first-time wearer actually worries about.
- *
- * Everything here is a link or a GET form. The box and the chips set `?q=` on the FAQ
- * page, which already knows how to search (#120), so this page needs no client state at
- * all — and works with JavaScript disabled for the same reason the FAQ page does.
- */
-/**
- * One icon per Topic, keyed on the enum rather than listed in parallel: a seventh Topic
- * stops compiling here instead of rendering a tile with a hole in it.
- */
-const TOPIC_ICONS: Record<Topic, LucideIcon> = {
-  'nguoi-moi-deo-lens': Eye,
-  'chon-lens-va-do-can': Glasses,
-  'don-hang-va-thanh-toan': CreditCard,
-  'giao-hang': Truck,
-  'doi-tra-va-bao-hanh': RotateCcw,
-  'tai-khoan-va-uu-dai': UserRound,
-};
+/** A contact line: icon and words, 14px over an 18px icon on a phone, 16px over 20px on desktop. */
+const CHANNEL =
+  'flex w-fit items-center gap-2 rounded-sm text-body-14 text-primary-5 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:text-body-16 [&_svg]:size-4.5 [&_svg]:shrink-0 lg:[&_svg]:size-5';
 
 /**
- * Derived from the dictionary, not listed beside it — the same reason `TOPIC_ICONS` is
- * keyed on the enum. A fifth policy added to both locales would otherwise type-check,
- * pass every test, and render nowhere.
+ * The Support hub (`1330:72364`, phone `1358:27898`), the only FAQ (ADR-0032): a card for each Policy, every question with its
+ * answer opening in place, and how to reach a person.
  */
-type PolicyId = keyof Dictionary['support']['service']['policies'];
-
 export default async function SupportPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale: raw } = await params;
-  if (!isLocale(raw)) notFound();
-  const locale: Locale = raw;
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
-  const hub = dict.support.hub;
-  const service = dict.support.service;
-
-  const featured = await support.listFeaturedFaqEntries();
-  const faqHref = `/${locale}/support/faq`;
-
-  /* The card opens that one answer, rather than dropping the reader on a page of
-     collapsed rows to find it in again. The Topic rides along so the sidebar agrees
-     with what is showing, and the fragment is what the accordion opens on. */
-  const detailHref = (topic: string, slug: string) => `${faqHref}?category=${topic}#faq-${slug}`;
+  const t = dict.support;
+  const [policies, entries] = await Promise.all([support.listHubPolicies(), support.listFaqEntries()]);
+  const hotline = contactHotline();
+  const email = contactEmail();
 
   return (
     <PageTransition>
-      <PageContainer>
-        {/* 40px gutters, per ADR-0015 — the design draws 80px. */}
-        <div className="flex flex-col gap-12 py-12">
-          <section className="flex flex-col items-center gap-6 text-center">
-            <h1 className="font-heading max-w-3xl text-3xl md:text-4xl">{hub.heroTitle}</h1>
-            <p className="max-w-2xl text-muted-foreground">{hub.heroSubtitle}</p>
+      {/* `data-footer-flush`: the frames draw the footer straight under the page's own bottom padding. */}
+      <PageContainer data-footer-flush className="flex flex-col gap-6 pt-6 pb-10 md:px-4 md:pt-6 md:pb-10 lg:gap-20 lg:px-10 lg:pt-14 lg:pb-18">
+        <h1 className="text-title-32 text-neutral-1 lg:text-title-64">{dict.nav.support}</h1>
 
-            <SearchForm
-              action={faqHref}
-              label={hub.searchLabel}
-              placeholder={hub.searchPlaceholder}
-              size="lg"
-              className="w-full max-w-xl"
-            />
-
-            {/* Links, not buttons: each carries its own query and needs nothing to run. */}
-            <nav aria-label={hub.commonSearches} className="flex flex-wrap items-center justify-center gap-2">
-              <span className="text-sm text-muted-foreground">{hub.commonSearches}</span>
-              {hub.chips.map((chip) => (
+        {policies.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-2.75 lg:grid-cols-3 lg:gap-6">
+            {policies.map((policy) => (
+              <li key={policy.name}>
+                {/* The title is the Policy's own, "Thành viên Vivimoon", where 1330:72963 writes it lower case: "The Policy's title
+                    from the API" (spec #499, Departs from Figma row 3). */}
                 <Link
-                  key={chip}
-                  href={`${faqHref}?q=${encodeURIComponent(chip)}`}
-                  className="rounded-full border px-4 py-2 text-sm whitespace-nowrap transition-colors hover:bg-muted"
+                  href={policyPath(locale, policy.name)}
+                  className="flex h-full flex-col items-center gap-2.5 rounded-2xl border border-neutral-5 bg-white px-3 py-4 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:gap-6 lg:rounded-3xl lg:p-10 lg:shadow-card-1"
                 >
-                  {chip}
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-4 text-white lg:size-14 lg:rounded-xl">
+                    <File06 aria-hidden className="size-4.5 lg:size-7" />
+                  </span>
+                  <span className="flex w-full items-center justify-center gap-2 text-center text-body-14 text-neutral-1 lg:text-body-20">
+                    <span className="min-w-0 wrap-break-word">{policy.title[locale]}</span>
+                    <ChevronRight aria-hidden className="size-6 shrink-0 max-lg:hidden" />
+                  </span>
                 </Link>
-              ))}
-            </nav>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {entries.length > 0 ? (
+          <section aria-labelledby="support-faq" className="flex flex-col gap-6">
+            <h2 id="support-faq" className="text-title-24 text-neutral-1 lg:text-title-32">{t.faqTitle}</h2>
+            <CardAccordion
+              variant="club"
+              hiddenUntilFound
+              items={entries.map((entry) => ({
+                id: entry.slug,
+                title: entry.question[locale],
+                body: (
+                  <>
+                    {entry.answer[locale].map((paragraph) => <p key={paragraph.id}>{paragraph.text}</p>)}
+                    {entry.links.length > 0 ? (
+                      <ul aria-label={t.answerLinks} className="flex flex-col gap-1">
+                        {entry.links.map((link) => (
+                          <li key={link.id}><Link href={`/${locale}${link.href}`}>{link.label[locale]}</Link></li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </>
+                ),
+              }))}
+            />
           </section>
+        ) : null}
 
-          {/* Omitted whole rather than left as a heading over an empty row — the same
-              call the FAQ page makes, and the same reason: an empty band under a title
-              reads as something that failed to load. The fixtures fill it today; the
-              resource is written toward a CMS that may not. */}
-          {featured.length > 0 ? (
-          <section className="flex flex-col gap-8">
-            <h2 className="font-heading text-2xl md:text-3xl">{hub.featuredTitle}</h2>
-
-            {/* One-up on phones, two-up on tablets; the design's five-across only fits
-                from the large breakpoint. */}
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {featured.map((entry) => (
-                <li key={entry.slug} className="flex h-full flex-col gap-3 rounded-xl border p-5">
-                  <h3 className="text-base font-medium leading-snug">{entry.question[locale]}</h3>
-                  {/* Authored, never truncated: a sentence cut mid-word on the first
-                      screen of the help section reads as a bug rather than a summary. */}
-                  <p className="flex-1 text-sm text-muted-foreground">{entry.shortAnswer[locale]}</p>
-                  <Link
-                    href={detailHref(entry.topic, entry.slug)}
-                    className="text-sm underline underline-offset-4"
-                  >
-                    {hub.seeDetail}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-
-          </section>
-          ) : null}
-
-          {/* Outside the band: the way into every answer must survive an empty row. */}
-          <div className="flex justify-center">
-            <Link href={faqHref} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
-              {hub.seeAllFaq}
-            </Link>
+        <section
+          aria-labelledby="support-contact"
+          className="flex flex-col gap-3 rounded-2xl bg-primary-1 p-5 lg:flex-row lg:items-start lg:justify-between lg:gap-6 lg:rounded-3xl lg:p-10"
+        >
+          <div className="flex flex-col gap-3 lg:gap-2">
+            <h2 id="support-contact" className="text-title-24 text-neutral-1">{t.contact.title}</h2>
+            <p className="text-body-14 text-neutral-2 lg:text-body-16">{fill(t.contact.hours, { hours: SUPPORT_HOURS })}</p>
           </div>
-
-          {/* Six tiles, not the design's four. Those four were drawn against a four-item
-              taxonomy the spec rejects; against six Topics, four tiles leaves two with no
-              way in from this page at all. */}
-          <section className="flex flex-col gap-8">
-            <h2 className="font-heading text-2xl md:text-3xl">{service.topicsTitle}</h2>
-            <ul className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              {topicSchema.options.map((topic) => {
-                const Icon = TOPIC_ICONS[topic];
-                return (
-                  <li key={topic}>
-                    <Link
-                      href={`${faqHref}?category=${topic}`}
-                      className="flex h-full items-center gap-3 rounded-xl border p-5 transition-colors hover:bg-muted"
-                    >
-                      <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      <span className="text-sm font-medium">{dict.support.topics[topic]}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-
-          {/* Stacked on a phone, side by side from the large breakpoint. */}
-          <div className="grid gap-8 lg:grid-cols-2">
-            <section className="flex flex-col gap-6">
-              <h2 className="font-heading text-2xl md:text-3xl">{service.policiesTitle}</h2>
-              {/* Expands in place rather than linking away, which is what keeps a set of
-                  policy-page routes from having to be invented here. The design's `›`
-                  becomes the accordion primitive's own chevron.
-
-                  `hiddenUntilFound` for the same reason the FAQ accordion uses it: a
-                  collapsed policy that is absent from the HTML is one no crawler indexes
-                  and the reader's own Ctrl+F never finds. "Is shipping free over
-                  300.000₫" is exactly the question someone searches this page for. */}
-              <Accordion hiddenUntilFound className="border-t">
-                {(Object.keys(service.policies) as PolicyId[]).map((policy) => (
-                  <AccordionItem key={policy} value={policy} className="border-b">
-                    <AccordionTrigger className="py-4 text-base font-medium">
-                      {service.policies[policy].title}
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-4">
-                      <p className="text-muted-foreground">{service.policies[policy].body}</p>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </section>
-
-            <section className="flex flex-col gap-6">
-              <h2 className="font-heading text-2xl md:text-3xl">{service.trackingTitle}</h2>
-              {/* The real form, not a teaser. A shopper looking for help with a delivery
-                  should not have to know that Tra cứu đơn hàng is a different nav item. */}
-              <div className="rounded-xl border p-6">
-                <OrderLookupForm locale={locale} dict={dict.tracking} />
-              </div>
-            </section>
-          </div>
-
-          <section className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <h2 className="font-heading text-2xl md:text-3xl">{service.contactTitle}</h2>
-              <p className="text-muted-foreground">{service.contactSubtitle}</p>
-            </div>
-            {/* Values from `contact-channels.ts`, which the footer also reads — the two
-                surfaces can no longer answer "what is the hotline" differently.
-
-                Text, not links (#158). Every value here is placeholder wireframe copy, and
-                an invented handle rendered as a working link lands a shopper on a "page not
-                found" while looking finished. */}
-            <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {CONTACT_CHANNELS.map((channel) => (
-                <li
-                  key={channel.id}
-                  className="flex h-full flex-col gap-2 rounded-xl border p-5"
-                >
-                  <span className="text-sm font-medium">{service.channels[channel.id]}</span>
-                  <span className="text-sm text-muted-foreground">{channel.value}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+          <ul className="flex shrink-0 flex-col gap-3">
+            <li><a href={hotline.href} className={CHANNEL}><Phone aria-hidden />{fill(t.contact.hotline, { number: hotline.value })}</a></li>
+            <li><a href={email.href} className={CHANNEL}><Mail01 aria-hidden />{email.value}</a></li>
+            {/* Drawn on the phone only. "Opens Zalo, the one address the app has" (Departs from Figma row 16). */}
+            <li className="lg:hidden">
+              <a href={contactZalo().href} target="_blank" rel="noopener noreferrer" className={CHANNEL}><MessageChatSquare aria-hidden />{t.contact.chat}</a>
+            </li>
+          </ul>
+        </section>
       </PageContainer>
     </PageTransition>
   );

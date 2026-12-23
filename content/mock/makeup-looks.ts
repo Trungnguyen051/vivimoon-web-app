@@ -1,62 +1,53 @@
 import type { MakeupLook } from '@/lib/api/schemas/editorial';
 
 /**
- * PROVISIONAL — the poster frames are the homepage's makeup imagery, reused until
- * Vivimoon shoots looks of its own, and the lens worn in each is a plausible pairing
- * rather than one a stylist chose. The titles are written to read like captions, not
- * supplied copy. Replacing any of it is a data edit in this one file.
+ * PROVISIONAL, until Vivimoon supplies its own looks. The first four pictures are the ones the frames draw (`1090:1381`,
+ * `1141:12574`); the titles follow the drawn "Look tự nhiên đi làm", which the frames repeat on every card. The videos are the
+ * sample clips VIVIMOON TV uses, so none shows the look on its card, and the lens is a plausible pairing, not a stylist's.
  *
- * Four, because that is what the design's band draws and the band shows every Look there
- * is — there is no "view all" behind it to hold a fifth.
+ * Five, as the desktop frame draws, and the last has no video, so both states show.
  *
- * These live beside the Article fixtures rather than in the dictionary because they are
- * content: a Look's title is authored per locale the way an Article's is, and `GLOSSARY.md`
- * already makes that argument for Article.
- *
- * The concept is a short portrait clip. No footage exists, so each is a still that opens
- * the lens it wears, with no play control at all — a control that plays nothing
- * misrepresents the content more than a still does. That is the first thing to revisit
- * when real video arrives.
+ * These live beside the Article fixtures rather than in the dictionary because they are content: a look's title is authored per
+ * locale the way an Article's is.
  */
 export const makeupLooks: MakeupLook[] = [
   {
-    id: 'natural-everyday',
-    image: '/images/makeup-natural.jpg',
-    title: {
-      vi: 'Makeup trong veo đi học, đi làm',
-      en: 'A clean everyday face for class or the office',
-    },
-    lensName: 'Aqua Daily Clear',
-    productSlug: 'aqua-daily-clear',
+    id: 'natural-work',
+    image: '/images/makeup-looks/look-1.jpg',
+    video: '/videos/tv-1.webm',
+    title: { vi: 'Look tự nhiên đi làm', en: 'A natural look for work' },
+    lensName: 'Honey Latte',
+    productSlug: 'honey-latte',
+  },
+  {
+    id: 'soft-gray-class',
+    image: '/images/makeup-looks/look-2.jpg',
+    video: '/videos/tv-2.webm',
+    title: { vi: 'Look xám nhẹ đi học', en: 'A soft gray look for class' },
+    lensName: 'Savage Gray',
+    productSlug: 'savage-gray',
   },
   {
     id: 'peach-date',
-    image: '/images/makeup-pink.jpg',
-    title: {
-      vi: 'Tông hồng đào cho buổi hẹn',
-      en: 'Peach tones for a date',
-    },
-    lensName: 'Mystic Daily Colored',
-    productSlug: 'mystic-daily-colored',
+    image: '/images/makeup-looks/look-3.jpg',
+    video: '/videos/tv-3.webm',
+    title: { vi: 'Look hồng đào hẹn hò', en: 'A peach look for a date' },
+    lensName: 'Peach Bloom',
+    productSlug: 'peach-bloom',
   },
   {
-    id: 'warm-orange',
-    image: '/images/makeup-orange.jpg',
-    title: {
-      vi: 'Mắt cam đất, nắng lên là hợp',
-      en: 'Warm terracotta eyes for bright days',
-    },
-    lensName: 'Hazel Monthly Colored',
-    productSlug: 'hazel-monthly-colored',
+    id: 'cool-weekend',
+    image: '/images/makeup-looks/look-4.jpg',
+    video: '/videos/tv-4.webm',
+    title: { vi: 'Look tông lạnh dạo phố', en: 'A cool-toned look for a day in town' },
+    lensName: 'Slayed Gray',
+    productSlug: 'slayed-gray',
   },
   {
-    id: 'smoky-night',
-    image: '/images/makeup-smoky.jpg',
-    title: {
-      vi: 'Smoky sắc lạnh cho buổi tối',
-      en: 'A cool smoky eye for the evening',
-    },
-    lensName: 'Onyx Monthly Colored',
-    productSlug: 'onyx-monthly-colored',
+    id: 'blush-day-out',
+    image: '/images/makeup-natural.jpg',
+    title: { vi: 'Look má hồng đi chơi', en: 'A blush look for a day out' },
+    lensName: 'Rosy Mocha',
+    productSlug: 'rosy-mocha',
   },
 ];

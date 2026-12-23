@@ -65,7 +65,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - New steps in an existing play function go before its last ones: the picture shows where the focus ends, ring included. (#457)
 - Every story passes its accessibility check (`@storybook/addon-a11y`, run by `npx storybook tools test run` and CI's `pictures` job); the fix goes in the component. No rule is turned off in `.storybook/` (the one scan exclusion is Base UI's own `data-base-ui-focus-guard` spans). A violation drawn by Figma itself is not silenced: its story is `parameters: { a11y: { test: 'todo' } }` with a one-line reason naming its entry in `docs/reports/a11y-design-violations.md`, where the owner rules on it; the `todo` goes when the entry is settled. (#398)
 - A baseline picture is drawn by CI and put in place with `scripts/accept-pictures.sh`; none is drawn or updated on another machine (`docs/agents/checks.md`).
-- Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Account, Auth, Cart, Checkout, Lookups, Products, Search); `tests/story-titles.test.ts` enforces it.
+- Every story file sets an explicit `title: '<Group>/<ComponentName>'` in its meta, in an existing group (UI, Kit, Commerce, Layout, Shell, Foundations) or a feature group (Account, Auth, Cart, Checkout, Knowledge, Lookups, Products, Search, Support); `tests/story-titles.test.ts` enforces it.
 
 ## Testing
 

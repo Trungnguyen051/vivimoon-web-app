@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { articles, popularKeywords, products } from '@/content/mock';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import { FEATURED_SLUG } from '@/lib/api/resources/editorial/mock';
 import {
   SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_SUGGEST_MAX, SEARCH_TABS, searchOpeningSchema, searchResultsSchema, searchSuggestionsSchema,
 } from '@/lib/api/schemas/search';
@@ -12,6 +13,13 @@ import { mockSearch } from './mock';
 const titles = async (q: string) => (await mockSearch.getResults({ q, tab: 'blog' })).articles.map((a) => a.title.vi);
 
 describe('the Search results read', () => {
+  it('looks through every Article, the one the Knowledge list features included, newest first', async () => {
+    const all = [...articles].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    expect(await titles('khoá ẩm hay')).toEqual(all.filter((a) => a.slug === FEATURED_SLUG).map((a) => a.title.vi));
+    expect((await mockSearch.getResults({ q: 'lens', tab: 'blog' })).articles.map((a) => a.publishedAt))
+      .toEqual(all.filter((a) => Object.values(a.title).some((title) => fold(title).includes('lens'))).map((a) => a.publishedAt).slice(0, SEARCH_PAGE_SIZES.blog.articles));
+  });
+
   it('carries both totals on every tab, and only that tab’s first page', async () => {
     for (const tab of SEARCH_TABS) {
       // "lens" is on every lens and in most titles: more than the "all" tab shows of either.

@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well. One row was re-run since, for the round-2 toast change: `toast-host.stories.tsx` (10, was 6). #485 added the Search results' two story files and #486 six stories and #488 four to its page file, #489 the lens row's and the search panel's story files, and #490 the Article row's story file, two lens row stories and six panel stories, measured the same way.
+Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well. One row was re-run since, for the round-2 toast change: `toast-host.stories.tsx` (10, was 6). #485 added the Search results' two story files and #486 six stories and #488 four to its page file, #489 the lens row's and the search panel's story files, and #490 the Article row's story file, two lens row stories and six panel stories, measured the same way. #500 added the Policy page's story file (its breadcrumb is D3). The rest of #499 added nine story files, the Article page's, the Knowledge list's and those of its parts, measured the same way.
 
 
 ## D1. Gold text and icons on a light surface
@@ -12,7 +12,7 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `primary-4` #997E4F on white 3.85:1, on `neutral-6` #F5F5F5 3.53:1, on `primary-2` #EEE4D1 3.05:1 (needs 4.5:1; large text 3:1)
 - Suggested fix: Darken `--color-primary-4` in `app/globals.css` to **#79633E** (5.73 / 5.25 / 4.54). If the gold must stay as drawn, use it only for text of 24px or more and draw smaller gold text in `primary-6` #60543F.
-- Stories affected: 217, in 42 story files
+- Stories affected: 235, in 48 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -25,7 +25,10 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 | `components/commerce/cancel-order-dialog.stories.tsx` | 1295:28995, 1295:29428, 1355:25985 | 7 |
 | `components/commerce/cart-line-item.stories.tsx` | 1097:65109, 1097:65209, 1131:8099, 1131:8192 | 4 |
 | `components/commerce/collection-carousel.stories.tsx` | 1097:30041, 1129:4170 | 2 |
+| `components/commerce/knowledge-article-row.stories.tsx` | 1141:12655, 1141:12811 | 2 |
+| `components/commerce/lead-article.stories.tsx` | 1088:1459, 1141:12558 | 2 |
 | `components/commerce/lens-row.stories.tsx` | 1334:33301, 1334:33700, 1350:23685, 1350:23744 | 4 |
+| `components/commerce/makeup-looks.stories.tsx` | 1090:1370, 1141:12569 | 5 |
 | `components/commerce/order-detail-actions.stories.tsx` | 1295:28981, 1327:66473, 1424:103530, 1424:103643 | 3 |
 | `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 2 |
 | `components/commerce/price-tag.stories.tsx` | 1095:20870, 1127:1444 | 1 |
@@ -34,6 +37,7 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 | `components/commerce/product-videos.stories.tsx` | 1097:30940, 1129:4125 | 2 |
 | `components/commerce/province-ward-select.stories.tsx` | 1098:78433 | 1 |
 | `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 4 |
+| `components/commerce/quiz-cta.stories.tsx` | 1141:12701 | 1 |
 | `components/commerce/recently-viewed.stories.tsx` | 1097:30455, 1129:4402 | 2 |
 | `components/commerce/sticky-action-bar.stories.tsx` | 1097:66572, 1098:71720, 1131:8672, 1135:9156 | 2 |
 | `components/commerce/voucher-card.stories.tsx` | 1097:60296, 1098:73131, 1131:8449, 1136:10259 | 3 |
@@ -49,8 +53,10 @@ Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). 
 | `stories/account-info-page.stories.tsx` | 1293:27231, 1293:27490, 1293:27728, 1294:28247, 1352:25169, 1352:25245 | 2 |
 | `stories/address-card.stories.tsx` | 1297:30817, 1297:30858, 1357:27062, 1357:27106 | 2 |
 | `stories/addresses-page.stories.tsx` | 1297:30498, 1297:30688, 1297:30926, 1297:30999, 1297:31072, 1297:31145 | 16 |
+| `stories/article-page.stories.tsx` | 1091:1424, 1141:12746 | 1 |
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 2 |
+| `stories/knowledge-list-page.stories.tsx` | 1088:1371, 1141:12505 | 7 |
 | `stories/order-card.stories.tsx` | 1295:28419, 1327:66674, 1355:25381, 1355:25604, 1355:25687 | 10 |
 | `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 6 |
 | `stories/orders-page.stories.tsx` | 1295:28099, 1295:28284, 1295:29051, 1355:25254, 1355:25320, 1355:26046 | 12 |
@@ -70,7 +76,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: white on `primary-4` #997E4F: 3.85:1 (needs 4.5:1)
 - Suggested fix: The same darker `primary-4` fixes it: white on #79633E is 5.73:1. Fixing D1 and D2 is one token change.
-- Stories affected: 308, in 49 story files
+- Stories affected: 326, in 53 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -82,10 +88,13 @@ Examples:
 | `components/commerce/collection-carousel.stories.tsx` | 1097:30041, 1129:4170 | 2 |
 | `components/commerce/collection-filters-sheet.stories.tsx` | 1253:44173, 1253:50001 | 2 |
 | `components/commerce/featured-lens-carousel.stories.tsx` | 1094:6449, 1122:282 | 2 |
+| `components/commerce/lead-article.stories.tsx` | 1088:1459, 1141:12558 | 2 |
+| `components/commerce/newsletter-signup.stories.tsx` | 1141:12710 | 4 |
 | `components/commerce/order-detail-actions.stories.tsx` | 1295:28981, 1327:66473, 1424:103530, 1424:103643 | 5 |
 | `components/commerce/product-buy-box.stories.tsx` | 1095:26210, 1129:4487, 1129:4497, 1129:4827 | 5 |
 | `components/commerce/product-card.stories.tsx` | 1098:70787, 1253:43357 | 14 |
 | `components/commerce/quick-add.stories.tsx` | 1095:20870, 1095:22102, 1127:1444, 1127:1969 | 4 |
+| `components/commerce/reading-theme-chips.stories.tsx` | 1141:12543 | 1 |
 | `components/commerce/recently-viewed.stories.tsx` | 1097:30455, 1129:4402 | 2 |
 | `components/commerce/shop-by-filter.stories.tsx` | 1094:5744, 1122:366 | 2 |
 | `components/commerce/sticky-action-bar.stories.tsx` | 1097:66572, 1098:71720, 1131:8672, 1135:9156 | 4 |
@@ -114,6 +123,7 @@ Examples:
 | `stories/addresses-page.stories.tsx` | 1297:30498, 1297:30688, 1297:30926, 1297:30999, 1297:31072, 1297:31145 | 18 |
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 12 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
+| `stories/knowledge-list-page.stories.tsx` | 1088:1371, 1141:12505 | 7 |
 | `stories/order-card.stories.tsx` | 1295:28419, 1327:66674, 1355:25381, 1355:25604, 1355:25687 | 12 |
 | `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 12 |
 | `stories/orders-page.stories.tsx` | 1295:28099, 1295:28284, 1295:29051, 1355:25254, 1355:25320, 1355:26046 | 16 |
@@ -135,7 +145,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `neutral-3` #999999 on white 2.84:1, on `neutral-6` #F5F5F5 2.61:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-neutral-3` to **#707070** (4.95 / 4.54), or draw this text in `neutral-2` #595959 (7.0 / 6.4). `neutral-3` can stay for borders and icons, which need 3:1 (#999 on white is 2.84, so #8C8C8C reaches 3.36).
-- Stories affected: 229, in 40 story files
+- Stories affected: 248, in 45 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -144,6 +154,8 @@ Examples:
 | `components/commerce/article-card.stories.tsx` | 1336:33405, 1351:24038 | 4 |
 | `components/commerce/article-row.stories.tsx` | 1334:33717, 1350:23761 | 2 |
 | `components/commerce/checkout-form-sections.stories.tsx` | 1097:66580, 1098:72244, 1133:8462, 1133:8747, 1133:9034 | 4 |
+| `components/commerce/knowledge-article-row.stories.tsx` | 1141:12655, 1141:12811 | 2 |
+| `components/commerce/lead-article.stories.tsx` | 1088:1459, 1141:12558 | 2 |
 | `components/commerce/lens-row.stories.tsx` | 1334:33301, 1334:33700, 1350:23685, 1350:23744 | 4 |
 | `components/commerce/order-detail-view.stories.tsx` | 1295:28765, 1355:25857 | 2 |
 | `components/commerce/order-item-row.stories.tsx` | 1098:71701, 1098:71703, 1133:8503 | 4 |
@@ -168,18 +180,23 @@ Examples:
 | `features/auth/welcome-step.stories.tsx` | 1196:24876, 1430:29436 | 2 |
 | `stories/account-info-page.stories.tsx` | 1293:27231, 1293:27490, 1293:27728, 1294:28247, 1352:25169, 1352:25245 | 4 |
 | `stories/addresses-page.stories.tsx` | 1297:30498, 1297:30688, 1297:30926, 1297:30999, 1297:31072, 1297:31145 | 4 |
+| `stories/article-page.stories.tsx` | 1091:1424, 1141:12746 | 4 |
 | `stories/cart-page.stories.tsx` | 1097:60295, 1098:69992, 1098:73131, 1131:7777, 1131:8066, 1136:10236 | 8 |
 | `stories/checkout-page.stories.tsx` | 1097:66580, 1098:76855, 1133:8462, 1136:11020 | 5 |
 | `stories/foundations.stories.tsx` | none named | 2 |
+| `stories/knowledge-list-page.stories.tsx` | 1088:1371, 1141:12505 | 7 |
 | `stories/order-card.stories.tsx` | 1295:28419, 1327:66674, 1355:25381, 1355:25604, 1355:25687 | 12 |
 | `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 18 |
 | `stories/orders-page.stories.tsx` | 1295:28099, 1295:28284, 1295:29051, 1355:25254, 1355:25320, 1355:26046 | 16 |
+| `stories/policy-page.stories.tsx` | 1330:72487, 1358:28106 | 4 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 5 |
 | `stories/search-page.stories.tsx` | 1098:70980, 1253:43419, 1336:33257, 1336:33415, 1336:33557, 1336:33642, 1336:33747, 1351:23903, 1351:24048, 1351:24173, 1351:24249, 1351:24343 | 16 |
 | `stories/success-page.stories.tsx` | 1097:69421, 1098:77651, 1135:9874 | 3 |
 | `stories/vouchers-page.stories.tsx` | 1296:29425, 1296:29622, 1296:29847, 1296:30085, 1296:30325, 1296:30483 | 18 |
+
+Not counted, because the check does not read a placeholder: `components/commerce/newsletter-signup.stories.tsx` (1141:12710) and `components/commerce/search-form.stories.tsx` (1141:12539) draw theirs in this grey.
 
 Examples:
   - `auth-authpopup--default-desktop`: `<p class="text-center text-body-12 text-neutral-3 lg:text-body-14">` (#999999 on #ffffff, 2.84:1, 10.5pt (14px))
@@ -343,10 +360,11 @@ Examples:
 - Colours: `red-2` #D42E2E on the phone code box's cream #F4F0E8: 4.36:1 (needs 4.5:1). On desktop the box is white and the same red is 4.96:1, so only the phone fails.
 - Suggested fix: Darken the refusal line to **#CC2C2C** (4.66 on #F4F0E8, 5.30 on white), same hue; or use D5's **#BF2727** (5.23 on #F4F0E8) so one darker red serves both. The code keeps the drawn #D42E2E until the owner rules.
 - Frames: `Ví Voucher/ Nhập mã – lỗi`, mobile `1355:26667` (the line is its text `1355:26739` under the box `1355:26717`); desktop `1296:29847` draws the same line on a white box. "Mã này đã có trong ví" (a code already in the wallet) is not drawn; it takes the same style (#433).
-- Stories affected: 3, in 2 story files
+- Stories affected: 5, in 3 story files
 
 | Component (story file) | Figma frames named in its stories | Stories |
 |---|---|---|
+| `components/commerce/newsletter-signup.stories.tsx` | 1141:12710 | 2 |
 | `components/commerce/voucher-code-box.stories.tsx` | 1097:60296, 1135:9015, 1296:29746, 1296:29847, 1355:26667, 1355:27072 | 1 |
 | `stories/vouchers-page.stories.tsx` | 1296:29425, 1296:29622, 1296:29847, 1296:30085, 1296:30325, 1296:30483 | 2 |
 

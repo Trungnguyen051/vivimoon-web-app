@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { readingThemeSchema } from '@/lib/api/schemas/editorial';
-import { READING_THEME_ENTRIES } from '@/lib/editorial/reading-themes';
-import { catalog } from '@/lib/api/resources/catalog';
 
 /**
  * A Reading Theme is a value in a schema; the words a shopper reads for it live in the
@@ -13,11 +11,12 @@ import { catalog } from '@/lib/api/resources/catalog';
  *
  * It is also the taxonomy that collided with the Support section's Topic, which is why
  * the labels are held here rather than left to the component that happens to show them —
- * and why the axis words themselves are held here too (#151).
+ * and why the axis words themselves are held here too (#151). No screen names a Topic since the
+ * FAQ page went (ADR-0032); a Reading Theme still must not take its word.
  */
 
 /**
- * The word each taxonomy answers to on screen (`GLOSSARY.md` → Reading Theme, Topic).
+ * The word each taxonomy answers to (`GLOSSARY.md` → Reading Theme, Topic).
  *
  * Vietnamese is the awkward one: `chủ đề đọc` *contains* `chủ đề`, so "does this string
  * name the other taxonomy" cannot be asked with a bare substring test. It is asked as
@@ -35,17 +34,6 @@ const readingThemeCopy = (locale: 'vi' | 'en') => {
   const dict = getDictionary(locale);
   return [
     ['articles.filterLabel', dict.articles.filterLabel],
-    ['articles.inThisArticle', dict.articles.inThisArticle],
-  ] as const;
-};
-
-/** Copy that names the axis FAQ Entries and Guides are filed under. */
-const topicCopy = (locale: 'vi' | 'en') => {
-  const dict = getDictionary(locale);
-  return [
-    ['support.service.topicsTitle', dict.support.service.topicsTitle],
-    ['support.faq.topicNav', dict.support.faq.topicNav],
-    ['support.faq.noneInTopic', dict.support.faq.noneInTopic],
   ] as const;
 };
 
@@ -81,12 +69,7 @@ describe('the Reading Theme vocabulary', () => {
 
   /**
    * The collision this taxonomy was renamed to avoid, held against the copy rather than
-   * against the code — `GLOSSARY.md` is explicit that both are shopper-visible and both
-   * name themselves on screen, "which is exactly why one word could not serve both".
-   *
-   * It shipped anyway: every Vietnamese surface said `chủ đề` for both, and one English
-   * Topic tile borrowed "subject" from the Reading Theme. A reader who moved from the
-   * Knowledge index to the Support hub met one word naming two taxonomies.
+   * against the code. It shipped once: every Vietnamese surface said `chủ đề` for both.
    */
   it.each(locales.map((locale) => [locale]))('%s names a Reading Theme as its own axis', (locale) => {
     const words = AXIS_WORDS[locale];
@@ -99,31 +82,6 @@ describe('the Reading Theme vocabulary', () => {
         names(text, words.readingTheme),
         `${locale} ${key} names the axis with Topic's word: "${text}"`,
       ).toBe(true);
-    }
-  });
-
-  it.each(locales.map((locale) => [locale]))('%s keeps Topic copy out of the Reading Theme word', (locale) => {
-    const words = AXIS_WORDS[locale];
-
-    for (const [key, text] of topicCopy(locale)) {
-      expect(
-        names(text, words.readingTheme),
-        `${locale} ${key} names a Topic with the Reading Theme's word: "${text}"`,
-      ).toBe(false);
-    }
-  });
-
-  /**
-   * A destination is a collection slug written as a string, so renaming a collection in
-   * the fixtures leaves this table pointing at nothing and ships a call-to-action into a
-   * `notFound()`. Same failure the nav destination guard exists to catch, one table over.
-   */
-  it('points every Reading Theme destination at a collection that exists', async () => {
-    const slugs = new Set((await catalog.listCollections()).map((collection) => collection.slug));
-
-    for (const entry of READING_THEME_ENTRIES) {
-      if (entry.kind !== 'collection') continue;
-      expect(slugs, `${entry.readingTheme} → no such collection: ${entry.collection}`).toContain(entry.collection);
     }
   });
 });

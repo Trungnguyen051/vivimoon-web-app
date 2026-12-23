@@ -5,7 +5,7 @@ import { locales } from '@/lib/i18n/config';
 import { fill } from '@/lib/i18n/fill';
 import { formatPhone, formatTime } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
-import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { followLegalLine } from '@/tests/follow-legal-line';
 import { PHONE, USER, enter, fail, ok, open, redLine, renderPopup, resetPopup, type Dict } from '@/tests/auth-popup';
 import { useAuthStore } from './auth-store';
 
@@ -90,14 +90,10 @@ describe('the sign-in step', () => {
     expect(screen.getByLabelText(dict.auth.phone)).toHaveValue(formatPhone(PHONE));
   });
 
-  it.each(locales)('links the legal line to the terms and privacy Policy pages in %s', (locale) => {
-    const dict = renderPopup(locale);
+  it.each(locales)('opens the terms and privacy Policy pages from the legal line in %s', async (locale) => {
+    renderPopup(locale);
     open('sign-in');
-    for (const [name, page] of [[dict.auth.legal.terms, 'terms'], [dict.auth.legal.privacy, 'privacy']]) {
-      const href = screen.getByRole('link', { name }).getAttribute('href')!;
-      expect(href).toBe(`/${locale}/support/policies/${page}`);
-      expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
-    }
+    await followLegalLine(locale);
   });
 });
 
