@@ -60,3 +60,6 @@ next-env.d.ts
 /storybook-static
 /.vitest-attachments
 *storybook.log
+
+# What the sweep found (scripts/sweep-pages.mjs)
+/sweep/

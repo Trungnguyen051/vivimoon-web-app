@@ -13,12 +13,13 @@ type Props = { params: Promise<{ locale: string }> };
 
 export const generateMetadata = fixedPageMetadata({ path: '/loyalty', listed: true, title: (dict) => dict.loyaltyLookup.title });
 
-/** The signed-in member's own result, `null` for a visitor. A failure leaves the form, which can still ask, with a line that says so. */
+/** The signed-in member's own result, `null` for a visitor. A failure leaves the form, which can still ask, with a line that says so; the log says it too. */
 async function readOwn(): Promise<LoyaltyLookup | null | 'failed'> {
   try {
     return await readAccount<LoyaltyLookup>('/api/loyalty/lookup');
   } catch (error) {
     unstable_rethrow(error);
+    console.error('Loyalty own result read failed', error);
     return 'failed';
   }
 }

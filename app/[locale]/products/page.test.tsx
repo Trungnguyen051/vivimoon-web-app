@@ -56,6 +56,11 @@ describe('Products Home (spec #365, #370)', () => {
     search = '';
   });
 
+  it.each(locales)('has one main heading, the page\'s name in the menu (%s)', async (locale) => {
+    await openHome(locale);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([getDictionary(locale).nav.products]);
+  });
+
   it.each(locales)('opens the page each hero slide advertises (%s)', async (locale) => {
     const home = await discovery.getProductsHome();
     await openHome(locale);

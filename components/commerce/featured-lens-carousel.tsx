@@ -39,37 +39,38 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
     <CarouselContent className="min-w-0 flex-1 overflow-clip">
       {slides.map((s, i) => (
         /* One DOM for both widths: a column on a phone (copy, visual, button, dots); on desktop a grid
-           with the copy, button and dots centred beside the visual. */
-        <CarouselItem key={s.id} ref={i === selected ? inView : undefined} aria-label={s.name} inert={i !== selected} className="flex w-full flex-col items-center gap-8 lg:grid lg:grid-cols-[1fr_auto] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-0">
-          <div className="flex flex-col items-center gap-2 text-center lg:col-start-1 lg:row-start-2 lg:items-start lg:text-left">
-            <p className="text-body-14 text-primary-4 lg:text-body-18">{s.eyebrow}</p>
-            <h2 className="text-title-32 text-neutral-1 lg:w-116 lg:text-title-64">{s.name}</h2>
-            <p className="text-body-14 text-neutral-2 lg:mt-3 lg:w-116 lg:text-body-20 lg:text-primary-5">{s.text}</p>
+           with the copy, button and dots centred beside the visual. The two need 1064px beside the arrows, which a window has from
+           1312, or 1327 with a scrollbar: under that, not drawn, the phone's column stays (#555). */
+        <CarouselItem key={s.id} ref={i === selected ? inView : undefined} aria-label={s.name} inert={i !== selected} className="flex w-full flex-col items-center gap-8 min-[1328px]:grid min-[1328px]:grid-cols-[1fr_auto] min-[1328px]:grid-rows-[1fr_auto_auto_auto_1fr] min-[1328px]:items-start min-[1328px]:gap-x-10 min-[1328px]:gap-y-0">
+          <div className="flex flex-col items-center gap-2 text-center min-[1328px]:col-start-1 min-[1328px]:row-start-2 min-[1328px]:items-start min-[1328px]:text-left">
+            <p className="text-body-14 text-primary-4 min-[1328px]:text-body-18">{s.eyebrow}</p>
+            <h2 className="text-title-32 text-neutral-1 min-[1328px]:w-116 min-[1328px]:text-title-64">{s.name}</h2>
+            <p className="text-body-14 text-neutral-2 min-[1328px]:mt-3 min-[1328px]:w-116 min-[1328px]:text-body-20 min-[1328px]:text-primary-5">{s.text}</p>
           </div>
 
-          <div className="relative flex flex-col items-center lg:col-start-2 lg:row-span-full lg:h-135 lg:w-140">
+          <div className="relative flex flex-col items-center min-[1328px]:col-start-2 min-[1328px]:row-span-full min-[1328px]:h-135 min-[1328px]:w-140">
             {/* The arc is half the width, not `rounded-t-full`: a larger radius shrinks the bottom corners to nothing. */}
-            <div className="relative h-85 w-70 overflow-hidden rounded-t-[140px] rounded-b-2xl bg-neutral-4 lg:absolute lg:top-0 lg:right-0 lg:h-135 lg:w-110 lg:rounded-t-[220px]">
-              <Image src={s.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 440px, 280px" />
+            <div className="relative h-85 w-70 overflow-hidden rounded-t-[140px] rounded-b-2xl bg-neutral-4 min-[1328px]:absolute min-[1328px]:top-0 min-[1328px]:right-0 min-[1328px]:h-135 min-[1328px]:w-110 min-[1328px]:rounded-t-[220px]">
+              <Image src={s.image} alt="" fill className="object-cover" sizes="(min-width: 1328px) 440px, 280px" />
             </div>
             {s.lensImage ? (
-              <span className="absolute top-47.5 -left-8 size-20 max-lg:overflow-hidden max-lg:rounded-full max-lg:border-4 max-lg:border-white/80 max-lg:shadow-card-1 lg:top-67.5 lg:left-[68.62px] lg:size-25.75">
-                <Image src={s.lensImage} alt="" fill className="object-cover lg:object-contain" sizes="104px" />
+              <span className="absolute top-47.5 -left-8 size-20 max-[1328px]:overflow-hidden max-[1328px]:rounded-full max-[1328px]:border-4 max-[1328px]:border-white/80 max-[1328px]:shadow-card-1 min-[1328px]:top-67.5 min-[1328px]:left-[68.62px] min-[1328px]:size-25.75">
+                <Image src={s.lensImage} alt="" fill className="object-cover min-[1328px]:object-contain" sizes="104px" />
               </span>
             ) : null}
-            <dl className="relative -mt-5 flex gap-4 rounded-xl bg-primary-5 px-3.5 py-2.5 whitespace-nowrap lg:absolute lg:top-96 lg:left-0 lg:mt-0 lg:gap-6 lg:rounded-3xl lg:px-5.5 lg:py-4 lg:shadow-[0_14px_36px_0_#0000001a]">
+            <dl className="relative -mt-5 flex gap-4 rounded-xl bg-primary-5 px-3.5 py-2.5 whitespace-nowrap min-[1328px]:absolute min-[1328px]:top-96 min-[1328px]:left-0 min-[1328px]:mt-0 min-[1328px]:gap-6 min-[1328px]:rounded-3xl min-[1328px]:px-5.5 min-[1328px]:py-4 min-[1328px]:shadow-[0_14px_36px_0_#0000001a]">
               {/* The read gives exactly three figures in a fixed order and no id: position is their identity. */}
               {s.specs.map((spec, i) => (
-                <div key={i} className="flex flex-col items-center gap-0.5 lg:gap-1">
-                  <dt className="text-body-14 text-primary-2 lg:text-[#fbf9f6]">{spec.label}</dt>
-                  <dd className="text-body-16 text-white lg:text-title-28">{spec.value}</dd>
+                <div key={i} className="flex flex-col items-center gap-0.5 min-[1328px]:gap-1">
+                  <dt className="text-body-14 text-primary-2 min-[1328px]:text-[#fbf9f6]">{spec.label}</dt>
+                  <dd className="text-body-16 text-white min-[1328px]:text-title-28">{spec.value}</dd>
                 </div>
               ))}
             </dl>
           </div>
 
-          <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'max-lg:h-12 lg:col-start-1 lg:row-start-3 lg:mt-5 lg:justify-self-start')}>{ctaLabel}</Link>
-          {slides.length > 1 ? <div className="lg:col-start-1 lg:row-start-4 lg:mt-14"><CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 lg:gap-2" /></div> : null}
+          <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'max-lg:h-12 min-[1328px]:col-start-1 min-[1328px]:row-start-3 min-[1328px]:mt-5 min-[1328px]:justify-self-start')}>{ctaLabel}</Link>
+          {slides.length > 1 ? <div className="min-[1328px]:col-start-1 min-[1328px]:row-start-4 min-[1328px]:mt-14"><CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 min-[1328px]:gap-2" /></div> : null}
         </CarouselItem>
       ))}
     </CarouselContent>
