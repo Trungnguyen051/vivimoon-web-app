@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BookOpen01 } from '@untitledui/icons';
 import { ArticleCard } from '@/components/commerce/article-card';
@@ -21,6 +20,7 @@ import { readingThemeSchema } from '@/lib/api/schemas/editorial';
 import { articleListHref, articleListPath, CARDS_PER_PAGE, readArticleList, ROWS_PER_STEP } from '@/lib/editorial/list-url';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { ShowMore } from './show-more';
 
 /**
  * The Knowledge list, each width from its own frame (desktop `1088:1371`, phone `1141:12505`; ADR-0032). One address holds
@@ -67,9 +67,10 @@ export default async function ArticlesPage({ params, searchParams }: {
           </p>
           <h1 className="text-title-20 text-neutral-1 lg:sr-only">{t.title}</h1>
           <p className="text-body-14 text-wrap text-neutral-2 lg:hidden">{t.subtitle}</p>
-          {/* Keyed on the words: a chip or the menu, which loads no page, fills the box with the address's words again. */}
+          {/* Keyed on what narrows and orders the list: the menu, a chip or the sort, which load no page, fill the box with the
+              address's words again, and words typed but not sent go. */}
           <SearchForm
-            key={q}
+            key={articleListHref(locale, { theme, q, sort })}
             action={articleListPath(locale)}
             label={t.searchLabel}
             placeholder={t.searchPlaceholder}
@@ -146,16 +147,13 @@ export default async function ArticlesPage({ params, searchParams }: {
                   </li>
                 ))}
               </ul>
-              {/* Gone once every row is there (spec #499, Departs from Figma row 19). `scroll={false}` keeps the reader's place. */}
-              {rows.length < total ? (
-                <Link
-                  href={articleListHref(locale, { ...asked, shown: shown + ROWS_PER_STEP })}
-                  scroll={false}
-                  className={buttonVariants({ variant: 'outline', className: 'mt-2 h-9 self-center lg:hidden' })}
-                >
-                  {t.showMore}
-                </Link>
-              ) : null}
+              {/* Gone once every row is there (spec #499, Departs from Figma row 19). */}
+              <ShowMore
+                href={rows.length < total ? articleListHref(locale, { ...asked, shown: shown + ROWS_PER_STEP }) : undefined}
+                className={buttonVariants({ variant: 'outline', className: 'mt-2 h-9 self-center lg:hidden' })}
+              >
+                {t.showMore}
+              </ShowMore>
             </section>
           </PageContainer>
         ) : narrowed ? (

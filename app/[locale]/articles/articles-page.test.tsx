@@ -46,8 +46,8 @@ const featured = articles.find((a) => a.slug === FEATURED_SLUG)!;
 const listed = articles.filter((a) => a !== featured).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
 type Query = Record<string, string | string[] | undefined>;
-const open = async (query: Query = {}, locale: Locale = 'vi') =>
-  render(await ArticlesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(query) }));
+const page = (query: Query = {}, locale: Locale = 'vi') => ArticlesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(query) });
+const open = async (query: Query = {}, locale: Locale = 'vi') => render(await page(query, locale));
 /** Opens an address one of the page's links or its sort leads to. */
 const follow = async (href: string) => {
   const url = new URL(href, 'https://vivimoon.test');
@@ -191,6 +191,55 @@ describe('the Knowledge list’s rows (phone)', () => {
   it('keeps the reader’s place when more rows are asked for', async () => {
     await open();
     expect(showMore()).toHaveAttribute('data-scroll', 'false');
+  });
+
+  /** The page stays open from one address to the next, as with a link that loads no page: `rerender`, not `follow`. */
+  it('fills the search box with the address’s words after the menu, a chip or the sort, and drops words not sent', async () => {
+    const user = userEvent.setup();
+    const { rerender } = await open({ q: 'lens' });
+    const box = () => screen.getByRole('searchbox', { name: t.searchLabel });
+    rerender(await page());
+    expect(box()).toHaveValue('');
+    for (const query of [{ theme: 'care' }, { theme: 'care', sort: 'oldest' }, { theme: 'care', sort: 'oldest', q: 'lens' }]) {
+      await user.type(box(), 'xám');
+      rerender(await page(query));
+      expect(box(), JSON.stringify(query)).toHaveValue(query.q ?? '');
+    }
+    // More rows are the same list: what the shopper is typing stays.
+    await user.type(box(), ' xám');
+    rerender(await page({ theme: 'care', sort: 'oldest', q: 'lens', shown: '12' }));
+    expect(box()).toHaveValue('lens xám');
+  });
+
+  it('moves the keyboard to the first new row when the last press takes the button away', async () => {
+    const user = userEvent.setup();
+    const { rerender } = await open();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    expect(listed.length).toBeGreaterThan(ROWS_PER_STEP);
+    expect(listed.length).toBeLessThanOrEqual(2 * ROWS_PER_STEP);
+    showMore()!.focus();
+    await user.keyboard('{Enter}');
+    rerender(await page({ shown: '12' }));
+    expect(showMore()).toBeNull();
+    expect(within(lists().rows).getAllByRole('link')[ROWS_PER_STEP]).toHaveFocus();
+    // The page does not move.
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+  });
+
+  it('leaves focus alone after a mouse or a finger, and when the keyboard has gone elsewhere', async () => {
+    const user = userEvent.setup();
+    const { rerender } = await open();
+    await user.click(showMore()!);
+    rerender(await page({ shown: '12' }));
+    expect(document.body).toHaveFocus();
+
+    rerender(await page());
+    showMore()!.focus();
+    await user.keyboard('{Enter}');
+    const box = screen.getByRole('searchbox', { name: t.searchLabel });
+    box.focus();
+    rerender(await page({ shown: '12' }));
+    expect(box).toHaveFocus();
   });
 
   it('says so when nothing matches, and keeps the rest of the page', async () => {
