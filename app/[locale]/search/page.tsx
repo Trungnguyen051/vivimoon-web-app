@@ -73,7 +73,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
         {/* On a phone the row stays under the site header (note 1351:24549), edge to edge so no card shows beside it. */}
         {opening ? null : (
           <div className="max-lg:sticky max-lg:top-(--site-header-height) max-lg:z-30 max-lg:-mx-4 max-lg:bg-white max-lg:px-4 md:max-lg:-mx-10 md:max-lg:px-10">
-            <TabLinks aria-label={t.tabsLabel} className="w-full overflow-x-auto border-b border-neutral-5 lg:gap-8">
+            <TabLinks aria-label={t.tabsLabel} className="w-full border-b border-neutral-5 lg:gap-8">
               {SEARCH_TABS.map((id) => (
                 <TabLink key={id} href={searchHref(locale, q, id)} current={id === tab} className="shrink-0">
                   {fill(t.tabLabel, { label: t.tabs[id], count: counts[id] })}

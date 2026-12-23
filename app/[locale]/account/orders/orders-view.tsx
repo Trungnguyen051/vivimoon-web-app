@@ -62,7 +62,7 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
 
       {counts.all > 0 ? (
         <ScrollAwayRow>
-          <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
+          <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 border-b border-neutral-5 lg:gap-8">
             {ORDER_TABS.map((id) => (
               <TabLink key={id} href={ordersHref(locale, id)} current={id === tab} className="-mb-px shrink-0">
                 {fill(t.tabLabel, { label: label(id), count: counts[id] })}
