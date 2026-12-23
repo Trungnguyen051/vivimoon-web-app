@@ -103,4 +103,17 @@ describe('mockEditorial', () => {
   it('returns nothing when a filter matches nothing, rather than everything', async () => {
     expect(await mockEditorial.listArticles({ q: 'khong-co-bai-nao-nhu-vay' })).toEqual([]);
   });
+
+  it('relates to each Article the newest others with its Reading Theme, never itself', async () => {
+    const all = await mockEditorial.listArticles();
+    for (const article of all) {
+      const related = await mockEditorial.listRelatedArticles(article.slug);
+      expect(related, article.slug).not.toContain(article);
+      expect(related, article.slug).toEqual(all.filter((a) => a.readingTheme === article.readingTheme && a.slug !== article.slug));
+    }
+  });
+
+  it('relates nothing to an address no Article has', async () => {
+    expect(await mockEditorial.listRelatedArticles('nope')).toEqual([]);
+  });
 });

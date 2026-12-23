@@ -62,6 +62,11 @@ const DELETED_NAMES = [
   // Retiring points (#422): the earn rule, the ledger and its history, and the points a guest's order held by phone.
   'pointsToEarn', 'pointsEarnedFor', 'loyaltyHistory', 'loyaltyEntrySchema', 'LoyaltyEntry',
   'loyaltyBalanceSchema', 'LoyaltyBalance', 'claimHeld',
+  // The Article page (#501): the lenses inside an Article, its closing banner with the two links it ended on, and the table that
+  // led a Reading Theme to a collection.
+  'reading-themes', 'READING_THEME_ENTRIES', 'ReadingThemeEntry', 'ReadingThemeDestination', 'readingThemeEntry', 'readingThemeDestination',
+  'readingThemeHref', 'readingThemeQuery', 'inThisArticle', 'collectionBannerTitle', 'collectionBannerCount', 'collectionBannerCta',
+  'backToIndex', 'browseAll',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

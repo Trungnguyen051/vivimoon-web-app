@@ -52,6 +52,13 @@ export const mockEditorial = {
   async getArticleBySlug(slug: string): Promise<Article | null> {
     return articles.find((a) => a.slug === slug) ?? null;
   },
+
+  /** The Articles related to one: here the newest others with its Reading Theme. The backend owns the rule and the order. */
+  async listRelatedArticles(slug: string): Promise<Article[]> {
+    const article = articles.find((a) => a.slug === slug);
+    if (!article) return [];
+    return (await mockEditorial.listArticles({ readingTheme: article.readingTheme })).filter((a) => a.slug !== slug);
+  },
 };
 
 export type Editorial = typeof mockEditorial;

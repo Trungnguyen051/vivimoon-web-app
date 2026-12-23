@@ -65,7 +65,7 @@ describe('the Makeup Look fixtures', () => {
   /**
    * A caption naming a lens nobody sells, or a card opening a `notFound()`, is the kind
    * of thing that ships green — nothing type-checks a slug. Same guard the nav
-   * destinations and the Reading Theme table carry, one fixture over.
+   * destinations carry, one fixture over.
    */
   it('wears a lens the catalog actually sells, under the name the catalog gives it', () => {
     for (const look of makeupLooks) {
