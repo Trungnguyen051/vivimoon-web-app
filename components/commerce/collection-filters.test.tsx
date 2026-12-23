@@ -55,8 +55,8 @@ const ROLE = { one: 'radio', chips: 'button', checks: 'checkbox' } as const;
 // tests past 5 s on CI (#383).
 const control = (scope: HTMLElement, groupId: string, o: Option, locale: Locale = 'vi') => {
   const role = ROLE[FILTER_GROUPS.find((g) => g.id === groupId)!.control];
-  const el = role === 'button' ? within(scope).getByText(o.label[locale], { selector: 'button' }) 
-    // The kit's checkbox keeps a hidden native input beside it, which the label also names.
+  // The kit's checkbox keeps a hidden native input beside it, which the label also names.
+  const el = role === 'button' ? within(scope).getByText(o.label[locale], { selector: 'button' })
     : within(scope).getByLabelText(o.label[locale], { selector: ':not([aria-hidden])' });
   expect(el).toHaveRole(role);
   return el;

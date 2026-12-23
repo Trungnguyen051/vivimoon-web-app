@@ -6,9 +6,11 @@ import { cn } from '@/lib/utils/cn';
 
 /**
  * The kit's checkbox (#274; shadcn's, on Base UI, #450): 24px, 4px corners, Neutral/04 outline, Primary/04 fill with a white
- * check when on. `indeterminate` is for a "select all" whose list is only partly ticked: announced as mixed and drawn as the
- * ticked box with a white dash (the kit draws no such state, spec #446); pressing it ticks. Put it inside a `<label>` with its
- * words, or give it an `aria-label`; read changes from `onCheckedChange`. Off is `disabled`, which looks the same.
+ * check when on. Put it inside a `<label>` with its words, or give it an `aria-label`; read changes from `onCheckedChange`.
+ * `disabled` looks the same. The press area reaches 12px beside the box and 4px above and below it (shadcn's 8px would overlap
+ * the filter rows, 10px apart).
+ * `indeterminate` is for a "select all" whose list is only partly ticked: announced as mixed and drawn as the ticked box with a
+ * white dash (Figma's set 584:1524 has only Off and On, spec #446). Keep `checked` false with it, so that pressing it ticks.
  * Use `FilterToggle` instead for a button that switches a panel on or off.
  *
  * @summary Checkbox in the kit's style, with a "some selected" state.
@@ -20,7 +22,7 @@ export function Checkbox({ className, indeterminate, ...props }: CheckboxPrimiti
       data-slot="checkbox"
       indeterminate={indeterminate}
       className={cn(
-        'peer relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-neutral-4 bg-white transition-colors outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-primary-4 data-checked:bg-primary-4 data-disabled:cursor-not-allowed data-indeterminate:border-primary-4 data-indeterminate:bg-primary-4',
+        'peer relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-neutral-4 bg-white transition-colors outline-none after:absolute after:-inset-x-3 after:-inset-y-1 focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:border-primary-4 data-checked:bg-primary-4 data-disabled:cursor-not-allowed data-indeterminate:border-primary-4 data-indeterminate:bg-primary-4',
         className,
       )}
       {...props}

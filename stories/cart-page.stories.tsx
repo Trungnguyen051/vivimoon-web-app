@@ -117,36 +117,46 @@ const pricedPlay: NonNullable<Story['play']> = async ({ canvas }) => {
   await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toBeVisible();
 };
 
-/** "Chọn tất cả" goes from none to some to all, and back to some for the picture. */
-const someTickedPlay: NonNullable<Story['play']> = async (context) => {
-  const { canvas, userEvent } = context;
-  const all = canvas.getByRole('checkbox', { name: fill(dict.cart.selectAll, { count: 2 }) });
-  const box = (line: CartLine) => canvas.getByRole('checkbox', { name: (name) => name.includes(line.name) });
-  await expect(all).not.toBeChecked();
-  await expect(all).not.toBePartiallyChecked();
-  await userEvent.click(box(lensLine));
-  await expect(all).toBePartiallyChecked();
-  await userEvent.click(all);
-  await expect(all).toBeChecked();
-  await expect(box(accessoryLine)).toBeChecked();
-  await userEvent.click(box(accessoryLine));
-  await expect(all).toBePartiallyChecked();
-  (document.activeElement as HTMLElement).blur();
-  await pricedPlay(context);
+/** Two unticked lines: "Chọn tất cả" goes from none to some to all, and back to some for the picture. */
+const someTicked: Story = {
+  beforeEach: cartOf([lensLine, accessoryLine], { unticked: [lensLine.lineKey, accessoryLine.lineKey] }),
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    const all = canvas.getByRole('checkbox', { name: fill(dict.cart.selectAll, { count: 2 }) });
+    const box = (line: CartLine) => canvas.getByRole('checkbox', { name: (name) => name.includes(line.name) });
+    await expect(all).not.toBeChecked();
+    await expect(all).not.toBePartiallyChecked();
+    await userEvent.click(box(lensLine));
+    await expect(all).toBePartiallyChecked();
+    await userEvent.click(all);
+    await expect(all).toBeChecked();
+    await expect(box(accessoryLine)).toBeChecked();
+    await userEvent.click(box(accessoryLine));
+    await expect(all).toBePartiallyChecked();
+    (document.activeElement as HTMLElement).blur();
+    await pricedPlay(context);
+  },
 };
 
-/** @summary A cart with one of its two lines ticked: "Chọn tất cả" shows the dash, at 1440 (the dash is not drawn in Figma, spec #446). */
+/**
+ * Use to check a cart the shopper is buying only part of: the totals count the ticked line alone, and "Chọn tất cả" shows the
+ * dash, which Figma does not draw (spec #446).
+ *
+ * @summary A cart with one of its two lines ticked, at 1440.
+ */
 export const SomeTickedDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  beforeEach: cartOf([lensLine, accessoryLine], { unticked: [lensLine.lineKey, accessoryLine.lineKey] }),
-  play: someTickedPlay,
+  ...someTicked,
 };
 
-/** @summary The same cart on a phone (the dash is not drawn). */
+/**
+ * Use to check the same partly ticked cart at 375, where the box sits at the top of its line.
+ *
+ * @summary A cart with one of its two lines ticked, on a phone.
+ */
 export const SomeTickedMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  beforeEach: cartOf([lensLine, accessoryLine], { unticked: [lensLine.lineKey, accessoryLine.lineKey] }),
-  play: someTickedPlay,
+  ...someTicked,
 };
 
 /** @summary A guest's cart with one lens pair priced by the server, with the sign-in banner, at 1440, against `1097:60295`. */

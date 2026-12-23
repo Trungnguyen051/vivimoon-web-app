@@ -77,6 +77,9 @@ export const ScrolledDesktop: Story = {
     const last = canvas.getByRole('checkbox', { name: optionOf('price', 3).label.vi });
     last.scrollIntoView({ block: 'end' });
     await expect(last).toBeVisible();
+    // A press just under a box is never the next row's: the boxes' press areas do not overlap (#450).
+    const above = canvas.getByRole('checkbox', { name: optionOf('price', 2).label.vi }).getBoundingClientRect();
+    await expect(last).not.toContainElement(document.elementFromPoint(above.left + 12, above.bottom + 3) as HTMLElement);
     await expect(canvas.getByRole('heading', { name: dict.filters.sidebar.yourRx.title })).toBeVisible();
   },
 };
