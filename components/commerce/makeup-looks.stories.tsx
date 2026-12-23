@@ -87,6 +87,8 @@ const oneAtATime: Story['play'] = async ({ canvas, canvasElement, userEvent }) =
 
   await userEvent.click(canvas.getByRole('button', { name: playName(0) }));
   await playOnFirstFrame(first);
+  // The focus ring after a story's press is one a mouse or a finger does not bring.
+  canvas.getByRole('button', { name: pauseName(0) }).blur();
   await expect(canvas.getByRole('button', { name: pauseName(0) })).toBeVisible();
   await expect(roundOf(canvasElement, 0)).not.toBeVisible();
 };
