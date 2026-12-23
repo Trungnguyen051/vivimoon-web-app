@@ -26,5 +26,7 @@ describe('ShippingOptions', () => {
   it('shows its error under the options', () => {
     render(<ShippingOptions options={options} value={undefined} onChange={() => {}} dict={dict} error="Vui lòng chọn phương thức vận chuyển" />);
     expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng chọn phương thức vận chuyển');
+    // Read again on the way back to the options (#451).
+    expect(screen.getByRole('radiogroup', { name: dict.checkout.shipping.title })).toHaveAccessibleDescription('Vui lòng chọn phương thức vận chuyển');
   });
 });

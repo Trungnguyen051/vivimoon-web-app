@@ -1,6 +1,6 @@
 'use client';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Radio } from '@/components/ui/radio';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import Image from 'next/image';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
@@ -178,20 +178,21 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
   locale: Locale;
   on: (id: string) => boolean;
   toggle: (id: string) => void;
-  /** Unique per group, for the radios' name and each description's id. */
+  /** Unique per group, for each radio's and description's id. */
   idBase: string;
 }) {
   switch (control) {
     case 'one':
       return (
-        <div role="radiogroup" aria-label={name} className="flex flex-col gap-3">
+        <RadioGroup
+          aria-label={name} className="gap-3" value={options.find((option) => on(option.id))?.id ?? null}
+          onValueChange={toggle}
+        >
           {options.map((option) => (
             <div key={option.id} className="flex items-start gap-3">
-              <Radio
-                name={idBase}
+              <RadioGroupItem
                 id={`${idBase}-${option.id}`}
-                checked={on(option.id)}
-                onChange={() => toggle(option.id)}
+                value={option.id}
                 aria-describedby={option.description ? `${idBase}-${option.id}-d` : undefined}
               />
               <div className="flex min-w-0 flex-col gap-1">
@@ -206,7 +207,7 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
               </div>
             </div>
           ))}
-        </div>
+        </RadioGroup>
       );
     case 'chips':
       return (

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ACCOUNT_NAME_LENGTH } from '@/lib/api/schemas/account';
 import { genderSchema, type User } from '@/lib/api/schemas/auth';
@@ -91,8 +91,10 @@ describe('the form', () => {
     expect(screen.getByLabelText(t.phone)).toHaveValue(formatPhone(member.phone));
     expect(screen.getByLabelText(t.emailOptional)).toHaveValue(member.email);
     expect(screen.getByLabelText(t.dob)).toHaveAttribute('type', 'date');
-    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual([...genderSchema.options]);
-    expect(screen.getByRole('radio', { checked: true })).toHaveAttribute('value', member.gender);
+    const genders = getDictionary('vi').auth.completeProfile.genders;
+    const group = screen.getByRole('radiogroup', { name: t.gender });
+    expect(within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(genderSchema.options.map((g) => genders[g]));
+    expect(screen.getByRole('radio', { checked: true })).toHaveAccessibleName(genders[member.gender!]);
     expect(screen.getByRole('button', { name: t.cancel })).toBeEnabled();
     expect(saveButton(t)).toBeDisabled();
     expect(screen.getByLabelText(t.name)).toHaveFocus();

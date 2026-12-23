@@ -12,7 +12,7 @@ import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/di
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Radio } from '@/components/ui/radio';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from './auth-store';
@@ -56,7 +56,7 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
   const [failed, setFailed] = useState(false);
   const [today] = useState(todayIso);
   const { busy, once } = useOnce();
-  const ids = { rx: useId(), left: useId(), right: useId(), dob: useId(), error: useId() };
+  const ids = { rx: useId(), left: useId(), right: useId(), dob: useId(), gender: useId(), error: useId() };
 
   const changed = (Object.keys(START) as (keyof ProfileValues)[]).some((key) => values[key] !== START[key]);
   const edit = (change: Partial<ProfileValues>) => {
@@ -114,17 +114,17 @@ export function CompleteProfileStep({ dict }: { dict: Dict }) {
           />
         </Field>
 
-        <fieldset>
-          <legend className="mb-3 text-body-14 text-neutral-1 lg:text-body-16">{t.gender}</legend>
-          <div className="flex gap-8">
+        <div>
+          <p id={ids.gender} className="mb-3 text-body-14 text-neutral-1 lg:text-body-16">{t.gender}</p>
+          <RadioGroup aria-labelledby={ids.gender} value={values.gender} onValueChange={(gender) => edit({ gender })} className="flex gap-8">
             {genderSchema.options.map((gender) => (
               <label key={gender} className="flex items-center gap-2 text-body-14 text-neutral-1 lg:text-body-16">
-                <Radio name="gender" value={gender} checked={values.gender === gender} onChange={() => edit({ gender })} />
+                <RadioGroupItem value={gender} />
                 {t.genders[gender]}
               </label>
             ))}
-          </div>
-        </fieldset>
+          </RadioGroup>
+        </div>
 
         <div role="group" aria-labelledby={ids.rx} className="flex flex-col gap-3">
           <p id={ids.rx} className="text-body-14 text-neutral-1 lg:text-body-16">{t.rx}</p>

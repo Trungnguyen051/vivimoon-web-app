@@ -26,7 +26,7 @@ const expressPicked: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getByRole('radio', { name: shippingOptionLabels.vi[0].label })).toBeChecked();
 };
 const withError = { error: dict.checkout.errors.shippingRequired };
-const errorShown: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('alert')).toHaveTextContent(dict.checkout.errors.shippingRequired); };
+const errorShown: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('alert')).toHaveTextContent(dict.checkout.errors.shippingRequired); await expect(canvas.getByRole('radiogroup')).toHaveAccessibleDescription(dict.checkout.errors.shippingRequired); };
 
 /** @summary Use it before the shopper picks: the options side by side, nothing picked. */
 export const Empty: Story = { globals: desktop, play: nonePicked };

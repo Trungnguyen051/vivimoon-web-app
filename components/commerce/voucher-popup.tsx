@@ -6,6 +6,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { SignInBanner } from './sign-in-banner';
 import { VoucherCodeBox } from './voucher-code-box';
 import { VoucherTicket } from './voucher-ticket';
@@ -54,11 +55,11 @@ export function VoucherPopup({
           <VoucherCodeBox dict={t} error={error} onApply={pick} onType={onClearError} />
           {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
           <p className="text-body-14 text-neutral-1">{t.popupList}</p>
-          <div role="radiogroup" aria-label={t.list} className="flex flex-col gap-2">
+          <RadioGroup aria-label={t.list} value={applied ?? null} onValueChange={pick}>
             {vouchers.map((v) => (
-              <VoucherTicket key={v.code} voucher={v} locale={locale} dict={dict.voucherTicket} placement="popup" name="voucher-popup" picked={v.code === applied} onPick={pick} />
+              <VoucherTicket key={v.code} voucher={v} locale={locale} dict={dict.voucherTicket} placement="popup" />
             ))}
-          </div>
+          </RadioGroup>
           {missing ? <p className="text-body-12 text-neutral-3">{fill(t.lastMissing, { amount: formatPrice(missing, currency, locale) })}</p> : null}
         </div>
       </DialogContent>
