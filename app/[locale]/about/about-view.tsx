@@ -108,12 +108,11 @@ function Philosophy({ content: { title, cards }, locale }: SectionProps<'philoso
 /** `1275:57135`, phone `1358:28252`. */
 function Beliefs({ content: { title, picture, items }, locale }: SectionProps<'beliefs'>) {
   return (
-    // Desktop draws nothing under the picture: it runs down to the footer.
-    <PageContainer className="flex flex-col gap-4 md:py-10 lg:flex-row lg:items-start lg:gap-10 lg:pt-20 lg:pb-0">
+    // The same space under the section as above it. The desktop frame draws none under the picture; the owner overruled it (#543).
+    <PageContainer className="flex flex-col gap-4 md:py-10 lg:flex-row lg:items-start lg:gap-10 lg:py-20">
       {/* The drawn share of the content's width, 541 of 1360 (spec #520, Departs from Figma row 11). */}
       <Picture picture={picture} locale={locale} sizes="(min-width: 1024px) 38vw, 100vw" className="h-60 lg:aspect-541/640 lg:h-auto lg:w-[calc(100%*541/1360)]" />
-      {/* `lg:pb-20` keeps the text off the footer. It shows only below about 1280, where the picture is no taller than the text and this room. */}
-      <div className="flex flex-col gap-4 lg:min-w-0 lg:flex-1 lg:gap-10 lg:pb-20">
+      <div className="flex flex-col gap-4 lg:min-w-0 lg:flex-1 lg:gap-10">
         <h2 className="text-title-28 text-neutral-1 lg:text-title-48">{title[locale]}</h2>
         <ul className="flex flex-col gap-4 lg:gap-6">
           {items.map((item) => (
@@ -137,7 +136,7 @@ function Beliefs({ content: { title, picture, items }, locale }: SectionProps<'b
  */
 export function AboutView({ about, locale }: { about: About; locale: Locale }) {
   return (
-    // `data-footer-flush`: both frames draw the footer straight under the last section.
+    // `data-footer-flush`: the footer stands straight under the last section's own bottom padding.
     <div data-footer-flush className="flex w-full flex-col">
       <Opening content={about.opening} locale={locale} />
       <Figures content={about.figures} locale={locale} />
