@@ -91,7 +91,7 @@ export const RelatedMobile: Story = at(BLOCKS, 'mobile', DRAWN);
  */
 export const NoRelatedDesktop: Story = at(ALONE, 'desktop', []);
 /**
- * The same on a phone: the footer follows the text's own bottom room.
+ * The same on a phone: the page ends on the text's own bottom room.
  * @summary An Article with none related on a phone.
  */
 export const NoRelatedMobile: Story = at(ALONE, 'mobile', []);
