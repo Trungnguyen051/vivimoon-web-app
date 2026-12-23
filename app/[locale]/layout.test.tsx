@@ -7,6 +7,7 @@ import { showToast } from '@/features/toast/toast-store';
 import { resetToasts } from '@/tests/toasts';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
 import { siteMetadata } from '@/lib/seo/page-metadata';
+import { search } from '@/lib/api/resources/search';
 import LocaleLayout, { generateMetadata } from './layout';
 import HomePage from './home/page';
 
@@ -24,7 +25,8 @@ vi.mock('next/navigation', async (orig) => ({
 // Each piece the layout mounts is stood in for by its name, so the test reads what the layout puts on screen.
 const { stub } = vi.hoisted(() => ({ stub: (name: string) => () => <div data-testid={name} /> }));
 vi.mock('@/components/layout/announcement-bar', () => ({ AnnouncementBar: stub('bar') }));
-vi.mock('@/components/layout/header', () => ({ Header: stub('header') }));
+const header = vi.hoisted(() => vi.fn((props: { opening: unknown }) => <div data-testid="header" />));
+vi.mock('@/components/layout/header', () => ({ Header: header }));
 vi.mock('@/components/layout/footer', () => ({ Footer: stub('footer') }));
 vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-sync') }));
 
@@ -88,6 +90,13 @@ describe('LocaleLayout', () => {
       for (const id of ['page', 'footer', ...shell]) expect(screen.getByTestId(id)).toBeInTheDocument();
     },
   );
+
+  it.each(locales)('still draws the page when the Search panel’s opening read fails, and hands the panel none of it (%s)', async (locale) => {
+    vi.spyOn(search, 'getOpeningContent').mockRejectedValueOnce(new Error('down'));
+    await renderAt(locale, `/${locale}/stores`);
+    expect(screen.getByTestId('page')).toBeInTheDocument();
+    expect(header.mock.lastCall![0].opening).toEqual({ keywords: [], lenses: [] });
+  });
 
   // The toast host is real here: it sits outside the shell's "not on Home" check (spec #343).
   it.each(locales)('shows a toast on Home in %s, with its close button named in that locale', async (locale) => {

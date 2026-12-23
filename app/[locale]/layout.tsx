@@ -33,7 +33,11 @@ export default async function LocaleLayout({
   if (!isLocale(param)) notFound();
   const locale: Locale = param;
   const dict = getDictionary(locale);
-  const [menu, opening] = await Promise.all([catalog.getProductMenu(), search.getOpeningContent(locale)]);
+  const [menu, opening] = await Promise.all([
+    catalog.getProductMenu(),
+    // Every page draws this layout: a failed read costs the search panel its blocks, not the site.
+    search.getOpeningContent(locale).catch(() => ({ keywords: [], lenses: [] })),
+  ]);
   return (
     <SiteDocument locale={locale}>
       <SessionSync />

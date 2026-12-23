@@ -66,7 +66,8 @@ export default async function CollectionPage({
 
   return (
     <PageTransition>
-      <PageContainer className="pt-3 lg:pt-4">
+      {/* `scroll-mt-32`: a page number lands at the top, clear of the promo bar and the header. */}
+      <PageContainer className="scroll-mt-32 pt-3 lg:pt-4">
         <Breadcrumb aria-label={dict.common.breadcrumb}>
           <BreadcrumbList>
             <BreadcrumbItem>
