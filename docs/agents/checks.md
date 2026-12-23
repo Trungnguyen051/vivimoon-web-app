@@ -10,7 +10,7 @@ Run only:
 - `npm run knip` (5 seconds): it fails on a file, export, type or dependency nothing uses. Search for the name, then delete it; if knip cannot see the use, or an ADR or open issue plans one, exempt that one name with the reason, in `knip.jsonc` or as `@public` on the export;
 - the unit tests your change touches: `npm test -- --changed origin/master` (name your integration branch instead when you have one);
 - the repo-wide guards: `npx vitest run --project unit tests`. They read the whole source (a banned word, a missing title), so `--changed` cannot tell that your change touches them. About 6 seconds;
-- the story files you wrote or changed: `npx vitest run --project storybook <story files>`. It takes seconds and checks the play function, accessibility and layout. It compares no picture and writes none. The `Playing` stories of TvCarousel, ProductVideos and MakeupLooks, and MakeupLooks' `Paused Mobile`, fail here on every branch, `master` included (the clip does not start in the local browser); CI is their proof.
+- the story files you wrote or changed: `npx vitest run --project storybook <story files>`. It takes seconds and checks the play function, accessibility and layout. It compares no picture and writes none.
 
 A test that times out (20 s) while other builds run is re-run alone, by its file, before it counts as red.
 
