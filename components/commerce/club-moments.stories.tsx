@@ -59,7 +59,7 @@ export const Mobile: Story = {
     const picture = caption.previousElementSibling!;
     await expect(getComputedStyle(picture).backgroundColor).toBe('rgb(229, 229, 229)');
     await expect(caption.getBoundingClientRect().top).toBeGreaterThan(picture.getBoundingClientRect().bottom);
-    const quotes = canvasElement.querySelector('blockquote')!.parentElement!.parentElement!.parentElement!;
+    const quotes = canvasElement.querySelector('blockquote')!.closest('[data-slot="carousel-content"]')!;
     for (const row of [canvas.getByRole('group', { name: t.moments.title }), quotes]) await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
     await expect(canvas.queryByRole('button')).not.toBeInTheDocument();
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);

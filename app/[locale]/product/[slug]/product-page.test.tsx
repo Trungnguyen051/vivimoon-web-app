@@ -567,7 +567,7 @@ describe('the product page: tones, buyers\' photos, videos and related lenses', 
     // A phone draws it above the description, desktop after the questions.
     expect(sections.map((s) => [shownAt(s, 'mobile'), shownAt(s, 'desktop')])).toEqual([[true, false], [false, true]]);
     for (const section of sections) {
-      const cards = within(section).getAllByRole('article');
+      const cards = within(section).getAllByRole('group');
       expect(cards.map((card) => within(card).getByRole('heading', { level: 3 }).textContent)).toEqual(tones.map((tone) => tone.title[locale]));
       tones.forEach((tone, i) => {
         const card = within(cards[i]);

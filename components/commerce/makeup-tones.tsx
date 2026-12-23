@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { InfoCircle } from '@untitledui/icons';
+import { CarouselItem } from '@/components/ui/carousel';
 import type { CarouselLabels } from './hero-carousel';
 import { SectionCarousel } from './section-carousel';
 
@@ -35,11 +36,11 @@ export function MakeupTones({
       rowClassName="gap-3 lg:gap-10 lg:pt-10"
     >
       {tones.map((tone) => (
-        <article
+        <CarouselItem
           key={tone.id}
           // Named by its title, not by an id: the page draws the section once per width.
           aria-label={tone.title}
-          className="relative flex w-77.75 shrink-0 snap-start flex-col gap-3 overflow-clip rounded-3xl bg-white p-4 shadow-card-1 lg:min-h-68 lg:w-250 lg:justify-center lg:gap-6 lg:overflow-visible lg:p-6"
+          className="relative flex w-77.75 flex-col gap-3 overflow-clip rounded-3xl bg-white p-4 shadow-card-1 lg:min-h-68 lg:w-250 lg:justify-center lg:gap-6 lg:overflow-visible lg:p-6"
         >
           {/* A phone: its own box on top. Desktop: the box drops away and the picture pins to the card's corner. */}
           <div className="relative h-50 shrink-0 overflow-clip rounded-xl lg:static lg:h-auto lg:overflow-visible">
@@ -55,7 +56,7 @@ export function MakeupTones({
             <InfoCircle aria-hidden className="size-4 shrink-0 text-neutral-3 lg:size-6" />
             {note}
           </p>
-        </article>
+        </CarouselItem>
       ))}
     </SectionCarousel>
   );

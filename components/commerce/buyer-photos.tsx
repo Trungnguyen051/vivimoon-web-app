@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { CarouselItem } from '@/components/ui/carousel';
 import { fill } from '@/lib/i18n/fill';
 import type { CarouselLabels } from './hero-carousel';
 import { SectionCarousel } from './section-carousel';
@@ -26,9 +27,9 @@ export function BuyerPhotos({
   return (
     <SectionCarousel title={title} subtitle={subtitle} labels={labels} rowClassName="gap-2">
       {photos.map((photo, i) => (
-        <div key={photo.id} className="relative size-50 shrink-0 snap-start overflow-hidden rounded-xl bg-neutral-4 lg:size-100 lg:rounded-2xl">
+        <CarouselItem key={photo.id} aria-label={`${i + 1}/${photos.length}`} className="relative size-50 overflow-hidden rounded-xl bg-neutral-4 lg:size-100 lg:rounded-2xl">
           <Image src={photo.image} alt={fill(photoLabel, { n: i + 1 })} fill className="object-cover" sizes="(min-width: 1024px) 400px, 200px" />
-        </div>
+        </CarouselItem>
       ))}
     </SectionCarousel>
   );
