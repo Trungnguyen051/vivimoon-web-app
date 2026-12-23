@@ -9,9 +9,10 @@ import { cn } from '@/lib/utils/cn';
  *
  * @summary A reading page's wide rounded picture, above the text or between its paragraphs.
  */
-export function BodyPicture({ className, ...props }: Pick<ImageProps, 'src' | 'alt' | 'loading' | 'className'>) {
+export function BodyPicture({ alt, className, ...props }: Pick<ImageProps, 'src' | 'alt' | 'loading' | 'className'>) {
   return (
     <Image
+      alt={alt}
       width={800}
       height={440}
       sizes="(min-width: 1024px) 800px, 100vw"
