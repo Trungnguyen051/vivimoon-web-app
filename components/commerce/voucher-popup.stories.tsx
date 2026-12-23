@@ -46,6 +46,14 @@ const shared: Story = {
     await expect(screen.getAllByRole('radio')).toHaveLength(3);
     await expect(screen.getByRole('radio', { name: LISTED[2].title })).toHaveAttribute('aria-disabled', 'true');
     await expect(screen.getByText(fill(dict.cart.voucher.lastMissing, { amount: '110.000₫' }))).toBeVisible();
+    // "Điều kiện" hides this pop-up while its own is open, and closing it brings this one back with the focus on the link.
+    const conditions = screen.getAllByRole('button', { name: dict.voucherTicket.conditions })[0];
+    await userEvent.click(conditions);
+    await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    await expect(dialog).not.toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(conditions).toHaveFocus());
+    await expect(dialog).toBeVisible();
     await userEvent.click(screen.getByRole('radio', { name: LISTED[1].title }));
     await expect(args.onPick).toHaveBeenCalledWith('FREESHIP');
     await expect(screen.getByRole('radio', { name: LISTED[1].title })).toBeChecked();
