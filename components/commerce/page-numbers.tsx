@@ -1,8 +1,23 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import {
-  Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
+  Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
 } from '@/components/ui/pagination';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+
+/** The most numbers a row draws in full; a longer list's row takes no more places than this, which is what fits a phone. */
+const ALL_SHOWN = 7;
+
+/**
+ * The page numbers a row shows, the gaps between them being "…" (#493): the first, the last, the current page and its
+ * neighbours. By either end it is three numbers at each end, as the frames draw page 1 of 14.
+ */
+function shownPages(page: number, pageCount: number): number[] {
+  const byAnEnd = page <= 2 || page >= pageCount - 1;
+  const atEachEnd = byAnEnd ? 3 : 1;
+  return Array.from({ length: pageCount }, (_, i) => i + 1).filter((n) =>
+    pageCount <= ALL_SHOWN || n <= atEachEnd || n > pageCount - atEachEnd || Math.abs(n - page) <= 1);
+}
 
 /**
  * The numbered pages under a paged list, each a link (`1098:70980`, `1253:43419`): the product list, the search
@@ -22,16 +37,18 @@ export function PageNumbers({ page, pageCount, hrefFor, dict, className }: {
   if (pageCount <= 1) return null;
   const t = dict.collection.pagination;
   return (
-    // shortcut: every page number is drawn; add the kit's ellipsis when a list runs past about seven pages.
     <Pagination aria-label={t.label} className={className}>
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious render={<Link href={hrefFor(Math.max(1, page - 1))} />} aria-label={t.previous} disabled={page === 1} />
         </PaginationItem>
-        {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
-          <PaginationItem key={n}>
-            <PaginationLink render={<Link href={hrefFor(n)} />} isActive={n === page}>{n}</PaginationLink>
-          </PaginationItem>
+        {shownPages(page, pageCount).map((n, i, shown) => (
+          <Fragment key={n}>
+            {i > 0 && n - shown[i - 1] > 1 ? <PaginationItem aria-hidden><PaginationEllipsis /></PaginationItem> : null}
+            <PaginationItem>
+              <PaginationLink render={<Link href={hrefFor(n)} />} isActive={n === page}>{n}</PaginationLink>
+            </PaginationItem>
+          </Fragment>
         ))}
         <PaginationItem>
           <PaginationNext render={<Link href={hrefFor(Math.min(pageCount, page + 1))} />} aria-label={t.next} disabled={page === pageCount} />
