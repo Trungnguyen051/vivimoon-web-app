@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Waits for the full CI check of a pushed branch and prints `HEAD <sha>`, the run's link and its result; exits non-zero
-# unless every check passed. A red run also names its failed jobs and says when only pictures are new or changed.
+# unless every check passed. A red run also names its failed jobs and says when only pictures are new or changed;
+# a cancelled one says whether a newer push replaced it, and names no jobs.
 # The output is the branch's proof that the full suites ran (docs/agents/checks.md).
 # A branch with an open PR gets a run on every push, so that run is the one waited for; a branch with none (a ticket
 # branch of a multi-ticket build) has a run requested for it. Takes about 3 minutes: run it in the background,
@@ -40,11 +41,12 @@ conclusion=$(gh run view "$id" --json conclusion --jq .conclusion)
 [ "$conclusion" = success ] && exit
 # A cancelled run is no verdict on the code, so its jobs are not listed. A push while CI runs cancels the run before it.
 if [ "$conclusion" = cancelled ]; then
-  now=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+  now=$(git ls-remote origin "refs/heads/$branch" | cut -f1) || now=
   if [ -n "$now" ] && [ "$now" != "$sha" ]; then
     echo "Replaced by a newer push ($now). Next: scripts/ci-run.sh $branch"
   else
-    echo "Cancelled, with no newer push. Next: gh run rerun $id"
+    # Not `gh run rerun`: it would cancel the other run in its turn.
+    echo "Cancelled, with no newer push seen: another run was asked for, or someone stopped it. Next: gh run list --workflow ci.yml --branch $branch --limit 3, and wait for a run in progress before asking for one."
   fi
   exit 1
 fi
