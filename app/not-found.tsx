@@ -7,7 +7,7 @@ import { SiteDocument } from './site-document';
 
 /**
  * The last-resort 404: an address whose first part is not a language, and whose file the proxy lets through
- * (`/images/missing.jpg`). The root layout itself rejected it, so there is no layout above this page and no language to build
+ * (`/foo/bar.png`). The root layout itself rejected it, so there is no layout above this page and no language to build
  * the header and footer from: it draws the document itself, in the default language.
  *
  * Everything under a language is answered by `[locale]/not-found.tsx`, which keeps the storefront around it, and so is a
