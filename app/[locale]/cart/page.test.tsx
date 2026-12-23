@@ -412,7 +412,7 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
     await waitFor(() => expect(useCartStore.getState().voucherCode).toBeUndefined());
   });
 
-  it('shows "Điều kiện" with the voucher\'s title and terms, and closes', async () => {
+  it('opens "Điều kiện voucher" from a voucher row with its conditions and no use button, and closes', async () => {
     realPricing();
     const lines = AQUA_AND_HAZEL();
     useCartStore.setState({ lines, hydrated: true });
@@ -421,9 +421,11 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
     const first = priced.vouchers!.find((v) => v.usable !== false)!;
     const [button] = await screen.findAllByRole('button', { name: 'Conditions' }, { timeout: 2000 });
     fireEvent.click(button);
-    const dialog = await screen.findByRole('dialog');
+    const words = getDictionary('en').voucherTicket;
+    const dialog = await screen.findByRole('dialog', { name: words.termsTitle });
     expect(within(dialog).getByText(first.title)).toBeInTheDocument();
     expect(within(dialog).getByText(first.description)).toBeInTheDocument();
+    for (const name of [words.use, words.useNow]) expect(within(dialog).queryByRole('button', { name })).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

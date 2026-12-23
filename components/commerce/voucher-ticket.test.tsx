@@ -41,21 +41,34 @@ describe('VoucherTicket', () => {
     expect(screen.getByText(fillCount(dict.expires, 1, locale))).toBeInTheDocument();
   });
 
-  it.each(locales)('opens the voucher\'s title and terms from "Điều kiện" and closes, in every placement, in %s', async (locale) => {
-    const dict = getDictionary(locale).voucherTicket;
-    const voucher = { ...WELCOME, description: 'Terms: the backend\'s text.' };
-    for (const placement of ['welcome', 'cart'] as const) {
-      const { unmount } = render(<VoucherTicket voucher={voucher} locale={locale} dict={dict} placement={placement} />);
+  it.each(locales.flatMap((locale) => (['welcome', 'cart', 'popup', 'wallet'] as const).map((placement) => [placement, locale] as const)))(
+    'opens "Điều kiện voucher" from "Điều kiện" with the ticket and its terms, use buttons in the wallet only, and closes (%s, %s)',
+    async (placement, locale) => {
+      const dict = getDictionary(locale).voucherTicket;
+      const voucher = { ...WELCOME, description: 'The backend\'s text.', terms: ['Áp dụng cho mọi lens.', 'Mỗi tài khoản dùng 1 lần.'] };
+      // The wallet leaves `onUse` out until the cart has loaded: its buttons are drawn all the same.
+      render(inGroup(<VoucherTicket voucher={voucher} locale={locale} dict={dict} placement={placement} />));
       const button = screen.getByRole('button', { name: dict.conditions });
       expect(button).toHaveAccessibleDescription(WELCOME.title);
       await userEvent.click(button);
-      const dialog = await screen.findByRole('dialog');
+      const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
       expect(within(dialog).getByText(voucher.title)).toBeInTheDocument();
-      expect(within(dialog).getByText(voucher.description)).toBeInTheDocument();
+      expect(within(dialog).getAllByRole('listitem').map((li) => li.textContent)).toEqual(voucher.terms);
+      expect(within(dialog).queryByText(voucher.description)).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument();
+      for (const name of [dict.use, dict.useNow]) expect(within(dialog).queryAllByRole('button', { name })).toHaveLength(placement === 'wallet' ? 1 : 0);
       await userEvent.click(within(dialog).getByRole('button', { name: dict.close }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      unmount();
-    }
+    },
+  );
+
+  it.each(['welcome', 'cart', 'popup'] as const)('shows the description when the read sends no terms (%s)', async (placement) => {
+    const dict = getDictionary('vi').voucherTicket;
+    render(inGroup(<VoucherTicket voucher={{ ...WELCOME, description: 'Mô tả của voucher.' }} locale="vi" dict={dict} placement={placement} />));
+    await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
+    const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+    expect(within(dialog).getByText('Mô tả của voucher.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('list')).not.toBeInTheDocument();
   });
 
   describe('as a cart row', () => {
@@ -88,7 +101,7 @@ describe('VoucherTicket', () => {
       await userEvent.click(screen.getByRole('radio'));
       expect(onPick).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
-      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: dict.termsTitle })).toBeInTheDocument();
     });
   });
 
@@ -107,7 +120,7 @@ describe('VoucherTicket', () => {
       render(inGroup(<VoucherTicket voucher={{ ...WELCOME, usable: false, missing: 5_000 }} locale="vi" dict={dict} placement="popup" />));
       expect(screen.getByRole('radio')).toHaveAttribute('aria-disabled', 'true');
       await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
-      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(await screen.findByRole('dialog', { name: dict.termsTitle })).toBeInTheDocument();
     });
   });
 

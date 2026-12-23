@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => 
 
 const DAY = 86_400_000;
 const WALLET: Voucher[] = [
-  { code: 'VIVI10', title: 'Giảm 50K cho đơn đầu tiên', description: 'Giảm 50.000₫ cho đơn đầu tiên từ 300.000₫', type: 'fixed', value: 50_000, minSpend: 300_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
+  { code: 'VIVI10', title: 'Giảm 50K cho đơn đầu tiên', description: 'Giảm 50.000₫ cho đơn đầu tiên từ 300.000₫', type: 'fixed', value: 50_000, minSpend: 300_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active', terms: ['Áp dụng cho đơn đầu tiên của tài khoản.', 'Giảm 50.000₫ / đơn.'] },
   { code: 'FREESHIP', title: 'Miễn phí vận chuyển', description: 'Miễn phí vận chuyển cho mọi đơn', type: 'shipping', value: 50_000, expiresAt: new Date(Date.now() + 30 * DAY).toISOString(), status: 'active' },
 ];
 const MEMBER = { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], next: { tier: 'vilenser', remaining: 1_500_000 }, topTierBenefit: '' };
@@ -69,8 +69,9 @@ describe('welcome', () => {
     expect(screen.getByRole('button', { name: dict.auth.welcome.shop })).toHaveFocus();
     await userEvent.click(conditions[0]);
     // The terms open over the pop-up, with a close button of their own.
-    const terms = (await screen.findAllByRole('dialog')).at(-1)!;
-    expect(within(terms).getByText(WALLET[0].description)).toBeInTheDocument();
+    const terms = await screen.findByRole('dialog', { name: dict.voucherTicket.termsTitle });
+    expect(within(terms).getAllByRole('listitem').map((li) => li.textContent)).toEqual(WALLET[0].terms);
+    for (const name of [dict.voucherTicket.use, dict.voucherTicket.useNow]) expect(within(terms).queryByRole('button', { name })).not.toBeInTheDocument();
     await userEvent.click(within(terms).getByRole('button', { name: dict.voucherTicket.close }));
     await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
   });

@@ -12,17 +12,18 @@ import { cn } from '@/lib/utils/cn';
 import { DAY_MS } from '@/lib/vouchers/wallet';
 import { Button } from '@/components/ui/button';
 import { RadioGroupItem } from '@/components/ui/radio-group';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 
 /**
  * Where a ticket is drawn: the sign-up welcome step, a row of the cart's "Mã giảm giá" card, the mobile voucher pop-up, a card of
- * the Voucher Wallet, or the wallet's terms pop-up (the same card again, its "Điều kiện" drawn but inert).
+ * the Voucher Wallet, or inside the "Điều kiện voucher" pop-up (the wallet's card again, its "Điều kiện" drawn but inert): `wallet-terms`
+ * when the wallet opened it, `terms`, without "Dùng", when any other placement did.
  */
-type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup' | 'wallet' | 'terms';
+type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup' | 'wallet' | 'terms' | 'wallet-terms';
 
 /**
- * @summary One voucher drawn as a ticket, with its "Điều kiện" dialog; in the cart row it is also a radio to pick it.
+ * @summary One voucher drawn as a ticket, with the "Điều kiện voucher" pop-up behind its "Điều kiện"; in the cart row it is also a radio to pick it.
  *
  * The shared ticket (spec #343, #399), as the frames draw it: the welcome step (desktop 1196:24876
  * has no code, mobile 1430:29436 adds it to its second line) and the cart's row (1097:65807
@@ -35,9 +36,11 @@ type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup' | 'wallet' | 'terms';
  * `placement="wallet"` is the Voucher Wallet's card (`1296:29766`, `1355:26643`: the cart's ticket with a button where the radio is):
  * the condition and code on both widths, "HSD {date}" or, in red, "Còn {n} ngày · HSD {date}" when `daysLeft` is there, "Điều kiện"
  * and "Dùng" (`onUse`). A used one is faded with the order it went to (a link to `usedHref`) and a grey "Đã dùng" pill; an expired one
- * is faded with a grey "Hết hạn" pill. Its "Điều kiện" opens the wallet's terms pop-up (`1296:30483`, `1355:27125`): the ticket
- * again as the frames draw it (its own "Điều kiện", inert as the terms are already open, and "Dùng", which does what "Sử dụng ngay" does),
- * the voucher's `terms` as a list (its description when it has none) and "Sử dụng ngay" on a usable one.
+ * is faded with a grey "Hết hạn" pill.
+ *
+ * "Điều kiện" opens one pop-up in every placement, "Điều kiện voucher" (`1296:30483`, `1355:27125`): the wallet's card again as the frames
+ * draw it (its own "Điều kiện" inert, as the terms are already open) and the voucher's `terms` as a list, or its description when it has
+ * none. Only the wallet's has "Sử dụng ngay", and "Dùng" on its card, which does the same (spec #526, answer 24).
  */
 export function VoucherTicket({
   voucher,
@@ -61,8 +64,10 @@ export function VoucherTicket({
   const [open, setOpen] = useState(false);
   const inCart = placement === 'cart';
   const popup = placement === 'popup';
-  const terms = placement === 'terms';
-  const wallet = placement === 'wallet' || terms;
+  // Only the wallet has something for "Dùng" to do; `onUse` cannot say so, as the wallet leaves it out until the cart has loaded.
+  const usesVoucher = placement === 'wallet' || placement === 'wallet-terms';
+  const terms = placement === 'terms' || placement === 'wallet-terms';
+  const wallet = usesVoucher || terms;
   const active = voucher.status === 'active';
   const faded = wallet && !active;
   const greyed = voucher.usable === false;
@@ -142,7 +147,7 @@ export function VoucherTicket({
             aria-labelledby={titleId}
           />
         ) : null}
-        {wallet ? (
+        {usesVoucher ? (
           active ? (
             <Button type="button" size="sm" tone="gold" aria-describedby={titleId} disabled={!onUse} onClick={() => onUse?.(voucher)}>{dict.use}</Button>
           ) : (
@@ -151,11 +156,11 @@ export function VoucherTicket({
           )
         ) : null}
       </div>
-      {terms ? null : placement === 'wallet' ? (
+      {terms ? null : (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent closeLabel={dict.close} className="max-lg:gap-4">
             <DialogTitle>{dict.termsTitle}</DialogTitle>
-            <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement="terms" onUse={useFromPopup} usedHref={usedHref} />
+            <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement={usesVoucher ? 'wallet-terms' : 'terms'} onUse={useFromPopup} usedHref={usedHref} />
             <DialogDescription render={<div />} className="text-neutral-2">
               {voucher.terms?.length ? (
                 <ul className="flex list-disc flex-col gap-2 pl-5 max-lg:text-body-14">
@@ -165,7 +170,7 @@ export function VoucherTicket({
                 <p>{voucher.description}</p>
               )}
             </DialogDescription>
-            {active ? (
+            {usesVoucher && active ? (
               <Button
                 type="button" tone="gold" size="lg" className="w-full" disabled={!useFromPopup}
                 onClick={useFromPopup}
@@ -173,15 +178,6 @@ export function VoucherTicket({
                 {dict.useNow}
               </Button>
             ) : null}
-          </DialogContent>
-        </Dialog>
-      ) : (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent closeLabel={dict.close}>
-            <DialogHeader>
-              <DialogTitle>{voucher.title}</DialogTitle>
-              <DialogDescription>{voucher.description}</DialogDescription>
-            </DialogHeader>
           </DialogContent>
         </Dialog>
       )}
