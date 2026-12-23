@@ -19,18 +19,32 @@ export type MakeupLookCard = {
   href: string;
 };
 
-function LookVideo({ src, title, playing, onToggle, onPlayingChange, dict }: {
+function LookVideo({ src, title, playing, onPlay, onPause, dict }: {
   src: string;
   /** The look's, which names the button. */
   title: string;
   playing: boolean;
-  onToggle: (video: HTMLVideoElement) => void;
-  onPlayingChange: (playing: boolean) => void;
+  /** The video's own events, which say what plays: a refused or interrupted `play()` leaves no card looking as if it played. */
+  onPlay: (video: HTMLVideoElement) => void;
+  onPause: () => void;
   dict: Dictionary['articles']['makeupLooks'];
 }) {
   const video = useRef<HTMLVideoElement>(null);
   // The picture stays until a frame is there to replace it, and comes back at the end. A pause keeps the paused frame.
   const [started, setStarted] = useState(false);
+  // Between a play and its first frame the video only loads: the round stays, and pulses. A stall later on keeps the frame alone.
+  const [running, setRunning] = useState(false);
+
+  function toggle() {
+    const player = video.current!;
+    if (!player.paused) {
+      player.pause();
+      return;
+    }
+    // After a failure only a fresh load can play.
+    if (player.error) player.load();
+    player.play().catch(() => {});
+  }
 
   return (
     <>
@@ -40,9 +54,15 @@ function LookVideo({ src, title, playing, onToggle, onPlayingChange, dict }: {
         preload="none"
         playsInline
         className={cn('absolute inset-0 size-full object-cover', !started && 'invisible')}
-        onPlay={() => onPlayingChange(true)}
-        onPlaying={() => setStarted(true)}
-        onPause={() => onPlayingChange(false)}
+        onPlay={(event) => {
+          setRunning(false);
+          onPlay(event.currentTarget);
+        }}
+        onPlaying={() => {
+          setStarted(true);
+          setRunning(true);
+        }}
+        onPause={onPause}
         onEnded={() => setStarted(false)}
         onError={(event) => {
           setStarted(false);
@@ -54,10 +74,10 @@ function LookVideo({ src, title, playing, onToggle, onPlayingChange, dict }: {
       <button
         type="button"
         aria-label={fill(playing ? dict.pause : dict.play, { title })}
-        onClick={() => onToggle(video.current!)}
+        onClick={toggle}
         className="absolute inset-0 flex items-center justify-center rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <span className={cn('flex size-11 items-center justify-center rounded-full bg-neutral-1/50 text-white', playing && 'invisible')}>
+        <span className={cn('flex size-11 items-center justify-center rounded-full bg-neutral-1/50 text-white', playing && (running ? 'invisible' : 'animate-pulse'))}>
           <Play aria-hidden className="size-6 stroke-2" />
         </span>
       </button>
@@ -73,7 +93,8 @@ function LookVideo({ src, title, playing, onToggle, onPlayingChange, dict }: {
  *
  * Differences from the frames (spec #499, Departs from Figma): row 9, five cards cut by the page's edge are a row that scrolls,
  * with no arrows; row 10, no playing state is drawn, so the video fills the picture, the play button hides, a press pauses and no
- * control bar shows; row 14, every phone card is 318 high.
+ * control bar shows; row 14, every phone card is 318 high. Nor is loading drawn: the play button pulses until the video runs, and
+ * a press then cancels. A video that cannot load goes back to its picture, with no message.
  *
  * @summary The Makeup Looks as a swiping row of cards that play their video in place.
  */
@@ -96,17 +117,11 @@ export function MakeupLooks({ looks, allHref, dict }: {
     return () => observer.disconnect();
   }, []);
 
-  /** The videos' own events say what plays, so a refused or interrupted `play()` leaves no card looking as if it played. */
-  function toggle(video: HTMLVideoElement) {
-    if (!video.paused) {
-      video.pause();
-      return;
-    }
+  /** One at a time, however the video was started: its button, or a media key that knows no button. */
+  function started(id: string, video: HTMLVideoElement) {
     if (current.current !== video) current.current?.pause();
     current.current = video;
-    // After a failure only a fresh load can play.
-    if (video.error) video.load();
-    video.play().catch(() => {});
+    setPlayingId(id);
   }
 
   return (
@@ -138,8 +153,8 @@ export function MakeupLooks({ looks, allHref, dict }: {
                   src={look.video}
                   title={look.title}
                   playing={playingId === look.id}
-                  onToggle={toggle}
-                  onPlayingChange={(on) => setPlayingId((id) => (on ? look.id : id === look.id ? null : id))}
+                  onPlay={(video) => started(look.id, video)}
+                  onPause={() => setPlayingId((id) => (id === look.id ? null : id))}
                   dict={dict}
                 />
               ) : null}
