@@ -116,7 +116,13 @@ export function ArticleResults({ articles, words, headed, tight, locale, dict }:
  *
  * @summary The results page's "nothing found".
  */
-export function NothingFound({ opening, locale, dict }: { opening: SearchOpening; locale: Locale; dict: Dictionary }) {
+export function NothingFound({ opening, words, locale, dict }: {
+  opening: SearchOpening;
+  /** The words searched for. */
+  words: string;
+  locale: Locale;
+  dict: Dictionary;
+}) {
   const t = dict.search;
   return (
     <>
@@ -133,7 +139,7 @@ export function NothingFound({ opening, locale, dict }: { opening: SearchOpening
       ) : null}
       {opening.lenses.length > 0 ? (
         <Block title={t.suggested} headed tight>
-          <LensGrid lenses={opening.lenses} locale={locale} dict={dict} />
+          <LensGrid lenses={opening.lenses} words={words} locale={locale} dict={dict} />
         </Block>
       ) : null}
     </>

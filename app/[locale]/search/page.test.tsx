@@ -307,6 +307,16 @@ describe.each(locales)('the results page (%s)', (locale) => {
     for (const [event] of track.mock.calls) expect(event.params).toEqual({ item_list_id: 'search', items: expect.any(Array) });
   });
 
+  it('reports the suggested lenses again for another Search that finds nothing, and never its words', async () => {
+    const page = await open(`/${locale}/search?q=zzqx`);
+    const suggested = lensSlugs();
+    page.rerender(await SearchPage(propsAt(`/${locale}/search?q=qqxz`)));
+    expect(suggested.length).toBeGreaterThan(0);
+    expect(lensSlugs()).toEqual(suggested);
+    expect(track).toHaveBeenCalledTimes(2);
+    for (const [event] of track.mock.calls) expect(event.params).toEqual({ item_list_id: 'search', items: expect.any(Array) });
+  });
+
   it.each(['', '?q=', '?q=%20%20', '?tab=lens', `?q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('opens the product list without words (%s)', async (query) => {
     await expect(SearchPage(propsAt(`/${locale}/search${query}`)))
       .rejects.toMatchObject({ digest: expect.stringContaining(`;/${locale}/collection/all-lenses;`) });
