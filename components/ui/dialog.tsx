@@ -45,18 +45,26 @@ function DialogOverlay({
   )
 }
 
+export type CloseButtonProps =
+  | {
+      /** The X, shown unless this is `false`. */
+      showCloseButton?: true
+      /** The close button has only an icon, so this is its whole accessible name. */
+      closeLabel: string
+    }
+  | {
+      /** Set to `false` when the pop-up's own buttons are the only way out. */
+      showCloseButton: false
+      closeLabel?: never
+    }
+
 function DialogContent({
   className,
   children,
-  closeLabel = "Close",
+  closeLabel,
   showCloseButton = true,
   ...props
-}: DialogPrimitive.Popup.Props & {
-  /** The close button has only an icon, so this is its whole accessible name. */
-  closeLabel?: string
-  /** Set to `false` when the dialog's own buttons are the only way out. */
-  showCloseButton?: boolean
-}) {
+}: DialogPrimitive.Popup.Props & CloseButtonProps) {
   return (
     <DialogPortal>
       <DialogOverlay />

@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils/cn"
+import type { CloseButtonProps } from "./dialog"
 import { XClose } from "@untitledui/icons"
 
 /**
@@ -45,18 +46,14 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 function SheetContent({
   className,
   children,
-  closeLabel = "Close",
+  closeLabel,
   side = "right",
   showCloseButton = true,
   showOverlay = true,
   ...props
-}: SheetPrimitive.Popup.Props & {
-  /** The close button has only an icon, so this is its whole accessible name. */
-  closeLabel?: string
+}: SheetPrimitive.Popup.Props & CloseButtonProps & {
   /** `none` slides from no edge: the sheet fades in place, wherever the caller's className puts it (the mobile menu, #335). */
   side?: "top" | "right" | "bottom" | "left" | "none"
-  /** Show the X button in the corner; hide it only when the content offers its own way to close. */
-  showCloseButton?: boolean
   /** Dim the page behind the sheet; turn off when the sheet sits inside an already dimmed area. */
   showOverlay?: boolean
 }) {

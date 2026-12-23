@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, ChevronUp } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
@@ -10,7 +10,7 @@ import { apiRequest } from '@/lib/api/client';
 import { qrExpiresAt } from '@/lib/orders/qr-hold';
 import { showToast } from '@/features/toast/toast-store';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
@@ -44,6 +44,7 @@ export function QrTransferView({
   const [error, setError] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const cancelButton = useRef<HTMLButtonElement>(null);
 
   const remaining = qrExpiresAt(order) - now;
   const expired = order.payment.status === 'expired' || remaining <= 0;
@@ -128,7 +129,11 @@ export function QrTransferView({
           {error ? <p role="alert" className="text-body-14 text-red-2">{t.failed}</p> : null}
           {/* Cancel first side by side; stacked on a phone with the confirm on top. */}
           <div className="flex w-full flex-col-reverse gap-2 lg:flex-row lg:justify-center lg:gap-6">
-            <Button type="button" variant="outline" tone="red" size="lg" disabled={busy} onClick={() => setConfirming(true)} className="w-full lg:w-auto">
+            {/* Focus comes back here as the cancel is sent, so it stays focusable while off; that makes it `aria-disabled`, which the kit's `disabled:` colours miss. */}
+            <Button
+              ref={cancelButton} type="button" variant="outline" tone="red" size="lg" disabled={busy} focusableWhenDisabled onClick={() => setConfirming(true)}
+              className="w-full aria-disabled:pointer-events-none aria-disabled:border-neutral-4 aria-disabled:text-neutral-4 lg:w-auto"
+            >
               {t.cancel}
             </Button>
             {expired ? (
@@ -175,18 +180,19 @@ export function QrTransferView({
         </section>
       </div>
       {/* "Huỷ đơn hàng" asks first (owner, on #411), then cancels at once as before. */}
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t.cancelTitle}</DialogTitle>
-            <DialogDescription>{t.cancelBody}</DialogDescription>
-          </DialogHeader>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        {/* Named, as Safari does not focus a tapped button. */}
+        <AlertDialogContent closeLabel={dict.common.close} finalFocus={cancelButton}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.cancelTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{t.cancelBody}</AlertDialogDescription>
+          </AlertDialogHeader>
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>{t.cancelKeep}</Button>
             <Button tone="red" className="flex-1" disabled={busy} onClick={() => { setConfirming(false); void act('cancel'); }}>{t.cancel}</Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageContainer>
   );
 }
