@@ -4,6 +4,5 @@
  */
 export type {
   Currency,
-  Variant,
   Product,
 } from '@/lib/api/schemas/catalog';
