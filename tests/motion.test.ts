@@ -19,6 +19,7 @@ const TOKENS = {
 /** Files converted to the vocabulary. A later area adds each file it converts. */
 const CONVERTED = [
   'components/ui/sheet.tsx',
+  'components/ui/drawer.tsx',
   'components/ui/accordion.tsx',
   'components/ui/navigation-menu.tsx',
   'components/layout/announcement-bar.tsx',

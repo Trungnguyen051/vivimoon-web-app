@@ -474,7 +474,7 @@ export const en = {
   },
   favorites: {
     title: 'Favorites', empty: 'You have no favorites yet.',
-    add: 'Add to favorites', remove: 'Remove from favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
+    add: 'Add to favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
   quickAdd: { title: 'Quick add to cart', details: 'View details' },

@@ -220,7 +220,7 @@ describe('the mobile filter sheet (#371)', () => {
     return screen.findByRole('dialog', { name: dict.filters.sidebar.title });
   };
 
-  it('opens from "Bộ lọc" as the kit’s Sheet titled "Bộ lọc", with the groups and "Áp dụng"', async () => {
+  it('opens from "Bộ lọc" as the kit’s Drawer titled "Bộ lọc", with the groups and "Áp dụng"', async () => {
     await open('/vi/collection/all-lenses');
     const sheet = await openSheet();
     for (const g of FILTER_GROUPS) expect(within(sheet).getByRole('button', { name: g.name(dict) })).toBeInTheDocument();

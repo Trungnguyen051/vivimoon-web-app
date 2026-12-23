@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, waitFor } from 'storybook/test';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { scrollsBeforeItCloses, swipeCloses } from '@/components/ui/drawer-play';
 import { CollectionFiltersSheet } from './collection-filters';
 
 const dict = getDictionary('vi');
@@ -11,7 +12,7 @@ const optionOf = (id: string, i = 0) => groups.find((g) => g.id === id)!.options
 
 /**
  * The product list's filters on a phone, fed by the mock Listing read: "Bộ lọc" opens the kit's
- * bottom Sheet (`1253:44173`, `1253:50001`) with the power box first, then the groups, and
+ * Drawer (`1253:44173`, `1253:50001`) with the power box first, then the groups, and
  * "Áp dụng" fixed at the bottom.
  * Each story opens it; the sheet renders in a portal, outside the story's canvas.
  */
@@ -55,5 +56,31 @@ export const ScrolledMobile: Story = {
     // toBeVisible ignores scroll clipping; the last option must sit above the fixed "Áp dụng" bar.
     await waitFor(async () => expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(apply.getBoundingClientRect().top));
     await waitFor(async () => expect(apply).toBeVisible());
+  },
+};
+
+/** @summary Check on a phone that a swipe down closes the filters and drops what was not applied, as the X does, and that the long list scrolls first. */
+export const SwipeClosesMobile: Story = {
+  tags: ['!manifest'],
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas, userEvent }) => {
+    const t = dict.filters.sidebar;
+    const opener = canvas.getByRole('button', { name: t.title });
+    const open = async () => {
+      await userEvent.click(opener);
+      return screen.findByRole('dialog', { name: t.title });
+    };
+    const pick = () => screen.getByRole('radio', { name: optionOf('material').label.vi });
+
+    let sheet = await open();
+    await userEvent.click(pick());
+    await expect(pick()).toBeChecked();
+    await swipeCloses(sheet, opener);
+
+    sheet = await open();
+    await expect(pick()).not.toBeChecked();
+    // The height a 375 by 667 phone leaves it.
+    sheet.style.maxHeight = '587px';
+    await scrollsBeforeItCloses(sheet, opener);
   },
 };

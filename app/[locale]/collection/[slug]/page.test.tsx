@@ -284,6 +284,28 @@ describe('the product list page (spec #365, #368)', () => {
       expect(replace).not.toHaveBeenCalled();
     });
 
+    it.each(locales)('the button is announced as open or closed, and names the column it opens, never as pressed (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      await open(`/${locale}/collection/all-lenses`, locale);
+      const hide = screen.getByRole('button', { name: dict.filters.hide, expanded: true });
+      expect(hide).toHaveAttribute('aria-controls', screen.getByRole('complementary').id);
+      expect(hide).not.toHaveAttribute('aria-pressed');
+
+      await userEvent.click(hide);
+      const show = screen.getByRole('button', { name: dict.filters.show, expanded: false });
+      expect(show).toHaveFocus();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toHaveFocus();
+    });
+
+    it.each(locales)('"Bộ lọc" on a phone is announced as opening a pop-up, never as pressed (%s)', async (locale) => {
+      const dict = getDictionary(locale);
+      await open(`/${locale}/collection/all-lenses`, locale);
+      const trigger = screen.getByRole('button', { name: dict.filters.sidebar.title });
+      expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(trigger).not.toHaveAttribute('aria-pressed');
+    });
+
     it('shows the filters again on a new visit', async () => {
       const dict = getDictionary('vi');
       await open('/vi/collection/all-lenses');

@@ -8,6 +8,7 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * Use to see both states of the filter toggle; mirrors the kit's frame (#275), Shown then Hidden.
+ * Drawn bare here, for the look only: on a page render it through `CollapsibleTrigger`, as `ListingFrame` does, or `DrawerTrigger`.
  *
  * @summary Shown and hidden filter toggles.
  */

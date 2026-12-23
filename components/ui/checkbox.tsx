@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils/cn';
  * the filter rows, 10px apart).
  * `indeterminate` is for a "select all" whose list is only partly ticked: announced as mixed and drawn as the ticked box with a
  * white dash (Figma's set 584:1524 has only Off and On, spec #446). Keep `checked` false with it, so that pressing it ticks.
- * Use `FilterToggle` instead for a button that switches a panel on or off.
+ * Use `Collapsible` instead for a button that shows or hides a panel.
  *
  * @summary Checkbox in the kit's style, with a "some selected" state.
  */

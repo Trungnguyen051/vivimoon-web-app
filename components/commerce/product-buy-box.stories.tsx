@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, waitFor } from 'storybook/test';
+import { useState } from 'react';
+import { expect, fn, screen, waitFor } from 'storybook/test';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -8,6 +9,8 @@ import { useGuestRxStore } from '@/features/session/default-rx';
 import { useCartStore } from '@/features/cart/cart-store';
 import { ToastHost } from '@/features/toast/toast-host';
 import { chipPower } from '@/lib/products/rx-ranges';
+import { Button } from '@/components/ui/button';
+import { swipeCloses } from '@/components/ui/drawer-play';
 import { hintLetsGo } from './power-hint-play';
 import { LensViewer } from './lens-viewer';
 import { PowerSheet, ProductBuyBox } from './product-buy-box';
@@ -59,9 +62,15 @@ export const NoBarDesktop: Story = {
 };
 
 /** The sheet opened by the bar, holding the page's choice. */
-function OpenSheet() {
+function OpenSheet({ closed = false }: { closed?: boolean }) {
   const box = useBuyBox(lens.powers);
-  return <PowerSheet open onOpenChange={fn()} product={lens} locale="vi" dict={dict} box={box} onAdded={fn()} />;
+  const [open, setOpen] = useState(!closed);
+  return (
+    <>
+      {closed ? <Button tone="black" onClick={() => setOpen(true)}>{lens.name}</Button> : null}
+      <PowerSheet open={open} onOpenChange={setOpen} product={lens} locale="vi" dict={dict} box={box} onAdded={fn()} />
+    </>
+  );
 }
 
 /** @summary Use when a phone shopper taps the bar with the power grid off screen: the "Chọn độ cận" sheet with the page's choice, no "Chi tiết" (1129:4497). */
@@ -78,6 +87,18 @@ export const ChooseRxSheetMobile: Story = {
     await expect(sheet).toHaveTextContent(dict.pdp.chooseRx);
     await expect(sheet).toHaveTextContent(lens.name);
     await expect(sheet).not.toHaveTextContent(dict.collection.card.details);
+  },
+};
+
+/** @summary Check on a phone that a swipe down from its title closes the "Chọn độ cận" sheet. */
+export const SwipeClosesMobile: Story = {
+  tags: ['!manifest'],
+  globals: { viewport: { value: 'mobile' } },
+  render: () => <OpenSheet closed />,
+  play: async ({ canvas, userEvent }) => {
+    const opener = canvas.getByRole('button', { name: lens.name });
+    await userEvent.click(opener);
+    await swipeCloses(await screen.findByRole('dialog', { name: dict.pdp.chooseRx }), opener);
   },
 };
 

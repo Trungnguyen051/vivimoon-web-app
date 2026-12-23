@@ -22,7 +22,7 @@ const unauthorized = () => Promise.resolve(new Response(JSON.stringify({ ok: fal
 
 const MEMBER = { id: 'u-001', name: 'Mai', phone: '0912345678' };
 const renderHeart = (locale: Locale = 'en') =>
-  render(<><FavoriteButton productId="p-hazel" dict={getDictionary(locale).favorites} iconOnly /><AuthPopupMount locale={locale} /></>);
+  render(<><FavoriteButton productId="p-hazel" dict={getDictionary(locale).favorites} /><AuthPopupMount locale={locale} /></>);
 // `hidden`: while the pop-up is open, the page under it is hidden from assistive tech.
 const heart = (locale: Locale = 'en') => screen.getByRole('button', { name: getDictionary(locale).favorites.add, hidden: true });
 
@@ -75,6 +75,19 @@ describe('FavoriteButton', () => {
     await userEvent.click(heart(locale));
     expect(lastToast()).toMatchObject({ tone: 'error', message: getDictionary(locale).favorites.saveFailed });
     expect(heart(locale)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('turns on only once the save has succeeded, not on the press', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    let save!: () => void;
+    const saved = new Promise<void>((resolve) => { save = resolve; });
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => (init?.method === 'POST' ? saved.then(() => ok(null)) : ok([])));
+    renderHeart();
+    await userEvent.click(heart());
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+    expect(heart()).toHaveAttribute('aria-pressed', 'false');
+    save();
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
   });
 
   it('shows no toast when the session ended: the sign-in pop-up is the answer', async () => {

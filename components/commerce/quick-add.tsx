@@ -7,7 +7,7 @@ import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { buttonVariants } from '@/components/ui/button';
 import { AddToCart, type OnAdded } from './add-to-cart';
 import type { BuyBoxState } from './use-buy-box';
@@ -21,7 +21,7 @@ const ARROW_CLASS =
 
 /**
  * "Thêm vào giỏ" on a product card or a cart row: quick-add, the kit's Dialog on desktop (Figma
- * 1095:20870, 1095:22102) and its bottom Sheet on mobile (1127:1444, 1127:1969), titled "Thêm nhanh
+ * 1095:20870, 1095:22102) and its Drawer on mobile (1127:1444, 1127:1969), titled "Thêm nhanh
  * vào giỏ" on both. Its body is the buy box (`AddToCart`); after "Thêm vào giỏ" it closes and the
  * picture flies to the header's cart (spec #384). No caller gets a variant of its own.
  *
@@ -66,16 +66,16 @@ export function QuickAdd({
       </DialogContent>
     </Dialog>
   ) : (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={trigger}>{label}</SheetTrigger>
-      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-3xl">
-        <SheetHeader>
+    <Drawer open={open} onOpenChange={setOpen}>
+      <DrawerTrigger render={trigger}>{label}</DrawerTrigger>
+      <DrawerContent closeLabel={dict.common.close} className="max-h-[92dvh]">
+        <DrawerHeader>
           {/* "Thêm nhanh vào giỏ" on every state; the frames' "Xem nhanh sản phẩm" is not followed (spec #384, #315). */}
-          <SheetTitle className="text-body-18 text-neutral-1">{dict.quickAdd.title}</SheetTitle>
-        </SheetHeader>
+          <DrawerTitle className="text-body-18 text-neutral-1">{dict.quickAdd.title}</DrawerTitle>
+        </DrawerHeader>
         <MobileBody product={product} locale={locale} dict={dict} onClose={close} />
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -166,7 +166,7 @@ export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps 
   const picture = useRef<HTMLDivElement>(null);
   const variant = product.variants[0];
   return (
-    <div className="flex flex-col gap-4 px-4">
+    <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4">
       <div className="flex items-start gap-3">
         <div ref={picture} className="relative size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted">
           {product.images[0] ? <Image src={product.images[0]} alt="" fill sizes="88px" className="object-cover" /> : null}
