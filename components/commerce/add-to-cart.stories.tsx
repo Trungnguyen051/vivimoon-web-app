@@ -79,7 +79,7 @@ const pair: Story = {
   },
 };
 /**
- * The page's column is 264px at 1024 wide, 623 at 1383 and 624 at 1384, where two eyes of six chips first fit side by side: no
+ * The page's column is 264px at 1024 wide (249 beside a scrollbar), 623 at 1383 and 624 at 1384, where two eyes of six chips first fit side by side: no
  * chip lies on another or leaves the column, and both labels stay in the switch (#555).
  */
 const pairInEveryColumn: Story = {
@@ -88,7 +88,7 @@ const pairInEveryColumn: Story = {
     const column = canvasElement.querySelector<HTMLElement>('[data-column]')!;
     const box = (el: Element) => el.getBoundingClientRect();
     const [left, right] = [dict.rx.leftGrid, dict.rx.rightGrid].map((name) => canvas.getByRole('group', { name }));
-    for (const [width, isSideBySide] of [[264, false], [440, false], [623, false], [624, true]] as const) {
+    for (const [width, isSideBySide] of [[249, false], [264, false], [440, false], [623, false], [624, true]] as const) {
       column.style.width = `${width}px`;
       await expect(box(left).top === box(right).top).toBe(isSideBySide);
       const end = { left: isSideBySide ? box(right).left : box(column).right, right: box(column).right };

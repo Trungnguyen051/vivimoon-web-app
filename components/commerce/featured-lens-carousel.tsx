@@ -69,7 +69,7 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
             </dl>
           </div>
 
-          <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'max-[1328px]:h-12 min-[1328px]:col-start-1 min-[1328px]:row-start-3 min-[1328px]:mt-5 min-[1328px]:justify-self-start')}>{ctaLabel}</Link>
+          <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'max-lg:h-12 min-[1328px]:col-start-1 min-[1328px]:row-start-3 min-[1328px]:mt-5 min-[1328px]:justify-self-start')}>{ctaLabel}</Link>
           {slides.length > 1 ? <div className="min-[1328px]:col-start-1 min-[1328px]:row-start-4 min-[1328px]:mt-14"><CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 min-[1328px]:gap-2" /></div> : null}
         </CarouselItem>
       ))}

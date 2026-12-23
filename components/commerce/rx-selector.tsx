@@ -169,7 +169,7 @@ export function RxSelector({ box, powers, placement, dict }: {
             value={unit}
             className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-14 whitespace-nowrap text-neutral-2 max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-body-12 aria-pressed:bg-neutral-1 aria-pressed:text-white lg:text-body-16 lg:@max-[360px]:gap-1 lg:@max-[360px]:px-1.5 lg:@max-[360px]:text-body-12"
           >
-            <Icon aria-hidden className="size-5 shrink-0 lg:size-6" />
+            <Icon aria-hidden className="size-5 shrink-0 lg:size-6 lg:@max-[360px]:size-5" />
             {dict.pdp.unitOptions[unit]}
           </ToggleGroupItem>
         ))}
