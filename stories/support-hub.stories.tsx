@@ -70,7 +70,7 @@ const openFirst = async (canvas: ReturnType<typeof within>) => {
 /** An answer that points at a Guide: none of the drawn ones does. */
 const withLink = async () => {
   const [first, ...rest] = await support.listFaqEntries();
-  const link = { href: '/support/guides/cach-deo-va-thao-lens', label: { vi: 'Cách đeo và tháo lens cho người mới', en: 'How to put in and take out lenses' } };
+  const link = { id: 'guide', href: '/support/guides/cach-deo-va-thao-lens', label: { vi: 'Cách đeo và tháo lens cho người mới', en: 'How to put in and take out lenses' } };
   spyOn(support, 'listFaqEntries').mockResolvedValue([{ ...first, links: [link] }, ...rest]);
 };
 const seeLink = async (canvas: ReturnType<typeof within>) => {

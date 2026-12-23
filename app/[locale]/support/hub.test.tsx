@@ -82,11 +82,11 @@ describe('the Support hub', () => {
     for (const button of screen.getAllByRole('button')) expect(button).toHaveAttribute('aria-expanded', 'false');
     for (const entry of entries) {
       // Closed, the answer is in the page for the browser's own search to find and open, and not shown.
-      const answer = screen.getByText(entry.answer[locale][0]);
+      const answer = screen.getByText(entry.answer[locale][0].text);
       expect(answer).not.toBeVisible();
       expect(answer.closest('[hidden]')).toHaveAttribute('hidden', 'until-found');
       await user.click(screen.getByRole('button', { name: entry.question[locale] }));
-      for (const paragraph of entry.answer[locale]) expect(screen.getByText(paragraph)).toBeVisible();
+      for (const { text } of entry.answer[locale]) expect(screen.getByText(text)).toBeVisible();
     }
     // None of the drawn answers carries a link, so none shows an empty list of them.
     expect(screen.queryByRole('list', { name: getDictionary(locale).support.answerLinks })).not.toBeInTheDocument();
@@ -96,8 +96,8 @@ describe('the Support hub', () => {
     const [entry] = await support.listFaqEntries();
     const [guide] = await support.listGuides();
     const links: FaqEntry['links'] = [
-      { href: `/support/guides/${guide.slug}`, label: { vi: 'Hướng dẫn', en: 'The guide' } },
-      { href: '/articles/mau-lens-hop-tong-da-vang', label: { vi: 'Bài viết', en: 'The article' } },
+      { id: 'guide', href: `/support/guides/${guide.slug}`, label: { vi: 'Hướng dẫn', en: 'The guide' } },
+      { id: 'article', href: '/articles/mau-lens-hop-tong-da-vang', label: { vi: 'Bài viết', en: 'The article' } },
     ];
     vi.spyOn(support, 'listFaqEntries').mockResolvedValue([{ ...entry, links }]);
     await renderHub(locale);
@@ -113,6 +113,17 @@ describe('the Support hub', () => {
       expect(screen.getByRole('heading', { level: 1 }), hrefs[i]).toBeInTheDocument();
       cleanup();
     }
+  });
+
+  it('tells the paragraphs and the links of an answer apart by their ids, their content repeated', async () => {
+    const [entry] = await support.listFaqEntries();
+    const answer = [{ id: 'a', text: 'Như nhau' }, { id: 'b', text: 'Như nhau' }];
+    const link = { href: '/support', label: { vi: 'Hỗ trợ', en: 'Support' } };
+    vi.spyOn(support, 'listFaqEntries').mockResolvedValue([{ ...entry, answer: { vi: answer, en: answer }, links: [{ id: 'a', ...link }, { id: 'b', ...link }] }]);
+    const complaint = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await renderHub('vi');
+    expect(screen.getAllByText('Như nhau')).toHaveLength(2);
+    expect(complaint).not.toHaveBeenCalled();
   });
 
   it.each(locales)('leaves the questions out whole when there is none, and the cards likewise (%s)', async (locale) => {

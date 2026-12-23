@@ -10,7 +10,7 @@ describe('mockSupport', () => {
   });
 
   it('returns the eight questions with the answers their FAQ items carry (1330:72764), exactly as written', async () => {
-    expect((await mockSupport.listFaqEntries()).map((entry) => [entry.question.vi, ...entry.answer.vi])).toEqual([
+    expect((await mockSupport.listFaqEntries()).map((entry) => [entry.question.vi, ...entry.answer.vi.map((paragraph) => paragraph.text)])).toEqual([
       ['Đăng ký hội viên có mất phí không? Cách tham gia như thế nào?', 'Không mất phí. Bạn tự động trở thành hội viên khi có đơn hàng giao thành công, định danh bằng số điện thoại đặt hàng.'],
       ['Hạng thẻ được xét dựa trên tiêu chí nào?', 'Dựa trên Tổng chi tiêu tích lũy chính thức (tổng tiền mua thành công) gắn với số điện thoại: từ 1.500.000đ Vilenser, 5.000.000đ Vip Vilenser, 10.000.000đ SVIP Vilenser.'],
       ['Sau bao lâu thì hệ thống update tổng tiền mua hàng?', 'Đơn giao thành công được giữ Tạm tính 15 ngày (lens 1 ngày / 1 tháng) hoặc 30 ngày (lens 3 / 6 tháng) — hết thời hạn hoàn tiền mới được kích hoạt để xét hạng.'],

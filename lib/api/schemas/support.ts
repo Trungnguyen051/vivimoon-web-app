@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema } from './editorial';
+import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema, uniqueIds } from './editorial';
 
 /** The six subjects a Guide is filed under. No screen names them. */
 export const topicSchema = z.enum([
@@ -24,6 +24,7 @@ export const topicSchema = z.enum([
  * in a fixture.
  */
 export const supportLinkSchema = z.object({
+  id: z.string().min(1),
   href: z
     .string()
     .startsWith('/', 'href must be an app-relative path')
@@ -31,15 +32,16 @@ export const supportLinkSchema = z.object({
   label: localizedTextSchema,
 });
 
+const answerSchema = z.array(z.object({ id: z.string().min(1), text: z.string().min(1) })).min(1).refine(uniqueIds, 'two paragraphs of an answer share an id');
+
 /** One question Vivimoon answers, shown on the Support hub: the answer is paragraphs, its links beside it. */
 export const faqEntrySchema = z.object({
   slug: z.string().min(1),
   question: localizedTextSchema,
-  answer: localizedBodySchema,
-  links: z.array(supportLinkSchema),
+  answer: z.object({ vi: answerSchema, en: answerSchema }),
+  links: z.array(supportLinkSchema).refine(uniqueIds, 'two links of an answer share an id'),
 });
 
-export type Topic = z.infer<typeof topicSchema>;
 export type SupportLink = z.infer<typeof supportLinkSchema>;
 export type FaqEntry = z.infer<typeof faqEntrySchema>;
 

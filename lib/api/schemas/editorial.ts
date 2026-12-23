@@ -15,7 +15,7 @@ export const localizedTextSchema = z.object({
 /** Ids that tell a list's items apart: a repeat would key two cards alike. */
 export const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
 
-/** A text written as plain paragraphs: an FAQ Entry's answer, a Guide's notes. An Article or a Policy has blocks. */
+/** A text written as plain paragraphs: a Guide's notes. An Article or a Policy has blocks. */
 export const localizedBodySchema = z.object({
   vi: z.array(z.string().min(1)).min(1),
   en: z.array(z.string().min(1)).min(1),

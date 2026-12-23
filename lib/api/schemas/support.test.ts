@@ -6,7 +6,7 @@ import { policies } from '@/content/mock/policies';
 const entry = {
   slug: 'x',
   question: { vi: 'a', en: 'a' },
-  answer: { vi: ['a'], en: ['a'] },
+  answer: { vi: [{ id: 'a', text: 'a' }], en: [{ id: 'a', text: 'a' }] },
   links: [],
 };
 
@@ -28,8 +28,17 @@ describe('support schemas', () => {
     expect(slugs).toEqual([...new Set(slugs)]);
   });
 
+  it('rejects an answer whose paragraphs or links share an id', () => {
+    const paragraph = entry.answer.vi[0];
+    const link = { id: 'a', href: '/orders/track', label: { vi: 'a', en: 'a' } };
+    const accepts = (change: object) => faqEntrySchema.safeParse({ ...entry, ...change }).success;
+    expect(accepts({ answer: { vi: [paragraph, { ...paragraph, id: 'b' }], en: [paragraph] }, links: [link, { ...link, id: 'b' }] })).toBe(true);
+    expect(accepts({ answer: { vi: [paragraph, paragraph], en: [paragraph] } })).toBe(false);
+    expect(accepts({ links: [link, link] })).toBe(false);
+  });
+
   it('rejects an answer link that is not an app-relative path', () => {
-    const link = (href: string) => ({ ...entry, links: [{ href, label: { vi: 'a', en: 'a' } }] });
+    const link = (href: string) => ({ ...entry, links: [{ id: 'a', href, label: { vi: 'a', en: 'a' } }] });
     expect(faqEntrySchema.safeParse(link('https://example.com')).success).toBe(false);
     expect(faqEntrySchema.safeParse(link('orders/track')).success).toBe(false);
     expect(faqEntrySchema.safeParse(link('/orders/track')).success).toBe(true);
@@ -40,7 +49,7 @@ describe('support schemas', () => {
    * Vietnamese storefront, and the page already supplies the locale.
    */
   it('rejects an answer link that carries a locale prefix', () => {
-    const link = (href: string) => ({ ...entry, links: [{ href, label: { vi: 'a', en: 'a' } }] });
+    const link = (href: string) => ({ ...entry, links: [{ id: 'a', href, label: { vi: 'a', en: 'a' } }] });
     expect(faqEntrySchema.safeParse(link('/vi/support')).success).toBe(false);
     expect(faqEntrySchema.safeParse(link('/en/support')).success).toBe(false);
   });

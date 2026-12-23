@@ -68,11 +68,11 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
                 title: entry.question[locale],
                 body: (
                   <>
-                    {entry.answer[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                    {entry.answer[locale].map((paragraph) => <p key={paragraph.id}>{paragraph.text}</p>)}
                     {entry.links.length > 0 ? (
                       <ul aria-label={t.answerLinks} className="flex flex-col gap-1">
                         {entry.links.map((link) => (
-                          <li key={link.href}><Link href={`/${locale}${link.href}`}>{link.label[locale]}</Link></li>
+                          <li key={link.id}><Link href={`/${locale}${link.href}`}>{link.label[locale]}</Link></li>
                         ))}
                       </ul>
                     ) : null}
