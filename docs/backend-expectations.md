@@ -113,7 +113,7 @@ The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they ar
 - A Makeup Look carries a picture, the lens it wears and, when there is one, a video. The storefront shows the play control only when a video is present.
 - The lens count in an article's closing banner is counted from the collection it opens, never authored.
 - Backend supplies the FAQ Entries and their order. The mock returns the eight questions the design draws.
-- Backend supplies the six Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`): title, optional picture, body. The mock holds the returns text the design draws; the other five have no text in the design yet.
+- Backend supplies the eight Policies by name (`returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`, `promotions`, `complaints`): title, optional picture, and the body once its text exists. A Policy with no body shows its title only; an unknown name answers nothing and the page is not found. The mock holds the returns text the design draws; the other seven have no text in the design yet.
 - Return and warranty terms are Policy content. The storefront states no window of its own.
 
 ## Products Home and the product list

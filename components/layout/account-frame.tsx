@@ -1,22 +1,14 @@
 import { cn } from '@/lib/utils/cn';
+import { TitleBar } from './title-bar';
 
 /**
- * The title of an account page: the "Mobile/ Page header" bar on a phone (`1352:25188`, title only, no back arrow, as every
- * mobile frame draws it) and the page's H1 from the desktop breakpoint (`1293:27372`). One element, so the page has one heading.
+ * The title of an account page: the shared `TitleBar` on a phone (`1352:25188`) and the page's H1 from the desktop breakpoint (`1293:27372`). One element, so the page has one heading.
  * It bleeds out of the frame's 16px padding on a phone. Use it as the first child of an account page; the order detail draws no title bar.
  *
  * @summary The account page's title: a full-width title bar on a phone, the H1 on desktop.
  */
 export function AccountTitle({ className, ...props }: React.ComponentProps<'h1'>) {
-  return (
-    <h1
-      className={cn(
-        'text-title-20 text-neutral-1 max-lg:-mx-4 max-lg:-mt-4 max-lg:border-b max-lg:border-neutral-5 max-lg:bg-white max-lg:px-4 max-lg:py-3 lg:text-title-32',
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <TitleBar className={cn('max-lg:-mx-4 max-lg:-mt-4 lg:text-title-32', className)} {...props} />;
 }
 
 /**

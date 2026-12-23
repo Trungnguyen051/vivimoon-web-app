@@ -8,6 +8,7 @@ import { useSessionStore } from '@/features/session/session-store';
 import {
   CHALLENGE, NAME, NEW_PASSWORD, NEW_PHONE, NEW_USER, body, codeField, confirmButton, enter, fail, fillSignUp, ok, open, pluralOf, redLine, renderPopup, resetPopup, signUpButton, toCodeStep, toast,
 } from '@/tests/auth-popup';
+import { followLegalLine } from '@/tests/follow-legal-line';
 import { useAuthStore } from './auth-store';
 
 /**
@@ -43,6 +44,12 @@ describe('the sign-up step', () => {
     // Both widths' footers are in the page; CSS shows the one its width writes (checked in the stories).
     for (const text of [dict.auth.signUp.footer.desktop, dict.auth.signUp.footer.mobile]) expect(within(dialog).getByText(text)).toBeInTheDocument();
     for (const name of [/google/i, /apple/i]) expect(within(dialog).queryByRole('button', { name })).not.toBeInTheDocument();
+  });
+
+  it.each(locales)('opens the terms and privacy Policy pages from the legal line in %s', async (locale) => {
+    renderPopup(locale);
+    open('sign-up');
+    await followLegalLine(locale);
   });
 
   it('keeps "Đăng ký" off until the name is filled, the phone has 10 digits and the password meets the rule', async () => {

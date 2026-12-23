@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { localizedTextSchema, localizedBodySchema } from './editorial';
+import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema } from './editorial';
 
 /**
  * The six subjects help content is filed under. One list, not one per screen: the
@@ -59,6 +59,32 @@ export const faqEntrySchema = z.object({
 export type Topic = z.infer<typeof topicSchema>;
 export type SupportLink = z.infer<typeof supportLinkSchema>;
 export type FaqEntry = z.infer<typeof faqEntrySchema>;
+
+/** The eight Policies by name, which is also the end of each one's address: `/support/policies/<name>` (ADR-0032). */
+export const policyNameSchema = z.enum([
+  'returns-warranty',
+  'shipping',
+  'payment',
+  'privacy',
+  'membership',
+  'terms',
+  'promotions',
+  'complaints',
+]);
+
+/**
+ * A Policy: one of Vivimoon's standing terms, on a page of its own. `body` is absent until Vivimoon sends the text;
+ * the page then shows the title alone.
+ */
+export const policySchema = z.object({
+  name: policyNameSchema,
+  title: localizedTextSchema,
+  /** Decorative: the title says what the page is, so it carries no words of its own. */
+  image: z.string().min(1).optional(),
+  body: localizedBlocksSchema.optional(),
+});
+
+export type Policy = z.infer<typeof policySchema>;
 
 /**
  * A plain date that is also a real day.

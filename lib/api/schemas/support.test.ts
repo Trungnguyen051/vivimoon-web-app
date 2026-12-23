@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { topicSchema, faqEntrySchema } from './support';
+import { topicSchema, faqEntrySchema, policyNameSchema, policySchema } from './support';
 import { faqEntries } from '@/content/mock/support';
+import { policies } from '@/content/mock/policies';
 
 const entry = {
   slug: 'x', topic: 'giao-hang' as const, featured: false,
@@ -61,5 +62,30 @@ describe('support schemas', () => {
 
   it('rejects a Topic outside the six', () => {
     expect(faqEntrySchema.safeParse({ ...entry, topic: 'khuyen-mai' }).success).toBe(false);
+  });
+});
+
+describe('Policies', () => {
+  it('accepts every authored Policy, one for each name', () => {
+    for (const policy of policies) {
+      const parsed = policySchema.safeParse(policy);
+      expect(parsed.success, `${policy.name}: ${parsed.error?.issues[0]?.message}`).toBe(true);
+    }
+    expect(policies.map((policy) => policy.name)).toEqual(policyNameSchema.options);
+  });
+
+  it('writes the returns text in the same number of lines in both languages', () => {
+    const { vi, en } = policies.find((policy) => policy.name === 'returns-warranty')!.body!;
+    const lines = (blocks: typeof vi) => blocks.flatMap((block) => (block.kind === 'picture' ? [] : block.text.split('\n'))).length;
+    expect(lines(en)).toBe(lines(vi));
+  });
+
+  it('rejects a body whose blocks share an id, or with a block of no known kind', () => {
+    const body = (...blocks: unknown[]) => ({ name: 'terms', title: { vi: 'a', en: 'a' }, body: { vi: blocks, en: blocks } });
+    const text = { id: 'a', kind: 'paragraph', text: 'x\ny' };
+    expect(policySchema.safeParse(body(text)).success).toBe(true);
+    expect(policySchema.safeParse(body(text, text)).success).toBe(false);
+    expect(policySchema.safeParse(body({ ...text, kind: 'html' })).success).toBe(false);
+    expect(policySchema.safeParse(body()).success).toBe(false);
   });
 });

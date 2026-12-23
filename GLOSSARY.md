@@ -229,5 +229,5 @@ One step-by-step help document — an optional video, an opening note, numbered 
 _Avoid_: Tutorial, how-to, help article, instructional article
 
 **Policy**:
-One of Vivimoon's six standing terms, each a page of its own under Hỗ trợ: Đổi trả & bảo hành, Vận chuyển, Thanh toán, Bảo mật thông tin, Thành viên Vivimoon, Điều khoản điều kiện. A Policy is a title, an optional picture and a body in the same blocks as an Article. Its text is content the backend supplies; the storefront restates none of its terms elsewhere (ADR-0032).
+One of Vivimoon's eight standing terms, each a page of its own under Hỗ trợ: Đổi trả & bảo hành, Vận chuyển, Thanh toán, Bảo mật thông tin, Thành viên Vivimoon, Điều khoản điều kiện, Chính sách khuyến mãi, Tiếp nhận & xử lý khiếu nại. The Support hub shows the first six; the footer links to the last two. A Policy is a title, an optional picture and a body in the same blocks as an Article. Its text is content the backend supplies; the storefront restates none of its terms elsewhere (ADR-0032).
 _Avoid_: Terms page, policy accordion

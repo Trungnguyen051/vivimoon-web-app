@@ -723,8 +723,6 @@ export const vi: Dictionary = {
     promotions: 'Chính sách khuyến mãi',
     complaints: 'Tiếp nhận & xử lý khiếu nại',
     accessories: 'Phụ kiện',
-    terms: 'Điều khoản sử dụng',
-    privacy: 'Chính sách bảo mật',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

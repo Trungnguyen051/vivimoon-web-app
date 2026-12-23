@@ -706,8 +706,6 @@ export const en = {
     promotions: 'Promotions policy',
     complaints: 'Complaints & resolution',
     accessories: 'Accessories',
-    terms: 'Terms of use',
-    privacy: 'Privacy policy',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */
   accessoryCategories: {

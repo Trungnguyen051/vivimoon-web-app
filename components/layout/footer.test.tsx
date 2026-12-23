@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { Footer } from './footer';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
-import { topicSchema } from '@/lib/api/schemas/support';
+import { support } from '@/lib/api/resources/support';
 import { COMPANY, STORES, contactEmail, contactHotline } from '@/lib/support/contact-channels';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '../../tests/route-tree';
+import { policyAt } from '../../tests/policy-at';
 
 const renderFooter = (locale: (typeof locales)[number]) => {
   const dict = getDictionary(locale);
@@ -19,12 +20,10 @@ const isPage = (href: string) => href.startsWith('/');
 
 /**
  * Every footer link used to point at the homepage, which reads as a working link and
- * goes nowhere useful. Each one now has to resolve to a real route, and a FAQ link's
- * `?category=` has to be a Topic the FAQ page recognises — an unknown one silently
- * falls back to every entry rather than 404ing, so a typo would never show.
+ * goes nowhere useful. Each one now has to resolve to a real route.
  */
 describe('Footer', () => {
-  it.each(locales)('links only to real routes and real FAQ Topics (%s)', (locale) => {
+  it.each(locales)('links only to real routes (%s)', (locale) => {
     const { footer } = renderFooter(locale);
     const hrefs = within(footer).getAllByRole('link').map((a) => a.getAttribute('href')!).filter(isPage);
     expect(hrefs.length).toBeGreaterThan(0);
@@ -33,9 +32,6 @@ describe('Footer', () => {
       expect(href, 'a footer link back to the homepage').not.toBe(`/${locale}`);
       expect(href).toMatch(new RegExp(`^/${locale}/`));
       expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true })), href).not.toBeNull();
-
-      const category = new URL(href, 'http://x').searchParams.get('category');
-      if (category !== null) expect(topicSchema.options, href).toContain(category);
     }
   });
 
@@ -43,12 +39,30 @@ describe('Footer', () => {
     const { dict, footer } = renderFooter(locale);
     const link = (name: string) => within(footer).getByRole('link', { name: new RegExp(`^${name}$`) });
 
-    expect(link(dict.footer.returnsPolicy)).toHaveAttribute('href', `/${locale}/support/faq?category=doi-tra-va-bao-hanh`);
-    expect(link(dict.footer.shippingPolicy)).toHaveAttribute('href', `/${locale}/support/faq?category=giao-hang`);
+    expect(link(dict.footer.returnsPolicy)).toHaveAttribute('href', `/${locale}/support/policies/returns-warranty`);
+    expect(link(dict.footer.shippingPolicy)).toHaveAttribute('href', `/${locale}/support/policies/shipping`);
     expect(link(dict.emptyPages.promotions)).toHaveAttribute('href', `/${locale}/support/policies/promotions`);
     expect(link(dict.emptyPages.complaints)).toHaveAttribute('href', `/${locale}/support/policies/complaints`);
     expect(link(dict.footer.allPolicies)).toHaveAttribute('href', `/${locale}/support`);
     expect(link(dict.footer.allStores)).toHaveAttribute('href', `/${locale}/stores`);
+  });
+
+  it.each(locales)('opens the Policy page each policy link names (%s)', async (locale) => {
+    const { dict, footer } = renderFooter(locale);
+    const names = {
+      [dict.footer.returnsPolicy]: 'returns-warranty',
+      [dict.footer.shippingPolicy]: 'shipping',
+      [dict.emptyPages.promotions]: 'promotions',
+      [dict.emptyPages.complaints]: 'complaints',
+    };
+    const links = Object.entries(names).map(([label, name]) => ({ name, href: within(footer).getByRole('link', { name: label }).getAttribute('href')! }));
+    cleanup();
+
+    for (const { name, href } of links) {
+      render(await policyAt(href));
+      expect(screen.getByRole('heading', { level: 1 }), href).toHaveTextContent((await support.getPolicyByName(name))!.title[locale]);
+      cleanup();
+    }
   });
 
   it('calls the hotline and writes to the email, both from the contact module', () => {

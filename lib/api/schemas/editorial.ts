@@ -21,6 +21,21 @@ export const localizedBodySchema = z.object({
 });
 
 /**
+ * One block of a body (ADR-0032): a paragraph, a subheading or a picture with its words for a screen reader. No markup,
+ * so content cannot inject any. A paragraph keeps the line breaks in its text.
+ */
+export const bodyBlockSchema = z.discriminatedUnion('kind', [
+  z.object({ id: z.string().min(1), kind: z.literal('paragraph'), text: z.string().min(1) }),
+  z.object({ id: z.string().min(1), kind: z.literal('subheading'), text: z.string().min(1) }),
+  z.object({ id: z.string().min(1), kind: z.literal('picture'), src: z.string().min(1), alt: z.string().min(1) }),
+]);
+
+const blocksSchema = z.array(bodyBlockSchema).min(1).refine(uniqueIds, 'two blocks of a body share an id');
+
+/** A body written as blocks, one list per language. */
+export const localizedBlocksSchema = z.object({ vi: blocksSchema, en: blocksSchema });
+
+/**
  * The subject an Article is grouped under (GLOSSARY.md). It files the Knowledge index —
  * today the chip row, and the card eyebrows and article breadcrumb that #129 and #130
  * add — and chooses which Collection the article merchandises beside its body (ADR-0018).
@@ -103,6 +118,7 @@ export const articleQuerySchema = z.object({
   sort: articleSortSchema.optional(),
 });
 
+export type BodyBlock = z.infer<typeof bodyBlockSchema>;
 export type LocalizedText = z.infer<typeof localizedTextSchema>;
 export type Article = z.infer<typeof articleSchema>;
 export type ReadingTheme = z.infer<typeof readingThemeSchema>;

@@ -11,7 +11,7 @@ We considered:
 
 We chose:
 - **The hub is the only FAQ.** It shows every FAQ Entry the API returns, in the order returned. The FAQ page, its search and its Topic browsing are retired; the old address forwards to the hub. Links that pointed at one answer (checkout, order history, footer) open the returns or shipping policy page.
-- **A Policy is a page.** Six of them live at `/support/policies/<name>`: `returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`. A Policy is a title, an optional picture and a body. Its text arrives by API; the mock holds the design's text as written. The storefront states no return or warranty window anywhere else.
+- **A Policy is a page.** Eight of them live at `/support/policies/<name>`: `returns-warranty`, `shipping`, `payment`, `privacy`, `membership`, `terms`, and, linked from the footer only, `promotions` and `complaints` (added by the owner on 23 December 2026, spec #499). A Policy is a title, an optional picture and a body. Its text arrives by API; the mock holds the design's text as written. The storefront states no return or warranty window anywhere else.
 - **Article and Policy bodies are a list of blocks**: paragraph, subheading, picture. There is still no markup in a body, so the reason ADR-0019 gave for plain paragraphs (content cannot inject markup) still holds.
 - **Each width follows its own frame.** The lenses inside an article and its closing banner (ADR-0018), related articles and the share control show on mobile only. The Knowledge list has search, Reading Theme chips, sort and the newsletter form on mobile only, numbered pages of 12 on desktop and a "show more" button adding 6 on mobile.
 
@@ -19,7 +19,7 @@ We chose:
 
 - A reader can no longer search help content from Hỗ trợ. Storefront search (ADR-0031) covers lenses and Articles, not FAQ Entries.
 - A Topic no longer appears on screen for FAQ Entries. It still files Guides.
-- Five of the six policy pages have no text or picture in the design yet. They ship as titled pages and fill in when the content arrives.
+- Seven of the eight policy pages have no text or picture in the design yet. They ship as titled pages and fill in when the content arrives.
 - The drawn returns text promises a 60-day exchange where the app's copy said 15 days and a 30-day warranty. The app's other mentions are brought in line or removed, so the site makes one promise, and that promise is content the backend owns.
 - Which Article is featured, the order of Articles and FAQ Entries, and which Articles are related are the backend's (`docs/backend-expectations.md`).
 - The scored Quiz page is retired by the products area, which owns the quiz card the Knowledge list reuses.

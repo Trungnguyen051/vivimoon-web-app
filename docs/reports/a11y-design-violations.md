@@ -4,7 +4,7 @@ Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a c
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
-Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well. One row was re-run since, for the round-2 toast change: `toast-host.stories.tsx` (10, was 6). #485 added the Search results' two story files and #486 six stories and #488 four to its page file, #489 the lens row's and the search panel's story files, and #490 the Article row's story file, two lens row stories and six panel stories, measured the same way.
+Totals: 267 stories were `todo` at #398, all for contrast; #432 added 24 (291). Measured again in the fix pass of spec #425 (`npx storybook tools test run`, all 598 stories, at b0f51102): 413 stories report contrast warnings, every one of them one of D1-D10, none of another kind and no other rule; the tables below are that run, story file by story file. A story counts once in each item it shows, so the items add up to more than 413. D9 and D10 add no story of their own: each of their stories is `todo` for D1-D5 as well. One row was re-run since, for the round-2 toast change: `toast-host.stories.tsx` (10, was 6). #485 added the Search results' two story files and #486 six stories and #488 four to its page file, #489 the lens row's and the search panel's story files, and #490 the Article row's story file, two lens row stories and six panel stories, measured the same way. #500 added the Policy page's story file (its breadcrumb is D3).
 
 
 ## D1. Gold text and icons on a light surface
@@ -135,7 +135,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `neutral-3` #999999 on white 2.84:1, on `neutral-6` #F5F5F5 2.61:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-neutral-3` to **#707070** (4.95 / 4.54), or draw this text in `neutral-2` #595959 (7.0 / 6.4). `neutral-3` can stay for borders and icons, which need 3:1 (#999 on white is 2.84, so #8C8C8C reaches 3.36).
-- Stories affected: 229, in 40 story files
+- Stories affected: 233, in 41 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -174,6 +174,7 @@ Examples:
 | `stories/order-card.stories.tsx` | 1295:28419, 1327:66674, 1355:25381, 1355:25604, 1355:25687 | 12 |
 | `stories/order-detail-page.stories.tsx` | 1295:28765, 1355:25857, 1424:103643 | 18 |
 | `stories/orders-page.stories.tsx` | 1295:28099, 1295:28284, 1295:29051, 1355:25254, 1355:25320, 1355:26046 | 16 |
+| `stories/policy-page.stories.tsx` | 1330:72487, 1358:28106 | 4 |
 | `stories/product-list-page.stories.tsx` | 1095:10845, 1095:12125, 1095:9685, 1098:70787, 1253:43357, 1253:50789 | 16 |
 | `stories/product-page.stories.tsx` | 1095:25675, 1129:2424 | 4 |
 | `stories/qr-page.stories.tsx` | 1097:69079, 1098:77598, 1135:9727 | 5 |

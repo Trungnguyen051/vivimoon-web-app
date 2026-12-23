@@ -1,5 +1,5 @@
-import { faqEntries, guides } from '@/content/mock';
-import type { FaqEntry, Guide, GuideFeedback } from '@/lib/api/schemas/support';
+import { faqEntries, guides, policies } from '@/content/mock';
+import type { FaqEntry, Guide, GuideFeedback, Policy } from '@/lib/api/schemas/support';
 
 /*
  * Votes live for the life of the process. No store, no file, no dedup — see
@@ -46,6 +46,11 @@ export const mockSupport = {
 
   async getGuideBySlug(slug: string): Promise<Guide | null> {
     return guides.find((guide) => guide.slug === slug) ?? null;
+  },
+
+  /** One of the eight Policies, or `null` for any other name: the name comes from the address. */
+  async getPolicyByName(name: string): Promise<Policy | null> {
+    return policies.find((policy) => policy.name === name) ?? null;
   },
 
   /**

@@ -19,6 +19,7 @@ const SAMPLES = {
   '/product/[slug]': '/product/aqua-daily-clear',
   '/search': '/search?q=gray',
   '/support/guides/[slug]': '/support/guides/cach-deo-va-thao-lens',
+  '/support/policies/[name]': '/support/policies/returns-warranty',
 };
 /** Pages that draw something else with a query: requested with it as well as without. */
 const QUERIES = { '/orders/track': '?code=VVM-SEED0001', '/checkout/success': '?code=VVM-SEED0001' };
