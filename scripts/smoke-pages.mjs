@@ -22,7 +22,8 @@ const SAMPLES = {
   '/support/policies/[name]': '/support/policies/returns-warranty',
 };
 /** Pages that draw something else with a query: requested with it as well as without. */
-const QUERIES = { '/orders/track': '?code=VVM-SEED0001', '/checkout/success': '?code=VVM-SEED0001' };
+// The success page needs a paid order: an unpaid QR one is forwarded to its QR page.
+const QUERIES = { '/orders/track': '?code=VVM-SEED0001', '/checkout/success': '?code=VVM-SEED0003' };
 /** Routes that are not meant to answer 200. Every other one must, to one of the two visitors: a stale sample is not a pass. */
 const EXPECTED = { '/[...rest]': 404, '/account': 307, '/forgot-password': 307, '/sign-in': 307, '/sign-up': 307, '/support/faq': 308 };
 /** Pages search engines may not list, and everything under them (spec #526); in English no page is listed. A 404 always carries the mark. */

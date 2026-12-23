@@ -119,6 +119,8 @@ export function MakeupLooks({ looks, allHref, dict }: {
 
   /** One at a time, however the video was started: its button, or a media key that knows no button. */
   function started(id: string, video: HTMLVideoElement) {
+    // The observer fires only as the width changes: a media key starts a video long hidden.
+    if (section.current!.offsetWidth === 0) return video.pause();
     if (current.current !== video) current.current?.pause();
     current.current = video;
     setPlayingId(id);

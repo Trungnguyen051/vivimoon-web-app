@@ -42,6 +42,9 @@ export default async function SuccessPage({ params, searchParams }: {
 
   // A cancelled order is not a purchase: same destination as the QR page's cancelled redirect.
   if (order?.status === 'cancelled') redirect(`/${locale}/cart`);
+  // An unpaid QR order is not a purchase yet. Forwarded here, on the server, so the view that counts it and empties the cart never
+  // mounts. The QR page forwards back only paid or non-QR orders, so the two cannot loop.
+  if (order?.payment.method === 'qr' && order.payment.status !== 'paid') redirect(`/${locale}/checkout/qr/${order.code}`);
 
   return (
     <PageTransition>
