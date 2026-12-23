@@ -29,7 +29,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const at = (viewport: 'desktop' | 'mobile', look: { paragraph: object; subheading: object; picture: object }): Story => ({
+const at = (viewport: 'desktop' | 'mobile', look: Record<'paragraph' | 'subheading' | 'picture', Record<string, string>>): Story => ({
   globals: { viewport: { value: viewport } },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText(TEXT)[0]).toHaveStyle(look.paragraph);
