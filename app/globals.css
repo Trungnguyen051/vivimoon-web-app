@@ -169,13 +169,10 @@
 
 /* iPhone Safari can show about 13px of the page between its status bar and the top of the window (#543). Anything sticky or
    fixed is cut at the window's top, so the header cannot reach up there; ordinary content can. So a strip in the header's
-   colour, tied to the page's scroll, stays there: 64px above the window and 24px behind the header, because it trails a
-   moving page by a frame. `!important`: the reduced-motion rule's zero duration would send it to the page's end.
+   colour moves with the scroll, a pixel for a pixel: 64px above the window, and 24px behind the header in case it trails a
+   fast one. `!important`: the reduced-motion rule's zero duration would send it to the end of its range.
    No story shows it: Storybook's browser has nothing above the window. */
-@supports (-webkit-touch-callout: none) and (animation-timeline: scroll()) {
-  body:has([data-site-header]) {
-    position: relative;
-  }
+@supports (-webkit-touch-callout: none) and (animation-range: 0px 1px) {
   body:has([data-site-header])::before {
     content: '';
     position: absolute;
@@ -187,18 +184,23 @@
     pointer-events: none;
     animation: above-window linear both !important;
     animation-timeline: scroll(root) !important;
+    animation-range: 0px 100000px !important;
   }
-  :root[data-scrolled-away] body::before {
+  /* The order history's header slides away, so nothing would hide the lower part. */
+  body:has([data-scroll-away])::before {
     height: 64px;
   }
 }
 @keyframes above-window {
-  to { top: calc(100% - 100dvh - 64px); }
+  to { translate: 0 100000px; }
 }
-/* Home has no header: there the same place shows the body, in the colour of the first picture's top edge. */
+/* Home has no header: at the page's top the same place shows the body, here in the colour of the first picture's top edge.
+   Only where the pictures are stacked. */
 @supports (-webkit-touch-callout: none) {
-  body:has([data-home-panel]) {
-    background: #dbc296;
+  @media (width < 64rem) and (orientation: portrait) {
+    body:has([data-home-panel]) {
+      background: #dbc296;
+    }
   }
 }
 
