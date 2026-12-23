@@ -1,6 +1,6 @@
 # Design violations (colour contrast drawn by Figma), ticket #398
 
-Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a colour the Figma kit draws; none was changed in code. ADR 0027: Figma decides the look, so the owner rules on each. The affected stories are `todo` (reported as a warning, not a failure) with a comment pointing at the item's number; remove the `todo` when the item is settled.
+Found by the Storybook a11y check (axe-core 4.13, WCAG 2 A/AA). Each item is a colour the Figma kit draws; none was changed in code. ADR 0027: Figma decides the look, so the owner rules on each. The affected stories switch the `color-contrast` rule off, and only that rule, with a comment pointing at the item's number (until #530 they were `todo`, which turned every finding into a warning); remove the line when the item is settled.
 
 The suggested values are the closest colour (same hue, lightness lowered or raised) that reaches 4.5:1 on every background listed; they are suggestions to compare by eye, not decisions.
 
@@ -299,7 +299,7 @@ Examples:
 
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: white on `neutral-6` #F5F5F5: 1.09:1
-- Suggested fix: The `white` tone is meant for dark surfaces; the kit sheet draws it on a light one. Draw the sample on a dark panel (e.g. `neutral-1`), or leave the sample as drawn and keep the story `todo`.
+- Suggested fix: The `white` tone is meant for dark surfaces; the kit sheet draws it on a light one. Draw the sample on a dark panel (e.g. `neutral-1`), or leave the sample as drawn and keep the rule off on that story.
 - Stories affected: 2, in 1 story files
 
 
