@@ -134,9 +134,8 @@
   }
   /* The icons' line is 1.5px at every size, as the frames draw it (#495); the set's own is 2px on its 24px grid and shrinks with
      the icon. A `stroke-…` class sets another drawn width, also in px. Icons drawn differently per width (the cart's "Xoá tất cả" bin,
-     the stepper, the main banner's arrows, the pop-up's X, the tracking truck) take 1.5px at both: designer list row 12. Not lucide's
-     icons: no frame draws them. */
-  svg[stroke-width='2']:not(.lucide) {
+     the stepper, the main banner's arrows, the pop-up's X, the tracking truck) take 1.5px at both: designer list row 12. */
+  svg[stroke-width='2'] {
     stroke-width: 1.5px;
     > * {
       vector-effect: non-scaling-stroke;

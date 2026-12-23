@@ -18,7 +18,14 @@ type Story = StoryObj<typeof meta>;
 const desktop = { viewport: { value: 'desktop' } };
 const mobile = { viewport: { value: 'mobile' } };
 
-export const Default: Story = { globals: desktop };
+/** The copy icon as every kit icon is drawn: its size from a class, a 1.5px line, the button's grey (Neutral/02). */
+export const Default: Story = {
+  globals: desktop,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button', { name: 'Copy order code' }).querySelector('svg'))
+      .toHaveStyle({ width: '16px', height: '16px', strokeWidth: '1.5px', stroke: 'rgb(89, 89, 89)' });
+  },
+};
 
 export const CustomIcon: Story = {
   globals: desktop,

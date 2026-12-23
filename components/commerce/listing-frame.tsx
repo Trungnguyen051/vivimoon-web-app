@@ -12,11 +12,11 @@ import { FilterToggle } from '@/components/ui/filter-toggle';
 import { cn } from '@/lib/utils/cn';
 import { useSetParams } from './use-set-params';
 
-/** The view's own small picture, as "View mode" draws it (1095:12358). */
-const VIEW_PICTURES: Record<CardView, string> = {
-  closeUp: '/images/listing/view-close-up.png',
-  eye: '/images/listing/view-lens.png',
-  face: '/images/listing/view-model.png',
+/** The view's own small picture and its zoom inside the box that clips it, the same at both widths (504:2892, 1116:412); `width` is what the zoom shows at `lg`. */
+const VIEW_PICTURES: Record<CardView, { src: string; width: number; zoom: string }> = {
+  closeUp: { src: '/images/listing/view-close-up.png', width: 46, zoom: 'top-[-0.76%] left-[-20.82%] size-[141.64%]' },
+  eye: { src: '/images/listing/view-lens.png', width: 52, zoom: 'top-[-20.02%] left-[-30.85%] size-[161.7%]' },
+  face: { src: '/images/listing/view-model.png', width: 32, zoom: 'inset-0 size-full' },
 };
 
 /**
@@ -117,12 +117,17 @@ export function ListingViews({ dict, className }: { dict: Dictionary; className?
       onValueChange={([view]) => navigate(setView(params, view), { replace: true })}
       className={className}
     >
-      {CARD_VIEWS.map((view) => (
-        <ToggleGroupItem key={view} value={view}>
-          <Image src={VIEW_PICTURES[view]} alt="" width={32} height={32} className="size-6 rounded-sm object-cover lg:size-8 lg:rounded-lg" />
-          {dict.collection.views[view]}
-        </ToggleGroupItem>
-      ))}
+      {CARD_VIEWS.map((view) => {
+        const { src, width, zoom } = VIEW_PICTURES[view];
+        return (
+          <ToggleGroupItem key={view} value={view}>
+            <span className="relative size-6 shrink-0 overflow-hidden rounded-sm lg:size-8 lg:rounded-lg">
+              <Image src={src} alt="" width={width} height={width} className={cn('absolute max-w-none', zoom)} />
+            </span>
+            {dict.collection.views[view]}
+          </ToggleGroupItem>
+        );
+      })}
     </ToggleGroup>
   );
 }
