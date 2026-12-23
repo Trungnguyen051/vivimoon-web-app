@@ -1,8 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
-
-export const SESSION_COOKIE = 'vivimoon_session';
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from './session-cookie';
 
 /** The placeholder shipped in .env.example — fine locally, forgeable anywhere public. */
 const EXAMPLE_SECRET = 'dev-only-not-a-real-secret';
@@ -61,7 +59,7 @@ export function verifySession(value: string | undefined): string | null {
   const userId = payload.slice(0, issuedAtIndex);
   const issuedAt = Number(payload.slice(issuedAtIndex + 1));
   if (!Number.isFinite(issuedAt)) return null;
-  if (Date.now() - issuedAt > MAX_AGE_SECONDS * 1000) return null;
+  if (Date.now() - issuedAt > SESSION_MAX_AGE_SECONDS * 1000) return null;
 
   return userId;
 }
@@ -72,7 +70,7 @@ export function sessionCookieOptions() {
     sameSite: 'lax' as const,
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: MAX_AGE_SECONDS,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   };
 }
 

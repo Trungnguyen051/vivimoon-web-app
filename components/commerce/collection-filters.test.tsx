@@ -23,6 +23,7 @@ const replace = vi.fn();
 let search = '';
 let pathname = '/vi/collection/all-lenses';
 
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push, replace, prefetch: vi.fn() }),

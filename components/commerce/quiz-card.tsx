@@ -7,15 +7,10 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { QuizQuestion, TileFilter } from '@/lib/api/schemas/discovery';
 import { filtersHref, productListPath, setFilters } from '@/lib/products/listing-url';
-import { showQuizCard } from '@/lib/products/plp-card';
+import { clearQuizClosed, markQuizClosed } from '@/lib/products/listing-marks';
 import { cn } from '@/lib/utils/cn';
-import { sessionFlag, useSessionFlag } from '@/features/session/session-flag';
 import { fill } from '@/lib/i18n/fill';
 import { useSetParams } from './use-set-params';
-
-/** Present once the quiz was answered or its card closed: both last for the visit (spec #365). */
-const quizDone = sessionFlag('vivimoon:quiz-done');
-const markQuizDone = () => quizDone.set(true);
 
 /** The drawn wash behind both looks (Figma `1094:5700`, `1098:71327`). */
 const WASH = 'bg-[radial-gradient(130%_170%_at_33%_-50%,#554434_0%,#5e4335_46%,#7c6142_73%,#997e4f_100%)]';
@@ -34,7 +29,7 @@ type Look = 'section' | 'grid';
  * product list with every collected filter on, unless `onDone` takes them (the list writes them in
  * place). Two looks: the section on Products Home and the Knowledge list (desktop `1094:5700`, mobile
  * in `1122:169`) and the grid card in the product list (desktop `1098:71327`, mobile in `1253:43357`).
- * For the card's place and hide rule in the list use `ListingQuizCard`.
+ * In the list use `ListingQuizCard`, which writes the answers and the X's mark.
  *
  * @summary The three-question quiz whose answers become filters on the product list.
  */
@@ -46,7 +41,7 @@ export function QuizCard({
   questions: QuizQuestion[];
   locale: Locale;
   labels: Dictionary['quiz'];
-  /** Takes the collected filters after the last answer; without it the product list opens with them on. */
+  /** Takes the collected filters after the last answer, and the card starts again; without it the product list opens with them on. */
   onDone?: (filters: TileFilter[]) => void;
   /** Draws the X, which removes the card. */
   onClose?: () => void;
@@ -59,21 +54,26 @@ export function QuizCard({
   const promptId = useId();
   const stepRef = useRef<HTMLDivElement>(null);
 
-  // A shopper who answered is moved to the next question, not left on a button that is gone.
+  // A shopper who answered is moved to the next question, not left on a button that is gone; after the last, to the first again.
+  const answered = useRef(false);
   useEffect(() => {
-    if (step > 0) stepRef.current?.focus();
+    if (answered.current) stepRef.current?.focus();
   }, [step]);
 
   function answer(filters: TileFilter[]) {
+    answered.current = true;
     const collected = [...answers, filters];
     if (collected.length < questions.length) {
       setAnswers(collected);
       return;
     }
-    markQuizDone();
     const all = collected.flat();
-    if (onDone) onDone(all);
-    else router.push(filtersHref(locale, all));
+    if (!onDone) {
+      router.push(filtersHref(locale, all));
+      return;
+    }
+    setAnswers([]);
+    onDone(all);
   }
 
   const section = look === 'section';
@@ -167,23 +167,24 @@ export function QuizCard({
 
 /**
  * The quiz card in its slot in the product list's grid (spec #365): the fourth tile on desktop, a full
- * row after the first four lenses on a phone (the grid packs densely below `lg`). Its hide rule is
- * `showQuizCard`; the third answer replaces the filters on, in place, and the X closes it for the visit.
+ * row after the first four lenses on a phone (the grid packs densely below `lg`). The third answer replaces
+ * the filters on, in place. Only the X hides it (ADR 0036): the page then leaves it out, by `readListingMarks`.
  *
  * @summary The product list's quiz tile, which writes its answers to the list's address.
  */
 export function ListingQuizCard({
-  questions, locale, labels, total,
+  questions, locale, labels, member,
 }: {
   questions: QuizQuestion[];
   locale: Locale;
   labels: Dictionary['quiz'];
-  /** How many lenses the list holds: under six, the card stays out. */
-  total: number;
+  /** Signed in: the card then stays closed as long as a sign-in lasts, and for a guest until the browser is closed. */
+  member: boolean;
 }) {
   const { listing, navigate } = useSetParams();
-  const done = useSessionFlag(quizDone);
-  if (!showQuizCard(listing, total, done)) return null;
+  const router = useRouter();
+  const [closed, setClosed] = useState(false);
+  if (closed) return null;
   return (
     <div className="max-lg:col-span-2">
       <QuizCard
@@ -191,7 +192,12 @@ export function ListingQuizCard({
         questions={questions}
         locale={locale}
         labels={labels}
-        onClose={markQuizDone}
+        onClose={() => {
+          markQuizClosed(member);
+          setClosed(true);
+          // Lists read before hold the card, for Back to show again: this drops them.
+          router.refresh();
+        }}
         onDone={(filters) => navigate(setFilters(listing.params, filters))}
       />
     </div>
@@ -199,11 +205,11 @@ export function ListingQuizCard({
 }
 
 /**
- * A link to the product list for a shopper who asks for the quiz: a press shows its card there again, closed or answered before
- * in the visit. For any other way to the list use a plain `Link`.
+ * A link to the product list for a shopper who asks for the quiz: a press brings a closed card back there.
+ * For any other way to the list use a plain `Link`.
  *
  * @summary The link behind `QuizCta`'s button.
  */
 export function ListingQuizLink({ locale, className, children }: { locale: Locale; className?: string; children: ReactNode }) {
-  return <Link href={productListPath(locale)} className={className} onClick={() => quizDone.set(false)}>{children}</Link>;
+  return <Link href={productListPath(locale)} className={className} onClick={clearQuizClosed}>{children}</Link>;
 }

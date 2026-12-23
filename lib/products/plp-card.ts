@@ -1,7 +1,6 @@
-import { FILTER_GROUP_IDS, type Product } from '@/lib/api/schemas/catalog';
+import type { Product } from '@/lib/api/schemas/catalog';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { lensLineOf } from './lens-line';
-import type { Listing } from './listing-url';
 import type { Locale } from '@/lib/i18n/config';
 import { fill } from '@/lib/i18n/fill';
 import { formatCount } from '@/lib/utils/format';
@@ -52,12 +51,3 @@ export function buyBoxSpecLine(product: Product, dict: Dictionary, locale: Local
     product.soldCount ? fill(dict.pdp.sold, { n: formatCount(product.soldCount, locale) }) : undefined,
   ].filter(Boolean).join(' • ');
 }
-
-/**
- * Whether the quiz card takes its slot in the list's grid (spec #365): not with two or more filter
- * groups on, a total under six, or once it was answered or closed this visit. The power
- * is not a filter group.
- */
-export const showQuizCard = (listing: Listing, total: number, dismissed: boolean) =>
-  !dismissed && total >= 6
-  && FILTER_GROUP_IDS.filter((group) => listing.picked[group].length > 0).length < 2;

@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -13,6 +14,8 @@ import {
 import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-frame';
 import Image from 'next/image';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
+import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
+import { readListingMarks } from '@/lib/products/listing-marks';
 import { cardImage } from '@/lib/products/plp-card';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
 import { readSearch, searchHref } from '@/lib/search/search-url';
@@ -56,6 +59,8 @@ export default async function CollectionPage({
   const answer = await catalog.getListing(query, slug);
   if (!answer) notFound();
   const quiz = await discovery.getQuizDefinition();
+  const jar = await cookies();
+  const { quizClosed } = readListingMarks(jar);
   const { collection, products, total, page, groups, powers } = answer;
 
   // Every card shows the chosen view's picture, which comes with the lens.
@@ -122,7 +127,7 @@ export default async function CollectionPage({
               dict={dict}
               listId={collectionListId(collection.slug, query, groups)}
               images={images}
-              fourth={<ListingQuizCard questions={quiz.questions} locale={l} labels={dict.quiz} total={total} />}
+              fourth={quizClosed ? null : <ListingQuizCard questions={quiz.questions} locale={l} labels={dict.quiz} member={jar.has(SESSION_COOKIE)} />}
               className={LISTING_GRID_CLASS}
             />
           )}

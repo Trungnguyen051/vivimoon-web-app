@@ -14,6 +14,7 @@ import userEvent from '@testing-library/user-event';
 
 let search = '';
 const push = vi.fn();
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn() }),

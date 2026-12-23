@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import CollectionPage from './page';
@@ -15,14 +16,18 @@ import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import { quiz } from '@/content/mock/quiz';
 import { fill } from '@/lib/i18n/fill';
+import { clearQuizClosed, markQuizClosed } from '@/lib/products/listing-marks';
+import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
 
 let search = '';
 let pathname = '/vi/collection/all-lenses';
 const push = vi.fn();
 const replace = vi.fn();
+const refresh = vi.fn();
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push, replace, prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace, refresh, prefetch: vi.fn() }),
   usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(search),
 }));
@@ -366,14 +371,20 @@ describe('the product list page (spec #365, #368)', () => {
   });
 });
 
-describe('the quiz card on the product list (spec #365, #374)', () => {
+describe('the quiz card on the product list (spec #365, #374; only the X hides it, spec #526)', () => {
   const labels = getDictionary('vi').quiz;
   const card = () => screen.queryByRole('heading', { level: 2, name: labels.title })?.closest('section') ?? null;
 
   beforeEach(() => {
-    sessionStorage.clear();
+    clearQuizClosed();
+    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0`;
     push.mockClear();
+    refresh.mockClear();
   });
+
+  /** The tiles of the list's grid, in order: each lens by its product page, the card as "quiz". */
+  const tiles = () => [...card()!.parentElement!.parentElement!.children].map((tile) =>
+    tile.contains(card()) ? 'quiz' : tile.querySelector('a[href*="/product/"]')!.getAttribute('href')!.split('/product/')[1]);
 
   it('takes the fourth tile of the grid, after three lenses', async () => {
     await open('/vi/collection/all-lenses');
@@ -383,11 +394,31 @@ describe('the quiz card on the product list (spec #365, #374)', () => {
     expect(tiles).toHaveLength(LISTING_PAGE_SIZE + 1);
   });
 
-  it('writes the three answers to the address in place of the filters on; their chips show and the card is gone', async () => {
+  // A list of each size: the first page of the real read, cut to it.
+  it.each([1, 2, 3, 4, 5, 8])('with %i lenses on the page it is the fourth tile, or the last one when there are fewer', async (count) => {
+    const answer = (await mockCatalog.getListing())!;
+    const products = answer.products.slice(0, count);
+    const read = vi.spyOn(mockCatalog, 'getListing').mockResolvedValue({ ...answer, products, total: count });
+    await open('/vi/collection/all-lenses');
+    read.mockRestore();
+    const slugs = products.map((p) => p.slug);
+    expect(tiles()).toEqual([...slugs.slice(0, 3), 'quiz', ...slugs.slice(3)]);
+  });
+
+  it('leaves a list with no lens to its empty state', async () => {
+    await open('/vi/collection/all-lenses?color=vivid&price=over-500k');
+    expect(screen.getByText(getDictionary('vi').collection.noResults)).toBeInTheDocument();
+    expect(card()).toBeNull();
+  });
+
+  it('writes the three answers to the address in place of the filters on; their chips show and the card is back at its first question', async () => {
     const user = userEvent.setup();
     await open('/vi/collection/all-lenses?occasion=party&sort=newest');
     const picks = [quiz.questions[0].options[0], quiz.questions[1].options[0], quiz.questions[2].options[1]];
     for (const option of picks) await user.click(within(card()!).getByRole('button', { name: option.label.vi }));
+    const first = () => within(card()!).getByRole('group', { name: quiz.questions[0].prompt.vi });
+    // Before the new list arrives, with the focus on it: the answer pressed is gone.
+    expect(first()).toHaveFocus();
     const address = lastNavigation(push);
     expect(address).toBe('/vi/collection/all-lenses?sort=newest&color=brown%2Cblack&replacement=monthly');
 
@@ -397,36 +428,43 @@ describe('the quiz card on the product list (spec #365, #374)', () => {
       expect(screen.getByRole('button', { name: fill(dict.collection.removeFilter, { name }) })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: fill(dict.collection.removeFilter, { name: 'Dự tiệc' }) })).not.toBeInTheDocument();
-    expect(card()).toBeNull();
+    expect(first()).toBeInTheDocument();
   });
 
-  it('closes with its X, and stays closed for the visit', async () => {
+  it.each([['guest', false], ['member', true]])('closes with its X, and the server leaves it out until the mark goes (%s)', async (_, member) => {
     const user = userEvent.setup();
+    if (member) document.cookie = `${SESSION_COOKIE}=signed; path=/`;
     await open('/vi/collection/all-lenses');
+    const written = vi.spyOn(document, 'cookie', 'set');
     await user.click(screen.getByRole('button', { name: labels.close }));
     expect(card()).toBeNull();
+    // The lists already read hold the card, so the browser asks for them again.
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(written.mock.calls.map(([cookie]) => cookie)).toEqual([expect.stringMatching(member ? /; max-age=\d+$/ : /^(?!.*(max-age|expires))/i)]);
+    written.mockRestore();
     await open('/vi/collection/all-lenses?sort=price-asc');
     expect(card()).toBeNull();
-    sessionStorage.clear();
+    // What a sign-in does (the auth routes' test), and the end of the browser for a guest.
+    clearQuizClosed();
     await open('/vi/collection/all-lenses?sort=price-asc');
     expect(card()).not.toBeNull();
   });
 
-  it('stays answered for the visit', async () => {
-    const user = userEvent.setup();
-    await open('/vi/collection/all-lenses');
-    for (const question of quiz.questions) await user.click(within(card()!).getByRole('button', { name: question.options[0].label.vi }));
-    // Back on the unfiltered list, where only the answer keeps it out.
-    await open('/vi/collection/all-lenses');
-    expect(card()).toBeNull();
+  it('is absent from the server’s own HTML once closed', async () => {
+    const html = async () => renderToString(await CollectionPage({
+      params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve({}),
+    }));
+    expect(await html()).toContain(labels.title);
+    markQuizClosed(false);
+    expect(await html()).not.toContain(labels.title);
   });
 
-  it('is left out with two filter groups on', async () => {
+  it('shows with two filter groups on', async () => {
     await open('/vi/collection/all-lenses?color=brown&replacement=daily');
-    expect(card()).toBeNull();
+    expect(card()).not.toBeNull();
   });
 
-  it('is left out under six lenses, with one filter group on', async () => {
+  it('shows with under six lenses', async () => {
     // Walked from the read: the first option that leaves the list between one and five lenses.
     const { groups } = (await mockCatalog.getListing())!;
     const narrow = await (async () => {
@@ -439,12 +477,6 @@ describe('the quiz card on the product list (spec #365, #374)', () => {
       throw new Error('no option leaves the list under six lenses');
     })();
     await open(`/vi/collection/all-lenses?${narrow}`);
-    expect(card()).toBeNull();
-  });
-
-  it('shows with one filter group on and the power set', async () => {
-    await open('/vi/collection/all-lenses?color=brown,black&rx=-1,-1');
-    expect((await mockCatalog.getListing({ color: 'brown,black', rx: '-1,-1' }))!.total).toBeGreaterThanOrEqual(6);
     expect(card()).not.toBeNull();
   });
 });
