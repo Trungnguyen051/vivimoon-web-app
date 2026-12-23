@@ -53,8 +53,8 @@ describe('cleanTitle', () => {
       }
     });
 
-    it('never sends the search page’s title from the next page, which can open before its own title is there', () => {
-      expect(cleanTitle(`${SITE}/${locale}/product/aqua`, typed)).toBe('Vivimoon');
+    it('is not known on the next page while the tab still holds the search page’s', () => {
+      expect(cleanTitle(`${SITE}/${locale}/product/aqua`, typed)).toBeUndefined();
     });
 
     it('leaves every other title as it is, a quoted one too', () => {
@@ -62,8 +62,7 @@ describe('cleanTitle', () => {
     });
   });
 
-  // Google reads the tab itself for what a command leaves out, and by then the tab may hold typed words.
-  it('is never empty', () => {
-    expect(cleanTitle(`${SITE}/vi/stores`, '')).toBe('Vivimoon');
+  it('is not known while the tab is empty', () => {
+    expect(cleanTitle(`${SITE}/vi/stores`, '')).toBeUndefined();
   });
 });

@@ -70,7 +70,8 @@ describe('the root layout', () => {
     await renderAt('vi', '/vi/stores');
     expect(document.documentElement).toHaveClass('font');
     expect(googleTags().map((tag) => tag.getAttribute('src') ?? tag.getAttribute('href'))).toContain('https://www.googletagmanager.com/gtag/js?id=G-TEST');
-    expect(queued().filter(([, name]) => name === 'page_view')).toHaveLength(1);
+    document.title = 'Vivimoon'; // Next writes it; the page view waits for it
+    await waitFor(() => expect(queued().filter(([, name]) => name === 'page_view')).toHaveLength(1));
     await waitFor(() => expect(useCartStore.getState().hydrated).toBe(true));
   });
 

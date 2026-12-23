@@ -20,6 +20,7 @@ function Page({ children }: { children: string }) {
 
 const site = (path: string) => {
   window.history.pushState(null, '', path);
+  document.title = 'Vivimoon';
   nav.address = new URL(window.location.href);
   return <StrictMode><Page>{path}</Page><GoogleTag id="G-TEST" /></StrictMode>;
 };
@@ -39,6 +40,6 @@ it('sends one page view on the first load and one on every move, path or query, 
   rerender(site('/vi/collection/all-lenses?color=brown'));
   rerender(site('/vi/collection/all-lenses?color=brown')); // drawn again, not a move
   expect(pageViews()).toEqual(['/vi/home', '/vi/collection/all-lenses', '/vi/collection/all-lenses?color=brown']);
-  // The address is in place: Google's script is asked for by a tag jsdom never loads.
+  // jsdom draws the tag and never loads it.
   expect(document.querySelectorAll('script[src="https://www.googletagmanager.com/gtag/js?id=G-TEST"]')).toHaveLength(1);
 });

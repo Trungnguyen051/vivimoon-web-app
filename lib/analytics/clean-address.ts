@@ -25,13 +25,12 @@ const SEARCH_TITLES: Record<Locale, string> = { vi: 'Tìm kiếm | Vivimoon', en
 const TITLE_WITH_WORDS = /^(Kết quả tìm kiếm cho|Search results for) “/;
 
 /**
- * The title Google is told for an address: the tab's, without the words typed into search. A page can open before its title is
- * in the tab, so the search page's is told by its address, and the page after it never sends the one left there. Never empty:
- * Google reads the tab itself for a value it is not given.
+ * The title Google is told for an address: the tab's, without the words typed into search, or undefined while the tab does not
+ * hold this page's title yet. After a move it is empty for a moment (0.3 s measured), or could still be the search page's.
  */
-export function cleanTitle(address: string, title: string): string {
+export function cleanTitle(address: string, title: string): string | undefined {
   const { pathname } = new URL(address);
   const locale = locales.find((l) => pathname === searchPath(l));
   if (locale) return SEARCH_TITLES[locale];
-  return title && !TITLE_WITH_WORDS.test(title) ? title : 'Vivimoon';
+  return title && !TITLE_WITH_WORDS.test(title) ? title : undefined;
 }

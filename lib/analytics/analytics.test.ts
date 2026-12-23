@@ -144,12 +144,59 @@ describe('what Google is told', () => {
     document.title = typed;
     analytics.trackPageView();
     at('/vi/stores', typed);
-    analytics.trackPageView();
+    analytics.track(EVENT);
     expect(events().map((event) => event[2])).toEqual([
       { items: [], ...context('/vi/search', '', 'Tìm kiếm | Vivimoon') },
       context('/vi/search', '', 'Tìm kiếm | Vivimoon'),
-      context('/vi/stores', '/vi/search', 'Vivimoon'),
+      { items: [], ...context('/vi/stores', '/vi/search', 'Vivimoon') },
     ]);
     expect(JSON.stringify(queued())).not.toContain('0912345678');
+  });
+
+  // Next empties the tab for a moment after a move, then puts the new page's title there.
+  describe.each([['an empty tab', ''], ['the search page’s title', 'Kết quả tìm kiếm cho “0912345678” | Vivimoon']])('a page view after a move, with %s', (_name, left) => {
+    const views = () => events().filter(([, name]) => name === 'page_view').slice(1);
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      analytics.trackPageView();
+      at('/vi/stores', left);
+      analytics.trackPageView();
+      expect(views()).toEqual([]);
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('waits for the page’s title, and is sent once', async () => {
+      document.title = 'Cửa hàng | Vivimoon';
+      await Promise.resolve(); // the observer's turn
+      const told = context('/vi/stores', '/vi/product/aqua', 'Cửa hàng | Vivimoon');
+      expect(queued().slice(-2)).toEqual([['set', told], ['event', 'page_view', told]]);
+      document.title = 'Another | Vivimoon';
+      await vi.runAllTimersAsync();
+      window.dispatchEvent(new Event('pagehide'));
+      expect(views()).toHaveLength(1);
+    });
+
+    it.each([
+      ['no title comes', () => vi.advanceTimersByTime(2_000)],
+      ['the page is closed', () => window.dispatchEvent(new Event('pagehide'))],
+      ['the shopper has moved on', () => { at('/vi/about', 'Về chúng tôi | Vivimoon'); analytics.track(EVENT); }],
+    ])('is sent with the shop’s name when %s', async (_when, happens) => {
+      happens();
+      const sent = [['event', 'page_view', context('/vi/stores', '/vi/product/aqua', 'Vivimoon')]];
+      expect(views()).toEqual(sent);
+      await vi.runAllTimersAsync();
+      expect(views()).toEqual(sent);
+      expect(JSON.stringify(queued())).not.toContain('0912345678');
+    });
+
+    it('comes before what the next page sends', () => {
+      at('/vi/about', 'Về chúng tôi | Vivimoon');
+      analytics.track(EVENT);
+      analytics.trackPageView();
+      expect(events().slice(-3).map(([, name, params]) => [name, (params as { page_location: string }).page_location])).toEqual([
+        ['page_view', `${origin}/vi/stores`], ['view_item', `${origin}/vi/about`], ['page_view', `${origin}/vi/about`],
+      ]);
+    });
   });
 });
