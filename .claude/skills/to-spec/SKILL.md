@@ -8,7 +8,7 @@ description: "Turn the current conversation into a spec and publish it to the pr
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/to-spec/SKILL.md.
 # Local addition to keep on re-sync: the check that every tool a criterion
 # names exists in the repo, and every claim about the present code is searched (step 3); the page-data line before page stories (step 3);
-# the `Departs from Figma` list (step 3); every address state at both widths, and stored flags behind links (step 3); the height sum at 1024 (step 3).
+# the walk-all-steps test (Testing Decisions); the `Departs from Figma` list (step 3); every address state at both widths, and stored flags behind links (step 3); the height sum at 1024 (step 3).
 ---
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
@@ -70,6 +70,7 @@ A list of testing decisions that were made. Include:
 - A description of what makes a good test (only test external behavior, not implementation details)
 - Which modules will be tested
 - Prior art for the tests (i.e. similar types of tests in the codebase)
+- For data that passes through several steps: one test that walks all of them and compares the same fields
 
 ## Out of Scope
 
