@@ -1,6 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { storageOrMemory } from '@/lib/utils/browser-storage';
 import { cartReducer, cartCount, readPersistedLine } from './cart-reducer';
 import type { CartLine, CartState } from './cart.types';
 
@@ -10,9 +11,10 @@ import type { CartLine, CartState } from './cart.types';
  * localStorage is deliberate: carts survive a browser restart and are shared
  * across tabs, which is standard e-commerce behaviour. sessionStorage was
  * considered and rejected — being per-tab, it silently discards a cart when the
- * tab closes.
+ * tab closes. A browser that blocks storage gets a cart in memory: without a
+ * storage, persist adds no `useCartStore.persist` and CartHydrator crashes (#494).
  */
-export const CART_STORAGE = createJSONStorage<CartState>(() => localStorage);
+export const CART_STORAGE = createJSONStorage<CartState>(() => storageOrMemory(() => localStorage));
 
 export interface CartStore extends CartState {
   /**
