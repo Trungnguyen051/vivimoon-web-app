@@ -53,45 +53,57 @@ function enterPage(id: string): Page {
   const real = realAddress();
   if (last?.real === real) return last;
   sendWaiting?.();
-  page = { real, address: cleanAddress(window.location.href), referrer: last ? last.address : firstReferrer() };
+  const entered: Page = { real, address: cleanAddress(window.location.href), referrer: last ? last.address : firstReferrer() };
   if (!last) {
     gtag('js', new Date());
     gtag('consent', 'default', { analytics_storage: ANALYTICS_CONSENT, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
   }
-  gtag('set', contextOf(page)); // also for what Google's script sends by itself
+  gtag('set', contextOf(entered)); // also for what Google's script sends by itself
   if (!last) gtag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
-  return page;
+  page = entered; // last, so a start-up that failed half way is made again
+  return entered;
 }
 
-export function track(event: AnalyticsEvent): void {
+/** Whatever fails inside stays here: a page sends in the middle of buying, and counting must never stop that. */
+function guarded<Args extends unknown[]>(send: (...args: Args) => void) {
+  return (...args: Args): void => {
+    try {
+      send(...args);
+    } catch (error) {
+      console.error('Analytics failed', error);
+    }
+  };
+}
+
+export const track = guarded((event: AnalyticsEvent) => {
   const id = process.env.NEXT_PUBLIC_GA_ID;
   if (!id || typeof window === 'undefined') return;
   const here = enterPage(id);
   gtag('event', event.name, { ...event.params, ...contextOf(here) });
-}
+});
 
 /**
  * Sends the page view of the address in the browser, once until the address changes. After a move it waits for the page's title,
  * at most 2 seconds and never past the next move or the closing of the page: reports list pages by title.
  */
-export function trackPageView(): void {
+export const trackPageView = guarded(() => {
   const id = process.env.NEXT_PUBLIC_GA_ID;
   if (!id || viewed === realAddress()) return;
   viewed = realAddress();
   const here = enterPage(id);
   if (titleOf(here)) return gtag('event', 'page_view', contextOf(here));
 
-  const send = () => {
+  const send = guarded(() => {
     sendWaiting = undefined;
     observer.disconnect();
     clearTimeout(timer);
     window.removeEventListener('pagehide', send);
     gtag('set', contextOf(here));
     gtag('event', 'page_view', contextOf(here));
-  };
+  });
   const observer = new MutationObserver(() => { if (titleOf(here)) send(); });
   observer.observe(document.head, { childList: true, subtree: true, characterData: true });
   const timer = setTimeout(send, 2_000);
   window.addEventListener('pagehide', send);
   sendWaiting = send;
-}
+});

@@ -153,6 +153,51 @@ describe('what Google is told', () => {
     expect(JSON.stringify(queued())).not.toContain('0912345678');
   });
 
+  // Buy Now, removing a cart line and the product list call `track` with no guard of their own.
+  describe('never throws at the page that sends', () => {
+    const logged = () => vi.spyOn(console, 'error').mockImplementation(() => {});
+    const breaks: [string, () => void][] = [
+      ['the queue is frozen', () => { window.dataLayer = Object.freeze([]) as unknown as IArguments[]; }],
+      ['the queue is replaced by something else', () => { window.dataLayer = {} as unknown as IArguments[]; }],
+      ['another script’s push throws', () => { window.dataLayer = Object.assign([], { push: () => { throw new Error('theirs'); } }); }],
+      ['the referrer cannot be read as an address', () => { cameFrom(`${origin}/`); vi.stubGlobal('URL', class { constructor() { throw new TypeError('Invalid URL'); } }); }],
+    ];
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it.each(breaks)('when %s, and says so in the console', (_when, breakIt) => {
+      const log = logged();
+      breakIt();
+      expect(() => analytics.track(EVENT)).not.toThrow();
+      expect(() => analytics.trackPageView()).not.toThrow();
+      expect(log).toHaveBeenCalledTimes(2);
+    });
+
+    it('when a page view that waited for its title is sent', () => {
+      logged();
+      vi.useFakeTimers();
+      at('/vi/stores', '');
+      analytics.trackPageView();
+      breaks[0][1]();
+      expect(() => vi.advanceTimersByTime(2_000)).not.toThrow();
+    });
+
+    // Without the start-up's consent and configuration, an event would be sent under Google's own defaults.
+    it('and starts up again, before the next event, when the start-up failed half way', () => {
+      logged();
+      const queue: IArguments[] = [];
+      window.dataLayer = Object.assign(queue, {
+        push: (command: IArguments) => { if (queue.length === 1) throw new Error('theirs'); return Array.prototype.push.call(queue, command); },
+      });
+      analytics.track(EVENT);
+      window.dataLayer = [];
+      analytics.track(EVENT);
+      expect(names()).toEqual(['js', 'consent', 'set', 'config', 'view_item']);
+    });
+  });
+
   // Next empties the tab for a moment after a move, then puts the new page's title there.
   describe.each([['an empty tab', ''], ['the search page’s title', 'Kết quả tìm kiếm cho “0912345678” | Vivimoon']])('a page view after a move, with %s', (_name, left) => {
     const views = () => events().filter(([, name]) => name === 'page_view').slice(1);
