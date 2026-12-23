@@ -1,6 +1,6 @@
 // Claude Code PreToolUse hook on Bash: denies a recursive rm built from variables or globs,
 // checkout/switch/reset/restore in the repo's main folder, stash calls that can grab
-// another worktree's entry, gh editing or deleting "my last comment", and graphify update in the main folder. A command it cannot read passes.
+// another worktree's entry, gh editing or deleting "my last comment", graphify update in the main folder, and a whole test suite. A command it cannot read passes.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -19,7 +19,10 @@ const LAST_COMMENT =
 const GRAPHIFY =
   "graphify update in the repo's main folder is blocked: it rewrites tracked graphify-out/ files that cannot be restored there, and the next pull fails. Run it in your own worktree.";
 
-const PREFIXES = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
+const SUITE =
+  'The whole suites run in CI, not here (docs/agents/checks.md). Stories: npx vitest run --project storybook <file>.stories.tsx, each path written out (zsh keeps $S as one word), without --update (CI draws the baselines). Unit tests: npm test -- --changed origin/master, or name the files. Everything: scripts/ci-run.sh <pushed branch>.';
+
+const PREFIXES = new Set(['scripts/suite-lock.sh', 'do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
 const SHELLS = new Set(['bash', 'sh', 'zsh']);
 
 /**
@@ -179,6 +182,45 @@ function checkGraphify(args, cwd, isMainFolder) {
   return dir !== null && isMainFolder(dir) ? GRAPHIFY : null;
 }
 
+/** Vitest's own arguments: denied when they name no story file (stories) or narrow nothing (unit), or redraw stories. */
+function checkVitest(args) {
+  const values = args.map((w) => w.value);
+  if (['run', 'watch', 'dev'].includes(values[0])) values.shift();
+  const redraws = values.some((v) => /^(-u|--update)(=|$)/.test(v));
+  const storybook = values.some((v, i) => v === '--project=storybook' || (v === '--project' && values[i + 1] === 'storybook'));
+  const story = args.some((w) => w.value.includes('.stories.') && !w.expands && !w.value.includes('*'));
+  if (redraws && (storybook || story)) return SUITE;
+  // `--shard` is how CI asks for its batches.
+  if (values.some((v) => /^--(shard|version|help)(=|$)/.test(v))) return null;
+  if (storybook) return story ? null : SUITE;
+  // A bare word after an option is that option's value (`--project unit`), not a file.
+  const narrowed = values.some((v, i) => /^--changed(=|$)/.test(v) || (!v.startsWith('-') && (/[./]/.test(v) || !values[i - 1]?.startsWith('-'))));
+  return narrowed ? null : SUITE;
+}
+
+/** The words a command gets: its redirections (`> out.txt`, `2>&1`) left out. */
+const withoutRedirects = (args) =>
+  args.filter((w, i) => !/^(\d*|&)[<>]/.test(w.value) && !/^(\d*|&)(<|>>?)$/.test(args[i - 1]?.value ?? ''));
+
+const TEST_SCRIPTS = { t: [], test: [], 'test:watch': [], 'test:full': [], 'test:visual': [{ value: '--project=storybook' }] };
+
+function checkNpm(args) {
+  let i = args.findIndex((w) => !w.value.startsWith('-'));
+  if (['run', 'run-script'].includes(args[i]?.value)) i = args.findIndex((w, j) => j > i && !w.value.startsWith('-'));
+  const script = args[i]?.value;
+  if (!Object.hasOwn(TEST_SCRIPTS, script)) return null;
+  // npm keeps the options before `--` for itself.
+  const rest = args.slice(i + 1);
+  const dashes = rest.findIndex((w) => w.value === '--');
+  const passed = rest.filter((w, j) => j !== dashes && ((dashes >= 0 && j > dashes) || !w.value.startsWith('-')));
+  return checkVitest([...TEST_SCRIPTS[script], ...passed]);
+}
+
+function checkNpx(args) {
+  const i = args.findIndex((w) => !w.value.startsWith('-'));
+  return args[i]?.value === 'vitest' ? checkVitest(args.slice(i + 1)) : null;
+}
+
 /** The reason to deny `command` run from `cwd`, or null to let it through. */
 export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
   try {
@@ -204,6 +246,9 @@ export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
         git: () => checkGit(args, dir, isMainFolder),
         gh: () => checkGh(args),
         graphify: () => checkGraphify(args, dir, isMainFolder),
+        vitest: () => checkVitest(withoutRedirects(args)),
+        npx: () => checkNpx(withoutRedirects(args)),
+        npm: () => checkNpm(withoutRedirects(args)),
       };
       const reason = inner ?? (Object.hasOwn(checks, name) ? checks[name]() : null);
       if (reason) return reason;

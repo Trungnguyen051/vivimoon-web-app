@@ -34,7 +34,15 @@ for _ in $(seq 90); do
 done
 [ -n "$id" ] || { echo "ci-run: the run for $branch at $sha never showed up (a PR that conflicts with its base gets no run)" >&2; exit 2; }
 
-gh run watch "$id" --interval 20 > /dev/null || true
+# `gh run watch` also ends when its connection drops: only the run's own status says it is over.
+for _ in $(seq 60); do
+  gh run watch "$id" --interval 20 > /dev/null 2>&1 || true
+  status=$(gh run view "$id" --json status --jq .status) || status=
+  [ "$status" = completed ] && break
+  sleep "${CI_RUN_PAUSE:-10}"
+done
+# Not "run this again": with no open PR that would ask for a second run.
+[ "$status" = completed ] || { echo "ci-run: no verdict, run $id is not over yet (status ${status:-unknown}). Next: gh run watch $id, then gh run view $id" >&2; exit 2; }
 echo "HEAD $sha"
 gh run view "$id" --json url,conclusion --jq '"run \(.url)", "conclusion \(.conclusion)"'
 conclusion=$(gh run view "$id" --json conclusion --jq .conclusion)

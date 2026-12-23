@@ -120,6 +120,57 @@ describe('guard-bash: graphify update stays out of the main folder', () => {
   });
 });
 
+describe('guard-bash: the whole suites are CI’s', () => {
+  it.each([
+    'npx vitest run --project storybook --update $S',
+    'npx vitest run --project storybook $S',
+    'npx vitest run --project=storybook',
+    'npx vitest run --project storybook components/kit/*.stories.tsx',
+    'npx vitest run --project storybook components/kit/chip.stories.tsx -u',
+    'npx vitest run components/kit/chip.stories.tsx --update',
+    'npx vitest run',
+    'npx vitest run --project unit > out.txt 2>&1',
+    'node_modules/.bin/vitest run --reporter dot',
+    'npm test',
+    'cd x && npm test 2>&1 | tail -20',
+    'npm test > out.txt',
+    'npm test -- --reporter=dot',
+    // npm keeps `--changed` for itself here, so every test runs.
+    'npm test --changed',
+    'npm run test',
+    'npm run test:visual',
+    'npm run test:visual -- --update',
+    'npm run -s test:full',
+    'SUITE_LOCK=/x scripts/suite-lock.sh npm run test:visual',
+  ])('denies %s', (command) => {
+    expect(check(command)).toMatch(/--project storybook <file>\.stories\.tsx/);
+  });
+
+  it.each([
+    'npx vitest run --project storybook components/kit/chip.stories.tsx',
+    "npx vitest run --project storybook 'app/[locale]/about/about.stories.tsx' > out.txt 2>&1",
+    'npx vitest run --project unit tests',
+    'npx vitest run tests/guard-bash.test.ts -u',
+    'npx vitest related lib/utils/format.ts',
+    'npx vitest --version',
+    'npm test -- --changed origin/master',
+    'npm test -- cart',
+    'npm test tests/motion.test.ts',
+    'npm run test:contract',
+    'npm run typecheck && npm run lint',
+    'npx storybook tools test run',
+    'npx storybook tools test run --changed',
+    'grep vitest package.json',
+    // What CI runs (ci.yml), and the script that takes its pictures.
+    'npm test -- --shard=1/3',
+    'npm run test:visual -- --shard=1/4',
+    'scripts/accept-pictures.sh 77',
+    'scripts/ci-run.sh chore/x',
+  ])('passes %s', (command) => {
+    expect(check(command)).toBeNull();
+  });
+});
+
 describe('guard-bash: anything it cannot read passes', () => {
   it.each(['rm -rf "$X', "git stash 'pop", ''])('passes %s', (command) => {
     expect(check(command)).toBeNull();

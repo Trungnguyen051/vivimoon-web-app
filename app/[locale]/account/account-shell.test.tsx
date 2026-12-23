@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, onTestFinished, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { locales, homePath, type Locale } from '@/lib/i18n/config';
@@ -16,7 +16,8 @@ import { AccountShell } from './account-shell';
 import AccountLayout from './layout';
 
 const nav = vi.hoisted(() => ({ path: '/vi/account', push: vi.fn(), refresh: vi.fn() }));
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async (orig) => ({
+  ...(await orig<typeof import('next/navigation')>()),
   usePathname: () => nav.path,
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
   notFound: vi.fn(),
@@ -208,7 +209,9 @@ describe('AccountLayout', () => {
     expect(lastToast()).toBeUndefined();
   });
 
-  it('still renders the page when the loyalty read fails: the card shows the name without the tier figures', async () => {
+  it('still renders the page when the loyalty read fails: the card shows the name without the tier figures, and the server gets a log line', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
     const dict = getDictionary('vi');
     selfFetch.mockReset().mockImplementation(async (path: string) => {
       if (path === '/api/account') return json(USER);
@@ -219,6 +222,7 @@ describe('AccountLayout', () => {
     expect(screen.getByText(USER.name)).toBeInTheDocument();
     expect(screen.queryByTestId('tier-progress')).not.toBeInTheDocument();
     for (const tier of TIERS) expect(screen.queryByText(dict.tiers[tier])).not.toBeInTheDocument();
+    expect(log).toHaveBeenCalledExactlyOnceWith('Account loyalty read failed', expect.objectContaining({ message: 'Down' }));
   });
 
   // Signing in from the account page's pop-up, or a cancel or a sign-out, refreshes the router: the same mounted layout gets the read
