@@ -6,5 +6,5 @@ What enters your context is paid for on every later step.
 2. **Too-big output saved to a file:** do not read it back whole. Narrow the command (grep, --jq, head) or read a part with offset and limit.
 3. **Files:** search, then read the part. zsh stops a command on an unquoted pattern that matches no file: quote every pattern (`--include='*.tsx'`), and look for files with `find . -name '*.txt'`. Do not print several whole files in one command. Big ones to grep, never read whole: the dictionaries (`vi.ts`, `en.ts`), `docs/backend-expectations.md`, `GLOSSARY.md`, `app/globals.css`.
 4. **Tests and CI:** write full output to a file and print only the summary and the failures. `gh`: use `--json` with `--jq`; `gh pr checks | cut -f1,2`.
-5. **Delegate** wide searches, library source reading and log digging to a subagent that returns a short answer.
+5. **Delegate** wide searches, library source reading and log digging to a subagent that returns a short answer. A `cd` lasts, and a subagent starts where your shell is: `cd` back to your worktree before you start one or run git.
 6. **One session, one job** (a ticket or one feedback round). At 60% context, write a short handoff file, report to the orchestrator and stop.
