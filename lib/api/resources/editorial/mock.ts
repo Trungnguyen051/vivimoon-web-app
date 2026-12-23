@@ -38,7 +38,7 @@ export const mockEditorial = {
   /**
    * Every Makeup Look there is, in the order they are authored.
    *
-   * No query: the band shows the whole set, so there is nothing to filter and nothing to
+   * No query: the row shows the whole set, so there is nothing to filter and nothing to
    * page. It lives on this resource rather than beside the page because a Look is
    * editorial content with per-locale titles — the same reason Articles are here, and
    * the same seam a CMS would replace.

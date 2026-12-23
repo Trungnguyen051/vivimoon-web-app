@@ -1,6 +1,7 @@
+import { existsSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { articles } from '@/content/mock';
-import { readingThemeSchema } from '@/lib/api/schemas/editorial';
+import { makeupLookSchema, readingThemeSchema } from '@/lib/api/schemas/editorial';
 import { FEATURED_SLUG, mockEditorial } from './mock';
 
 const slugs = (list: { slug: string }[]) => list.map((a) => a.slug);
@@ -169,5 +170,19 @@ describe('mockEditorial', () => {
     expect(await mockEditorial.listArticles({ start: 0, size: 6 })).toMatchObject({ articles: all.slice(0, 6), total });
     expect(await mockEditorial.listArticles({ start: 6, size: 3 })).toMatchObject({ articles: all.slice(6, 9), total });
     expect(await mockEditorial.listArticles({ start: total, size: 6 })).toMatchObject({ articles: [], total });
+  });
+
+  it('returns Makeup Looks with a sample video that is in the repo, and one without, so both states show', async () => {
+    const looks = await mockEditorial.listMakeupLooks();
+    for (const look of looks) expect(makeupLookSchema.safeParse(look).success, look.id).toBe(true);
+
+    const videos = looks.flatMap((look) => look.video ?? []);
+    expect(videos).toHaveLength(looks.length - 1);
+    for (const video of videos) expect(existsSync(`public${video}`), video).toBe(true);
+  });
+
+  it('refuses a Makeup Look whose video is an empty address', async () => {
+    const [look] = await mockEditorial.listMakeupLooks();
+    expect(makeupLookSchema.safeParse({ ...look, video: '' }).success).toBe(false);
   });
 });

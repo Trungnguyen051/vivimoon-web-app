@@ -94,8 +94,10 @@ export const articleSchema = z.object({
  */
 export const makeupLookSchema = z.object({
   id: z.string().min(1),
-  /** The poster frame. A still, because no footage exists — see the type's own note. */
+  /** Its picture, and what its card shows until the video plays. */
   image: z.string().min(1),
+  /** A short portrait video. Without one the card shows its picture and no play button. */
+  video: z.string().min(1).optional(),
   title: localizedTextSchema,
   /** The lens worn in the look, as a shopper reads it on the product page. */
   lensName: z.string().min(1),
@@ -128,7 +130,7 @@ export const articleListSchema = z.object({
   featured: articleSchema.nullable(),
   /** The Articles of the asked window. */
   articles: z.array(articleSchema),
-  /** How many Articles the whole list holds, the featured one left out. */
+  /** How many Articles the whole list holds, whatever the window. `featured` is not counted; while the list is narrowed it is a match like any other. */
   total: z.number().int().min(0),
 });
 
