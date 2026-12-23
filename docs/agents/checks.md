@@ -4,6 +4,8 @@ CI is the full gate. This machine runs little, so it stays free for builds. Deci
 
 ## On this machine
 
+Several sessions build here. Read `uptime` first: when the load is above the number of cores (`sysctl -n hw.ncpu`), run the checks one after another. A build never runs beside vitest (a load of 47 took three good tests over their 20 s limit).
+
 Run only:
 
 - `npm run typecheck` and `npm run lint`;
@@ -22,7 +24,7 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 - Jobs, side by side: `static` (typecheck, lint, knip), `unit` in 3 batches, `pages`, `pictures` in 4 batches, and `checks`, which passes only when the others did. `checks` is the one check `master` requires.
 - A PR that changes only documents (`docs/`, `*.md`) skips `unit`, `pages` and `pictures`. `.claude/` is code.
 - `pages` builds the app and requests every page from a real server, signed out and as a member (`scripts/smoke-pages.mjs`): a Server Component that fails there passes every story. A new dynamic route needs a sample address in `scripts/site-pages.mjs`.
-- `sweep.yml` is started by hand (`gh workflow run sweep.yml --ref <branch>`) and gates nothing: every page in three browsers at three widths (`scripts/sweep-pages.mjs`), its findings in the run's summary. Red means it found something.
+- `sweep.yml` is started by hand (`gh workflow run sweep.yml --ref <branch>`) and gates nothing: every page in three browsers at three widths (`scripts/sweep-pages.mjs`), its findings in the run's summary. Red means it found something. It runs there, not here: 12 minutes in CI with no false finding, while here it overloads the Mac and gives timeouts that look like faults. It does not see what a carousel or another clipped box cuts off; that stays with the eye.
 - Read a red run with `gh run view <id> --log-failed`, narrowed with grep; never the whole log.
 
 ## Pictures

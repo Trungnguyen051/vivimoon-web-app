@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Waits for the full CI check of a pushed branch and prints `HEAD <sha>`, the run's link and its result; exits non-zero
 # unless every check passed. A red run also names its failed jobs and says when only pictures are new or changed;
-# a cancelled one says whether a newer push replaced it, and names no jobs.
+# a cancelled one says whether a newer push replaced it, and names no jobs. When GitHub starts two runs for one push and
+# cancels the first, it waits for the second.
 # The output is the branch's proof that the full suites ran (docs/agents/checks.md).
 # A branch with an open PR gets a run on every push, so that run is the one waited for; a branch with none (a ticket
 # branch of a multi-ticket build) has a run requested for it. Takes about 3 minutes: run it in the background,
@@ -36,17 +37,23 @@ done
 
 # `gh run watch` also ends when its connection drops: only the run's own status says it is over.
 # 30 tries of 10 s, so the message below comes before a subagent's Bash `timeout` (600000).
-for _ in $(seq 30); do
-  gh run watch "$id" --interval 20 > /dev/null 2>&1 || true
-  status=$(gh run view "$id" --json status --jq .status) || status=
-  [ "$status" = completed ] && break
-  sleep "${CI_RUN_PAUSE:-10}"
+while :; do
+  for _ in $(seq 30); do
+    gh run watch "$id" --interval 20 > /dev/null 2>&1 || true
+    status=$(gh run view "$id" --json status --jq .status) || status=
+    [ "$status" = completed ] && break
+    sleep "${CI_RUN_PAUSE:-10}"
+  done
+  # Not "run this again": with no open PR that would ask for a second run.
+  [ "$status" = completed ] || { echo "ci-run: no verdict, run $id is not over yet (status ${status:-unknown}). Next: gh run watch $id, then gh run view $id" >&2; exit 2; }
+  conclusion=$(gh run view "$id" --json conclusion --jq .conclusion)
+  twin=
+  [ "$conclusion" != cancelled ] || twin=$(newest "$event") || twin=
+  [ -n "$twin" ] && [ "$twin" != "$id" ] || break
+  id=$twin
 done
-# Not "run this again": with no open PR that would ask for a second run.
-[ "$status" = completed ] || { echo "ci-run: no verdict, run $id is not over yet (status ${status:-unknown}). Next: gh run watch $id, then gh run view $id" >&2; exit 2; }
 echo "HEAD $sha"
 gh run view "$id" --json url,conclusion --jq '"run \(.url)", "conclusion \(.conclusion)"'
-conclusion=$(gh run view "$id" --json conclusion --jq .conclusion)
 [ "$conclusion" = success ] && exit
 # A cancelled run is no verdict on the code, so its jobs are not listed. A push while CI runs cancels the run before it.
 if [ "$conclusion" = cancelled ]; then

@@ -1,6 +1,8 @@
 // Opens every page of a built app (`npm run build` first) in Chromium, WebKit and Firefox and writes what is broken to
 // `sweep/findings.md` (spec #526). Started by hand: `.github/workflows/sweep.yml`, or here `node scripts/sweep-pages.mjs [browser...]`.
 // It compares no picture. The journeys press Vietnamese words: one that is reworded fails here by name.
+// Of the layout it sees sideways scroll only. What a box hides (`overflow: clip`, a carousel) does not scroll the page, so a
+// green run does not say that nothing is cut off: at 1024 the featured lens lost 288 of its photo's 440px and passed (#555).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import * as playwright from 'playwright';
 import { LOCALES, MEMBER, pages, startSite, titleFault } from './site-pages.mjs';
