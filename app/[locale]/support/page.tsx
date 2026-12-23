@@ -62,6 +62,7 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
             <h2 id="support-faq" className="text-title-24 text-neutral-1 lg:text-title-32">{t.faqTitle}</h2>
             <CardAccordion
               variant="club"
+              hiddenUntilFound
               items={entries.map((entry) => ({
                 id: entry.slug,
                 title: entry.question[locale],

@@ -13,7 +13,7 @@ const TOGGLE =
  *
  * @summary Card-style accordion of the product page, the member club and the Support hub; for a plain list of sections use the kit's `Accordion`.
  */
-export function CardAccordion({ items, variant = 'product' }: {
+export function CardAccordion({ items, variant = 'product', hiddenUntilFound }: {
   /** Each card's title and body, already in the page's language; `id` keys it. */
   items: { id: string; title: string; body: ReactNode }[];
   /**
@@ -22,10 +22,12 @@ export function CardAccordion({ items, variant = 'product' }: {
    * the Support hub (1330:72764).
    */
   variant?: 'product' | 'club';
+  /** Keeps a closed body in the page's HTML, where the browser's own search finds it and opens its card. The Support hub's answers do. */
+  hiddenUntilFound?: boolean;
 }) {
   const club = variant === 'club';
   return (
-    <Accordion defaultValue={club ? [] : [items[0]?.id]} className={cn('gap-2', club && 'lg:gap-2.5')}>
+    <Accordion hiddenUntilFound={hiddenUntilFound} defaultValue={club ? [] : [items[0]?.id]} className={cn('gap-2', club && 'lg:gap-2.5')}>
       {items.map((item) => (
         <AccordionItem
           key={item.id}

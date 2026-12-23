@@ -81,7 +81,10 @@ describe('the Support hub', () => {
 
     for (const button of screen.getAllByRole('button')) expect(button).toHaveAttribute('aria-expanded', 'false');
     for (const entry of entries) {
-      expect(screen.queryByText(entry.answer[locale][0])).not.toBeInTheDocument();
+      // Closed, the answer is in the page for the browser's own search to find and open, and not shown.
+      const answer = screen.getByText(entry.answer[locale][0]);
+      expect(answer).not.toBeVisible();
+      expect(answer.closest('[hidden]')).toHaveAttribute('hidden', 'until-found');
       await user.click(screen.getByRole('button', { name: entry.question[locale] }));
       for (const paragraph of entry.answer[locale]) expect(screen.getByText(paragraph)).toBeVisible();
     }
