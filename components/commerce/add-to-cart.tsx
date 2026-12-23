@@ -195,7 +195,8 @@ export function AddToCart({
           {
             dialog: 'mt-7',
             pinned: 'sticky bottom-0 bg-background py-3',
-            inline: 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:h-(--buy-bar-height) max-lg:items-start max-lg:gap-[11px] max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:shadow-[0_-2px_6px_#00000014]',
+            // Under about 1115 wide (en 1081) the labels do not fit beside each other, and the buttons stand under each other, not drawn (#559).
+            inline: 'lg:flex-wrap lg:*:min-w-fit max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:h-(--buy-bar-height) max-lg:items-start max-lg:gap-[11px] max-lg:bg-white max-lg:px-4 max-lg:pt-3 max-lg:shadow-[0_-2px_6px_#00000014]',
           }[buttons],
         )}
       >
