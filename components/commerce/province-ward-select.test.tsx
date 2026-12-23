@@ -21,17 +21,17 @@ function Harness(props: Partial<ProvinceWardSelectProps>) {
 }
 
 async function pick(label: string, name: string) {
-  await userEvent.click(screen.getByLabelText(label));
+  await userEvent.click(screen.getByRole('combobox', { name: label }));
   await userEvent.click(await screen.findByRole('option', { name }));
 }
 
 describe('ProvinceWardSelect', () => {
   it('keeps the ward disabled until a province is picked, then offers that province\'s wards', async () => {
     render(<Harness />);
-    expect(screen.getByLabelText(t.ward)).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: t.ward })).toBeDisabled();
     await pick(t.province, 'Hà Nội');
-    expect(screen.getByLabelText(t.ward)).toBeEnabled();
-    await userEvent.click(screen.getByLabelText(t.ward));
+    expect(screen.getByRole('combobox', { name: t.ward })).toBeEnabled();
+    await userEvent.click(screen.getByRole('combobox', { name: t.ward }));
     for (const ward of locations['Hà Nội']) expect(await screen.findByRole('option', { name: ward })).toBeInTheDocument();
   });
 
@@ -39,15 +39,15 @@ describe('ProvinceWardSelect', () => {
     render(<Harness />);
     await pick(t.province, 'Hà Nội');
     await pick(t.ward, 'Đại Mỗ');
-    expect(screen.getByLabelText(t.ward)).toHaveTextContent('Đại Mỗ');
+    expect(screen.getByRole('combobox', { name: t.ward })).toHaveTextContent('Đại Mỗ');
     await pick(t.province, 'Đà Nẵng');
-    expect(screen.getByLabelText(t.ward)).toHaveTextContent(t.locations.selectWard);
+    expect(screen.getByRole('combobox', { name: t.ward })).toHaveTextContent(t.locations.selectWard);
   });
 
   it('disables both selects while the lists load', () => {
     render(<Harness provincesLoading wardsLoading />);
-    expect(screen.getByLabelText(t.province)).toBeDisabled();
-    expect(screen.getByLabelText(t.ward)).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: t.province })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: t.ward })).toBeDisabled();
   });
 
   it('shows one notice with a retry when the read fails', async () => {
