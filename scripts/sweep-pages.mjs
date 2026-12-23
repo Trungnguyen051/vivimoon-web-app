@@ -24,8 +24,8 @@ const firstLine = (error) => String(error.message ?? error).split('\n')[0];
 async function faultsOf(context, width, address, { base, expected, answers }) {
   const page = await context.newPage();
   const faults = [];
-  // A file that fails is reported by its answer: only Chromium also writes it to the console.
-  page.on('console', (message) => message.type() === 'error' && !message.text().startsWith('Failed to load resource') && faults.push(`console: ${message.text().slice(0, 300)}`));
+  // A file answered with an error is reported below, in every browser; one that gets no answer only here.
+  page.on('console', (message) => message.type() === 'error' && !message.text().startsWith('Failed to load resource: the server responded') && faults.push(`console: ${message.text().slice(0, 300)}`));
   page.on('pageerror', (error) => faults.push(`page error: ${firstLine(error)}`));
   page.on('response', (response) => response.status() >= 400 && response.request().resourceType() !== 'document' && faults.push(`${response.status()} from ${response.url().replace(base, '')}`));
   try {
@@ -261,13 +261,19 @@ try {
   for (const name of BROWSERS) {
     const start = Date.now();
     const browser = await playwright[name].launch();
-    const count = await everyPage(browser, name, base);
-    for (const width of [1440, 375]) {
-      await browse(browser, width, base).catch((error) => report(`journey stopped: three pages, then a filter: ${firstLine(error)}`, { width, browser: name, language: 'vi' }));
+    // A browser that stops is a finding: what the others found is still written.
+    try {
+      const count = await everyPage(browser, name, base);
+      for (const width of [1440, 375]) {
+        await browse(browser, width, base).catch((error) => report(`journey stopped: three pages, then a filter: ${firstLine(error)}`, { width, browser: name, language: 'vi' }));
+      }
+      if (name === 'chromium') timings = await slowJourneys(browser, base);
+      counts.push(`${name} ${browser.version()}: ${count} page views in ${Math.round((Date.now() - start) / 1000)} s`);
+    } catch (error) {
+      report(`the pass stopped: ${firstLine(error)}`, { browser: name });
+      counts.push(`${name}: stopped before the end`);
     }
-    if (name === 'chromium') timings = await slowJourneys(browser, base);
     await browser.close();
-    counts.push(`${name} ${browser.version()}: ${count} page views in ${Math.round((Date.now() - start) / 1000)} s`);
     console.log(counts.at(-1));
   }
 } finally {
