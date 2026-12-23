@@ -698,6 +698,17 @@ describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh to
     expect(bar().getByRole('button', { name: 'Place order' })).toBeDisabled();
   });
 
+  // "Mua ngay" pressed, then left before checkout opened: its line stays in the store, and checkout would take it over the ticked lines.
+  it.each(['the bar', 'its sheet'])('"Đặt hàng" of %s orders the ticked lines, not a "Mua ngay" left unfinished (#536)', async (where) => {
+    await open(priced());
+    useCartStore.getState().setBuyNowLine(makeLine({ lineKey: 'left', variantId: 'vLeft' }));
+    if (where === 'its sheet') fireEvent.click(bar().getByRole('button', { name: new RegExp(getDictionary('en').cart.showDetails) }));
+    const area = where === 'its sheet' ? within(await screen.findByRole('dialog', { name: getDictionary('en').cart.paymentDetails })) : bar();
+    await userEvent.click(area.getByRole('link', { name: 'Place order' }));
+    expect(useCartStore.getState().buyNowLine).toBeNull();
+    expect(useCartStore.getState().lines).toEqual([line]);
+  });
+
   describe('the sheet, on a phone', () => {
     it.each(locales)('opens from the chevron with the split rows, shows the chevron down while open, and the bar stays, in %s', async (locale) => {
       await open(priced(), locale);
