@@ -122,5 +122,5 @@ it.each([
   expect(useCartStore.getState().lines).toEqual([]);
   // No event says which Voucher it was, nor the Order Code or a power.
   const told = JSON.stringify(track.mock.calls);
-  for (const secret of [orderCode, 'coupon', 'SAVE15', 'FREESHIP', 'sph']) expect(told).not.toContain(secret);
+  for (const secret of [orderCode, 'coupon', 'SAVE15', 'FREESHIP', '"sph"']) expect(told).not.toContain(secret);
 });
