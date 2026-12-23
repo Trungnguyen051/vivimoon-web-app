@@ -84,7 +84,7 @@ describe('each page is named as the spec writes it', () => {
   it.each(Object.entries(TITLES))('%s', async (route, [vietnamese, english, params]) => {
     const { generateMetadata } = await import(/* @vite-ignore */ `../app/[locale]/${route}/page.tsx`);
     for (const locale of locales) {
-      const { title } = await generateMetadata({ params: Promise.resolve({ locale, ...params }) });
+      const { title } = await generateMetadata({ params: Promise.resolve({ locale, ...params }), searchParams: Promise.resolve({}) });
       expect(title, locale).toBe(locale === 'vi' ? vietnamese : english);
     }
   });

@@ -10,6 +10,7 @@ import { locations, shippingOptionLabels } from '@/content/mock';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
+import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import { lastToast, resetToasts } from '@/tests/toasts';
 import type { CartLine } from '@/features/cart/cart.types';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
@@ -357,7 +358,9 @@ describe('Checkout form: placing the order', () => {
 
     // The success page still knows the order: its lines leave the cart.
     cleanup();
-    render(<SuccessView order={null} savedCode="VVM-X" locale="en" dict={dict} />);
+    // As the server names it there: a QR order only once it is paid.
+    const named = { ...ORDER, payment: { method, status: method === 'qr' ? 'paid' : 'pending' } } as PaymentOrder;
+    render(<SuccessView order={named} locale="en" dict={dict} />);
     await waitFor(() => expect(useCartStore.getState().lines).toEqual([]));
   });
 

@@ -46,8 +46,8 @@ export default async function QrTransferPage({ params }: { params: Promise<{ loc
   const order = await readOrder(code);
   // A cancelled order has nothing to pay: back to the cart (Back or a reload after "Huỷ đơn hàng").
   if (order.status === 'cancelled') redirect(`/${locale}/cart`);
-  // Nothing left to transfer: a paid or COD order belongs on success.
-  if (order.payment.method !== 'qr' || order.payment.status === 'paid') redirect(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
+  // Nothing left to transfer: a paid or COD order belongs on success. `from=qr` stops that page from forwarding back here.
+  if (order.payment.method !== 'qr' || order.payment.status === 'paid') redirect(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}&from=qr`);
 
   const [lines, shippingOptions] = await Promise.all([
     Promise.all(

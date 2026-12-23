@@ -29,20 +29,25 @@ let down: 'error' | 'not-json' | 'no-answer' | undefined;
 /** Which page's reads fail; both pages ask the same route. */
 let asking: 'success' | 'qr';
 let failing: ReadonlyArray<typeof asking>;
+/** How a read in `failing` fails: a 500, or "no such order". */
+let failsWith: 'error' | 'not-found';
 /** Whether each next read fails, before `failing` takes over. */
 let flickering: boolean[];
+/** Every order read asked for. */
+const asked: string[] = [];
 const orderWith = (method: Method, status: Status, state: 'placed' | 'cancelled' = 'placed'): PaymentOrder => ({
   id: 'order-1', code: CODE, status: state, lines: [], placedAt: '2026-12-01T00:00:00.000Z', payment: { method, status },
   totals: { subtotal: 0, discount: 0, shipping: 0, total: 0, currency: 'VND', appliedVouchers: [] },
   address: { recipient: 'A', phone: '0912345678', line1: 'B', ward: 'C', province: 'D' },
 });
 vi.mock('@/lib/api/server-fetch', () => ({
-  fetchViaSelf: async () => {
-    const how = down ?? (flickering.shift() ?? failing.includes(asking) ? 'error' : undefined);
+  fetchViaSelf: async (path: string) => {
+    asked.push(path);
+    const how = down ?? (flickering.shift() ?? failing.includes(asking) ? failsWith : undefined);
     if (how === 'no-answer') throw new TypeError('fetch failed');
     if (how === 'not-json') return new Response('<html>Bad gateway</html>', { status: 502 });
-    if (how) return Response.json({ ok: false, error: { code: 'server', message: 'down' } }, { status: 500 });
-    return order
+    if (how === 'error') return Response.json({ ok: false, error: { code: 'server', message: 'down' } }, { status: 500 });
+    return order && !how
       ? Response.json({ ok: true, data: order })
       : Response.json({ ok: false, error: { code: 'not_found', message: 'no order' } }, { status: 404 });
   },
@@ -71,6 +76,8 @@ async function ask(address: string): Promise<{ to: string } | { page: React.Reac
 
 const successAt = (locale: Locale) => `/${locale}/checkout/success?code=${CODE}`;
 const qrAt = (locale: Locale) => `/${locale}/checkout/qr/${CODE}`;
+/** The success address as the QR page forwards to it: with its mark. */
+const markedAt = (locale: Locale) => `${successAt(locale)}&from=qr`;
 const heading = (locale: Locale) => screen.queryByRole('heading', { name: getDictionary(locale).orderSuccess.title });
 
 const line = { lineKey: 'l1', productId: 'p1', variantId: 'v1', name: 'Lens', sku: 'S', unitPrice: 100_000, currency: 'VND' as const, quantity: 1 };
@@ -85,7 +92,9 @@ beforeEach(() => {
   replace.mockClear();
   down = undefined;
   failing = [];
+  failsWith = 'error';
   flickering = [];
+  asked.length = 0;
   sessionStorage.clear();
   useCartStore.setState({ lines: [line], hydrated: true, buyNowLine: null });
   save();
@@ -98,9 +107,10 @@ describe.each(locales)('Success page (%s)', (locale) => {
     ['a cash order', 'cod', 'pending'],
     ['a delivered cash order', 'cod', 'paid'],
     ['an e-wallet order', 'ewallet', 'pending'],
-  ] as const)('thanks the shopper for %s, counts the purchase once and empties the cart', async (_, method, status) => {
+  ].flatMap((row) => [[...row, 'plain', successAt(locale)], [...row, 'marked', markedAt(locale)]]) as [string, Method, Status, string, string][])(
+    'thanks the shopper for %s, counts the purchase once and empties the cart (%s, %s, %s address)', async (_, method, status, _mark, address) => {
     order = orderWith(method, status);
-    const answer = await ask(successAt(locale));
+    const answer = await ask(address);
     expect(answer).not.toHaveProperty('to');
     render((answer as { page: React.ReactNode }).page);
     expect(heading(locale)).toBeInTheDocument();
@@ -110,15 +120,36 @@ describe.each(locales)('Success page (%s)', (locale) => {
   });
 
   // The redirect is the server's: no element comes back, so the view whose effect counts and empties never exists.
-  it.each(['pending', 'expired'] as const)('sends a %s QR order to its QR page before anything is drawn or counted', async (status) => {
+  it.each((['pending', 'expired'] as const).flatMap((status) => [[status, successAt(locale)], [status, markedAt(locale)]] as const))(
+    'sends a %s QR order to its QR page before anything is drawn or counted (%s)', async (status, address) => {
     order = orderWith('qr', status);
-    const answer = await ask(successAt(locale));
+    const answer = await ask(address);
     if ('page' in answer) render(answer.page);
     expect.soft(answer).toEqual({ to: qrAt(locale) });
     expect.soft(heading(locale)).not.toBeInTheDocument();
     expect.soft(track).not.toHaveBeenCalled();
     expect.soft(useCartStore.getState().lines).toHaveLength(1);
     expect.soft(sessionStorage.getItem('vivimoon-last-order')).not.toBeNull();
+  });
+
+  it('reads a saved entry whose lines are not a list as none: a named order is thanked for, not counted', async () => {
+    order = orderWith('cod', 'pending');
+    save({ lines: 'l1' });
+    render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
+    expect(heading(locale)).toBeInTheDocument();
+    expect(track).not.toHaveBeenCalled();
+    expect(useCartStore.getState().lines).toHaveLength(1);
+  });
+
+  it('asks for the first of two codes', async () => {
+    order = orderWith('cod', 'pending');
+    await SuccessPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({ code: [CODE, 'VVM-OTHER1'] }) });
+    expect(asked).toEqual([`/api/orders/payment?code=${CODE}`]);
+  });
+
+  it.each([['qr', 'paid'], ['cod', 'pending']] as const)('gets a %s %s order from the QR page, with its mark', async (method, status) => {
+    order = orderWith(method, status);
+    expect(await ask(qrAt(locale))).toEqual({ to: markedAt(locale) });
   });
 
   it.each(paymentStatusSchema.options)('sends a cancelled order (%s) to the cart instead of thanking the shopper for it', async (status) => {
@@ -147,6 +178,7 @@ describe.each(locales)('Success page (%s)', (locale) => {
       ['an entry with an unknown method', { paymentMethod: 'sepay' }, 'error page', 'thanked, not counted'],
       ['an entry that is not JSON', '{', 'error page', 'thanked, not counted'],
       ['an entry that is no order', '7', 'error page', 'thanked, not counted'],
+      ['an entry whose lines are not a list', { lines: 'l1' }, 'error page', 'thanked, not counted'],
     ];
     const put = (entry: Record<string, unknown> | string | null) => {
       if (entry === null) sessionStorage.removeItem('vivimoon-last-order');
@@ -184,6 +216,8 @@ describe.each(locales)('Success page (%s)', (locale) => {
       const thanked = outcome === 'counted' || outcome === 'thanked, not counted';
       expect.soft(heading(locale) !== null, 'heading drawn').toBe(thanked);
       expect.soft(screen.queryByText('error page') !== null, 'error page').toBe(outcome === 'error page');
+      // The server named no order, so no code is shown, the browser's included.
+      expect.soft(screen.queryByText(/^#/), 'code').toBeNull();
       expect.soft(replace.mock.calls, 'forwarded').toEqual(outcome === 'forwarded' ? [[qrAt(locale)]] : []);
       if (outcome === 'counted') {
         expect.soft(track).toHaveBeenCalledExactlyOnceWith({ name: 'purchase', params: expect.objectContaining({ transaction_id: CODE, value: 100_000 }) });
@@ -212,9 +246,53 @@ describe.each(locales)('Success page (%s)', (locale) => {
 
     // With no code every saved order matches, so the two "another order" rows do not exist.
     it.each(cells.filter(([name]) => !name.startsWith('another')))('%s saved, no code', async (_, entry, _failed, outcome) => {
+      down = 'error'; // No code asks for no order, so nothing can fail.
       const saved = put(entry);
       await open(`/${locale}/checkout/success`);
       expectOutcome(outcome, saved);
+    });
+
+    // A shopper can type the mark, so it never thanks, counts or forwards, whatever this browser saved; the entry stays for a read that answers.
+    describe.each(cells.map(([name, entry]) => [name, entry] as const))('the QR page\'s mark in the address, %s saved', (_, entry) => {
+      it.each([
+        ['the read fails', () => { down = 'error'; }, markedAt(locale)],
+        ['no order has the code', () => { order = null; }, markedAt(locale)],
+        ['there is no code', () => {}, `/${locale}/checkout/success?from=qr`],
+      ])('is the error page when %s', async (_why, given, address) => {
+        given();
+        const saved = put(entry);
+        await open(address);
+        expectOutcome('error page', saved);
+      });
+    });
+
+    it.each(['cod', 'qr'] as const)('a marked %s order is thanked for and counted once when the retry\'s read answers', async (method) => {
+      order = orderWith(method, 'paid');
+      save({ paymentMethod: method });
+      down = 'error';
+      await open(markedAt(locale));
+      expect(screen.getByText('error page')).toBeInTheDocument();
+      cleanup();
+      down = undefined;
+      await open(markedAt(locale));
+      cleanup();
+      await open(markedAt(locale));
+      expect(heading(locale)).toBeInTheDocument();
+      expect(track).toHaveBeenCalledOnce();
+      expect(useCartStore.getState().lines).toEqual([]);
+    });
+
+    it('leaves the server a log line when the read fails', async () => {
+      down = 'error';
+      await served(successAt(locale));
+      expect(console.error).toHaveBeenCalledExactlyOnceWith('Success order lookup failed', expect.any(Error));
+    });
+
+    it('keeps thanking for a counted order when the page is drawn again', async () => {
+      down = 'error';
+      const { rerender } = await open(successAt(locale));
+      rerender(<Boundary>{await served(successAt(locale))}</Boundary>);
+      expectOutcome('counted', null);
     });
 
     it.each(['not-json', 'no-answer'] as const)('takes a read that ends in %s for a failed one', async (how) => {
@@ -264,8 +342,8 @@ describe.each(locales)('Success page (%s)', (locale) => {
     'never sends a %s %s %s order round in a circle', async (method, status, state) => {
       order = orderWith(method, status, state);
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      // `failing` stays down for the whole walk. The two pages read one route, so it fails for both; `qr` alone is the other page's error page.
-      for (const reads of [[], ['success', 'qr'], ['qr']] as const) {
+      // `failing` stays down for the whole walk: neither page's reads, both, or one page's alone.
+      for (const reads of [[], ['success', 'qr'], ['qr'], ['success']] as const) {
         for (const start of [successAt(locale), qrAt(locale)]) {
           failing = reads;
           sessionStorage.clear();
@@ -280,27 +358,61 @@ describe.each(locales)('Success page (%s)', (locale) => {
     },
   );
 
-  // The one order both pages can forward: a failed read sends it to its QR page, and a read there sends it back.
-  it('comes to rest for a paid QR order however the reads come and go before they settle', async () => {
+  it.each(['error', 'not-found'] as const)('rests on the error page when only the QR page can read a paid QR order (%s), counting nothing', async (how) => {
     order = orderWith('qr', 'paid');
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const early = 5;
+    failing = ['success'];
+    failsWith = how;
+    save({ paymentMethod: 'qr' });
+    const walked = [successAt(locale)];
+    for (let to = await follow(walked[0]); to && walked.length < 6; to = await follow(to)) walked.push(to);
+    expect(walked).toEqual([successAt(locale), qrAt(locale), markedAt(locale)]);
+    await expect(ask(markedAt(locale))).rejects.toThrow('Success order read failed');
+    expect(track).not.toHaveBeenCalled();
+    expect(useCartStore.getState().lines).toHaveLength(1);
+    expect(sessionStorage.getItem('vivimoon-last-order')).not.toBeNull();
+  });
+
+  // The one order both pages can forward: a failed read sends it to its QR page, and a read there sends it back.
+  it('comes to rest for a paid QR order after two forwards at most, however the reads come and go', async () => {
+    order = orderWith('qr', 'paid');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const early = 3;
     for (let pattern = 0; pattern < 2 ** early; pattern++) {
-      for (const settled of [[], ['success', 'qr']] as const) {
+      for (const settled of [[], ['success', 'qr'], ['success']] as const) {
         flickering = Array.from({ length: early }, (_, i) => Boolean(pattern & (1 << i)));
         failing = settled;
         sessionStorage.clear();
         save({ paymentMethod: 'qr' });
         let hops = 0;
-        for (let to = await follow(successAt(locale)); to && hops <= early + 2; to = await follow(to)) hops++;
-        expect(hops, `reads ${pattern.toString(2)}, then ${settled.length ? 'down' : 'up'}`).toBeLessThanOrEqual(early + 2);
+        for (let to = await follow(successAt(locale)); to && hops <= 2; to = await follow(to)) hops++;
+        expect(hops, `reads ${pattern.toString(2)}, then down: [${settled}]`).toBeLessThanOrEqual(2);
       }
     }
   });
 
+  const headOf = (query: Record<string, string>) => generateMetadata({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(query) });
+
   it('keeps the code out of the Referer header, and the page out of search engines', async () => {
-    expect(await generateMetadata({ params: Promise.resolve({ locale }) })).toEqual({
+    order = orderWith('cod', 'pending');
+    expect(await headOf({ code: CODE })).toEqual({
       title: getDictionary(locale).orderSuccess.title, referrer: 'no-referrer', robots: { index: false, follow: false },
     });
+  });
+
+  // The error page may follow, for an unpaid QR order too: its tab must not say the order succeeded.
+  it('does not say in the tab that the order succeeded when the read failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const title = getDictionary(locale).checkout.title;
+    down = 'error';
+    expect(await headOf({ code: CODE })).toEqual({ title, referrer: 'no-referrer', robots: { index: false, follow: false } });
+    down = undefined;
+    order = null;
+    expect(await headOf({ code: CODE, from: 'qr' })).toMatchObject({ title });
+  });
+
+  it.each([['an unknown code', { code: CODE }], ['no code', {}]])('names the tab as before for %s', async (_, query) => {
+    order = null;
+    expect(await headOf(query)).toMatchObject({ title: getDictionary(locale).orderSuccess.title });
   });
 });

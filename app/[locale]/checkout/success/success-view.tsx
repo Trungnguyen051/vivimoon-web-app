@@ -27,11 +27,11 @@ type LastOrder = {
   paymentMethod?: unknown;
 };
 
-/** The shopper can edit storage: anything but an entry with its order's code is none. */
+/** The shopper can edit storage: anything but an entry with its order's code and a list of lines is none. */
 function readLastOrder(): LastOrder | null {
   try {
     const saved = JSON.parse(visitStorage.getItem('vivimoon-last-order') ?? 'null') as LastOrder | null;
-    return typeof saved?.orderId === 'string' ? saved : null;
+    return typeof saved?.orderId === 'string' && Array.isArray(saved.lines) ? saved : null;
   } catch {
     return null;
   }
