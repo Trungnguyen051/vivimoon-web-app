@@ -6,9 +6,9 @@
  * `đ` needs saying separately: it is a letter in its own right rather than `d` carrying
  * a mark, so NFD does not decompose it and `'Đ'.toLowerCase()` yields `'đ'`, not `'d'`.
  *
- * Shared rather than copied. Search, the Knowledge index and the FAQ page all search
- * authored Vietnamese, and two foldings that drift would mean the same query finding a lens
- * article but not the answer about lenses — with nothing failing to say so. Both sides
+ * Shared rather than copied. Search and the Knowledge index both search
+ * authored Vietnamese, and two foldings that drift would mean the same query finding an
+ * article in one and not in the other — with nothing failing to say so. Both sides
  * of every comparison fold through here, which is what keeps it symmetric.
  */
 export function fold(text: string): string {
@@ -23,8 +23,8 @@ export function fold(text: string): string {
  * Whether any one of these values contains the term, folded on both sides.
  *
  * Each value is tested on its own rather than joined into one string first. A plain
- * `includes` over a join matches across the seam — with a question ending "…hurt?" and
- * a short answer beginning "Không đau…", the query `hurt? Không đau` matches a row on
+ * `includes` over a join matches across the seam — with a title ending "…hurt?" and
+ * an excerpt beginning "Không đau…", the query `hurt? Không đau` matches a row on
  * which that phrase appears nowhere. Which is precisely the wrong-result the
  * match-scope rules exist to avoid, arriving by the back door.
  */
@@ -47,7 +47,7 @@ export function includesEveryWord(text: string, query: string): boolean {
  * Every locale's text across these fields, which is what a search looks in.
  *
  * Every locale rather than the one being rendered, so a search never depends on which
- * storefront is open — and shared, because the Knowledge index and the FAQ page both
+ * storefront is open — and shared, because the Knowledge index and Search both
  * flatten `LocalizedText` this way. *Which* fields to flatten stays with each caller:
  * that choice is a judgement about what a reader can see on the row claiming the
  * match, and the two have different answers.
