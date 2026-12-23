@@ -31,6 +31,19 @@ describe('VoucherPopup — "Mua thêm … để sử dụng mã cuối"', () => 
   });
 });
 
+describe('VoucherPopup: "Điều kiện" of a ticket', () => {
+  it('leaves a half-typed code in its box', async () => {
+    const dict = getDictionary('vi');
+    show([usable], 'vi');
+    await userEvent.type(screen.getByRole('textbox'), 'ABC');
+    await userEvent.click(screen.getByRole('button', { name: dict.voucherTicket.conditions }));
+    await screen.findByRole('dialog', { name: dict.voucherTicket.termsTitle });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: dict.voucherTicket.termsTitle })).not.toBeInTheDocument());
+    expect(screen.getByRole('textbox')).toHaveValue('ABC');
+  });
+});
+
 describe('VoucherPopup: the vouchers from the keyboard', () => {
   it('are one named group whose arrow keys skip a greyed voucher and pick the next', async () => {
     const dict = getDictionary('vi');

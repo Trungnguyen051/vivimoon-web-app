@@ -66,6 +66,14 @@ describe('the product list’s marks (spec #526, answers 21 and 22)', () => {
     expect(Number(/max-age=(\d+)$/.exec(written.mock.lastCall![0])![1])).toBeGreaterThan(sessionCookieOptions().maxAge);
   });
 
+  it('writes every mark for the whole site, not for the page that writes it', () => {
+    const written = vi.spyOn(document, 'cookie', 'set');
+    for (const write of [() => markQuizClosed(true), clearQuizClosed, () => markFiltersHidden(true), () => markFiltersHidden(false), () => markDesktop(true)]) {
+      write();
+      expect(written.mock.lastCall![0]).toMatch(/; path=\/; samesite=lax/);
+    }
+  });
+
   // [card closed, filters hidden, desktop, lenses], every mix (spec #526, answer 22).
   it.each([
     [false, false, true, 8], [true, false, true, 9], [false, true, true, 11], [true, true, true, 12],

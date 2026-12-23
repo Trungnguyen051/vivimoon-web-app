@@ -30,8 +30,8 @@ const desktop: Partial<Story> = {
 const mobile: Partial<Story> = { globals: { viewport: { value: 'mobile' } } };
 
 const emptyPlay: Story['play'] = async ({ canvas }) => {
-  await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('0');
-  await expect(canvas.getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent('0');
+  await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(/^0$/);
+  await expect(canvas.getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent(/^0$/);
   await expect(canvas.queryByRole('button', { name: dict.filters.sidebar.yourRx.close })).not.toBeInTheDocument();
 };
 

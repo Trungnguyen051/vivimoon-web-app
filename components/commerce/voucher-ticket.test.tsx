@@ -244,9 +244,9 @@ describe('in the Voucher Wallet', () => {
     expect(within(dialog).getByRole('link', { name: /VV001240/ })).toHaveAttribute('href', '/orders/order-9');
   });
 
-  it('shows the voucher\'s description when it has no terms', async () => {
+  it.each([[undefined], [[]]])('shows the voucher\'s description when its terms are %j', async (terms) => {
     const dict = getDictionary('vi').voucherTicket;
-    wallet({ ...ACTIVE, terms: undefined, description: 'Mô tả của voucher.' }, 'vi');
+    wallet({ ...ACTIVE, terms, description: 'Mô tả của voucher.' }, 'vi');
     await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
     const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
     expect(within(dialog).getByText('Mô tả của voucher.')).toBeInTheDocument();

@@ -63,6 +63,11 @@ describe('QuizCard (spec #365)', () => {
     });
   });
 
+  it('takes no focus as it arrives', () => {
+    render(<QuizCard look="grid" questions={quiz.questions} locale="vi" labels={getDictionary('vi').quiz} />);
+    expect(document.body).toHaveFocus();
+  });
+
   it('hands the filters to onDone instead of navigating, and starts again at its first question', async () => {
     const user = userEvent.setup();
     const onDone = vi.fn();

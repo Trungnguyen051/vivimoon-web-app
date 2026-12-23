@@ -280,9 +280,10 @@ describe('AddToCart — price, quantity and placement (spec #384)', () => {
     },
   );
 
-  it.each(Object.keys(PLACEMENTS) as BuyBoxPlacement[])('in %s draws "Mua ngay" then "Thêm vào giỏ"', (placement) => {
+  it.each(Object.keys(PLACEMENTS) as BuyBoxPlacement[])('in %s draws "Mua ngay" then "Thêm vào giỏ"; only the page has the bar it keeps room for', (placement) => {
     renderBox(makeProduct(), placement);
     expect(buyNowButton().nextElementSibling).toBe(addButton());
+    expect(document.querySelector('[data-buy-bar]') !== null).toBe(placement === 'page');
   });
 });
 

@@ -329,8 +329,8 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     await open(`/${locale}/collection/all-lenses`, locale);
     const box = within(column()).getByRole('region', { name: d.filters.sidebar.yourRx.title });
     expect(within(box).getByText(d.filters.sidebar.yourRx.subtitle)).toBeInTheDocument();
-    expect(within(box).getByRole('combobox', { name: d.rx.leftEye })).toHaveTextContent('0');
-    expect(within(box).getByRole('combobox', { name: d.rx.rightEye })).toHaveTextContent('0');
+    expect(within(box).getByRole('combobox', { name: d.rx.leftEye })).toHaveTextContent(/^0$/);
+    expect(within(box).getByRole('combobox', { name: d.rx.rightEye })).toHaveTextContent(/^0$/);
   });
 
   it('lists 0 and then the powers the read offers, as magnitudes, a whole one with ".0"', async () => {
