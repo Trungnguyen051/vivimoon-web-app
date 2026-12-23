@@ -1,6 +1,6 @@
 // Claude Code PreToolUse hook on Bash: denies a recursive rm built from variables or globs,
 // checkout/switch/reset/restore in the repo's main folder, stash calls that can grab
-// another worktree's entry, gh editing or deleting "my last comment", and graphify update in the main folder. A command it cannot read passes.
+// another worktree's entry, gh editing or deleting "my last comment", graphify update in the main folder, and a whole test suite. A command it cannot read passes.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -19,7 +19,10 @@ const LAST_COMMENT =
 const GRAPHIFY =
   "graphify update in the repo's main folder is blocked: it rewrites tracked graphify-out/ files that cannot be restored there, and the next pull fails. Run it in your own worktree.";
 
-const PREFIXES = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
+const SUITE =
+  'The whole suites run in CI, not here (docs/agents/checks.md). Stories: npx vitest run --project storybook <file>.stories.tsx, each path written out (zsh keeps $S as one word), without --update (CI draws the baselines). Unit tests: npm test -- --changed origin/master, or npx vitest run --project unit <files>. Everything: scripts/ci-run.sh <pushed branch>.';
+
+const PREFIXES = new Set(['scripts/suite-lock.sh', 'do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
 const SHELLS = new Set(['bash', 'sh', 'zsh']);
 
 /**
@@ -179,6 +182,49 @@ function checkGraphify(args, cwd, isMainFolder) {
   return dir !== null && isMainFolder(dir) ? GRAPHIFY : null;
 }
 
+// Vitest options whose value is the next word; that word is no file filter.
+const VALUE_OPTIONS = new Set(['--project', '--config', '-c', '--root', '-r', '--dir', '--outputFile', '--reporter', '--testNamePattern', '-t', '--exclude', '--bail', '--retry', '--maxWorkers', '--pool', '--environment', '--testTimeout']);
+
+/** Vitest's own arguments: denied when they redraw stories, or do not say which part of a suite to run. */
+function checkVitest(args) {
+  const has = (option) => args.some((w) => w.value === option || w.value.startsWith(`${option}=`));
+  const project = (name) => args.some((w, i) => w.value === `--project=${name}` || (w.value === name && args[i - 1]?.value === '--project'));
+  const filters = args.filter((w, i) => !w.value.startsWith('-') && !VALUE_OPTIONS.has(args[i - 1]?.value) && !['run', 'watch', 'dev'].includes(w.value));
+  const story = filters.some((w) => w.value.includes('.stories.') && !w.expands && !w.value.includes('*'));
+  if ((project('storybook') || story) && (has('-u') || has('--update'))) return SUITE;
+  // `--shard` is how CI asks for its batches.
+  if (has('--shard') || has('--version') || has('--help')) return null;
+  if (project('storybook')) return story ? null : SUITE;
+  if (project('unit')) return has('--changed') || filters.length > 0 ? null : SUITE;
+  // With no project named, a folder, a word, `related` and `--changed` pick stories too: only a file is narrow.
+  return story || filters.some((w) => w.value.includes('.test.')) ? null : SUITE;
+}
+
+/** The words a command gets: its redirections (`> out.txt`, `2>&1`) left out. */
+const withoutRedirects = (args) =>
+  args.filter((w, i) => !/^(\d*|&)[<>]/.test(w.value) && !/^(\d*|&)(<|>>?)$/.test(args[i - 1]?.value ?? ''));
+
+// What each npm script already says to Vitest (package.json).
+const UNIT = [{ value: '--project=unit' }];
+const TEST_SCRIPTS = { t: UNIT, test: UNIT, 'test:watch': UNIT, 'test:full': [], 'test:visual': [{ value: '--project=storybook' }] };
+
+function checkNpm(args) {
+  let i = args.findIndex((w) => !w.value.startsWith('-'));
+  if (['run', 'run-script'].includes(args[i]?.value)) i = args.findIndex((w, j) => j > i && !w.value.startsWith('-'));
+  const script = args[i]?.value;
+  if (!Object.hasOwn(TEST_SCRIPTS, script)) return null;
+  // npm keeps the options before `--` for itself.
+  const rest = args.slice(i + 1);
+  const dashes = rest.findIndex((w) => w.value === '--');
+  const passed = rest.filter((w, j) => j !== dashes && ((dashes >= 0 && j > dashes) || !w.value.startsWith('-')));
+  return checkVitest([...TEST_SCRIPTS[script], ...passed]);
+}
+
+function checkNpx(args) {
+  const i = args.findIndex((w) => !w.value.startsWith('-'));
+  return args[i]?.value === 'vitest' ? checkVitest(args.slice(i + 1)) : null;
+}
+
 /** The reason to deny `command` run from `cwd`, or null to let it through. */
 export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
   try {
@@ -204,6 +250,9 @@ export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
         git: () => checkGit(args, dir, isMainFolder),
         gh: () => checkGh(args),
         graphify: () => checkGraphify(args, dir, isMainFolder),
+        vitest: () => checkVitest(withoutRedirects(args)),
+        npx: () => checkNpx(withoutRedirects(args)),
+        npm: () => checkNpm(withoutRedirects(args)),
       };
       const reason = inner ?? (Object.hasOwn(checks, name) ? checks[name]() : null);
       if (reason) return reason;
