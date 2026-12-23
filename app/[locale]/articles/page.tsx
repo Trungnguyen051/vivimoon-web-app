@@ -137,7 +137,7 @@ export default async function ArticlesPage({ params, searchParams }: {
                 pageCount={pageCount}
                 hrefFor={(n) => articleListHref(locale, { ...asked, page: n })}
                 dict={dict}
-                className="max-lg:hidden"
+                className="justify-start max-lg:hidden"
               />
 
               <ul className="flex flex-col divide-y divide-neutral-5 lg:hidden">

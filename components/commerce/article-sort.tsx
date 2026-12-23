@@ -1,8 +1,10 @@
 'use client';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { articleSortSchema, type ArticleSort as Sort } from '@/lib/api/schemas/editorial';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { useDesktop } from './use-desktop';
 
 /**
  * The order of a phone's Article list, "Mới nhất ▾" beside its heading (`1141:12651`). Its options are not drawn: "Mới nhất" and
@@ -20,8 +22,13 @@ export function ArticleSort({ sort, hrefs, dict }: {
 }) {
   const router = useRouter();
   const t = dict.articles;
+  const [open, setOpen] = useState(false);
+  // Desktop hides the select: a screen turned that wide closes its options too.
+  if (useDesktop() && open) setOpen(false);
   return (
     <Select
+      open={open}
+      onOpenChange={setOpen}
       value={sort}
       onValueChange={(value) => {
         const picked = articleSortSchema.safeParse(value);

@@ -172,7 +172,7 @@ One editorial piece behind Products Home's Kiến thức section, with a title, 
 _Avoid_: Post, blog entry, news item
 
 **Reading Theme**:
-The subject an Article is grouped under — người mới đeo lens, độ êm & thoải mái, lens tự nhiên, makeup look, lens theo dịp, chăm sóc lens. Every Article carries exactly one. It only files Articles: the Knowledge index's chips, a card's eyebrow, the short label on a mobile row (ADR-0032). It leads to no lenses. "Tất cả" is the absence of a Reading Theme filter rather than a member of the set.
+The subject an Article is grouped under — người mới đeo lens, độ êm & thoải mái, lens tự nhiên, makeup look, lens theo dịp, chăm sóc lens. Every Article carries exactly one. It only files Articles: the Knowledge index's chips, the Lead Article's label, the short label on a mobile row (ADR-0032). It leads to no lenses. "Tất cả" is the absence of a Reading Theme filter rather than a member of the set.
 
 Distinct from a Topic by what it files, not by who sees it: a Reading Theme groups Articles, a Topic groups FAQ Entries and Guides. Both are shopper-visible and both name themselves on screen, which is exactly why one word could not serve both.
 
@@ -180,7 +180,7 @@ On screen it is **chủ đề đọc** in Vietnamese and **subject** in English,
 _Avoid_: Topic (that is the help taxonomy, and the collision is the reason this was renamed), category, tag; in Vietnamese, a bare `chủ đề` — that is a Topic
 
 **Lead Article**:
-The Article given the large treatment at the top of the Knowledge index, under the label "NỔI BẬT". Which Article it is comes from the backend; the storefront does not choose it. It is not repeated in the list below it, and on mobile it is hidden while a Reading Theme or a search narrows the list.
+The Article given the large treatment at the top of the Knowledge index, under the label "NỔI BẬT". Which Article it is comes from the backend; the storefront does not choose it. It is not repeated in the list below it. While a Reading Theme or a search narrows the list there is no Lead Article: it is listed among the matches when it is one.
 _Avoid_: Hero article
 
 **Reading Time**:

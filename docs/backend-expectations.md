@@ -106,8 +106,10 @@ The storefront sends a phone number, then the one-time code, and shows what come
 
 The storefront shows Articles, Makeup Looks, FAQ Entries and Policies as they arrive, in the order received. It holds no selection or ordering rule of its own. (ADR-0032; GLOSSARY "Lead Article", "Makeup Look", "FAQ Entry", "Policy")
 
-- Backend decides which Article is featured ("NỔI BẬT") and returns it apart from the list. The mock returns the newest.
-- Backend decides the order of Articles and pages them: 12 a page for desktop, 6 at a time for the mobile "Xem thêm bài viết" button. The response carries the total.
+- Backend decides which Article is featured ("NỔI BẬT") and returns it apart from the list, which never holds it. The mock features the one the frames draw ("Lens khoá ẩm hay lens cho mắt thở…") and falls back to the newest.
+- While a Reading Theme or search words narrow the list, no Article is returned apart: the featured one is a match like any other, in the list and in the total, so a shopper who looks for it finds it once. An order or a window alone does not narrow.
+- The list read takes the Reading Theme, the search words, the sort (`newest` or `oldest`, newest first without one), a start position counted from 0 and a size. It returns the featured Article, the Articles of that window, and the total of the whole list. The storefront asks for two windows of the same list: a page of 12 for desktop, and for mobile the first 6, 12, 18… as "Xem thêm bài viết" is pressed.
+- Every Article is found by Search and can be a related Article, the featured one included.
 - An Article's body and a Policy's body are a list of blocks: paragraph, subheading or picture. No markup.
 - Backend decides which Articles are related to an Article. The storefront shows the first three; the mock returns the newest others with the same Reading Theme.
 - A Makeup Look carries a picture, the lens it wears and, when there is one, a video. The storefront shows the play control only when a video is present.
