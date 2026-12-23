@@ -6,6 +6,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { discovery } from '@/lib/api/resources/discovery';
+import { editorial } from '@/lib/api/resources/editorial';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { catalog } from '@/lib/api/resources/catalog';
 import { cardImage } from '@/lib/products/plp-card';
@@ -233,7 +234,7 @@ describe('Products Home (spec #365, #372)', () => {
       dict.home.moments.title, dict.home.makeup.title, ...HOME.featuredLenses.map((f) => f.product.name),
       dict.quiz.title, dict.home.shopByFilter.title, dict.home.tv.title,
     ]);
-    expect(screen.queryByText(getDictionary(locale).brandStory.headingLine1)).not.toBeInTheDocument();
+    expect(screen.queryByText((await editorial.getAbout()).opening.title[0][locale])).not.toBeInTheDocument();
   });
 
   it.each(locales)('shows each featured lens from the read: eyebrow, name, text, picture and three figures (%s)', async (locale) => {

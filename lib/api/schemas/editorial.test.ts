@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema, articleSchema } from './editorial';
+import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema, aboutSchema, articleSchema, type About } from './editorial';
 import { locales } from '@/lib/i18n/config';
-import { articles } from '@/content/mock';
+import { about, articles } from '@/content/mock';
 
 const body = Object.fromEntries(locales.map((locale) => [locale, [{ id: 'a', kind: 'paragraph', text: 'a' }]]));
 
@@ -66,5 +66,64 @@ describe('editorial schemas', () => {
   it('takes a body of blocks, not of plain strings, and every sample Article is one', () => {
     for (const article of articles) expect(articleSchema.safeParse(article).error, article.slug).toBeUndefined();
     expect(articleSchema.safeParse({ ...articles[0], body: { vi: ['a'], en: ['a'] } }).success).toBe(false);
+  });
+});
+
+describe('the About page', () => {
+  it('takes what the mock returns', () => {
+    expect(aboutSchema.safeParse(about).error).toBeUndefined();
+  });
+
+  /** Each list of the page, emptied and then with its first item twice. */
+  const LISTS: [string, (page: About) => unknown[]][] = [
+    ['opening pictures', (page) => page.opening.pictures],
+    ['figures', (page) => page.figures],
+    ['story pictures', (page) => page.story.pictures],
+    ['philosophy cards', (page) => page.philosophy.cards],
+    ['beliefs', (page) => page.beliefs.items],
+  ];
+
+  it.each(LISTS)('refuses no %s, and two that share an id', (_name, listOf) => {
+    const empty = structuredClone(about);
+    listOf(empty).length = 0;
+    expect(aboutSchema.safeParse(empty).success).toBe(false);
+
+    const repeated = structuredClone(about);
+    listOf(repeated).push(structuredClone(listOf(repeated)[0]));
+    expect(aboutSchema.safeParse(repeated).success).toBe(false);
+  });
+
+  it.each(locales)('refuses a story with no paragraph in one language (%s)', (locale) => {
+    const page = structuredClone(about);
+    page.story.paragraphs[locale] = [];
+    expect(aboutSchema.safeParse(page).success).toBe(false);
+  });
+
+  it('refuses a title of one line or of three', () => {
+    const [first, second] = about.opening.title;
+    for (const title of [[first], [first, second, first]]) {
+      expect(aboutSchema.safeParse({ ...about, opening: { ...about.opening, title } }).success, `${title.length} lines`).toBe(false);
+    }
+  });
+
+  /** Every text of the page, wherever it is: an object with the languages as its keys. */
+  function texts(node: unknown): Record<string, unknown>[] {
+    if (!node || typeof node !== 'object') return [];
+    if (locales.every((locale) => locale in node)) return [node as Record<string, unknown>];
+    return Object.values(node).flatMap(texts);
+  }
+
+  it.each(locales)('refuses any text that is missing a language (%s)', (locale) => {
+    // A description is optional, but one that arrives is in both languages too.
+    const page = structuredClone(about);
+    page.beliefs.picture.alt = { vi: 'a', en: 'a' };
+    const count = texts(page).length;
+    // Three in the opening, six in the figures, two in the story, seven in the philosophy, ten in the beliefs.
+    expect(count).toBe(28);
+    for (let i = 0; i < count; i++) {
+      const broken = structuredClone(page);
+      delete texts(broken)[i][locale];
+      expect(aboutSchema.safeParse(broken).success, `text ${i}`).toBe(false);
+    }
   });
 });

@@ -127,10 +127,8 @@ export const vi: Dictionary = {
       button: 'Làm quiz chọn lens',
     },
   },
-  brandStory: {
-    headingLine1: 'Sinh ra tại Hàn Quốc',
-    headingLine2: 'Được yêu tại Việt Nam',
-    body: 'Vivimoon tin rằng lens không chỉ là thiết bị y tế — đó là phụ kiện thời trang, là biểu đạt cá tính. Chúng tôi mang công nghệ Silicone Hydrogel Hàn Quốc đến với phụ nữ Việt, kết hợp giữa vẻ đẹp và sức khỏe đôi mắt',
+  about: {
+    pictures: 'Hình ảnh Vivimoon',
   },
   filters: {
     productLine: 'Loại lens', replacement: 'Hạn sử dụng', color: 'Màu', sort: 'Sắp xếp', clear: 'Xóa bộ lọc',

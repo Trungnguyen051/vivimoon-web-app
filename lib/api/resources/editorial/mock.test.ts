@@ -189,3 +189,27 @@ describe('mockEditorial', () => {
     expect(makeupLookSchema.safeParse({ ...look, video: '' }).success).toBe(false);
   });
 });
+
+describe('mockEditorial.getAbout', () => {
+  it('returns as many of each thing as the frames draw', async () => {
+    const page = await mockEditorial.getAbout();
+
+    expect(page.figures.map((figure) => figure.value.vi)).toEqual(['30', '50k', '12 năm']);
+    expect(page.opening.pictures).toHaveLength(4);
+    expect(page.story.pictures).toHaveLength(6);
+    expect(page.philosophy.cards).toHaveLength(3);
+    expect(page.beliefs.items).toHaveLength(4);
+  });
+
+  /** Vivimoon owes the 14 pictures, so none is described yet; a stand-in that 404s would look the same as no picture. */
+  it('stands a picture that exists in for each of the 14', async () => {
+    const { opening, story, philosophy, beliefs } = await mockEditorial.getAbout();
+    const pictures = [...opening.pictures, ...story.pictures, ...philosophy.cards.map((card) => card.picture), beliefs.picture];
+
+    expect(pictures).toHaveLength(14);
+    for (const { src, alt } of pictures) {
+      expect(existsSync(`public${src}`), src).toBe(true);
+      expect(alt).toBeUndefined();
+    }
+  });
+});

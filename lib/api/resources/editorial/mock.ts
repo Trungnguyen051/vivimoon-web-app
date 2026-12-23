@@ -1,5 +1,5 @@
-import { articles, makeupLooks } from '@/content/mock';
-import type { Article, ArticleList, ArticleQuery, MakeupLook } from '@/lib/api/schemas/editorial';
+import { about, articles, makeupLooks } from '@/content/mock';
+import type { About, Article, ArticleList, ArticleQuery, MakeupLook } from '@/lib/api/schemas/editorial';
 import { foldedIncludes, localizedValues, searchTerm } from '@/lib/text/fold';
 
 /**
@@ -56,6 +56,11 @@ export const mockEditorial = {
     const article = articles.find((a) => a.slug === slug);
     if (!article) return [];
     return articles.filter((a) => a.readingTheme === article.readingTheme && a !== article).sort(newestFirst);
+  },
+
+  /** The whole About page in one read (spec #520). */
+  async getAbout(): Promise<About> {
+    return about;
   },
 };
 

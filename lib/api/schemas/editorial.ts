@@ -15,7 +15,7 @@ export const localizedTextSchema = z.object({
 /** Ids that tell a list's items apart: a repeat would key two cards alike. */
 export const uniqueIds = <T extends { id: string }>(items: T[]) => new Set(items.map((item) => item.id)).size === items.length;
 
-/** A text written as plain paragraphs: a Guide's notes. An Article or a Policy has blocks. */
+/** A text written as plain paragraphs: a Guide's notes, the About page's story. An Article or a Policy has blocks. */
 export const localizedBodySchema = z.object({
   vi: z.array(z.string().min(1)).min(1),
   en: z.array(z.string().min(1)).min(1),
@@ -104,6 +104,43 @@ export const makeupLookSchema = z.object({
   productSlug: z.string().min(1),
 });
 
+const aboutPictureSchema = z.object({
+  id: z.string().min(1),
+  src: z.string().min(1),
+  /** What a screen reader says for it; a picture without one is decorative (display only, ADR-0041). */
+  alt: localizedTextSchema.optional(),
+});
+
+const aboutPicturesSchema = z.array(aboutPictureSchema).min(1).refine(uniqueIds, 'picture ids repeat');
+
+/**
+ * The About page (GLOSSARY "About", spec #520), all of it: the page holds no text, figure or picture of its own.
+ * No list may be empty, since the frames draw no empty section.
+ */
+export const aboutSchema = z.object({
+  opening: z.object({
+    /** Two lines, as drawn. */
+    title: z.tuple([localizedTextSchema, localizedTextSchema]),
+    text: localizedTextSchema,
+    pictures: aboutPicturesSchema,
+  }),
+  /** `value` is a text ("50k", "12 năm"), shown as sent. */
+  figures: z.array(z.object({ id: z.string().min(1), value: localizedTextSchema, caption: localizedTextSchema }))
+    .min(1).refine(uniqueIds, 'figure ids repeat'),
+  story: z.object({ title: localizedTextSchema, paragraphs: localizedBodySchema, pictures: aboutPicturesSchema }),
+  philosophy: z.object({
+    title: localizedTextSchema,
+    cards: z.array(z.object({ id: z.string().min(1), title: localizedTextSchema, text: localizedTextSchema, picture: aboutPictureSchema }))
+      .min(1).refine(uniqueIds, 'philosophy card ids repeat'),
+  }),
+  beliefs: z.object({
+    title: localizedTextSchema,
+    picture: aboutPictureSchema,
+    items: z.array(z.object({ id: z.string().min(1), title: localizedTextSchema, text: localizedTextSchema }))
+      .min(1).refine(uniqueIds, 'belief ids repeat'),
+  }),
+});
+
 /** How the index orders results. Newest is the default the design shows. */
 export const articleSortSchema = z.enum(['newest', 'oldest']);
 
@@ -142,3 +179,4 @@ export type ArticleSort = z.infer<typeof articleSortSchema>;
 export type ArticleQuery = z.infer<typeof articleQuerySchema>;
 export type ArticleList = z.infer<typeof articleListSchema>;
 export type MakeupLook = z.infer<typeof makeupLookSchema>;
+export type About = z.infer<typeof aboutSchema>;

@@ -10,6 +10,7 @@ export { addresses } from './addresses';
 export { favorites } from './favorites';
 export { phoneHolder, phoneSpend } from './loyalty';
 export { clubFaq, clubMoments, clubTestimonials } from './club';
+export { about } from './about';
 export { articles } from './articles';
 export { makeupLooks } from './makeup-looks';
 export { faqEntries } from './support';
