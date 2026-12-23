@@ -4,7 +4,7 @@ import { fill } from '@/lib/i18n/fill';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import type { CardView } from '@/lib/products/plp-card';
+import { CARD_VIEWS, type CardView } from '@/lib/products/plp-card';
 
 const dict = getDictionary('vi');
 const { groups } = (await mockCatalog.getListing())!;
@@ -49,7 +49,26 @@ const view = (v: CardView, viewport: 'desktop' | 'mobile'): Story => ({
   },
 });
 
+/** How far the view switch zooms each picture inside its box, in percent of the box (504:2892, 1116:412). */
+const ZOOMS: Record<CardView, { size: number; left: number; top: number }> = {
+  closeUp: { size: 141.64, left: -20.82, top: -0.76 },
+  eye: { size: 161.7, left: -30.85, top: -20.02 },
+  face: { size: 100, left: 0, top: 0 },
+};
+
 const defaultPlay: Story['play'] = async ({ canvas }) => {
+  // Three equal buttons, also where the switch is too narrow for its labels, as in the phone story.
+  const widths = CARD_VIEWS.map((v) => canvas.getByRole('button', { name: dict.collection.views[v] }).getBoundingClientRect().width);
+  await expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.1);
+  for (const v of CARD_VIEWS) {
+    const picture = canvas.getByRole('button', { name: dict.collection.views[v] }).querySelector('img')!;
+    const box = picture.parentElement!;
+    await expect(box).toHaveStyle({ overflow: 'hidden' });
+    const [p, b] = [picture.getBoundingClientRect(), box.getBoundingClientRect()];
+    const percent = { size: p.width / b.width, left: (p.left - b.left) / b.width, top: (p.top - b.top) / b.height };
+    for (const side of ['size', 'left', 'top'] as const) await expect(percent[side] * 100).toBeCloseTo(ZOOMS[v][side], 0);
+    await expect(p.height).toBeCloseTo(p.width);
+  }
   await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent('Tất cả mẫu lens');
   await expect(canvas.getByRole('heading', { level: 2, name: dict.quiz.title })).toBeVisible();
   await expect(canvas.getByRole('combobox', { name: dict.filters.sort })).toHaveTextContent(dict.filters.sorts.default);

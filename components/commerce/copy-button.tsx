@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy04 } from '@untitledui/icons';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -27,14 +27,14 @@ export function CopyButton({
     }
   };
 
-  const Icon = copied ? Check : Copy;
+  const Icon = copied ? Check : Copy04;
   return (
     <>
       <button
         type="button" onClick={copy} aria-label={label}
         className={cn('inline-flex size-6 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none', className)}
       >
-        {copied || !icon ? <Icon aria-hidden className="size-4" strokeWidth={1.5} /> : icon}
+        {copied || !icon ? <Icon aria-hidden className="size-4" /> : icon}
       </button>
       <span role="status" className="sr-only">{copied ? copiedLabel : ''}</span>
     </>
