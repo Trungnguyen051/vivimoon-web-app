@@ -38,6 +38,8 @@ export const Mobile: Story = {
     await expect(title.closest('section')).toHaveStyle({ backgroundColor: 'rgb(244, 240, 232)' });
     await expect(canvas.getByRole('textbox', { name: dict.emailLabel })).toHaveStyle({ height: '48px', fontSize: '14px', borderTopColor: 'rgb(229, 229, 229)' });
     await expect(canvas.getByRole('button', { name: dict.submit })).toHaveStyle({ height: '48px', fontSize: '16px', backgroundColor: 'rgb(153, 126, 79)' });
+    // In the accessibility tree before its text arrives, or the text is not announced; and no gap for it yet.
+    await expect(canvas.getByRole('status')).toHaveStyle({ position: 'absolute' });
   },
 };
 /**

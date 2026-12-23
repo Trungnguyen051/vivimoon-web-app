@@ -41,7 +41,7 @@ export function ArticleSort({ sort, hrefs, dict }: {
         aria-label={t.sortLabel}
         variant="underline"
         size="sm"
-        className="relative rounded-sm border-0 pb-0 text-neutral-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 data-[size=sm]:gap-1 [&_svg]:size-3.5"
+        className="relative overflow-visible rounded-sm border-0 pb-0 text-neutral-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 data-[size=sm]:gap-1 [&_svg]:size-3.5"
       >
         <SelectValue />
       </SelectTrigger>

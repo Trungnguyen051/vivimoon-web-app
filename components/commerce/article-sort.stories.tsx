@@ -29,6 +29,9 @@ export const Mobile: Story = {
     await expect(trigger).toHaveTextContent('Mới nhất');
     await expect(trigger).toHaveStyle({ color: 'rgb(89, 89, 89)', fontSize: '12px', height: '16px', gap: '4px', borderBottomWidth: '0px' });
     await expect(trigger.querySelector('svg')).toHaveStyle({ width: '14px', height: '14px' });
+    // A finger may land above or below the drawn text.
+    const { left, top, bottom } = trigger.getBoundingClientRect();
+    for (const y of [top - 8, bottom + 8]) await expect(document.elementFromPoint(left + 4, y)).toBe(trigger);
   },
 };
 /**

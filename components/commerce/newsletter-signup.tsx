@@ -81,7 +81,7 @@ export function NewsletterSignup({ dict }: { dict: Dictionary['newsletter'] }) {
 
       {/* Not drawn: sent and failed keep their lines, in the kit's text (spec #499, Departs from Figma row 21). The live region
           is always mounted and filled on success: one that appears with its text already in it is announced unreliably. */}
-      <div role="status" className="text-center text-body-14 text-neutral-1 empty:hidden">{done ? dict.success : null}</div>
+      <div role="status" className="text-center text-body-14 text-neutral-1 empty:absolute">{done ? dict.success : null}</div>
       {error ? <p role="alert" id="newsletter-error" className="text-center text-body-14 text-red-2">{error}</p> : null}
     </section>
   );
