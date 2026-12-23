@@ -423,6 +423,19 @@ describe('AddToCart — the line (spec #384)', () => {
     });
   });
 
+  it.each(['quickDesktop', 'quickMobile'] as const)('sends view_item as Quick Add opens, and one add_to_cart on "Mua ngay" (%s)', async (placement) => {
+    renderBox(makeProduct(), placement);
+    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'view_item', params: { items: [expect.objectContaining({ item_id: 'H-BR-10' })] } });
+    await userEvent.click(buyNowButton());
+    expect(track).toHaveBeenCalledTimes(2);
+    expect(track).toHaveBeenLastCalledWith({
+      name: 'add_to_cart',
+      params: { currency: 'VND', value: 220_000, items: [expect.objectContaining({ item_id: 'H-BR-10', quantity: 1 })] },
+    });
+    expect(useCartStore.getState().lines).toEqual([]);
+    expect(push).toHaveBeenCalledWith('/en/checkout');
+  });
+
   it('sends no second view_item from the product page\'s sheet, whose page already sent one (#390)', () => {
     renderBox(makeProduct(), 'sheet');
     expect(track).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'view_item' }));
