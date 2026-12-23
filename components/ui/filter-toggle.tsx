@@ -3,7 +3,8 @@ import { cn } from '@/lib/utils/cn';
 
 /**
  * The kit's "Ẩn bộ lọc" / "Hiện bộ lọc" pill (#275): outlined when the filters are shown, filled
- * Neutral/01 when hidden. Presentational; the caller owns what it opens or toggles (ADR-0027).
+ * Neutral/01 when hidden. Presentational (ADR-0027): draw it as the trigger of what it opens, which
+ * announces it, with `render` on `CollapsibleTrigger` (the desktop column) or `DrawerTrigger` (a phone's sheet).
  * Use `FilterChip` instead for one applied filter.
  *
  * @summary Pill button that shows or hides the filter panel.
