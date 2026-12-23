@@ -228,6 +228,19 @@ describe('what Google is told', () => {
       analytics.trackPageView();
       expect(names()).toEqual(['consent', 'js', 'set', 'config', 'page_view', 'view_item', 'view_item']);
     });
+
+    it('and counts a page the shopper goes back to from one that could not be told', () => {
+      logged();
+      analytics.trackPageView();
+      at('/vi/stores');
+      breaks[0][1]();
+      analytics.trackPageView();
+      window.dataLayer = [];
+      at('/vi/product/aqua');
+      analytics.trackPageView();
+      analytics.trackPageView();
+      expect(names()).toEqual(['page_view']);
+    });
   });
 
   // Next empties the tab for a moment after a move, then puts the new page's title there.

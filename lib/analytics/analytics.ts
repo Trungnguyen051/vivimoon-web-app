@@ -100,7 +100,7 @@ export const track = guarded((event: AnalyticsEvent) => {
  */
 export const trackPageView = guarded(() => {
   const id = process.env.NEXT_PUBLIC_GA_ID;
-  if (!id || viewed === realAddress()) return;
+  if (!id || (!missed && viewed === realAddress())) return;
   missed = true;
   const here = enterPage(id);
   missed = false;
