@@ -34,7 +34,7 @@ afterEach(() => {
 it('sends one page view on the first load and one on every move, path or query, behind the page’s own event', () => {
   const pageViews = () => queued().filter(([, name]) => name === 'page_view').map((command) => (command[2] as { page_location: string }).page_location.slice(window.location.origin.length));
   const { rerender } = render(site('/vi/home'));
-  expect(queued().slice(0, 5).map((command) => command[command[0] === 'event' ? 1 : 0])).toEqual(['js', 'consent', 'set', 'config', 'view_item']);
+  expect(queued().slice(0, 5).map((command) => command[command[0] === 'event' ? 1 : 0])).toEqual(['consent', 'js', 'set', 'config', 'view_item']);
   expect(pageViews()).toEqual(['/vi/home']);
   rerender(site('/vi/collection/all-lenses'));
   rerender(site('/vi/collection/all-lenses?color=brown'));

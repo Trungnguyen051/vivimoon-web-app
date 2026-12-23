@@ -55,8 +55,9 @@ function enterPage(id: string): Page {
   sendWaiting?.();
   const entered: Page = { real, address: cleanAddress(window.location.href), referrer: last ? last.address : firstReferrer() };
   if (!last) {
-    gtag('js', new Date());
+    // Google's order: a consent default queued too late does not hold.
     gtag('consent', 'default', { analytics_storage: ANALYTICS_CONSENT, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    gtag('js', new Date());
   }
   gtag('set', contextOf(entered)); // also for what Google's script sends by itself
   if (!last) gtag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });

@@ -63,7 +63,7 @@ describe('what Google is told', () => {
     ['a page view', ['page_view', 'view_item'], () => { analytics.trackPageView(); analytics.track(EVENT); }],
   ])('starts up once, before %s sent first, with no script of Google there', (_name, order, send) => {
     send();
-    expect(names()).toEqual(['js', 'consent', 'set', 'config', ...order]);
+    expect(names()).toEqual(['consent', 'js', 'set', 'config', ...order]);
   });
 
   // Google's script skips a queued array: it reads commands from the `arguments` object only.
@@ -74,7 +74,7 @@ describe('what Google is told', () => {
 
   it('starts with every consent denied, no first page view and no advertising signals', () => {
     analytics.track(EVENT);
-    const [js, consent, set, config] = queued();
+    const [consent, js, set, config] = queued();
     expect(js).toEqual(['js', expect.any(Date)]);
     expect(consent).toEqual(['consent', 'default', {
       analytics_storage: analytics.ANALYTICS_CONSENT, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
@@ -194,7 +194,7 @@ describe('what Google is told', () => {
       analytics.track(EVENT);
       window.dataLayer = [];
       analytics.track(EVENT);
-      expect(names()).toEqual(['js', 'consent', 'set', 'config', 'view_item']);
+      expect(names()).toEqual(['consent', 'js', 'set', 'config', 'view_item']);
     });
   });
 
