@@ -11,7 +11,7 @@ import { sourceFiles, isStory } from './source-files';
 const GROUPS = [
   'UI', 'Kit', 'Commerce', 'Layout', 'Shell', 'Foundations',
   // One per feature.
-  'Account', 'Auth', 'Cart', 'Checkout', 'Knowledge', 'Lookups', 'Products', 'Search', 'Support',
+  'About', 'Account', 'Auth', 'Cart', 'Checkout', 'Knowledge', 'Lookups', 'Products', 'Search', 'Support',
 ];
 
 describe('story titles', () => {

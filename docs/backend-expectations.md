@@ -214,9 +214,11 @@ The account pages show what comes back and hold no rule about orders, vouchers o
 
 The About page shows what it is given and holds no text, figure or picture of its own. (GLOSSARY "About")
 
-- One read returns the page: the opening (a title in two lines, a text, pictures), the figures (a value as text, such as "30", "50k" or "12 năm", and a caption), the story (title, paragraphs, pictures), the brand philosophy (title, and cards of a title, a text and a picture) and the beliefs (title, a picture, and items of a title and a text).
-- Every text arrives in Vietnamese and English.
-- Backend decides the figures, how many pictures the opening and the story carry, and every order. The mock returns what the design draws: three figures, four opening pictures, six story pictures, three cards and four beliefs.
+- One read (`editorial.getAbout`) returns the page: the opening (a title in two lines, a text, pictures), the figures (a value as text, such as "30", "50k" or "12 năm", and a caption), the story (title, paragraphs, pictures), the brand philosophy (title, and cards of a title, a text and a picture) and the beliefs (title, a picture, and items of a title and a text).
+- Every text arrives in Vietnamese and English. (`lib/api/schemas/editorial.test.ts`, "refuses any text that is missing a language")
+- A picture may arrive with a description in both languages, which a screen reader reads out; one without is skipped. (ADR-0041; `app/[locale]/about/page.test.tsx`, "each picture with its description or skipped")
+- No list arrives empty, and ids do not repeat within a list. (`editorial.test.ts`, "refuses no %s, and two that share an id")
+- Backend decides the figures, how many pictures the opening and the story carry, and every order. The mock returns what the design draws: three figures, four opening pictures, six story pictures, three cards and four beliefs. (`about/page.test.tsx`; `lib/api/resources/editorial/mock.test.ts`, "mockEditorial.getAbout")
 - Vivimoon supplies the 14 pictures. Until they arrive the mock returns a grey stand-in for each.
 
 ## Provisional values

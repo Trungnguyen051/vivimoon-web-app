@@ -121,10 +121,9 @@ export const en = {
       button: 'Take the lens quiz',
     },
   },
-  brandStory: {
-    headingLine1: 'Born in Korea',
-    headingLine2: 'Loved in Vietnam',
-    body: 'Vivimoon believes a lens is not just a medical device — it is a fashion accessory, a way to express who you are. We bring Korean Silicone Hydrogel technology to Vietnamese women, pairing beauty with eye health',
+  about: {
+    /** The name of the opening's picture row for assistive technology; the page's texts come from its read. */
+    pictures: 'Vivimoon pictures',
   },
   filters: {
     productLine: 'Lens type', replacement: 'Expiry', color: 'Color', sort: 'Sort', clear: 'Clear filters',
