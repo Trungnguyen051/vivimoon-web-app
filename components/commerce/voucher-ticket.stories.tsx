@@ -108,13 +108,47 @@ const popupGreyed: Story = {
   },
 };
 
+/** The open pop-up's title size and the gap between its terms, as `1296:30483` and `1355:27125` draw them. Retried: the pop-up scales in. */
+const expectTitleAndTerms = async (frame: unknown) => {
+  const { title, gap } = frame === 'mobile' ? { title: '24px', gap: 16 } : { title: '32px', gap: 8 };
+  await expect(getComputedStyle(screen.getByRole('heading', { name: dict.voucherTicket.termsTitle })).fontSize).toBe(title);
+  const [first, second] = screen.getAllByRole('listitem');
+  await waitFor(() => expect(Math.round(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom)).toBe(gap));
+};
+
+/** The ticket in the wallet's pop-up fills its column, with "Dùng" whole and as large as `1355:27125` draws it and no text under it and the date on one line, on phones of 375 and 360. */
+const expectTicketInColumn = async () => {
+  const dialog = screen.getByRole('dialog');
+  const ticket = screen.getByRole('heading', { name: dict.voucherTicket.termsTitle }).nextElementSibling as HTMLElement;
+  const use = within(ticket).getByRole('button', { name: dict.voucherTicket.use });
+  for (const phone of [375, 360]) {
+    // The pop-up keeps 16px on each side of the screen and 24px of its own.
+    dialog.style.width = `${phone - 32}px`;
+    await waitFor(() => expect(Math.round(ticket.getBoundingClientRect().width)).toBe(phone - 80));
+    await expect(use.offsetHeight).toBe(40);
+    await expect(use.scrollWidth).toBeLessThanOrEqual(use.clientWidth);
+    for (const text of ticket.querySelectorAll('p, span')) {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      await expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(use.getBoundingClientRect().left);
+    }
+    const expiry = within(ticket).getByText(/^HSD/).firstChild!;
+    const date = document.createRange();
+    date.setStart(expiry, 'HSD '.length);
+    date.setEnd(expiry, expiry.textContent!.length);
+    await expect(date.getClientRects()).toHaveLength(1);
+  }
+  dialog.style.width = '';
+};
+
 const conditionsOpen: Story = {
   args: { voucher: WALLET_ACTIVE, placement: 'cart' },
   ...inGroup(),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, userEvent, globals }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.conditions }));
     // The dialog portals out of the story's canvas.
     await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    await expectTitleAndTerms(globals.viewport?.value);
     const dialog = within(screen.getByRole('dialog'));
     await expect(dialog.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
     await expect(dialog.queryByRole('button', { name: dict.voucherTicket.use })).not.toBeInTheDocument();
@@ -163,9 +197,11 @@ const walletExpired: Story = {
 
 const walletTerms: Story = {
   ...wallet(WALLET_ACTIVE),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, userEvent, globals }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.conditions }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    if (globals.viewport?.value === 'mobile') await expectTicketInColumn();
+    await expectTitleAndTerms(globals.viewport?.value);
     await expect(screen.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
     await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow })).toBeVisible();
     // The pop-up draws the ticket again with its own "Dùng" (and an inert "Điều kiện").
@@ -216,5 +252,5 @@ export const WalletExpiredDesktop: Story = { ...at('desktop'), ...walletExpired 
 export const WalletExpiredMobile: Story = { ...at('mobile'), ...walletExpired };
 /** @summary "Điều kiện" on a wallet card opens "Điều kiện voucher": the ticket again, the terms as a list and "Sử dụng ngay"; the ticket has its own "Dùng" and an inert "Điều kiện". Frame 1296:30483. */
 export const WalletTermsDesktop: Story = { ...at('desktop'), ...walletTerms };
-/** @summary The terms pop-up on a phone, 343px wide. Frame 1355:27125. */
+/** @summary The terms pop-up on a phone, 343px wide: its ticket is the desktop card, whose text wraps beside "Dùng". Frame 1355:27125. */
 export const WalletTermsMobile: Story = { ...at('mobile'), ...walletTerms };

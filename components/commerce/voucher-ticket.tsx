@@ -41,6 +41,7 @@ type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup' | 'wallet' | 'terms' 
  * "Điều kiện" opens one pop-up in every placement, "Điều kiện voucher" (`1296:30483`, `1355:27125`): the wallet's card again as the frames
  * draw it (its own "Điều kiện" inert, as the terms are already open) and the voucher's `terms` as a list, or its description when it has
  * none. Only the wallet's has "Sử dụng ngay", and "Dùng" on its card, which does the same (spec #526, answer 24).
+ * On a phone the wallet's pop-up draws the desktop card in its 295px (`1433:29084`), not the phone's list card (`1355:26643`). On a short screen the terms scroll.
  */
 export function VoucherTicket({
   voucher,
@@ -69,6 +70,9 @@ export function VoucherTicket({
   const terms = placement === 'terms' || placement === 'wallet-terms';
   // Drawn as the wallet's card.
   const wallet = placement === 'wallet' || terms;
+  // The desktop card on a phone too.
+  const large = placement === 'wallet-terms';
+  const largeButton = large ? 'h-10 text-body-16 max-lg:disabled:text-body-16' : undefined;
   const active = voucher.status === 'active';
   const faded = wallet && !active;
   const greyed = voucher.usable === false;
@@ -81,8 +85,8 @@ export function VoucherTicket({
   const usedOrder = voucher.usedOn && usedHref
     ? { href: usedHref, text: fill(dict.usedOn, { code: voucher.usedOn.orderCode, date: formatDate(voucher.usedOn.usedAt) }) }
     : undefined;
-  // The no-break space keeps "HSD {date}" on one line.
-  const walletExpiry = fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) }).replace(' ', '\u00a0');
+  // The no-break space keeps "HSD {date}" on one line; the pop-up's column on a 360px phone is narrower than that line, and the date must stay whole.
+  const walletExpiry = fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) }).replace(' ', large ? ' ' : '\u00a0');
   // The pop-up's "Dùng" and "Sử dụng ngay" both close it and hand the voucher on.
   const useFromPopup = onUse ? () => {
     setOpen(false);
@@ -101,19 +105,20 @@ export function VoucherTicket({
           'flex min-w-0 flex-1 items-center gap-2 rounded-r-2xl border-y border-r border-primary-2 bg-white p-3 lg:border-primary-4',
           popup && 'relative',
           wallet && 'gap-3 rounded-r-3xl border-neutral-6 py-2 pr-3 pl-2 pb-3 lg:border-neutral-6 lg:py-4 lg:pr-5 lg:pl-4',
+          large && 'py-4 pr-5 pl-4',
         )}
       >
-        <div className={cn('flex min-w-0 flex-1 flex-col gap-2 lg:gap-3', wallet && 'gap-1 lg:gap-1')}>
-          <div className="flex flex-col lg:gap-1">
-            <p id={titleId} className={cn('text-body-14 text-neutral-1 lg:text-body-16', popup && 'pr-8', wallet && 'lg:text-body-18', faded && 'text-neutral-3')}>{voucher.title}</p>
-            <p className={cn('text-body-12 text-neutral-2 lg:text-body-16', faded && 'text-neutral-3')}>
+        <div className={cn('flex min-w-0 flex-1 flex-col gap-2 lg:gap-3', wallet && 'gap-1 lg:gap-1', large && 'wrap-anywhere')}>
+          <div className={cn('flex flex-col lg:gap-1', large && 'gap-1')}>
+            <p id={titleId} className={cn('text-body-14 text-neutral-1 lg:text-body-16', popup && 'pr-8', wallet && 'lg:text-body-18', large && 'text-body-18', faded && 'text-neutral-3')}>{voucher.title}</p>
+            <p className={cn('text-body-12 text-neutral-2 lg:text-body-16', large && 'text-body-16', faded && 'text-neutral-3')}>
               {condition}
               {/* The welcome frames write the code on mobile only; the cart's and the wallet's rows write it on both. */}
               {popup ? null : <span className={inCart || wallet ? undefined : 'lg:hidden'}> · {fill(dict.code, { code: voucher.code })}</span>}
             </p>
           </div>
           {/* The wallet's line is long enough to wrap: inline, so "Điều kiện" follows the date and not the wrapped block's edge. */}
-          <div className={cn('flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14', wallet && 'block')}>
+          <div className={cn('flex items-center gap-2 text-body-12 lg:items-start lg:text-body-14', wallet && 'block', large && 'text-body-14')}>
             {wallet ? (
               usedOrder ? (
                 <Link href={usedOrder.href} className="mr-2 text-neutral-3 underline-offset-2 hover:underline">{usedOrder.text}</Link>
@@ -131,7 +136,7 @@ export function VoucherTicket({
             )}
             {terms ? (
               // Drawn as the frame has it; the terms are already open, so it does nothing.
-              <span className="whitespace-nowrap text-blue">{dict.conditions}</span>
+              <span className={cn('whitespace-nowrap text-blue', large && 'inline-block')}>{dict.conditions}</span>
             ) : (
               <button type="button" onClick={() => setOpen(true)} aria-describedby={titleId} className="shrink-0 whitespace-nowrap text-blue hover:underline max-lg:tap-44">
                 {dict.conditions}
@@ -150,21 +155,21 @@ export function VoucherTicket({
         ) : null}
         {usesVoucher ? (
           active ? (
-            <Button type="button" size="sm" tone="gold" aria-describedby={titleId} disabled={!onUse} onClick={() => onUse?.(voucher)}>{dict.use}</Button>
+            <Button type="button" size="sm" tone="gold" className={largeButton} aria-describedby={titleId} disabled={!onUse} onClick={() => onUse?.(voucher)}>{dict.use}</Button>
           ) : (
             // Figma draws the pill as the CTA in its Disable colour (`1424:104637`), so it is the kit's disabled button: the state it names, not an action.
-            <Button type="button" size="sm" tone="gold" disabled>{voucher.status === 'used' ? dict.usedPill : dict.expiredPill}</Button>
+            <Button type="button" size="sm" tone="gold" className={largeButton} disabled>{voucher.status === 'used' ? dict.usedPill : dict.expiredPill}</Button>
           )
         ) : null}
       </div>
       {terms ? null : (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent closeLabel={dict.close} className="max-lg:gap-4">
-            <DialogTitle>{dict.termsTitle}</DialogTitle>
+          <DialogContent closeLabel={dict.close} className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_auto_minmax(0,1fr)] max-lg:gap-4">
+            <DialogTitle className="text-title-24 lg:text-title-32">{dict.termsTitle}</DialogTitle>
             <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement={usesVoucher ? 'wallet-terms' : 'terms'} onUse={useFromPopup} usedHref={usedHref} />
-            <DialogDescription render={<div />} className="text-neutral-2">
+            <DialogDescription render={<div />} className="overflow-y-auto text-neutral-2">
               {voucher.terms?.length ? (
-                <ul className="flex list-disc flex-col gap-2 pl-5 max-lg:text-body-14">
+                <ul className="flex list-disc flex-col gap-4 pl-5 max-lg:text-body-14 lg:gap-2">
                   {voucher.terms.map((line) => <li key={line}>{line}</li>)}
                 </ul>
               ) : (
