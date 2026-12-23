@@ -52,7 +52,10 @@ describe('VoucherTicket', () => {
       expect(button).toHaveAccessibleDescription(WELCOME.title);
       await userEvent.click(button);
       const dialog = await screen.findByRole('dialog', { name: dict.termsTitle });
+      // The wallet's card whole, whichever ticket opened it: the title, the code and "HSD {date}".
       expect(within(dialog).getByText(voucher.title)).toBeInTheDocument();
+      expect(within(dialog).getByText(`· ${fill(dict.code, { code: voucher.code })}`, { exact: false })).not.toHaveClass('lg:hidden');
+      expect(within(dialog).getByText(fill(dict.walletExpiry, { date: formatDate(voucher.expiresAt) }))).toBeInTheDocument();
       expect(within(dialog).getAllByRole('listitem').map((li) => li.textContent)).toEqual(voucher.terms);
       expect(within(dialog).queryByText(voucher.description)).not.toBeInTheDocument();
       expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument();

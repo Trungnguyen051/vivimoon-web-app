@@ -400,7 +400,7 @@ export const vi: Dictionary = {
     minSpend: 'Đơn từ {amount}', anyOrder: 'Mọi đơn hàng', code: 'Mã {code}',
     expires: { one: 'HSD: {count} ngày kể từ hôm nay', other: 'HSD: {count} ngày kể từ hôm nay' },
     conditions: 'Điều kiện', expiresOn: 'HSD{date}', close: 'Đóng', expiresAt: 'Hết hạn lúc {time} {date}',
-    // The wallet's ticket (frames 1296:29766, 1296:30469, 1355:26643): "Dùng", the expiry with a space, the days left in red, what a used one says, and the terms pop-up.
+    // The wallet's ticket (frames 1296:29766, 1296:30469, 1355:26643): "Dùng", the expiry with a space, the days left in red, what a used one says, and the "Điều kiện voucher" pop-up every placement opens.
     use: 'Dùng', walletExpiry: 'HSD {date}',
     daysLeft: { one: 'Còn {count} ngày', other: 'Còn {count} ngày' },
     usedOn: 'Đã dùng cho đơn #{code} · {date}', usedPill: 'Đã dùng', expiredPill: 'Hết hạn',

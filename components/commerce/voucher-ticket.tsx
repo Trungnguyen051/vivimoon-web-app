@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 /**
  * Where a ticket is drawn: the sign-up welcome step, a row of the cart's "Mã giảm giá" card, the mobile voucher pop-up, a card of
  * the Voucher Wallet, or inside the "Điều kiện voucher" pop-up (the wallet's card again, its "Điều kiện" drawn but inert): `wallet-terms`
- * when the wallet opened it, `terms`, without "Dùng", when any other placement did.
+ * when the wallet opened it, `terms`, without "Dùng", when any other placement did (spec #526, answer 24; one pair of frames, `1296:30483` and `1355:27125`).
  */
 type VoucherTicketPlacement = 'welcome' | 'cart' | 'popup' | 'wallet' | 'terms' | 'wallet-terms';
 
@@ -67,7 +67,8 @@ export function VoucherTicket({
   // Only the wallet has something for "Dùng" to do; `onUse` cannot say so, as the wallet leaves it out until the cart has loaded.
   const usesVoucher = placement === 'wallet' || placement === 'wallet-terms';
   const terms = placement === 'terms' || placement === 'wallet-terms';
-  const wallet = usesVoucher || terms;
+  // Drawn as the wallet's card.
+  const wallet = placement === 'wallet' || terms;
   const active = voucher.status === 'active';
   const faded = wallet && !active;
   const greyed = voucher.usable === false;
