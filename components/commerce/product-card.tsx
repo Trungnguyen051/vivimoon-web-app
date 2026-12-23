@@ -56,7 +56,6 @@ export function ProductCard({
           <FavoriteButton
             productId={product.id}
             dict={dict.favorites}
-            iconOnly
             label={fill(dict.favorites.addNamed, { name: product.name })}
           />
         </div>

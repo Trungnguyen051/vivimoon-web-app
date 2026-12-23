@@ -104,10 +104,12 @@ export const ModelViewMobile: Story = view('face', 'mobile');
 /** @summary "Ẩn bộ lọc" pressed: the column goes, the pill fills, and the grid runs four across. */
 export const FiltersHiddenDesktop: Story = {
   ...at({}, 'desktop'),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.filters.hide }));
-    await expect(canvas.getByRole('button', { name: dict.filters.show })).toBeVisible();
+    await expect(canvas.getByRole('button', { name: dict.filters.show, expanded: false })).toBeVisible();
     await expect(canvas.queryByRole('complementary')).not.toBeInTheDocument();
+    const grid = canvasElement.querySelector('[class*="grid-cols-4"]')!;
+    await expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(4);
   },
 };
 

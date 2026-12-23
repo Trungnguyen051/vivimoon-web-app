@@ -7,6 +7,7 @@ import { CARD_VIEWS, type CardView } from '@/lib/products/plp-card';
 import { setSort, setView } from '@/lib/products/listing-url';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FilterToggle } from '@/components/ui/filter-toggle';
 import { cn } from '@/lib/utils/cn';
 import { useSetParams } from './use-set-params';
@@ -37,21 +38,21 @@ export function ListingFrame({ dict, filters, chips, children }: {
 }) {
   const [shown, setShown] = useState(true);
   return (
-    <div data-filters={shown ? 'shown' : 'hidden'} className="group/listing">
+    <Collapsible open={shown} onOpenChange={setShown} data-filters={shown ? 'shown' : 'hidden'} className="group/listing">
       <div className="mb-4 hidden items-start gap-10 lg:flex">
         <div className="w-74 shrink-0">
-          <FilterToggle shown={shown} onClick={() => setShown(!shown)}>
+          <CollapsibleTrigger render={<FilterToggle shown={shown} />}>
             {shown ? dict.filters.hide : dict.filters.show}
-          </FilterToggle>
+          </CollapsibleTrigger>
         </div>
         <div className="min-w-0 flex-1">{chips}</div>
       </div>
       <div className="flex items-start gap-10">
         {/* Sticky below the site header; the column inside scrolls by itself (1095:18643). */}
-        {shown ? <aside className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-74 shrink-0 flex-col lg:flex">{filters}</aside> : null}
+        <CollapsibleContent render={<aside />} className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-74 shrink-0 flex-col lg:flex">{filters}</CollapsibleContent>
         <div className="min-w-0 flex-1">{children}</div>
       </div>
-    </div>
+    </Collapsible>
   );
 }
 

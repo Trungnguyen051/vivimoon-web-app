@@ -94,7 +94,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
               <div className="flex min-w-0 flex-col gap-1.5 lg:gap-3">
                 <div className="flex items-center justify-between gap-3 lg:items-start">
                   <h1 className="text-title-28 text-neutral-1 lg:text-title-48">{product.name}</h1>
-                  <FavoriteButton productId={product.id} dict={dict.favorites} iconOnly size="big" className="shrink-0" />
+                  <FavoriteButton productId={product.id} dict={dict.favorites} size="big" className="shrink-0" />
                 </div>
                 <p className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{buyBoxSpecLine(product, dict, l)}</p>
 
