@@ -36,7 +36,18 @@ done
 gh run watch "$id" --interval 20 > /dev/null || true
 echo "HEAD $sha"
 gh run view "$id" --json url,conclusion --jq '"run \(.url)", "conclusion \(.conclusion)"'
-[ "$(gh run view "$id" --json conclusion --jq .conclusion)" = success ] && exit
+conclusion=$(gh run view "$id" --json conclusion --jq .conclusion)
+[ "$conclusion" = success ] && exit
+# A cancelled run is no verdict on the code, so its jobs are not listed. A push while CI runs cancels the run before it.
+if [ "$conclusion" = cancelled ]; then
+  now=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
+  if [ -n "$now" ] && [ "$now" != "$sha" ]; then
+    echo "Replaced by a newer push ($now). Next: scripts/ci-run.sh $branch"
+  else
+    echo "Cancelled, with no newer push. Next: gh run rerun $id"
+  fi
+  exit 1
+fi
 
 failed=$(gh run view "$id" --json jobs --jq '.jobs[] | select(.name != "checks" and (.conclusion | IN("success", "skipped") | not)) | .name')
 echo "failed ${failed//$'\n'/, }"

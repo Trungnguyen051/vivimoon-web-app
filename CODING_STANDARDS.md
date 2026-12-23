@@ -33,7 +33,8 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - An icon takes its size from a class and its 1.5px line from `app/globals.css`; one drawn with another line gets a `stroke-…` class in real px at every size, and that is its only reason for one. (#495)
 - A shared component draws two ways (a flag or a variant) only where the two surfaces' frames differ, and that prop's JSDoc names both frames. (#425)
 
-- Repeated items carry an explicit `id` from the data (the schema has the field) and key on it; an id made from the index is the index. Content fields repeat. (#33, #34, #52, #59, #384)
+- Repeated items carry an explicit `id` from the data (the schema has the field) and key on it; an id made from the index is the index. Content fields repeat. The one exception is the paragraphs of one text (`localizedBodySchema`): plain strings in a fixed order, keyed by their index, because a paragraph may repeat. (#33, #34, #52, #59, #384, #521)
+- A heading the frame draws on two or more lines breaks where the frame breaks it: compare the lines side by side, and add `text-wrap` when they differ (`app/globals.css` balances every `h1` to `h3`; no test sees the break). (#499, #521)
 - Fixed or sticky UI reserves its own space: the page keeps bottom room equal to the bar's height plus the safe area, from one shared variable. (#384)
 - A CSS duration token read from JS may be in seconds (`.6s`); parse the unit. (#384)
 - Every client request renders a visible failure state: each `if (result.ok)` has its else. (#18, #147, #149, #188)

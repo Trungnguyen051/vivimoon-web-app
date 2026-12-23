@@ -7,7 +7,7 @@ description: Implement a piece of work based on a spec or set of tickets. Use wh
 # workflow (see CLAUDE.md). Re-sync manually if the upstream skill changes —
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/implement/SKILL.md.
 # Local additions to keep on re-sync: the paragraph on Spec and Standards
-# findings after the code-review step, and the context-rules paragraph.
+# findings after the code-review step, the push after the review, and the context-rules paragraph.
 ---
 
 Implement the work described by the user in the spec or tickets.
@@ -25,3 +25,5 @@ Once done, commit your work to the current branch.
 Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.
 
 A Spec finding that an acceptance criterion is unmet is fixed, or raised as a question to the user. A Standards finding is fixed within the ticket's scope; a fix reaching beyond it becomes a follow-up note.
+
+Push once the review's fixes are committed: a push while CI runs cancels that run, so work pushed before its review pays for a run nobody reads.
