@@ -216,7 +216,7 @@ export const vi: Dictionary = {
     unavailableNote: 'Sản phẩm không còn bán không được tính vào tổng cộng.',
     unavailableBlocksCheckout: 'Vui lòng xóa sản phẩm không còn bán để tiếp tục.',
     priceError: 'Không cập nhật được tổng tiền. Vui lòng thử lại.',
-    titleCount: 'Giỏ hàng ({count})',
+    titleCount: 'Giỏ hàng ({count})', linkCount: { one: 'Giỏ hàng, {count} sản phẩm', other: 'Giỏ hàng, {count} sản phẩm' },
     selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}',
     subtotalCount: 'Tạm tính ({count})',
     orderButton: 'Đặt hàng', savedBar: 'Tiết kiệm {amount}', retry: 'Thử lại',

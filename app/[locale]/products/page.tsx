@@ -45,6 +45,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
   return (
     <PageTransition>
       <>
+        <h1 className="sr-only">{dict.nav.products}</h1>
         {/* Full-bleed and flush under the header: the hero sits outside PageContainer (ADR-0013). */}
         {home.heroSlides.length > 0 ? (
           <HeroCarousel

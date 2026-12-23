@@ -7,6 +7,11 @@ import { LOCALES, MEMBER, pages, startSite, titleFault } from './site-pages.mjs'
 const EXPECTED = { '/[...rest]': 404, '/account': 307, '/forgot-password': 307, '/sign-in': 307, '/sign-up': 307, '/support/faq': 308 };
 /** Pages search engines may not list, and everything under them (spec #526); in English no page is listed. A 404 always carries the mark. */
 const UNLISTED = ['/account', '/cart', '/checkout', '/orders/track', '/search', '/[...rest]'];
+/**
+ * Answered without an `h1`, which the browser draws: the cart is in the browser, so the server sends a skeleton, and a 404 is an
+ * empty shell. Signed out, an account page is left out too: it draws only the sign-in pop-up.
+ */
+const BROWSER_DRAWN = ['/cart', '/checkout', '/checkout/success', '/no-such-page'];
 
 /** What the page's HTML says to a browser tab, a screen reader and a crawler, against what it should. */
 function headFaults(route, locale, html) {
@@ -50,6 +55,9 @@ try {
         }
         if (response.status === 200 || response.status === 404) {
           for (const fault of headFaults(route, address.slice(1, 3), html)) failures.push(`${address}: ${fault}`);
+          const headings = html.match(/<h1[\s>]/g)?.length ?? 0;
+          const isLeftOut = BROWSER_DRAWN.includes(address.slice(3)) || (!headers.cookie && route.startsWith('/account'));
+          if (headings > 1 || (headings === 0 && !isLeftOut)) failures.push(`${address} (${headers.cookie ? 'member' : 'signed out'}): ${headings} h1 headings, not one`);
         }
       }
       const expected = EXPECTED[route] ?? 200;

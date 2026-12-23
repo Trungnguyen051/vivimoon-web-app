@@ -36,8 +36,9 @@ export const PLACEMENTS: Record<BuyBoxPlacement, {
   quickMobile: {
     eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1', quantityPerUnit: true, buttons: 'pinned', showsPrice: false,
   },
+  // Desktop draws six chips a row, 304px, and the eyes side by side. The column holds both from a 1384 window; under that, not drawn, the eyes stack as on a phone (#555).
   page: {
-    eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-2', chips: 'flex flex-wrap gap-1.5 lg:grid lg:grid-cols-[repeat(6,44px)] lg:gap-2',
+    eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(min(304px,100%),1fr))]', chips: 'flex flex-wrap gap-1.5 lg:max-w-76 lg:gap-2',
     quantityPerUnit: false, buttons: 'inline', showsPrice: true, quantityRule: 'max-lg:hidden',
   },
   sheet: { eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1.5', quantityPerUnit: false, buttons: 'pinned', showsPrice: false },
@@ -160,13 +161,13 @@ export function RxSelector({ box, powers, placement, dict }: {
   const { eyes, chips } = PLACEMENTS[placement];
   return (
     <div className="flex flex-col gap-4">
-      {/* A phone draws the two halves flush, 14px text by a 20px icon (1129:2504); desktop keeps its 16px and 24px. Below 360 (not drawn) the text steps down so both labels still fit. */}
-      <ToggleGroup aria-label={dict.pdp.buyAs} value={[box.unit]} onValueChange={([unit]) => box.setUnit(unit)} className="rounded-xl bg-neutral-6 p-1 lg:gap-1.5">
+      {/* A phone draws the two halves flush, 14px text by a 20px icon (1129:2504); desktop keeps its 16px and 24px. Below 360, and on desktop in a column under 368 (neither drawn), the text steps down so both labels still fit. */}
+      <ToggleGroup aria-label={dict.pdp.buyAs} value={[box.unit]} onValueChange={([unit]) => box.setUnit(unit)} className="@container rounded-xl bg-neutral-6 p-1 lg:gap-1.5">
         {UNITS.map(({ unit, Icon }) => (
           <ToggleGroupItem
             key={unit}
             value={unit}
-            className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-14 whitespace-nowrap text-neutral-2 max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-body-12 aria-pressed:bg-neutral-1 aria-pressed:text-white lg:text-body-16"
+            className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-14 whitespace-nowrap text-neutral-2 max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-body-12 aria-pressed:bg-neutral-1 aria-pressed:text-white lg:text-body-16 lg:@max-[360px]:gap-1 lg:@max-[360px]:px-1.5 lg:@max-[360px]:text-body-12"
           >
             <Icon aria-hidden className="size-5 shrink-0 lg:size-6" />
             {dict.pdp.unitOptions[unit]}
