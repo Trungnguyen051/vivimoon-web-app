@@ -1,5 +1,5 @@
-import { GoogleAnalytics } from '@next/third-parties/google';
 import type { Locale } from '@/lib/i18n/config';
+import { GoogleTag } from '@/lib/analytics/google-tag';
 import { CartHydrator } from '@/features/cart/cart-hydrator';
 import { utmAvo, mightyWings, beVietnamPro } from './fonts';
 import './globals.css';
@@ -17,7 +17,7 @@ export function SiteDocument({ locale, children }: { locale: Locale; children: R
       <body className="min-h-full flex flex-col">
         <CartHydrator />
         {children}
-        {process.env.NEXT_PUBLIC_GA_ID ? <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} /> : null}
+        {process.env.NEXT_PUBLIC_GA_ID ? <GoogleTag id={process.env.NEXT_PUBLIC_GA_ID} /> : null}
       </body>
     </html>
   );
