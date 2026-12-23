@@ -97,10 +97,12 @@ try {
     }
   }
 
-  // A missing file at the top matches no route: `next.config.ts` answers it with our own 404, at its own address.
-  const missing = await fetch(`${BASE}/x.png`, { redirect: 'manual' });
-  const missingFaults = headFaults('/[...rest]', 'vi', await missing.text());
-  if (missing.status !== 404 || missingFaults.length) failures.push(`/x.png: answered ${missing.status} ${missingFaults.join(', ')}`);
+  // A missing file matches no page: at the top `next.config.ts` answers it with our own 404, under a folder `[...rest]` does.
+  for (const address of ['/x.png', '/images/missing.jpg']) {
+    const missing = await fetch(BASE + address, { redirect: 'manual' });
+    const faults = headFaults('/[...rest]', 'vi', await missing.text());
+    if (missing.status !== 404 || faults.length) failures.push(`${address}: answered ${missing.status} ${faults.join(', ')}`);
+  }
 } finally {
   server.kill();
 }

@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import { locales } from '@/lib/i18n/config';
+import { catalog } from '@/lib/api/resources/catalog';
+import { editorial } from '@/lib/api/resources/editorial';
+import { support } from '@/lib/api/resources/support';
 import { SEGMENT_ROOT } from './route-tree';
 import { sourceFiles, withoutComments } from './source-files';
 
@@ -17,7 +20,8 @@ const read = (path: string) => withoutComments(readFileSync(path, 'utf8'));
 const pages = sourceFiles(SEGMENT_ROOT).filter((path) => path.endsWith('/page.tsx'));
 
 /** The catch-all only throws `notFound()`, and the retired addresses only redirect: no tab ever shows them. */
-const rendersNothing = (path: string) => /\):\s*(?:never|Promise<never>)\s*\{/.test(readFileSync(path, 'utf8'));
+const RENDERS_NOTHING = ['[...rest]', '(auth)/forgot-password', '(auth)/sign-in', '(auth)/sign-up', 'account', 'support/faq']
+  .map((route) => `${SEGMENT_ROOT}/${route}/page.tsx`);
 
 const callsHelper = (source: string) =>
   /from '@\/lib\/seo\/page-metadata'/.test(source) && /\b(?:fixedPageMetadata|pageMetadata)\(/.test(source);
@@ -32,7 +36,12 @@ describe('every page gets its title from the helper', () => {
     expect(callsHelper(read(FACTORY))).toBe(true);
   });
 
-  it.each(pages.filter((path) => !rendersNothing(path)))('%s', (path) => {
+  it.each(RENDERS_NOTHING)('%s returns nothing, so it needs no title', (path) => {
+    expect(pages).toContain(path);
+    expect(read(path)).toMatch(/export default (?:async )?function \w+\(.*\):\s*(?:never|Promise<never>)\s*\{/);
+  });
+
+  it.each(pages.filter((path) => !RENDERS_NOTHING.includes(path)))('%s', (path) => {
     const source = read(path);
     expect(exportsMetadata(source), 'exports no generateMetadata').toBe(true);
     expect(callsHelper(source) || /generateMetadata \} = emptyTitledPage\(/.test(source), 'does not use the helper').toBe(true);
@@ -83,5 +92,31 @@ describe('each page is named as the spec writes it', () => {
     const { generateMetadata } = await import('../app/[locale]/account/orders/[id]/page');
     expect(await generateMetadata({ params: Promise.resolve({ locale: 'vi', id: 'order-seed-1' }) }))
       .toEqual({ title: 'Đơn hàng', robots: { index: false, follow: false } });
+  });
+});
+
+/** These pages read a thing to name themselves. */
+const NAMED_BY_A_READ = [
+  ['product/[slug]', catalog, 'getProductBySlug'],
+  ['collection/[slug]', catalog, 'getCollection'],
+  ['articles/[slug]', editorial, 'getArticleBySlug'],
+  ['support/guides/[slug]', support, 'getGuideBySlug'],
+  ['support/policies/[name]', support, 'getPolicyByName'],
+] as const;
+
+describe.each(NAMED_BY_A_READ)('%s, naming itself by a read', (route, resource, method) => {
+  const props = (locale: string) => ({ params: Promise.resolve({ locale, slug: 'no-such-thing', name: 'no-such-thing' }) });
+
+  it.each(locales)('a failed read leaves the site its title (%s)', async (locale) => {
+    const { generateMetadata } = await import(/* @vite-ignore */ `../app/[locale]/${route}/page.tsx`);
+    const read = vi.spyOn(resource as unknown as Record<string, () => Promise<unknown>>, method).mockRejectedValueOnce(new Error('down'));
+    // No title and no mark of its own: the root layout's default title and mark stand, in the page's language.
+    expect(await generateMetadata(props(locale))).toEqual({});
+    read.mockRestore();
+  });
+
+  it('a thing that does not exist is still the 404', async () => {
+    const { generateMetadata } = await import(/* @vite-ignore */ `../app/[locale]/${route}/page.tsx`);
+    await expect(generateMetadata(props('vi'))).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
   });
 });
