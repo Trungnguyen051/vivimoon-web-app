@@ -74,6 +74,10 @@ const at = (viewport: 'desktop' | 'mobile'): Story => ({
 
     await expect(canvas.getByRole('heading', { level: 3, name: 'Be yourself' })).toHaveStyle({ fontSize: drawn.belief });
     await expect(size(pictures[13])).toEqual(drawn.beliefs);
+    // Desktop's last picture runs down to the footer; the phone's text keeps 40px over it.
+    const last = viewport === 'mobile' ? canvas.getByText(/^Một ánh nhìn tự tin/) : pictures[13];
+    const end = canvasElement.querySelector('[data-footer-flush]')!.getBoundingClientRect().bottom;
+    await expect(Math.round(end - last.getBoundingClientRect().bottom)).toBe(viewport === 'mobile' ? 40 : 0);
   },
 });
 

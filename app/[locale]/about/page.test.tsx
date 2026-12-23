@@ -58,11 +58,12 @@ describe('the About page', () => {
       ...page,
       opening: { ...page.opening, pictures: times(page.opening.pictures, 2, picture('strip')) },
       figures: times(page.figures, 2, (item, n) => ({ ...item, value: text(`figure ${n}`) })),
-      story: { ...page.story, pictures: times(page.story.pictures, 9, picture('grid')) },
+      story: { ...page.story, paragraphs: { vi: ['a', 'b', 'a'], en: ['c', 'd', 'c'] }, pictures: times(page.story.pictures, 9, picture('grid')) },
       philosophy: {
         ...page.philosophy,
         cards: times(page.philosophy.cards, 5, (item, n) => ({ ...item, title: text(`card ${n}`), picture: picture('card')(item.picture, n) })),
       },
+      beliefs: { ...page.beliefs, items: times(page.beliefs.items, 6, (item, n) => ({ ...item, title: text(`belief ${n}`) })) },
     };
     vi.spyOn(editorial, 'getAbout').mockResolvedValue(other);
     const { container } = await open(locale);
@@ -72,10 +73,17 @@ describe('the About page', () => {
     expect(drawn).toEqual(picturesOf(other).map(({ src, alt }) => ({ file: src, alt: alt?.[locale] ?? '' })));
   });
 
-  it('carries no link and no button of its own', async () => {
-    const { container } = await open('vi');
+  it.each(locales)('carries no link and no button of its own (%s)', async (locale) => {
+    const { container } = await open(locale);
     expect(within(container).queryAllByRole('link')).toEqual([]);
     expect(within(container).queryAllByRole('button')).toEqual([]);
+  });
+
+  it.each([['vi', 'Hình ảnh Vivimoon'], ['en', 'Vivimoon pictures']] as const)('names the picture row a phone swipes, and lets the keyboard scroll it (%s)', async (locale, name) => {
+    await open(locale);
+    const row = screen.getByRole('group', { name });
+    expect(row).toHaveAttribute('tabindex', '0');
+    expect(row.querySelectorAll('img')).toHaveLength((await editorial.getAbout()).opening.pictures.length);
   });
 
   it.each([['vi', 'Về Vivimoon'], ['en', 'About Vivimoon']])('names the tab as the menu names the page (%s)', async (locale, title) => {
@@ -83,7 +91,7 @@ describe('the About page', () => {
   });
 
   // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
-  it('marks itself for the footer straight under its last picture, as the frames draw', async () => {
+  it('marks itself for the footer straight under it, as the frames draw', async () => {
     await open('vi');
     expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
   });

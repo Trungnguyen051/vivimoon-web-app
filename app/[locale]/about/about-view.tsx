@@ -36,8 +36,9 @@ function Opening({ content: { title: [first, second], text, pictures }, locale }
         <p className="max-w-223 text-body-14 text-neutral-2 lg:text-body-18">{text[locale]}</p>
       </div>
       <PictureStrip label={getDictionary(locale).about.pictures}>
+        {/* 560px on a phone: a picture twice as wide as tall, as desktop draws them, is that wide when it fills 280px of height. */}
         {pictures.map((picture) => (
-          <Picture key={picture.id} picture={picture} locale={locale} eager sizes="(min-width: 1024px) 480px, 260px" className="h-70 w-65 snap-start lg:h-60 lg:w-120" />
+          <Picture key={picture.id} picture={picture} locale={locale} eager sizes="(min-width: 1024px) 480px, 560px" className="h-70 w-65 snap-start lg:h-60 lg:w-120" />
         ))}
       </PictureStrip>
     </PageContainer>
@@ -111,7 +112,7 @@ function Beliefs({ content: { title, picture, items }, locale }: SectionProps<'b
     <PageContainer className="flex flex-col gap-4 md:py-10 lg:flex-row lg:items-start lg:gap-10 lg:pt-20 lg:pb-0">
       {/* The drawn share of the content's width, 541 of 1360 (spec #520, Departs from Figma row 11). */}
       <Picture picture={picture} locale={locale} sizes="(min-width: 1024px) 38vw, 100vw" className="h-60 lg:aspect-541/640 lg:h-auto lg:w-[calc(100%*541/1360)]" />
-      {/* `lg:pb-20` shows only where the text is taller than the picture, near 1024: the text never touches the footer. */}
+      {/* `lg:pb-20` keeps the text off the footer. It shows only below about 1280, where the picture is no taller than the text and this room. */}
       <div className="flex flex-col gap-4 lg:min-w-0 lg:flex-1 lg:gap-10 lg:pb-20">
         <h2 className="text-title-28 text-neutral-1 lg:text-title-48">{title[locale]}</h2>
         <ul className="flex flex-col gap-4 lg:gap-6">
@@ -130,7 +131,9 @@ function Beliefs({ content: { title, picture, items }, locale }: SectionProps<'b
 /**
  * The About page's five sections, in one order on both widths. Every text, figure and picture is the read's. The desktop frame
  * is a wireframe: its layout and measures are built with the kit's fonts, letter case, line heights and colours (spec #520,
- * Departs from Figma rows 1 to 3).
+ * Departs from Figma rows 1 to 3). Only for `/about`.
+ *
+ * @summary The About page's five sections, drawn from its read.
  */
 export function AboutView({ about, locale }: { about: About; locale: Locale }) {
   return (
