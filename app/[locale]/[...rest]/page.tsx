@@ -16,11 +16,11 @@ import { notFound } from 'next/navigation';
  * Next docs suggest for a `[locale]` root layout but which bypasses the layout
  * entirely — the opposite of what this ticket wants (#73).
  */
-/** Thrown here too, so a move to such an address inside the app is titled by `[locale]/not-found.tsx`, not with the site's default. */
-export function generateMetadata(): never {
+export default function CatchAllNotFound(): never {
   notFound();
 }
 
-export default function CatchAllNotFound(): never {
+/** Thrown here too, so a move to such an address inside the app is titled by `[locale]/not-found.tsx`, not with the site's default. */
+export function generateMetadata(): never {
   notFound();
 }

@@ -35,8 +35,12 @@ export default async function LocaleLayout({
   const dict = getDictionary(locale);
   const [menu, opening] = await Promise.all([
     catalog.getProductMenu(),
-    // Every page draws this layout: a failed read costs the search panel its blocks, not the site.
-    search.getOpeningContent(locale).catch(() => ({ keywords: [], lenses: [] })),
+    // Every page draws this layout: a failed read costs the search panel its blocks, not the site. A page built meanwhile keeps
+    // the empty panel until the next build, so the log says it.
+    search.getOpeningContent(locale).catch((error) => {
+      console.error('Search opening read failed', error);
+      return { keywords: [], lenses: [] };
+    }),
   ]);
   return (
     <SiteDocument locale={locale}>

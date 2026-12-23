@@ -19,10 +19,10 @@ const FACTORY = 'components/layout/empty-titled-page.tsx';
 const read = (path: string) => withoutComments(readFileSync(path, 'utf8'));
 const pages = sourceFiles(SEGMENT_ROOT).filter((path) => path.endsWith('/page.tsx'));
 
-/** The catch-all only throws `notFound()`, and the retired addresses only redirect: no tab ever shows them. */
+/** The catch-all only throws `notFound()`, and the retired addresses only redirect: no tab ever shows them. `account/page.tsx` redirects too, but signed out its address answers 200 with its own title. */
 const RENDERS_NOTHING = [
   '[...rest]/page.tsx', '(auth)/forgot-password/page.tsx', '(auth)/sign-in/page.tsx', '(auth)/sign-up/page.tsx',
-  'account/page.tsx', 'support/faq/page.tsx',
+  'support/faq/page.tsx',
 ].map((page) => `${SEGMENT_ROOT}/${page}`);
 
 const callsHelper = (source: string) =>
@@ -89,6 +89,23 @@ describe('each page is named as the spec writes it', () => {
     }
   });
 
+  it.each([...Object.entries(TITLES).map(([route, [, , params]]) => [route, params] as const), ['search', {}] as const])(
+    '%s is not found under a language that does not exist', async (route, params) => {
+      const { generateMetadata } = await import(/* @vite-ignore */ `../app/[locale]/${route}/page.tsx`);
+      await expect(generateMetadata({ params: Promise.resolve({ locale: 'fr', ...params }), searchParams: Promise.resolve({}) }))
+        .rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+    },
+  );
+
+  it.each([
+    ['checkout/(flow)/qr/[code]', 'generateMetadata'], ['checkout/(flow)/qr/[code]', 'default'], ['account/orders/[id]', 'generateMetadata'],
+  ])('%s: an order that does not exist is the 404 (%s)', async (route, part) => {
+    fetchViaSelf.mockResolvedValueOnce(Response.json({ ok: false, error: { code: 'not_found', message: 'no order' } }, { status: 404 }));
+    const page = await import(/* @vite-ignore */ `../app/[locale]/${route}/page.tsx`);
+    await expect(page[part]({ params: Promise.resolve({ locale: 'vi', code: 'VVM-NOSUCH', id: 'no-such-order' }) }))
+      .rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+  });
+
   it('an order that cannot be read keeps its name and stays out of search engines', async () => {
     fetchViaSelf.mockResolvedValueOnce(Response.json({ ok: false, error: { code: 'server', message: 'down' } }));
     const { generateMetadata } = await import('../app/[locale]/account/orders/[id]/page');
@@ -111,9 +128,13 @@ describe.each(NAMED_BY_A_READ)('%s, naming itself by a read', (route, resource, 
 
   it.each(locales)('a failed read leaves the site its title (%s)', async (locale) => {
     const { generateMetadata } = await import(/* @vite-ignore */ `../app/[locale]/${route}/page.tsx`);
-    const read = vi.spyOn(resource as unknown as Record<string, () => Promise<unknown>>, method).mockRejectedValueOnce(new Error('down'));
+    const down = new Error('down');
+    const read = vi.spyOn(resource as unknown as Record<string, () => Promise<unknown>>, method).mockRejectedValueOnce(down);
+    const log = vi.spyOn(console, 'error').mockImplementationOnce(() => {});
     // No title and no mark of its own: the root layout's default title and mark stand, in the page's language.
     expect(await generateMetadata(props(locale))).toEqual({});
+    expect(log).toHaveBeenCalledExactlyOnceWith('Page name read failed', down);
+    log.mockRestore();
     read.mockRestore();
   });
 

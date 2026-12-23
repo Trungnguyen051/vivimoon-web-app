@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, onTestFinished, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { defaultLocale, homePath, locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { showToast } from '@/features/toast/toast-store';
 import { resetToasts } from '@/tests/toasts';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
+import { useCartStore } from '@/features/cart/cart-store';
 import { siteMetadata } from '@/lib/seo/page-metadata';
 import { search } from '@/lib/api/resources/search';
 import LocaleLayout, { generateMetadata } from './layout';
@@ -25,9 +26,10 @@ vi.mock('next/navigation', async (orig) => ({
 // Each piece the layout mounts is stood in for by its name, so the test reads what the layout puts on screen.
 const { stub } = vi.hoisted(() => ({ stub: (name: string) => () => <div data-testid={name} /> }));
 vi.mock('@/components/layout/announcement-bar', () => ({ AnnouncementBar: stub('bar') }));
-const header = vi.hoisted(() => vi.fn((props: { opening: unknown }) => <div data-testid="header" />));
+const header = vi.hoisted(() => vi.fn<(props: { opening: unknown }) => React.ReactNode>(() => <div data-testid="header" />));
 vi.mock('@/components/layout/header', () => ({ Header: header }));
 vi.mock('@/components/layout/footer', () => ({ Footer: stub('footer') }));
+vi.mock('@next/third-parties/google', () => ({ GoogleAnalytics: ({ gaId }: { gaId: string }) => <div data-testid="analytics">{gaId}</div> }));
 vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-sync') }));
 
 const shell = ['bar', 'header'];
@@ -44,6 +46,16 @@ describe('the root layout', () => {
   it.each(locales)('names the language in <html lang> in %s', async (locale) => {
     await renderAt(locale, `/${locale}/stores`);
     expect(document.documentElement).toHaveAttribute('lang', locale);
+  });
+
+  it('draws the document with the fonts, the saved cart loaded and, when it has an id, analytics', async () => {
+    onTestFinished(() => void vi.unstubAllEnvs());
+    useCartStore.setState({ hydrated: false });
+    vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST');
+    await renderAt('vi', '/vi/stores');
+    expect(document.documentElement).toHaveClass('font');
+    expect(screen.getByTestId('analytics')).toHaveTextContent('G-TEST');
+    await waitFor(() => expect(useCartStore.getState().hydrated).toBe(true));
   });
 
   it.each(locales)("gives the site's title and description in %s, the default ones under no language", async (locale) => {
@@ -92,10 +104,15 @@ describe('LocaleLayout', () => {
   );
 
   it.each(locales)('still draws the page when the Search panel’s opening read fails, and hands the panel none of it (%s)', async (locale) => {
-    vi.spyOn(search, 'getOpeningContent').mockRejectedValueOnce(new Error('down'));
+    const down = new Error('down');
+    vi.spyOn(search, 'getOpeningContent').mockRejectedValueOnce(down);
+    const log = vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    onTestFinished(() => log.mockRestore());
     await renderAt(locale, `/${locale}/stores`);
     expect(screen.getByTestId('page')).toBeInTheDocument();
     expect(header.mock.lastCall![0].opening).toEqual({ keywords: [], lenses: [] });
+    // A page built during the failure keeps the empty panel until the next build: the log is what says so.
+    expect(log).toHaveBeenCalledExactlyOnceWith('Search opening read failed', down);
   });
 
   // The toast host is real here: it sits outside the shell's "not on Home" check (spec #343).

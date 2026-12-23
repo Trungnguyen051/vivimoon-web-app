@@ -18,4 +18,10 @@ describe('SITE_URL', () => {
     vi.stubEnv('SITE_URL', value);
     expect(() => siteUrl()).toThrow('SITE_URL');
   });
+
+  it('stops a build and a start with a value it refuses', async () => {
+    vi.stubEnv('SITE_URL', 'example.com');
+    vi.resetModules();
+    await expect(import('@/next.config')).rejects.toThrow('SITE_URL');
+  });
 });

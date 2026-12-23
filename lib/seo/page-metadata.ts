@@ -69,6 +69,8 @@ export function titleFromRead<Props>(generate: (props: Props) => Promise<Metadat
       return await generate(props);
     } catch (error) {
       unstable_rethrow(error);
+      // The page may read something else and answer 200: then this line is the only trace.
+      console.error('Page name read failed', error);
       return {};
     }
   };

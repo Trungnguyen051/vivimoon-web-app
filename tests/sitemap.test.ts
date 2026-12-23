@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import type { Metadata } from 'next';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
@@ -46,7 +46,10 @@ async function canonicals() {
     for (const params of route.includes('[') ? await PARAMS[route]() : [{}]) {
       for (const locale of locales) {
         const props = { params: Promise.resolve({ locale, ...params }), searchParams: Promise.resolve({}) };
-        const { alternates } = (await generateMetadata(props)) as Metadata;
+        const { alternates, openGraph } = (await generateMetadata(props)) as Metadata;
+        // Its own address, which an unlisted page shows in a shared link only.
+        const address = route.replace(/\[(\w+)\]/g, (_, name: string) => (params as Record<string, string>)[name]);
+        expect(openGraph?.url, route).toBe(`https://example.com/${locale}/${address}`);
         if (alternates?.canonical) named.push(String(alternates.canonical));
       }
     }
@@ -79,6 +82,17 @@ describe('the sitemap', () => {
     expect(await sitemap()).toEqual([]);
     expect(read).not.toHaveBeenCalled();
     read.mockRestore();
+  });
+
+  it('leaves out a Lead Article and a Policy the reads do not have', async () => {
+    const reads = [
+      vi.spyOn(editorial, 'listArticles').mockResolvedValueOnce({ featured: null, articles: [], total: 0 }),
+      vi.spyOn(support, 'getPolicyByName').mockResolvedValue(null),
+    ];
+    onTestFinished(() => reads.forEach((read) => read.mockRestore()));
+    const urls = await listed();
+    expect(urls).toContain('https://example.com/vi/support');
+    expect(urls.filter((url) => /\/articles\/(?!makeup-looks$)|\/policies\//.test(url))).toEqual([]);
   });
 
   it('fails whole when a read fails, so the last good one keeps being served', async () => {

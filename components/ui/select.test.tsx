@@ -27,4 +27,10 @@ describe('Select', () => {
     // jsdom reads a list pointed at its trigger as named; Chromium reads the trigger's value instead.
     expect(open).not.toHaveAttribute('aria-labelledby', trigger.id);
   });
+
+  it('names each of two lists as its own trigger', async () => {
+    render(<>{list(<SelectTrigger aria-label="Tỉnh"><SelectValue /></SelectTrigger>)}{list(<SelectTrigger aria-label="Phường"><SelectValue /></SelectTrigger>)}</>);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tỉnh' }));
+    expect(await screen.findByRole('listbox')).toHaveAccessibleName('Tỉnh');
+  });
 });
