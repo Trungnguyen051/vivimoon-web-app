@@ -23,6 +23,13 @@ describe('ProductGrid’s view_item_list', () => {
     expect(track.mock.lastCall![0]).toMatchObject({ name: 'view_item_list', params: { item_list_id: 'all-lenses' } });
   });
 
+  it('is sent once for the same Search, also when a refresh brings its lenses in a new array', () => {
+    const search = () => <ProductGrid products={products.slice(0, 3)} locale="vi" dict={getDictionary('vi')} listId="search" viewKey="gray" />;
+    const { rerender } = render(search());
+    rerender(search());
+    expect(track).toHaveBeenCalledOnce();
+  });
+
   // The quiz card's X lets a ninth lens in; a heart taken off on Favorites lets one out.
   it.each([['a lens joins', 8, 9], ['a lens leaves', 8, 7]])('is sent once when %s the list in place, and again when it goes back', (_, before, after) => {
     const { rerender } = render(grid(before));

@@ -134,11 +134,12 @@ describe.each(locales)('Success page (%s)', (locale) => {
 
   it('names the purchase by the internal id: the Order Code is nowhere in the event', async () => {
     order = orderWith('cod', 'pending');
+    save({ currency: 'USD' }); // no order is, so a fixed 'VND' shows
     render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
     expect(track).toHaveBeenCalledExactlyOnceWith({
       name: 'purchase',
       params: {
-        transaction_id: ID, currency: 'VND', value: 100_000,
+        transaction_id: ID, currency: 'USD', value: 100_000,
         items: [{ item_id: 'S', item_name: 'Lens', item_brand: 'Vivimoon', item_category: '', price: 100_000, quantity: 1 }],
       },
     });
