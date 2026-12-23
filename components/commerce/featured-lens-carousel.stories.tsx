@@ -92,6 +92,8 @@ export const DefaultMobile: Story = {
     await expect(dot(canvas, 2)).toHaveAttribute('aria-current', 'true');
     await userEvent.click(dot(canvas, 1));
     await expect(dot(canvas, 1)).toHaveAttribute('aria-current', 'true');
+    // The focus went along to the new slide's dot, with a ring that a real tap does not draw.
+    (document.activeElement as HTMLElement).blur();
     await restsAtStart(canvas);
   },
 };
