@@ -178,7 +178,7 @@ describe('what Google is told', () => {
     });
 
     it.each([
-      ['no title comes', () => vi.advanceTimersByTime(2_000)],
+      ['no title comes in 2 seconds', () => { vi.advanceTimersByTime(1_999); expect(views()).toEqual([]); vi.advanceTimersByTime(1); }],
       ['the page is closed', () => window.dispatchEvent(new Event('pagehide'))],
       ['the shopper has moved on', () => { at('/vi/about', 'Về chúng tôi | Vivimoon'); analytics.track(EVENT); }],
     ])('is sent with the shop’s name when %s', async (_when, happens) => {

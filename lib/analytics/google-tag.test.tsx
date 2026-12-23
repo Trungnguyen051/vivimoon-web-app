@@ -22,7 +22,7 @@ const site = (path: string) => {
   window.history.pushState(null, '', path);
   document.title = 'Vivimoon';
   nav.address = new URL(window.location.href);
-  return <StrictMode><Page>{path}</Page><GoogleTag id="G-TEST" /></StrictMode>;
+  return <StrictMode><Page>{path}</Page><GoogleTag /></StrictMode>;
 };
 
 beforeEach(() => vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST'));

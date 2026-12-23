@@ -11,8 +11,10 @@ function PageViews() {
   return null;
 }
 
-/** Google's script and the one sender of page views. Mounted once, by the document, when there is a measurement ID. */
-export function GoogleTag({ id }: { id: string }) {
+/** Google's script and the one sender of page views; nothing without a measurement ID. Mounted once, by the document. */
+export function GoogleTag() {
+  const id = process.env.NEXT_PUBLIC_GA_ID;
+  if (!id) return null;
   return (
     <>
       <Script id="google-tag" src={`https://www.googletagmanager.com/gtag/js?id=${id}`} />

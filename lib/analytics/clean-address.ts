@@ -10,12 +10,13 @@ const SENT_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The address Google is told in place of the real one (spec #549): no Order Code (ADR 0022), no eye power, no typed words.
- * The QR page has its Order Code in the path, where a fixed word takes its place. The fragment goes with the unlisted keys.
+ * The address Google is told in place of the real one (spec #549): no Order Code (ADR 0022), no Default Rx, no typed words.
+ * The QR page has its Order Code in the path, where a fixed word takes its place; no other page is that deep under checkout. The
+ * fragment is dropped, like every key not listed.
  */
 export function cleanAddress(address: string): string {
   const { origin, pathname, searchParams } = new URL(address);
-  const path = pathname.replace(/\/checkout\/qr\/.+/i, '/checkout/qr/order');
+  const path = pathname.replace(/\/checkout\/[^/]+\/.+/i, '/checkout/qr/order');
   const query = new URLSearchParams([...searchParams].filter(([key]) => key.startsWith('utm_') || SENT_KEYS.has(key))).toString();
   return `${origin}${path}${query && `?${query}`}`;
 }

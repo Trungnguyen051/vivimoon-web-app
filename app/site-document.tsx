@@ -17,7 +17,7 @@ export function SiteDocument({ locale, children }: { locale: Locale; children: R
       <body className="min-h-full flex flex-col">
         <CartHydrator />
         {children}
-        {process.env.NEXT_PUBLIC_GA_ID ? <GoogleTag id={process.env.NEXT_PUBLIC_GA_ID} /> : null}
+        <GoogleTag />
       </body>
     </html>
   );
