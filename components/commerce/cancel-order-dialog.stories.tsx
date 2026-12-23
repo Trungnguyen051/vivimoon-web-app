@@ -21,8 +21,8 @@ const CODE = 'VVM-SEED0001';
 const meta = {
   title: 'Commerce/CancelOrderDialog',
   component: CancelOrderDialog,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast of "Bỏ qua", gold text on white (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen' },
+  // Contrast rule off until the owner rules on the Figma colour contrast of "Bỏ qua", gold text on white (docs/reports/a11y-design-violations.md D1); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen' },
   args: {
     order: { id: 'order-seed-1', code: CODE }, open: true, onOpenChange: fn(), onCancelled: fn(), dict: t, closeLabel: dict.common.close,
   },

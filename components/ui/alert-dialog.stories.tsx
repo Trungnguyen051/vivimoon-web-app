@@ -7,8 +7,8 @@ import { Button } from './button';
 const meta = {
   title: 'Kit/AlertDialog',
   component: AlertDialog,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen' },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen' },
 } satisfies Meta<typeof AlertDialog>;
 
 export default meta;

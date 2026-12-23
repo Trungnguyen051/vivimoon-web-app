@@ -35,8 +35,8 @@ const accessoryLine: CartLine = {
  */
 const meta = {
   title: 'Cart/CartPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D5, D8); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/cart' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4, D5, D8); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/cart' } } },
   /** `-m-6` undoes the preview's padding, so the page has the screen's full width, its own gutter only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   loaders: [async () => ({ page: await CartPage({ params: Promise.resolve({ locale: 'vi' }) }) })],

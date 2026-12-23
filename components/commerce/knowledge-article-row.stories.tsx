@@ -16,8 +16,8 @@ const long = find('ve-sinh-va-bao-quan-lens');
 const meta = {
   title: 'Knowledge/KnowledgeArticleRow',
   component: KnowledgeArticleRow,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   globals: { viewport: { value: 'mobile' } },
   /** The width a phone's 16px gutters leave. */
   decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>],

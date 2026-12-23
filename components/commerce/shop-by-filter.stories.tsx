@@ -24,8 +24,8 @@ const cards = (list: Omit<CountedTile, 'count'>[]) =>
 
 /** Products Home's "Bạn đang tìm lens...", fed by the mock read's tiles: desktop `1094:5744`, mobile `1122:366`. */
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   title: 'Commerce/ShopByFilter',
   component: ShopByFilter,
   /** Full bleed: `-m-6` undoes the preview's padding, so the section spans the frame as it does on the page. */

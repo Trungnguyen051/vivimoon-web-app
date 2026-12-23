@@ -11,8 +11,8 @@ if (!drawn) throw new Error('no mock Article savage-gray-hay-slayed-gray');
 const meta = {
   title: 'Commerce/ArticleCard',
   component: ArticleCard,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { article: drawn, locale: 'vi', readingTime: getDictionary('vi').articles.readingTime },
 } satisfies Meta<typeof ArticleCard>;
 export default meta;

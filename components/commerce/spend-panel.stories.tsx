@@ -28,8 +28,8 @@ async function at(spend: number) {
 const meta = {
   title: 'Commerce/SpendPanel',
   component: SpendPanel,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3: the grey names of tiers not reached); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3: the grey names of tiers not reached); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { tier: 'thuong', tiers: [], totalSpend: 0, locale: 'vi', dict },
   decorators: [(Story) => <div className="-mx-2 flex flex-col gap-6 lg:mx-0 lg:w-174"><Story /></div>],
   render: (args, { loaded }) => <>{(loaded.results as LoyaltyLookup[]).map((result) => <SpendPanel key={result.tier} {...args} {...result} />)}</>,

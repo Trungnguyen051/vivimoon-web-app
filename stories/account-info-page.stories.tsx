@@ -108,8 +108,8 @@ const saveName: NonNullable<Story['play']> = async (context) => {
 
 /** @summary Use to check the read-only card on desktop: five values in a three-column grid and the gold "Chỉnh sửa" at the bottom right, no heading on the card. Frame 1293:27231. */
 export const ViewDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: t.accountInfo })).toBeVisible();
@@ -120,8 +120,8 @@ export const ViewDesktop: Story = {
 
 /** @summary Use to check the read-only card on a phone: the title bar, one value under another and "Chỉnh sửa" as an outline pill across the card. Frame 1352:25169. */
 export const ViewMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('heading', { level: 1, name: t.accountInfo })).toBeVisible();
@@ -131,24 +131,24 @@ export const ViewMobile: Story = {
 
 /** @summary Use to check the form on desktop after a save with a bad email: two fields a row in the card, the phone grey, the error under the email and "Huỷ" beside "Lưu chỉnh sửa". Frame 1293:27490. */
 export const EditingWithErrorDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'desktop' } },
   play: saveBadEmail,
 };
 
 /** @summary Use to check the birthday field's error on desktop: a day long after today typed into the open birthday, "Ngày sinh không được sau hôm nay" under the field in red. No frame draws it (spec story 15). */
 export const BirthdayInFutureDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'desktop' } },
   play: saveFutureBirthday,
 };
 
 /** @summary Use to check the edit screen on a phone: titled "Chỉnh sửa thông tin", one field a row and "Huỷ" with "Lưu chỉnh sửa" in the sticky bar, with the email error shown. Frame 1352:25245. */
 export const EditingWithErrorMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'mobile' } },
   play: saveBadEmail,
 };
@@ -178,16 +178,16 @@ export const BirthdayLockedMobile: Story = {
 
 /** @summary Use to check the page after a save on desktop: back on the read-only card with the new name, the sidebar showing it too, and the green toast at the top right. Frame 1293:27728. */
 export const SavedWithToastDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'desktop' } },
   play: saveName,
 };
 
 /** @summary Use to check the page after a save on a phone: the read-only card with the new name and the green toast under the title bar. Frame 1352:25375. */
 export const SavedWithToastMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'mobile' } },
   play: saveName,
 };

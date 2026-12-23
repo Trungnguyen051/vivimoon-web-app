@@ -11,8 +11,8 @@ import type { Policy } from '@/lib/api/schemas/support';
  */
 const meta = {
   title: 'Support/PolicyPage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true } },
   /** `-m-6` undoes the preview's padding, so the page has the screen's full width, its own gutter only. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
 } satisfies Meta;

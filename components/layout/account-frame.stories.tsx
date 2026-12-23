@@ -51,8 +51,8 @@ const barStory = (buttons: React.ReactNode): Story => ({
 
 /** @summary Use when a phone page has one action, such as "Thêm địa chỉ mới" on the address page: one full-width button. */
 export const StickyBarOneButton: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...barStory(<Button size="lg" className="flex-1">Thêm địa chỉ mới</Button>),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole('button')).toHaveLength(1);
@@ -61,8 +61,8 @@ export const StickyBarOneButton: Story = {
 
 /** @summary Use when a phone page has a cancel and a main action, such as "Huỷ" and "Lưu chỉnh sửa" on the edit screen: a small red outline button beside a wide gold one. */
 export const StickyBarTwoButtons: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...barStory(
     <>
       <Button size="lg" variant="outline" tone="red">Huỷ</Button>
@@ -83,8 +83,8 @@ const empty = (
 
 /** @summary Use for a page or tab with nothing in it, at 1440: the 96px icon circle, the title, the line and the button, as the order history draws it (1295:28268). */
 export const EmptyStateDesktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { children: '' },
   globals: { viewport: { value: 'desktop' } },
   render: () => empty,
@@ -95,8 +95,8 @@ export const EmptyStateDesktop: Story = {
 
 /** @summary Use for the same empty state on a phone: the 64px circle, the smaller type and a 48px button (1355:25304). */
 export const EmptyStateMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { children: '' },
   globals: { viewport: { value: 'mobile' } },
   render: () => empty,

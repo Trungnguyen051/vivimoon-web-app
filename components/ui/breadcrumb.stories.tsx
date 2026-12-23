@@ -34,8 +34,8 @@ function Trail({ labels }: { labels: string[] }) {
 }
 
 const meta = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   title: 'UI/Breadcrumb', component: Breadcrumb } satisfies Meta<typeof Breadcrumb>;
 
 export default meta;

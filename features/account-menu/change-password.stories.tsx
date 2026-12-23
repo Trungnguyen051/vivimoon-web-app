@@ -39,9 +39,9 @@ function ChangePasswordControl() {
 const meta = {
   title: 'Account/ChangePassword',
   component: ChangePasswordControl,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast of the blue "Quên mật khẩu?" link and the white on gold of the button
+  // Contrast rule off until the owner rules on the Figma colour contrast of the blue "Quên mật khẩu?" link and the white on gold of the button
   // (docs/reports/a11y-design-violations.md D4 and D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/profile' } } },
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/profile' } } },
   decorators: [(Story) => <div className="h-[760px]"><Story /></div>],
   beforeEach: () => {
     // Each story starts with the mock's tries unspent and the member signed in.
