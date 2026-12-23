@@ -3,6 +3,7 @@ import { expect, spyOn } from 'storybook/test';
 import ArticlesPage from '@/app/[locale]/articles/page';
 import { articles } from '@/content/mock';
 import { editorial } from '@/lib/api/resources/editorial';
+import type { Article } from '@/lib/api/schemas/editorial';
 import { CARDS_PER_PAGE, ROWS_PER_STEP } from '@/lib/editorial/list-url';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
@@ -12,8 +13,8 @@ type Canvas = Parameters<NonNullable<StoryObj['play']>>[0]['canvas'];
 
 /** The frame draws 14 pages; the mock fills one. The rest is generated here and fed through the read, not padded into the mock. */
 const PAGES = 14;
-const manyArticles = Array.from({ length: PAGES * CARDS_PER_PAGE }, (_, i) => {
-  const article = articles[i % articles.length];
+const many = (list: Article[]) => Array.from({ length: PAGES * CARDS_PER_PAGE }, (_, i) => {
+  const article = list[i % list.length];
   return { ...article, slug: `${article.slug}-${i}` };
 });
 
@@ -68,14 +69,15 @@ const drawsMobile = async (canvas: Canvas) => {
   await expect(canvas.getByRole('textbox', { name: dict.newsletter.emailLabel })).toBeVisible();
 };
 
-const at = (viewport: 'desktop' | 'mobile', query: Record<string, string> = {}, play?: (canvas: Canvas) => Promise<void>, many = false): Story => ({
+const at = (viewport: 'desktop' | 'mobile', query: Record<string, string> = {}, play?: (canvas: Canvas) => Promise<void>, long = false): Story => ({
   globals: { viewport: { value: viewport } },
   loaders: [async () => {
     const page = () => ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(query) });
-    if (!many) return { page: await page() };
-    const { featured } = await editorial.listArticles();
-    const spy = spyOn(editorial, 'listArticles').mockImplementation(async ({ start = 0, size = manyArticles.length } = {}) => ({
-      featured, articles: manyArticles.slice(start, start + size), total: manyArticles.length,
+    if (!long) return { page: await page() };
+    const { featured, articles: list } = await editorial.listArticles();
+    const all = many(list);
+    const spy = spyOn(editorial, 'listArticles').mockImplementation(async ({ start = 0, size = all.length } = {}) => ({
+      featured, articles: all.slice(start, start + size), total: all.length,
     }));
     try {
       return { page: await page() };
@@ -94,6 +96,8 @@ const at = (viewport: 'desktop' | 'mobile', query: Record<string, string> = {}, 
 const onPage = (n: number) => async (canvas: Canvas) => {
   await expect(articleLinks(canvas)).toHaveLength(CARDS_PER_PAGE);
   await expect(canvas.getByRole('link', { name: t.readNow })).toBeVisible();
+  // The Lead Article's title: on top only, never on a card too.
+  await expect(canvas.getAllByText(/^Lens khoá ẩm hay lens cho mắt thở/).filter((el) => el.checkVisibility())).toHaveLength(1);
   await expect(canvas.getByRole('link', { current: 'page' })).toHaveTextContent(String(n));
   // Under the first card, as drawn, not in the middle.
   await expect(canvas.getByRole('navigation', { name: dict.collection.pagination.label }).querySelector('ul')!.getBoundingClientRect().left).toBe(40);
