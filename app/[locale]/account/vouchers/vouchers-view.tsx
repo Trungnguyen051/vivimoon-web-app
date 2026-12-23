@@ -95,7 +95,7 @@ export function VouchersView({ wallet, tab, locale, dict }: VouchersViewProps) {
       />
 
       {total > 0 ? (
-        <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 overflow-x-auto border-b border-neutral-5 lg:gap-8">
+        <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 border-b border-neutral-5 lg:gap-8">
           {WALLET_TABS.map((id) => (
             <TabLink key={id} href={walletHref(locale, id)} current={id === tab} className="-mb-px shrink-0">
               {fill(t.tabLabel, { label: t.tabs[id], count: counts[id] })}
