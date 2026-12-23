@@ -27,6 +27,8 @@ import { PageContainer } from '@/components/layout/page-container';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocations } from '@/features/locations/use-locations';
+import { useAnalytics } from '@/lib/analytics/use-analytics';
+import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { fillCount } from '@/lib/i18n/fill';
 import { visitStorage } from '@/lib/utils/browser-storage';
 import { AddressBook } from '@/components/commerce/address-book';
@@ -136,6 +138,18 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     [fields.province, optionId],
   );
   const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingSelection, voucherCode });
+  // Once per opening, at the first server price, as `view_cart` is in the cart. No currency means that no line could be priced.
+  const { track } = useAnalytics();
+  const counted = useRef(false);
+  useEffect(() => {
+    if (!priced?.currency || counted.current) return;
+    counted.current = true;
+    try {
+      track({ name: 'begin_checkout', params: { currency: priced.currency, value: priced.subtotal, items: cartLinesToGa4Items(lines) } });
+    } catch (error) {
+      console.error('begin_checkout was not counted', error); // a throw in an effect would take checkout to the error page
+    }
+  }, [priced, lines, track]);
   // A refused pick is cleared from the cart; the response has already applied the best Voucher.
   const refusedCode = priced?.voucherError?.code;
   useEffect(() => {
@@ -185,7 +199,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     visitStorage.setItem(
       'vivimoon-last-order',
       JSON.stringify({
-        orderId: result.data.code,
+        orderId: result.data.code, // the Order Code: the success page finds the order by it
+        id: result.data.id, // what Google gets as the order's name, never the code (#549)
         currency: result.data.totals.currency,
         value: result.data.totals.total,
         lines,

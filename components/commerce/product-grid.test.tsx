@@ -11,7 +11,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 
-const grid = (count: number, listId = 'all-lenses') => <ProductGrid products={products.slice(0, count)} locale="vi" dict={getDictionary('vi')} listId={listId} />;
+const grid = (count: number, listId = 'all-lenses', from = 0) => <ProductGrid products={products.slice(from, count)} locale="vi" dict={getDictionary('vi')} listId={listId} />;
 
 describe('ProductGrid’s view_item_list', () => {
   beforeEach(() => track.mockClear());
@@ -23,11 +23,41 @@ describe('ProductGrid’s view_item_list', () => {
     expect(track.mock.lastCall![0]).toMatchObject({ name: 'view_item_list', params: { item_list_id: 'all-lenses' } });
   });
 
-  it('is sent again for other lenses, and for another list', () => {
+  // The quiz card's X lets a ninth lens in; a heart taken off on Favorites lets one out.
+  it.each([['a lens joins', 8, 9], ['a lens leaves', 8, 7]])('is sent once when %s the list in place, and again when it goes back', (_, before, after) => {
+    const { rerender } = render(grid(before));
+    rerender(grid(after));
+    rerender(grid(before));
+    expect(track).toHaveBeenCalledOnce();
+  });
+
+  it('is sent again for another page of the same list, also one that shares a lens with the last', () => {
+    const { rerender } = render(grid(4));
+    rerender(grid(8, 'all-lenses', 4));
+    rerender(grid(12, 'all-lenses', 7));
+    expect(track).toHaveBeenCalledTimes(3);
+    expect(track.mock.lastCall![0].params.items).toHaveLength(5);
+  });
+
+  it('is measured against the lenses last shown, not the first ones', () => {
+    const { rerender } = render(grid(4));
+    rerender(grid(6));
+    rerender(grid(4, 'all-lenses', 1)); // three of the six
+    expect(track).toHaveBeenCalledOnce();
+  });
+
+  it('is sent again for another list, whatever lenses they share', () => {
     const { rerender } = render(grid(3));
-    rerender(grid(4));
     rerender(grid(4, 'sale'));
     rerender(grid(3));
-    expect(track).toHaveBeenCalledTimes(4);
+    expect(track).toHaveBeenCalledTimes(3);
+  });
+
+  it('counts no empty list, and the page that follows one emptied in place', () => {
+    const { rerender } = render(grid(1));
+    rerender(grid(0));
+    expect(track).toHaveBeenCalledOnce();
+    rerender(grid(5, 'all-lenses', 1));
+    expect(track).toHaveBeenCalledTimes(2);
   });
 });

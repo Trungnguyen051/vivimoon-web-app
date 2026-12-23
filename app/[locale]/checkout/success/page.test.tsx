@@ -23,6 +23,8 @@ vi.mock('next/navigation', async (original) => {
 type Method = PaymentOrder['payment']['method'];
 type Status = PaymentOrder['payment']['status'];
 const CODE = 'VVM-ABC123';
+/** The order's internal id: the only name Google gets for it. */
+const ID = 'order-1';
 /** The order the reads answer with; `null` is a code no order has. */
 let order: PaymentOrder | null;
 /** How the read fails, when it does: a 500 with the route's answer, one that is not JSON, or no answer at all. */
@@ -37,7 +39,7 @@ let flickering: boolean[];
 /** Every order read asked for. */
 const asked: string[] = [];
 const orderWith = (method: Method, status: Status, state: 'placed' | 'cancelled' = 'placed'): PaymentOrder => ({
-  id: 'order-1', code: CODE, status: state, lines: [], placedAt: '2026-12-01T00:00:00.000Z', payment: { method, status },
+  id: ID, code: CODE, status: state, lines: [], placedAt: '2026-12-01T00:00:00.000Z', payment: { method, status },
   totals: { subtotal: 0, discount: 0, shipping: 0, total: 0, currency: 'VND', appliedVouchers: [] },
   address: { recipient: 'A', phone: '0912345678', line1: 'B', ward: 'C', province: 'D' },
 });
@@ -84,7 +86,7 @@ const heading = (locale: Locale) => screen.queryByRole('heading', { name: getDic
 const line = { lineKey: 'l1', productId: 'p1', variantId: 'v1', name: 'Lens', sku: 'S', unitPrice: 100_000, currency: 'VND' as const, quantity: 1 };
 /** What checkout saves for an order, as `overrides` say it differs. */
 const save = (overrides: Record<string, unknown> = {}) => sessionStorage.setItem('vivimoon-last-order', JSON.stringify(
-  { orderId: CODE, currency: 'VND', value: 100_000, lines: [line], isBuyNow: false, paymentMethod: 'cod', ...overrides },
+  { id: ID, orderId: CODE, currency: 'VND', value: 100_000, lines: [line], isBuyNow: false, paymentMethod: 'cod', ...overrides },
 ));
 
 /** What checkout left behind for this order: its snapshot, and the line it was placed with still in the cart. */
@@ -125,9 +127,56 @@ describe.each(locales)('Success page (%s)', (locale) => {
     expect(answer).not.toHaveProperty('to');
     render((answer as { page: React.ReactNode }).page);
     expect(heading(locale)).toBeInTheDocument();
-    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'purchase', params: expect.objectContaining({ transaction_id: CODE, value: 100_000 }) });
+    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'purchase', params: expect.objectContaining({ transaction_id: ID, value: 100_000 }) });
     expect(useCartStore.getState().lines).toEqual([]);
     expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
+  });
+
+  it('names the purchase by the internal id: the Order Code is nowhere in the event', async () => {
+    order = orderWith('cod', 'pending');
+    render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
+    expect(track).toHaveBeenCalledExactlyOnceWith({
+      name: 'purchase',
+      params: {
+        transaction_id: ID, currency: 'VND', value: 100_000,
+        items: [{ item_id: 'S', item_name: 'Lens', item_brand: 'Vivimoon', item_category: '', price: 100_000, quantity: 1 }],
+      },
+    });
+    expect(JSON.stringify(track.mock.calls)).not.toContain(CODE);
+  });
+
+  describe('an entry saved before checkout wrote the id', () => {
+    it.each([['no id', undefined], ['an id that is no text', 7]])('(%s) is counted by the id of the order the server names', async (_, id) => {
+      order = orderWith('cod', 'pending');
+      save({ id });
+      render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
+      expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'purchase', params: expect.objectContaining({ transaction_id: ID }) });
+    });
+
+    it('is thanked for, not counted, when the server names none: never by its Order Code', async () => {
+      down = 'error';
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      save({ id: undefined });
+      render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
+      expect(heading(locale)).toBeInTheDocument();
+      expect(track).not.toHaveBeenCalled();
+      expect(useCartStore.getState().lines).toEqual([]);
+      expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
+    });
+  });
+
+  it('thanks the shopper and empties the cart when counting throws, and does not count again', async () => {
+    track.mockImplementationOnce(() => { throw new Error('blocked'); });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    order = orderWith('cod', 'pending');
+    const { page } = await ask(successAt(locale)) as { page: React.ReactNode };
+    render(page);
+    expect(heading(locale)).toBeInTheDocument();
+    expect(useCartStore.getState().lines).toEqual([]);
+    expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
+    cleanup();
+    render(page);
+    expect(track).toHaveBeenCalledOnce();
   });
 
   // The redirect is the server's: no element comes back, so the view whose effect counts and empties never exists.
@@ -231,7 +280,7 @@ describe.each(locales)('Success page (%s)', (locale) => {
       expect.soft(screen.queryByText(/^#/), 'code').toBeNull();
       expect.soft(replace.mock.calls, 'forwarded').toEqual(outcome === 'forwarded' ? [[qrAt(locale)]] : []);
       if (outcome === 'counted') {
-        expect.soft(track).toHaveBeenCalledExactlyOnceWith({ name: 'purchase', params: expect.objectContaining({ transaction_id: CODE, value: 100_000 }) });
+        expect.soft(track).toHaveBeenCalledExactlyOnceWith({ name: 'purchase', params: expect.objectContaining({ transaction_id: ID, value: 100_000 }) });
         expect.soft(useCartStore.getState().lines).toEqual([]);
         expect.soft(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
       } else {

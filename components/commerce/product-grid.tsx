@@ -18,12 +18,15 @@ export function ProductGrid({
   fourth?: ReactNode;
 }) {
   const { track } = useAnalytics();
-  // A refresh of the page brings the same lenses in a new array: that is not a second view of the list.
-  const viewed = useRef('');
+  // The same list whose lenses only grew or only shrank is the same view (the quiz card's X, a heart taken off, a refresh).
+  const viewed = useRef<{ listId: string; ids: string[] }>(null);
   useEffect(() => {
-    const view = [listId, ...products.map((p) => p.id)].join();
-    if (viewed.current === view) return;
-    viewed.current = view;
+    // An emptied list is not remembered: every page would count as grown from it.
+    if (products.length === 0) return;
+    const last = viewed.current;
+    const ids = products.map((p) => p.id);
+    viewed.current = { listId, ids };
+    if (last?.listId === listId && (last.ids.every((id) => ids.includes(id)) || ids.every((id) => last.ids.includes(id)))) return;
     track({ name: 'view_item_list', params: { item_list_id: listId, items: toGa4Items(products.map((p) => ({ product: p }))) } });
   }, [listId, products, track]);
 

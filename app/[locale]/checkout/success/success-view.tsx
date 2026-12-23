@@ -20,7 +20,11 @@ import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 
 /** What checkout left in sessionStorage for this page (checkout-view.tsx `onSubmit`). */
 type LastOrder = {
-  orderId: string; currency: string; value: number | null;
+  /** The Order Code, a secret (ADR 0022): it finds the order and is never sent to Google. */
+  orderId: string;
+  /** The order's internal id, sent to Google. Absent from an entry saved before checkout wrote it. */
+  id?: unknown;
+  currency: string; value: number | null;
   lines: { lineKey: string; sku: string; name: string; unitPrice: number; quantity: number }[];
   isBuyNow?: boolean;
   /** Absent from an entry saved before checkout wrote it. */
@@ -75,8 +79,14 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
     if (!placed || placed.orderId !== (order?.code ?? savedCode)) return;
     // `value` comes from the placed order's server-computed total (app/[locale]/checkout/page.tsx):
     // a purchase event without it would misreport revenue, so this only fires once a real order exists.
-    if (placed.value !== null) {
-      track({ name: 'purchase', params: { transaction_id: placed.orderId, currency: placed.currency, value: placed.value, items: cartLinesToGa4Items(placed.lines) } });
+    // With no internal id from either side it is not counted: the Order Code never stands in for it.
+    const id = order?.id ?? placed.id;
+    if (placed.value !== null && typeof id === 'string') {
+      try {
+        track({ name: 'purchase', params: { transaction_id: id, currency: placed.currency, value: placed.value, items: cartLinesToGa4Items(placed.lines) } });
+      } catch (error) {
+        console.error('purchase was not counted', error); // the cart is still emptied below
+      }
     }
     visitStorage.removeItem('vivimoon-last-order');
     // A buy-now order never drew from the real cart (spec §10). Only the lines this order was placed with
