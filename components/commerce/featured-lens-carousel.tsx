@@ -16,7 +16,7 @@ export type FeaturedSlide = {
   text: string;
   /** The key visual: the model wearing the lens. */
   image: string;
-  /** The lens itself, a transparent cut-out over the key visual's edge: in a ring on a phone, bare on desktop, as each frame draws. Absent, nothing is drawn there. */
+  /** The lens itself, a transparent cut-out over the key visual's edge: in a ring on a phone, bare on desktop (68.62px from the left, Figma `1094:6467`), as each frame draws. Absent, nothing is drawn there. */
   lensImage?: string;
   /** The three figures in the dark card ("Đường kính", "Độ ẩm", "Base curve"). */
   specs: { label: string; value: string }[];

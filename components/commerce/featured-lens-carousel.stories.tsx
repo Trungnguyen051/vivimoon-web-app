@@ -70,7 +70,10 @@ const keysMoveTheLens = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas'
 /** @summary Use to check the desktop section against `1094:6449`: the arrows and the arrow keys move between lenses, the dots and the focus follow. */
 export const DefaultDesktop: Story = {
   ...at('desktop'),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // Checked here because the baseline misses both faults: square bottom corners and faint leaves differ too little from the background.
+    await expect(canvasElement.querySelector('img[src*="featured-key-visual"]')!.parentElement).toHaveStyle({ borderRadius: '220px 220px 16px 16px' });
+    await expect(canvasElement.querySelector('img[src*="featured-leaves"]')).toHaveStyle({ opacity: '1' });
     await expect(dot(canvas, 1)).toHaveAttribute('aria-current', 'true');
     await keysMoveTheLens({ canvas, userEvent });
     await userEvent.click(canvas.getByRole('button', { name: dict.common.nextSlide }));
