@@ -37,6 +37,7 @@ const eslintConfig = defineConfig([
         // A breakpoint as a property key or matchMedia argument; `sizes` attribute strings are neither.
         { selector: "Property[key.value=/^\\(min-width:/]", message: "Use LG_UP from lib/utils/breakpoints." },
         { selector: "CallExpression[callee.property.name='matchMedia'] > Literal[value=/^\\(min-width:/]", message: "Use LG_UP from lib/utils/breakpoints." },
+        { selector: "JSXAttribute[name.name='key'] > JSXExpressionContainer > MemberExpression[property.name=/^(href|title|label|text|question)$/]", message: "Key a repeated item on its id: content fields repeat." },
       ],
     },
   },

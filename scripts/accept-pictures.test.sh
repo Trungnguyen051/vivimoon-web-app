@@ -9,6 +9,8 @@ cat > "$work/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 # gh pr merge --disable-auto: noted, so the check below can see it was asked.
 if [ "$1 $2" = "pr merge" ]; then echo "$*" > "$GH_CALLS"; exit "${GH_MERGE_EXIT:-0}"; fi
+# gh pr view: what auto-merge is set to; empty when it is off.
+if [ "$1 $2" = "pr view" ]; then echo "${GH_AUTO-on}"; exit "${GH_VIEW_EXIT:-0}"; fi
 # gh run download <run> --pattern <p> --dir <dir>
 dir=${*: -1}
 a="$dir/picture-changes-1/components/commerce/card.stories.tsx"
@@ -37,4 +39,9 @@ grep -q '^2 picture(s) put in place from run 123' <<< "$out" || fail "the count 
 grep -q '^Auto-merge is off' <<< "$out" || fail "turning auto-merge off is reported"
 warned=$(GH_MERGE_EXIT=1 GH_CALLS="$work/calls" PATH="$work/bin:$PATH" "$here/accept-pictures.sh" 123 2>&1 >/dev/null)
 grep -q '^Could not turn auto-merge off' <<< "$warned" || fail "a switch-off that failed is said out loud"
+rm "$work/calls"
+out=$(GH_AUTO= GH_CALLS="$work/calls" PATH="$work/bin:$PATH" "$here/accept-pictures.sh" 123 2>&1)
+! grep -qi 'auto-merge' <<< "$out" && [ ! -e "$work/calls" ] || fail "a PR never set to merge itself is left alone, in silence"
+out=$(GH_AUTO= GH_VIEW_EXIT=1 GH_MERGE_EXIT=1 GH_CALLS="$work/calls" PATH="$work/bin:$PATH" "$here/accept-pictures.sh" 123 2>&1)
+grep -q '^Could not turn auto-merge off' <<< "$out" || fail "a PR that cannot be read is not taken for one with auto-merge off"
 echo "accept-pictures OK"

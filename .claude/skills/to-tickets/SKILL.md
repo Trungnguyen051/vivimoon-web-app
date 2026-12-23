@@ -8,7 +8,7 @@ description: Break a plan, spec, or the current conversation into a set of trace
 # check ~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/*/skills/engineering/to-tickets/SKILL.md.
 # Local additions to keep on re-sync: each acceptance criterion traced to its
 # spec line (step 3 and both templates); the check that every tool a criterion
-# names exists in the repo; the page-data line before page stories; the who-removes-what line for tickets sharing a round; different rounds for tickets sharing a page's stories.
+# names exists in the repo; the page-data line before page stories; the who-removes-what line for tickets sharing a round; different rounds for tickets sharing a page's stories; the page that is two tickets.
 ---
 
 # To Tickets
@@ -51,6 +51,8 @@ Every tool, check, addon or script an acceptance criterion names exists in the r
 Tickets that share a round name, in each ticket, who removes what from the shared file (the page, schema or component two of them touch); a component one ticket drops while another's tests assert it gone is the overlap to list.
 
 Tickets that change the same page's stories go in different rounds, one blocking the other: each redraws that page's baselines, so side by side the second is built twice.
+
+A page with separate drawings per width that also has sorting, search and paging is two tickets, one blocking the other: as one it filled its builder's context. (#503)
 
 A ticket that asks for page stories says how that page gets its data: a server loader the stories can feed, or a browser `fetch`; for a browser `fetch` it names the mocking tool, or defers those stories.
 
