@@ -45,7 +45,11 @@ describe('what Google is told', () => {
     analytics = await import('./analytics');
     at('/vi/product/aqua');
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // Lets a page view that still waits for a title go, so its observer is not there in the next test.
+    window.dispatchEvent(new Event('pagehide'));
+    document.title = 'Over';
+    await Promise.resolve();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     delete window.dataLayer;
@@ -113,6 +117,22 @@ describe('what Google is told', () => {
       ['event', 'page_view', context('/vi/collection/all-lenses', '')],
       ['event', 'page_view', context('/vi/collection/all-lenses', '/vi/collection/all-lenses')],
     ]);
+  });
+
+  it('starts up once: a move says neither the consent default nor the start again', () => {
+    analytics.trackPageView();
+    at('/vi/stores');
+    analytics.trackPageView();
+    expect(names()).toEqual(['consent', 'js', 'set', 'config', 'page_view', 'set', 'page_view']);
+  });
+
+  // The page view can come after the page's own events on a full load, and the title between them.
+  it('sets the page’s title for Google’s own events when an event came before the title', () => {
+    at('/vi/product/aqua', '');
+    analytics.track(EVENT);
+    document.title = 'Aqua | Vivimoon';
+    analytics.trackPageView();
+    expect(queued().slice(-2)).toEqual([['set', context('/vi/product/aqua', '')], ['event', 'page_view', context('/vi/product/aqua', '')]]);
   });
 
   // Effects run child first: a page's own event comes before the page view of the move that opened it.
@@ -196,6 +216,18 @@ describe('what Google is told', () => {
       analytics.track(EVENT);
       expect(names()).toEqual(['consent', 'js', 'set', 'config', 'view_item']);
     });
+
+    // The page asks for its page view once: nothing asks again at the same address.
+    it('and sends the page view whose start-up failed, once, when the next event starts up', () => {
+      logged();
+      breaks[0][1]();
+      analytics.trackPageView();
+      window.dataLayer = [];
+      analytics.track(EVENT);
+      analytics.track(EVENT);
+      analytics.trackPageView();
+      expect(names()).toEqual(['consent', 'js', 'set', 'config', 'page_view', 'view_item', 'view_item']);
+    });
   });
 
   // Next empties the tab for a moment after a move, then puts the new page's title there.
@@ -220,6 +252,47 @@ describe('what Google is told', () => {
       await vi.runAllTimersAsync();
       window.dispatchEvent(new Event('pagehide'));
       expect(views()).toHaveLength(1);
+    });
+
+    it('is not sent again by the next move, once its title came', async () => {
+      document.title = 'Cửa hàng | Vivimoon';
+      await Promise.resolve();
+      at('/vi/about', 'Về chúng tôi | Vivimoon');
+      analytics.trackPageView();
+      expect(views().map(([, , params]) => (params as { page_location: string }).page_location)).toEqual([`${origin}/vi/stores`, `${origin}/vi/about`]);
+    });
+
+    it('still waits when something else in the head changes', async () => {
+      document.head.append(document.createElement('meta'));
+      await Promise.resolve();
+      expect(views()).toEqual([]);
+    });
+
+    it('notices a title written over in place', async () => {
+      const text = document.createTextNode(left);
+      document.querySelector('title')!.replaceChildren(text);
+      await Promise.resolve();
+      text.data = 'Cửa hàng | Vivimoon';
+      await Promise.resolve();
+      expect(views()).toEqual([['event', 'page_view', context('/vi/stores', '/vi/product/aqua', 'Cửa hàng | Vivimoon')]]);
+    });
+
+    it('sets a title that comes after the 2 seconds for Google’s own events, with no second page view', async () => {
+      vi.advanceTimersByTime(2_000);
+      document.title = 'Cửa hàng | Vivimoon';
+      await Promise.resolve();
+      expect(queued().at(-1)).toEqual(['set', context('/vi/stores', '/vi/product/aqua', 'Cửa hàng | Vivimoon')]);
+      expect(views()).toHaveLength(1);
+    });
+
+    it('leaves a title that comes after the 2 seconds and the next move to the next page', async () => {
+      vi.advanceTimersByTime(2_000);
+      at('/vi/about', 'Về chúng tôi | Vivimoon');
+      analytics.trackPageView();
+      const before = queued().length;
+      document.title = 'Another | Vivimoon';
+      await Promise.resolve();
+      expect(queued()).toHaveLength(before);
     });
 
     it.each([

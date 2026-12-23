@@ -16,12 +16,14 @@ declare global {
 /** Whether visits may be measured before the shopper has said so. Denied until the owner decides (#549, question 3). */
 export const ANALYTICS_CONSENT: 'granted' | 'denied' = 'denied';
 
-/** A page as Google is told of it. `real` is its real path and query, kept to notice a move and never sent. */
-type Page = { real: string; address: string; referrer: string };
+/** A page as Google is told of it. `real` is its real path and query, kept to notice a move and never sent; `title` is the one last `set`. */
+type Page = { real: string; address: string; referrer: string; title?: string };
 
 let page: Page | undefined;
 /** The real path and query of the last page view. */
 let viewed: string | undefined;
+/** A page view was asked for and its page could not be told: the next event sends it. */
+let missed = false;
 /** Sends the page view that waits for its title. */
 let sendWaiting: (() => void) | undefined;
 
@@ -43,6 +45,14 @@ const titleOf = ({ real, address }: Page) => (real === realAddress() ? cleanTitl
 /** All three are always given, the shop's name while the title is not known yet: Google's script reads the tab for a value left out. */
 const contextOf = (of: Page) => ({ page_location: of.address, page_referrer: of.referrer, page_title: titleOf(of) ?? 'Vivimoon' });
 
+/** Names the page for what Google's script sends by itself, again only when its title has come since; returns what it named. */
+function setContext(of: Page) {
+  const context = contextOf(of);
+  if (of.title !== context.page_title) gtag('set', context);
+  of.title = context.page_title;
+  return context;
+}
+
 /**
  * Tells Google of the page in the browser when it is a new one, behind the start-up when it is the first, and returns it. Read
  * from the browser and not from the page view: a page's own event is sent before the page view of the move that opened it.
@@ -59,7 +69,7 @@ function enterPage(id: string): Page {
     gtag('consent', 'default', { analytics_storage: ANALYTICS_CONSENT, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
     gtag('js', new Date());
   }
-  gtag('set', contextOf(entered)); // also for what Google's script sends by itself
+  setContext(entered);
   if (!last) gtag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
   page = entered; // last, so a start-up that failed half way is made again
   return entered;
@@ -78,8 +88,9 @@ function guarded<Args extends unknown[]>(send: (...args: Args) => void) {
 
 export const track = guarded((event: AnalyticsEvent) => {
   const id = process.env.NEXT_PUBLIC_GA_ID;
-  if (!id || typeof window === 'undefined') return;
+  if (!id) return;
   const here = enterPage(id);
+  if (missed) trackPageView();
   gtag('event', event.name, { ...event.params, ...contextOf(here) });
 });
 
@@ -90,19 +101,25 @@ export const track = guarded((event: AnalyticsEvent) => {
 export const trackPageView = guarded(() => {
   const id = process.env.NEXT_PUBLIC_GA_ID;
   if (!id || viewed === realAddress()) return;
-  viewed = realAddress();
+  missed = true;
   const here = enterPage(id);
-  if (titleOf(here)) return gtag('event', 'page_view', contextOf(here));
+  missed = false;
+  viewed = here.real;
+  if (titleOf(here)) return gtag('event', 'page_view', setContext(here));
 
   const send = guarded(() => {
     sendWaiting = undefined;
-    observer.disconnect();
     clearTimeout(timer);
     window.removeEventListener('pagehide', send);
-    gtag('set', contextOf(here));
-    gtag('event', 'page_view', contextOf(here));
+    gtag('event', 'page_view', setContext(here));
   });
-  const observer = new MutationObserver(() => { if (titleOf(here)) send(); });
+  // Watches on after the 2 seconds: a title that comes later is still right for what Google's script sends by itself.
+  const observer = new MutationObserver(guarded(() => {
+    if (page === here && !titleOf(here)) return;
+    observer.disconnect();
+    if (sendWaiting === send) send();
+    else if (page === here) setContext(here);
+  }));
   observer.observe(document.head, { childList: true, subtree: true, characterData: true });
   const timer = setTimeout(send, 2_000);
   window.addEventListener('pagehide', send);

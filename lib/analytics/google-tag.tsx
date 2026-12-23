@@ -17,7 +17,7 @@ export function GoogleTag() {
   if (!id) return null;
   return (
     <>
-      <Script id="google-tag" src={`https://www.googletagmanager.com/gtag/js?id=${id}`} />
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} />
       {/* Reads the query, so it needs its own boundary to keep pages static. */}
       <Suspense>
         <PageViews />
