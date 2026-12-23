@@ -42,8 +42,7 @@ function Block({ title, headed, tight, children }: Pick<BlockProps, 'headed' | '
 function EmptyBlock({ kind, action, dict }: { kind: SearchTab; action?: ReactNode; dict: Dictionary }) {
   return (
     <AccountEmptyState
-      className="max-lg:px-0"
-      icon={<SearchLg className="text-primary-4" />}
+      icon={<SearchLg />}
       title={dict.search.empty.title[kind]} text={dict.search.empty.text} action={action}
     />
   );

@@ -26,6 +26,7 @@ function Clip({ clip, playLabel }: { clip: ProductVideoCard; playLabel: string }
               onClick={() => setPlaying(true)}
               className="relative flex size-11 items-center justify-center rounded-full bg-neutral-1/50 text-white lg:size-10"
             >
+              {/* Desktop draws 1.67px (1095:15403): designer list row 12 (#495). */}
               <Play className="size-6 stroke-2 lg:size-5" />
             </button>
           ) : null}
