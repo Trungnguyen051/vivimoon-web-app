@@ -101,14 +101,15 @@ export const ModelViewDesktop: Story = view('face', 'desktop');
 /** @summary Check the cards switch to the model picture when "Ảnh mẫu" is chosen, on a phone. */
 export const ModelViewMobile: Story = view('face', 'mobile');
 
-/** @summary "Ẩn bộ lọc" pressed: the column goes, the pill fills, and the grid runs four across. */
+/** @summary "Ẩn bộ lọc" after a press: the column goes, the pill fills, and the grid runs four across. */
 export const FiltersHiddenDesktop: Story = {
   ...at({}, 'desktop'),
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.filters.hide }));
     await expect(canvas.getByRole('button', { name: dict.filters.show, expanded: false })).toBeVisible();
     await expect(canvas.queryByRole('complementary')).not.toBeInTheDocument();
-    const grid = canvasElement.querySelector('[class*="grid-cols-4"]')!;
+    const grid = canvasElement.querySelector('[class*="grid-cols-4"]');
+    if (!grid) throw new Error('No product grid with a four-column class');
     await expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(4);
   },
 };

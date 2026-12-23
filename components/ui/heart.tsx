@@ -10,7 +10,7 @@ const sizes = { small: "size-7 [&_svg]:size-4", big: "size-10 [&_svg]:size-6" } 
 /**
  * The kit's Heart (UI kit › Favorites, #272; shadcn's toggle, on Base UI, #454): a white circle holding a heart, off
  * (outline) or on (filled red). Small is 28 with a 16 icon, big is 40 with a 24 icon. `pressed` draws it on and announces
- * it; the caller's `aria-label` names it. Pass `pressed` always, so that a press changes nothing until the caller does.
+ * it; the caller's `aria-label` names it. `pressed` is required: a press changes nothing by itself.
  * For a heart that saves a product use `FavoriteButton`; for a button with a text label use `Button`.
  *
  * @summary Round favourite toggle, off or on, small or big.

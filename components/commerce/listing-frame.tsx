@@ -25,13 +25,13 @@ const VIEW_PICTURES: Record<CardView, string> = {
  * not the address, so a reload shows it again; the grid widens from three columns to four.
  * Mobile has no column: its filters open in a sheet from the toolbar.
  *
- * @summary The product list's filter column and list, with the desktop hide toggle; not for any other page.
+ * @summary The product list's filter column and list, with the desktop button that hides the column; not for any other page.
  */
 export function ListingFrame({ dict, filters, chips, children }: {
   dict: Dictionary;
   /** The desktop filter column. */
   filters: ReactNode;
-  /** The desktop chips, drawn on the toggle's row above the list (1095:9685). */
+  /** The desktop chips, drawn on the button's row above the list (1095:9685). */
   chips?: ReactNode;
   /** The toolbar, the grid and the pagination. */
   children: ReactNode;
