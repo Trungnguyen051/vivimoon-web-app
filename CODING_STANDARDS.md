@@ -73,6 +73,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - A new test or guard is shown to go red against the bug it names, and the commit says so. (#58, #61, #65, #103, #127, #143, #147, #162)
 - A test walks the source list (schema options, data table, `locales`) and derives its expectation from it. (#45, #50, #59, #60, #140, #147)
 - A link, tile or chip is tested by following it through the real page path to its destination. (#50, #58, #127, #146, #148)
+- A name that comes through `aria-labelledby` from a control is read from Chromium's own accessibility tree (Playwright, CDP `Accessibility.getPartialAXTree`): Chromium names a list after its combobox's picked value, while jsdom and a play function's `toHaveAccessibleName` share one library that answers the combobox's label. (#530)
 - Locale-dependent output is asserted in every locale. (#52, #68, #146, #150)
 - A test's expectation covers every item its acceptance criterion names, the ones the code misses included. Work left to another ticket is named in that ticket's text. (#332, #338)
 

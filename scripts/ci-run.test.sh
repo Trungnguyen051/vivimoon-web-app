@@ -9,11 +9,18 @@ printf '%s\trefs/heads/b\n' "$(cat "$(dirname "$0")/sha")"
 STUB
 cat > "$bin/gh" <<'STUB'
 #!/usr/bin/env bash
+# DROPS: how many watches end while the run is still going. Until it is over it has no conclusion.
+over() { [ "$(wc -l < "$(dirname "$0")/watches")" -gt "$DROPS" ]; }
+over || CONCLUSION=
 case "$*" in
   "pr list"*) echo 1 ;;
   "run list"*) echo 77 ;;
   # PUSHED: a push while the run is watched moves the branch.
-  "run watch"*) [ -z "$PUSHED" ] || echo "$PUSHED" > "$(dirname "$0")/sha" ;;
+  "run watch"*)
+    echo watched >> "$(dirname "$0")/watches"
+    over || exit 1
+    [ -z "$PUSHED" ] || echo "$PUSHED" > "$(dirname "$0")/sha" ;;
+  *"--json status"*) if over; then echo completed; else echo in_progress; fi ;;
   *--log-failed*) printf '%b' "$LOG" ;;
   *"--json jobs"*) printf '%b' "$JOBS" ;;
   *"--json url,conclusion"*) printf 'run https://x/77\nconclusion %s\n' "$CONCLUSION" ;;
@@ -22,19 +29,23 @@ esac
 STUB
 chmod +x "$bin/git" "$bin/gh"
 
-# expect <name> <exit code> <last line starts with>, for the CONCLUSION, JOBS, LOG and PUSHED set before it
+# expect <name> <exit code> <last line starts with>, for the CONCLUSION, JOBS, LOG, PUSHED and DROPS set before it
 expect() {
   local code=0
   echo abc123 > "$bin/sha"
-  out=$(PATH="$bin:$PATH" PUSHED=$PUSHED CONCLUSION=$CONCLUSION JOBS=$JOBS LOG=$LOG "$here/ci-run.sh" b) || code=$?
+  : > "$bin/watches"
+  out=$(PATH="$bin:$PATH" CI_RUN_PAUSE=0 DROPS=$DROPS PUSHED=$PUSHED CONCLUSION=$CONCLUSION JOBS=$JOBS LOG=$LOG "$here/ci-run.sh" b) || code=$?
   [ "$code" = "$2" ] && [[ $(head -1 <<< "$out") = "HEAD abc123" ]] && [[ $(tail -1 <<< "$out") = "$3"* ]] || { echo "FAIL: $1 (exit $code)"; echo "$out"; exit 1; }
 }
 new='pictures (1)\tStories\t2026-12-22T22:27:54.36Z FAIL  a.stories.tsx > A\npictures (1)\tStories\t2026-12-22T22:27:54.36Z No existing reference screenshot found.\n'
 changed='pictures (2)\tStories\t2026-12-22T22:27:54.36Z FAIL  b.stories.tsx > B\npictures (2)\tStories\t2026-12-22T22:27:54.36Z Screenshot does not match the stored reference.\npictures (2)\tStories\tScreenshot does not match the stored reference.\n'
 play='pictures (2)\tStories\t2026-12-22T22:27:54.36Z FAIL  b.stories.tsx > C\npictures (2)\tStories\t2026-12-22T22:27:54.36Z AssertionError: expected 1 to be 2\n'
 
-CONCLUSION=success JOBS= LOG= PUSHED=
+CONCLUSION=success JOBS= LOG= PUSHED= DROPS=0
 expect "a green run ends on its result" 0 "conclusion success"
+DROPS=1
+expect "the watch drops once, the run then passes" 0 "conclusion success"
+DROPS=0
 CONCLUSION=failure JOBS='pictures (1)\npictures (2)\n' LOG=$new$changed
 expect "new and changed pictures only" 1 "Only new or changed pictures. Next: scripts/accept-pictures.sh 77"
 LOG=$new$changed$play
@@ -48,4 +59,8 @@ expect "a run cancelled by a newer push" 1 "Replaced by a newer push (def456)"
 ! grep -q '^failed' <<< "$out" || { echo "FAIL: a replaced run lists no failed jobs"; echo "$out"; exit 1; }
 PUSHED=
 expect "a run cancelled by hand" 1 "Cancelled, with no newer push"
+DROPS=99 code=0
+: > "$bin/watches"
+out=$(PATH="$bin:$PATH" CI_RUN_PAUSE=0 DROPS=$DROPS PUSHED= "$here/ci-run.sh" b 2>&1) || code=$?
+[ "$code" = 2 ] && [[ $out = "ci-run: no verdict, run 77 is not over yet (status in_progress)"* ]] || { echo "FAIL: a run that never ends is no verdict (exit $code)"; echo "$out"; exit 1; }
 echo "ci-run OK"

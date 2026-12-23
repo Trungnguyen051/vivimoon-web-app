@@ -14,11 +14,11 @@ Run only:
 
 A test that times out (20 s) while other builds run is re-run alone, by its file, before it counts as red.
 
-Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here, nor `npx storybook tools test run` without story files (it runs every story). They are CI's.
+Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here, nor `npx storybook tools test run` without story files (it runs every story). They are CI's. The guard hook (`.claude/hooks/guard-bash.mjs`) blocks the npm and vitest forms, and a local `--update` of stories.
 
 ## In CI (`.github/workflows/ci.yml`)
 
-- It runs on every PR and on `master` after each merge. `scripts/ci-run.sh <branch>`, in the background (a subagent: in the foreground, Bash `timeout` 600000), waits for a pushed branch's run and prints `HEAD <sha>`, the run's link and its result (about 3 minutes). On a red run it also names the failed jobs and says when the only cause is new or changed pictures; on a cancelled run it says whether a newer push replaced it, and names no jobs. With an open PR it waits for the PR's own run; with none (a ticket branch) it asks for one.
+- It runs on every PR and on `master` after each merge. `scripts/ci-run.sh <branch>`, in the background (a subagent: in the foreground, Bash `timeout` 600000), waits for a pushed branch's run and prints `HEAD <sha>`, the run's link and its result (about 3 minutes). On a red run it also names the failed jobs and says when the only cause is new or changed pictures; on a cancelled run it says whether a newer push replaced it, and names no jobs. Exit 2 is no verdict (the run is not over, or never showed up): do what its message says, and look for no fault. With an open PR it waits for the PR's own run; with none (a ticket branch) it asks for one.
 - Jobs, side by side: `static` (typecheck, lint, knip), `unit` in 3 batches, `pages`, `pictures` in 4 batches, and `checks`, which passes only when the others did. `checks` is the one check `master` requires.
 - A PR that changes only documents (`docs/`, `*.md`) skips `unit`, `pages` and `pictures`. `.claude/` is code.
 - `pages` builds the app and requests every page from a real server, signed out and as a member (`scripts/smoke-pages.mjs`): a Server Component that fails there passes every story. A new dynamic route needs a sample address in that script.
