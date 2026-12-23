@@ -5,9 +5,9 @@ import { Eye, Glasses01, InfoCircle } from '@untitledui/icons';
 import type { LensPower, PurchaseUnit } from '@/lib/api/schemas/rx';
 import { sphSteps, chipPower } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { cn } from '@/lib/utils/cn';
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PowerChip } from './power-chip';
 import type { BuyBoxState } from './use-buy-box';
 
@@ -56,15 +56,16 @@ function PowerGrid({ title, powers, value, onPick, chips }: {
 }) {
   const titleId = useId();
   return (
-    <div role="group" aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       <p id={titleId} className="text-body-14 text-neutral-1 lg:text-body-16">{title}</p>
-      <div className={chips}>
+      <ToggleGroup aria-labelledby={titleId} value={powers.filter((p) => p.available && p.sph === value).map((p) => String(p.sph))} className={chips}>
         {powers.map((p) => (
-          <PowerChip key={p.sph} selected={p.available && p.sph === value} disabled={!p.available} onClick={() => onPick(p.sph)}>
+          // On the chip, not the group: a press on the chosen power is a pick too, which a Default Rx that loads later must not undo.
+          <PowerChip key={p.sph} value={String(p.sph)} disabled={!p.available} onPressedChange={() => onPick(p.sph)}>
             {chipPower(p.sph)}
           </PowerChip>
         ))}
-      </div>
+      </ToggleGroup>
     </div>
   );
 }
@@ -163,23 +164,18 @@ export function RxSelector({ box, powers, placement, dict }: {
   return (
     <div className="flex flex-col gap-4">
       {/* A phone draws the two halves flush, 14px text by a 20px icon (1129:2504); desktop keeps its 16px and 24px. Below 360 (not drawn) the text steps down so both labels still fit. */}
-      <div role="group" aria-label={dict.pdp.buyAs} className="flex rounded-xl bg-neutral-6 p-1 lg:gap-1.5">
+      <ToggleGroup aria-label={dict.pdp.buyAs} value={[box.unit]} onValueChange={([unit]) => box.setUnit(unit)} className="rounded-xl bg-neutral-6 p-1 lg:gap-1.5">
         {UNITS.map(({ unit, Icon }) => (
-          <button
+          <ToggleGroupItem
             key={unit}
-            type="button"
-            aria-pressed={box.unit === unit}
-            onClick={() => box.setUnit(unit)}
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-14 whitespace-nowrap max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-body-12 lg:text-body-16 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-              box.unit === unit ? 'bg-neutral-1 text-white' : 'text-neutral-2',
-            )}
+            value={unit}
+            className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2.5 py-2 text-body-14 whitespace-nowrap text-neutral-2 max-[359px]:gap-1 max-[359px]:px-1.5 max-[359px]:text-body-12 aria-pressed:bg-neutral-1 aria-pressed:text-white lg:text-body-16"
           >
             <Icon aria-hidden className="size-5 shrink-0 lg:size-6" />
             {dict.pdp.unitOptions[unit]}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {/* The phone frames draw no rule under the switch (1129:2463, 1129:4497, 1127:1444); desktop's do. */}
       <Separator className="bg-neutral-5 max-lg:hidden" />
       {box.unit === 'pair' ? (

@@ -55,11 +55,27 @@ const at = (place: keyof typeof PLACES, story: Story = {}): Story => {
   };
 };
 
+/** From the pair/single switch to the quantity buttons: one Tab stop for each grid and one for the hint (#455). Focus ends where it began, for the shot. */
+const tabsPastThePowers = async ({ canvas, userEvent }: Pick<Parameters<NonNullable<Story['play']>>[0], 'canvas' | 'userEvent'>) => {
+  const stops = [
+    canvas.getByRole('group', { name: dict.rx.leftGrid }),
+    canvas.getByRole('group', { name: dict.rx.rightGrid }),
+    canvas.getByRole('button', { name: dict.rx.hint.title }),
+    canvas.getByRole('button', { name: dict.common.decreaseQty }),
+  ];
+  canvas.getByRole('button', { name: dict.pdp.unitOptions.pair }).focus();
+  for (const stop of stops) {
+    await userEvent.tab();
+    await expect(stop).toContainElement(document.activeElement as HTMLElement);
+  }
+  (document.activeElement as HTMLElement).blur();
+};
 const pair: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
     await expect(canvas.getByRole('group', { name: dict.rx.leftGrid })).toBeVisible();
     await expect(canvas.getByRole('group', { name: dict.rx.rightGrid })).toBeVisible();
+    await tabsPastThePowers({ canvas, userEvent });
   },
 };
 const single: Story = {

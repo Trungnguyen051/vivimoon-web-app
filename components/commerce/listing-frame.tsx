@@ -6,13 +6,13 @@ import { LISTING_SORTS, listingSortSchema, type ListingSort as Sort } from '@/li
 import { CARD_VIEWS, type CardView } from '@/lib/products/plp-card';
 import { setSort, setView } from '@/lib/products/listing-url';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FilterToggle } from '@/components/ui/filter-toggle';
 import { cn } from '@/lib/utils/cn';
 import { useSetParams } from './use-set-params';
 
-/** The tab's own small picture, as "View mode" draws it (1095:12358). */
+/** The view's own small picture, as "View mode" draws it (1095:12358). */
 const VIEW_PICTURES: Record<CardView, string> = {
   closeUp: '/images/listing/view-close-up.png',
   eye: '/images/listing/view-lens.png',
@@ -105,24 +105,24 @@ export function ListingSort({ dict, sorts = LISTING_SORTS, className }: {
  * "Cận mắt", "Lens" and "Ảnh mẫu": which picture every card shows (1095:12358, 1125:314). Cận mắt
  * is the default and never written; switching keeps the page, the filters and the sort.
  *
- * @summary The product list's three view tabs; for other tabs use the kit's Tabs.
+ * @summary The product list's three photo views; for another switch in place use the kit's ToggleGroup.
  */
 export function ListingViews({ dict, className }: { dict: Dictionary; className?: string }) {
   const { params, listing, navigate } = useSetParams();
   return (
-    <Tabs
-      value={listing.view}
-      onValueChange={(view: CardView) => navigate(setView(params, view), { replace: true })}
+    <ToggleGroup
+      variant="segmented"
+      aria-label={dict.collection.imageView}
+      value={[listing.view]}
+      onValueChange={([view]) => navigate(setView(params, view), { replace: true })}
       className={className}
     >
-      <TabsList variant="segmented" aria-label={dict.collection.imageView} className="w-full lg:w-fit">
-        {CARD_VIEWS.map((view) => (
-          <TabsTrigger key={view} value={view}>
-            <Image src={VIEW_PICTURES[view]} alt="" width={32} height={32} className="size-6 rounded-sm object-cover lg:size-8 lg:rounded-lg" />
-            {dict.collection.views[view]}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+      {CARD_VIEWS.map((view) => (
+        <ToggleGroupItem key={view} value={view}>
+          <Image src={VIEW_PICTURES[view]} alt="" width={32} height={32} className="size-6 rounded-sm object-cover lg:size-8 lg:rounded-lg" />
+          {dict.collection.views[view]}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }

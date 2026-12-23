@@ -199,25 +199,30 @@ describe('the product list page (spec #365, #368)', () => {
     });
   });
 
-  describe('the view tabs', () => {
+  describe('the three views', () => {
     it.each(locales)('offers Cận mắt, Lens and Ảnh mẫu, with Cận mắt chosen and unwritten (%s)', async (locale) => {
       const dict = getDictionary(locale);
       await open(`/${locale}/collection/all-lenses`, locale);
-      const tabs = within(screen.getByRole('tablist', { name: dict.collection.imageView })).getAllByRole('tab');
-      expect(tabs.map((t) => t.textContent)).toEqual(CARD_VIEWS.map((view) => dict.collection.views[view]));
-      expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(dict.collection.views.closeUp);
+      const views = within(screen.getByRole('group', { name: dict.collection.imageView }));
+      expect(views.getAllByRole('button').map((b) => b.textContent)).toEqual(CARD_VIEWS.map((view) => dict.collection.views[view]));
+      expect(views.getByRole('button', { pressed: true })).toHaveTextContent(dict.collection.views.closeUp);
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+      // Pressing the chosen view keeps it and goes nowhere.
+      await userEvent.click(views.getByRole('button', { pressed: true }));
+      expect(replace).not.toHaveBeenCalled();
     });
 
     it.each(CARD_VIEWS.filter((v) => v !== 'closeUp'))('switches every card to the %s picture, keeping page, filters and sort', async (view) => {
       const dict = getDictionary('vi');
       const at = '/vi/collection/all-lenses?replacement=monthly&sort=price-asc&page=2';
       await open(at);
-      await userEvent.click(screen.getByRole('tab', { name: dict.collection.views[view] }));
+      const views = () => within(screen.getByRole('group', { name: dict.collection.imageView }));
+      await userEvent.click(views().getByRole('button', { name: dict.collection.views[view] }));
       const next = lastNavigation(replace);
       expect(next).toBe(`${at}&view=${view}`);
 
       await open(next);
-      expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(dict.collection.views[view]);
+      expect(views().getByRole('button', { pressed: true })).toHaveTextContent(dict.collection.views[view]);
       const { products } = (await mockCatalog.getListing({ replacement: 'monthly', sort: 'price-asc', page: 2 }))!;
       expect(products.length).toBeGreaterThan(0);
       for (const p of products) expect(cardPicture(p), p.name).toContain(encodeURIComponent(cardImage(p, view)));

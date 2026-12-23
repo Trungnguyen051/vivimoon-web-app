@@ -91,6 +91,7 @@ const CONVERTED = [
   'components/commerce/quiz-card.stories.tsx',
   'stories/products-home-page.stories.tsx',
   'components/ui/tabs.tsx',
+  'components/ui/toggle-group.tsx',
   'lib/products/lens-line.ts',
   'content/mock/product-menu.ts',
   // Quick-add and the product page (spec #384): the buy box (#385).
