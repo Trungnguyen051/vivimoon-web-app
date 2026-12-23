@@ -29,6 +29,8 @@ let down: 'error' | 'not-json' | 'no-answer' | undefined;
 /** Which page's reads fail; both pages ask the same route. */
 let asking: 'success' | 'qr';
 let failing: ReadonlyArray<typeof asking>;
+/** Whether each next read fails, before `failing` takes over. */
+let flickering: boolean[];
 const orderWith = (method: Method, status: Status, state: 'placed' | 'cancelled' = 'placed'): PaymentOrder => ({
   id: 'order-1', code: CODE, status: state, lines: [], placedAt: '2026-12-01T00:00:00.000Z', payment: { method, status },
   totals: { subtotal: 0, discount: 0, shipping: 0, total: 0, currency: 'VND', appliedVouchers: [] },
@@ -36,7 +38,7 @@ const orderWith = (method: Method, status: Status, state: 'placed' | 'cancelled'
 });
 vi.mock('@/lib/api/server-fetch', () => ({
   fetchViaSelf: async () => {
-    const how = down ?? (failing.includes(asking) ? 'error' : undefined);
+    const how = down ?? (flickering.shift() ?? failing.includes(asking) ? 'error' : undefined);
     if (how === 'no-answer') throw new TypeError('fetch failed');
     if (how === 'not-json') return new Response('<html>Bad gateway</html>', { status: 502 });
     if (how) return Response.json({ ok: false, error: { code: 'server', message: 'down' } }, { status: 500 });
@@ -83,6 +85,7 @@ beforeEach(() => {
   replace.mockClear();
   down = undefined;
   failing = [];
+  flickering = [];
   sessionStorage.clear();
   useCartStore.setState({ lines: [line], hydrated: true, buyNowLine: null });
   save();
@@ -237,6 +240,21 @@ describe.each(locales)('Success page (%s)', (locale) => {
     });
   });
 
+  /** `ask`, then the browser: its forward, its rest, or the error page. */
+  const follow = async (address: string): Promise<string | undefined> => {
+    const answer = await ask(address).catch(() => ({ page: null }));
+    if ('to' in answer) return answer.to;
+    replace.mockClear();
+    if (address.includes('/checkout/success')) {
+      try {
+        render(<>{answer.page}</>);
+      } catch {
+        // The error page.
+      }
+      cleanup();
+    }
+    return replace.mock.calls[0]?.[0];
+  };
   /**
    * The success and QR pages forward to each other, the server's way and the browser's. From either address, every state
    * must come to rest: with the route answering, and with it failing.
@@ -246,22 +264,7 @@ describe.each(locales)('Success page (%s)', (locale) => {
     'never sends a %s %s %s order round in a circle', async (method, status, state) => {
       order = orderWith(method, status, state);
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      /** `ask`, then the browser: its forward, its rest, or the error page. */
-      const follow = async (address: string): Promise<string | undefined> => {
-        const answer = await ask(address).catch(() => ({ page: null }));
-        if ('to' in answer) return answer.to;
-        replace.mockClear();
-        if (address.includes('/checkout/success')) {
-          try {
-            render(<>{answer.page}</>);
-          } catch {
-            // The error page.
-          }
-          cleanup();
-        }
-        return replace.mock.calls[0]?.[0];
-      };
-      // `failing` is what stays down for the whole walk; the success page's reads alone are the hardest on the loop.
+      // `failing` stays down for the whole walk. The two pages read one route, so it fails for both; `qr` alone is the other page's error page.
       for (const reads of [[], ['success', 'qr'], ['qr']] as const) {
         for (const start of [successAt(locale), qrAt(locale)]) {
           failing = reads;
@@ -277,6 +280,25 @@ describe.each(locales)('Success page (%s)', (locale) => {
       vi.restoreAllMocks();
     },
   );
+
+  // The one order both pages can forward: a failed read sends it to its QR page, and a read there sends it back.
+  it('comes to rest for a paid QR order however the reads come and go before they settle', async () => {
+    order = orderWith('qr', 'paid');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const early = 5;
+    for (let pattern = 0; pattern < 2 ** early; pattern++) {
+      for (const settled of [[], ['success', 'qr']] as const) {
+        flickering = Array.from({ length: early }, (_, i) => Boolean(pattern & (1 << i)));
+        failing = settled;
+        sessionStorage.clear();
+        save({ paymentMethod: 'qr' });
+        let hops = 0;
+        for (let to = await follow(successAt(locale)); to && hops <= early + 2; to = await follow(to)) hops++;
+        expect(hops, `reads ${pattern.toString(2)}, then ${settled.length ? 'down' : 'up'}`).toBeLessThanOrEqual(early + 2);
+      }
+    }
+    vi.restoreAllMocks();
+  });
 
   it('keeps the code out of the Referer header, and the page out of search engines', async () => {
     expect(await generateMetadata({ params: Promise.resolve({ locale }) })).toEqual({
