@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { cleanup, render, screen } from '@testing-library/react';
 import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
+import { catalog } from '@/lib/api/resources/catalog';
 import { useCartStore } from '@/features/cart/cart-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
@@ -102,6 +103,16 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe.each(locales)('Success page (%s)', (locale) => {
+  it('still thanks the shopper when the lens row read fails, and leaves the server a log line', async () => {
+    const down = new Error('down');
+    vi.spyOn(catalog, 'listProducts').mockRejectedValueOnce(down);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    order = orderWith('cod', 'pending');
+    render(((await ask(successAt(locale))) as { page: React.ReactNode }).page);
+    expect(heading(locale)).toBeInTheDocument();
+    expect(log).toHaveBeenCalledExactlyOnceWith('Success lens row read failed', down);
+  });
+
   it.each([
     ['a paid QR order', 'qr', 'paid'],
     ['a cash order', 'cod', 'pending'],

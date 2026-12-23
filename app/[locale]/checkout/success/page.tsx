@@ -69,8 +69,11 @@ export default async function SuccessPage({ params, searchParams }: SuccessPageP
 
   const [{ code, fromQr, read }, lenses] = await Promise.all([
     readAddress(searchParams),
-    // The order is placed: a failed row read must not cost the shopper the page, so the row is left out.
-    catalog.listProducts({ sort: 'bestselling' }).catch(() => []),
+    // The order is placed: a failed row read must not cost the shopper the page, so the row is left out and the log says it.
+    catalog.listProducts({ sort: 'bestselling' }).catch((error) => {
+      console.error('Success lens row read failed', error);
+      return [];
+    }),
   ]);
 
   // Forwarding a marked address back would send the two pages round in a circle, and a shopper can type the mark: the error page,
