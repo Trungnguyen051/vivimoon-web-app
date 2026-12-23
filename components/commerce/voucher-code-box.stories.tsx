@@ -47,7 +47,7 @@ export const RefusedDesktop: Story = { ...at('desktop'), ...refused };
 export const RefusedMobile: Story = { ...at('mobile'), ...refused };
 
 const walletWords = getDictionary('vi').vouchers.code;
-// Contrast rule off on the wallet stories (not WalletKept, which has no violation) until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, white on the gold "Lưu" button once a code is typed; WalletRefusedMobile also draws #D42E2E on the cream box, 4.36:1, a candidate D10 not yet in the report, Figma colour kept); remove it once fixed.
+// Contrast rule off on the wallet stories (not WalletKept, which has no violation) until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, white on the gold "Lưu" button once a code is typed; WalletRefusedMobile also draws #D42E2E on the cream box, 4.36:1, D10); remove it once fixed.
 const walletA11y = { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } } as const;
 const wallet = (words: { placeholder: string; button: string }): Story => ({
   args: { variant: 'wallet', dict: { label: walletWords.label, placeholder: words.placeholder, apply: words.button } },

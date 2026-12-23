@@ -106,7 +106,7 @@ function SelectContent({
   >) {
   const triggerRef = React.useContext(TriggerContext)
   // The name is copied, not pointed at: a browser reads a list labelled by a combobox as the combobox's value ("Mới nhất"), not its name.
-  // shortcut: copied once, when the list first opens; redo it on change if a trigger is ever renamed in place.
+  // shortcut: copied once, when the list first mounts (the trigger's first focus or open); redo it on change if a trigger is ever renamed in place.
   const nameByTrigger = React.useCallback(
     (list: HTMLElement | null) => {
       const trigger = triggerRef.current
