@@ -162,9 +162,9 @@ export const vi: Dictionary = {
     buyAs: 'Mua theo',
     unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
     perUnit: { single: '/ chiếc' },
-    // Sheet "Chọn độ cận" trên điện thoại và toast sau khi thêm vào giỏ ở trang sản phẩm (#390); độ cận viết như chip.
+    // Sheet "Chọn độ cận" trên điện thoại và toast sau mỗi lần "Thêm vào giỏ" (#390, #536); độ cận viết như chip.
     chooseRx: 'Chọn độ cận',
-    added: { pair: 'Đã thêm {name} (L {left} · R {right}) vào giỏ', single: 'Đã thêm {name} ({power}) vào giỏ' },
+    added: { pair: 'Đã thêm {name} (L {left} · R {right}) vào giỏ', single: 'Đã thêm {name} ({power}) vào giỏ', accessory: 'Đã thêm {name} vào giỏ' },
     sold: 'Đã bán {n}', allLenses: 'Tất cả mẫu lens',
     faq: { title: 'Lens này có êm không?' },
     description: {
@@ -499,8 +499,8 @@ export const vi: Dictionary = {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',
     add: 'Thêm vào yêu thích', addNamed: 'Thêm {name} vào yêu thích', saveFailed: 'Chưa lưu được yêu thích. Vui lòng thử lại.',
   },
-  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
-  quickAdd: { title: 'Thêm nhanh vào giỏ', details: 'Xem chi tiết' },
+  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths. */
+  quickAdd: { title: 'Thêm nhanh vào giỏ' },
   search: {
     /** The results page's title as each width writes it (`1336:33286`, `1351:23951`); the browser tab carries the desktop one. */
     title: 'Kết quả tìm kiếm cho “{q}”',

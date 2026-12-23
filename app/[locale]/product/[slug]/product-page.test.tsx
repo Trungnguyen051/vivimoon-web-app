@@ -11,7 +11,7 @@ import { fill } from '@/lib/i18n/fill';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
-import { lastToast, resetToasts } from '@/tests/toasts';
+import { lastToast, resetToasts, toasts } from '@/tests/toasts';
 import { CART_ICON_HANDLE, useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { chipPower } from '@/lib/products/rx-ranges';
 import { atWidth } from '@/tests/at-width';
@@ -177,6 +177,7 @@ describe('buying from the product page', () => {
   const chipIn = (scope: HTMLElement, grid: string, label: string) =>
     within(within(scope).getByRole('group', { name: grid })).getByRole('button', { name: label });
   const toast = lastToast;
+  const firstPower = chipPower(sixMonth.powers.find((p) => p.available)!.sph);
   /** Two available powers past the first, so a pick differs from the start. */
   const [p1, p2] = sixMonth.powers.filter((p) => p.available).slice(1, 3).map((p) => chipPower(p.sph));
   const openSheet = async (dict = en) => {
@@ -369,9 +370,9 @@ describe('buying from the product page', () => {
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe(gallerySizes());
       expect(useCartStore.getState().lines).toHaveLength(1);
-      expect(toast()).toBeUndefined();
+      expect(toasts()).toEqual([]);
       land();
-      await waitFor(() => expect(toast()).toBeDefined());
+      await waitFor(() => expect(toasts()).toHaveLength(1));
     });
 
     it('flies from the sheet\'s picture when the add came from the sheet', async () => {
@@ -382,18 +383,22 @@ describe('buying from the product page', () => {
       expect(body.querySelector('img[sizes="88px"]')).not.toBeNull();
       await userEvent.click(within(body).getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe('88px');
+      expect(toasts()).toEqual([]);
       land();
-      await waitFor(() => expect(toast()).toBeDefined());
+      await waitFor(() => expect(toasts()).toHaveLength(1));
     });
 
-    it('flies from the gallery\'s main picture on a desktop, and shows no toast', async () => {
+    it('flies from the gallery\'s main picture on a desktop, and toasts when it lands', async () => {
       atWidth(true);
       await renderProduct(sixMonth.slug);
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe(gallerySizes());
+      expect(toasts()).toEqual([]);
       land();
-      await waitFor(() => expect(useCartBadgeHold.getState().held).toBeNull());
-      expect(toast()).toBeUndefined();
+      await waitFor(() => expect(toasts()).toEqual([
+        { tone: 'success', message: fill(en.pdp.added.pair, { name: sixMonth.name, left: firstPower, right: firstPower }) },
+      ]));
+      expect(useCartBadgeHold.getState().held).toBeNull();
     });
 
     it('plays no flight on "Mua ngay"', async () => {

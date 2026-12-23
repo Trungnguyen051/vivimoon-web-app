@@ -160,7 +160,7 @@ export const en = {
     perUnit: { single: '/ lens' },
     // The phone's "Chọn độ cận" sheet and the toast after an add on the product page (#390); powers as the chips write them.
     chooseRx: 'Choose your power',
-    added: { pair: 'Added {name} (L {left} · R {right}) to your cart', single: 'Added {name} ({power}) to your cart' },
+    added: { pair: 'Added {name} (L {left} · R {right}) to your cart', single: 'Added {name} ({power}) to your cart', accessory: 'Added {name} to your cart' },
     sold: '{n} sold', allLenses: 'All lenses',
     faq: { title: 'Is this lens comfortable?' },
     description: {
@@ -492,8 +492,8 @@ export const en = {
     title: 'Favorites', empty: 'You have no favorites yet.',
     add: 'Add to favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
-  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
-  quickAdd: { title: 'Quick add to cart', details: 'View details' },
+  /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths. */
+  quickAdd: { title: 'Quick add to cart' },
   search: {
     title: 'Search results for “{q}”',
     /** The browser tab with no words searched for. */

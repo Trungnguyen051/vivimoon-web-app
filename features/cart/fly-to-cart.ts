@@ -40,7 +40,7 @@ const released: (() => void)[] = [];
  * nothing moves.
  *
  * It settles when the badge shows the new number (when the last flight in the air lands, or at once
- * when nothing flies), so what waits on the badge, the product page's toast (#390), waits on this
+ * when nothing flies), so what waits on the badge, the buy box's toast (#390, #536), waits on this
  * and on nothing else.
  */
 export function flyToCart(from: Element | null, add: () => void): Promise<void> {
