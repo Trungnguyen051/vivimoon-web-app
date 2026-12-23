@@ -6,6 +6,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
 import { Swatch, menuGroupHref, menuValueHref, menuValueId, swatchOf } from './facet-value';
+import { markFiltersHidden } from '@/lib/products/listing-marks';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
@@ -95,6 +96,8 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
                 href={menuGroupHref(facet.id, locale)}
+                // It leads to a section of the filter column, which the list leaves out while the filters are hidden (ADR 0036).
+                onClick={facet.id === 'accessories' ? undefined : () => markFiltersHidden(false)}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.

@@ -13,6 +13,7 @@ import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import ProductsHomePage from '@/app/[locale]/products/page';
 import { getNavItems } from './nav-items';
 import { menuValueHref, swatchOf } from './facet-value';
+import { markFiltersHidden } from '@/lib/products/listing-marks';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const FACETS = viDict.nav.facets;
@@ -203,6 +204,9 @@ describe('MegaNav', () => {
         const first = MENU.groups.find((g) => g.id === id)?.values[0];
         if (!first || !('filter' in first)) throw new Error(`The read has no lens value under ${id}`);
         const href = groupHref(id);
+        // Also for a shopper who hid the filters: the press shows them again, for the section is in them.
+        markFiltersHidden(true);
+        await userEvent.click(document.querySelector(`a[href="${href}"]`)!);
 
         await follow(href, locale);
 

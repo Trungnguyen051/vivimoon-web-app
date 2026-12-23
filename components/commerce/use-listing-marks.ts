@@ -1,10 +1,10 @@
 'use client';
 import { createContext, useEffect, useEffectEvent, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { setPage } from '@/lib/products/listing-url';
+import { listingHref, setPage } from '@/lib/products/listing-url';
 import { browserMarks, listingSize, markDesktop, pageAtSize, type ListingMarks } from '@/lib/products/listing-marks';
 import { LG_UP } from '@/lib/utils/breakpoints';
-import { useSetParams } from './use-set-params';
+import { listingUnderWay, useSetParams } from './use-set-params';
 
 type PressedMark = 'quizClosed' | 'filtersHidden';
 
@@ -15,13 +15,13 @@ type PressedMark = 'quizClosed' | 'filtersHidden';
  */
 export function useListingMarks(drawn: ListingMarks, page: number, pageSize: number) {
   const router = useRouter();
-  const { params, navigate } = useSetParams();
+  const { params, pathname } = useSetParams();
   const [pending, startTransition] = useTransition();
   // The mark whose control was pressed, until its answer is on screen.
   const [busy, setBusy] = useOptimistic<PressedMark | undefined>(undefined);
-  // What a press changed without the server; the next answer, a new `drawn`, ends it.
-  const [local, setLocal] = useState<{ over: ListingMarks; marks: ListingMarks }>();
-  const shown = local?.over === drawn ? local.marks : drawn;
+  // What a press changed without the server: over one drawing, until the next answer; over all of them with cookies blocked.
+  const [local, setLocal] = useState<{ over: ListingMarks | 'all'; marks: ListingMarks }>();
+  const shown = local && (local.over === 'all' || local.over === drawn) ? local.marks : drawn;
 
   function ask(mark?: PressedMark) {
     const next = setPage(params, pageAtSize(page, pageSize, listingSize(browserMarks())));
@@ -29,8 +29,10 @@ export function useListingMarks(drawn: ListingMarks, page: number, pageSize: num
       if (mark) setBusy(mark);
       // Drops the lists read before too, which Back would show at their old size.
       if (!pending) router.refresh();
-      // The later of the two wins. An ask under way may be moving the page already, so this one names its own.
-      if (pending || next.toString() !== params.toString()) navigate(next, { replace: true });
+      // The refresh waits for a filter on its way, which has its own page; a second navigation would drop it.
+      if (listingUnderWay()) return;
+      // This one drops the refresh's answer. An ask under way may be moving the page already, so a second one names its own.
+      if (pending || next.toString() !== params.toString()) router.replace(listingHref(pathname, next), { scroll: false });
     });
   }
 
@@ -39,8 +41,8 @@ export function useListingMarks(drawn: ListingMarks, page: number, pageSize: num
     write();
     // Offline, Next answers a failed request with a full page load, which ends on the browser's error page; and with cookies
     // blocked the server never learns of the press. Either way the lenses on screen stay.
-    if (navigator.onLine && browserMarks()[mark] === on) ask(mark);
-    else setLocal({ over: drawn, marks: { ...shown, [mark]: on } });
+    if (navigator.onLine && navigator.cookieEnabled) ask(mark);
+    else setLocal({ over: navigator.cookieEnabled ? drawn : 'all', marks: { ...shown, [mark]: on } });
   }
 
   // Asks again when the browser's marks would draw another list than the one the server drew.

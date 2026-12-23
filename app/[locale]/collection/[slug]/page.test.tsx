@@ -641,12 +641,37 @@ describe('the list’s size, three rows on desktop (spec #526, answer 22)', () =
     expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses');
   });
 
-  it('with cookies blocked the button still works, over the lenses on screen', async () => {
+  it('with cookies blocked the presses still work, over the lenses on screen, and outlive the server’s answers', async () => {
     atWidth(true);
     vi.spyOn(document, 'cookie', 'get').mockReturnValue('');
-    await open('/vi/collection/all-lenses');
+    vi.spyOn(navigator, 'cookieEnabled', 'get').mockReturnValue(false);
+    const { answer } = await open('/vi/collection/all-lenses');
+    await userEvent.click(screen.getByRole('button', { name: dict.quiz.close }));
     await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
-    expect(screen.getByRole('button', { name: dict.filters.show, expanded: false })).toBeInTheDocument();
+    // What a sort brings: the page again, drawn from no marks.
+    await answer();
+    expect(screen.queryByRole('heading', { name: dict.quiz.title })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.show, expanded: false }));
+    expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: dict.quiz.title })).toBeNull();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('keeps a filter picked just before the press: its list lands first, on its own page', async () => {
+    const user = userEvent.setup();
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses?page=3');
+    await user.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Nâu' }));
+    expect(lastNavigation(push)).toBe('/vi/collection/all-lenses?color=brown');
+    // The router is a stand-in, so the filter's list stays on its way.
+    await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(replace).not.toHaveBeenCalled();
+    // The next list starts with nothing on its way.
+    markFiltersHidden(false);
+    await open('/vi/collection/all-lenses?page=3');
+    await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(replace).toHaveBeenCalledOnce();
   });
 });
