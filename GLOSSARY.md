@@ -144,7 +144,7 @@ A moment a lens is chosen for, such as Hằng ngày, Kỷ yếu, Dự tiệc or 
 _Avoid_: Moment, khoảnh khắc (in code), event
 
 **Listing**:
-The set of lenses a Collection page shows, which a shopper can filter, sort and page through by number. A Listing starts from a Collection; that and the sort are what the Listing is, and survive "Xoá lọc", while the filters only narrow it. Its whole state (filters, sort, page, photo view, Default Rx) lives in the page's URL, so a shared link opens the same Listing. The product list, "Tất cả mẫu lens", is the Listing of the `all-lenses` Collection.
+The set of lenses a Collection page shows, which a shopper can filter, sort and page through by number. A Listing starts from a Collection; that and the sort are what the Listing is, and survive "Xoá lọc", while the filters only narrow it. Its whole state (filters, sort, page, photo view, Default Rx) lives in the page's URL, so a shared link opens the same Listing. How many lenses a page holds is not in it, so a shared page number can open on other lenses (ADR-0036). The product list, "Tất cả mẫu lens", is the Listing of the `all-lenses` Collection.
 _Avoid_: PLP (in prose), results page, product grid
 
 **Search**:

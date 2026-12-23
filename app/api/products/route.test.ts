@@ -48,6 +48,14 @@ describe.each([
     expect(data.products).toHaveLength(size);
   });
 
+  it('has no answer of another size, or with more lenses than the largest', async () => {
+    const { data } = await json(`?size=${LISTING_PAGE_SIZE_MAX}`);
+    expect(listingSchema.safeParse(data).success).toBe(true);
+    for (const wrong of [{ pageSize: LISTING_PAGE_SIZE - 1 }, { pageSize: LISTING_PAGE_SIZE_MAX + 1 }, { products: [...data.products, data.products[0]] }]) {
+      expect(listingSchema.safeParse({ ...data, ...wrong }).success, Object.keys(wrong)[0]).toBe(false);
+    }
+  });
+
   it.each(['sort=match', 'page=0', 'page=abc', 'size=7', 'size=13', 'size=0', 'size=-9', 'size=8.5', 'size=9.0', 'size=1e1', 'size=abc', 'rx=abc', 'material=moisture,breathable', `ids=${Array.from({ length: LISTING_PAGE_SIZE + 1 }, (_, i) => `p${i}`).join(',')}`])(
     'rejects %s with validation_failed and names the field', async (search) => {
       const res = await get(`?${search}`);
@@ -71,6 +79,7 @@ describe.each([
 
   it('ignores blank params rather than rejecting them', async () => {
     expect((await get('?type=&color=')).status).toBe(200);
+    expect((await json('?size=')).data.pageSize).toBe(LISTING_PAGE_SIZE);
   });
 });
 

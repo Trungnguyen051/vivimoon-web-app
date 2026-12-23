@@ -62,7 +62,8 @@ export function QuickAdd({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={trigger}>{label}</DialogTrigger>
       {/* The kit's close button sits outside the top right corner, as drawn; the body scrolls, so it is not clipped. */}
-      <DialogContent closeLabel={dict.common.close} className="gap-0 p-0 lg:max-w-[1000px] lg:gap-0 lg:p-0">
+      {/* Off while it fades out: the second click of a double-click would add or buy again. The phone's Drawer does this by itself. */}
+      <DialogContent closeLabel={dict.common.close} className="data-closed:pointer-events-none gap-0 p-0 lg:max-w-[1000px] lg:gap-0 lg:p-0">
         <DesktopBody product={product} locale={locale} dict={dict} onClose={close} />
       </DialogContent>
     </Dialog>
@@ -126,6 +127,7 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
         {/* The price is drawn 4px up into the name's row, and the spec line 8px under the price (2520:67601). */}
         <div className="-mb-5 flex items-start justify-between gap-4">
           <p className="min-w-0 text-title-32 text-neutral-1">{product.name}</p>
+          {/* `cn` drops the padding, height and text size of `lg` that `link` takes back. */}
           <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className={cn(buttonVariants({ variant: 'link', size: 'lg' }))}>
             {dict.collection.card.details}
             <ChevronRight aria-hidden />

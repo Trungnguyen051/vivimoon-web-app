@@ -122,7 +122,12 @@ const expectTitleAndTerms = async (frame: unknown) => {
  */
 const expectTicketInColumn = async () => {
   const dialog = screen.getByRole('dialog');
-  const ticket = screen.getByRole('heading', { name: dict.voucherTicket.termsTitle }).nextElementSibling!.firstElementChild as HTMLElement;
+  const scrolled = within(dialog).getByRole('group', { name: dict.voucherTicket.termsTitle });
+  const ticket = scrolled.firstElementChild as HTMLElement;
+  // The longest thing the backend can send in the row: a code with nowhere to break. Put back at the end, as the picture has it.
+  const code = within(ticket).getByText(new RegExp(WALLET_ACTIVE.code)).lastChild as Text;
+  const written = code.data;
+  code.data = 'M'.repeat(24);
   const use = within(ticket).getByRole('button', { name: dict.voucherTicket.use });
   for (const phone of [375, 360]) {
     // The pop-up keeps 16px on each side of the screen and 24px of its own.
@@ -138,13 +143,16 @@ const expectTicketInColumn = async () => {
       range.selectNodeContents(text);
       await expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(use.getBoundingClientRect().left);
     }
-    const written = formatDate(WALLET_ACTIVE.expiresAt);
-    const expiry = within(ticket).getByText(new RegExp(written)).firstChild!;
+    const day = formatDate(WALLET_ACTIVE.expiresAt);
+    const expiry = within(ticket).getByText(new RegExp(day)).firstChild!;
     const date = document.createRange();
-    date.setStart(expiry, expiry.textContent!.indexOf(written));
+    date.setStart(expiry, expiry.textContent!.indexOf(day));
     date.setEnd(expiry, expiry.textContent!.length);
     await expect(date.getClientRects()).toHaveLength(1);
   }
+  code.data = written;
+  await expect(getComputedStyle(dialog).maxHeight).toBe(`${window.innerHeight - 64}px`);
+  await expect(getComputedStyle(scrolled).overflowY).toBe('auto');
   dialog.style.maxHeight = '320px';
   await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow }).getBoundingClientRect().bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom);
   dialog.style.width = '';
@@ -160,6 +168,9 @@ const conditionsOpen: Story = {
     await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
     await expectTitleAndTerms(globals.viewport?.value);
     const dialog = within(screen.getByRole('dialog'));
+    // The part that scrolls on a short screen is there for a Tab, and does not take the first focus.
+    await expect(dialog.getByRole('group', { name: dict.voucherTicket.termsTitle })).toHaveAttribute('tabindex', '0');
+    await waitFor(() => expect(dialog.getByRole('button', { name: dict.voucherTicket.close })).toHaveFocus());
     await expect(dialog.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
     await expect(dialog.queryByRole('button', { name: dict.voucherTicket.use })).not.toBeInTheDocument();
     await expect(dialog.queryByRole('button', { name: dict.voucherTicket.useNow })).not.toBeInTheDocument();

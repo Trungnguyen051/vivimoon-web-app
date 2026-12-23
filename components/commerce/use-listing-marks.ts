@@ -24,20 +24,28 @@ export function useListingMarks(drawn: ListingMarks, page: number, pageSize: num
   const shown = local && (local.over === 'all' || local.over === drawn) ? local.marks : drawn;
 
   function ask(mark?: PressedMark) {
-    const next = setPage(params, pageAtSize(page, pageSize, listingSize(browserMarks())));
+    // A filter, a view or a saved power on its way: the page is counted for that list, not the one on screen.
+    const asked = listingUnderWay();
+    const from = asked === null ? params : new URLSearchParams(asked);
+    const next = setPage(from, pageAtSize(page, pageSize, listingSize(browserMarks())));
     startTransition(() => {
       if (mark) setBusy(mark);
-      // A filter on its way has its own page, and another navigation would drop it: the refresh waits for it.
-      const underWay = listingUnderWay();
+      if (asked !== null && !from.has('page')) {
+        // It goes to page 1, whatever the size, and another navigation would drop it: the refresh waits for it.
+        router.refresh();
+        return;
+      }
       // Drops the lists read before too, which Back would show at their old size.
-      if (!pending || underWay) router.refresh();
+      if (!pending && asked === null) router.refresh();
       // The move takes the place of the refresh's answer. An ask on its way may be moving the page already, so a second one names its own.
-      if (!underWay && (pending || next.toString() !== params.toString())) router.replace(listingHref(pathname, next), { scroll: false });
+      if (pending || asked !== null || next.toString() !== params.toString()) router.replace(listingHref(pathname, next), { scroll: false });
     });
   }
 
   function press(mark: PressedMark, on: boolean, write: () => void) {
     if (busy === mark) return;
+    // The size needs it, and it may be another window's, or gone since the list opened.
+    markDesktop(window.matchMedia(LG_UP).matches);
     write();
     // Offline, Next answers a failed request with a full page load, which ends on the browser's error page; and with cookies
     // blocked the server never learns of the press. Either way the lenses on screen stay.

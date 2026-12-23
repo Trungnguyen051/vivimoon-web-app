@@ -151,7 +151,9 @@ describe.each([
       expect(useCartBadgeHold.getState().held).toBeNull();
     });
 
-    it.each(['pair', 'single'] as const)('follows "Mua ngay" to checkout with that %s only: not in the cart, closed, no flight, no toast', async (unit) => {
+    it.each(['pair', 'single'] as const)('follows "Mua ngay" to checkout with that %s only: the cart as it was, closed, no flight, no toast', async (unit) => {
+      const inCart = { lineKey: 'k1', productId: 'p1', variantId: 'v9', name: 'Aqua', sku: 'S', unitPrice: 1, currency: 'VND' as const, quantity: 2 };
+      useCartStore.setState({ lines: [inCart] });
       renderCard();
       await open();
       await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.pdp.unitOptions[unit] }));
@@ -163,7 +165,7 @@ describe.each([
         variantId: 'v1', quantity: 1, purchaseUnit: unit,
         rx: unit === 'pair' ? { left: { sph: -2.5 }, right: { sph: 0 } } : { sph: -2.5 },
       });
-      expect(useCartStore.getState().lines).toEqual([]);
+      expect(useCartStore.getState().lines).toEqual([inCart]);
       await gone();
       expect(flight.animate).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);

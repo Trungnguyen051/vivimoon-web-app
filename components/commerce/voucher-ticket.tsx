@@ -1,5 +1,5 @@
 'use client';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Tag01 } from '@untitledui/icons';
@@ -64,6 +64,7 @@ export function VoucherTicket({
 }) {
   const titleId = useId();
   const [open, setOpen] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
   const inCart = placement === 'cart';
   const popup = placement === 'popup';
   // Only the wallet has something for "Dùng" to do; `onUse` cannot say so, as the wallet leaves it out until the cart has loaded.
@@ -165,10 +166,19 @@ export function VoucherTicket({
       </div>
       {terms ? null : (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent closeLabel={dict.close} className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)] max-lg:gap-4">
+          <DialogContent
+            ref={popupRef}
+            closeLabel={dict.close}
+            // The first control, as by default, and not the scrolled part around it, which a Tab reaches.
+            initialFocus={() => popupRef.current?.querySelector<HTMLElement>('a[href], button:enabled') ?? true}
+            className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)] max-lg:gap-4"
+          >
             <DialogTitle className="text-title-24 lg:text-title-32">{dict.termsTitle}</DialogTitle>
-            {/* On a short screen this part scrolls. Its padding, taken back by the margin, keeps the ticket's shadow whole. */}
-            <div className="-m-3 flex flex-col gap-4 overflow-y-auto p-3 lg:gap-6">
+            {/* On a short screen this part scrolls, by keyboard too. Its padding, taken back by the margin, keeps the ticket's shadow whole. */}
+            <div
+              role="group" aria-label={dict.termsTitle} tabIndex={0}
+              className="-m-3 flex flex-col gap-4 overflow-y-auto rounded-2xl p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:gap-6"
+            >
               <VoucherTicket voucher={voucher} locale={locale} dict={dict} placement={usesVoucher ? 'wallet-terms' : 'terms'} onUse={useFromPopup} usedHref={usedHref} />
               <DialogDescription render={<div />} className="text-neutral-2">
                 {voucher.terms?.length ? (
