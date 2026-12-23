@@ -11,7 +11,7 @@ import { formatDate, formatPrice, formatTime } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import { DAY_MS } from '@/lib/vouchers/wallet';
 import { Button } from '@/components/ui/button';
-import { Radio } from '@/components/ui/radio';
+import { RadioGroupItem } from '@/components/ui/radio-group';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 
@@ -44,22 +44,14 @@ export function VoucherTicket({
   locale,
   dict,
   placement = 'welcome',
-  name,
-  picked = false,
-  onPick,
   onUse,
   usedHref,
 }: {
   voucher: Voucher;
   locale: Locale;
   dict: Dictionary['voucherTicket'];
+  /** `cart` and `popup` draw a radio (its value is the code): put those tickets in one `RadioGroup`, which holds the pick. */
   placement?: VoucherTicketPlacement;
-  /** The radio group's name, for `placement="cart"`: the tickets of one row share it. */
-  name?: string;
-  /** Whether this voucher is the applied one: its radio is filled. */
-  picked?: boolean;
-  /** Called when the shopper picks this ticket (`placement="cart"`). */
-  onPick?: (code: string) => void;
   /** Called by "Dùng" and "Sử dụng ngay" (`placement="wallet"`), which are only on a voucher whose `status` is `active`; both are off while it is absent (the wallet gives it once the cart has loaded). */
   onUse?: (voucher: Voucher) => void;
   /** Where a used voucher's order is (`placement="wallet"`): the link in "Đã dùng cho đơn #…". */
@@ -142,14 +134,11 @@ export function VoucherTicket({
           </div>
         </div>
         {inCart || popup ? (
-          <Radio
-            name={name}
+          <RadioGroupItem
             value={voucher.code}
-            checked={picked}
             disabled={greyed}
             // The pop-up's radio sits at the top right, so the date and "Điều kiện" get the row's full width.
             className={popup ? 'absolute top-3 right-3' : undefined}
-            onChange={() => onPick?.(voucher.code)}
             aria-labelledby={titleId}
           />
         ) : null}

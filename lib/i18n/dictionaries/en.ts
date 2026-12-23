@@ -478,10 +478,6 @@ export const en = {
   },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths and the desktop "Xem chi tiết" button. */
   quickAdd: { title: 'Quick add to cart', details: 'View details' },
-  /** The return policy. `terms` is the one string that states the period and the lenses it covers — every surface that mentions the policy reuses it. */
-  returnPolicy: {
-    terms: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses',
-  },
   search: {
     title: 'Search results for “{q}”',
     field: { label: 'Search words', placeholder: 'Search lenses and articles…', clear: 'Clear the words' },
@@ -627,52 +623,14 @@ export const en = {
     badge: 'Registered with the Ministry of Industry and Trade',
   },
   support: {
-    hub: {
-      heroTitle: 'What can Vivimoon help you with?',
-      heroSubtitle: 'Type your question, or start from what first-time wearers ask most.',
-      searchLabel: 'Search questions',
-      searchPlaceholder: 'What are you wondering about?',
-      commonSearches: 'Commonly asked',
-      featuredTitle: 'What newcomers ask',
-      seeDetail: 'See details',
-      seeAllFaq: 'SEE ALL FREQUENTLY ASKED QUESTIONS',
-      /* Measured against the real filter, not translated from the Vietnamese list:
-         these are entry points, and one that lands on "no questions match" is worse
-         than one fewer. `returns` matched nothing and `prescription` matched the
-         account answer — both words appear only inside full answers, which the search
-         deliberately does not read. */
-      chips: ['wearing lenses', 'delivery', 'return', 'payment'],
-    },
-    /* PROVISIONAL — owner: Vivimoon. The policy windows below (15 days, 30 days,
-       300.000₫) are plausible rather than confirmed. */
-    service: {
-      topicsTitle: 'Pick the topic you need',
-      policiesTitle: 'Policies at a glance',
-      trackingTitle: 'Track your order',
-      contactTitle: 'Still need a person?',
-      contactSubtitle: 'Vivimoon answers during business hours, Monday to Saturday.',
-      channels: {
-        hotline: 'Hotline',
-        email: 'Email',
-        facebook: 'Facebook',
-        instagram: 'Instagram',
-      },
-      policies: {
-        shipping: { title: 'Delivery & shipping fees', body: '1–2 working days in the city, 3–5 to other provinces. Free shipping on orders from 300.000₫.' },
-        returns: { title: 'Returns', body: 'Free 1-for-1 exchange within 15 days of delivery, for moisture-lock and breathable lenses.' },
-        warranty: { title: 'Warranty', body: 'Manufacturing defects are replaced within 30 days, with a photo of the seal and blister.' },
-        payment: { title: 'Payment', body: 'Bank transfer, e-wallet, domestic and international cards, or cash on delivery.' },
-      },
-    },
-    /* A Topic's name is chrome, so it lives here and gets the parity the `Dictionary`
-       type gives UI copy; the fixtures carry only the slug. */
-    topics: {
-      'nguoi-moi-deo-lens': 'New to lenses',
-      'chon-lens-va-do-can': 'Choosing lenses & power',
-      'don-hang-va-thanh-toan': 'Orders & payment',
-      'giao-hang': 'Delivery',
-      'doi-tra-va-bao-hanh': 'Returns & warranty',
-      'tai-khoan-va-uu-dai': 'Account & offers',
+    faqTitle: 'Frequently asked questions',
+    /** Names the links under an answer for a screen reader. */
+    answerLinks: 'Read more',
+    contact: {
+      title: 'Need more help?',
+      hours: 'The Vivimoon care team is here {hours} every day.',
+      hotline: 'Hotline {number}',
+      chat: 'Chat on Zalo / Messenger',
     },
     guide: {
       updatedOn: 'Updated',
@@ -687,18 +645,6 @@ export const en = {
       feedbackNo: 'NOT YET',
       feedbackThanks: 'Thanks for telling us.',
       feedbackError: 'That did not register. Please try again.',
-    },
-    faq: {
-      title: 'Frequently asked questions',
-      allTopics: 'All',
-      topicNav: 'Help topics',
-      answerLinks: 'Read more',
-      searchLabel: 'Search questions',
-      searchPlaceholder: 'What are you wondering about?',
-      noResults: 'No questions match that search',
-      noneInTopic: 'No questions under this topic yet',
-      clearSearch: 'See all questions',
-      resultsFor: 'Results for',
     },
   },
   /* Home, the splash (ADR-0033): its text as the frames write it. `home` above is Products Home's. */

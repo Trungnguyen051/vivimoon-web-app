@@ -36,11 +36,10 @@ import { CheckoutOrderLines } from './checkout-order-lines';
 /** The fields in the order they sit on the page: the first one with an error is the one focused. */
 const FOCUS_ORDER = ['recipient', 'phone', 'loyaltyPhone', 'email', 'province', 'ward', 'line1', 'note', 'shippingOptionId', 'paymentMethod'] as const;
 
-/** The element to focus for a field: a text input or select trigger by id, an option group by its first radio. */
+/** The element to focus for a field, found by its id: a text input or select trigger, or an option group's first radio. */
 function focusTarget(field: (typeof FOCUS_ORDER)[number]): HTMLElement | null {
-  if (field === 'shippingOptionId') return document.querySelector<HTMLElement>('input[name="shipping-option"]');
-  if (field === 'paymentMethod') return document.querySelector<HTMLElement>('input[name="payment-method"]');
-  return document.getElementById(field);
+  const el = document.getElementById(field);
+  return el?.querySelector<HTMLElement>('[role="radio"]') ?? el;
 }
 
 /**

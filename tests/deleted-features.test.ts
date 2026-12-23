@@ -62,6 +62,12 @@ const DELETED_NAMES = [
   // Retiring points (#422): the earn rule, the ledger and its history, and the points a guest's order held by phone.
   'pointsToEarn', 'pointsEarnedFor', 'loyaltyHistory', 'loyaltyEntrySchema', 'LoyaltyEntry',
   'loyaltyBalanceSchema', 'LoyaltyBalance', 'claimHeld',
+  // The FAQ page (#502, ADR 0032): the page, its accordion, its filter, the reads and fields only they and the old hub used, and
+  // the copy of both, the hub's Topic tiles, policy paragraphs and searches and the 15-day return sentence included.
+  'SupportFaqPage', 'FaqAccordion', 'FaqAnswer', 'faq-accordion', 'filterFaqEntries', 'FaqQuery', 'faq-filter',
+  'listFeaturedFaqEntries', 'FEATURED_LIMIT', 'shortAnswer', 'CONTACT_CHANNELS', 'TOPIC_ICONS', 'COLOURED_FAMILIES',
+  'topicNav', 'allTopics', 'noneInTopic', 'topicsTitle', 'policiesTitle', 'trackingTitle', 'contactTitle', 'contactSubtitle',
+  'heroTitle', 'heroSubtitle', 'commonSearches', 'featuredTitle', 'seeDetail', 'seeAllFaq', 'clearSearch', 'returnPolicy',
   // The Article page (#501): the lenses inside an Article, its closing banner with the two links it ended on, and the table that
   // led a Reading Theme to a collection.
   'reading-themes', 'READING_THEME_ENTRIES', 'ReadingThemeEntry', 'ReadingThemeDestination', 'readingThemeEntry', 'readingThemeDestination',

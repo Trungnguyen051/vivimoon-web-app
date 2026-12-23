@@ -19,8 +19,6 @@ const ADDRESS = new RegExp(`/(${OPENER_STEPS.join('|')})(?=[?#'"\`$])`);
 const ALLOWED = new Set([
   // The opener routes themselves.
   ...OPENER_STEPS.map((step) => `app/[locale]/(auth)/${step}/page.tsx`),
-  // Authored FAQ content keeps its link; the opener route opens the pop-up for it (#354).
-  'content/mock/support.ts',
   // This guard's own red check.
   'tests/sign-in-addresses.test.ts',
 ]);

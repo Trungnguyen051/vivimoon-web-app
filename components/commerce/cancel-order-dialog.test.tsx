@@ -38,7 +38,7 @@ describe('CancelOrderDialog', () => {
     expect(dialog().getByText(t.intro)).toBeInTheDocument();
     const radios = dialog().getAllByRole('radio');
     expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(CANCEL_REASONS.map((r) => t.reasons[r]));
-    expect(radios.map((r) => (r as HTMLInputElement).checked)).toEqual(CANCEL_REASONS.map((_, i) => i === 0));
+    expect(radios.map((r) => r.getAttribute('aria-checked') === 'true')).toEqual(CANCEL_REASONS.map((_, i) => i === 0));
     expect(dialog().getByText(t.refund)).toBeInTheDocument();
     expect(dialog().getByRole('button', { name: t.keep })).toBeInTheDocument();
     expect(dialog().getByRole('button', { name: t.confirm })).toBeInTheDocument();

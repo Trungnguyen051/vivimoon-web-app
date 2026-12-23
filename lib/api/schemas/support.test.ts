@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { topicSchema, faqEntrySchema, policyNameSchema, policySchema } from './support';
+import { faqEntrySchema, policyNameSchema, policySchema } from './support';
 import { faqEntries } from '@/content/mock/support';
 import { policies } from '@/content/mock/policies';
 
 const entry = {
-  slug: 'x', topic: 'giao-hang' as const, featured: false,
+  slug: 'x',
   question: { vi: 'a', en: 'a' },
-  shortAnswer: { vi: 'a', en: 'a' },
   answer: { vi: ['a'], en: ['a'] },
   links: [],
 };
@@ -29,20 +28,6 @@ describe('support schemas', () => {
     expect(slugs).toEqual([...new Set(slugs)]);
   });
 
-  /**
-   * A sidebar listing a Topic no entry carries renders an empty column, and an entry
-   * under a Topic the sidebar omits is unreachable by browsing. Neither is visible
-   * from the schema alone, so both are held here.
-   */
-  it('files at least one FAQ Entry under every Topic', () => {
-    const used = new Set(faqEntries.map((e) => e.topic));
-    expect([...used].sort()).toEqual([...topicSchema.options].sort());
-  });
-
-  it('marks some FAQ Entries featured, for the hub to show', () => {
-    expect(faqEntries.filter((e) => e.featured).length).toBeGreaterThan(0);
-  });
-
   it('rejects an answer link that is not an app-relative path', () => {
     const link = (href: string) => ({ ...entry, links: [{ href, label: { vi: 'a', en: 'a' } }] });
     expect(faqEntrySchema.safeParse(link('https://example.com')).success).toBe(false);
@@ -56,12 +41,8 @@ describe('support schemas', () => {
    */
   it('rejects an answer link that carries a locale prefix', () => {
     const link = (href: string) => ({ ...entry, links: [{ href, label: { vi: 'a', en: 'a' } }] });
-    expect(faqEntrySchema.safeParse(link('/vi/support/faq')).success).toBe(false);
-    expect(faqEntrySchema.safeParse(link('/en/support/faq')).success).toBe(false);
-  });
-
-  it('rejects a Topic outside the six', () => {
-    expect(faqEntrySchema.safeParse({ ...entry, topic: 'khuyen-mai' }).success).toBe(false);
+    expect(faqEntrySchema.safeParse(link('/vi/support')).success).toBe(false);
+    expect(faqEntrySchema.safeParse(link('/en/support')).success).toBe(false);
   });
 });
 

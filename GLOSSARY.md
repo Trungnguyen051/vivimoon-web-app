@@ -174,7 +174,7 @@ _Avoid_: Post, blog entry, news item
 **Reading Theme**:
 The subject an Article is grouped under — người mới đeo lens, độ êm & thoải mái, lens tự nhiên, makeup look, lens theo dịp, chăm sóc lens. Every Article carries exactly one. It only files Articles: the Knowledge index's chips, the Lead Article's label, the short label on a mobile row (ADR-0032). It leads to no lenses. "Tất cả" is the absence of a Reading Theme filter rather than a member of the set.
 
-Distinct from a Topic by what it files, not by who sees it: a Reading Theme groups Articles, a Topic groups FAQ Entries and Guides. Both are shopper-visible and both name themselves on screen, which is exactly why one word could not serve both.
+Distinct from a Topic by what it files: a Reading Theme groups Articles, a Topic groups Guides. Only the Reading Theme names itself on screen (ADR-0032); the two still keep separate words.
 
 On screen it is **chủ đề đọc** in Vietnamese and **subject** in English, against a Topic's **chủ đề** and **topic**. Saying so here because the rename alone did not settle it: the code split cleanly and the copy did not, and every Vietnamese surface called both taxonomies `chủ đề` until #151. `tests/reading-theme-vocabulary.test.ts` holds both words now.
 _Avoid_: Topic (that is the help taxonomy, and the collision is the reason this was renamed), category, tag; in Vietnamese, a bare `chủ đề` — that is a Topic
@@ -217,11 +217,11 @@ How long a lens lasts before it is replaced — 1 ngày, 1 tháng, 3 tháng, 6 t
 _Avoid_: Lifespan, Duration, Replacement schedule, Wear duration (one concept — Expiry is the canonical shopper-facing term; `replacement` is the wire name only)
 
 **Topic**:
-One of the six subjects a Guide is filed under: Người mới đeo lens, Chọn lens & độ cận, Đơn hàng & thanh toán, Giao hàng, Đổi trả & bảo hành, Tài khoản & ưu đãi. Every Guide carries exactly one. A Topic is no longer shown for FAQ Entries: the Support hub lists them all in one list (ADR-0032).
+One of the six subjects a Guide is filed under: Người mới đeo lens, Chọn lens & độ cận, Đơn hàng & thanh toán, Giao hàng, Đổi trả & bảo hành, Tài khoản & ưu đãi. Every Guide carries exactly one. It files Guides only, and no screen names it: an FAQ Entry carries none, and the Support hub shows every one in one list (ADR-0032).
 _Avoid_: Category, help category, support section; `chủ đề đọc` — that is a Reading Theme
 
 **FAQ Entry**:
-One question Vivimoon answers, with its answer in every supported locale. FAQ Entries are listed on the Support hub, each opening in place, in the order the backend returns them. An answer may carry links to Guides, Articles or elsewhere in the storefront; those links are a field beside the prose, not markup inside it, so an answer still needs no parser.
+One question Vivimoon answers: a question, its answer in every supported locale, and nothing that files or ranks it. FAQ Entries are listed on the Support hub, each opening in place, in the order the backend returns them. An answer may carry links to Guides, Articles or elsewhere in the storefront; those links are a field beside the prose, not markup inside it, so an answer still needs no parser.
 _Avoid_: FAQ (ambiguous with the page that lists them), Question, Help item
 
 **Guide**:

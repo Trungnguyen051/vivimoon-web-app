@@ -6,7 +6,13 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill, fillCount } from '@/lib/i18n/fill';
 import { formatDate, formatPrice, formatTime } from '@/lib/utils/format';
 import type { Voucher } from '@/lib/api/schemas/cart';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { VoucherTicket } from './voucher-ticket';
+
+/** The tickets with a radio sit in the group that holds the pick, as the cart's card and pop-up have them. */
+const inGroup = (ticket: React.ReactElement, { picked = null, onPick }: { picked?: string | null; onPick?: (code: string | null) => void } = {}) => (
+  <RadioGroup aria-label="Voucher" value={picked} onValueChange={(code) => onPick?.(code)}>{ticket}</RadioGroup>
+);
 
 const DAY = 86_400_000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY - 1000).toISOString();
@@ -55,7 +61,7 @@ describe('VoucherTicket', () => {
   describe('as a cart row', () => {
     it.each(locales)('writes the condition and the code, the date as HSD{date}, and a radio at the right, in %s', (locale) => {
       const dict = getDictionary(locale).voucherTicket;
-      render(<VoucherTicket voucher={WELCOME} locale={locale} dict={dict} placement="cart" name="v" />);
+      render(inGroup(<VoucherTicket voucher={WELCOME} locale={locale} dict={dict} placement="cart" />));
       const second = screen.getByText(fill(dict.minSpend, { amount: formatPrice(300_000, 'VND', locale) }), { exact: false });
       expect(second).toHaveTextContent(`· ${fill(dict.code, { code: 'VIVI10' })}`);
       // Unlike the welcome step, the code is not hidden from desktop.
@@ -67,18 +73,18 @@ describe('VoucherTicket', () => {
     it('fills the radio of the picked voucher and reports a pick', async () => {
       const dict = getDictionary('vi').voucherTicket;
       const onPick = vi.fn();
-      const { rerender } = render(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} placement="cart" name="v" onPick={onPick} />);
+      const { rerender } = render(inGroup(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} placement="cart" />, { onPick }));
       await userEvent.click(screen.getByRole('radio'));
       expect(onPick).toHaveBeenCalledWith('VIVI10');
-      rerender(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} placement="cart" name="v" picked onPick={onPick} />);
+      rerender(inGroup(<VoucherTicket voucher={WELCOME} locale="vi" dict={dict} placement="cart" />, { picked: WELCOME.code, onPick }));
       expect(screen.getByRole('radio')).toBeChecked();
     });
 
     it('greys a voucher that is not usable: disabled radio, and "Điều kiện" still opens', async () => {
       const dict = getDictionary('vi').voucherTicket;
       const onPick = vi.fn();
-      render(<VoucherTicket voucher={{ ...WELCOME, usable: false, missing: 5_000 }} locale="vi" dict={dict} placement="cart" name="v" onPick={onPick} />);
-      expect(screen.getByRole('radio')).toBeDisabled();
+      render(inGroup(<VoucherTicket voucher={{ ...WELCOME, usable: false, missing: 5_000 }} locale="vi" dict={dict} placement="cart" />, { onPick }));
+      expect(screen.getByRole('radio')).toHaveAttribute('aria-disabled', 'true');
       await userEvent.click(screen.getByRole('radio'));
       expect(onPick).not.toHaveBeenCalled();
       await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
@@ -89,7 +95,7 @@ describe('VoucherTicket', () => {
   describe('in the mobile pop-up', () => {
     it.each(locales)('writes the condition alone, "Hết hạn lúc {time} {date}" through the formatters, and a radio at the right, in %s', (locale) => {
       const dict = getDictionary(locale).voucherTicket;
-      render(<VoucherTicket voucher={WELCOME} locale={locale} dict={dict} placement="popup" name="v" />);
+      render(inGroup(<VoucherTicket voucher={WELCOME} locale={locale} dict={dict} placement="popup" />));
       const second = screen.getByText(fill(dict.minSpend, { amount: formatPrice(300_000, 'VND', locale) }), { exact: false });
       expect(second).not.toHaveTextContent(fill(dict.code, { code: 'VIVI10' }));
       expect(screen.getByText(fill(dict.expiresAt, { time: formatTime(WELCOME.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(WELCOME.expiresAt) }))).toBeInTheDocument();
@@ -98,8 +104,8 @@ describe('VoucherTicket', () => {
 
     it('greys a voucher that is not usable and still opens "Điều kiện"', async () => {
       const dict = getDictionary('vi').voucherTicket;
-      render(<VoucherTicket voucher={{ ...WELCOME, usable: false, missing: 5_000 }} locale="vi" dict={dict} placement="popup" name="v" />);
-      expect(screen.getByRole('radio')).toBeDisabled();
+      render(inGroup(<VoucherTicket voucher={{ ...WELCOME, usable: false, missing: 5_000 }} locale="vi" dict={dict} placement="popup" />));
+      expect(screen.getByRole('radio')).toHaveAttribute('aria-disabled', 'true');
       await userEvent.click(screen.getByRole('button', { name: dict.conditions }));
       expect(await screen.findByRole('dialog')).toBeInTheDocument();
     });

@@ -42,4 +42,34 @@ describe('PaymentMethodPicker', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Vui lòng chọn phương thức thanh toán');
     expect(screen.queryByText('Đã chọn sẵn theo lần mua trước')).not.toBeInTheDocument();
   });
+
+  // The error is the group's description, so a screen reader reads it again on the way back to the options (#451).
+  it('links its error to the options, says it in one alert, and drops the link with the error', () => {
+    const error = 'Vui lòng chọn phương thức thanh toán';
+    const { rerender } = render(<PaymentMethodPicker value={undefined} onChange={() => {}} dict={dict} error={error} />);
+    const group = screen.getByRole('radiogroup', { name: dict.checkout.payment.title });
+    expect(group).toHaveAccessibleDescription(error);
+    expect(group).toBeInvalid();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    rerender(<PaymentMethodPicker value="cod" onChange={() => {}} dict={dict} />);
+    expect(group).not.toHaveAccessibleDescription();
+    expect(group).toBeValid();
+  });
+
+  it('is one Tab stop: arrow keys move and pick, round the ends', async () => {
+    const onChange = vi.fn();
+    render(<><PaymentMethodPicker value={undefined} onChange={onChange} dict={dict} /><button type="button">after</button></>);
+    const radios = screen.getAllByRole('radio');
+    await userEvent.tab();
+    expect(radios[0]).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(radios[1]).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith(paymentMethods[1].type);
+    await userEvent.keyboard('{ArrowUp}{ArrowUp}');
+    expect(radios.at(-1)).toHaveFocus();
+    expect(onChange).toHaveBeenLastCalledWith(paymentMethods.at(-1)!.type);
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'after' })).toHaveFocus();
+  });
 });

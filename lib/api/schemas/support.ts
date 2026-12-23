@@ -1,15 +1,7 @@
 import { z } from 'zod';
 import { localizedTextSchema, localizedBodySchema, localizedBlocksSchema } from './editorial';
 
-/**
- * The six subjects help content is filed under. One list, not one per screen: the
- * support hub shows all six as tiles and the FAQ sidebar lists the same six beneath
- * "Tất cả", so no Topic is reachable from one screen and invisible on the other.
- *
- * Labels are not here. A Topic's name is chrome, so it lives in the dictionary and
- * gets the parity the `Dictionary` type gives UI copy; this enum is the identity the
- * fixtures and the `?category=` param agree on.
- */
+/** The six subjects a Guide is filed under. No screen names them. */
 export const topicSchema = z.enum([
   'nguoi-moi-deo-lens',
   'chon-lens-va-do-can',
@@ -39,19 +31,10 @@ export const supportLinkSchema = z.object({
   label: localizedTextSchema,
 });
 
-/**
- * One question Vivimoon answers.
- *
- * `shortAnswer` is authored rather than derived: it is the line a hub card shows,
- * where a sentence cut mid-word reads as a bug rather than as a summary.
- */
+/** One question Vivimoon answers, shown on the Support hub: the answer is paragraphs, its links beside it. */
 export const faqEntrySchema = z.object({
   slug: z.string().min(1),
-  topic: topicSchema,
-  /** Shown in the hub's "Người mới hay hỏi" row. */
-  featured: z.boolean(),
   question: localizedTextSchema,
-  shortAnswer: localizedTextSchema,
   answer: localizedBodySchema,
   links: z.array(supportLinkSchema),
 });
