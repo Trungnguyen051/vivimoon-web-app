@@ -38,3 +38,31 @@ export const Mobile: Story = { globals: { viewport: { value: 'mobile' } } };
 export const FirstPageDesktop: Story = { args: { page: 1 }, globals: { viewport: { value: 'desktop' } } };
 /** @summary The first page on a phone. */
 export const FirstPageMobile: Story = { args: { page: 1 }, globals: { viewport: { value: 'mobile' } } };
+
+/** The first, a middle and the last page of 9, 20 and 100. Each row is a landmark of its own here, so each gets its own name. */
+const manyPages = {
+  tags: ['!manifest'],
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      {[9, 20, 100].flatMap((pageCount) => [1, pageCount / 2 | 0, pageCount].map((page) => (
+        <PageNumbers
+          key={`${page}/${pageCount}`} {...args} page={page} pageCount={pageCount}
+          dict={{ ...dict, collection: { ...dict.collection, pagination: { ...t, label: `${t.label} ${page}/${pageCount}` } } }}
+        />
+      )))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const rows = canvas.getAllByRole('navigation');
+    await expect(rows).toHaveLength(9);
+    // A centred row too wide for its place sticks out on both sides, and only the right one scrolls: measure the row itself (the story setup checks the scroll).
+    for (const row of rows) await expect(row.firstElementChild!.getBoundingClientRect().width, row.ariaLabel!).toBeLessThanOrEqual(row.clientWidth);
+  },
+} satisfies Story;
+/**
+ * A list past seven pages: the first, the last, the current page and its neighbours show, the rest is "…".
+ * @summary The first, a middle and the last page of 9, 20 and 100 pages on desktop.
+ */
+export const ManyPagesDesktop: Story = { ...manyPages, globals: { viewport: { value: 'desktop' } } };
+/** @summary The same rows on a phone, where none may be wider than the screen. */
+export const ManyPagesMobile: Story = { ...manyPages, globals: { viewport: { value: 'mobile' } } };
