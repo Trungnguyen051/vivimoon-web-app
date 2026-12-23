@@ -644,7 +644,6 @@ describe('the list’s size, three rows on desktop (spec #526, answer 22)', () =
   it('with cookies blocked the presses still work, over the lenses on screen, and outlive the server’s answers', async () => {
     atWidth(true);
     vi.spyOn(document, 'cookie', 'get').mockReturnValue('');
-    vi.spyOn(navigator, 'cookieEnabled', 'get').mockReturnValue(false);
     const { answer } = await open('/vi/collection/all-lenses');
     await userEvent.click(screen.getByRole('button', { name: dict.quiz.close }));
     await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));

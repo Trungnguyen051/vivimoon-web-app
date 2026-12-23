@@ -2,7 +2,7 @@
 import { createContext, useEffect, useEffectEvent, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { listingHref, setPage } from '@/lib/products/listing-url';
-import { browserMarks, listingSize, markDesktop, pageAtSize, type ListingMarks } from '@/lib/products/listing-marks';
+import { browserMarks, listingSize, markDesktop, marksKept, pageAtSize, type ListingMarks } from '@/lib/products/listing-marks';
 import { LG_UP } from '@/lib/utils/breakpoints';
 import { listingUnderWay, useSetParams } from './use-set-params';
 
@@ -27,12 +27,12 @@ export function useListingMarks(drawn: ListingMarks, page: number, pageSize: num
     const next = setPage(params, pageAtSize(page, pageSize, listingSize(browserMarks())));
     startTransition(() => {
       if (mark) setBusy(mark);
+      // A filter on its way has its own page, and another navigation would drop it: the refresh waits for it.
+      const underWay = listingUnderWay();
       // Drops the lists read before too, which Back would show at their old size.
-      if (!pending) router.refresh();
-      // The refresh waits for a filter on its way, which has its own page; a second navigation would drop it.
-      if (listingUnderWay()) return;
-      // This one drops the refresh's answer. An ask under way may be moving the page already, so a second one names its own.
-      if (pending || next.toString() !== params.toString()) router.replace(listingHref(pathname, next), { scroll: false });
+      if (!pending || underWay) router.refresh();
+      // The move takes the place of the refresh's answer. An ask on its way may be moving the page already, so a second one names its own.
+      if (!underWay && (pending || next.toString() !== params.toString())) router.replace(listingHref(pathname, next), { scroll: false });
     });
   }
 
@@ -41,8 +41,9 @@ export function useListingMarks(drawn: ListingMarks, page: number, pageSize: num
     write();
     // Offline, Next answers a failed request with a full page load, which ends on the browser's error page; and with cookies
     // blocked the server never learns of the press. Either way the lenses on screen stay.
-    if (navigator.onLine && navigator.cookieEnabled) ask(mark);
-    else setLocal({ over: navigator.cookieEnabled ? drawn : 'all', marks: { ...shown, [mark]: on } });
+    const kept = marksKept();
+    if (navigator.onLine && kept) ask(mark);
+    else setLocal({ over: kept ? drawn : 'all', marks: { ...shown, [mark]: on } });
   }
 
   // Asks again when the browser's marks would draw another list than the one the server drew.

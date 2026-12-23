@@ -51,3 +51,6 @@ export const markFiltersHidden = (hidden: boolean) => (hidden ? write(FILTERS_HI
 
 /** Which side of the kit's `lg` the screen is on. It outlasts the other two marks: the size needs it only once one of them is set. */
 export const markDesktop = (desktop: boolean) => write(DESKTOP_COOKIE, desktop ? '1' : '0', 365 * 24 * 60 * 60);
+
+/** Whether this browser keeps marks at all, told by the width's, which the list writes as it mounts: Chromium's `navigator.cookieEnabled` says yes with cookies blocked. */
+export const marksKept = () => document.cookie.includes(`${DESKTOP_COOKIE}=`);
