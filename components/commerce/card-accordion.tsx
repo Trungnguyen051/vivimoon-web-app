@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils/cn';
 
-/** The kit's chevron, 1.5px thick as drawn, in its 32px grey circle (1096:29931). */
+/** The kit's chevron in its 32px grey circle (1096:29931). */
 const TOGGLE =
-  '**:data-[slot=accordion-trigger-icon]:stroke-[1.5] **:data-[slot=accordion-trigger-icon]:size-8 **:data-[slot=accordion-trigger-icon]:rounded-full **:data-[slot=accordion-trigger-icon]:bg-neutral-6 **:data-[slot=accordion-trigger-icon]:p-1 **:data-[slot=accordion-trigger-icon]:text-neutral-1';
+  '**:data-[slot=accordion-trigger-icon]:size-8 **:data-[slot=accordion-trigger-icon]:rounded-full **:data-[slot=accordion-trigger-icon]:bg-neutral-6 **:data-[slot=accordion-trigger-icon]:p-1 **:data-[slot=accordion-trigger-icon]:text-neutral-1';
 
 /**
  * The kit's "FAQ item" cards (`891:219`): white, with a round toggle, the open one outlined dark. On the product page the first
@@ -29,7 +29,7 @@ export function CardAccordion({ items, variant = 'product' }: {
         <AccordionItem
           key={item.id}
           value={item.id}
-          className={cn('rounded-[16px] border border-neutral-4 bg-white p-4 data-open:border-neutral-1', !club && 'lg:px-6 lg:py-5')}
+          className={cn('rounded-2xl border border-neutral-4 bg-white p-4 data-open:border-neutral-1', !club && 'lg:px-6 lg:py-5')}
         >
           {/* `border-0`: the kit part's own 1px border would make the card 2px taller than drawn. `text-wrap`: a title breaks its lines plainly, as drawn, where the base style balances headings. */}
           <AccordionTrigger className={cn('items-center gap-4 border-0 py-0 text-wrap text-body-18 text-neutral-1', club ? 'lg:text-body-16' : 'lg:text-body-20', TOGGLE)}>

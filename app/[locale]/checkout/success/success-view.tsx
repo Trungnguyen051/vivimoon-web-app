@@ -29,11 +29,11 @@ const SOCIALS = ['zalo', 'facebook', 'tiktok', 'instagram'] as const;
 function Pic({ src, size, className }: { src: string; size: number; className?: string }) {
   return <Image src={`/success/${src}`} alt="" width={size} height={size} className={className} />;
 }
-const card = 'flex flex-col gap-3 rounded-[16px] border border-neutral-5 bg-white p-4 shadow-card-1 lg:flex-row lg:gap-4 lg:rounded-[24px] lg:p-6';
+const card = 'flex flex-col gap-3 rounded-2xl border border-neutral-5 bg-white p-4 shadow-card-1 lg:flex-row lg:gap-4 lg:rounded-3xl lg:p-6';
 const cardBody = 'flex min-w-0 flex-col gap-3 lg:flex-1 lg:gap-10';
 const cardTitle = 'flex items-start gap-2 text-title-20 text-neutral-1 lg:items-center lg:text-title-24';
 const cardText = 'text-body-14 text-neutral-2 lg:text-body-16';
-const social = 'flex size-9 items-center justify-center rounded-[16px] border border-primary-4 p-px lg:size-13';
+const social = 'flex size-9 items-center justify-center rounded-2xl border border-primary-4 p-px lg:size-13';
 
 /** Order success (ADR 0038): the same page for a guest and a member; the loyalty card's words are the read's. */
 export function SuccessView({ order, lenses = [], locale, dict }: {
@@ -77,7 +77,7 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
     <div className="flex w-full flex-col">
       <section className="flex flex-col items-center gap-3 text-center px-4 py-8 lg:gap-5 lg:px-10 lg:pt-16 lg:pb-12">
         <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:size-24 lg:p-4">
-          <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:rounded-4xl lg:bg-primary-2">
+          <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:bg-primary-2">
             <Pic src="check-mobile.svg" size={28} className="lg:hidden" />
             <Pic src="check-desktop.svg" size={32} className="max-lg:hidden" />
           </span>
@@ -106,7 +106,7 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
 
       <div className="flex flex-col gap-6 px-4 lg:flex-row lg:px-14 lg:py-10">
         <section aria-labelledby="support-card" className={cn(card, 'lg:flex-1')}>
-          <div aria-hidden className="h-20 w-full rounded-[16px] bg-[#d7d7d7] lg:size-50 lg:shrink-0" />
+          <div aria-hidden className="h-20 w-full rounded-2xl bg-[#d7d7d7] lg:size-50 lg:shrink-0" />
           <div className={cardBody}>
             <div className="flex flex-col gap-1">
               <h2 id="support-card" className={cardTitle}>
@@ -138,7 +138,7 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
         </section>
         {loyalty ? (
           <section aria-labelledby="loyalty-card" className={cn(card, 'lg:flex-1')}>
-            <div aria-hidden className="h-20 w-full rounded-[16px] bg-[#d7d7d7] lg:size-50 lg:shrink-0" />
+            <div aria-hidden className="h-20 w-full rounded-2xl bg-[#d7d7d7] lg:size-50 lg:shrink-0" />
             <div className={cardBody}>
               <div className="flex flex-col gap-1">
                 <h2 id="loyalty-card" className={cardTitle}>

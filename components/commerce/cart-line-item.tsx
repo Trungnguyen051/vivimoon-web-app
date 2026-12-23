@@ -75,7 +75,7 @@ export function CartLineItem({
               aria-label={fill(dict.cart.removeLine, { name: title })}
               className="flex shrink-0 items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-lg:tap-44 lg:text-body-16"
             >
-              <Trash01 aria-hidden className="size-4 lg:size-6" />
+              <Trash01 aria-hidden className="size-4 stroke-1 lg:size-6" />
               {dict.cart.remove}
             </button>
           </div>

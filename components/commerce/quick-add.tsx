@@ -68,7 +68,7 @@ export function QuickAdd({
   ) : (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={trigger}>{label}</SheetTrigger>
-      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[24px]">
+      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-3xl">
         <SheetHeader>
           {/* "Thêm nhanh vào giỏ" on every state; the frames' "Xem nhanh sản phẩm" is not followed (spec #384, #315). */}
           <SheetTitle className="text-body-18 text-neutral-1">{dict.quickAdd.title}</SheetTitle>
@@ -89,9 +89,9 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
   const step = (by: number) => setActive((i) => (i + by + images.length) % images.length);
 
   return (
-    <div className="flex max-h-[calc(100dvh-4rem)] gap-10 overflow-y-auto rounded-[24px] p-8">
+    <div className="flex max-h-[calc(100dvh-4rem)] gap-10 overflow-y-auto rounded-3xl p-8">
       <div className="flex w-[400px] shrink-0 flex-col gap-2">
-        <div ref={picture} className="relative aspect-square overflow-hidden rounded-[24px] bg-muted">
+        <div ref={picture} className="relative aspect-square overflow-hidden rounded-3xl bg-muted">
           {images[active] ? <Image src={images[active]} alt={product.name} fill sizes="400px" className="object-cover" /> : null}
           {images.length > 1 ? (
             <>

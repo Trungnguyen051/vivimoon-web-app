@@ -45,7 +45,7 @@ function ProfileCard({ name, member, locale, dict }: { name: string; member?: Lo
   const spendId = useId();
   const percent = member ? (member.progress ?? (member.next ? 0 : 1)) * 100 : 0;
   return (
-    <div className="flex flex-col gap-2 rounded-[24px] bg-primary-1 p-6">
+    <div className="flex flex-col gap-2 rounded-3xl bg-primary-1 p-6">
       <div className="flex items-center gap-1">
         <span className="min-w-0 truncate text-body-16 text-neutral-1">{name}</span>
         {member ? <TierTag tier={member.tier} className="shrink-0">{dict.tiers[member.tier]}</TierTag> : null}
@@ -60,8 +60,8 @@ function ProfileCard({ name, member, locale, dict }: { name: string; member?: Lo
           value={percent} aria-valuenow={Math.round(percent)}
           {...(member.next ? { 'aria-labelledby': spendId } : { 'aria-label': dict.tiers[member.tier] })}
         >
-          <ProgressTrack data-testid="tier-progress" className="overflow-clip rounded-[2px] bg-primary-2">
-            <ProgressIndicator className="rounded-[2px] bg-primary-4" />
+          <ProgressTrack data-testid="tier-progress" className="overflow-clip rounded-xs bg-primary-2">
+            <ProgressIndicator className="rounded-xs bg-primary-4" />
           </ProgressTrack>
         </Progress>
       ) : null}
@@ -108,14 +108,14 @@ export function AccountShell({
       const look = out ? ROW_LOOK.out : active ? ROW_LOOK.active : ROW_LOOK.idle;
       const content = (
         <>
-          <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-[12px]', look.box)}>
+          <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', look.box)}>
             <Icon className={cn('size-5', look.icon)} />
           </span>
           <span className="flex-1 text-body-16">{dict.rows[row.id]}</span>
           {group === 'pages' ? <ChevronRight className="size-5 text-neutral-3" /> : null}
         </>
       );
-      const rowClass = cn('flex w-full items-center gap-3 rounded-[16px] p-2 text-left', look.row);
+      const rowClass = cn('flex w-full items-center gap-3 rounded-2xl p-2 text-left', look.row);
       return (
         <li key={row.id}>
           {row.group === 'actions' ? (
@@ -134,7 +134,7 @@ export function AccountShell({
     <div className="flex w-full flex-col p-4 lg:flex-row lg:items-start lg:gap-10 lg:p-10">
       <aside className="hidden w-80 shrink-0 flex-col gap-4 lg:flex">
         {name !== undefined && <ProfileCard name={sessionName ?? name} member={member} locale={locale} dict={dict} />}
-        <nav aria-label={dict.navLabel} className="flex flex-col gap-1 rounded-[24px] border border-neutral-5 bg-white p-2">
+        <nav aria-label={dict.navLabel} className="flex flex-col gap-1 rounded-3xl border border-neutral-5 bg-white p-2">
           <ul className="flex flex-col gap-1">{rowList('pages')}</ul>
           <hr className="border-neutral-5" />
           <ul className="flex flex-col gap-1">{rowList('actions')}</ul>

@@ -180,7 +180,7 @@ export function CodeStep({
         <FieldError live id={ERROR_ID} className="flex items-center gap-2">
           {error ? (
             <>
-              <AlertCircle aria-hidden className="size-5 shrink-0" />
+              <AlertCircle aria-hidden className="size-5 shrink-0 stroke-1" />
               <span>{error}</span>
             </>
           ) : null}

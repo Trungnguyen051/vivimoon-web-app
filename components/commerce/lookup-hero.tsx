@@ -24,7 +24,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
 }) {
   return (
     <section className="pb-8 lg:pb-20">
-      <div data-slot="lookup-band" className="relative h-45 bg-neutral-6 lg:h-100 lg:bg-[#e5e5e5]">
+      <div data-slot="lookup-band" className="relative h-45 bg-neutral-6 lg:h-100 lg:bg-neutral-5">
         {picture ? <Image src={picture} alt="" fill sizes="100vw" className="object-cover" /> : null}
       </div>
       <PageContainer className="relative -mt-[70px] py-0 md:py-0 lg:-mt-[83px]">
@@ -34,7 +34,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
         >
           <div className="flex min-w-0 flex-col gap-4 lg:flex-1 lg:gap-5">
             <p className="flex items-center gap-1.5 text-body-12 text-primary-4 lg:gap-2 lg:text-body-16">
-              <span aria-hidden className="flex shrink-0 [&_svg]:size-4 [&_svg]:stroke-[1.5] lg:[&_svg]:size-6">{eyebrowIcon}</span>
+              <span aria-hidden className="flex shrink-0 [&_svg]:size-4 lg:[&_svg]:size-6">{eyebrowIcon}</span>
               {eyebrow}
             </p>
             <div className="flex flex-col gap-4 lg:gap-2">
@@ -43,7 +43,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
               <p className="text-body-14 text-neutral-2 lg:text-body-16">{text}</p>
             </div>
           </div>
-          <div className="lg:w-115 lg:shrink-0 lg:rounded-[24px] lg:border lg:border-primary-2 lg:p-8 lg:shadow-card-2">
+          <div className="lg:w-115 lg:shrink-0 lg:rounded-3xl lg:border lg:border-primary-2 lg:p-8 lg:shadow-card-2">
             {children}
           </div>
         </div>
@@ -66,7 +66,7 @@ export function LookupHelper({ id, icon, children }: {
 }) {
   return (
     <FieldDescription className="flex items-center justify-center gap-1.5 text-neutral-3 lg:gap-2">
-      <span aria-hidden className="flex shrink-0 [&_svg]:size-4 [&_svg]:stroke-[2.25] lg:[&_svg]:size-6 lg:[&_svg]:stroke-[1.5]">
+      <span aria-hidden className="flex shrink-0 [&_svg]:size-4 lg:[&_svg]:size-6">
         {icon}
       </span>
       <span id={id} className="min-w-0">{children}</span>

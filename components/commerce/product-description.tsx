@@ -36,7 +36,7 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
 }) {
   return (
     <section aria-labelledby="product-description-title" className="flex flex-col gap-4 lg:grid lg:grid-cols-[560px_minmax(0,1fr)] lg:gap-10">
-      <div className="flex flex-col gap-4 lg:gap-6 lg:rounded-[32px] lg:bg-section-gradient lg:p-8">
+      <div className="flex flex-col gap-4 lg:gap-6 lg:rounded-4xl lg:bg-section-gradient lg:p-8">
         <h2 id="product-description-title" className="text-title-20 text-neutral-1 lg:text-title-48">{title}</h2>
         {figures.length ? (
           <ul className="grid grid-cols-2 gap-3 rounded-2xl bg-primary-5 p-4 lg:gap-x-6 lg:rounded-3xl lg:p-6">
@@ -64,7 +64,7 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
       </div>
 
       {/* The frame clips this panel at the card's height; it scrolls instead, so no line is lost, and takes focus so a keyboard can scroll it. */}
-      <div tabIndex={0} className="flex flex-col gap-8 rounded-[32px] bg-neutral-6 p-8 max-lg:hidden lg:h-0 lg:min-h-full lg:overflow-y-auto">
+      <div tabIndex={0} className="flex flex-col gap-8 rounded-4xl bg-neutral-6 p-8 max-lg:hidden lg:h-0 lg:min-h-full lg:overflow-y-auto">
         {texts.map((text) => (
           <div key={text.id} className="flex flex-col gap-2 text-body-16 text-neutral-1 not-first:border-t not-first:border-neutral-5 not-first:pt-8">
             <h3 className="text-title-28">{text.title}</h3>

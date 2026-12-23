@@ -118,7 +118,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
               {SOCIAL.map((s) => (
                 <li
                   key={s.id}
-                  className={cn('flex size-9 items-center justify-center', !s.framed && cn('rounded-[16px] border', OFF_WHITE))}
+                  className={cn('flex size-9 items-center justify-center', !s.framed && cn('rounded-2xl border', OFF_WHITE))}
                 >
                   <Image src={s.src} alt={dict.footer.social[s.id]} width={s.size} height={s.size} />
                 </li>

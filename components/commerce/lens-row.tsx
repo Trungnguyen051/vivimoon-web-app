@@ -30,7 +30,7 @@ export function LensRow({ lens, locale, dict, words = '', ...link }: PanelLinkPr
       href={`/${locale}/product/${lens.slug}`}
       className="flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-muted">
+      <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
         <Image src={cardImage(lens, DEFAULT_CARD_VIEW)} alt="" fill sizes="56px" className="object-cover" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
+import { SearchLg } from '@untitledui/icons';
 
 /** Mirrors the kit's "01. Foundations" frame (Figma UI kit › Foundations) so the two can be compared side by side. */
 const colors = {
@@ -15,7 +17,7 @@ const colors = {
     ['Neutral/02', 'bg-neutral-2', '#595959'],
     ['Neutral/03', 'bg-neutral-3', '#999999'],
     ['Neutral/04', 'bg-neutral-4', '#CCCCCC'],
-    ['Neutral/05', 'bg-neutral-5', '#E6E6E6'],
+    ['Neutral/05', 'bg-neutral-5', '#E5E5E5'],
     ['Neutral/06', 'bg-neutral-6', '#F5F5F5'],
     ['Neutral/White', 'bg-white', '#FFFFFF'],
   ],
@@ -100,6 +102,34 @@ function Typography() {
   );
 }
 
+/** The corner steps the frames draw. 20, 28 and 40px are drawn too but are no step: write those as `rounded-[20px]`. */
+const radii = [
+  ['rounded-xs', '2px'],
+  ['rounded-sm', '4px'],
+  ['rounded-lg', '8px'],
+  ['rounded-xl', '12px'],
+  ['rounded-2xl', '16px'],
+  ['rounded-3xl', '24px'],
+  ['rounded-4xl', '32px'],
+] as const;
+
+function Corners() {
+  return (
+    <section className="flex flex-col gap-6">
+      <h2 className="text-title-32">Bo góc</h2>
+      <div className="flex flex-wrap gap-6">
+        {radii.map(([name, size]) => (
+          <div key={name} className="flex flex-col gap-2">
+            <div data-testid={name} className={`h-[118px] w-[160px] border border-neutral-4 bg-neutral-6 ${name}`} />
+            <span className="text-body-16">{name}</span>
+            <span className="text-body-14 text-neutral-2">{size}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Effects() {
   return (
     <section className="flex flex-col gap-6">
@@ -147,3 +177,47 @@ export const TextStyles: Story = {
  * @summary The shadow tokens as cards.
  */
 export const EffectStyles: Story = { render: () => <Effects /> };
+/**
+ * Use to pick a corner size by its class; a size drawn in Figma that is a step here is never written as `rounded-[..px]`.
+ *
+ * @summary The corner radius scale, 2px to 32px.
+ */
+export const CornerRadii: Story = {
+  render: () => <Corners />,
+  play: async ({ canvas }) => {
+    for (const [name, size] of radii) await expect(getComputedStyle(canvas.getByTestId(name)).borderRadius).toBe(size);
+  },
+};
+
+/** The sizes the frames draw most icons at. */
+const iconSizes = ['size-6', 'size-5', 'size-4'] as const;
+
+/**
+ * Use to size an icon: the class sets the box, and the line stays 1.5px at every size. An icon drawn with another line says so in
+ * px with its own class, such as `stroke-1`.
+ *
+ * @summary The icon line, 1.5px at 24, 20 and 16px.
+ */
+export const IconLines: Story = {
+  render: () => (
+    <section className="flex flex-col gap-6">
+      <h2 className="text-title-32">Nét icon</h2>
+      <div className="flex gap-6">
+        {[...iconSizes, 'size-6 stroke-1'].map((size) => (
+          <div key={size} className="flex flex-col items-center gap-2">
+            <SearchLg data-testid={size} className={size} />
+            <span className="text-body-14 text-neutral-2">{size}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  ),
+  play: async ({ canvas }) => {
+    const line = (size: string) => {
+      const { strokeWidth, vectorEffect } = getComputedStyle(canvas.getByTestId(size).firstElementChild!);
+      return [strokeWidth, vectorEffect];
+    };
+    for (const size of iconSizes) await expect(line(size)).toEqual(['1.5px', 'non-scaling-stroke']);
+    await expect(line('size-6 stroke-1')).toEqual(['1px', 'non-scaling-stroke']);
+  },
+};

@@ -77,7 +77,7 @@ export const Cancelled: Story = {
 
 const BLACK = 'rgb(26, 26, 26)';
 /** The kit's `neutral-5`. */
-const LINE = 'rgb(230, 230, 230)';
+const LINE = 'rgb(229, 229, 229)';
 const WHITE = 'rgb(255, 255, 255)';
 
 /** What each visible step shows: its words, its state, and its marker's fill and border. */

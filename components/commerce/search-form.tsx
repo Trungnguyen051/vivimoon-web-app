@@ -41,7 +41,7 @@ export function SearchForm({
   children?: ReactNode;
 }) {
   return (
-    <form action={action} className={cn('flex items-center gap-2 rounded-md border px-3', className)}>
+    <form action={action} className={cn('flex items-center gap-2 rounded-lg border px-3', className)}>
       <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <input
         type="search"

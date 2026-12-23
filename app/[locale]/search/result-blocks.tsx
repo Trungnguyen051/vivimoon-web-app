@@ -38,12 +38,11 @@ function Block({ title, headed, tight, children }: Pick<BlockProps, 'headed' | '
   );
 }
 
-/** The empty state of a kind, or of the whole Search (`all`): the icon's line is 1.5px at both of its sizes, as drawn. */
+/** The empty state of a kind, or of the whole Search (`all`). */
 function EmptyBlock({ kind, action, dict }: { kind: SearchTab; action?: ReactNode; dict: Dictionary }) {
   return (
     <AccountEmptyState
-      className="max-lg:px-0"
-      icon={<SearchLg strokeWidth={1.5} className="text-primary-4 [&_path]:[vector-effect:non-scaling-stroke]" />}
+      icon={<SearchLg />}
       title={dict.search.empty.title[kind]} text={dict.search.empty.text} action={action}
     />
   );

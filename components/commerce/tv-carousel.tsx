@@ -49,7 +49,7 @@ function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
               onClick={() => setPlaying(true)}
               className="relative flex size-11 items-center justify-center rounded-full bg-neutral-1/50 text-white"
             >
-              <Play className="size-6" />
+              <Play className="size-6 stroke-2" />
             </button>
           ) : null}
         </>

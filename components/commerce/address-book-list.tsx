@@ -51,7 +51,7 @@ export function AddressBookList({
     <div className="flex min-h-0 flex-col gap-3 lg:gap-4">
       <ul className="flex min-h-0 flex-col gap-3 overflow-y-auto lg:gap-4" aria-label={t.title}>
         {addresses.map((a) => (
-          <li key={a.id} className="flex flex-col gap-4 rounded-xl bg-neutral-6 p-3 lg:rounded-[24px] lg:p-4">
+          <li key={a.id} className="flex flex-col gap-4 rounded-xl bg-neutral-6 p-3 lg:rounded-3xl lg:p-4">
             <dl className="flex flex-col gap-2">
               {row(t.recipient, a.recipient)}
               {row(t.phone, a.phone)}

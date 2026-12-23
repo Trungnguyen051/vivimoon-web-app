@@ -10,7 +10,7 @@ import type { CarouselLabels } from './hero-carousel';
 
 const NAV = 'flex size-6 items-center justify-center text-neutral-1';
 /** The round arrows of `1007:3107`: 18px drawings, 1.8px thick. */
-const HEADING_NAV = 'flex size-10 items-center justify-center rounded-full [&_svg]:size-4.5 [&_svg]:stroke-[2.4]';
+const HEADING_NAV = 'flex size-10 items-center justify-center rounded-full [&_svg]:size-4.5 [&_svg]:stroke-[1.8]';
 
 /**
  * A titled section whose items are a row: the heading and its optional line, then the items, which
