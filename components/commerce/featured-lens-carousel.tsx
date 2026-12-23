@@ -66,7 +66,7 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
           </div>
 
           <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'lg:col-start-1 lg:row-start-3 lg:mt-5 lg:justify-self-start')}>{ctaLabel}</Link>
-          <div className="lg:col-start-1 lg:row-start-4 lg:mt-14"><CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 lg:gap-2" /></div>
+          {slides.length > 1 ? <div className="lg:col-start-1 lg:row-start-4 lg:mt-14"><CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 lg:gap-2" /></div> : null}
         </CarouselItem>
       ))}
     </CarouselContent>
@@ -76,7 +76,7 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
 /**
  * Products Home's "Sản phẩm mới" (Figma `1094:6449`, mobile `1122:282`): one featured lens at a
  * time, its eyebrow, name, text, key visual with the lens and three figures, and "XEM CHI TIẾT
- * LENS" to its product page. Arrows on desktop, dots on both widths, a swipe on a phone. For
+ * LENS" to its product page. Arrows on desktop, dots on both widths, a swipe on a phone; one lens alone has none. For
  * campaign pictures that are links use `HeroCarousel`; for a row of lens cards use `ProductCard`s.
  *
  * @summary One featured lens a slide, with its figures and a link to its product page.
@@ -97,9 +97,9 @@ export function FeaturedLensCarousel({
       <Image src={LEAVES} alt="" width={575} height={583} unoptimized className="absolute -top-8 -left-10 h-110 w-108.5 opacity-57 mix-blend-multiply lg:-top-35 lg:-left-11 lg:h-145.75 lg:w-143.75 lg:opacity-100" />
 
       <div className="relative flex items-center gap-10 px-4 py-8 lg:p-10">
-        <CarouselPrevious aria-label={labels.previous} className={ARROW} />
+        {slides.length > 1 ? <CarouselPrevious aria-label={labels.previous} className={ARROW} /> : null}
         <FeaturedSlides slides={slides} dotLabel={labels.goToSlide} ctaLabel={ctaLabel} />
-        <CarouselNext aria-label={labels.next} className={ARROW} />
+        {slides.length > 1 ? <CarouselNext aria-label={labels.next} className={ARROW} /> : null}
       </div>
     </Carousel>
   );

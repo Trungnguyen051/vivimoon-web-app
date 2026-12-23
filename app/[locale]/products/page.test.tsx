@@ -166,6 +166,18 @@ describe('Products Home (spec #365, #370)', () => {
     expect(screen.queryByRole('heading', { name: dict.home.shopByFilter.title })).not.toBeInTheDocument();
   });
 
+  it('draws no arrows and no dots for one campaign or one featured lens', async () => {
+    const home = await discovery.getProductsHome();
+    vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...home, heroSlides: home.heroSlides.slice(0, 1), featuredLenses: home.featuredLenses.slice(0, 1) });
+    await openHome();
+    const { hero, featured } = getDictionary('vi').home;
+    for (const { title } of [hero, featured]) {
+      const region = screen.getByRole('region', { name: title });
+      expect(within(region).getByRole('link')).toBeInTheDocument();
+      expect(within(region).queryAllByRole('button')).toEqual([]);
+    }
+  });
+
   it('leaves the hero out with no slide', async () => {
     const home = await discovery.getProductsHome();
     vi.spyOn(discovery, 'getProductsHome').mockResolvedValue({ ...home, heroSlides: [] });

@@ -35,16 +35,20 @@ function HeroSlides({ slides, labels }: { slides: HeroSlideCard[]; labels: Carou
         ))}
       </CarouselContent>
 
-      <CarouselPrevious aria-label={labels.previous} className={cn(ARROW, 'left-3 lg:left-10')} />
-      <CarouselNext aria-label={labels.next} className={cn(ARROW, 'right-3 lg:right-10')} />
-      <CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={labels.goToSlide} tone="hero" className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1.5 lg:bottom-8 lg:gap-2" />
+      {slides.length > 1 ? (
+        <>
+          <CarouselPrevious aria-label={labels.previous} className={cn(ARROW, 'left-3 lg:left-10')} />
+          <CarouselNext aria-label={labels.next} className={cn(ARROW, 'right-3 lg:right-10')} />
+          <CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={labels.goToSlide} tone="hero" className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1.5 lg:bottom-8 lg:gap-2" />
+        </>
+      ) : null}
     </>
   );
 }
 
 /**
  * Products Home's hero (Figma `1094:5677`, mobile in `1122:169`): full-bleed campaign pictures,
- * each opening the page it advertises, with arrows and dots. For a row of cards use `CategoryGrid`
+ * each opening the page it advertises, with arrows and dots (one alone has none). For a row of cards use `CategoryGrid`
  * or `TvCarousel` instead.
  *
  * @summary Full-bleed campaign slides, each one a link, with arrows and dots.
