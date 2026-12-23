@@ -612,6 +612,7 @@ export const en = {
   },
   footer: {
     support: 'Support', returnsPolicy: 'Returns policy', shippingPolicy: 'Shipping policy',
+    promotionsPolicy: 'Promotions policy', complaintsPolicy: 'Complaints & resolution',
     allPolicies: 'See all policies', allStores: 'See all stores',
     contact: 'Contact', socialTitle: 'Social media',
     social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
@@ -703,8 +704,6 @@ export const en = {
   /* The pages the header and footer link to before they are designed (spec #326). */
   emptyPages: {
     stores: 'Stores / showroom',
-    promotions: 'Promotions policy',
-    complaints: 'Complaints & resolution',
     accessories: 'Accessories',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */

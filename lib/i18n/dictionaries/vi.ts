@@ -636,6 +636,7 @@ export const vi: Dictionary = {
   },
   footer: {
     support: 'Hỗ trợ', returnsPolicy: 'Chính sách đổi trả', shippingPolicy: 'Chính sách giao hàng',
+    promotionsPolicy: 'Chính sách khuyến mãi', complaintsPolicy: 'Tiếp nhận & xử lý khiếu nại',
     allPolicies: 'Xem tất cả chính sách', allStores: 'Xem tất cả cửa hàng',
     contact: 'Liên hệ', socialTitle: 'Mạng xã hội',
     social: { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok' },
@@ -720,8 +721,6 @@ export const vi: Dictionary = {
   /* The pages the header and footer link to before they are designed (spec #326). */
   emptyPages: {
     stores: 'Hệ thống cửa hàng/ showroom',
-    promotions: 'Chính sách khuyến mãi',
-    complaints: 'Tiếp nhận & xử lý khiếu nại',
     accessories: 'Phụ kiện',
   },
   /* Keyed by the ids in `lib/products/accessory-categories.ts`. */

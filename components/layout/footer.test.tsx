@@ -41,8 +41,8 @@ describe('Footer', () => {
 
     expect(link(dict.footer.returnsPolicy)).toHaveAttribute('href', `/${locale}/support/policies/returns-warranty`);
     expect(link(dict.footer.shippingPolicy)).toHaveAttribute('href', `/${locale}/support/policies/shipping`);
-    expect(link(dict.emptyPages.promotions)).toHaveAttribute('href', `/${locale}/support/policies/promotions`);
-    expect(link(dict.emptyPages.complaints)).toHaveAttribute('href', `/${locale}/support/policies/complaints`);
+    expect(link(dict.footer.promotionsPolicy)).toHaveAttribute('href', `/${locale}/support/policies/promotions`);
+    expect(link(dict.footer.complaintsPolicy)).toHaveAttribute('href', `/${locale}/support/policies/complaints`);
     expect(link(dict.footer.allPolicies)).toHaveAttribute('href', `/${locale}/support`);
     expect(link(dict.footer.allStores)).toHaveAttribute('href', `/${locale}/stores`);
   });
@@ -52,8 +52,8 @@ describe('Footer', () => {
     const names = {
       [dict.footer.returnsPolicy]: 'returns-warranty',
       [dict.footer.shippingPolicy]: 'shipping',
-      [dict.emptyPages.promotions]: 'promotions',
-      [dict.emptyPages.complaints]: 'complaints',
+      [dict.footer.promotionsPolicy]: 'promotions',
+      [dict.footer.complaintsPolicy]: 'complaints',
     };
     const links = Object.entries(names).map(([label, name]) => ({ name, href: within(footer).getByRole('link', { name: label }).getAttribute('href')! }));
     cleanup();

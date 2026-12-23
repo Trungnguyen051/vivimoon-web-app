@@ -44,7 +44,7 @@ function Block({ block }: { block: BodyBlock }) {
  */
 export function BodyBlocks({ blocks, className }: {
   blocks: BodyBlock[];
-  /** Where a page's own frame draws the gap between blocks or the paragraphs' colour otherwise. */
+  /** For a page whose own frame draws the gap or the paragraphs' colour otherwise: 16px and grey at `1358:28159`, 12px and black at `1141:12773`. */
   className?: string;
 }) {
   return (

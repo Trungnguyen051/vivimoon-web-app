@@ -74,12 +74,6 @@ describe('Policies', () => {
     expect(policies.map((policy) => policy.name)).toEqual(policyNameSchema.options);
   });
 
-  it('writes the returns text in the same number of lines in both languages', () => {
-    const { vi, en } = policies.find((policy) => policy.name === 'returns-warranty')!.body!;
-    const lines = (blocks: typeof vi) => blocks.flatMap((block) => (block.kind === 'picture' ? [] : block.text.split('\n'))).length;
-    expect(lines(en)).toBe(lines(vi));
-  });
-
   it('rejects a body whose blocks share an id, or with a block of no known kind', () => {
     const body = (...blocks: unknown[]) => ({ name: 'terms', title: { vi: 'a', en: 'a' }, body: { vi: blocks, en: blocks } });
     const text = { id: 'a', kind: 'paragraph', text: 'x\ny' };

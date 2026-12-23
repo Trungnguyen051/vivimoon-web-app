@@ -80,14 +80,24 @@ describe('the Policy pages', () => {
     expect(picture.compareDocumentPosition(paragraph) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('show the breadcrumb and the title only while a Policy has no text (Departs from Figma row 22)', async () => {
-    for (const name of policyNameSchema.options.filter((n) => n !== 'returns-warranty')) {
-      const { container } = render(await PolicyPage(props('vi', name)));
-      const said = [TITLES[name], 'Hỗ trợ', '  ›  ', TITLES[name], TITLES[name]].join('');
-      expect(container.textContent, name).toBe(said);
+  it.each(locales)('show the breadcrumb and the title only while a Policy has no text (Departs from Figma row 22) (%s)', async (locale) => {
+    const policies = await Promise.all(policyNameSchema.options.map(async (name) => (await support.getPolicyByName(name))!));
+    const silent = policies.filter((policy) => !policy.body);
+    expect(silent.length).toBeGreaterThan(0);
+    for (const { name, title } of silent) {
+      const { container } = render(await PolicyPage(props(locale, name)));
+      // The phone's bar, the breadcrumb with its "›", the H1.
+      expect(container.textContent, name).toBe(`${title[locale]}${getDictionary(locale).nav.support}  ›  ${title[locale]}${title[locale]}`);
       expect(container.querySelector('img'), name).toBeNull();
       cleanup();
     }
+  });
+
+  it('show the English reader an English returns text, line for line', async () => {
+    render(await PolicyPage(props('en', 'returns-warranty')));
+    const lines = screen.getByText(/^Vivimoon wants/).textContent!.split('\n');
+    expect(lines).toHaveLength(25);
+    expect(lines.at(-1)).toBe('Or visit your nearest Vivimoon store.');
   });
 
   it('are not found under an unknown name or locale', async () => {

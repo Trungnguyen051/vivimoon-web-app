@@ -57,7 +57,7 @@ Hotline: 1900 272737
 Fanpage: Vivimoon
 Or visit your nearest Vivimoon store.`;
 
-/** The eight Policies. Only the returns Policy has a text and a picture in the design; the others wait for Vivimoon's. */
+/** The eight Policies. Only the returns Policy has a text and a picture in the design; the others wait for Vivimoon's. The English titles are ours too. */
 export const policies: Policy[] = [
   {
     name: 'returns-warranty',

@@ -26,6 +26,9 @@ const at = (name: Policy['name'], title: string, viewport: 'desktop' | 'mobile')
   play: async ({ canvas, canvasElement }) => {
     const phone = viewport === 'mobile';
     await expect(canvas.getByRole('heading', { level: 1, name: title })).toHaveStyle({ fontSize: phone ? '28px' : '48px' });
+    const bar = canvasElement.querySelector('[data-slot="title-bar"]');
+    if (phone) await expect(bar).toBeVisible();
+    else await expect(bar).not.toBeVisible();
     await expect(canvas.getByRole('link', { name: 'Hỗ trợ' })).toHaveAttribute('href', '/vi/support');
     // The phone's crumb is grey to its end; desktop's last step is black.
     await expect(canvas.getByRole('link', { current: 'page' })).toHaveStyle({ color: phone ? 'rgb(153, 153, 153)' : 'rgb(26, 26, 26)' });

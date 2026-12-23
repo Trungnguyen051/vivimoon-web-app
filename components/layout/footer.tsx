@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils/cn';
 import { Separator } from '@/components/ui/separator';
 import { Logo } from './logo';
 import { COMPANY, STORES, contactEmail, contactHotline } from '@/lib/support/contact-channels';
+import { policyPath } from '@/lib/support/policy-path';
 
 /**
  * Every page link the footer draws, for the footer and for the link guard
@@ -16,10 +17,10 @@ import { COMPANY, STORES, contactEmail, contactHotline } from '@/lib/support/con
 export function footerLinks(dict: Dictionary, locale: Locale) {
   return {
     policies: [
-      { id: 'returns', label: dict.footer.returnsPolicy, href: `/${locale}/support/policies/returns-warranty` },
-      { id: 'promotions', label: dict.emptyPages.promotions, href: `/${locale}/support/policies/promotions` },
-      { id: 'shipping', label: dict.footer.shippingPolicy, href: `/${locale}/support/policies/shipping` },
-      { id: 'complaints', label: dict.emptyPages.complaints, href: `/${locale}/support/policies/complaints` },
+      { id: 'returns', label: dict.footer.returnsPolicy, href: policyPath(locale, 'returns-warranty') },
+      { id: 'promotions', label: dict.footer.promotionsPolicy, href: policyPath(locale, 'promotions') },
+      { id: 'shipping', label: dict.footer.shippingPolicy, href: policyPath(locale, 'shipping') },
+      { id: 'complaints', label: dict.footer.complaintsPolicy, href: policyPath(locale, 'complaints') },
     ],
     allPolicies: { label: dict.footer.allPolicies, href: `/${locale}/support` },
     allStores: { label: dict.footer.allStores, href: `/${locale}/stores` },
