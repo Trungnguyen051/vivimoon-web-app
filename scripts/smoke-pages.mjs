@@ -103,6 +103,14 @@ try {
     const faults = headFaults('/[...rest]', 'vi', await missing.text());
     if (missing.status !== 404 || faults.length) failures.push(`${address}: answered ${missing.status} ${faults.join(', ')}`);
   }
+
+  // The files a crawler, a tab and a shared link ask for: answered as themselves, never sent under a language.
+  const FILES = { '/robots.txt': 'text/plain', '/sitemap.xml': 'application/xml', '/favicon.ico': 'image/', '/apple-icon.png': 'image/png', '/share.png': 'image/png' };
+  for (const [address, type] of Object.entries(FILES)) {
+    const file = await fetch(BASE + address, { redirect: 'manual' });
+    const answered = file.headers.get('content-type') ?? '';
+    if (file.status !== 200 || !answered.startsWith(type)) failures.push(`${address}: answered ${file.status} ${answered}`);
+  }
 } finally {
   server.kill();
 }
