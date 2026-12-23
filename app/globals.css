@@ -167,6 +167,41 @@
   }
 }
 
+/* iPhone Safari can show about 13px of the page between its status bar and the top of the window (#543). Anything sticky or
+   fixed is cut at the window's top, so the header cannot reach up there; ordinary content can. So a strip in the header's
+   colour, tied to the page's scroll, stays there: 64px above the window and 24px behind the header, because it trails a
+   moving page by a frame. `!important`: the reduced-motion rule's zero duration would send it to the page's end.
+   No story shows it: Storybook's browser has nothing above the window. */
+@supports (-webkit-touch-callout: none) and (animation-timeline: scroll()) {
+  body:has([data-site-header]) {
+    position: relative;
+  }
+  body:has([data-site-header])::before {
+    content: '';
+    position: absolute;
+    z-index: 39;
+    inset-inline: 0;
+    top: -64px;
+    height: 88px;
+    background: var(--background);
+    pointer-events: none;
+    animation: above-window linear both !important;
+    animation-timeline: scroll(root) !important;
+  }
+  :root[data-scrolled-away] body::before {
+    height: 64px;
+  }
+}
+@keyframes above-window {
+  to { top: calc(100% - 100dvh - 64px); }
+}
+/* Home has no header: there the same place shows the body, in the colour of the first picture's top edge. */
+@supports (-webkit-touch-callout: none) {
+  body:has([data-home-panel]) {
+    background: #dbc296;
+  }
+}
+
 /* The phone's product page keeps room under its footer for the bar fixed to the bottom (#390): 84px as
    1129:4487 draws it, plus the safe area under it. The bar in AddToCart takes its height from the same
    variable, so the room always equals the bar. Outside the base layer, so no unlayered body padding can override it.
