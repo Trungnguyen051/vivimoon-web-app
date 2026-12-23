@@ -16,8 +16,8 @@ const dict = getDictionary('vi');
  */
 const meta = {
   title: 'Products/ProductsHomePage',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/products' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/products' } } },
   loaders: [async () => ({ page: await ProductsHomePage({ params: Promise.resolve({ locale: 'vi' }) }) })],
   render: (_, { loaded }) => <div>{loaded.page}</div>,
   play: async ({ canvas }) => {

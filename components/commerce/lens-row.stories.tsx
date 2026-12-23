@@ -14,8 +14,8 @@ const meta = {
   title: 'Search/LensRow',
   component: LensRow,
   args: { lens, locale: 'vi', dict: getDictionary('vi') },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   play: async ({ canvas, args: { lens } }) => {
     const row = canvas.getByRole('link');
     await expect(row).toHaveAttribute('href', `/vi/product/${lens.slug}`);

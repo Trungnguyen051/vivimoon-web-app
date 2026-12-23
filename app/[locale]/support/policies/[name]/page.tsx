@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronRight } from '@untitledui/icons';
@@ -12,6 +11,7 @@ import { TitleBar } from '@/components/layout/title-bar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
 
 type PolicyPageProps = { params: Promise<{ locale: string; name: string }> };
 
@@ -24,10 +24,10 @@ async function readPolicy({ params }: PolicyPageProps) {
   return { locale, policy };
 }
 
-export async function generateMetadata(props: PolicyPageProps): Promise<Metadata> {
+export const generateMetadata = titleFromRead(async (props: PolicyPageProps) => {
   const { locale, policy } = await readPolicy(props);
-  return { title: policy.title[locale] };
-}
+  return pageMetadata({ locale, path: `/support/policies/${policy.name}`, title: policy.title[locale], listed: true });
+});
 
 /**
  * One Policy (`1330:72487`, phone `1358:28106`): the breadcrumb back to the Support hub, the title, the picture when there is one,

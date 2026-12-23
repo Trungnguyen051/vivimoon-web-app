@@ -16,6 +16,9 @@ import { oneFilterHref, productListPath } from '@/lib/products/listing-url';
 import { cardImage } from '@/lib/products/plp-card';
 import { fillCount } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/products', listed: true, title: (dict) => dict.nav.products });
 
 export default async function ProductsHomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

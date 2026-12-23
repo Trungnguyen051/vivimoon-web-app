@@ -12,7 +12,7 @@ export type BoundaryStrings = {
 const BoundaryStringsContext = createContext<BoundaryStrings | null>(null);
 
 /**
- * `[locale]/not-found` and `[locale]/error` have to be client components, and a client
+ * `[locale]/not-found-view` and `[locale]/error` have to be client components, and a client
  * component that imports the dictionaries module ships every locale to the browser. The
  * locale layout already holds the right dictionary, so it hands down just the few strings
  * those two pages print, and they read them here instead.

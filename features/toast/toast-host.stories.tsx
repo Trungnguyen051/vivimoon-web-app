@@ -76,13 +76,13 @@ async function raise({ canvas, userEvent }: Play, list: Mock[]) {
   await underHeader();
 }
 
-// a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-const todo = { a11y: { test: 'todo' } } as const;
+// Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+const contrastOff = { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } } as const;
 
 /** Raised and held for the screenshot, so agents should not copy it: code calls `showToast`. */
 const showing = (toast: Mock, viewport: 'desktop' | 'mobile'): Story => ({
   tags: ['!manifest'],
-  parameters: todo,
+  parameters: contrastOff,
   globals: { viewport: { value: viewport } },
   play: async (context) => {
     await raise(context, [toast]);
@@ -99,7 +99,7 @@ const showing = (toast: Mock, viewport: 'desktop' | 'mobile'): Story => ({
 /** Four raised, three shown: the newest on top, 8px apart, and the fourth unseen below them, over none. */
 const stacked = (viewport: 'desktop' | 'mobile'): Story => ({
   tags: ['!manifest'],
-  parameters: todo,
+  parameters: contrastOff,
   globals: { viewport: { value: viewport } },
   play: async (context) => {
     await raise(context, [toasts.usedAddress, toasts.success, toasts.error, toasts.removedAddress]);
@@ -117,7 +117,7 @@ const stacked = (viewport: 'desktop' | 'mobile'): Story => ({
 /** A page long enough to scroll: the header sticks, the announcement bar leaves, and the toast follows. */
 const scrolled = (viewport: 'desktop' | 'mobile'): Story => ({
   tags: ['!manifest'],
-  parameters: todo,
+  parameters: contrastOff,
   globals: { viewport: { value: viewport } },
   render: (args) => (
     <div className="-m-6">

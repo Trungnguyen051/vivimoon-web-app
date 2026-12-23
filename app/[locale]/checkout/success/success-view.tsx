@@ -1,11 +1,13 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { buttonVariants } from '@/components/ui/button';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import type { PaymentOrder } from '@/lib/api/schemas/orders';
+import { normalizeOrderCode, type PaymentOrder } from '@/lib/api/schemas/orders';
+import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
@@ -21,7 +23,19 @@ type LastOrder = {
   orderId: string; currency: string; value: number | null;
   lines: { lineKey: string; sku: string; name: string; unitPrice: number; quantity: number }[];
   isBuyNow?: boolean;
+  /** Absent from an entry saved before checkout wrote it. */
+  paymentMethod?: unknown;
 };
+
+/** The shopper can edit storage: anything but an entry with its order's code and a list of lines is none. */
+function readLastOrder(): LastOrder | null {
+  try {
+    const saved = JSON.parse(visitStorage.getItem('vivimoon-last-order') ?? 'null') as LastOrder | null;
+    return typeof saved?.orderId === 'string' && Array.isArray(saved.lines) ? saved : null;
+  } catch {
+    return null;
+  }
+}
 
 const SOCIALS = ['zalo', 'facebook', 'tiktok', 'instagram'] as const;
 
@@ -35,22 +49,30 @@ const cardTitle = 'flex items-start gap-2 text-title-20 text-neutral-1 lg:items-
 const cardText = 'text-body-14 text-neutral-2 lg:text-body-16';
 const social = 'flex size-9 items-center justify-center rounded-2xl border border-primary-4 p-px lg:size-13';
 
-/** Order success (ADR 0038): the same page for a guest and a member; the loyalty card's words are the read's. */
-export function SuccessView({ order, lenses = [], locale, dict }: {
-  order: PaymentOrder | null;
+type ViewProps = {
   /** The product row: the page's server read of best-selling lenses. */
   lenses?: Product[]; locale: Locale; dict: Dictionary;
+};
+
+/**
+ * Order success (ADR 0038): the same page for a guest and a member; the loyalty card's words are the read's. With no order to
+ * draw it from, use `SuccessWithoutOrder`, which decides what the address may say.
+ *
+ * @summary The order success page, which counts the order it shows.
+ */
+export function SuccessView({ order, savedCode, lenses = [], locale, dict }: ViewProps & {
+  order: PaymentOrder | null;
+  /** With no `order`: the saved order this page may count (`SuccessWithoutOrder` decides). */
+  savedCode?: string;
 }) {
   const t = dict.orderSuccess;
   const { removeLines, setVoucherCode } = useCart();
   const { track } = useAnalytics();
 
   useEffect(() => {
-    const raw = visitStorage.getItem('vivimoon-last-order');
-    if (!raw) return;
-    const placed = JSON.parse(raw) as LastOrder;
-    // An older order's, when this one's could not be saved and a reload lost it (#508).
-    if (order && placed.orderId !== order.code) return;
+    const placed = readLastOrder();
+    // Only the server's order, or the one the browser vouched for; an older one's stays when this one's was lost to a reload (#508).
+    if (!placed || placed.orderId !== (order?.code ?? savedCode)) return;
     // `value` comes from the placed order's server-computed total (app/[locale]/checkout/page.tsx):
     // a purchase event without it would misreport revenue, so this only fires once a real order exists.
     if (placed.value !== null) {
@@ -161,4 +183,45 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
       </div>
     </div>
   );
+}
+
+const onceMounted = () => () => {};
+/** As tall as the screen, so the footer does not show while the browser decides. */
+const blank = <div className="min-h-dvh" />;
+
+type WithoutOrderProps = ViewProps & {
+  /** The address's code, normalised; empty when it has none. */
+  code: string;
+  /** The read failed, as opposed to no order having the code. */
+  readFailed: boolean;
+};
+
+/**
+ * The success address when the server has no order to show. Only the order checkout saved in this browser can say what to do,
+ * so the server draws a blank and the browser decides before any heading (#529 follow-up).
+ *
+ * @summary The success address with no order from the server: thanks, the QR page or the error page.
+ */
+export function SuccessWithoutOrder(props: WithoutOrderProps) {
+  const inBrowser = useSyncExternalStore(onceMounted, () => true, () => false);
+  return inBrowser ? <FromSavedOrder {...props} /> : blank;
+}
+
+function FromSavedOrder({ code, readFailed, ...view }: WithoutOrderProps) {
+  const router = useRouter();
+  // Read once: counting removes the entry.
+  const [saved] = useState(readLastOrder);
+  const matching = saved && (!code || normalizeOrderCode(saved.orderId) === code) ? saved : null;
+  const method = paymentMethodTypeSchema.safeParse(matching?.paymentMethod).data;
+  // A QR order may be unpaid: its QR page asks, and sends a paid one back. With the route down that page is the error page's,
+  // which forwards nowhere, so the two come to rest.
+  const qrPath = matching && method === 'qr' ? `/${view.locale}/checkout/qr/${encodeURIComponent(matching.orderId)}` : null;
+  useEffect(() => {
+    if (qrPath) router.replace(qrPath);
+  }, [qrPath, router]);
+
+  if (qrPath) return blank;
+  // Nothing says this was not an unpaid QR order: the error page's, whose retry reads again.
+  if (readFailed && !method) throw new Error('Success order read failed');
+  return <SuccessView {...view} order={null} savedCode={method && matching?.orderId} />;
 }

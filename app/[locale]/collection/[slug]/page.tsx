@@ -26,6 +26,15 @@ import Link from 'next/link';
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
+import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = titleFromRead(async ({ params }: { params: Promise<{ locale: string; slug: string }> }) => {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) notFound();
+  const collection = await catalog.getCollection(slug);
+  if (!collection) notFound();
+  return pageMetadata({ locale, path: `/collection/${slug}`, title: collection.title[locale], listed: true });
+});
 
 export default async function CollectionPage({
   params, searchParams,
@@ -57,7 +66,8 @@ export default async function CollectionPage({
 
   return (
     <PageTransition>
-      <PageContainer className="pt-3 lg:pt-4">
+      {/* `scroll-mt-32`: a page number lands at the top, clear of the promo bar and the header. */}
+      <PageContainer className="scroll-mt-32 pt-3 lg:pt-4">
         <Breadcrumb aria-label={dict.common.breadcrumb}>
           <BreadcrumbList>
             <BreadcrumbItem>

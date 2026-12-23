@@ -52,21 +52,21 @@ export const Edit: Story = { args: { showEmail: true }, globals: desktop, play: 
 export const EditMobile: Story = { args: Edit.args, globals: mobile, play: editPlay };
 /** @summary Use it to add an Address: empty fields, and the ward disabled until a province is picked. */
 export const Add: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { values: EMPTY, locations: { provinces: Object.keys(locations), wards: [] } }, globals: desktop, play: addPlay };
 /** @summary The add form on a phone. */
 export const AddMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: Add.args, globals: mobile, play: addPlay };
 /** @summary Every required field empty after a save, each with its message. */
 export const WithErrors: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: { values: EMPTY, errors: required, locations: Add.args!.locations }, globals: desktop, play: errorsPlay };
 /** @summary The errors on a phone. */
 export const WithErrorsMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: WithErrors.args, globals: mobile, play: errorsPlay };

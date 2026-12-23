@@ -25,8 +25,8 @@ const meta = {
   title: 'Layout/SearchPanel',
   component: SearchPanel,
   args: { locale: 'vi', dict, opening: OPENING, header: { current: null }, onNavigate: fn(), triggerClassName: '' },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/products' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D3, D4); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/products' } } },
   render: ({ locale, opening }) => (
     <div className="-m-6 h-[812px] bg-white lg:h-[1024px]">
       <AnnouncementBar claims={dict.announcement} />
