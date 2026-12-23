@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
+import { restsAtStart } from '@/components/ui/carousel-play';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -41,6 +42,7 @@ export const Desktop: Story = {
     await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dot(1) }));
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
+    await restsAtStart(canvas);
     // Focus off, so the shot is the frame's.
     (document.activeElement as HTMLElement).blur();
   },

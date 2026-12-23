@@ -6,6 +6,7 @@ import { useSessionStore } from '@/features/session/session-store';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from './carousel';
+import { restsAtStart } from './carousel-play';
 import { Input } from './input';
 
 const dict = getDictionary('vi');
@@ -58,6 +59,7 @@ const arrows: Story['play'] = async ({ canvas, userEvent }) => {
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}');
   await onFirstSlide(canvas);
   await expect(previous).not.toHaveFocus();
+  await restsAtStart(canvas);
   next.blur();
 };
 

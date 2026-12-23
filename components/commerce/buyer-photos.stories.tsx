@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
+import { restsAtStart } from '@/components/ui/carousel-play';
 import { products } from '@/content/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -39,15 +40,12 @@ export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent }) => {
     await waitFor(() => expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true'));
-    const first = canvas.getByRole('img', { name: fill(t.photo, { n: 1 }) });
-    const start = first.getBoundingClientRect().left;
     await userEvent.click(canvas.getByRole('button', { name: `${dict.common.nextSlide}: ${t.title}` }));
     await expect(canvas.getByRole('button', { name: dot(2) })).toHaveAttribute('aria-current', 'true');
     // Back to the drawn state, focus off, so the shot is the frame's.
     await userEvent.click(canvas.getByRole('button', { name: dot(1) }));
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
-    // The slide takes about a second to come to rest.
-    await waitFor(() => expect(Math.abs(first.getBoundingClientRect().left - start)).toBeLessThan(0.01), { timeout: 5000 });
+    await restsAtStart(canvas);
     (document.activeElement as HTMLElement).blur();
   },
 };

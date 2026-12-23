@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
+import { restsAtStart } from '@/components/ui/carousel-play';
 import { holdFirstFrame } from '@/.storybook/first-frame';
 import { brownTag, tvItems } from '@/content/mock/products-home';
 import { products } from '@/content/mock';
@@ -73,6 +74,7 @@ export const DefaultDesktop: Story = {
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dot(1) }));
     await expect(canvas.getByRole('button', { name: dot(1) })).toHaveAttribute('aria-current', 'true');
+    await restsAtStart(canvas);
   },
 };
 
