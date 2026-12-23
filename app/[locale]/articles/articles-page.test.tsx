@@ -163,6 +163,15 @@ describe('the Knowledge list’s pages (desktop)', () => {
   });
 });
 
+describe('the Knowledge list with nothing found', () => {
+  // The page stories hold what each width shows; here, that no width hides the line.
+  it.each(locales)('says so once, at both widths (%s)', async (locale) => {
+    await open({ q: 'khong-co-bai-nao-ten-the-nay' }, locale);
+    const line = screen.getByText(getDictionary(locale).search.empty.title.blog);
+    expect(line.closest('.lg\\:hidden, .max-lg\\:hidden')).toBeNull();
+  });
+});
+
 describe('the Knowledge list’s rows (phone)', () => {
   it('shows six, then six more under them, until all are shown and the button is gone', async () => {
     await withLongResults(async () => {

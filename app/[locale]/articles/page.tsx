@@ -159,8 +159,8 @@ export default async function ArticlesPage({ params, searchParams }: {
             </section>
           </PageContainer>
         ) : narrowed ? (
-          // Not drawn: the words Search uses (spec #499, Departs from Figma row 20).
-          <PageContainer className="py-8 text-center text-body-14 text-neutral-2 md:py-8 lg:hidden">{dict.search.empty.title.blog}</PageContainer>
+          // Not drawn at either width: the words Search uses (spec #499, Departs from Figma row 20).
+          <PageContainer className="py-8 text-center text-body-14 text-neutral-2 md:py-8">{dict.search.empty.title.blog}</PageContainer>
         ) : null}
 
         <div className="max-lg:hidden">

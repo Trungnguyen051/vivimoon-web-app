@@ -52,6 +52,9 @@ const drawsDesktop = async (canvas: Canvas) => {
   await expect(canvas.queryByRole('link', { name: t.quizCta.button })).toBeNull();
   await expect(canvas.queryByRole('textbox', { name: dict.newsletter.emailLabel })).toBeNull();
   await expect(canvas.getByRole('heading', { level: 2, name: dict.quiz.title })).toBeVisible();
+};
+/** The desktop list itself, which a search that matches nothing leaves out. */
+const drawsCards = async (canvas: Canvas) => {
   await expect(canvas.getByRole('heading', { level: 2, name: t.listTitle })).toHaveStyle({ fontSize: '48px', color: 'rgb(26, 26, 26)' });
   const [card] = articleLinks(canvas);
   await expect(card).toHaveStyle({ borderTopLeftRadius: '20px' });
@@ -94,6 +97,7 @@ const at = (viewport: 'desktop' | 'mobile', query: Record<string, string> = {}, 
 
 /** On this page of 14: twelve cards, the Lead Article still on top, and the page's number marked. */
 const onPage = (n: number) => async (canvas: Canvas) => {
+  await drawsCards(canvas);
   await expect(articleLinks(canvas)).toHaveLength(CARDS_PER_PAGE);
   await expect(canvas.getByRole('link', { name: t.readNow })).toBeVisible();
   // The Lead Article's title: on top only, never on a card too.
@@ -118,6 +122,7 @@ const underTheChips = async (canvas: Canvas, first: HTMLElement) => {
  * @summary The Knowledge list on desktop, on the sample Articles.
  */
 export const DefaultDesktop: Story = at('desktop', {}, async (canvas) => {
+  await drawsCards(canvas);
   await expect(articleLinks(canvas)).toHaveLength(articles.length - 1);
   await expect(canvas.queryByRole('navigation', { name: dict.collection.pagination.label })).toBeNull();
 });
@@ -145,6 +150,7 @@ export const MiddlePageDesktop: Story = at('desktop', { page: '7' }, onPage(7), 
  * @summary Desktop's list narrowed to "Người mới đeo lens".
  */
 export const NarrowedDesktop: Story = at('desktop', { theme: 'beginner' }, async (canvas) => {
+  await drawsCards(canvas);
   await noLead(canvas);
   await expect(looks(canvas)).toBeVisible();
 });
@@ -165,6 +171,16 @@ export const NothingFoundMobile: Story = at('mobile', { q: 'kính râm' }, async
   const line = canvas.getByText(dict.search.empty.title.blog);
   await expect(line).toBeVisible();
   await underTheChips(canvas, line);
+  await expect(canvas.queryByRole('heading', { level: 2, name: t.listTitle })).toBeNull();
+});
+/**
+ * The same on desktop, for an address shared from a phone: the line between the Makeup Looks and the quiz, in the cards' place.
+ * @summary Desktop's list with nothing found.
+ */
+export const NothingFoundDesktop: Story = at('desktop', { q: 'kính râm' }, async (canvas) => {
+  await expect(canvas.getByText(dict.search.empty.title.blog)).toBeVisible();
+  await noLead(canvas);
+  await expect(looks(canvas)).toBeVisible();
   await expect(canvas.queryByRole('heading', { level: 2, name: t.listTitle })).toBeNull();
 });
 /**
