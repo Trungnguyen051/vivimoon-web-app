@@ -73,6 +73,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   // Memoized: `lines` is a dependency of usePricedCart's price-fetch effect.
   const lines = useMemo(() => (isBuyNow ? [buyNowLine] : cartLines), [isBuyNow, buyNowLine, cartLines]);
   const placing = useRef(false);
+  const [accepted, setAccepted] = useState(false);
 
   const sessionStatus = useSessionStore((s) => s.status);
 
@@ -172,12 +173,13 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       },
     });
     if (!result.ok) {
-      // The form keeps its values and can be sent again. An accepted order keeps `placing` on: until the next page shows,
-      // or if anything below fails, Pay must not place it twice (#508).
+      // The form keeps its values and can be sent again.
       placing.current = false;
       showToast('error', t.errors.orderFailed);
       return;
     }
+    // `placing` stays on and Pay goes off: until the next page shows, nothing here may place the order again (#508).
+    setAccepted(true);
     // Snapshot for the success page, which fires `purchase`, clears the cart (not for
     // a buy-now order, spec §10) and cleans this entry up. `lines` still has the
     // display fields the order's re-priced lines don't carry.
@@ -280,7 +282,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     <StickyActionBar
       total={priced?.total ?? null} saved={priced?.saved ?? 0}
       label={t.pay} form="checkout-form"
-      disabled={isSubmitting || hasUnavailableLines || priceNotCurrent}
+      disabled={isSubmitting || accepted || hasUnavailableLines || priceNotCurrent}
       currency={currency} locale={locale} dict={dict}
       details={(
         <CartTotals

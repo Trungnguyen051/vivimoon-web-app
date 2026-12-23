@@ -49,6 +49,8 @@ export function SuccessView({ order, lenses = [], locale, dict }: {
     const raw = visitStorage.getItem('vivimoon-last-order');
     if (!raw) return;
     const placed = JSON.parse(raw) as LastOrder;
+    // An older order's, when this one's could not be saved and a reload lost it (#508).
+    if (order && placed.orderId !== order.code) return;
     // `value` comes from the placed order's server-computed total (app/[locale]/checkout/page.tsx):
     // a purchase event without it would misreport revenue, so this only fires once a real order exists.
     if (placed.value !== null) {

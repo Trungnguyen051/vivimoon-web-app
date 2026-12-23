@@ -17,7 +17,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 
 ## Placing an order
 
-- One attempt sent twice should place one order: the frontend locks the pay button once an order is accepted, but it cannot rule out a repeat (an answer lost on the way, two tabs), so the backend should recognise it. The request carries no attempt id today; the frontend can add one in the form the backend wants. (#508; `checkout-form.test.tsx`, "is placed once")
+- One attempt sent twice should place one order: the frontend locks the pay button once an order is accepted, but it cannot rule out a repeat (an answer lost on the way, two tabs), so the backend should recognise it. The request carries no attempt id today; the frontend can add one in the form the backend wants. (#508; `checkout-form.test.tsx`, "it is placed once")
 - Placement re-prices the cart itself and refuses the whole order when any line is unavailable; it never places a partial order. (ADR-0012; `lib/api/resources/orders/mock.test.ts`, "mockOrders.place")
 - There are no points (ADR-0044). Placing an order counts nothing toward a tier: its total counts once, when the order becomes delivered, toward the Loyalty Phone it was placed with. (ADR-0044; GLOSSARY "Loyalty"; `orders/mock.test.ts`, "spend toward the tier")
 - A member's tier is the tier of their account's phone, so a guest's delivered orders count for them once they sign up with that phone. An order with no Loyalty Phone counts toward its recipient's phone. (ADR-0044; `app/api/auth/auth-routes.test.ts`, "gives a new account the tier of its phone's delivered orders")

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { Suspense } from 'react';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CheckoutView } from './checkout-view';
 import { SuccessView } from '../success/success-view';
@@ -330,7 +330,7 @@ describe('Checkout form: placing the order', () => {
     { storage: 'free', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
     { storage: 'full', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
     { storage: 'full', method: 'qr', payment: /Scan QR/, lands: '/en/checkout/qr/VVM-X' },
-  ])('an accepted $method order goes on and is placed once, however often Pay is pressed (storage $storage) (#508)', async ({ storage, method, payment, lands }) => {
+  ])('an accepted $method order goes on, Pay goes off, and it is placed once (storage $storage) (#508)', async ({ storage, method, payment, lands }) => {
     const f = api(() => json({ ok: true, data: { ...ORDER, payment: { method, status: 'pending', ...(method === 'qr' ? { intent: { id: 'pi-1', method, status: 'pending', qrCode: 'x' } } : {}) } } }));
     if (storage === 'full') vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full.', 'QuotaExceededError'); });
     await renderCheckoutPage();
@@ -338,9 +338,9 @@ describe('Checkout form: placing the order', () => {
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
     await waitFor(() => expect(push).toHaveBeenCalledWith(lands));
-    await waitFor(() => expect(pay()).toBeEnabled());
-    await userEvent.click(pay());
     await act(async () => { await new Promise((done) => setTimeout(done, 50)); });
+    expect(pay()).toBeDisabled();
+    await act(async () => { fireEvent.submit(document.getElementById('checkout-form')!); await new Promise((done) => setTimeout(done, 50)); });
     expect(f.mock.calls.filter((c) => c[0] === '/api/orders')).toHaveLength(1);
 
     // The success page still knows the order: its lines leave the cart.
