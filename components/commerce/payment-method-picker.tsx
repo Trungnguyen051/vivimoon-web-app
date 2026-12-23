@@ -1,8 +1,10 @@
 'use client';
+import { useId } from 'react';
 import { QrCode01, Truck01 } from '@untitledui/icons';
 import { paymentMethods, type PaymentMethodOption } from '@/lib/payments/methods';
 import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { RadioCard } from './radio-card';
 
 /** How each method looks: a glyph, or (MoMo, exported from frame node 1097:68346) a picture filling the tile. */
@@ -30,24 +32,27 @@ export function PaymentMethodPicker({
 }) {
   const t = dict.checkout.payment;
   const names: Record<string, { name: string }> = t.methods;
+  const errorId = useId();
   return (
     <div className="flex flex-col gap-3">
-      <div role="radiogroup" aria-label={t.title} aria-invalid={Boolean(error)} className="flex flex-col gap-3 lg:gap-2">
+      <RadioGroup
+        aria-label={t.title} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
+        value={value ?? null}
+        onValueChange={(picked) => { const method = methods.find((m) => m.type === picked); if (method) onChange(method.type); }}
+        className="gap-3 lg:gap-2"
+      >
         {methods.map((m) => (
           <RadioCard
             key={m.type}
-            name="payment-method"
             value={m.type}
-            checked={value === m.type}
-            onChange={() => onChange(m.type)}
             icon={LOOK[m.type]?.icon}
             mark={LOOK[m.type]?.mark}
             title={names[m.type]?.name ?? m.type}
           />
         ))}
-      </div>
+      </RadioGroup>
       {/* Mounted before its text arrives, so the message is announced; empty, it takes no room. */}
-      <p role="alert" className="text-body-12 text-red-2 empty:hidden">{error}</p>
+      <p id={errorId} role="alert" className="text-body-12 text-red-2 empty:hidden">{error}</p>
     </div>
   );
 }

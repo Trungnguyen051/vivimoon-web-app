@@ -44,7 +44,7 @@ const shared: Story = {
     await expect(screen.getByRole('heading', { name: dict.cart.voucher.title })).toBeVisible();
     await expect(screen.getByText(dict.cart.voucher.popupList)).toBeVisible();
     await expect(screen.getAllByRole('radio')).toHaveLength(3);
-    await expect(screen.getByRole('radio', { name: LISTED[2].title })).toBeDisabled();
+    await expect(screen.getByRole('radio', { name: LISTED[2].title })).toHaveAttribute('aria-disabled', 'true');
     await expect(screen.getByText(fill(dict.cart.voucher.lastMissing, { amount: '110.000₫' }))).toBeVisible();
     await userEvent.click(screen.getByRole('radio', { name: LISTED[1].title }));
     await expect(args.onPick).toHaveBeenCalledWith('FREESHIP');

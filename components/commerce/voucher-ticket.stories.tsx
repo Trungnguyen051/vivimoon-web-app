@@ -3,6 +3,7 @@ import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { cartVoucher, welcomeVoucher } from '@/content/mock/vouchers';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { formatDate } from '@/lib/utils/format';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { VoucherTicket } from './voucher-ticket';
 
 const dict = getDictionary('vi');
@@ -45,6 +46,12 @@ const WALLET_EXPIRED = { ...WALLET_ACTIVE, status: 'expired' as const, expiresAt
 
 const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: viewport } } });
 
+const onPick = fn();
+/** The cart's and the pop-up's tickets draw a radio, so they sit in a group that holds the pick, as `VoucherCard` has it. */
+const inGroup = (picked: string | null = null): Pick<Story, 'decorators'> => ({
+  decorators: [(Story) => <RadioGroup aria-label={dict.cart.voucher.list} value={picked} onValueChange={onPick}><Story /></RadioGroup>],
+});
+
 const plain: Story = {
   args: { voucher: WELCOME },
   play: async ({ canvas }) => {
@@ -54,50 +61,56 @@ const plain: Story = {
 };
 
 const cartRow: Story = {
-  args: { voucher: CART_VOUCHER, placement: 'cart', name: 'voucher', onPick: fn() },
-  play: async ({ canvas, userEvent, args }) => {
+  args: { voucher: CART_VOUCHER, placement: 'cart' },
+  ...inGroup(),
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole('radio', { name: CART_VOUCHER.title })).not.toBeChecked();
     await userEvent.click(canvas.getByRole('radio'));
-    await expect(args.onPick).toHaveBeenCalledWith('VIVI10');
+    await expect(onPick).toHaveBeenCalledWith('VIVI10', expect.anything());
   },
 };
 
 const picked: Story = {
-  args: { voucher: CART_VOUCHER, placement: 'cart', name: 'voucher', picked: true },
+  args: { voucher: CART_VOUCHER, placement: 'cart' },
+  ...inGroup(CART_VOUCHER.code),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('radio', { name: CART_VOUCHER.title })).toBeChecked();
   },
 };
 
 const greyed: Story = {
-  args: { voucher: GREYED, placement: 'cart', name: 'voucher', onPick: fn() },
+  args: { voucher: GREYED, placement: 'cart' },
+  ...inGroup(),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('radio')).toBeDisabled();
+    await expect(canvas.getByRole('radio')).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.getByRole('button', { name: dict.voucherTicket.conditions })).toBeEnabled();
   },
 };
 
 const popup: Story = {
-  args: { voucher: CART_VOUCHER, placement: 'popup', name: 'voucher', onPick: fn() },
-  play: async ({ canvas, userEvent, args }) => {
+  args: { voucher: CART_VOUCHER, placement: 'popup' },
+  ...inGroup(),
+  play: async ({ canvas, userEvent }) => {
     // The pop-up writes the condition alone: no code.
     await expect(canvas.queryByText(/VIVI10/)).not.toBeInTheDocument();
     await expect(canvas.getByText(/Hết hạn lúc/)).toBeVisible();
     await userEvent.click(canvas.getByRole('radio', { name: CART_VOUCHER.title }));
-    await expect(args.onPick).toHaveBeenCalledWith('VIVI10');
+    await expect(onPick).toHaveBeenCalledWith('VIVI10', expect.anything());
   },
 };
 
 const popupGreyed: Story = {
-  args: { voucher: GREYED, placement: 'popup', name: 'voucher', onPick: fn() },
+  args: { voucher: GREYED, placement: 'popup' },
+  ...inGroup(),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('radio')).toBeDisabled();
+    await expect(canvas.getByRole('radio')).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.getByRole('button', { name: dict.voucherTicket.conditions })).toBeEnabled();
   },
 };
 
 const conditionsOpen: Story = {
-  args: { voucher: CART_VOUCHER, placement: 'cart', name: 'voucher' },
+  args: { voucher: CART_VOUCHER, placement: 'cart' },
+  ...inGroup(),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.conditions }));
     // The dialog portals out of the story's canvas.
@@ -165,7 +178,7 @@ export const PlainMobile: Story = { ...at('mobile'), ...plain };
 export const CartRowDesktop: Story = { ...at('desktop'), ...cartRow };
 /** @summary The cart row on a phone, 280px wide in the card's sideways row. Frame 1131:8492. */
 export const CartRowMobile: Story = { ...at('mobile'), ...cartRow };
-/** @summary Pass `picked` for the voucher the cart applies: its radio is filled. Frame 1097:65807. */
+/** @summary The voucher the cart applies: its group's value is the voucher's code, so its radio is filled. Frame 1097:65807. */
 export const PickedDesktop: Story = { ...at('desktop'), ...picked };
 /** @summary The picked ticket on a phone. Frame 1131:8492. */
 export const PickedMobile: Story = { ...at('mobile'), ...picked };

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Radio } from '@/components/ui/radio';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { apiRequest } from '@/lib/api/client';
 import { CANCEL_NOTE_MAX, CANCEL_REASONS, type CancelReason, type CancelRequest, type Order } from '@/lib/api/schemas/orders';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -84,7 +84,6 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
   dict: CancelDict;
 }) {
   const { busy, once } = useOnce();
-  const name = useId();
   const introId = useId();
   const noteId = useId();
   const noteErrorId = useId();
@@ -125,17 +124,18 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
         <DialogDescription id={introId}>{dict.intro}</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="grid gap-3 lg:gap-6">
-        <div
-          role="radiogroup" aria-labelledby={introId} className="flex flex-col gap-4"
+        <RadioGroup
+          aria-labelledby={introId} className="gap-4" value={reason}
+          onValueChange={(id) => { setReason(id); setNoteMissing(false); setFocusNote(byPointer.current); }}
           onPointerDown={() => { byPointer.current = true; }} onKeyDown={() => { byPointer.current = false; }}
         >
           {CANCEL_REASONS.map((id) => (
             <label key={id} className="flex items-center gap-3 text-body-14 text-neutral-1 lg:text-body-16">
-              <Radio name={name} value={id} checked={reason === id} onChange={() => { setReason(id); setNoteMissing(false); setFocusNote(byPointer.current); }} />
+              <RadioGroupItem value={id} />
               {dict.reasons[id]}
             </label>
           ))}
-        </div>
+        </RadioGroup>
 
         {reason === 'other' ? (
           <div className="flex flex-col gap-1.5">

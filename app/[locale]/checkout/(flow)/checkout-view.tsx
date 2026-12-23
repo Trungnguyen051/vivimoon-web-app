@@ -38,8 +38,8 @@ const FOCUS_ORDER = ['recipient', 'phone', 'loyaltyPhone', 'email', 'province', 
 
 /** The element to focus for a field: a text input or select trigger by id, an option group by its first radio. */
 function focusTarget(field: (typeof FOCUS_ORDER)[number]): HTMLElement | null {
-  if (field === 'shippingOptionId') return document.querySelector<HTMLElement>('input[name="shipping-option"]');
-  if (field === 'paymentMethod') return document.querySelector<HTMLElement>('input[name="payment-method"]');
+  if (field === 'shippingOptionId') return document.querySelector<HTMLElement>('[aria-labelledby="checkout-shipping"] [role="radio"]');
+  if (field === 'paymentMethod') return document.querySelector<HTMLElement>('[aria-labelledby="checkout-payment"] [role="radio"]');
   return document.getElementById(field);
 }
 

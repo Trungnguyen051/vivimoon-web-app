@@ -349,7 +349,7 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((r) => r.getAttribute('aria-labelledby')).map((id) => document.getElementById(id!)!.textContent))
       .toEqual(priced.vouchers!.map((v) => v.title));
-    expect(radios.map((r) => (r as HTMLInputElement).disabled)).toEqual(priced.vouchers!.map((v) => v.usable === false));
+    expect(radios.map((r) => r.getAttribute('aria-disabled') === 'true')).toEqual(priced.vouchers!.map((v) => v.usable === false));
     expect(screen.getByRole('heading', { name: dict.cart.voucher.title })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: dict.cart.voucher.viewAll })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: priced.appliedVouchers[0].title })).toBeChecked();
@@ -784,7 +784,7 @@ describe('CartPage — the mobile voucher pop-up (#404)', () => {
     expect(within(dialog).getByText(dict.cart.voucher.popupList)).toBeInTheDocument();
     const radios = within(dialog).getAllByRole('radio');
     expect(radios.map((r) => document.getElementById(r.getAttribute('aria-labelledby')!)!.textContent)).toEqual(priced.vouchers!.map((v) => v.title));
-    priced.vouchers!.forEach((v, i) => expect(radios[i]).toHaveProperty('disabled', v.usable === false));
+    priced.vouchers!.forEach((v, i) => expect(radios[i].getAttribute('aria-disabled') === 'true').toBe(v.usable === false));
     const first = priced.vouchers![0];
     expect(within(dialog).getAllByText(fill(dict.voucherTicket.expiresAt, { time: formatTime(first.expiresAt, locale, 'Asia/Ho_Chi_Minh'), date: formatDate(first.expiresAt) }))).not.toHaveLength(0);
   });

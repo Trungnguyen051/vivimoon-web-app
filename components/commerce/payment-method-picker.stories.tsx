@@ -24,7 +24,7 @@ const nonePicked: Story['play'] = async ({ canvas }) => {
 };
 const momoPicked: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('radio', { name: dict.checkout.payment.methods.ewallet.name })).toBeChecked(); };
 const withError = { error: dict.checkout.errors.paymentRequired };
-const errorShown: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('alert')).toHaveTextContent(dict.checkout.errors.paymentRequired); };
+const errorShown: Story['play'] = async ({ canvas }) => { await expect(canvas.getByRole('alert')).toHaveTextContent(dict.checkout.errors.paymentRequired); await expect(canvas.getByRole('radiogroup')).toHaveAccessibleDescription(dict.checkout.errors.paymentRequired); };
 
 /** @summary Use it before the shopper picks: three methods, nothing picked. */
 export const Empty: Story = { globals: desktop, play: nonePicked };

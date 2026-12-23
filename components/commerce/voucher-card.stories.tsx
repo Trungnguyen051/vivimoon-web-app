@@ -46,7 +46,7 @@ const guest: Story = {
     await expect(canvas.getByText(dict.signInBanner.title)).toBeVisible();
     // A voucher below its minimum spend is in the row too, greyed: its radio is off.
     await expect(canvas.getAllByRole('radio')).toHaveLength(3);
-    await expect(canvas.getByRole('radio', { name: SHOWN[2].title })).toBeDisabled();
+    await expect(canvas.getByRole('radio', { name: SHOWN[2].title })).toHaveAttribute('aria-disabled', 'true');
     await expect(canvas.getByRole('radio', { name: SHOWN[0].title })).toBeChecked();
     await userEvent.click(canvas.getByRole('radio', { name: SHOWN[1].title }));
     await expect(args.onPick).toHaveBeenCalledWith('FREESHIP');

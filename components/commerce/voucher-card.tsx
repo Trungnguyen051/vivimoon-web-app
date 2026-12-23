@@ -5,6 +5,7 @@ import type { FreeShipping, Voucher, VoucherError } from '@/lib/api/schemas/cart
 import type { Currency } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { RadioGroup } from '@/components/ui/radio-group';
 import { FreeshipProgress } from './freeship-progress';
 import { SignInBanner } from './sign-in-banner';
 import { VoucherCodeBox } from './voucher-code-box';
@@ -57,13 +58,13 @@ export function VoucherCard({
       {guest ? <SignInBanner dict={dict.signInBanner} onSignIn={onSignIn} /> : null}
       <VoucherCodeBox dict={t} error={error} onApply={pick} onType={onClearError} />
       {vouchers.length > 0 ? (
-        <div role="radiogroup" aria-label={t.list} className="-mr-4 flex gap-2 overflow-x-auto pr-4 lg:-mr-6 lg:pr-6">
+        <RadioGroup aria-label={t.list} value={applied ?? null} onValueChange={(code) => { if (code) pick(code); }} className="-mr-4 flex gap-2 overflow-x-auto pr-4 lg:-mr-6 lg:pr-6">
           {vouchers.map((v) => (
             <div key={v.code} className="w-[280px] shrink-0 lg:w-[342px]">
-              <VoucherTicket voucher={v} locale={locale} dict={dict.voucherTicket} placement="cart" name={`${id}-vouchers`} picked={v.code === applied} onPick={pick} />
+              <VoucherTicket voucher={v} locale={locale} dict={dict.voucherTicket} placement="cart" />
             </div>
           ))}
-        </div>
+        </RadioGroup>
       ) : null}
     </section>
   );
