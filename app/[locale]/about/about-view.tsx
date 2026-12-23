@@ -93,8 +93,9 @@ function Philosophy({ content: { title, cards }, locale }: SectionProps<'philoso
             <Picture picture={card.picture} locale={locale} sizes="(min-width: 1024px) 33vw, 100vw" className="absolute inset-0" />
             {/* Desktop's fade (1275:57126) on both widths; the phone draws a grey one and no picture (spec #520, Departs from Figma row 6). */}
             <div aria-hidden className="absolute inset-0 bg-[linear-gradient(0deg,#00000099_0%,#00000000_66.827%)]" />
-            {/* 32px on 44px has no kit style: the drawn size in the kit's font (Departs from Figma row 4). */}
-            <h3 className="relative text-body-20 lg:text-[32px] lg:leading-11">{card.title[locale]}</h3>
+            {/* 32px on 44px has no kit style: the drawn size in the kit's font (Departs from Figma row 4).
+                `text-wrap`: the frame breaks "Tự nhiên để là chính / mình", not in two even lines as the site's headings do. */}
+            <h3 className="relative text-wrap text-body-20 lg:text-[32px] lg:leading-11">{card.title[locale]}</h3>
             <p className="relative text-body-14 lg:text-body-18">{card.text[locale]}</p>
           </li>
         ))}
