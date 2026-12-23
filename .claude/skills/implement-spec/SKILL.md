@@ -29,7 +29,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 **Implementer subagents** should be run in the background where possible for maximum concurrency.
 
-**Models and effort (owner, 21 Dec):** implementer and merger subagents run on Sonnet; the fixer runs on Opus; the code review runs on Opus; trivial chores run on Haiku. Ticket implementers, mergers, reviewers and fixers run at high effort. Builders in small fix rounds (owner feedback on already built work) run at medium (owner, 22 Dec). The Agent tool has an `effort` parameter, so pass that `effort` with the `model` wherever a subagent is started (the owner's instruction is the explicit ask that parameter requires).
+**Models and effort (owner, 21 Dec; Opus builders 23 Dec):** implementer and merger subagents run on Opus (on Sonnet when the session is told to save usage); the fixer runs on Opus; the code review runs on Opus; trivial chores run on Haiku. Ticket implementers, mergers, reviewers and fixers run at high effort. Builders in small fix rounds (owner feedback on already built work) run at medium (owner, 22 Dec). The Agent tool has an `effort` parameter, so pass that `effort` with the `model` wherever a subagent is started (the owner's instruction is the explicit ask that parameter requires).
 
 **Context:** the orchestrator and every subagent follow [the context rules](../../../docs/agents/context-rules.md).
 
