@@ -7,6 +7,9 @@ import { parseWalletTab } from '@/lib/vouchers/wallet';
 import { firstParam } from '@/lib/utils/search-params';
 import { readAccount } from '../read-account';
 import { VouchersView } from './vouchers-view';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/account/vouchers', listed: false, title: (dict) => dict.vouchers.title });
 
 /** `/account/vouchers?tab=`: the tab is the address, so Back returns to it; a malformed one reads as "Có thể dùng" (ADR 0039). */
 export default async function VoucherWalletPage({ params, searchParams }: {

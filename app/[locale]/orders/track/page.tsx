@@ -9,10 +9,14 @@ import { normalizeOrderCode, type PublicOrder } from '@/lib/api/schemas/orders';
 import { withProducts } from '@/components/commerce/history-lines';
 import { PageTransition } from '@/components/layout/page-transition';
 import { TrackOrderView } from './track-view';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
 // The Order Code is the credential (ADR-0022) and sits in this page's URL —
 // keep it out of the Referer header of anything the page links to or loads.
-export const metadata: Metadata = { referrer: 'no-referrer' };
+const titled = fixedPageMetadata({ path: '/orders/track', listed: false, title: (dict) => dict.nav.orderTracking });
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { ...(await titled(props)), referrer: 'no-referrer' };
+}
 
 /**
  * Through the same-origin route rather than the orders resource directly: an

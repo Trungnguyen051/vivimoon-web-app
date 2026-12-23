@@ -25,7 +25,25 @@ const SAMPLES = {
 const QUERIES = { '/orders/track': '?code=VVM-SEED0001', '/checkout/success': '?code=VVM-SEED0001' };
 /** Routes that are not meant to answer 200. Every other one must, to one of the two visitors: a stale sample is not a pass. */
 const EXPECTED = { '/[...rest]': 404, '/account': 307, '/forgot-password': 307, '/sign-in': 307, '/sign-up': 307, '/support/faq': 308 };
+/** Pages search engines may not list, and everything under them (spec #526); in English no page is listed. A 404 always carries the mark. */
+const UNLISTED = ['/account', '/cart', '/checkout', '/orders/track', '/search', '/[...rest]'];
+const LOCALES = ['vi', 'en'];
 const MEMBER = { identifier: '0912345678', password: 'vivimoon123' };
+
+/** What the page's HTML says to a browser tab, a screen reader and a crawler, against what it should. */
+function headFaults(route, locale, html) {
+  const isUnlisted = locale !== 'vi' || UNLISTED.some((path) => route === path || route.startsWith(`${path}/`));
+  const lang = html.match(/<html[^>]*\slang="([^"]*)"/)?.[1];
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+  // Next marks a 404 itself, `noindex` alone.
+  const isNoindex = html.includes(`<meta name="robots" content="${route === '/[...rest]' ? 'noindex' : 'noindex, nofollow'}"/>`);
+  return [
+    // Next sends a 404 as an empty shell that the browser fills in, `lang` with it.
+    route !== '/[...rest]' && lang !== locale && `lang is ${lang}`,
+    title.endsWith(' | Vivimoon') === (route === '/home') && `the title is "${title}"`,
+    isNoindex !== isUnlisted && (isUnlisted ? 'no noindex mark' : 'a noindex mark on a listed page'),
+  ].filter(Boolean);
+}
 
 const routes = readdirSync(PAGES, { recursive: true })
   .filter((file) => path.basename(file) === 'page.tsx')
@@ -58,24 +76,31 @@ try {
       failures.push(`${route}: no sample address, add one to SAMPLES`);
       continue;
     }
-    for (const address of QUERIES[route] ? [url, url + QUERIES[route]] : [url]) {
+    for (const address of (QUERIES[route] ? [url, url + QUERIES[route]] : [url]).flatMap((path) => LOCALES.map((locale) => `/${locale}${path}`))) {
       const answered = [];
       for (const headers of [{}, { cookie }]) {
         const before = log.length;
-        // shortcut: Vietnamese only; add `en` if a page ever differs by locale in what its server renders.
-        const response = await fetch(`${BASE}/vi${address === '/' ? '' : address}`, { headers, redirect: 'manual' });
+        const response = await fetch(BASE + address, { headers, redirect: 'manual' });
         // Read to the end: an error inside a streamed part is logged after the status line.
-        await response.text();
+        const html = await response.text();
         answered.push(response.status);
         const logged = log.slice(before);
         if (response.status >= 500 || /⨯|Error:|digest:/.test(logged)) {
           failures.push(`${address} (${headers.cookie ? 'member' : 'signed out'}): ${response.status}\n${logged.slice(0, 600)}`);
+        }
+        if (response.status === 200 || response.status === 404) {
+          for (const fault of headFaults(route, address.slice(1, 3), html)) failures.push(`${address}: ${fault}`);
         }
       }
       const expected = EXPECTED[route] ?? 200;
       if (!answered.includes(expected)) failures.push(`${address}: expected ${expected}, answered ${answered.join(' and ')}`);
     }
   }
+
+  // A missing file at the top matches no route: `next.config.ts` answers it with our own 404, at its own address.
+  const missing = await fetch(`${BASE}/x.png`, { redirect: 'manual' });
+  const missingFaults = headFaults('/[...rest]', 'vi', await missing.text());
+  if (missing.status !== 404 || missingFaults.length) failures.push(`/x.png: answered ${missing.status} ${missingFaults.join(', ')}`);
 } finally {
   server.kill();
 }

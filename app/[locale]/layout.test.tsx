@@ -1,14 +1,17 @@
 import { useEffect } from 'react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { homePath, locales } from '@/lib/i18n/config';
+import { defaultLocale, homePath, locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { showToast } from '@/features/toast/toast-store';
 import { resetToasts } from '@/tests/toasts';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
-import LocaleLayout from './layout';
+import { siteMetadata } from '@/lib/seo/page-metadata';
+import LocaleLayout, { generateMetadata } from './layout';
 import HomePage from './home/page';
 
+// Next's compiler makes the fonts; here there is none.
+vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font' }) }));
 const nav = vi.hoisted(() => ({ pathname: '/vi' }));
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
@@ -27,10 +30,25 @@ vi.mock('@/features/session/session-sync', () => ({ SessionSync: stub('session-s
 
 const shell = ['bar', 'header'];
 
+/** The layout draws `<html>` itself, so it is rendered into the document and not into a `<div>`. */
+const renderDocument = (ui: React.ReactNode) => render(ui, { container: document });
+
 async function renderAt(locale: string, pathname: string) {
   nav.pathname = pathname;
-  return render(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
+  return renderDocument(await LocaleLayout({ children: <p data-testid="page" />, params: Promise.resolve({ locale }) }));
 }
+
+describe('the root layout', () => {
+  it.each(locales)('names the language in <html lang> in %s', async (locale) => {
+    await renderAt(locale, `/${locale}/stores`);
+    expect(document.documentElement).toHaveAttribute('lang', locale);
+  });
+
+  it.each(locales)("gives the site's title and description in %s, the default ones under no language", async (locale) => {
+    expect(await generateMetadata({ params: Promise.resolve({ locale }) })).toEqual(siteMetadata(locale));
+    expect(await generateMetadata({ params: Promise.resolve({ locale: 'images' }) })).toEqual(siteMetadata(defaultLocale));
+  });
+});
 
 describe('LocaleLayout', () => {
   afterEach(() => {
@@ -48,7 +66,7 @@ describe('LocaleLayout', () => {
   it.each(locales)('wraps the real Home page in %s with the footer and nothing else of the shell (#337)', async (locale) => {
     nav.pathname = `/${locale}/home`;
     const page = await HomePage({ params: Promise.resolve({ locale }) });
-    render(await LocaleLayout({ children: page, params: Promise.resolve({ locale }) }));
+    renderDocument(await LocaleLayout({ children: page, params: Promise.resolve({ locale }) }));
     expect(screen.getAllByRole('link')).toHaveLength(2);
     expect(screen.getByTestId('footer')).toBeInTheDocument();
     for (const id of shell) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
@@ -111,7 +129,7 @@ describe('LocaleLayout', () => {
       return null;
     }
     nav.pathname = '/vi/account';
-    render(await LocaleLayout({ children: <Toasts />, params: Promise.resolve({ locale: 'vi' }) }));
+    renderDocument(await LocaleLayout({ children: <Toasts />, params: Promise.resolve({ locale: 'vi' }) }));
     expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
   });
 

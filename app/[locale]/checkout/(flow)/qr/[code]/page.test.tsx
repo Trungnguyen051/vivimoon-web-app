@@ -7,10 +7,16 @@ vi.mock('@/lib/api/server-fetch', () => ({
   fetchViaSelf: async () => new Response(JSON.stringify({ ok: true, data: order }), { status: 200 }),
 }));
 
-const { default: QrTransferPage } = await import('./page');
+const { default: QrTransferPage, generateMetadata } = await import('./page');
 
 describe('QR page', () => {
   it('sends a cancelled order back to the cart instead of showing its code again', async () => {
     await expect(QrTransferPage({ params: Promise.resolve({ locale: 'vi', code: 'VVM-ABC123' }) })).rejects.toThrow('redirect /vi/cart');
+  });
+
+  it('keeps the code out of the Referer header, and the page out of search engines', async () => {
+    expect(await generateMetadata({ params: Promise.resolve({ locale: 'vi', code: 'VVM-ABC123' }) })).toEqual({
+      title: 'Thanh toán', referrer: 'no-referrer', robots: { index: false, follow: false },
+    });
   });
 });

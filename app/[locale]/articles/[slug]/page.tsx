@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
@@ -12,9 +13,18 @@ import { PageTransition } from '@/components/layout/page-transition';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { pageMetadata } from '@/lib/seo/page-metadata';
 
 /** How many related Articles show, however many the read returns (`2301:67448`, `1141:12809`). */
 const RELATED_SHOWN = 3;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) notFound();
+  const article = await editorial.getArticleBySlug(slug);
+  if (!article) notFound();
+  return pageMetadata({ locale, path: `/articles/${slug}`, title: article.title[locale], listed: true });
+}
 
 /**
  * One Article (`1091:1424`, phone `1141:12746`): the breadcrumb back to the Knowledge list, the title, its Reading Time and date,

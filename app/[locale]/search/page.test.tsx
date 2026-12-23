@@ -69,7 +69,7 @@ describe.each(locales)('the results page (%s)', (locale) => {
     // One wording per width; CSS shows one of them.
     expect(title).toHaveTextContent(fill(t.title, { q: 'Grày' }));
     expect(title).toHaveTextContent(fill(t.resultsFor, { q: 'Grày' }));
-    expect(await generateMetadata(propsAt(`/${locale}/search?q=Gr%C3%A0y`))).toEqual({ title: fill(t.title, { q: 'Grày' }) });
+    expect(await generateMetadata(propsAt(`/${locale}/search?q=Gr%C3%A0y`))).toEqual({ title: fill(t.title, { q: 'Grày' }), robots: { index: false, follow: false } });
   });
 
   it('shows the first lenses, then the first Articles, in the order received', async () => {
@@ -287,7 +287,7 @@ describe.each(locales)('the results page (%s)', (locale) => {
   it.each(['', '?q=', '?q=%20%20', '?tab=lens', `?q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('opens the product list without words (%s)', async (query) => {
     await expect(SearchPage(propsAt(`/${locale}/search${query}`)))
       .rejects.toMatchObject({ digest: expect.stringContaining(`;/${locale}/collection/all-lenses;`) });
-    expect(await generateMetadata(propsAt(`/${locale}/search${query}`))).toEqual({});
+    expect(await generateMetadata(propsAt(`/${locale}/search${query}`))).toEqual({ title: t.noWordsTitle, robots: { index: false, follow: false } });
   });
 
   it('takes the first of repeated words', async () => {

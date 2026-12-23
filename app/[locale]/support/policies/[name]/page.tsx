@@ -12,6 +12,7 @@ import { TitleBar } from '@/components/layout/title-bar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { pageMetadata } from '@/lib/seo/page-metadata';
 
 type PolicyPageProps = { params: Promise<{ locale: string; name: string }> };
 
@@ -26,7 +27,7 @@ async function readPolicy({ params }: PolicyPageProps) {
 
 export async function generateMetadata(props: PolicyPageProps): Promise<Metadata> {
   const { locale, policy } = await readPolicy(props);
-  return { title: policy.title[locale] };
+  return pageMetadata({ locale, path: `/support/policies/${policy.name}`, title: policy.title[locale], listed: true });
 }
 
 /**

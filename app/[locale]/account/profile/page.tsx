@@ -7,6 +7,9 @@ import { EDIT_BIRTHDAY } from '@/features/account-menu/rows';
 import { AccountInfo } from '../account-info';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/account/profile', listed: false, title: (dict) => dict.account.title });
 
 export default async function AccountPage({ params, searchParams }: {
   params: Promise<{ locale: string }>;

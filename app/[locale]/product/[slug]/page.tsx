@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
@@ -24,6 +25,15 @@ import {
 } from '@/components/ui/breadcrumb';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
+import { pageMetadata } from '@/lib/seo/page-metadata';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) notFound();
+  const product = await catalog.getProductBySlug(slug);
+  if (!product) notFound();
+  return pageMetadata({ locale, path: `/product/${slug}`, title: product.name, listed: true });
+}
 
 /**
  * The product page (spec #384). Its top follows 1095:26210 on desktop and 1129:2451 + 1129:2463 on a

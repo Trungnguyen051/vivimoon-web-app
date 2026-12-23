@@ -8,9 +8,13 @@ import { normalizeOrderCode, type PaymentOrder } from '@/lib/api/schemas/orders'
 import { catalog } from '@/lib/api/resources/catalog';
 import { SuccessView } from './success-view';
 import { PageTransition } from '@/components/layout/page-transition';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
 // The Order Code is the credential (ADR-0022) and sits in this URL: keep it out of Referer headers.
-export const metadata: Metadata = { referrer: 'no-referrer' };
+const titled = fixedPageMetadata({ path: '/checkout/success', listed: false, title: (dict) => dict.orderSuccess.title });
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { ...(await titled(props)), referrer: 'no-referrer' };
+}
 
 /** Through the route, not the resource: the placed order lives in its module instance (ADR-0002). `null` is "no such order". */
 async function readOrder(code: string): Promise<PaymentOrder | null> {

@@ -8,6 +8,9 @@ import { FavoritesGrid } from './favorites-grid';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/account/favorites', listed: false, title: (dict) => dict.favorites.title });
 
 export default async function FavoritesPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: raw } = await params;

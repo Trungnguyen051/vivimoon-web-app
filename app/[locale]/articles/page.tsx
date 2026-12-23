@@ -21,6 +21,9 @@ import { articleListHref, articleListPath, CARDS_PER_PAGE, readArticleList, ROWS
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { ShowMore } from './show-more';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/articles', listed: true, title: (dict) => dict.articles.title });
 
 /**
  * The Knowledge list, each width from its own frame (desktop `1088:1371`, phone `1141:12505`; ADR-0032). One address holds

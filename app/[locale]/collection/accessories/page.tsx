@@ -8,6 +8,7 @@ import { soleParam } from '@/lib/utils/search-params';
  * "Phụ kiện".
  */
 const { Page, generateMetadata } = emptyTitledPage(
+  '/collection/accessories',
   (dict, searchParams) => {
     const category = soleParam(searchParams.category);
     return isAccessoryCategory(category) ? dict.accessoryCategories[category] : dict.emptyPages.accessories;

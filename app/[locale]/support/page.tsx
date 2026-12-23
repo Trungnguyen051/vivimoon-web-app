@@ -10,10 +10,13 @@ import { policyPath } from '@/lib/support/policy-path';
 import { CardAccordion } from '@/components/commerce/card-accordion';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
 /** A contact line: icon and words, 14px over an 18px icon on a phone, 16px over 20px on desktop. */
 const CHANNEL =
   'flex w-fit items-center gap-2 rounded-sm text-body-14 text-primary-5 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:text-body-16 [&_svg]:size-4.5 [&_svg]:shrink-0 lg:[&_svg]:size-5';
+
+export const generateMetadata = fixedPageMetadata({ path: '/support', listed: true, title: (dict) => dict.nav.support });
 
 /**
  * The Support hub (`1330:72364`, phone `1358:27898`), the only FAQ (ADR-0032): a card for each Policy, every question with its
