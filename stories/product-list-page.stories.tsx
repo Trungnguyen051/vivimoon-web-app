@@ -57,6 +57,9 @@ const ZOOMS: Record<CardView, { size: number; left: number; top: number }> = {
 };
 
 const defaultPlay: Story['play'] = async ({ canvas }) => {
+  // Three equal buttons, also where the switch is too narrow for its labels, as in the phone story.
+  const widths = CARD_VIEWS.map((v) => canvas.getByRole('button', { name: dict.collection.views[v] }).getBoundingClientRect().width);
+  await expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.1);
   for (const v of CARD_VIEWS) {
     const picture = canvas.getByRole('button', { name: dict.collection.views[v] }).querySelector('img')!;
     const box = picture.parentElement!;

@@ -120,7 +120,8 @@ export function ListingViews({ dict, className }: { dict: Dictionary; className?
       {CARD_VIEWS.map((view) => {
         const { src, width, zoom } = VIEW_PICTURES[view];
         return (
-          <ToggleGroupItem key={view} value={view}>
+          // Three equal buttons, as drawn: the picture's box may not widen its own on a narrow phone.
+          <ToggleGroupItem key={view} value={view} className="min-w-0">
             <span className="relative size-6 shrink-0 overflow-hidden rounded-sm lg:size-8 lg:rounded-lg">
               <Image src={src} alt="" width={width} height={width} className={cn('absolute max-w-none', zoom)} />
             </span>
