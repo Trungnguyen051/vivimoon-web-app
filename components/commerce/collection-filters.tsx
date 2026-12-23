@@ -27,12 +27,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { FilterToggle } from '@/components/ui/filter-toggle';
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { cn } from '@/lib/utils/cn';
 import {
   clearFilters,
@@ -396,10 +391,10 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
 }
 
 /**
- * Mobile: "Bộ lọc" opens the kit's Sheet from the bottom (1253:44173, 1253:50001), titled
+ * Mobile: "Bộ lọc" opens the kit's Drawer (1253:44173, 1253:50001), titled
  * "Bộ lọc": the chips, the power box, the groups, and "Áp dụng" fixed at the bottom (1253:51651).
  * Picks, the power included, are held in the sheet and reach the address only on "Áp dụng",
- * where a changed power is also saved as the Default Rx; X drops them, and reopening shows the
+ * where a changed power is also saved as the Default Rx; X, like every other way to close, drops them, and reopening shows the
  * applied ones.
  *
  * @summary The product list's filters on a phone; on desktop use `CollectionFilters`.
@@ -419,19 +414,19 @@ export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
   const [held, setHeld] = useState(() => new URLSearchParams(params));
   const t = dict.filters.sidebar;
   return (
-    <Sheet
+    <Drawer
       open={open}
       onOpenChange={(next) => {
         if (next) setHeld(new URLSearchParams(params));
         setOpen(next);
       }}
     >
-      <SheetTrigger render={<FilterToggle className="h-10 gap-1.5 rounded-xl border-neutral-4 px-3" />}>
+      <DrawerTrigger render={<FilterToggle className="h-10 gap-1.5 rounded-xl border-neutral-4 px-3" />}>
         {t.title}
-      </SheetTrigger>
-      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[calc(100dvh-5rem)] gap-0 rounded-t-3xl">
-        <SheetTitle className="shrink-0 p-4 pr-12 text-body-20">{t.title}</SheetTitle>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+      </DrawerTrigger>
+      <DrawerContent closeLabel={dict.common.close} className="max-h-[calc(100dvh-5rem)] rounded-t-3xl">
+        <DrawerHeader><DrawerTitle className="text-body-20">{t.title}</DrawerTitle></DrawerHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-4">
           <FilterChipList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
           <PowerBox dict={dict} powers={powers} rx={powerIn(held)} onPick={(rx) => setHeld(setRx(held, rx))} />
           <FilterGroupList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
@@ -449,7 +444,7 @@ export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
             {dict.filters.apply}
           </Button>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }

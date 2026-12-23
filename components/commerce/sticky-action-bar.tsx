@@ -8,7 +8,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { cn } from '@/lib/utils/cn';
 import { useDesktop } from './use-desktop';
 
@@ -96,16 +96,16 @@ export function StickyActionBar({ details, ...face }: Omit<BarFaceProps, 'detail
         <BarFace {...face} detail={detail} />
       </div>
       {phone ? (
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" closeLabel={face.dict.common.close} className="gap-0">
-            <SheetHeader className="px-4 py-3"><SheetTitle>{face.dict.cart.paymentDetails}</SheetTitle></SheetHeader>
+        <Drawer open={open} onOpenChange={setOpen}>
+          <DrawerContent closeLabel={face.dict.common.close} className="[--drawer-x-top:27px]">
+            <DrawerHeader className="pt-6 pb-3"><DrawerTitle>{face.dict.cart.paymentDetails}</DrawerTitle></DrawerHeader>
             <div className="px-4 pt-1 pb-4">{details}</div>
             {/* The bar again, as 1135:9715 draws it inside the sheet: the page's own is dimmed and inert behind the open dialog. */}
             <div className={cn(base, 'border-t border-neutral-5')}>
               <BarFace {...face} detail={detail} onAction={() => setOpen(false)} />
             </div>
-          </SheetContent>
-        </Sheet>
+          </DrawerContent>
+        </Drawer>
       ) : null}
     </>
   );

@@ -4,6 +4,7 @@ import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { useGuestRxStore } from '@/features/session/default-rx';
+import { scrollsBeforeItCloses, swipeCloses } from '@/components/ui/drawer-play';
 import { hintLetsGo } from './power-hint-play';
 import { QuickAdd } from './quick-add';
 
@@ -13,7 +14,7 @@ const lens = (await mockCatalog.getProductBySlug('savage-gray'))!;
 
 /**
  * Quick-add, fed by the mock read: the kit's Dialog on desktop (`1095:20870`, `1095:22102`) and its
- * bottom Sheet on mobile (`1127:1444`, `1127:1969`). Each story taps the card's "Thêm vào giỏ";
+ * Drawer on mobile (`1127:1444`, `1127:1969`). Each story taps the card's "Thêm vào giỏ";
  * quick-add renders in a portal, outside the story's canvas.
  */
 const meta = {
@@ -84,7 +85,7 @@ export const MobilePair: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
     const quickAdd = await opened({ canvas, userEvent });
-    await expect(quickAdd).toHaveAttribute('data-side', 'bottom');
+    await expect(quickAdd).toHaveAttribute('data-slot', 'drawer-content');
     await escapeClosesOnlyTheHint({ userEvent }, quickAdd);
     await hintLetsGo(userEvent, quickAdd);
     await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
@@ -100,5 +101,18 @@ export const MobileSingle: Story = {
     await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
     await expect(screen.getByRole('group', { name: dict.rx.power })).toBeVisible();
     await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.addToCart })).toBeVisible());
+  },
+};
+
+/** @summary Check on a small phone that quick-add closes by a swipe down, and that its long body scrolls first. */
+export const SwipeClosesMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas, userEvent }) => {
+    await swipeCloses(await opened({ canvas, userEvent }), screen.getByRole('heading', { name: dict.quickAdd.title }));
+    const sheet = await opened({ canvas, userEvent });
+    // The height a 375 by 667 phone leaves it: 92% of the screen.
+    sheet.style.maxHeight = '613px';
+    await scrollsBeforeItCloses(sheet, screen.getByRole('link', { name: dict.collection.card.details }).closest<HTMLElement>('.overflow-y-auto')!);
+    (document.activeElement as HTMLElement).blur();
   },
 };

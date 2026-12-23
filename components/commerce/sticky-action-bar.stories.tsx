@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, screen, waitFor, within } from 'storybook/test';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { swipeCloses } from '@/components/ui/drawer-play';
 import { CartTotals } from './cart-totals';
 import { StickyActionBar } from './sticky-action-bar';
 
@@ -79,6 +80,23 @@ export const SheetOpen: Story = {
     // The sheet fades in; it is visible once it has settled.
     await waitFor(() => expect(within(sheet).getByText(dict.cart.productDiscount)).toBeVisible());
     await expect(within(sheet).getByRole('button', { name: new RegExp(dict.cart.showDetails) })).toHaveAttribute('aria-expanded', 'true');
+  },
+};
+
+/** @summary Check on a phone that a swipe down closes "Chi tiết thanh toán" and gives focus back to the bar's chevron. */
+export const SwipeClosesMobile: Story = {
+  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
+  parameters: { a11y: { test: 'todo' } },
+  args: { details },
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas, userEvent }) => {
+    const chevron = canvas.getByRole('button', { name: new RegExp(dict.cart.showDetails) });
+    await userEvent.click(chevron);
+    const sheet = await screen.findByRole('dialog', { name: dict.cart.paymentDetails });
+    await waitFor(() => expect(sheet).toContainElement(document.activeElement as HTMLElement));
+    await swipeCloses(sheet, screen.getByRole('heading', { name: dict.cart.paymentDetails }));
+    await waitFor(() => expect(chevron).toHaveFocus());
+    chevron.blur();
   },
 };
 

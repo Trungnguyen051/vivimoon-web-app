@@ -1,41 +1,35 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { Button } from './button';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './sheet';
+import { expect, screen, waitFor } from 'storybook/test';
+import { Sheet, SheetContent, SheetTitle } from './sheet';
 
-/**
- * Bottom sheet values (#276) from the Finalize UI Mobile frames 1127:2342, 1135:9691 and
- * 1140:12327 (r20 top corners, 36x4 grabber, Title/20 header, X 24). Rendered open.
- */
+/** A side panel over the dimmed page. The site's own are the phone menu (`Layout/MobileNav`) and the Account Menu (`1250:42420`), each with its story. */
 const meta = {
   title: 'Kit/Sheet',
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, layout: 'fullscreen' },
-} satisfies Meta;
+  component: Sheet,
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta<typeof Sheet>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
 /**
- * The open bottom sheet with a header and a primary action, as the Finalize UI OTP frame draws it.
- * Copy it for any confirmation that interrupts a mobile flow.
+ * Copy it for a menu or details beside the page. A phone's bottom sheet is `Drawer`.
  *
- * @summary Open bottom sheet with title, description and action.
+ * @summary Open side panel with a title and its X.
  */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   render: () => (
     <div className="h-[600px] bg-white">
       <Sheet open>
-        <SheetContent side="bottom" closeLabel="Close">
-          <SheetHeader className="pb-1">
-            <SheetTitle>Xác thực OTP</SheetTitle>
-            <SheetDescription>Vui lòng nhập mã OTP được gửi về ZALO/ Số điện thoại 0938123123</SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pb-8">
-            <Button className="w-full">Xác nhận</Button>
-          </div>
+        <SheetContent closeLabel="Close" className="p-4">
+          <SheetTitle>Menu</SheetTitle>
+          <p>What the panel holds.</p>
         </SheetContent>
       </Sheet>
     </div>
   ),
+  play: async () => {
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Menu' })).toBeVisible());
+  },
 };

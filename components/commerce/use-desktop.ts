@@ -9,9 +9,9 @@ const subscribe = (onChange: () => void) => {
 };
 
 /**
- * The kit's desktop, `lg` and up, where quick-add opens as a Dialog rather than a bottom Sheet
+ * The kit's desktop, `lg` and up, where quick-add opens as a Dialog rather than a Drawer
  * (spec #384). The server can't know the width, so it renders as desktop; while closed, the Dialog
- * and the Sheet render the same.
+ * and the Drawer render the same.
  */
 export function useDesktop(): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(LG_UP).matches, () => true);

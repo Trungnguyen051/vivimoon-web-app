@@ -723,7 +723,7 @@ describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh to
         ['the chevron', (sheet) => { fireEvent.click(within(sheet).getByRole('button', { name: new RegExp(dict.cart.showDetails) })); }],
         ['the close button', (sheet) => { fireEvent.click(within(sheet).getByRole('button', { name: dict.common.close })); }],
         ['Escape', async () => { await userEvent.keyboard('{Escape}'); }],
-        ['a tap outside', async () => { await userEvent.click(document.querySelector('[data-slot="sheet-overlay"]')!); }],
+        ['a tap outside', async () => { await userEvent.click(document.querySelector('[data-slot="drawer-overlay"]')!); }],
       ];
       for (const [, close] of closers) {
         const view = await open(priced(), locale);

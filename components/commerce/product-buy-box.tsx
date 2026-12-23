@@ -4,7 +4,7 @@ import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { CartLine } from '@/features/cart/cart.types';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { showToast } from '@/features/toast/toast-store';
 import { isSingleRx } from '@/lib/api/schemas/rx';
 import { chipPower } from '@/lib/products/rx-ranges';
@@ -68,7 +68,7 @@ export function ProductBuyBox({ product, locale, dict, children }: {
 }
 
 /**
- * The phone's "Chọn độ cận" sheet (1129:4497): the kit's bottom Sheet with the lens's picture, name,
+ * The phone's "Chọn độ cận" sheet (1129:4497): the kit's Drawer with the lens's picture, name,
  * price and spec line, the buy box in its sheet placement and both buttons pinned; no "Chi tiết".
  *
  * @summary The product page's power sheet, opened by `ProductBuyBox`'s bar; a card's or cart row's sheet is `QuickAdd`.
@@ -82,13 +82,13 @@ export function PowerSheet({ open, onOpenChange, product, locale, dict, box, onA
   onAdded: OnAdded;
 }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" closeLabel={dict.common.close} className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-3xl">
-        <SheetHeader>
-          <SheetTitle className="text-body-16 text-neutral-2">{dict.pdp.chooseRx}</SheetTitle>
-        </SheetHeader>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent closeLabel={dict.common.close} className="max-h-[92dvh] rounded-t-3xl [--drawer-x-top:24px]">
+        <DrawerHeader className="pt-6 pb-3">
+          <DrawerTitle className="text-body-16 text-neutral-2">{dict.pdp.chooseRx}</DrawerTitle>
+        </DrawerHeader>
         <MobileBody product={product} locale={locale} dict={dict} onClose={() => onOpenChange(false)} sheet={{ box, onAdded }} />
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
