@@ -9,6 +9,7 @@ import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { lineKey } from '@/lib/cart/line-key';
 import { useCartStore } from '@/features/cart/cart-store';
+import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import type { CartLine } from '@/features/cart/cart.types';
@@ -30,7 +31,7 @@ const accessoryLine: CartLine = {
  * overrides it with `msw.use(...)` (see `PricingFailedDesktop`).
  * Empty cart: desktop `1098:69992`, mobile `1131:7777`. Guest `1097:60295` / `1131:8066`, member `1098:73131` / `1136:10236`.
  *
- * @summary The whole cart page for the by-eye check: empty, nothing ticked, a guest's or a member's lines, a line no longer sold, pricing failed.
+ * @summary The whole cart page for the by-eye check: empty, nothing or only some lines ticked, a guest's or a member's lines, a line no longer sold, pricing failed.
  */
 const meta = {
   title: 'Cart/CartPage',
@@ -114,6 +115,48 @@ const pricedPlay: NonNullable<Story['play']> = async ({ canvas }) => {
   await waitFor(() => expect(canvas.getAllByText(formatPrice(lensLine.unitPrice, 'VND', 'vi')).length).toBeGreaterThan(0));
   await waitFor(() => expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toBeEnabled());
   await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toBeVisible();
+};
+
+/** Two unticked lines: "Chọn tất cả" goes from none to some to all, and back to some for the picture. */
+const someTicked: Story = {
+  beforeEach: cartOf([lensLine, accessoryLine], { unticked: [lensLine.lineKey, accessoryLine.lineKey] }),
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    const all = canvas.getByRole('checkbox', { name: fill(dict.cart.selectAll, { count: 2 }) });
+    const box = (line: CartLine) => canvas.getByRole('checkbox', { name: (name) => name.includes(line.name) });
+    await expect(all).not.toBeChecked();
+    await expect(all).not.toBePartiallyChecked();
+    await userEvent.click(box(lensLine));
+    await expect(all).toBePartiallyChecked();
+    await userEvent.click(all);
+    await expect(all).toBeChecked();
+    await expect(box(accessoryLine)).toBeChecked();
+    await userEvent.click(box(accessoryLine));
+    await expect(all).toBePartiallyChecked();
+    (document.activeElement as HTMLElement).blur();
+    await pricedPlay(context);
+  },
+};
+
+/**
+ * Use to check a cart the shopper is buying only part of: the totals count the ticked line alone, and "Chọn tất cả" shows the
+ * dash, which Figma does not draw (spec #446).
+ *
+ * @summary A cart with one of its two lines ticked, at 1440.
+ */
+export const SomeTickedDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  ...someTicked,
+};
+
+/**
+ * Use to check the same partly ticked cart at 375, where the box sits at the top of its line.
+ *
+ * @summary A cart with one of its two lines ticked, on a phone.
+ */
+export const SomeTickedMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  ...someTicked,
 };
 
 /** @summary A guest's cart with one lens pair priced by the server, with the sign-in banner, at 1440, against `1097:60295`. */

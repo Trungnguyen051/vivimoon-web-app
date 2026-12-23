@@ -975,6 +975,21 @@ describe('CartPage: the main seam, review gaps (#399)', () => {
     await waitFor(() => expect(bodies.at(-1)!.lines.map((l) => l.lineKey)).toEqual(['Aqua', 'Hazel']), { timeout: 2000 });
   });
 
+  it('"Chọn tất cả" is mixed while only some lines are ticked, and pressing it then ticks every line (#450)', async () => {
+    realPricing();
+    useCartStore.setState({ lines: [lens('Aqua', 'p-aqua-daily-30'), lens('Hazel', 'p-hazel-monthly-brown-30')], unticked: ['Aqua', 'Hazel'], hydrated: true });
+    await renderCartPage();
+    const all = screen.getByRole('checkbox', { name: 'Select all (2)' });
+    expect(all).not.toBeChecked();
+    expect(all).not.toBePartiallyChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Aqua' }));
+    expect(all).toBePartiallyChecked();
+    fireEvent.click(all);
+    expect(all).toBeChecked();
+    expect(all).not.toBePartiallyChecked();
+    expect(useCartStore.getState().unticked).toEqual([]);
+  });
+
   it('draws every Gift tied to a ticked product under its line, not only the first', async () => {
     const gift = (variantId: string, name: string) => ({ productId: variantId, variantId, name, quantity: 1, lineTotal: 0 as const, reason: 'product' as const, forProductId: 'p1' });
     mockedApiRequest.mockResolvedValue({

@@ -152,7 +152,7 @@ const edit = (index: number, isDefault: boolean): Story => ({
     const box = dialog.getByRole('checkbox', { name: book.setDefault });
     if (isDefault) {
       await expect(box).toBeChecked();
-      await expect(box).toBeDisabled();
+      await expect(box).toHaveAttribute('aria-disabled', 'true');
       await expect(dialog.queryByRole('button', { name: book.remove })).not.toBeInTheDocument();
     } else {
       await expect(box).not.toBeChecked();
