@@ -44,18 +44,22 @@ export function sphSteps(): number[] {
 
 /**
  * Display form of an sph power: always two decimals, always signed except
- * plano. Lives here rather than in a component because the selector's options
- * and the cart/order line summaries must render the same power identically —
- * if they drift, a shopper sees a line labelled with a power the selector
- * never offered.
+ * plano. Only the cart, checkout and order line summaries write a power this
+ * way ("−2.50"); a chip, a select and the added toast use `chipPower`.
  */
 export function formatSph(v: number): string {
   if (v === 0) return '0.00';
   return `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 }
 
-/** A power as the chips and the product list's power box write it (spec #365, #384): the magnitude, no trailing zeros. */
-export const chipPower = (sph: number): string => String(Math.abs(sph));
+/**
+ * A power as the chips, the cart line's selects, the product list's power box and the added toast write it, after the
+ * Shopee shop (spec #526): the magnitude, a whole one with ".0" ("1.0"), 0 as "0". Text only: the value stays the `sph`.
+ */
+export function chipPower(sph: number): string {
+  const power = Math.abs(sph);
+  return power !== 0 && Number.isInteger(power) ? power.toFixed(1) : String(power);
+}
 
 /** Multifocal only. Contact multifocals ship banded, not as a numeric ADD. */
 export const addBands = ['LOW', 'MID', 'HIGH'] as const;

@@ -130,7 +130,7 @@ describe('CartLineItem', () => {
       expect(screen.getByRole('combobox', { name: viDict.pdp.buyAs })).toHaveTextContent('Mua theo đôi');
       const eyes = screen.getAllByRole('combobox').slice(1);
       expect(eyes.map((e) => e.getAttribute('aria-label'))).toEqual([viDict.rx.leftEye, viDict.rx.rightEye]);
-      expect(eyes.map((e) => e.textContent)).toEqual(['2.5', '3']);
+      expect(eyes.map((e) => e.textContent)).toEqual(['2.5', '3.0']);
     });
 
     it('a single lens has one power select', () => {
@@ -146,7 +146,7 @@ describe('CartLineItem', () => {
       renderPair({ onEdit });
       await userEvent.click(screen.getByRole('combobox', { name: viDict.rx.rightEye }));
       const options = await screen.findAllByRole('option');
-      expect(options.map((o) => o.textContent)).toEqual(['0', '2.5', '3', '3.5']);
+      expect(options.map((o) => o.textContent)).toEqual(['0', '2.5', '3.0', '3.5']);
       expect(options[3]).toHaveAttribute('aria-disabled', 'true');
       await userEvent.click(options[1]);
       expect(onEdit).toHaveBeenCalledWith(pair.lineKey, expect.objectContaining({ rx: expect.objectContaining({ right: { sph: -2.5 } }) }));

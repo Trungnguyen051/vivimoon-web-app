@@ -9,6 +9,7 @@ import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { useCartBadgeHold } from '@/features/cart/fly-to-cart';
+import { chipPower } from '@/lib/products/rx-ranges';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { track } from '@/lib/analytics/analytics';
@@ -81,7 +82,7 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
 
   it('shows a grid per eye for a pair and one "Độ cận" grid for one lens, each a chip per power of the read', async () => {
     renderBox();
-    const labels = POWERS.map((p) => String(Math.abs(p.sph)));
+    const labels = POWERS.map((p) => chipPower(p.sph));
     expect(grid(dict.rx.leftGrid).getAllByRole('button').map((b) => b.textContent)).toEqual(labels);
     expect(grid(dict.rx.rightGrid).getAllByRole('button').map((b) => b.textContent)).toEqual(labels);
     expect(screen.queryByRole('group', { name: dict.rx.power })).not.toBeInTheDocument();
@@ -91,10 +92,10 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
     expect(screen.queryByRole('group', { name: dict.rx.leftGrid })).not.toBeInTheDocument();
   });
 
-  it('writes each power as its magnitude with no trailing zeros', () => {
+  it('writes each power as its magnitude, a whole one with ".0"', () => {
     renderBox();
     expect(chip(dict.rx.leftGrid, '1.25')).toBeInTheDocument();
-    expect(chip(dict.rx.leftGrid, '8')).toBeInTheDocument();
+    expect(chip(dict.rx.leftGrid, '8.0')).toBeInTheDocument();
     expect(grid(dict.rx.leftGrid).queryByRole('button', { name: /-|\.00|\.50/ })).not.toBeInTheDocument();
   });
 
@@ -131,9 +132,9 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
   it('picks each eye on its own', async () => {
     renderBox();
     await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
-    await userEvent.click(chip(dict.rx.rightGrid, '3'));
+    await userEvent.click(chip(dict.rx.rightGrid, '3.0'));
     expect(picked(dict.rx.leftGrid)).toEqual(['2.5']);
-    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3.0']);
   });
 
   it('keeps the left power when switching unit', async () => {
@@ -184,7 +185,7 @@ describe('AddToCart — the starting powers (spec #384)', () => {
     useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -3.5, right: -3 } });
     renderBox();
     expect(picked(dict.rx.leftGrid)).toEqual(['0']);
-    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3.0']);
   });
 
   it("takes a guest's power once it loads from the device", async () => {
@@ -192,7 +193,7 @@ describe('AddToCart — the starting powers (spec #384)', () => {
     useSessionStore.getState().setUser(null);
     renderBox();
     expect(await grid(dict.rx.leftGrid).findByRole('button', { name: '1.25', pressed: true })).toBeInTheDocument();
-    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3.0']);
   });
 
   it('takes a Default Rx that loads late when the shopper has not picked', () => {
@@ -200,7 +201,7 @@ describe('AddToCart — the starting powers (spec #384)', () => {
     expect(picked(dict.rx.leftGrid)).toEqual(['0']);
     act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
     expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
-    expect(picked(dict.rx.rightGrid)).toEqual(['3']);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3.0']);
   });
 
   it('counts a press on the chosen power as a pick, so a Default Rx that loads late does not move it', async () => {
@@ -212,9 +213,9 @@ describe('AddToCart — the starting powers (spec #384)', () => {
 
   it('keeps what the shopper picked when a Default Rx loads late', async () => {
     renderBox();
-    await userEvent.click(chip(dict.rx.leftGrid, '8'));
+    await userEvent.click(chip(dict.rx.leftGrid, '8.0'));
     act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
-    expect(picked(dict.rx.leftGrid)).toEqual(['8']);
+    expect(picked(dict.rx.leftGrid)).toEqual(['8.0']);
     expect(picked(dict.rx.rightGrid)).toEqual(['0']);
   });
 });
@@ -289,7 +290,7 @@ describe('AddToCart — the line (spec #384)', () => {
   it('builds a pair line on the first variant, with the lineKey it had before the chips', async () => {
     renderBox();
     await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
-    await userEvent.click(chip(dict.rx.rightGrid, '3'));
+    await userEvent.click(chip(dict.rx.rightGrid, '3.0'));
     await userEvent.click(addButton());
     const [line] = useCartStore.getState().lines;
     expect(line).toMatchObject({
@@ -307,6 +308,19 @@ describe('AddToCart — the line (spec #384)', () => {
     const [line] = useCartStore.getState().lines;
     expect(line).toMatchObject({ variantId: 'v1', purchaseUnit: 'single', rx: { sph: -1.25 }, unitPrice: 110_000 });
     expect(line.lineKey).toBe('v1~single~sph.-1.25');
+  });
+
+  it('sends the number -1 for the chip written "1.0": the line, its key and the buy-now line (#539)', async () => {
+    renderBox(makeProduct({ powers: [{ sph: 0, available: true }, { sph: -1, available: true }] }));
+    await userEvent.click(unitButton('single'));
+    await userEvent.click(chip(dict.rx.power, '1.0'));
+    await userEvent.click(addButton());
+    const [line] = useCartStore.getState().lines;
+    expect(line.rx).toEqual({ sph: -1 });
+    expect(line.lineKey).toBe('v1~single~sph.-1.00');
+    await waitFor(() => expect(toasts()).toEqual([{ tone: 'success', message: 'Added Hazel (1.0) to your cart' }]));
+    await userEvent.click(buyNowButton());
+    expect(useCartStore.getState().buyNowLine?.rx).toEqual({ sph: -1 });
   });
 
   it('adds once for two clicks in the same task: the synchronous double-submit guard', () => {
