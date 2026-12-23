@@ -70,7 +70,7 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
                   <>
                     {entry.answer[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
                     {entry.links.length > 0 ? (
-                      <ul aria-label={t.answerLinks} className="mt-2.5 flex flex-col gap-1">
+                      <ul aria-label={t.answerLinks} className="flex flex-col gap-1">
                         {entry.links.map((link) => (
                           <li key={link.href}><Link href={`/${locale}${link.href}`}>{link.label[locale]}</Link></li>
                         ))}
