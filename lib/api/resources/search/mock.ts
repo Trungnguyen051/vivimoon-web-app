@@ -48,7 +48,9 @@ export const mockSearch = {
    */
   async getResults(query: SearchQuery): Promise<SearchResults> {
     const { q, tab, sort = 'default', page: asked = 1 } = searchQuerySchema.parse(query);
-    const [allLenses, allArticles] = await Promise.all([catalog.listProducts({ sort }), editorial.listArticles()]);
+    const [allLenses, { featured, articles: others }] = await Promise.all([catalog.listProducts({ sort }), editorial.listArticles()]);
+    // A Search looks through every Article, the featured one in its place by date.
+    const allArticles = [...(featured ? [featured] : []), ...others].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     const named = (lens: Product) => Number(includesEveryWord(lens.name, q));
     const lenses = allLenses.filter((lens) => matchesSearch(lens, q));
     if (sort === 'default') lenses.sort((a, b) => named(b) - named(a));

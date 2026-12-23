@@ -1,11 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Article } from '@/lib/api/schemas/editorial';
-import { readingMinutes } from '@/lib/editorial/reading-time';
+import { minutesAndDate } from '@/lib/editorial/minutes-and-date';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
-import { formatDate } from '@/lib/utils/format';
 
 /**
  * An Article as a row on a phone's Knowledge pages (`1141:12655`; under an Article `1141:12811`): picture, its Reading Theme's
@@ -32,7 +30,7 @@ export function KnowledgeArticleRow({ article, locale, dict }: {
         <span className="text-body-12 text-primary-4 uppercase">{t.readingThemesShort[article.readingTheme]}</span>
         <span className="text-body-14 text-neutral-1">{article.title[locale]}</span>
         <span className="text-body-12 text-neutral-3">
-          {article.author} · {fill(t.readingTime, { count: readingMinutes(article.body[locale]) })} · {formatDate(article.publishedAt)}
+          {article.author} · {minutesAndDate(article, locale, t.readingTime)}
         </span>
       </span>
     </Link>

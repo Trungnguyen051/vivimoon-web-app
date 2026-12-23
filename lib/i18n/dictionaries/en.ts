@@ -59,10 +59,9 @@ export const en = {
     },
   },
   newsletter: {
-    title: 'The weekly digest from Vivimoon',
-    subtitle: 'Wearing tips, new colours and subscriber-only offers — one email a week.',
+    title: 'New articles every week',
+    subtitle: 'Wearing tips, new looks and offers – no spam, promise.',
     emailLabel: 'Your email',
-    emailPlaceholder: 'you@email.com',
     submit: 'Subscribe',
     pending: 'Sending…',
     success: "You're in. This week's digest will land in your inbox.",
@@ -70,8 +69,9 @@ export const en = {
     invalid: 'That does not look like an email address.',
   },
   articles: {
+    eyebrow: 'Knowledge corner',
     title: 'Knowledge',
-    subtitle: 'From your very first lens to the day you graduate — Vivimoon tells you everything.',
+    subtitle: 'From your very first lens to the day you graduate – Vivimoon tells you everything.',
     /* The chip row. `allThemes` is the absence of a filter, not a seventh Reading Theme. */
     allThemes: 'All',
     readingThemes: {
@@ -92,20 +92,22 @@ export const en = {
     } satisfies Record<ReadingTheme, string>,
     filterLabel: 'Filter articles by subject',
     searchLabel: 'Search articles',
-    searchPlaceholder: 'What are you wondering about?',
+    searchPlaceholder: 'Search articles…',
     sortLabel: 'Sort',
     sorts: { newest: 'Newest', oldest: 'Oldest' },
-    /* Positional, not a judgement: this is whichever article the current query puts
-       first, so the design's "NỔI BẬT" would claim an editorial choice nobody made. */
-    leadEyebrow: 'Leading the list',
-    gridTitle: 'More articles',
+    featured: 'Featured',
+    readNow: 'Read now',
+    listTitle: 'Latest articles',
     showMore: 'Show more articles',
     readingTime: '{count} min read',
     makeupLooksTitle: 'How these lenses look on a face',
     articleCrumb: 'Article',
     relatedTitle: 'Related articles',
-    noResults: 'No articles here yet',
-    showAll: 'Show all articles',
+    quizCta: {
+      title: 'First time wearing lenses? Let us suggest a pair',
+      body: 'Answer {count} quick questions and Vivimoon picks a design that suits your eyes.',
+      button: 'Take the lens quiz',
+    },
   },
   brandStory: {
     headingLine1: 'Born in Korea',

@@ -38,7 +38,7 @@ export const localizedBlocksSchema = z.object({ vi: blocksSchema, en: blocksSche
 
 /**
  * The subject an Article is grouped under (GLOSSARY.md). It files Articles and nothing else:
- * the Knowledge index's chips, a card's eyebrow, a row's short label (ADR-0032).
+ * the Knowledge list's chips, the Lead Article's eyebrow, a row's short label (ADR-0032).
  *
  * Named Reading Theme rather than Topic because the Support section's Topic files FAQ
  * Entries and Guides; the two are separated by what they file, and one word across both
@@ -106,15 +106,30 @@ export const makeupLookSchema = z.object({
 export const articleSortSchema = z.enum(['newest', 'oldest']);
 
 /**
- * The Knowledge index's URL state. The chip row, the search box and the sort control are
- * three spellings of this one query, which is why filtering lives in the resource rather
- * than in the page.
+ * What the Knowledge list asks for. The chip row, the search box and the sort control are three spellings of this one
+ * query, which is why filtering lives in the resource rather than in the page.
  */
 export const articleQuerySchema = z.object({
   readingTheme: readingThemeSchema.optional(),
   /** Free text. Matched across every locale, so a search never depends on which one is open. */
   q: z.string().optional(),
   sort: articleSortSchema.optional(),
+  /** Where the window opens in the list, from 0; the list's start without it. */
+  start: z.number().int().min(0).optional(),
+  /** How many Articles the window holds; without it, all that follow. */
+  size: z.number().int().min(1).optional(),
+});
+
+/**
+ * What the list read returns (spec #499). `featured` is the Lead Article, apart from the list and never in it; while a
+ * Reading Theme or a search narrows the list it is null, and the featured Article is a match like any other.
+ */
+export const articleListSchema = z.object({
+  featured: articleSchema.nullable(),
+  /** The Articles of the asked window. */
+  articles: z.array(articleSchema),
+  /** How many Articles the whole list holds, the featured one left out. */
+  total: z.number().int().min(0),
 });
 
 export type BodyBlock = z.infer<typeof bodyBlockSchema>;
@@ -123,4 +138,5 @@ export type Article = z.infer<typeof articleSchema>;
 export type ReadingTheme = z.infer<typeof readingThemeSchema>;
 export type ArticleSort = z.infer<typeof articleSortSchema>;
 export type ArticleQuery = z.infer<typeof articleQuerySchema>;
+export type ArticleList = z.infer<typeof articleListSchema>;
 export type MakeupLook = z.infer<typeof makeupLookSchema>;

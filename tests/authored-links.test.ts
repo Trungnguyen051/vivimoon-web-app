@@ -63,7 +63,7 @@ describe('authored content links', () => {
   it('backs every Guide related reference with content that exists', async () => {
     const guides = await support.listGuides();
     const guideSlugs = new Set(guides.map((g) => g.slug));
-    const articleSlugs = new Set((await editorial.listArticles()).map((a) => a.slug));
+    const articleSlugs = await everyArticleSlug();
 
     // A guard over an empty set passes for the wrong reason.
     expect(guides.flatMap((g) => g.related).length).toBeGreaterThan(0);
@@ -112,11 +112,17 @@ describe('authored content links', () => {
   });
 });
 
+/** The addresses that open an Article: the featured one's and the list's. */
+async function everyArticleSlug() {
+  const { featured, articles } = await editorial.listArticles();
+  return new Set([featured, ...articles].flatMap((a) => (a ? [a.slug] : [])));
+}
+
 /** The dynamic-destination check: each href that resolves through a dynamic segment names a resource that exists. */
 async function expectBacked(hrefs: string[]) {
   const dynamic = hrefs.filter((href) => resolveRoute(SEGMENT_ROOT, segmentsOf(href))?.viaDynamic);
   const collections = new Set((await catalog.listCollections()).map((c) => c.slug));
-  const articles = new Set((await editorial.listArticles()).map((a) => a.slug));
+  const articles = await everyArticleSlug();
   const guides = new Set((await support.listGuides()).map((g) => g.slug));
 
   /* Keyed on the path *above* the dynamic segment, not on the first segment: a

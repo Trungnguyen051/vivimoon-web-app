@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import { SearchMd } from '@untitledui/icons';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -41,15 +42,24 @@ export function SearchForm({
   children?: ReactNode;
 }) {
   return (
-    <form action={action} className={cn('flex items-center gap-2 rounded-lg border px-3', className)}>
-      <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <input
+    <form
+      action={action}
+      className={cn(
+        'flex h-11 w-full items-center gap-2 rounded-full border border-neutral-5 bg-white px-3.5 transition-colors focus-within:border-neutral-1 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50',
+        size === 'lg' && 'h-12',
+        className,
+      )}
+    >
+      <SearchMd aria-hidden className="size-4.5 shrink-0 text-neutral-3" />
+      {/* The pill wears the kit input's outline and focus ring, so the input itself has none. */}
+      <Input
         type="search"
         name="q"
         defaultValue={defaultValue}
+        enterKeyHint="search"
         aria-label={label}
         placeholder={placeholder}
-        className={cn('flex-1 bg-transparent text-sm outline-none', size === 'lg' ? 'h-12' : 'h-11')}
+        className="h-full flex-1 rounded-none border-0 bg-transparent p-0 focus-visible:ring-0 lg:h-full lg:p-0"
       />
       {children}
     </form>

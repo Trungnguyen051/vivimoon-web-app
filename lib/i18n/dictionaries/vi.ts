@@ -60,10 +60,9 @@ export const vi: Dictionary = {
     },
   },
   newsletter: {
-    title: 'Bản tin mỗi tuần từ Vivimoon',
-    subtitle: 'Mẹo đeo lens, màu mới về và ưu đãi riêng — gọn trong một email mỗi tuần.',
+    title: 'Nhận bài mới mỗi tuần',
+    subtitle: 'Mẹo đeo lens, look mới và ưu đãi – không spam, hứa luôn.',
     emailLabel: 'Email của bạn',
-    emailPlaceholder: 'ten@email.com',
     submit: 'Đăng ký',
     pending: 'Đang gửi…',
     success: 'Xong rồi nha! Bản tin tuần này sẽ tới hộp thư của bạn.',
@@ -71,8 +70,9 @@ export const vi: Dictionary = {
     invalid: 'Email này chưa đúng. Bạn kiểm tra lại giúp mình nhé.',
   },
   articles: {
+    eyebrow: 'Góc kiến thức',
     title: 'Kiến thức',
-    subtitle: 'Từ lần đầu đeo lens đến ngày cận thật xinh — Vivimoon kể hết cho bạn nè.',
+    subtitle: 'Từ lần đầu đeo lens đến ngày cận thật xinh – Vivimoon kể hết cho bạn nè.',
     /* The chip row. `allThemes` is the absence of a filter, not a seventh Reading Theme. */
     allThemes: 'Tất cả',
     readingThemes: {
@@ -94,21 +94,25 @@ export const vi: Dictionary = {
     },
     filterLabel: 'Lọc bài viết theo chủ đề đọc',
     searchLabel: 'Tìm bài viết',
-    searchPlaceholder: 'Bạn đang thắc mắc điều gì?',
+    searchPlaceholder: 'Tìm bài viết…',
     sortLabel: 'Sắp xếp',
     sorts: { newest: 'Mới nhất', oldest: 'Cũ nhất' },
-    /* Positional, not a judgement: this is whichever article the current query puts
-       first, so the design's "NỔI BẬT" would claim an editorial choice nobody made. */
-    leadEyebrow: 'Bài mở đầu',
-    gridTitle: 'Bài viết khác',
+    /** Beside the Lead Article's Reading Theme, in capitals. */
+    featured: 'Nổi bật',
+    readNow: 'Đọc ngay',
+    listTitle: 'Bài viết mới nhất',
     showMore: 'Xem thêm bài viết',
     readingTime: '{count} phút đọc',
     makeupLooksTitle: 'Lens lên mắt trông thế nào?',
     /** The Article page's own step in its breadcrumb: the fixed word, not the title (`1091:1448`). */
     articleCrumb: 'Bài viết',
     relatedTitle: 'Bài viết liên quan',
-    noResults: 'Chưa có bài viết nào ở đây',
-    showAll: 'Xem tất cả bài viết',
+    /** A phone's quiz card (`1141:12701`). */
+    quizCta: {
+      title: 'Lần đầu đeo lens? Mình gợi ý cho nè',
+      body: 'Trả lời {count} câu hỏi nhanh, Vivimoon chọn giúp mẫu hợp mắt bạn.',
+      button: 'Làm quiz chọn lens',
+    },
   },
   brandStory: {
     headingLine1: 'Sinh ra tại Hàn Quốc',

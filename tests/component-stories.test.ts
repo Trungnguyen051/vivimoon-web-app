@@ -10,18 +10,13 @@ import { sourceFiles, isStory, isTest } from './source-files';
 /** On master without stories when this check arrived (#384 retro); none was written then. */
 const WHEN = 'predates the check; no stories yet';
 const NO_STORIES: Record<string, string> = {
-  'components/commerce/article-cards.tsx': WHEN,
   'components/commerce/favorite-button.tsx': WHEN,
   'components/commerce/guide-feedback.tsx': WHEN,
-  'components/commerce/lead-article.tsx': WHEN,
   'components/commerce/line-summary.tsx': WHEN,
   'components/commerce/makeup-looks.tsx': WHEN,
-  'components/commerce/newsletter-signup.tsx': WHEN,
   'components/commerce/picture-morph.tsx': WHEN,
   'components/commerce/product-grid.tsx': WHEN,
-  'components/commerce/reading-theme-chips.tsx': WHEN,
   'components/commerce/rx-selector.tsx': WHEN,
-  'components/commerce/search-form.tsx': WHEN,
   'components/layout/boundary-strings.tsx': WHEN,
   'components/layout/facet-browser.tsx': WHEN,
   'components/layout/facet-value.tsx': WHEN,

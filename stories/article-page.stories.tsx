@@ -32,10 +32,9 @@ const ALONE = 'cach-deo-lens-lan-dau';
 
 const page = (slug: string) => ArticlePage({ params: Promise.resolve({ locale: 'vi', slug }) });
 
-const at = (slug: string, viewport: 'desktop' | 'mobile', related?: typeof DRAWN): Story => ({
+const at = (slug: string, viewport: 'desktop' | 'mobile', related: typeof DRAWN): Story => ({
   globals: { viewport: { value: viewport } },
   loaders: [async () => {
-    if (!related) return { page: await page(slug) };
     const spy = spyOn(editorial, 'listRelatedArticles').mockResolvedValue(related);
     try {
       return { page: await page(slug) };
@@ -60,7 +59,7 @@ const at = (slug: string, viewport: 'desktop' | 'mobile', related?: typeof DRAWN
     }
 
     const heading = canvas.queryByRole('heading', { name: 'Bài viết liên quan' });
-    if (!related) {
+    if (related.length === 0) {
       await expect(heading).not.toBeInTheDocument();
       return;
     }
@@ -90,9 +89,9 @@ export const RelatedMobile: Story = at(BLOCKS, 'mobile', DRAWN);
  * When the read relates nothing to an Article, the section is left out whole, its heading too.
  * @summary An Article with none related on desktop: the page ends on the text.
  */
-export const NoRelatedDesktop: Story = at(ALONE, 'desktop');
+export const NoRelatedDesktop: Story = at(ALONE, 'desktop', []);
 /**
  * The same on a phone: the footer follows the text's own bottom room.
  * @summary An Article with none related on a phone.
  */
-export const NoRelatedMobile: Story = at(ALONE, 'mobile');
+export const NoRelatedMobile: Story = at(ALONE, 'mobile', []);

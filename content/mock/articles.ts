@@ -7,11 +7,9 @@ import type { Article } from '@/lib/api/schemas/editorial';
  * Search results frames draw (`1336:33257`, `1336:33642`), which carry those frames'
  * pictures and dates. Replacing any of it is a data edit in this one file.
  *
- * Eleven entries, because the Knowledge index is built out of them: the newest fills the
- * Lead Article band and the rest the grid, which pages six at a time — so a shorter set
- * would leave both the second page and the "more articles" control unexercised. The
- * Reading Themes are spread deliberately: `natural` and `comfort` have three Articles each,
- * `makeup` two, and `beginner`, `occasion` and `care` one, so an Article with none related shows too.
+ * Twelve entries: the Lead Article the Knowledge list's frames draw (`1088:1459`, `1141:12558`) and eleven for the list,
+ * so a phone's six rows leave some to show. The Reading Themes are spread: `natural` and `comfort` have three Articles
+ * each, `makeup` and `beginner` two, `occasion` and `care` one, so an Article with none related shows too.
  * The first Article's body has all three kinds of block, as frame `1091:1480` draws one.
  *
  * Reading Time is not a field here on purpose: it is counted off the body
@@ -22,7 +20,7 @@ export const articles: Article[] = [
     slug: 'savage-gray-hay-slayed-gray',
     image: '/images/articles/choosing-gray-lenses.jpg',
     publishedAt: '2026-11-18',
-    author: 'Ngọc Hân',
+    author: 'Vivimoon',
     readingTheme: 'natural',
     title: {
       vi: 'Savage Gray hay Slayed Gray: chọn lens xám nào cho mắt Á?',
@@ -57,7 +55,7 @@ export const articles: Article[] = [
     slug: 'makeup-hop-lens-gray-tong-lanh',
     image: '/images/articles/lens-and-makeup.jpg',
     publishedAt: '2026-11-02',
-    author: 'Minh Thư',
+    author: 'Vivimoon',
     readingTheme: 'makeup',
     title: {
       vi: '3 cách makeup hợp lens Gray tông lạnh',
@@ -84,7 +82,7 @@ export const articles: Article[] = [
     slug: 'mau-lens-hop-tong-da-vang',
     image: '/images/moment-grad.jpg',
     publishedAt: '2026-09-28',
-    author: 'Ngọc Hân',
+    author: 'Vivimoon',
     readingTheme: 'natural',
     title: {
       vi: '5 màu lens phù hợp nhất với tông da vàng Việt Nam 2025',
@@ -111,7 +109,7 @@ export const articles: Article[] = [
     slug: 'cach-deo-lens-lan-dau',
     image: '/images/makeup-natural.jpg',
     publishedAt: '2026-09-20',
-    author: 'Minh Thư',
+    author: 'Vivimoon',
     readingTheme: 'beginner',
     title: {
       vi: 'Cách đeo lens lần đầu không bị cộm',
@@ -138,7 +136,7 @@ export const articles: Article[] = [
     slug: 'mat-nhay-cam-deo-lens-mau',
     image: '/images/articles/lens-and-makeup.jpg',
     publishedAt: '2026-09-20',
-    author: 'Bảo Trân',
+    author: 'Vivimoon',
     readingTheme: 'comfort',
     title: {
       vi: 'Mắt nhạy cảm có đeo lens màu được không?',
@@ -162,10 +160,37 @@ export const articles: Article[] = [
     },
   },
   {
+    slug: 'lens-khoa-am-hay-lens-cho-mat-tho',
+    image: '/images/articles/moisture-or-breathable.jpg',
+    publishedAt: '2026-09-20',
+    author: 'Vivimoon',
+    readingTheme: 'beginner',
+    title: {
+      vi: 'Lens khoá ẩm hay lens cho mắt thở: người mới nên chọn dòng nào?',
+      en: 'Moisture-lock or breathable lenses: which should a beginner choose?',
+    },
+    excerpt: {
+      vi: 'Vì sao độ ẩm và chất liệu quan trọng ngang màu sắc khi chọn lens lần đầu.',
+      en: 'Why moisture and material matter as much as colour when you choose your first lens.',
+    },
+    body: {
+      vi: [
+        { id: 'opening', kind: 'paragraph', text: 'Lens khoá ẩm giữ nước trong lens lâu hơn, nên mắt đỡ khô khi ngồi máy lạnh. Lens cho mắt thở cho nhiều oxy đi qua hơn, hợp với ngày đeo dài.' },
+        { id: 'detail', kind: 'paragraph', text: 'Người mới thường chỉ đeo vài tiếng mỗi ngày, nên lens khoá ẩm là lựa chọn dễ làm quen.' },
+        { id: 'closing', kind: 'paragraph', text: 'Nếu bạn đeo từ sáng đến tối, hãy chọn lens cho mắt thở, rồi mới chọn màu.' },
+      ],
+      en: [
+        { id: 'opening', kind: 'paragraph', text: 'Moisture-lock lenses hold water for longer, so your eyes stay less dry in air conditioning. Breathable lenses let more oxygen through, which suits a long day.' },
+        { id: 'detail', kind: 'paragraph', text: 'Beginners usually wear lenses for a few hours a day, so a moisture-lock lens is an easy one to get used to.' },
+        { id: 'closing', kind: 'paragraph', text: 'If you wear them from morning to night, choose a breathable lens first and its colour second.' },
+      ],
+    },
+  },
+  {
     slug: 'silicone-hydrogel-vs-lens-thuong',
     image: '/images/moment-wedding.jpg',
     publishedAt: '2026-09-14',
-    author: 'Bảo Trân',
+    author: 'Vivimoon',
     readingTheme: 'comfort',
     title: {
       vi: 'Silicone Hydrogel vs lens thường: Bác sĩ nhãn khoa nói gì?',
@@ -192,7 +217,7 @@ export const articles: Article[] = [
     slug: 'dia-va-gdia-la-gi',
     image: '/images/cat-colored.jpg',
     publishedAt: '2026-09-06',
-    author: 'Bảo Trân',
+    author: 'Vivimoon',
     readingTheme: 'natural',
     title: {
       vi: 'DIA và GDIA là gì? Chọn sao cho mắt tự nhiên',
@@ -219,7 +244,7 @@ export const articles: Article[] = [
     slug: 've-sinh-va-bao-quan-lens',
     image: '/images/moment-party.jpg',
     publishedAt: '2026-08-30',
-    author: 'Minh Thư',
+    author: 'Vivimoon',
     readingTheme: 'care',
     title: {
       vi: 'Cách vệ sinh và bảo quản lens đúng cách để dùng bền hơn',
@@ -246,7 +271,7 @@ export const articles: Article[] = [
     slug: 'lens-cho-ngay-ky-yeu',
     image: '/images/makeup-pink.jpg',
     publishedAt: '2026-08-18',
-    author: 'Ngọc Hân',
+    author: 'Vivimoon',
     readingTheme: 'occasion',
     title: {
       vi: 'Lens cho ngày kỷ yếu: màu nào lên hình đẹp?',
@@ -273,7 +298,7 @@ export const articles: Article[] = [
     slug: 'makeup-look-han-quoc',
     image: '/images/makeup-smoky.jpg',
     publishedAt: '2026-08-08',
-    author: 'Thuỳ Linh',
+    author: 'Vivimoon',
     readingTheme: 'makeup',
     title: {
       vi: 'Makeup look Hàn Quốc: chọn lens đi cùng lớp trang điểm',
@@ -300,7 +325,7 @@ export const articles: Article[] = [
     slug: 'deo-lens-bao-lau-la-du',
     image: '/images/cat-daily.jpg',
     publishedAt: '2026-07-26',
-    author: 'Bảo Trân',
+    author: 'Vivimoon',
     readingTheme: 'comfort',
     title: {
       vi: 'Đeo lens bao lâu là đủ?',

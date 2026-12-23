@@ -1,63 +1,50 @@
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
+import { ChevronRight } from '@untitledui/icons';
 import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils/cn';
+import type { Article } from '@/lib/api/schemas/editorial';
+import { minutesAndDate } from '@/lib/editorial/minutes-and-date';
+import type { Locale } from '@/lib/i18n/config';
+import type { Dictionary } from '@/lib/i18n/dictionaries';
 
 /**
- * The article at the top of the Knowledge index, at full width (#129).
+ * The Lead Article at the top of the Knowledge list: the one the API features (desktop `1088:1459`, phone `1141:12558`).
+ * Picture, its Reading Theme and "NỔI BẬT", title, excerpt, author, Reading Time and date, and "Đọc ngay". It has no page
+ * gutter of its own. For any other Article use `ArticleCard` or, on a phone, `KnowledgeArticleRow`.
  *
- * It is the first of whatever the current query returns — not an editorial flag and not
- * a field on an Article. Narrowing the index changes which article leads it, which is
- * the point: the band can never show something the filter excluded. The eyebrow is
- * named for that position rather than called "featured", because nothing about the
- * selection is a judgement anyone made.
+ * @summary The featured Article, large, with a button that opens it.
  */
-export function LeadArticle({
-  eyebrow, title, excerpt, image, href, dateline, theme, ctaLabel,
-}: {
-  eyebrow: string;
-  title: string;
-  excerpt: string;
-  image: string;
-  href: string;
-  dateline: string;
-  theme: string;
-  ctaLabel: string;
+export function LeadArticle({ article, locale, dict }: {
+  article: Article;
+  locale: Locale;
+  dict: Pick<Dictionary, 'articles'>;
 }) {
+  const t = dict.articles;
+  const href = `/${locale}/articles/${article.slug}`;
   return (
-    <section className="grid gap-6 md:grid-cols-2 md:items-center">
-      {/* The image carries no label of its own, and the title and the call to action
-          beside it already lead here. Named, it would be a third link to the same place
-          in a screen reader's link list; unnamed and focusable, it is an unnamed link —
-          so it is neither. The other image links in this repo put their label inside the
-          anchor, which is what makes their empty `alt` correct. */}
+    <section className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-14">
+      {/* The title and the button beside it already lead here: named, this would be a third link to the same place in a
+          screen reader's list, and unnamed and focusable an unnamed link. So it is neither. */}
       <Link
         href={href}
         aria-hidden="true"
         tabIndex={-1}
-        className="group relative block aspect-[16/10] overflow-hidden rounded-xl"
+        className="relative block h-52.5 w-full overflow-hidden rounded-2xl bg-neutral-5 lg:h-105 lg:w-auto lg:min-w-0 lg:flex-680 lg:rounded-3xl"
       >
-        <Image
-          src={image}
-          alt=""
-          fill
-          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-          // Full width on a phone, half the container from the medium breakpoint up.
-          sizes="(max-width:768px) 100vw, 50vw"
-        />
+        <Image src={article.image} alt="" fill preload sizes="(max-width: 1023px) 100vw, 60vw" className="object-cover" />
       </Link>
-
-      <div className="flex flex-col items-start gap-4">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{eyebrow}</p>
-        <p className="text-sm text-muted-foreground">{theme}</p>
-        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          <Link href={href} className="hover:underline">{title}</Link>
+      <div className="flex min-w-0 flex-col items-start gap-3 lg:flex-464 lg:gap-4">
+        <p className="text-body-12 text-primary-4 uppercase lg:text-body-14">{t.readingThemes[article.readingTheme]} · {t.featured}</p>
+        <h2 className="text-title-20 text-wrap text-neutral-1 lg:text-title-32">
+          <Link href={href} className="rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{article.title[locale]}</Link>
         </h2>
-        <p className="text-muted-foreground">{excerpt}</p>
-        <p className="text-sm text-muted-foreground">{dateline}</p>
-        {/* Size comes from the variant rather than a spelled-out height, so this and
-            every other large call to action stay one decision. */}
-        <Link href={href} className={cn(buttonVariants({ size: 'lg' }))}>{ctaLabel}</Link>
+        {/* The frame's text reads "Mô tả ngắn 2–3 dòng: …"; the Article's excerpt stands there (spec #499, Departs from Figma row 8). */}
+        <p className="text-body-14 text-neutral-2 lg:text-body-16">{article.excerpt[locale]}</p>
+        <p className="text-body-12 text-neutral-3 lg:text-body-14">{article.author} · {minutesAndDate(article, locale, t.readingTime)}</p>
+        <Link href={href} className={buttonVariants({ size: 'lg', className: 'max-lg:h-9 max-lg:px-4 max-lg:text-body-14 max-lg:shadow-none' })}>
+          {t.readNow}
+          <ChevronRight aria-hidden className="max-lg:hidden" />
+        </Link>
       </div>
     </section>
   );

@@ -18,7 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 
 /** The Article whose body has all three kinds of block, and one that is alone under its Reading Theme. */
 const drawn = articles.find((a) => a.slug === 'savage-gray-hay-slayed-gray')!;
-const alone = articles.find((a) => a.slug === 'cach-deo-lens-lan-dau')!;
+const alone = articles.find((a) => a.slug === 'lens-cho-ngay-ky-yeu')!;
 
 const open = async (slug: string, locale: Locale = 'vi') =>
   render(await ArticlePage({ params: Promise.resolve({ locale, slug }) }));

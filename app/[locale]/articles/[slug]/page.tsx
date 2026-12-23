@@ -2,10 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { fill } from '@/lib/i18n/fill';
 import { editorial } from '@/lib/api/resources/editorial';
-import { readingMinutes } from '@/lib/editorial/reading-time';
-import { formatDate } from '@/lib/utils/format';
+import { minutesAndDate } from '@/lib/editorial/minutes-and-date';
 import { ArticleCard } from '@/components/commerce/article-card';
 import { BodyBlocks, BodyPicture } from '@/components/commerce/body-blocks';
 import { KnowledgeArticleRow } from '@/components/commerce/knowledge-article-row';
@@ -53,7 +51,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
             {/* `text-wrap`: the frames fill the first line; headings are balanced everywhere else. */}
             <h1 className="text-wrap wrap-break-word text-title-20 text-neutral-1 lg:text-title-48">{article.title[locale]}</h1>
             <p className="text-body-12 text-neutral-3 lg:text-body-14">
-              {fill(t.readingTime, { count: readingMinutes(article.body[locale]) })} · {formatDate(article.publishedAt)}
+              {minutesAndDate(article, locale, t.readingTime)}
             </p>
           </header>
           {/* Its real proportions on a phone, where the frame stretches it (Departs from Figma row 23). */}

@@ -5,27 +5,25 @@ import { cn } from '@/lib/utils/cn';
 export type ReadingThemeChip = { id: string; label: string; href: string; active: boolean };
 
 /**
- * The Knowledge index's filter row.
+ * The Reading Themes a phone's Knowledge list is narrowed by (`1141:12543`), "Tất cả" first. Links rather than buttons, so
+ * narrowing works before hydration and a narrowed list can be shared. The row scrolls sideways, edge to edge.
+ * The frame draws the chips at three heights; all are the first two's, 36px with 14px text (spec #499, Departs from Figma row 13).
  *
- * Links rather than buttons, so filtering works before hydration and a narrowed index
- * can be shared or opened in a new tab — the same URL-as-state the collection filters
- * already use. The row scrolls sideways on a phone instead of wrapping into a block that
- * would push the articles off the first screen.
+ * @summary The row of Reading Theme chips that narrows the Knowledge list.
  */
 export function ReadingThemeChips({ chips, label }: { chips: ReadingThemeChip[]; label: string }) {
   return (
     <nav aria-label={label}>
-      <ul className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
+      {/* The padding above holds the focus ring, which the scrolling row would cut. */}
+      <ul className="-mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 pt-1 pb-2 md:-mx-10 md:px-10">
         {chips.map((chip) => (
-          <li key={chip.id} className="shrink-0 snap-start">
+          <li key={chip.id} className="shrink-0">
             <Link
               href={chip.href}
               aria-current={chip.active ? 'true' : undefined}
               className={cn(
-                'inline-flex items-center rounded-full border px-4.5 py-2 text-sm transition-colors',
-                chip.active
-                  ? 'border-foreground bg-foreground text-background'
-                  : 'border-border bg-background text-foreground hover:bg-muted',
+                'flex h-9 items-center rounded-full px-3.5 text-body-14 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                chip.active ? 'bg-primary-4 text-white' : 'border border-neutral-5 bg-white text-neutral-1',
               )}
             >
               {chip.label}
