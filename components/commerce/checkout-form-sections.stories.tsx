@@ -58,13 +58,13 @@ const errorsPlay: Story['play'] = async ({ canvas }) => {
 
 /** @summary Use it for the form as a shopper arrives: every field empty, nothing picked, the ward disabled. */
 export const Empty: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: desktop, play: emptyPlay };
 /** @summary The empty form on a phone, with its starred labels and the 8px bars between sections. */
 export const EmptyMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: mobile, play: emptyPlay };
 /** @summary Every field filled and both choices picked. */
 export const Filled: Story = { args: filledArgs, globals: desktop, play: filledPlay };
@@ -72,11 +72,11 @@ export const Filled: Story = { args: filledArgs, globals: desktop, play: filledP
 export const FilledMobile: Story = { args: filledArgs, globals: mobile, play: filledPlay };
 /** @summary After "Thanh toán" with everything missing: a message under each required field and each choice. */
 export const WithErrors: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: errorArgs, globals: desktop, play: errorsPlay };
 /** @summary Every error on a phone. */
 export const WithErrorsMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   args: errorArgs, globals: mobile, play: errorsPlay };

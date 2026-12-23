@@ -7,7 +7,5 @@
   "ignoreIssues": {
     // The shadcn kit keeps every part it ships with, used or not.
     "components/ui/**": ["exports", "types"]
-  },
-  // Installed by `@tailwindcss/postcss`; `tests/motion.test.ts` compiles the CSS with it.
-  "ignoreDependencies": ["@tailwindcss/node"]
+  }
 }

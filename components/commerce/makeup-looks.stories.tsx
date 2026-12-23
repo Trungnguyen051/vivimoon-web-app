@@ -16,8 +16,8 @@ const looks = makeupLooks.map((look) => ({
 const meta = {
   title: 'Knowledge/MakeupLooks',
   component: MakeupLooks,
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   /** Edge to edge, as on the page: `-m-6` undoes the preview's padding. */
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   args: { looks, allHref: '/vi/articles/makeup-looks', dict: t },

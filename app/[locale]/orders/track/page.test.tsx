@@ -6,7 +6,7 @@ import type { Order } from '@/lib/api/schemas/orders';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { pathSegments, resolveRoute, SEGMENT_ROOT } from '@/tests/route-tree';
-import TrackOrderPage, { metadata } from './page';
+import TrackOrderPage, { generateMetadata } from './page';
 
 vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: vi.fn() }));
 const mockedFetchViaSelf = vi.mocked(fetchViaSelf);
@@ -56,8 +56,10 @@ describe('Track Order page (Order Lookup)', () => {
     expect(mockedFetchViaSelf).not.toHaveBeenCalled();
   });
 
-  it('keeps the code out of the Referer header', () => {
-    expect(metadata.referrer).toBe('no-referrer');
+  it.each(locales)('%s: keeps the code out of the Referer header, and the page out of search engines', async (locale) => {
+    expect(await generateMetadata({ params: Promise.resolve({ locale }) })).toEqual({
+      title: getDictionary(locale).nav.orderTracking, referrer: 'no-referrer', robots: { index: false, follow: false },
+    });
   });
 
   it('renders the order inline when the code matches, keeping the code in the field', async () => {

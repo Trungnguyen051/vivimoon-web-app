@@ -29,8 +29,8 @@ type Story = StoryObj<typeof meta>;
  * @summary Current and other link at desktop width.
  */
 export const Desktop: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'desktop' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,
   play: async ({ canvas }) => {
@@ -45,8 +45,8 @@ export const Desktop: Story = {
  * @summary Current and other link at mobile width.
  */
 export const Mobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'mobile' } },
   render: () => <div className="bg-white p-6"><Pair /></div>,
 };

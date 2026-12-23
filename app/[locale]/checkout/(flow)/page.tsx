@@ -4,6 +4,9 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { shipping } from '@/lib/api/resources/shipping';
 import { CheckoutView } from './checkout-view';
 import { PageTransition } from '@/components/layout/page-transition';
+import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+
+export const generateMetadata = fixedPageMetadata({ path: '/checkout', listed: false, title: (dict) => dict.checkout.title });
 
 /** Server shell: the dictionary is read here, so only this locale's strings reach the client. */
 export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {

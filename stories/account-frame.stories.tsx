@@ -95,8 +95,8 @@ export const MobileTopTier: Story = {
 export const DesktopChangePassword: Story = {
   args: { who: 'middle' },
   globals: { viewport: { value: 'desktop' } },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast of the blue "Quên mật khẩu?" link (docs/reports/a11y-design-violations.md D4); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast of the blue "Quên mật khẩu?" link (docs/reports/a11y-design-violations.md D4); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   // The pop-up reads the account (`GET /api/account`, answered by MSW) for the signed-in member.
   beforeEach: () => useSessionStore.setState({ user: { id: MEMBERS.middle.id, name: MEMBERS.middle.name, phone: '0912345678' }, status: 'authenticated' }),
   play: async ({ canvas, userEvent }) => {

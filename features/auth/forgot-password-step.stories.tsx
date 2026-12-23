@@ -20,8 +20,8 @@ const meta = {
   title: 'Auth/ForgotPasswordStep',
   component: AuthPopup,
   args: { locale: 'vi', dict: dict.auth, shared: dict, closeLabel: dict.common.close },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4); remove it once fixed.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true, navigation: { pathname: '/vi/about' } } },
   beforeEach: () => {
     useAuthStore.setState({ isOpen: true, step: 'forgot-password', from: 'sign-in', openingId: 1, phone: MOCK.phone, next: undefined });
   },

@@ -84,6 +84,12 @@ describe('the product list page (spec #365, #368)', () => {
     expect(await shownNames()).toEqual(gridNames(products));
   });
 
+  // Without it a page number scrolls the list's top under the sticky header; the landing itself is a browser's to show.
+  it('gives the list’s outer container the scroll margin Search has, for a page number to land by', async () => {
+    await open('/vi/collection/all-lenses?page=2');
+    expect(screen.getByRole('navigation', { name: getDictionary('vi').common.breadcrumb }).parentElement).toHaveClass('scroll-mt-32');
+  });
+
   it.each(locales)('draws the kit’s Pagination with each number a link, followed to the page it names (%s)', async (locale) => {
     const dict = getDictionary(locale);
     const { total } = (await mockCatalog.getListing())!;

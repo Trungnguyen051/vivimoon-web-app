@@ -123,8 +123,8 @@ const quickAdd: Story['play'] = async ({ canvas, userEvent }) => {
 };
 const withQuickAdd = {
   args: { children: <QuickAdd product={lens} locale="vi" dict={dict} onSelect={() => {}} /> },
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1), as in QuickAdd's stories.
-  parameters: { a11y: { test: 'todo' }, nextjs: { appDirectory: true } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1), as in QuickAdd's stories.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   beforeEach: () => {
     useSessionStore.setState({ user: null, status: 'anonymous' });
     useGuestRxStore.setState({ rx: null, loaded: true });

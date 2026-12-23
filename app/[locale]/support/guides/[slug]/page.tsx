@@ -18,9 +18,18 @@ import {
 } from '@/components/ui/breadcrumb';
 import { fill } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
+import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
 
 /** How many lenses a Guide's row shows, as the design draws it. */
 const STRIP_SIZE = 3;
+
+export const generateMetadata = titleFromRead(async ({ params }: { params: Promise<{ locale: string; slug: string }> }) => {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) notFound();
+  const guide = await support.getGuideBySlug(slug);
+  if (!guide) notFound();
+  return pageMetadata({ locale, path: `/support/guides/${slug}`, title: guide.title[locale], listed: true });
+});
 
 /**
  * A Guide: a fixed-layout help document, rendered in one order (ADR-0019).

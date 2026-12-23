@@ -45,8 +45,8 @@ export const Desktop: Story = {
 
 /** @summary Use to check the phone clips against `1129:4125`: white cards in a row that swipes, each with its title and "Lens dùng: {name} →" as no link (the arrow is decoration). */
 export const Mobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...at('mobile'),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByText(lensLine)[0]).toBeVisible();
@@ -68,6 +68,6 @@ const playFirst: Story['play'] = async ({ canvas, canvasElement, userEvent }) =>
 export const PlayingDesktop: Story = { ...at('desktop'), play: playFirst };
 /** @summary Use to see a clip playing inside its card on a phone. */
 export const PlayingMobile: Story = {
-  // a11y: 'todo' until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { test: 'todo' } },
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...at('mobile'), play: playFirst };

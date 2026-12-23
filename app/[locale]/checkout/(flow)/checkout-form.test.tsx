@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
 import { Suspense } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,6 +10,7 @@ import { locations, shippingOptionLabels } from '@/content/mock';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import { useAuthStore } from '@/features/auth/auth-store';
+import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import { lastToast, resetToasts } from '@/tests/toasts';
 import type { CartLine } from '@/features/cart/cart.types';
 import { AuthPopupMount, authDialog } from '@/tests/auth-popup';
@@ -92,7 +94,7 @@ describe('Checkout form: the page', () => {
       expect(screen.getByLabelText(label)).toHaveValue('');
       expect(screen.getByLabelText(label)).toHaveAttribute('placeholder', placeholder);
     }
-    expect(screen.getByLabelText(t.province)).toHaveTextContent(t.locations.selectProvince);
+    expect(screen.getByRole('combobox', { name: t.province })).toHaveTextContent(t.locations.selectProvince);
     // Nothing is picked, and no payment method comes from the account's preference.
     for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
   });
@@ -130,7 +132,7 @@ describe("Checkout form: a member's Address from the checkout read", () => {
     expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue(MEMBER.phone);
     expect(screen.getByLabelText(t.email)).toHaveValue(ADDRESS.email);
     expect(screen.getByLabelText(t.line1)).toHaveValue(ADDRESS.line1);
-    expect(screen.getByLabelText(t.province)).toHaveTextContent(ADDRESS.province);
+    expect(screen.getByRole('combobox', { name: t.province })).toHaveTextContent(ADDRESS.province);
     for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
   });
 
@@ -206,11 +208,11 @@ describe('Checkout form: province and ward', () => {
   it('keeps the ward disabled until a province is picked, lists its wards, and clears it when the province changes', async () => {
     api();
     await renderCheckoutPage();
-    expect(screen.getByLabelText(t.ward)).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: t.ward })).toBeDisabled();
     await pickPlace('Hà Nội', locations['Hà Nội'][0]);
-    expect(screen.getByLabelText(t.ward)).toHaveTextContent(locations['Hà Nội'][0]);
+    expect(screen.getByRole('combobox', { name: t.ward })).toHaveTextContent(locations['Hà Nội'][0]);
     await pick(t.province, 'Hồ Chí Minh');
-    expect(screen.getByLabelText(t.ward)).toHaveTextContent(t.locations.selectWard);
+    expect(screen.getByRole('combobox', { name: t.ward })).toHaveTextContent(t.locations.selectWard);
   });
 
   it('says the list could not be loaded, with "Try again"', async () => {
@@ -326,6 +328,17 @@ describe('Checkout form: placing the order', () => {
     expect(snapshot).not.toHaveProperty('email');
   });
 
+  // The success address needs it when the server cannot name the order: a saved QR order is never thanked for there.
+  it.each(paymentMethodTypeSchema.options)('saves the payment method the placed order says, %s, with the success snapshot', async (method) => {
+    api(() => json({ ok: true, data: { ...ORDER, payment: { method, status: 'pending' } } }));
+    await renderCheckoutPage();
+    await fillCheckoutForm();
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ paymentMethod: method });
+  });
+
   it.each([
     { storage: 'free', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
     { storage: 'full', method: 'cod', payment: undefined, lands: '/en/checkout/success?code=VVM-X' },
@@ -345,7 +358,9 @@ describe('Checkout form: placing the order', () => {
 
     // The success page still knows the order: its lines leave the cart.
     cleanup();
-    render(<SuccessView order={null} locale="en" dict={dict} />);
+    // As the server names it there: a QR order only once it is paid.
+    const named = { ...ORDER, payment: { method, status: method === 'qr' ? 'paid' : 'pending' } } as PaymentOrder;
+    render(<SuccessView order={named} locale="en" dict={dict} />);
     await waitFor(() => expect(useCartStore.getState().lines).toEqual([]));
   });
 
@@ -406,8 +421,8 @@ describe('Checkout form: the Address Book link', () => {
     expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue('0912345678');
     expect(screen.getByLabelText(t.email)).toHaveValue(''); // this Address holds none; the account's is not used
     expect(screen.getByLabelText(t.line1)).toHaveValue('12 Lê Lợi');
-    expect(screen.getByLabelText(t.province)).toHaveTextContent('Hồ Chí Minh');
-    expect(screen.getByLabelText(t.ward)).toHaveTextContent('Bến Nghé');
+    expect(screen.getByRole('combobox', { name: t.province })).toHaveTextContent('Hồ Chí Minh');
+    expect(screen.getByRole('combobox', { name: t.ward })).toHaveTextContent('Bến Nghé');
     expect(lastToast()?.message).toBe('Applied the address of Mai');
   });
 
