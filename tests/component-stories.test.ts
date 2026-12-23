@@ -19,7 +19,6 @@ const NO_STORIES: Record<string, string> = {
   'components/layout/boundary-strings.tsx': WHEN,
   'components/layout/facet-browser.tsx': WHEN,
   'components/layout/facet-value.tsx': WHEN,
-  'components/layout/home-section.tsx': WHEN,
   'components/layout/logo.tsx': WHEN,
   'components/layout/mega-nav.tsx': WHEN,
   'components/layout/page-container.tsx': WHEN,

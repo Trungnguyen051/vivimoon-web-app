@@ -61,6 +61,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Unused files, exports and types
+        run: npm run knip
 
   unit:
     needs: changes

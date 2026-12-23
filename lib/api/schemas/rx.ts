@@ -14,6 +14,7 @@ export const rxLensTypeSchema = z.enum(['clear', 'colored', 'toric', 'multifocal
  * What every live call site passes. A fixed constant rather than a product
  * field: no real product can reach the toric/multifocal branches, so wiring a
  * real signal back in later is a change here, not a schema migration.
+ * @public Unused until a toric or multifocal lens is sold; ADR-0010 plans that change here.
  */
 export const RX_LENS_TYPE = 'clear' as const satisfies LensType;
 
@@ -130,12 +131,6 @@ export function refineUnitMatchesRx(line: { purchaseUnit?: PurchaseUnit; rx?: Li
     });
   }
 }
-
-export type RxEye = z.infer<typeof rxEyeSchema>;
-
-/** Parsed/output shape: `sameBothEyes` is a REQUIRED boolean here, because
- *  `.default()` fills it on parse, and both eyes are present. */
-export type Rx = z.infer<typeof rxSchema>;
 
 /** Pre-parse/input shape: `sameBothEyes` and `left` are optional. This is what
  *  the selector builds and what `lineKey()` accepts — see lib/cart/line-key.ts. */

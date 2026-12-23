@@ -42,6 +42,5 @@ export const paymentIntentSchema = z
   });
 
 export type PaymentMethodType = z.infer<typeof paymentMethodTypeSchema>;
-export type IntentMethod = z.infer<typeof intentMethodSchema>;
 export type PaymentIntentRequest = z.infer<typeof paymentIntentRequestSchema>;
 export type PaymentIntent = z.infer<typeof paymentIntentSchema>;

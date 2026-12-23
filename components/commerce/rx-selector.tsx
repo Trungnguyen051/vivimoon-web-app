@@ -3,16 +3,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Eye, Glasses01, InfoCircle } from '@untitledui/icons';
 import type { LensPower, PurchaseUnit } from '@/lib/api/schemas/rx';
-import { sphSteps, chipPower } from '@/lib/products/rx-ranges';
+import { chipPower } from '@/lib/products/rx-ranges';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { PowerChip } from './power-chip';
 import type { BuyBoxState } from './use-buy-box';
-
-// "Độ cận": myopia only, plano first. The cart line's power select offers the same.
-export const STEPS = sphSteps().filter((v) => v <= 0).reverse();
 
 /**
  * Which frame the buy box follows (spec #384): desktop quick-add (1095:20870), mobile quick-add

@@ -34,5 +34,3 @@ export function useLocations(province: string) {
     retry: () => setAttempt((n) => n + 1),
   };
 }
-
-export type Locations = ReturnType<typeof useLocations>;

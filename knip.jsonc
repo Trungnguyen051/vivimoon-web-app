@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Storybook's stand-in for `node:crypto`: `.storybook/main.ts` aliases it by a path knip cannot follow.
+  "entry": [".storybook/node-crypto.ts"],
+  // An `export` that only its own file uses is not dead code.
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    // The shadcn kit keeps every part it ships with, used or not.
+    "components/ui/**": ["exports", "types"]
+  },
+  // Installed by `@tailwindcss/postcss`; `tests/motion.test.ts` compiles the CSS with it.
+  "ignoreDependencies": ["@tailwindcss/node"]
+}
