@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MegaNav } from './mega-nav';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -255,6 +255,21 @@ describe('MegaNav', () => {
         await press('color');
         expect(browserMarks().filtersHidden).toBe(false);
         expect(refresh).not.toHaveBeenCalled();
+      });
+
+      it('asks after the link has navigated, and not at all when the list opens in another tab', async () => {
+        pathname.current = LIST;
+        await openProducts();
+        const color = screen.getByRole('link', { name: FACETS.color });
+        for (const key of ['metaKey', 'ctrlKey', 'shiftKey']) {
+          markFiltersHidden(true);
+          fireEvent.click(color, { [key]: true });
+          expect(browserMarks().filtersHidden).toBe(false);
+        }
+        markFiltersHidden(true);
+        fireEvent.click(color);
+        expect(refresh).not.toHaveBeenCalled();
+        await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
       });
 
       it('"Phụ kiện", which leads to another page, leaves them hidden', async () => {

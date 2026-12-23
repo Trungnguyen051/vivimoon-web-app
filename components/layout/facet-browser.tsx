@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight } from '@untitledui/icons';
@@ -9,6 +9,7 @@ import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
 import { Swatch, menuGroupHref, menuValueHref, menuValueId, swatchOf } from './facet-value';
 import { browserMarks, markFiltersHidden } from '@/lib/products/listing-marks';
 import { productListPath } from '@/lib/products/listing-url';
+import { isPlainClick } from '@/lib/orders/back-to-list';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
@@ -57,8 +58,9 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
   };
 
   /** A lens group's name leads to a section of the filter column, which the list leaves out while the filters are hidden (ADR 0036). */
-  const showFilters = () => {
-    const stale = browserMarks().filtersHidden && pathname === productListPath(locale);
+  const showFilters = (event: MouseEvent) => {
+    // A click that opens another tab leaves this list as it is.
+    const stale = isPlainClick(event) && browserMarks().filtersHidden && pathname === productListPath(locale);
     markFiltersHidden(false);
     // On the list itself only the hash may move, which asks the server for nothing. After the link's own navigation: Next drops a
     // refresh sent before one. Without a connection a failed refresh would load the page anew; the list asks once there is one.
