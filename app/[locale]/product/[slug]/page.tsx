@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
 import { buyBoxSpecLine } from '@/lib/products/plp-card';
@@ -42,7 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const [related, returnsBanner] = await Promise.all([catalog.getRelatedProducts(product, 8), discovery.getReturnsBanner()]);
 
   const t = dict.pdp;
-  const carouselLabels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide };
+  const labels = carouselLabels(dict.common);
   const videos = (product.videos ?? []).map((v) => ({ id: v.id, title: v.title[l], poster: v.poster, video: v.video }));
   const description = descriptionFromRead(product, dict, l);
   const gift = product.giftBox;
@@ -56,7 +57,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   /** "Tông make up gợi ý" sits in a different place per width (spec #384), so it is drawn twice like the Gift Box. */
   const renderTones = (className: string) => tones.length ? (
     <div className={className}>
-      <MakeupTones tones={tones} title={t.tones.title} note={t.tones.note} labels={carouselLabels} />
+      <MakeupTones tones={tones} title={t.tones.title} note={t.tones.note} labels={labels} />
     </div>
   ) : null;
 
@@ -122,8 +123,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
           ) : null}
           {renderTones('max-lg:hidden')}
-          <BuyerPhotos photos={product.buyerPhotos ?? []} title={t.photos.title} subtitle={t.photos.subtitle} photoLabel={t.photos.photo} labels={carouselLabels} />
-          <ProductVideos videos={videos} lensName={product.name} labels={carouselLabels} dict={t.videos} />
+          <BuyerPhotos photos={product.buyerPhotos ?? []} title={t.photos.title} subtitle={t.photos.subtitle} photoLabel={t.photos.photo} labels={labels} />
+          <ProductVideos videos={videos} lensName={product.name} labels={labels} dict={t.videos} />
           <CollectionCarousel title={t.related} products={related} locale={l} dict={dict} />
           {/* "Sản phẩm bạn đã xem", the last section: read on the client, from this device. */}
           <ProductPageRecentlyViewed key={product.id} productId={product.id} locale={l} dict={dict} />

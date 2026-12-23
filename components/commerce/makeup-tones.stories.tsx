@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 import { restsAtStart } from '@/components/ui/carousel-play';
 import { products } from '@/content/mock';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { MakeupTones } from './makeup-tones';
@@ -22,7 +23,7 @@ const meta = {
     tones,
     title,
     note: dict.pdp.tones.note,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide },
+    labels: carouselLabels(dict.common),
   },
   play: async ({ canvas }) => {
     for (const tone of tones) await expect(canvas.getByRole('group', { name: tone.title })).toBeInTheDocument();

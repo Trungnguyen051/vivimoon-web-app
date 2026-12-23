@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useContext, useEffect, useReducer, type ComponentProps, type KeyboardEvent } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, type ComponentProps, type KeyboardEvent } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { cn } from '@/lib/utils/cn';
 
 type Embla = ReturnType<typeof useEmblaCarousel>;
@@ -24,7 +25,7 @@ function useCarouselContext() {
 
 /**
  * Where the carousel around this part stands: `count` stops (0 before it has measured, and while Embla is off), the `selected` one,
- * whether it can go each way (a loop can from the server's page on), and `scrollTo`. For the parts a carousel draws itself, as its dots.
+ * whether it can go each way (a loop always can), and `scrollTo`. For the parts a carousel draws itself, as its dots.
  */
 export function useCarousel() {
   const { api, loop } = useCarouselContext();
@@ -32,12 +33,30 @@ export function useCarousel() {
   return {
     count: api?.scrollSnapList().length ?? 0,
     selected: api?.selectedScrollSnap() ?? 0,
-    canScrollPrev: api?.canScrollPrev() ?? loop,
-    canScrollNext: api?.canScrollNext() ?? loop,
+    canScrollPrev: loop || (api?.canScrollPrev() ?? false),
+    canScrollNext: loop || (api?.canScrollNext() ?? false),
     scrollPrev: () => api?.scrollPrev(),
     scrollNext: () => api?.scrollNext(),
     scrollTo: (index: number) => api?.scrollTo(index),
   };
+}
+
+const controls = (slide: Element) => [...slide.querySelectorAll<HTMLElement>('a, button')];
+
+/**
+ * For a carousel that shows one slide at a time, each with the same controls: a `ref` for the selected slide. The focus a slide holds
+ * as it leaves goes to the same control of the one that comes; it would stay out of sight, or be dropped with an `inert` slide.
+ */
+export function useFocusFollows() {
+  const { selected } = useCarousel();
+  const inView = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const held = document.activeElement as HTMLElement;
+    const left = held.closest('[data-slot="carousel-item"]');
+    if (!left || left === inView.current || left.parentElement !== inView.current?.parentElement) return;
+    controls(inView.current)[controls(left).indexOf(held)]?.focus({ preventScroll: true });
+  }, [selected]);
+  return inView;
 }
 
 /** Elements that use the arrow keys themselves: a film seeks, a field moves its cursor or its choice. */
@@ -51,8 +70,8 @@ const OWN_ARROW_KEYS = 'video, input, select, textarea';
  * @summary A named carousel, moved by its arrows, the arrow keys and a finger.
  */
 export function Carousel({ opts, labels, ...props }: Omit<ComponentProps<'section'>, 'onKeyDown'> & {
-  /** The dictionary's words for "carousel" and "slide" (`common`), which a screen reader says after their names. */
-  labels: { carousel: string; slide: string };
+  /** The dictionary's words for "carousel" and "slide", which a screen reader says after their names. */
+  labels: Pick<CarouselLabels, 'carousel' | 'slide'>;
   /** Embla's options: `loop`, `align`, and `active` or `breakpoints` to leave the row to the browser at some widths. */
   opts?: Parameters<typeof useEmblaCarousel>[0];
 }) {

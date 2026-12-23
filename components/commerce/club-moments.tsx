@@ -6,7 +6,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { PageContainer } from '@/components/layout/page-container';
 import { TierTag } from '@/components/ui/tier';
-import type { CarouselLabels } from './hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { SectionCarousel } from './section-carousel';
 import { SwipeRow } from './swipe-row';
 import { useDesktop } from './use-desktop';

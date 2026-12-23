@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 import { restsAtStart } from '@/components/ui/carousel-play';
 import { products } from '@/content/mock';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { BuyerPhotos } from './buyer-photos';
@@ -23,7 +24,7 @@ const meta = {
     title: t.title,
     subtitle: t.subtitle,
     photoLabel: t.photo,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide },
+    labels: carouselLabels(dict.common),
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(t.subtitle)).toBeVisible();

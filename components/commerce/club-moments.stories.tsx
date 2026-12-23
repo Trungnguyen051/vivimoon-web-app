@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, waitFor } from 'storybook/test';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { ClubMoments } from './club-moments';
 
 const dict = getDictionary('vi');
 const t = dict.loyaltyClub;
 const { moments, testimonials } = await mockLoyalty.club();
-const labels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide };
+const labels = carouselLabels(dict.common);
 const arrow = (way: 'previous' | 'next') => `${labels[way]}: ${t.testimonials.title}`;
 
 /**

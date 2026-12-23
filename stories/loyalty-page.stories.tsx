@@ -6,6 +6,7 @@ import { holdCountdown } from '@/.storybook/hold-countdown';
 import { LoyaltyView } from '@/app/[locale]/loyalty/loyalty-view';
 import { mockLoyalty } from '@/lib/api/resources/loyalty/mock';
 import { useSessionStore } from '@/features/session/session-store';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { LG_UP } from '@/lib/utils/breakpoints';
@@ -37,7 +38,7 @@ const meta = {
     own: null,
     locale: 'vi',
     club: await mockLoyalty.club(),
-    dict: { loyaltyLookup: t, loyaltyClub: dict.loyaltyClub, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone, carousel: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide } },
+    dict: { loyaltyLookup: t, loyaltyClub: dict.loyaltyClub, auth: dict.auth, tiers: dict.tiers, accountMenu: { topTier: dict.accountMenu.topTier }, close: dict.common.close, invalidPhone: dict.checkout.errors.invalidPhone, carousel: carouselLabels(dict.common) },
   },
 } satisfies Meta<typeof LoyaltyView>;
 

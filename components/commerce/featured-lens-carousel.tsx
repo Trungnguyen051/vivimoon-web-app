@@ -1,12 +1,11 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLayoutEffect, useRef } from 'react';
 import { buttonVariants } from '@/components/ui/button';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, useCarousel } from '@/components/ui/carousel';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, useCarousel, useFocusFollows } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils/cn';
 import { CarouselDots } from './carousel-dots';
-import type { CarouselLabels } from './hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 
 /** One featured lens already resolved to one locale. `id` is its identity; every other field is content. */
 export type FeaturedSlide = {
@@ -30,19 +29,10 @@ const LEAVES = '/images/products-home/featured-leaves.svg';
 
 const ARROW = 'size-11 shrink-0 rounded-full bg-white text-neutral-1 drop-shadow-[0_0_6px_#00000014] max-lg:hidden [&_svg]:size-6';
 
-const controls = (slide: Element) => [...slide.querySelectorAll<HTMLElement>('a, button')];
-
 /** The slides; each carries its own dots, which are drawn inside the copy column. Only the one in view can be reached. */
 function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[]; dotLabel: string; ctaLabel: string }) {
   const { selected, scrollTo } = useCarousel();
-  const inView = useRef<HTMLDivElement>(null);
-
-  // The slide that leaves turns `inert`, which would drop the focus it holds: it goes to the same control of the one that comes.
-  useLayoutEffect(() => {
-    const left = document.activeElement?.closest('[inert]');
-    if (!left || !inView.current || left.parentElement !== inView.current.parentElement) return;
-    controls(inView.current)[controls(left).indexOf(document.activeElement as HTMLElement)]?.focus({ preventScroll: true });
-  }, [selected]);
+  const inView = useFocusFollows();
 
   return (
     /* `clip`, not `hidden`: a focused control in a slide out of view must not scroll the viewport under embla. */

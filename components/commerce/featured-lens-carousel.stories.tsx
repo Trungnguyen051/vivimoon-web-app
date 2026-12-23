@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import { featuredLenses } from '@/content/mock/products-home';
 import { products } from '@/content/mock';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { restsAtStart } from '@/components/ui/carousel-play';
@@ -31,7 +32,7 @@ const meta = {
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   args: {
     title: dict.home.featured.title,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide },
+    labels: carouselLabels(dict.common),
     ctaLabel: dict.home.featured.cta,
     slides,
   },
@@ -60,21 +61,25 @@ const keysMoveTheLens = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas'
   await expect(links.at(-1)).toHaveFocus();
   await userEvent.keyboard('{ArrowRight}');
   await expect(links[0]).toHaveFocus();
-  links[0].blur();
-  await restsAtStart(canvas);
+  dot(canvas, 2).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect(links[1].closest('[role="group"]')).toContainElement(document.activeElement as HTMLElement);
+  await expect(dot(canvas, 2)).toHaveFocus();
+  await userEvent.keyboard('{ArrowLeft}');
 };
 
-/** @summary Use to check the desktop section against `1094:6449`: the arrows move between lenses, the dots follow. */
+/** @summary Use to check the desktop section against `1094:6449`: the arrows and the arrow keys move between lenses, the dots and the focus follow. */
 export const DefaultDesktop: Story = {
   ...at('desktop'),
   play: async ({ canvas, userEvent }) => {
     await expect(dot(canvas, 1)).toHaveAttribute('aria-current', 'true');
+    await keysMoveTheLens({ canvas, userEvent });
     await userEvent.click(canvas.getByRole('button', { name: dict.common.nextSlide }));
     await expect(dot(canvas, 2)).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dict.common.previousSlide }));
     await expect(dot(canvas, 1)).toHaveAttribute('aria-current', 'true');
     await expect(canvas.getAllByRole('link', { name: dict.home.featured.cta })[0]).toHaveAttribute('href', slides[0].href);
-    await keysMoveTheLens({ canvas, userEvent });
+    await restsAtStart(canvas);
   },
 };
 
@@ -87,6 +92,6 @@ export const DefaultMobile: Story = {
     await expect(dot(canvas, 2)).toHaveAttribute('aria-current', 'true');
     await userEvent.click(dot(canvas, 1));
     await expect(dot(canvas, 1)).toHaveAttribute('aria-current', 'true');
-    await keysMoveTheLens({ canvas, userEvent });
+    await restsAtStart(canvas);
   },
 };

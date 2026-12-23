@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { CarouselItem } from '@/components/ui/carousel';
 import { fill } from '@/lib/i18n/fill';
-import type { CarouselLabels } from './hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { SectionCarousel } from './section-carousel';
 
 /**

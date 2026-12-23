@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LG_UP } from '@/lib/utils/breakpoints';
@@ -75,6 +75,12 @@ describe('Carousel', () => {
 
   it('never turns an arrow off when it loops, in the server\'s page either', () => {
     expect(renderToString(parts({ loop: true }))).not.toContain('aria-disabled=');
+    row({ loop: true });
+    expect([off('Previous'), off('Next')]).toEqual([false, false]);
+    cleanup();
+
+    // Embla drops `loop` where its slides all fit.
+    width = 1200;
     row({ loop: true });
     expect([off('Previous'), off('Next')]).toEqual([false, false]);
   });

@@ -65,11 +65,14 @@ describe('Products Home (spec #365, #370)', () => {
   it.each(locales)('announces the hero and the featured lens as carousels, in the page\'s language (%s)', async (locale) => {
     const { common, home } = getDictionary(locale);
     await openHome(locale);
-    for (const [name, slides] of [[home.hero.title, HOME.heroSlides], [home.featured.title, HOME.featuredLenses]] as const) {
+    for (const [name, slides] of [
+      [home.hero.title, HOME.heroSlides.map((_, i, all) => `${i + 1}/${all.length}`)],
+      [home.featured.title, HOME.featuredLenses.map((lens) => lens.product.name)],
+    ] as const) {
       const region = screen.getByRole('region', { name });
       expect(region).toHaveAttribute('aria-roledescription', common.carousel);
       const groups = within(region).getAllByRole('group');
-      expect(groups).toHaveLength(slides.length);
+      expect(groups.map((slide) => slide.getAttribute('aria-label'))).toEqual(slides);
       for (const slide of groups) expect(slide).toHaveAttribute('aria-roledescription', common.slide);
     }
   });

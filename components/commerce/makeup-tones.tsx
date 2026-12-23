@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { InfoCircle } from '@untitledui/icons';
 import { CarouselItem } from '@/components/ui/carousel';
-import type { CarouselLabels } from './hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { SectionCarousel } from './section-carousel';
 
 /** One makeup tone already resolved to one locale. `id` is its identity; the rest is content. */

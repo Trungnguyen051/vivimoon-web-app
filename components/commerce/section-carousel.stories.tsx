@@ -4,13 +4,14 @@ import { expect, fireEvent, waitFor } from 'storybook/test';
 import { restsAtStart } from '@/components/ui/carousel-play';
 import { CarouselItem } from '@/components/ui/carousel';
 import { products } from '@/content/mock';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { SectionCarousel } from './section-carousel';
 
 const dict = getDictionary('vi');
 const t = dict.pdp.photos;
-const labels = { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide };
+const labels = carouselLabels(dict.common);
 const dot = (n: number) => fill(`${dict.common.goToSlide}: ${t.title}`, { n });
 /** The buyers' photos as plain items: the carousel sizes nothing, each item sizes itself. */
 const photos = products.find((p) => p.buyerPhotos)!.buyerPhotos!;

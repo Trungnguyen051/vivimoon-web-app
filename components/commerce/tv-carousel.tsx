@@ -6,7 +6,7 @@ import { ArrowRight, Play } from '@untitledui/icons';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
-import type { CarouselLabels } from './hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { DESKTOP_CAROUSEL, RowControls } from './section-carousel';
 
 /**

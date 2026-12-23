@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import { heroSlides } from '@/content/mock/products-home';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { restsAtStart } from '@/components/ui/carousel-play';
@@ -16,7 +17,7 @@ const meta = {
   decorators: [(Story) => <div className="-m-6"><Story /></div>],
   args: {
     title: dict.home.hero.title,
-    labels: { previous: dict.common.previousSlide, next: dict.common.nextSlide, goToSlide: dict.common.goToSlide, carousel: dict.common.carousel, slide: dict.common.slide },
+    labels: carouselLabels(dict.common),
     slides: heroSlides.map((s) => ({ id: s.id, image: s.picture.src, alt: s.picture.alt.vi, href: `/vi${s.href}` })),
   },
 } satisfies Meta<typeof HeroCarousel>;
@@ -31,16 +32,20 @@ const base: Story = {
     const first = heroSlides[0];
     await expect(canvas.getByRole('link', { name: first.picture.alt.vi })).toHaveAttribute('href', `/vi${first.href}`);
     await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 1 }) })).toHaveAttribute('aria-current', 'true');
+    // From a campaign's link the arrow keys take the focus along: Enter opens the campaign in view.
+    const links = canvas.getAllByRole('link');
+    links[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(links[1]).toHaveFocus();
+    // Past the first campaign comes the last.
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    await expect(links.at(-1)).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect(links[0]).toHaveFocus();
     await userEvent.click(canvas.getByRole('button', { name: dict.common.nextSlide }));
     await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 2 }) })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 1 }) }));
     await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 1 }) })).toHaveAttribute('aria-current', 'true');
-    // The arrow keys move it too, and past the first slide comes the last.
-    await userEvent.keyboard('{ArrowLeft}');
-    await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: heroSlides.length }) })).toHaveAttribute('aria-current', 'true');
-    await userEvent.keyboard('{ArrowRight}');
-    await expect(canvas.getByRole('button', { name: fill(dict.common.goToSlide, { n: 1 }) })).toHaveAttribute('aria-current', 'true');
-    (document.activeElement as HTMLElement).blur();
     await restsAtStart(canvas);
   },
 };

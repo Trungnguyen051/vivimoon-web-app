@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils/cn';
 import { LG_UP } from '@/lib/utils/breakpoints';
 import { CarouselDots } from './carousel-dots';
 import { useDesktop } from './use-desktop';
-import type { CarouselLabels } from './hero-carousel';
+import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 
 /** Embla's options for a row that ends: a carousel from the kit's desktop breakpoint; below it the row scrolls natively under a finger. */
 export const DESKTOP_CAROUSEL = { align: 'start', containScroll: 'trimSnaps', active: false, breakpoints: { [LG_UP]: { active: true } } } as const;
