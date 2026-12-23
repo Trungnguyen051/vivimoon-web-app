@@ -26,6 +26,9 @@ const dict = getDictionary('en');
 const shop = { locale: 'en', dict } as const;
 const answer = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
 
+/** What the server charged for the last order. */
+let charged: number;
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -37,7 +40,11 @@ beforeEach(() => {
   stubFetch(async (path, init) => {
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     if (path === '/api/cart/price') return answer(await mockPricing.priceCart(body));
-    if (path === '/api/orders') return answer(await mockOrders.place(body, null));
+    if (path === '/api/orders') {
+      const order = await mockOrders.place(body, null);
+      charged = order.totals.total;
+      return answer(order);
+    }
     if (path.startsWith('/api/products?')) return answer(await mockCatalog.getListing({ ids: new URL(path, 'http://x').searchParams.get('ids')! }));
     return answer({});
   });
@@ -61,7 +68,8 @@ it.each([
   { voucher: 'no Voucher', code: undefined, pairs: 1, goods: 295_000, paid: 295_000, shipping: 50_000 },
   { voucher: 'a Voucher on the goods', code: 'SAVE15', pairs: 1, goods: 295_000, paid: 220_000, shipping: 50_000 },
   { voucher: 'a Voucher on the goods, two pairs', code: 'SAVE15', pairs: 2, goods: 495_000, paid: 420_000, shipping: 0 },
-  { voucher: 'a Voucher on the shipping', code: 'FREESHIP', pairs: 1, goods: 295_000, paid: 295_000, shipping: 50_000 },
+  { voucher: 'a Voucher on the shipping', code: 'FREESHIP', pairs: 1, goods: 295_000, paid: 295_000, shipping: 0 },
+  { voucher: 'no Voucher, and a Spend Tier', code: undefined, pairs: 4, goods: 895_000, paid: 845_000, shipping: 0 },
 ])('a pair and a single lens are named and priced the same from the list to the purchase, with $voucher', async ({ code, pairs, goods, paid, shipping }) => {
   // The mock applies the best Voucher by itself: for none, all have run out.
   if (!code) for (const v of all) v.status = 'expired';
@@ -110,6 +118,7 @@ it.each([
 
   await act(async () => { render(<SuccessView order={null} savedCode={orderCode} {...shop} />); });
   expect.soft(sent('purchase')).toMatchObject({ value: paid, shipping, items: bought });
+  expect.soft(paid + shipping).toBe(charged);
   expect(useCartStore.getState().lines).toEqual([]);
   // No event says which Voucher it was, nor the Order Code or a power.
   const told = JSON.stringify(track.mock.calls);

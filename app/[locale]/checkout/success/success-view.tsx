@@ -12,7 +12,7 @@ import type { CartLine } from '@/lib/api/schemas/cart';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
-import { cartLinesToGa4Items, goodsPaid } from '@/lib/analytics/events';
+import { cartLinesToGa4Items, shippingPaid } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 import { productListPath } from '@/lib/products/listing-url';
 import { visitStorage } from '@/lib/utils/browser-storage';
@@ -82,10 +82,11 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
     const bought = order ?? placed.order;
     if (bought) {
       try {
+        const shipping = shippingPaid(bought.totals);
         track({
           name: 'purchase',
           params: {
-            transaction_id: bought.id, currency: bought.totals.currency, value: goodsPaid(bought.totals), shipping: bought.totals.shipping,
+            transaction_id: bought.id, currency: bought.totals.currency, value: bought.totals.total - shipping, shipping,
             items: cartLinesToGa4Items(placed.lines, bought),
           },
         });

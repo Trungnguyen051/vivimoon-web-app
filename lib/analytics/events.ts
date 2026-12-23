@@ -53,13 +53,13 @@ export function cartLinesToGa4Items(
 export const itemsValue = (items: Ga4Item[]) => items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
 /**
- * What was paid for an order's goods: its total without the shipping that was paid.
- * It is lower than the sum of the items when a Voucher took money off: that is on the whole order, and Google documents no place for it.
- * A shipping Voucher lowers the shipping and not the goods; the order says only its most (`value`), so what it took off is worked out here.
+ * What the shopper paid for an order's shipping. `total` less it is what was paid for the goods: a `purchase`'s `value`.
+ * That is lower than the sum of the items when a Voucher took money off: that is on the whole order, and Google documents no place for it.
+ * `shipping` is the fee before a shipping Voucher, and the order says only that Voucher's most (`value`), so what is left is worked out here.
  */
-export function goodsPaid({ total, shipping, appliedVouchers }: Pick<PricedCart, 'total' | 'shipping' | 'appliedVouchers'>): number {
+export function shippingPaid({ total, shipping, appliedVouchers }: Pick<PricedCart, 'total' | 'shipping' | 'appliedVouchers'>): number {
   const off = appliedVouchers.find((v) => v.type === 'shipping')?.value ?? 0;
-  return total - Math.max(0, shipping - off);
+  return Math.min(total, Math.max(0, shipping - off));
 }
 
 export type AnalyticsEvent =

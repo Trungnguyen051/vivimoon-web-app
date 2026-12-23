@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ShoppingCart01, Trash01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
-import type { CartLine } from '@/lib/api/schemas/cart';
+import type { CartLine, PricedLine } from '@/lib/api/schemas/cart';
 import type { Accessory, Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
@@ -84,16 +84,18 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     if (refusedCode && voucherCode?.toUpperCase() === refusedCode.toUpperCase()) setVoucherCode(undefined);
   }, [refusedCode, voucherCode, setVoucherCode]);
 
-  // An unticked line is not asked about, so what the server has said of it is kept for as long as the cart is open.
-  const goneRef = useRef(new Set<string>());
+  // Per line, the server's latest price, or `null` when it cannot be bought. Kept while the cart is open: an unticked line is not asked about.
+  const answersRef = useRef(new Map<string, Pick<PricedLine, 'unitPrice' | 'currency'> | null>());
   useEffect(() => {
-    for (const l of result?.unavailableLines ?? []) goneRef.current.add(l.lineKey);
+    for (const { lineKey, unitPrice, currency } of result?.lines ?? []) answersRef.current.set(lineKey, { unitPrice, currency });
+    for (const { lineKey } of result?.unavailableLines ?? []) answersRef.current.set(lineKey, null);
   }, [result]);
   /** One `remove_from_cart` for all of them; none when nothing in it can be bought any more. */
   const trackRemoved = (removed: CartLine[]) => {
-    const items = cartLinesToGa4Items(removed.filter((l) => !goneRef.current.has(l.lineKey)), result);
-    if (items.length === 0) return;
-    track({ name: 'remove_from_cart', params: { currency: result?.currency ?? removed[0].currency, value: itemsValue(items), items } });
+    const sold = removed.filter((l) => answersRef.current.get(l.lineKey) !== null).map((l) => ({ ...l, ...answersRef.current.get(l.lineKey) }));
+    if (sold.length === 0) return;
+    const items = cartLinesToGa4Items(sold);
+    track({ name: 'remove_from_cart', params: { currency: result?.currency ?? sold[0].currency, value: itemsValue(items), items } });
   };
 
   const handleRemove = (key: string) => {
