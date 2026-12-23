@@ -10,7 +10,8 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
  */
 export function AnnouncementBar({ claims }: { claims: Dictionary['announcement'] }) {
   return (
-    <div className="bg-primary px-4 py-1 text-center text-[9px] leading-3 text-primary-foreground lg:py-1.5 lg:text-sm lg:leading-5">
+    // `relative z-40`: over the strip that fills iPhone Safari's gap above the header (`body::before` in globals.css).
+    <div className="relative z-40 bg-primary px-4 py-1 text-center text-[9px] leading-3 text-primary-foreground lg:py-1.5 lg:text-sm lg:leading-5">
       <p>
         {claims.freeShipping}
         <span className="hidden lg:inline">
