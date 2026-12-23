@@ -67,9 +67,9 @@ function Story({ content: { title, paragraphs, pictures }, locale }: SectionProp
     <PageContainer className="flex flex-col gap-4 md:py-10 lg:flex-row lg:items-start lg:gap-10 lg:py-20">
       <div className="flex flex-col gap-4 lg:min-w-0 lg:flex-1 lg:gap-10">
         <h2 className="text-title-28 text-neutral-1 lg:text-title-48">{title[locale]}</h2>
-        {/* The gap is one empty line of the text. */}
+        {/* The gap is one empty line of the text. Paragraphs are plain strings with no id, and a text may repeat. */}
         <div className="flex flex-col gap-5 text-body-14 text-neutral-2 lg:gap-7 lg:text-body-18">
-          {paragraphs[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {paragraphs[locale].map((paragraph, i) => <p key={i}>{paragraph}</p>)}
         </div>
       </div>
       {/* The drawn share of the content's width, 736 of 1360 (spec #520, Departs from Figma row 11). */}
