@@ -168,7 +168,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
             <div className="flex items-center justify-between gap-3 border-b border-neutral-6 py-4">
               <label className="flex cursor-pointer items-center gap-3 text-body-14 lg:text-body-16">
-                <Checkbox checked={allTicked} onChange={(e) => tickAll(e.target.checked)} />
+                <Checkbox checked={allTicked} indeterminate={!allTicked && tickedLines.length > 0} onCheckedChange={tickAll} />
                 {fill(dict.cart.selectAll, { count: lines.length })}
               </label>
               <button
