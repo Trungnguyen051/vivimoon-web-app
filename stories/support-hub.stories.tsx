@@ -63,6 +63,8 @@ const openFirst = async (canvas: ReturnType<typeof within>) => {
   await expect(question).toHaveAttribute('aria-expanded', 'true');
   await expect(question.closest('[data-slot=accordion-item]')).toHaveStyle({ borderColor: DARK });
   await expect(await canvas.findByText(/^Không mất phí\./)).toHaveStyle({ color: 'rgb(89, 89, 89)', fontSize: '14px' });
+  // Drawn without the keyboard's focus ring.
+  question.blur();
 };
 
 /** An answer that points at a Guide: none of the drawn ones does. */
