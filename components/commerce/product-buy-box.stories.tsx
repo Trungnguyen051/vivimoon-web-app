@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import { expect, fn, screen, waitFor } from 'storybook/test';
+import { expect, screen, waitFor } from 'storybook/test';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -68,7 +68,7 @@ function OpenSheet({ closed = false }: { closed?: boolean }) {
   return (
     <>
       {closed ? <Button tone="black" onClick={() => setOpen(true)}>{lens.name}</Button> : null}
-      <PowerSheet open={open} onOpenChange={setOpen} product={lens} locale="vi" dict={dict} box={box} onAdded={fn()} />
+      <PowerSheet open={open} onOpenChange={setOpen} product={lens} locale="vi" dict={dict} box={box} />
     </>
   );
 }
@@ -102,7 +102,7 @@ export const SwipeClosesMobile: Story = {
   },
 };
 
-/** The gallery above the buy box, with the site's toast host, so the add from the bar flies and toasts as on the page. */
+/** The gallery above the buy box, with the site's toast host, so an add flies and toasts as on the page. */
 const withGalleryAndToast: Story['decorators'] = [
   (Story) => (
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[624px_minmax(0,1fr)] lg:gap-14">
@@ -130,13 +130,17 @@ export const AddedToastMobile: Story = {
   },
 };
 
-/** @summary Check that a desktop confirms an add by the flight and the badge alone: no toast (spec #384). */
-export const NoToastDesktop: Story = {
+/** @summary Check what a desktop confirms after "Thêm vào giỏ": the same toast, top right (2520:67628 in 1095:23239; spec #526). */
+export const AddedToastDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   decorators: withGalleryAndToast,
+  // Waits for the toast: a test harness, not a use to copy.
+  tags: ['!manifest'],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.common.addToCart }));
+    const message = fill(dict.pdp.added.pair, { name: lens.name, left: firstPower, right: firstPower });
+    await waitFor(() => expect(canvas.getByText(message)).toBeVisible());
+    await expect(document.querySelectorAll('[data-slot="toast"]')).toHaveLength(1);
     await expect(useCartStore.getState().lines).toHaveLength(1);
-    await expect(document.querySelector('[data-slot="toast"]')).toBeNull();
   },
 };

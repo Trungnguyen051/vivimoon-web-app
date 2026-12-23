@@ -57,14 +57,24 @@ const at = (viewport: 'desktop' | 'mobile') => ({ globals: { viewport: { value: 
 
 // The pop-up portals out of the story's canvas, so it is found on the whole page.
 const defaultState: Story = {
-  play: async () => {
+  play: async ({ userEvent }) => {
     await expect(screen.getByRole('heading', { name: fill(t.title, { name: MOCK.member.shortName }) })).toBeVisible();
     await expect(screen.getAllByRole('listitem')).toHaveLength(MOCK.reads.vouchers.length);
     await expect(screen.getAllByRole('button', { name: dict.voucherTicket.conditions })).toHaveLength(MOCK.reads.vouchers.length);
     await expect(screen.getByText(dict.tiers.thuong)).toBeVisible();
-    // The pop-up focuses "Mua sắm ngay"; a tap leaves no ring there, and the frames draw none.
+    // The pop-up focuses "Mua sắm ngay".
     await waitFor(() => expect(screen.getByRole('button', { name: t.shop })).toHaveFocus());
-    screen.getByRole('button', { name: t.shop }).blur();
+    // "Điều kiện" hides the step while its own pop-up is open, and closing it brings the step back with the focus on the link.
+    const step = screen.getByRole('dialog');
+    const conditions = screen.getAllByRole('button', { name: dict.voucherTicket.conditions })[0];
+    await userEvent.click(conditions);
+    await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    await expect(step).not.toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(conditions).toHaveFocus());
+    await expect(step).toBeVisible();
+    // The frames draw no focus ring.
+    conditions.blur();
   },
 };
 

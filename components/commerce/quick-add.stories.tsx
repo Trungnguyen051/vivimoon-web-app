@@ -55,7 +55,7 @@ const opened = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userE
   return quickAdd;
 };
 
-/** @summary Desktop quick-add as it opens: the gallery beside the buy box, a pair first, "Xem chi tiết" and "Thêm vào giỏ" (1095:20870). */
+/** @summary Desktop quick-add as it opens: the gallery beside the buy box, a pair first, "Chi tiết" beside the name, "Mua ngay" and "Thêm vào giỏ" (1095:20870). */
 export const DesktopPair: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent, args }) => {
@@ -64,8 +64,8 @@ export const DesktopPair: Story = {
     await hintLetsGo(userEvent, quickAdd);
     await expect(args.onSelect).toHaveBeenCalled();
     await expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
-    await expect(screen.getByRole('link', { name: dict.quickAdd.details })).toBeVisible();
-    await expect(screen.queryByRole('button', { name: dict.common.buyNow })).not.toBeInTheDocument();
+    await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
+    await expect(screen.getByRole('button', { name: dict.common.buyNow }).nextElementSibling).toHaveTextContent(dict.common.addToCart);
   },
 };
 
@@ -77,6 +77,7 @@ export const DesktopSingle: Story = {
     await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
     await expect(screen.getByRole('group', { name: dict.rx.power })).toBeVisible();
     await expect(screen.getByText(dict.pdp.quantityOf.single)).toBeVisible();
+    await expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeEnabled();
   },
 };
 

@@ -73,7 +73,7 @@ An item added to an order at 0₫ because the order qualifies for it — by a Sp
 _Avoid_: Freebie, gift with purchase (in code)
 
 **Buy Now**:
-A PDP action that takes the shopper's current Rx selection straight to checkout as a single-line cart, leaving their existing Cart untouched.
+A buy box action, on the PDP and in Quick Add, that takes the shopper's current Rx selection straight to checkout as a single-line cart, leaving their existing Cart untouched.
 
 **Order Code**:
 The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up in full (ADR-0022), so it is never sequential, and Order Lookup masks it for anyone but the owner who came by the Carrier Tracking Code.

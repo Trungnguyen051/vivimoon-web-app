@@ -9,8 +9,8 @@ export function resetToasts() {
   add.mockClear();
 }
 
+/** Every toast raised since `resetToasts`, oldest first. */
+export const toasts = () => add.mock.calls.map(([options]) => ({ tone: options.type, message: options.title }));
+
 /** The newest toast raised since `resetToasts`, or `undefined`. */
-export const lastToast = () => {
-  const options = add.mock.calls.at(-1)?.[0];
-  return options && { tone: options.type, message: options.title };
-};
+export const lastToast = () => toasts().at(-1);

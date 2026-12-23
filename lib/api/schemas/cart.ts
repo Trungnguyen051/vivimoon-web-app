@@ -87,7 +87,7 @@ export const voucherSchema = z
     // The wallet's display-only extras (ADR 0041; `GET /api/vouchers`). None changes what the cart can do with the voucher.
     /** Whole days left, sent when the voucher is close to expiry (the design writes 3 days; the backend decides where "close" starts, so the page does not derive it from `expiresAt`). */
     daysLeft: z.number().int().positive().optional(),
-    /** The lines of the terms pop-up. */
+    /** The lines of the "Điều kiện voucher" pop-up, wherever it opens; the pricing response may send them too. */
     terms: z.array(z.string().min(1)).refine((lines) => new Set(lines).size === lines.length, 'a terms line appears once').optional(),
     /** For a used voucher: the order it went to. */
     usedOn: z.object({ orderId: z.string().min(1), orderCode: z.string().min(1), usedAt: z.string().datetime() }).optional(),

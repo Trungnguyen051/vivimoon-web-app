@@ -11,7 +11,7 @@ const dict = getDictionary('vi');
 /**
  * The shared voucher ticket: in the welcome step (desktop `1196:24876`, mobile `1430:29436`) and as
  * a row of the cart's "Mã giảm giá" card (desktop `1097:65807`, mobile `1131:8492`) and in the mobile pop-up (`1135:9015`). Every placement
- * has its "Điều kiện", which opens the voucher's terms.
+ * has its "Điều kiện", which opens the "Điều kiện voucher" pop-up (`1296:30483`, `1355:27125`).
  */
 const meta = {
   // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4, D8); remove it once fixed.
@@ -109,13 +109,16 @@ const popupGreyed: Story = {
 };
 
 const conditionsOpen: Story = {
-  args: { voucher: CART_VOUCHER, placement: 'cart' },
+  args: { voucher: WALLET_ACTIVE, placement: 'cart' },
   ...inGroup(),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.conditions }));
     // The dialog portals out of the story's canvas.
-    await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
-    await expect(screen.getByText(CART_VOUCHER.description)).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    const dialog = within(screen.getByRole('dialog'));
+    await expect(dialog.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
+    await expect(dialog.queryByRole('button', { name: dict.voucherTicket.use })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole('button', { name: dict.voucherTicket.useNow })).not.toBeInTheDocument();
   },
 };
 
@@ -186,9 +189,9 @@ export const PickedMobile: Story = { ...at('mobile'), ...picked };
 export const GreyedDesktop: Story = { ...at('desktop'), ...greyed };
 /** @summary The greyed ticket on a phone. */
 export const GreyedMobile: Story = { ...at('mobile'), ...greyed };
-/** @summary "Điều kiện" opens a dialog with the voucher's title and the terms the backend supplies, with a close button, on desktop. Designer question 24; no frame draws it. */
+/** @summary Outside the wallet (here a cart row) "Điều kiện" opens the wallet's "Điều kiện voucher" pop-up without "Dùng" and "Sử dụng ngay": there is nothing for them to do. Frame 1296:30483, designer answer 24. */
 export const ConditionsOpenDesktop: Story = { ...at('desktop'), ...conditionsOpen };
-/** @summary The "Điều kiện" dialog on a phone. */
+/** @summary The same pop-up without its use buttons on a phone, 343px wide. Frame 1355:27125. */
 export const ConditionsOpenMobile: Story = { ...at('mobile'), ...conditionsOpen };
 /** @summary Use `placement="popup"` inside the mobile voucher pop-up: the condition alone, "Hết hạn lúc {time} {date}", "Điều kiện" and the radio at the right. Phone only. Frame 1135:9015. */
 export const PopupMobile: Story = { ...at('mobile'), ...popup };

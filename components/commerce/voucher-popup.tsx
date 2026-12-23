@@ -47,7 +47,8 @@ export function VoucherPopup({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent closeLabel={dict.voucherTicket.close} className="max-h-[calc(100dvh-6rem)] grid-rows-[auto_1fr] gap-4 p-4 sm:max-w-[343px]">
+      {/* "Điều kiện voucher" is drawn over the page alone (`1355:27125`), so this pop-up hides under it and keeps its pick. */}
+      <DialogContent closeLabel={dict.voucherTicket.close} className="data-nested-dialog-open:invisible max-h-[calc(100dvh-6rem)] grid-rows-[auto_1fr] gap-4 p-4 sm:max-w-[343px]">
         <DialogHeader>
           <DialogTitle>{t.title}</DialogTitle>
         </DialogHeader>
