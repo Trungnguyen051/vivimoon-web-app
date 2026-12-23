@@ -30,6 +30,7 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - `components/ui` primitives are Base UI, except where shadcn's own `base-nova` component uses another library (`input-otp`, Embla). (ADR-0016)
 - A Figma difference in look is applied; a Figma difference in behaviour that contradicts an ADR is raised, and the code's rule stands until an ADR changes it. (ADR-0027)
 - Design fidelity: every kept difference from Figma quotes its spec, ticket, ADR or designer-gap line. (#349, #350)
+- An icon takes its size from a class and its 1.5px line from `app/globals.css`; one drawn with another line gets a `stroke-…` class in real px at every size, and that is its only reason for one. (#495)
 - A shared component draws two ways (a flag or a variant) only where the two surfaces' frames differ, and that prop's JSDoc names both frames. (#425)
 
 - Repeated items carry an explicit `id` from the data (the schema has the field) and key on it; an id made from the index is the index. Content fields repeat. (#33, #34, #52, #59, #384)
