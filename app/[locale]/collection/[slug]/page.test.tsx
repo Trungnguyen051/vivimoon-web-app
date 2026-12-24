@@ -96,11 +96,13 @@ describe('the product list page (spec #365, #368)', () => {
     expect(container.querySelector('[data-filters]')!.parentElement).toHaveClass('scroll-mt-32');
   });
 
-  it('starts at the top of the document on page 1 only, so that a later page still lands on the list (#607)', async () => {
-    const startsAtTop = (container: Element) => container.querySelector('[data-filters]')!.parentElement!.parentElement!.querySelector(':scope > span.absolute.top-0') !== null;
-    expect(startsAtTop((await open('/vi/collection/all-lenses')).container)).toBe(true);
-    cleanup();
-    expect(startsAtTop((await open('/vi/collection/all-lenses?page=2')).container)).toBe(false);
+  // The answer may come before the loading screen shows, so the page needs the mark as well; the scroll itself is a browser's to show.
+  it('starts at the top of the document as it opens, and at the list for a change in place (#607)', async () => {
+    const page = await drawn('/vi/collection/all-lenses', 'vi');
+    const mark = '<span aria-hidden="true" class="absolute top-0 left-0"></span>';
+    expect(renderToString(page)).toContain(mark);
+    const { container } = render(page);
+    await waitFor(() => expect(container.innerHTML).not.toContain(mark));
   });
 
   it.each(locales)('draws the kit’s Pagination with each number a link, followed to the page it names (%s)', async (locale) => {

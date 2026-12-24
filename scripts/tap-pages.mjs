@@ -162,11 +162,11 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     const there = await watching;
     const order = there.states.filter((state) => state !== 'old page').join(', ');
     must(order === 'outline, content', `after the tap: ${order || 'nothing new'}; not the outline, then the content`);
-    must(there.scrolls.every((place) => place === 0), `the page tapped at ${left} opens at ${there.scrolls.join(', ')}; not at the top`);
     must(there.shift === 0, `the layout shifts by ${there.shift} from outline to content`);
     const [outline = [], content = []] = [there.places.outline, there.places.content];
     must(outline.length > 1 && outline.length === content.length, `${outline.length} parts in the outline, ${content.length} in the page`);
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
+    must(there.scrolls.every((place) => place === 0), `the page opens at ${there.scrolls.slice(0, 5).join(', ')}, not at its top`);
     must(there.fades > 0, 'the page fade does not play');
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {

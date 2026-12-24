@@ -64,8 +64,7 @@ export default async function CollectionPage({
 
   return (
     <PageTransition>
-      {/* Links from other pages lead to page 1; a later page lands by `scroll-mt-32`, below. */}
-      {page === 1 ? <PageTop /> : null}
+      <PageTop once />
       <Arrive />
       {/* The crumb, the heading and the banner stand above, in the layout. `scroll-mt-32`: where the screen is too low to hold the
           banner and the list's top, a page number lands on the list, clear of the promo bar and the header. */}
