@@ -12,6 +12,18 @@ const TONES = {
 } as const;
 
 /**
+ * Each dot's press area, unseen, 24px high. It is 24px wide too where there is room: outward for the first and the last dot, and over the
+ * selected one, which has nowhere to go, for the dots beside it. Between other dots there is none: they stand 10 to 16px apart.
+ */
+const PRESS_AREA = 'relative before:absolute before:top-1/2 before:-z-10 before:h-6 before:-translate-y-1/2 aria-[current=true]:-z-20';
+const pressSide = (i: number, count: number, selected: number) => {
+  if (i === selected) return 'before:inset-x-0';
+  if (i === 0 || (i === selected + 1 && i < count - 1)) return 'before:right-0 before:w-6';
+  if (i === count - 1 || i === selected - 1) return 'before:left-0 before:w-6';
+  return 'before:-inset-x-0.5';
+};
+
+/**
  * @summary A carousel's "go to slide N" dots, the selected one drawn long; for page numbers use `Pagination`.
  */
 export function CarouselDots({
@@ -29,7 +41,7 @@ export function CarouselDots({
 }) {
   const { shape, on, off } = TONES[tone];
   return (
-    <div className={cn('flex', className)}>
+    <div className={cn('isolate flex', className)}>
       {Array.from({ length: count }, (_, i) => (
         <button
           type="button"
@@ -38,7 +50,7 @@ export function CarouselDots({
           aria-label={fill(label, { n: i + 1 })}
           aria-current={selected === i}
           onClick={() => onSelect(i)}
-          className={cn('rounded-full transition-all duration-base ease-out', shape, selected === i ? on : off)}
+          className={cn('rounded-full transition-all duration-base ease-out', PRESS_AREA, pressSide(i, count, selected), shape, selected === i ? on : off)}
         />
       ))}
     </div>
