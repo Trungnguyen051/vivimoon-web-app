@@ -180,6 +180,9 @@
    fixed is cut at the window's top, so the header cannot reach up there; ordinary content can. So a strip in the header's
    colour moves with the scroll, a pixel for a pixel: 64px above the window, and 24px behind the header in case it trails a
    fast one. `!important`: the reduced-motion rule's zero duration would send it to the end of its range.
+   Its progress is measured on the strip's own box (`view()`, the window shrunk to its top edge), never on the page's height as
+   `scroll()` does: Safari keeps the old height when the page gets shorter, and drew the strip over the page (#573). The box
+   starts 64px above the page, so 64px into the range is the page's top.
    No story shows it: Storybook's browser has nothing above the window. */
 @supports (-webkit-touch-callout: none) and (animation-range: 0px 1px) {
   body:has([data-site-header])::before {
@@ -192,8 +195,8 @@
     background: var(--background);
     pointer-events: none;
     animation: above-window linear both !important;
-    animation-timeline: scroll(root) !important;
-    animation-range: 0px 100000px !important;
+    animation-timeline: view(block 0px 100%) !important;
+    animation-range: cover 64px cover 100064px !important;
   }
   /* The order history's header slides away, so nothing would hide the lower part. */
   body:has([data-scroll-away])::before {

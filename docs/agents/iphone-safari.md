@@ -7,6 +7,10 @@ Safari on an iPhone draws the page under its status bar too, above the page's ow
 - Safari fills the strip with the colour of the sticky or fixed element at the window's top. On some phones it does not, and the page shows through above the header; why is not known.
 - **Anything `fixed` or `sticky` is cut at the window's top; ordinary page content is not.** A pinned strip, a shadow, a `::before` on the header and a taller header all failed.
 - What works is an `absolute` element moved with the scroll: `above-window` in `app/globals.css`.
+- **Never tie an accelerated animation (`translate`, `opacity`) to the page's height** (`scroll()` with a px range). Safari draws it
+  outside the page and keeps the old height when the page gets shorter, so it is drawn in the wrong place while
+  `getComputedStyle` is right (#573). A timeline on the element's own box (`view()`) has no such number. To see it: answer the
+  quiz in the product list, or close its card, then scroll by finger.
 
 ## See the gap in the simulator
 

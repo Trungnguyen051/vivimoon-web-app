@@ -12,6 +12,8 @@ export function SiteDocument({ locale, children }: { locale: Locale; children: R
   return (
     <html
       lang={locale}
+      // Next then turns the smooth scrolling of `globals.css` off for a page change (#573).
+      data-scroll-behavior="smooth"
       className={`${utmAvo.variable} ${mightyWings.variable} ${beVietnamPro.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
