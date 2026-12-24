@@ -6,6 +6,7 @@ import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
+import { cn } from '@/lib/utils/cn';
 import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
 
 type PolicyPageProps = { params: Promise<{ locale: string; name: string }> };
@@ -34,7 +35,7 @@ export default async function PolicyPage(props: PolicyPageProps) {
     <PageTransition>
       <Arrive />
       <PageTop />
-      <PageContainer className="pt-4 pb-10 md:px-4 md:pt-4 md:pb-10 lg:px-10 lg:pt-8 lg:pb-24">
+      <PageContainer className={cn('pb-10 md:px-4 md:pb-10 lg:px-10 lg:pb-24', policy.body ? 'pt-4 md:pt-4 lg:pt-8' : 'pt-0 md:pt-0')}>
         {policy.body ? (
           <article aria-labelledby="policy-title" className="mx-auto max-w-200">
             <BodyBlocks blocks={policy.body[locale]} className="gap-4 text-neutral-2" />
