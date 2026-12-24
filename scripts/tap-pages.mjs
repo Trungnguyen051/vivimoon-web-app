@@ -71,7 +71,7 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
       // keeps the old page; it is the second, the loading screen itself, that drew an empty page in Next 16.3.1.
       if (headers['next-router-segment-prefetch']) return route.continue().catch(() => {});
       if (!headers['next-router-prefetch']) {
-        await page.locator('main [data-slot="skeleton"]').first().waitFor({ timeout: GIVE_UP }).catch(() => {});
+        await page.locator('main [data-slot="skeleton"]:visible').first().waitFor({ timeout: GIVE_UP }).catch(() => {});
         await wait(STANDS);
       } else if (isAhead) {
         held();
