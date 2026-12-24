@@ -63,7 +63,7 @@ await Promise.all(['chromium', 'webkit'].map(async (name) => {
       await page.waitForFunction(() => location.pathname !== '/vi/loyalty' && document.querySelector('main'));
       await page.waitForTimeout(500);
       await page.goBack();
-      const button = page.locator('main button', { hasText: 'Tra cứu hạng' }).last();
+      const button = page.getByRole('button', { name: 'Tra cứu hạng', exact: true });
       await button.waitFor();
       await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
       await page.waitForTimeout(300);
@@ -71,7 +71,7 @@ await Promise.all(['chromium', 'webkit'].map(async (name) => {
     }],
     ['menu group on the list itself', L, async (page) => {
       await page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
-      await page.locator('header nav button[aria-expanded]').first().hover();
+      await page.locator('header nav a[aria-expanded]').first().hover();
       const link = page.locator('a[href$="#color"]:visible').first();
       await link.waitFor();
       return () => link.evaluate((e) => e.click());
