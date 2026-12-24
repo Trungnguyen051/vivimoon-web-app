@@ -5,8 +5,9 @@ import { ViewTransition } from 'react';
  * inside this, so a change of page crossfades. The timing lives in `app/globals.css` under the
  * `page` class; the header is anchored out of the fade there too.
  *
- * At the page level, never in a layout: a layout persists across navigations, so a wrapper there
- * never enters or exits, and it would silence this one. Only entering and leaving animate; an
+ * At the page level, never round a layout's children: a layout persists across navigations, so a wrapper
+ * there never enters or exits, and it would silence this one. What a layout draws beside its children
+ * takes a wrapper of its own (the Listing's banner). Only entering and leaving animate; an
  * update of the same page (a filter, a sort, a new search parameter, a refresh) stays still.
  *
  * The one wrapper: the mobile purchase-path shift extends it here; the card picture morph (#393)

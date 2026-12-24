@@ -11,7 +11,6 @@ import {
   ActiveFilters, CollectionFilters, CollectionFiltersSheet, DefaultRxAutoApply, PagePowerBox,
 } from '@/components/commerce/collection-filters';
 import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-frame';
-import Image from 'next/image';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
 import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
 import { listingSize, readListingMarks } from '@/lib/products/listing-marks';
@@ -19,9 +18,6 @@ import { cardImage } from '@/lib/products/plp-card';
 import { readCollection } from '@/lib/products/read-collection';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
 import { discovery } from '@/lib/api/resources/discovery';
-import {
-  Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
@@ -61,28 +57,14 @@ export default async function CollectionPage({
 
   // Every card shows the chosen view's picture, which comes with the lens.
   const images = Object.fromEntries(products.map((p) => [p.id, cardImage(p, view)]));
-  const title = collection.title[l];
 
   const unfilteredHref = `/${l}/collection/${slug}`;
 
   return (
     <PageTransition>
-      {/* `scroll-mt-32`: a page number lands at the top, clear of the promo bar and the header. */}
-      <PageContainer className="scroll-mt-32 pt-3 lg:pt-4 lg:pb-20">
-        <Breadcrumb aria-label={dict.common.breadcrumb}>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink render={<Link href={`/${l}/products`} />}>{dict.nav.products}</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>{title}</BreadcrumbPage></BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-        {/* The banner draws the title; the heading names the Collection for assistive technology. */}
-        <h1 className="sr-only">{title}</h1>
-        <div className="relative mt-3 mb-4 aspect-[2721/497] overflow-hidden rounded-xl lg:mt-10 lg:mb-10 lg:rounded-[40px]">
-          <Image src={collection.bannerImage} alt="" fill priority sizes="(min-width: 1024px) 1360px, 100vw" className="object-cover" />
-        </div>
+      {/* The crumb, the heading and the banner stand above, in the layout. `scroll-mt-32`: where the screen is too low to hold the
+          banner and the list's top, a page number lands on the list, clear of the promo bar and the header. */}
+      <PageContainer className="scroll-mt-32 pt-0 md:pt-0 lg:pb-20">
         <ListingFrame
           dict={dict}
           marks={marks}

@@ -28,7 +28,7 @@ const Card = ({ className }: { className?: string }) => (
 );
 
 /**
- * The product list's loading screen: crumb, banner, filter column, toolbar and a full page of cards in the kit's grey, each
+ * The product list's loading screen, under the layout's crumb and banner: filter column, toolbar and a full page of cards in the kit's grey, each
  * the size of what replaces it. It follows what this browser has hidden (the filters, the power box, the quiz card), so
  * nothing moves when the list arrives. It says nothing to Analytics.
  *
@@ -46,9 +46,7 @@ export function ListingOutline({ marks }: {
     <Card key={i} className={i < LISTING_PAGE_SIZE ? undefined : 'max-lg:hidden'} />
   ));
   return (
-    <PageContainer aria-hidden data-filters={filtersHidden ? 'hidden' : 'shown'} className="group/listing pt-3 lg:pt-4 lg:pb-20">
-      <Skeleton className="h-4 w-52 lg:h-6" />
-      <Skeleton className="mt-3 mb-4 aspect-[2721/497] rounded-xl lg:mt-10 lg:mb-10 lg:rounded-[40px]" />
+    <PageContainer aria-hidden data-filters={filtersHidden ? 'hidden' : 'shown'} className="group/listing pt-0 md:pt-0 lg:pb-20">
       <Skeleton className="mb-4 hidden h-9.5 w-32 rounded-full lg:block" />
       <div className="flex items-start gap-10">
         <Skeleton className="hidden h-[calc(100dvh-7rem)] w-74 shrink-0 lg:group-data-[filters=shown]/listing:block" />

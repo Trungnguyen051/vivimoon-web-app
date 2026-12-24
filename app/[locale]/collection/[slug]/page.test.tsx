@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
+import ListingLayout from './layout';
 import CollectionPage from './page';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -35,17 +36,15 @@ vi.mock('next/navigation', async (importOriginal) => ({
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-/** The page as the server renders it at an address, with the real dictionary and the mock catalog. */
+/** The page in its layout, as the server renders it at an address, with the real dictionary and the mock catalog. */
 async function drawn(address: string, locale: 'vi' | 'en') {
   const url = new URL(address, 'https://vivimoon.test');
   search = url.search;
   pathname = url.pathname;
   const slug = url.pathname.split('/collection/')[1];
   const searchParams: SearchParams = Object.fromEntries(url.searchParams);
-  return CollectionPage({
-    params: Promise.resolve({ locale, slug }),
-    searchParams: Promise.resolve(searchParams),
-  });
+  const params = Promise.resolve({ locale, slug });
+  return ListingLayout({ params, children: await CollectionPage({ params, searchParams: Promise.resolve(searchParams) }) });
 }
 
 async function open(address: string, locale: 'vi' | 'en' = 'vi') {
@@ -87,8 +86,8 @@ describe('the product list page (spec #365, #368)', () => {
 
   // Without it a page number scrolls the list's top under the sticky header; the landing itself is a browser's to show.
   it('gives the list’s outer container the scroll margin Search has, for a page number to land by', async () => {
-    await open('/vi/collection/all-lenses?page=2');
-    expect(screen.getByRole('navigation', { name: getDictionary('vi').common.breadcrumb }).parentElement).toHaveClass('scroll-mt-32');
+    const { container } = await open('/vi/collection/all-lenses?page=2');
+    expect(container.querySelector('[data-filters]')!.parentElement).toHaveClass('scroll-mt-32');
   });
 
   it.each(locales)('draws the kit’s Pagination with each number a link, followed to the page it names (%s)', async (locale) => {
