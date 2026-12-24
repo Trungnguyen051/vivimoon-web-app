@@ -72,4 +72,22 @@ describe('the card picture morph', () => {
       within(screen.getByTestId('lens-viewer-main')).getByRole('img'),
     );
   });
+
+  /** Spec #585: the card's own picture, already loaded, stands under the big one until that has arrived. */
+  it("puts the tapped card's picture under the product page's, and only for that lens", () => {
+    render(<ProductCard product={sandkiss} locale="vi" dict={viDict} image="/eye.jpg" />);
+    const small = screen.getByRole('link', { name: 'Sandkiss' }).closest('[class*="shadow-card"]')!.querySelector('img')!;
+    Object.defineProperty(small, 'currentSrc', { value: 'http://localhost/eye-640.jpg' });
+    fireEvent.click(screen.getByRole('link', { name: 'Sandkiss' }), { button: 0 });
+
+    const pictures = (productId: string) => {
+      const { container, unmount } = render(<LensViewer productId={productId} images={['/a.jpg']} alt="Sandkiss" common={viDict.common} />);
+      const sources = [...container.querySelectorAll('img')].map((picture) => picture.getAttribute('src'));
+      unmount();
+      return sources;
+    };
+    // The big one first: the flight to the cart takes the first picture it finds.
+    expect(pictures('p-sandkiss')).toEqual([expect.stringContaining(encodeURIComponent('/a.jpg')), 'http://localhost/eye-640.jpg']);
+    expect(pictures('p-other')).toEqual([expect.stringContaining(encodeURIComponent('/a.jpg'))]);
+  });
 });

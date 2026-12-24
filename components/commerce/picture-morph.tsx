@@ -13,13 +13,16 @@ const morphName = (productId: string) => `product-picture-${productId}`;
 
 const Clicked = createContext(false);
 
+/** The tapped card's own picture, the very file the browser shows there: it stands under the big one until that has arrived (spec #585). */
+let tapped: { productId: string; src: string } | undefined;
+
 /**
  * @summary A lens card's box that remembers a click on one of its own links, so its picture alone takes the morph's name; the product page's picture uses `GalleryPictureMorph`.
  *
  * Only the clicked card is named: two cards of one lens on a page would otherwise share the name,
  * and the browser skips a transition whose name is taken twice.
  */
-export function CardMorphScope({ className, children }: { className?: string; children: ReactNode }) {
+export function CardMorphScope({ productId, className, children }: { productId: string; className?: string; children: ReactNode }) {
   const [clicked, setClicked] = useState(false);
   return (
     <div
@@ -28,7 +31,10 @@ export function CardMorphScope({ className, children }: { className?: string; ch
         // A new-tab or modified click leaves this page in place: naming then would leave two cards named.
         if (!isPlainClick(event)) return;
         const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-        if (link && event.currentTarget.contains(link)) setClicked(true);
+        if (!link || !event.currentTarget.contains(link)) return;
+        setClicked(true);
+        const src = event.currentTarget.querySelector('img')?.currentSrc;
+        tapped = src ? { productId, src } : undefined;
       }}
     >
       <Clicked value={clicked}>{children}</Clicked>
@@ -46,11 +52,27 @@ export function CardPictureMorph({ productId, children }: { productId: string; c
   );
 }
 
-/** @summary The product page's main picture, always named for the morph, so the clicked card's picture lands on it. */
-export function GalleryPictureMorph({ productId, children }: { productId: string; children: ReactNode }) {
+/**
+ * @summary The product page's main picture, always named for the morph, so the clicked card's picture lands on it.
+ *
+ * The card's picture, already loaded, stands under it: the big one is grey until it has loaded, and the growing picture would fade into that.
+ */
+export function GalleryPictureMorph({ productId, isFirst = true, children }: {
+  productId: string;
+  /** The lens's first picture is shown, the one the card's grows into. */
+  isFirst?: boolean;
+  children: ReactNode;
+}) {
+  const [card] = useState(() => (tapped?.productId === productId ? tapped.src : undefined));
   return (
     <ViewTransition name={morphName(productId)} share={MORPH_CLASS} default="none">
-      {children}
+      {/* Rounded itself on desktop, so the morph's snapshot keeps the gallery's corners. */}
+      <div className="absolute inset-0 isolate overflow-hidden lg:rounded-3xl">
+        {children}
+        {/* Decoded at once, or the box grows empty meanwhile. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- the very file the card shows, not another size of it */}
+        {card && isFirst ? <img src={card} alt="" decoding="sync" className="absolute inset-0 -z-1 size-full object-cover" /> : null}
+      </div>
     </ViewTransition>
   );
 }

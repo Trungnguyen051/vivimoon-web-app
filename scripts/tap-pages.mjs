@@ -1,13 +1,21 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
 // (spec #585): never an empty page, the outline before the content and of its size, the page at its top, the first view rising in part after part, its
-// pictures fading in, and Back at the same place from its first frame with no outline. On a visit's first page no picture in the first view waits. Nothing rises there, after Back or Forward, or under reduced motion.
+// pictures fading in (a lens card's grows with the outline), and Back at the same place from its first frame with no outline. On a visit's first page no picture in the first view waits. Nothing rises there, after Back or Forward, or under reduced motion.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
 
-/** Each move: the page tapped on, the page the link leads to, the start of the address of a link in it (`onward`, to come Back from), and the parts that stand in the same place in its outline and in the page. */
+/**
+ * Each move: the page tapped on, the page the link leads to, a link in it (`onward`, to come Back from), the parts that stand in the
+ * same place in its outline and in the page, and the groups that rise there. `isGrowing`: the tapped card's picture grows into the page's.
+ */
 const MOVES = [
-  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: '/vi/product/', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *' },
+  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
+  {
+    // The picture, the thumbnails, and beside them the name, the spec line and the whole buy box.
+    name: 'Listing to product page', isGrowing: true, from: '/vi/collection/all-lenses', to: '/vi/product/aqua-daily-clear', onward: 'main a[href^="/vi/collection/"]',
+    parts: 'main [data-handle="gallery-picture"], main [data-handle="gallery-picture"] + * > *, main [class~="gap-1.5"][class~="lg:gap-3"] > *', rising: ['single parts'],
+  },
 ];
 const SIZES = [{ width: 375, height: 812 }, { width: 1440, height: 900 }];
 /** How long what is on screen stands before the next answer is let through, so that a frame shows it. */
@@ -32,7 +40,7 @@ function noteRises() {
   const isInView = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
   // Once all stands still, so that each box is the part's own place.
   window.rose = () => ({
-    rose: delays.size, fades, seenWaiting: seenWaiting.size,
+    rose: delays.size, fades, grew, seenWaiting: seenWaiting.size,
     // Those in the first view that wait hidden or have faded in (`FadeImage`).
     pictures: [...document.querySelectorAll('main img[data-fade]')].filter((picture) => isInView(picture.getBoundingClientRect())).length,
     groups: Object.entries(GROUPS).map(([name, selector]) => {
@@ -50,10 +58,16 @@ function noteRises() {
   });
   // The page fade (`PageTransition`), counted as it begins: a busy machine may draw no frame of it.
   let fades = 0;
+  /** What was on screen each time a card's picture began to grow into the page's (`picture-morph.tsx`). */
+  const grew = [];
   const start = document.startViewTransition;
   document.startViewTransition = function (...how) {
     const transition = start.apply(this, how);
-    transition.ready.then(() => { fades += document.getAnimations().some(({ effect }) => effect.pseudoElement?.startsWith('::view-transition-new')) ? 1 : 0; }, () => {});
+    transition.ready.then(() => {
+      const names = document.getAnimations().map(({ effect }) => effect.pseudoElement ?? '');
+      fades += names.some((name) => name.startsWith('::view-transition-new')) ? 1 : 0;
+      if (names.some((name) => name.startsWith('::view-transition-group(product-picture'))) grew.push(document.querySelector('main [data-slot="skeleton"]') ? 'outline' : 'content');
+    }, () => {});
     return transition;
   };
   const look = () => { window.noteRise(); notePictures(); requestAnimationFrame(look); };
@@ -105,10 +119,10 @@ async function firstPageFaults(browser, base, viewport, move) {
     const page = await context.newPage();
     await page.goto(base + move.to);
     // React has taken the cards over: a rise would begin now.
-    await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
+    await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *, [data-arrive="true"]') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
     await wait(STANDS);
     const { rose, groups, pictures, seenWaiting } = await page.evaluate(() => window.rose());
-    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : [], ...pictures ? [`${pictures} pictures in the first view of a first page wait for the script`] : [], ...seenWaiting ? [`${seenWaiting} pictures are seen while they wait`] : []];
+    return [...groups.some(({ name, inView }) => move.rising.includes(name) && inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : [], ...pictures ? [`${pictures} pictures in the first view of a first page wait for the script`] : [], ...seenWaiting ? [`${seenWaiting} pictures are seen while they wait`] : []];
   } catch (error) {
     return [`not checked to the end: ${error.message.split('\n')[0]}`];
   } finally {
@@ -173,11 +187,12 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
     must(there.scrolls.every((place) => place === 0), `the page opens at ${there.scrolls.slice(0, 5).join(', ')}, not at its top`);
     must(there.fades > 0, 'the page fade does not play');
+    if (move.isGrowing) must(isStill ? there.grew.length === 0 : there.grew[0] === 'outline', `the card's picture grows with ${there.grew.join(', then ') || 'nothing'}, not ${isStill ? 'at all under reduced motion' : 'with the outline'}`);
     must(there.pictures > 0, 'no picture in the first view fades in');
     must(there.seenWaiting === 0, `${there.seenWaiting} pictures are seen while they wait, and fade out before they fade in`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
-      there.groups.forEach(({ name, inView, wrong, delays }) => {
+      there.groups.filter(({ name }) => move.rising.includes(name)).forEach(({ name, inView, wrong, delays }) => {
         must(inView > 0 && wrong === 0, `${name}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
         must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${name} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
       });
@@ -190,7 +205,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     const forward = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
     must(forward.rose === there.rose, `${forward.rose - there.rose} parts rise after Forward`);
     // Back to the page that rose: `from` marks nothing.
-    const onward = await page.locator(`main a[href^="${move.onward}"]:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
+    const onward = await page.locator(`${move.onward}:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
     const next = await page.evaluate(watch, { act: 'tap', path: onward, parts: move.parts });
     const again = await page.evaluate(watch, { act: 'back', path: move.to, parts: move.parts });
     must(again.states.at(-1) === 'content' && again.rose === next.rose, `${again.rose - next.rose} parts rise after Back; it shows ${again.states.join(', ')}`);
@@ -226,5 +241,5 @@ try {
 } finally {
   site.server?.kill();
 }
-console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, its pictures fading in, and Back to the same place`);
+console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, its pictures fading in or growing, and Back to the same place`);
 process.exitCode = failures.length ? 1 : 0;
