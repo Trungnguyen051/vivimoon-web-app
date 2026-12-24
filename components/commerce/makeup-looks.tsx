@@ -134,45 +134,48 @@ export function MakeupLooks({ looks, allHref, dict }: {
         <Image src={leaves} alt="" width={575} height={583} unoptimized className="absolute -top-35 -left-11 mix-blend-multiply" />
       </div>
 
-      <div className="flex flex-col gap-1 lg:gap-2">
+      <div data-arrive className="flex flex-col gap-1 lg:gap-2">
         <h2 className="text-title-20 text-neutral-1 lg:text-title-48">{dict.title}</h2>
         <p className="text-body-14 text-wrap text-neutral-2 lg:hidden">{dict.lineMobile}</p>
         <p className="text-body-16 text-neutral-2 max-lg:hidden">{dict.line}</p>
       </div>
 
       {/* The vertical padding keeps the cards' shadows inside the row's clip. */}
-      <SwipeRow className="-my-3 gap-3 py-3 lg:gap-6">
-        {looks.map((look) => (
-          <div
-            key={look.id}
-            data-slot="makeup-look"
-            className="flex w-50 shrink-0 snap-start flex-col gap-2.5 rounded-[20px] bg-white px-2 pt-2 pb-3 shadow-card-1 lg:w-70.5 lg:gap-4 lg:px-3 lg:pt-3 lg:pb-5"
-          >
-            <div className="relative h-62 overflow-hidden rounded-xl lg:h-85">
-              <Image src={look.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 258px, 184px" />
-              <div className="absolute inset-0 bg-black/10" />
-              {look.video ? (
-                <LookVideo
-                  src={look.video}
-                  title={look.title}
-                  playing={playingId === look.id}
-                  onPlay={(video) => started(look.id, video)}
-                  onPause={() => setPlayingId((id) => (id === look.id ? null : id))}
-                  dict={dict}
-                />
-              ) : null}
+      {/* Rises whole: cards that rose inside it would be cut at the row's edge. */}
+      <div data-arrive>
+        <SwipeRow className="-my-3 gap-3 py-3 lg:gap-6">
+          {looks.map((look) => (
+            <div
+              key={look.id}
+              data-slot="makeup-look"
+              className="flex w-50 shrink-0 snap-start flex-col gap-2.5 rounded-[20px] bg-white px-2 pt-2 pb-3 shadow-card-1 lg:w-70.5 lg:gap-4 lg:px-3 lg:pt-3 lg:pb-5"
+            >
+              <div className="relative h-62 overflow-hidden rounded-xl lg:h-85">
+                <Image src={look.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 258px, 184px" />
+                <div className="absolute inset-0 bg-black/10" />
+                {look.video ? (
+                  <LookVideo
+                    src={look.video}
+                    title={look.title}
+                    playing={playingId === look.id}
+                    onPlay={(video) => started(look.id, video)}
+                    onPause={() => setPlayingId((id) => (id === look.id ? null : id))}
+                    dict={dict}
+                  />
+                ) : null}
+              </div>
+              <div className="flex flex-col items-start gap-1 px-1 lg:gap-2">
+                {/* One line each, so every card is as high as drawn. */}
+                <h3 className="max-w-full truncate text-body-14 text-neutral-1 lg:text-title-20">{look.title}</h3>
+                <Link href={look.href} className="flex max-w-full items-center gap-1 text-body-12 text-primary-4 lg:text-body-14">
+                  <span className="truncate">{fill(dict.lensUsed, { name: look.lensName })}</span>
+                  <ArrowRight aria-hidden className="size-3.5 shrink-0 lg:size-4" />
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-col items-start gap-1 px-1 lg:gap-2">
-              {/* One line each, so every card is as high as drawn. */}
-              <h3 className="max-w-full truncate text-body-14 text-neutral-1 lg:text-title-20">{look.title}</h3>
-              <Link href={look.href} className="flex max-w-full items-center gap-1 text-body-12 text-primary-4 lg:text-body-14">
-                <span className="truncate">{fill(dict.lensUsed, { name: look.lensName })}</span>
-                <ArrowRight aria-hidden className="size-3.5 shrink-0 lg:size-4" />
-              </Link>
-            </div>
-          </div>
-        ))}
-      </SwipeRow>
+          ))}
+        </SwipeRow>
+      </div>
 
       <Link href={allHref} className="flex items-center gap-1 self-start text-body-14 text-primary-4 lg:hidden">
         {dict.all}

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import GuidePage from './page';
+import GuideLayout from './layout';
+import GuidePageAlone from './page';
 import { guides } from '@/content/mock';
 import { collections } from '@/content/mock';
 import { articles, products } from '@/content/mock';
@@ -11,6 +12,9 @@ import { vi as viDict } from '@/lib/i18n/dictionaries/vi';
 import { en as enDict } from '@/lib/i18n/dictionaries/en';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { fill } from '@/lib/i18n/fill';
+import { inLayout } from '@/tests/in-layout';
+
+const GuidePage = inLayout(GuideLayout, GuidePageAlone);
 
 // The product cards reach for the cart store's router.
 vi.mock('next/navigation', async (orig) => ({

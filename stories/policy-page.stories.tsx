@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
-import PolicyPage from '@/app/[locale]/support/policies/[name]/page';
+import PolicyLayout from '@/app/[locale]/support/policies/[name]/layout';
+import PolicyPageAlone from '@/app/[locale]/support/policies/[name]/page';
 import type { Policy } from '@/lib/api/schemas/support';
+import { inLayout } from '@/tests/in-layout';
+
+const PolicyPage = inLayout(PolicyLayout, PolicyPageAlone);
 
 /**
  * A Policy page as the server renders it, read from the mock: the returns Policy, the one whose text is drawn, and a Policy

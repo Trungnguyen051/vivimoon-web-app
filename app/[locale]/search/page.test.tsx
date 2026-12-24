@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import SearchPage, { generateMetadata } from './page';
+import SearchLayout from './layout';
+import SearchPageAlone, { generateMetadata } from './page';
 import { mockSearch } from '@/lib/api/resources/search/mock';
 import { editorial } from '@/lib/api/resources/editorial';
 import { SEARCH_MAX_LENGTH, SEARCH_PAGE_SIZES, SEARCH_SORTS, SEARCH_TABS, type SearchTab } from '@/lib/api/schemas/search';
@@ -12,6 +13,9 @@ import { readingMinutes } from '@/lib/editorial/reading-time';
 import { formatDate } from '@/lib/utils/format';
 import { withLongResults } from '@/tests/long-results';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { inLayout } from '@/tests/in-layout';
+
+const SearchPage = inLayout(SearchLayout, SearchPageAlone);
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/analytics', async (importOriginal) => ({
@@ -30,9 +34,9 @@ vi.mock('next/navigation', async (importOriginal) => ({
   useSearchParams: () => at.searchParams,
 }));
 
-/** What the route is asked for at an address, as Next hands it over. */
+/** Goes to an address: what the route is asked for there, as Next hands it over. */
 const propsAt = (address: string) => {
-  const url = new URL(address, 'https://vivimoon.test');
+  const url = (at = new URL(address, 'https://vivimoon.test'));
   const [, locale, page] = url.pathname.split('/');
   expect(page).toBe('search');
   const query: Record<string, string | string[]> = {};
@@ -44,7 +48,6 @@ const propsAt = (address: string) => {
 };
 async function open(address: string) {
   cleanup();
-  at = new URL(address, 'https://vivimoon.test');
   return render(await SearchPage(propsAt(address)));
 }
 

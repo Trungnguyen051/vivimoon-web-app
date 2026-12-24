@@ -1,17 +1,24 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import ArticlesPage from '@/app/[locale]/articles/page';
+import ArticlesLayout from '@/app/[locale]/articles/(list)/layout';
+import ArticlesPageAlone from '@/app/[locale]/articles/(list)/page';
 import { articles } from '@/content/mock';
 import { catalog } from '@/lib/api/resources/catalog';
 import { editorial } from '@/lib/api/resources/editorial';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
-import ArticlePage from './page';
+import ArticleLayout from './layout';
+import ArticlePageAlone from './page';
+import { inLayout } from '@/tests/in-layout';
+
+const ArticlePage = inLayout(ArticleLayout, ArticlePageAlone);
+const ArticlesPage = inLayout(ArticlesLayout, ArticlesPageAlone);
 
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 afterEach(() => vi.restoreAllMocks());

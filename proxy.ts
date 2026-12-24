@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { locales, defaultLocale, homePath } from '@/lib/i18n/config';
+import { productListPath } from '@/lib/products/listing-url';
 import { readSearch, searchHref } from '@/lib/search/search-url';
 
 export function proxy(request: NextRequest) {
@@ -26,6 +27,10 @@ export function proxy(request: NextRequest) {
   // Listing's loading screen has answered 200 before the page could.
   const asked = /^\/collection\/[^/]+$/.test(rest) && readSearch({ q: request.nextUrl.searchParams.get('q') ?? undefined });
   if (asked) return NextResponse.redirect(new URL(searchHref(locale, asked.q, 'lens'), request.url));
+
+  // A Search without words opens the product list, here for the same reason.
+  const { searchParams } = request.nextUrl;
+  if (rest === '/search' && !readSearch({ q: searchParams.get('q') ?? undefined })) return NextResponse.redirect(new URL(productListPath(locale), request.url));
 
   return NextResponse.next();
 }

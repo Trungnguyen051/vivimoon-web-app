@@ -5,11 +5,17 @@ import { support } from '@/lib/api/resources/support';
 import type { FaqEntry } from '@/lib/api/schemas/support';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import ArticlePage from '@/app/[locale]/articles/[slug]/page';
-import GuidePage from '@/app/[locale]/support/guides/[slug]/page';
+import ArticleLayout from '@/app/[locale]/articles/[slug]/layout';
+import ArticlePageAlone from '@/app/[locale]/articles/[slug]/page';
+import GuideLayout from '@/app/[locale]/support/guides/[slug]/layout';
+import GuidePageAlone from '@/app/[locale]/support/guides/[slug]/page';
 import { policyAt } from '@/tests/policy-at';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import SupportPage from './page';
+import { inLayout } from '@/tests/in-layout';
+
+const ArticlePage = inLayout(ArticleLayout, ArticlePageAlone);
+const GuidePage = inLayout(GuideLayout, GuidePageAlone);
 
 afterEach(() => vi.restoreAllMocks());
 

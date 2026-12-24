@@ -1,11 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, spyOn } from 'storybook/test';
-import ArticlesPage from '@/app/[locale]/articles/page';
+import ArticlesLayout from '@/app/[locale]/articles/(list)/layout';
+import ArticlesPageAlone from '@/app/[locale]/articles/(list)/page';
 import { articles } from '@/content/mock';
 import { editorial } from '@/lib/api/resources/editorial';
 import type { Article } from '@/lib/api/schemas/editorial';
 import { CARDS_PER_PAGE, ROWS_PER_STEP } from '@/lib/editorial/list-url';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { inLayout } from '@/tests/in-layout';
+
+const ArticlesPage = inLayout(ArticlesLayout, ArticlesPageAlone);
 
 const dict = getDictionary('vi');
 const t = dict.articles;
@@ -72,6 +76,7 @@ const drawsMobile = async (canvas: Canvas) => {
 
 const at = (viewport: 'desktop' | 'mobile', query: Record<string, string> = {}, play?: (canvas: Canvas) => Promise<void>, long = false): Story => ({
   globals: { viewport: { value: viewport } },
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/vi/articles', query } } },
   loaders: [async () => {
     const page = () => ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(query) });
     if (!long) return { page: await page() };

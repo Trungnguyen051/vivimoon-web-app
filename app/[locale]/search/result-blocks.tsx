@@ -32,7 +32,7 @@ type BlockProps = {
 function Block({ title, headed, tight, children }: Pick<BlockProps, 'headed' | 'tight'> & { title: string; children: ReactNode }) {
   return (
     <section className={cn('flex flex-col', tight ? 'gap-2 lg:gap-4' : 'gap-6 lg:gap-8')}>
-      <h2 className={headed ? 'text-title-24 text-neutral-1 lg:text-title-32' : 'sr-only'}>{title}</h2>
+      <h2 data-arrive className={headed ? 'text-title-24 text-neutral-1 lg:text-title-32' : 'sr-only'}>{title}</h2>
       {children}
     </section>
   );
@@ -41,10 +41,12 @@ function Block({ title, headed, tight, children }: Pick<BlockProps, 'headed' | '
 /** The empty state of a kind, or of the whole Search (`all`). */
 function EmptyBlock({ kind, action, dict }: { kind: SearchTab; action?: ReactNode; dict: Dictionary }) {
   return (
-    <AccountEmptyState
-      icon={<SearchLg />}
-      title={dict.search.empty.title[kind]} text={dict.search.empty.text} action={action}
-    />
+    <div data-arrive>
+      <AccountEmptyState
+        icon={<SearchLg />}
+        title={dict.search.empty.title[kind]} text={dict.search.empty.text} action={action}
+      />
+    </div>
   );
 }
 
@@ -97,7 +99,7 @@ export function ArticleResults({ articles, words, headed, tight, locale, dict }:
   return (
     <Block title={dict.search.tabs.blog} headed={headed} tight={tight}>
       {articles.length > 0 ? (
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        <ul data-arrive="each" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {articles.map((article) => (
             <li key={article.slug}>
               <ArticleCard article={article} locale={locale} readingTime={dict.articles.readingTime} words={words} />
@@ -128,7 +130,7 @@ export function NothingFound({ opening, words, locale, dict }: {
     <>
       <EmptyBlock kind="all" dict={dict} />
       {opening.keywords.length > 0 ? (
-        <section aria-label={t.popularKeywords} className="flex flex-col gap-3 lg:gap-4">
+        <section data-arrive aria-label={t.popularKeywords} className="flex flex-col gap-3 lg:gap-4">
           <h2 className="text-body-14 text-neutral-1 lg:text-body-18">{t.popularKeywords}</h2>
           <ul className="flex flex-wrap gap-2">
             {opening.keywords.map((keyword) => (

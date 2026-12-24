@@ -3,20 +3,16 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { support } from '@/lib/api/resources/support';
+import { readGuide } from '@/lib/support/read-support';
 import { editorial } from '@/lib/api/resources/editorial';
 import { catalog } from '@/lib/api/resources/catalog';
-import { readingMinutes } from '@/lib/editorial/reading-time';
-import { formatPublishedDate } from '@/lib/utils/format';
+import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
 import { ProductGrid } from '@/components/commerce/product-grid';
 import { GuideFeedback } from '@/components/commerce/guide-feedback';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
-import {
-  Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
-import { fill } from '@/lib/i18n/fill';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
 
@@ -26,7 +22,7 @@ const STRIP_SIZE = 3;
 export const generateMetadata = titleFromRead(async ({ params }: { params: Promise<{ locale: string; slug: string }> }) => {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const guide = await support.getGuideBySlug(slug);
+  const guide = await readGuide(slug);
   if (!guide) notFound();
   return pageMetadata({ locale, path: `/support/guides/${slug}`, title: guide.title[locale], listed: true });
 });
@@ -34,9 +30,7 @@ export const generateMetadata = titleFromRead(async ({ params }: { params: Promi
 /**
  * A Guide: a fixed-layout help document, rendered in one order (ADR-0019).
  *
- * Reading time is counted off the body rather than authored beside it, so it cannot
- * drift from the text it describes — and the body here is every word a reader actually
- * reads: the opening note, each step's title and prose, and the closing note.
+ * Its title and opening note stand in the layout, above the loading screen.
  *
  * `video` is in the schema and omitted from this guide. There is no footage, and an
  * empty grey box labelled "video" is a bug rather than a placeholder.
@@ -52,15 +46,8 @@ export default async function GuidePage({
   const dict = getDictionary(locale);
   const copy = dict.support.guide;
 
-  const guide = await support.getGuideBySlug(slug);
+  const guide = await readGuide(slug);
   if (!guide) notFound();
-
-  /* Every word of the document, in reading order. */
-  const body = [
-    ...guide.opening[locale],
-    ...guide.steps.flatMap((step) => [step.title[locale], step.body[locale]]),
-    ...guide.closing[locale],
-  ];
 
   const collection = await catalog.getCollection(guide.collection);
   const products = collection
@@ -74,7 +61,7 @@ export default async function GuidePage({
     await Promise.all(
       guide.related.map(async (ref) => {
         if (ref.kind === 'guide') {
-          const other = await support.getGuideBySlug(ref.slug);
+          const other = await readGuide(ref.slug);
           return other && { id: `guide/${other.slug}`, href: `/${locale}/support/guides/${other.slug}`, title: other.title[locale] };
         }
         const article = await editorial.getArticleBySlug(ref.slug);
@@ -85,42 +72,15 @@ export default async function GuidePage({
 
   return (
     <PageTransition>
-      <PageContainer className="pb-34 md:pb-38">
-        <div className="flex flex-col gap-10 py-12">
-          <Breadcrumb aria-label={dict.common.breadcrumb}>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink render={<Link href={`/${locale}/support`} />}>{dict.nav.support}</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem><BreadcrumbPage>{guide.title[locale]}</BreadcrumbPage></BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-
-          <header className="flex max-w-3xl flex-col gap-3">
-            <h1 className="font-heading text-3xl md:text-4xl">{guide.title[locale]}</h1>
-            {/* Computed reading time, authored updated date. A Guide carries both dates
-                because instructions about someone's eyes going stale is a safety problem
-                an opinion piece about lens colour is not. */}
-            <p className="text-sm text-muted-foreground">
-              {fill(dict.articles.readingTime, { count: readingMinutes(body) })}
-              {' · '}
-              {copy.updatedOn} {formatPublishedDate(guide.updatedAt, locale)}
-            </p>
-          </header>
-
-          <section className="flex max-w-3xl flex-col gap-3">
-            <h2 className="font-heading text-xl">{copy.beforeYouStart}</h2>
-            {guide.opening[locale].map((paragraph, i) => (
-              <p key={i} className="text-muted-foreground">{paragraph}</p>
-            ))}
-          </section>
-
+      <Arrive />
+      <PageTop />
+      <PageContainer className="pt-0 pb-34 md:pt-0 md:pb-38">
+        <div className="flex flex-col gap-10 pt-10 pb-12">
           <section className="flex flex-col gap-8">
-            <h2 className="font-heading text-xl">{copy.stepsLabel}</h2>
+            <h2 data-arrive className="font-heading text-xl">{copy.stepsLabel}</h2>
             {/* An ordered list, so the numbering is the document's structure rather than
                 text a reader has to trust. Stacks on a phone. */}
-            <ol className="flex flex-col gap-8">
+            <ol data-arrive="each" className="flex flex-col gap-8">
               {guide.steps.map((step, i) => (
                 <li key={i} className="grid gap-4 sm:grid-cols-[200px_1fr] sm:items-start">
                   <span className="relative block aspect-[4/3] overflow-hidden rounded-xl">

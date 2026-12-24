@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { ListingSort } from '@/components/commerce/listing-frame';
 import { PageNumbers } from '@/components/commerce/page-numbers';
-import { SearchField } from '@/components/commerce/search-field';
+import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { TabLink, TabLinks } from '@/components/ui/tabs';
 import { RememberSearch } from '@/features/recent-searches/remember-search';
@@ -13,7 +14,7 @@ import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { productListPath } from '@/lib/products/listing-url';
-import { readSearch, searchHref, searchPath } from '@/lib/search/search-url';
+import { readSearch, searchHref } from '@/lib/search/search-url';
 import { cn } from '@/lib/utils/cn';
 import { ArticleResults, LensResults, NothingFound } from './result-blocks';
 import { pageMetadata } from '@/lib/seo/page-metadata';
@@ -58,23 +59,13 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
 
   return (
     <PageTransition>
+      <Arrive />
+      <PageTop />
       <RememberSearch words={q} />
-      {/* `scroll-mt-32`: a page number or a tab opened from further down lands at the top, not with the title under the header; it
-          is more than the promo bar and the header together (112px on desktop). */}
-      <PageContainer className={cn(column, 'scroll-mt-32 pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
-        <div className="flex flex-col gap-2 lg:gap-3">
-          <h1 className="text-title-24 wrap-anywhere text-neutral-1 lg:text-title-48">
-            <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>
-            <span className="max-lg:hidden">{fill(t.title, { q })}</span>
-          </h1>
-          {/* Keyed on the address: a tab, a sort, a page or another Search, which loads no page, fills it with its words again. The
-              panel loads the page for the words already shown (`SearchPanel`), as this field's own Enter does. */}
-          <SearchField key={searchHref(locale, q, tab, asked)} action={searchPath(locale)} dict={t.field} defaultValue={q} className="lg:w-180" />
-        </div>
-
+      <PageContainer className={cn(column, 'pt-6 pb-8 md:pt-6 md:pb-8 lg:pt-8 lg:pb-20', opening && 'lg:pt-10')}>
         {/* On a phone the row stays under the site header (note 1351:24549), edge to edge so no card shows beside it. */}
         {opening ? null : (
-          <div className="max-lg:sticky max-lg:top-(--site-header-height) max-lg:z-30 max-lg:-mx-4 max-lg:bg-white max-lg:px-4 md:max-lg:-mx-10 md:max-lg:px-10">
+          <div data-arrive className="max-lg:sticky max-lg:top-(--site-header-height) max-lg:z-30 max-lg:-mx-4 max-lg:bg-white max-lg:px-4 md:max-lg:-mx-10 md:max-lg:px-10">
             <TabLinks aria-label={t.tabsLabel} className="w-full border-b border-neutral-5 lg:gap-8">
               {SEARCH_TABS.map((id) => (
                 <TabLink key={id} href={searchHref(locale, q, id)} current={id === tab} className="shrink-0">

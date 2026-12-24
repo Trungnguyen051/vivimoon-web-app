@@ -1,5 +1,9 @@
-import PolicyPage from '@/app/[locale]/support/policies/[name]/page';
+import PolicyLayout from '@/app/[locale]/support/policies/[name]/layout';
+import PolicyPageAlone from '@/app/[locale]/support/policies/[name]/page';
 import { pathSegments } from './route-tree';
+import { inLayout } from './in-layout';
+
+const PolicyPage = inLayout(PolicyLayout, PolicyPageAlone);
 
 /** Follows a link to a Policy page and returns the page it opens. Throws for any other address, and for a name no Policy has. */
 export async function policyAt(href: string) {
