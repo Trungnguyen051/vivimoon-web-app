@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QuizCard } from './quiz-card';
 import { locales } from '@/lib/i18n/config';
@@ -100,5 +100,78 @@ describe('QuizCard (spec #365)', () => {
     };
     expect(dots('section')).toBe(tone.options.flatMap((o) => o.swatches ?? []).length);
     expect(dots('grid')).toBe(0);
+  });
+
+  /** jsdom runs no animation, so `Element.animate()` is a stub whose `finished` the test settles. */
+  describe('the thrown card (#574)', () => {
+    let land: () => void;
+    let reduced: boolean;
+    const thrown = () => document.querySelector('[data-thrown]');
+    const press = (n: number) => screen.getByRole('button', { name: quiz.questions[n].options[0].label.vi });
+    const show = (props: Partial<Parameters<typeof QuizCard>[0]> = {}) =>
+      render(<QuizCard look="grid" questions={quiz.questions} locale="vi" labels={getDictionary('vi').quiz} {...props} />);
+
+    beforeEach(() => {
+      reduced = false;
+      const finished = new Promise<void>((resolve) => { land = resolve; });
+      Element.prototype.animate = vi.fn(() => ({ finished })) as unknown as Element['animate'];
+      vi.stubGlobal('CSS', { supports: () => true });
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: reduced && query === '(prefers-reduced-motion: reduce)', media: query }) as MediaQueryList);
+    });
+    afterEach(() => {
+      delete (Element.prototype as Partial<Element>).animate;
+      document.documentElement.removeAttribute('style');
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('carries the answered question off, out of reach, and is gone when it lands', async () => {
+      const user = userEvent.setup();
+      show();
+      await user.click(press(0));
+      expect(thrown()).toHaveTextContent(quiz.questions[0].prompt.vi);
+      expect(thrown()).toHaveAttribute('aria-hidden', 'true');
+      expect(thrown()).toHaveAttribute('inert');
+      expect(thrown()!.querySelector('[id]')).toBeNull();
+      expect(screen.getByRole('group', { name: quiz.questions[1].prompt.vi })).toHaveFocus();
+      await act(async () => land());
+      expect(thrown()).toBeNull();
+    });
+
+    it.each([
+      ['under reduced motion', () => { reduced = true; }],
+      ['in a browser without spring easings', () => vi.stubGlobal('CSS', { supports: () => false })],
+    ])('moves nothing %s, and the next question still comes', async (_, set) => {
+      set();
+      const user = userEvent.setup();
+      show();
+      await user.click(press(0));
+      expect(thrown()).toBeNull();
+      expect(Element.prototype.animate).not.toHaveBeenCalled();
+      expect(screen.getByRole('group', { name: quiz.questions[1].prompt.vi })).toHaveFocus();
+    });
+
+    it('opens the list at the third press, with the last card still in the air', async () => {
+      const user = userEvent.setup();
+      show({ look: 'section' });
+      for (const n of quiz.questions.keys()) await user.click(press(n));
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(thrown()).not.toBeNull();
+    });
+
+    it('takes a second press right after the first for the same answer', () => {
+      document.documentElement.style.setProperty('--transition-duration-slow', '400ms');
+      const pressAt = (button: HTMLElement, ms: number) => {
+        const click = createEvent.click(button);
+        Object.defineProperty(click, 'timeStamp', { value: ms });
+        fireEvent(button, click);
+      };
+      show();
+      pressAt(press(0), 1000);
+      pressAt(press(1), 1399);
+      expect(screen.getByRole('group', { name: quiz.questions[1].prompt.vi })).toBeInTheDocument();
+      pressAt(press(1), 1400);
+      expect(screen.getByRole('group', { name: quiz.questions[2].prompt.vi })).toBeInTheDocument();
+    });
   });
 });
