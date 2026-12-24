@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ChevronRight, Gift01, XClose } from '@untitledui/icons';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -48,6 +49,10 @@ type PanelProps = {
 export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads, onRetry, locale, dict }: PanelProps) {
   const t = dict.accountMenu;
   const close = () => onOpenChange(false);
+  // Outside the account a link read ahead draws the account's layout, whose loyalty read spends the tier-up notice before anybody
+  // sees it. Inside, that layout stands already, and the outline comes at once.
+  const isInAccount = usePathname().startsWith(`/${locale}/account/`);
+  const prefetch = isInAccount ? undefined : false;
   const signOut = useSignOut(locale, t.signOut, dict.common.close);
   // Handing over to the sign-in pop-up closes the menu too, so two modal layers never hold focus at once.
   const changePassword = useChangePassword(locale, changePasswordDict(dict), dict.common.close, close);
@@ -101,7 +106,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
               </div>
               <p className="text-body-14">{t.birthdayBody}</p>
             </div>
-            <Link href={birthdayHref(locale)} onClick={close} className={buttonVariants({ variant: 'outline', tone: 'white', size: 'lg' })}>
+            <Link href={birthdayHref(locale)} prefetch={prefetch} onClick={close} className={buttonVariants({ variant: 'outline', tone: 'white', size: 'lg' })}>
               {t.addBirthday}
             </Link>
           </section>
@@ -146,7 +151,7 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
               {row.group === 'actions' ? (
                 <button type="button" onClick={onAction[row.id]} className={rowClass}>{body}</button>
               ) : (
-                <Link href={rowHref(locale, row.target)} onClick={close} className={rowClass}>{body}</Link>
+                <Link href={rowHref(locale, row.target)} prefetch={prefetch} onClick={close} className={rowClass}>{body}</Link>
               )}
             </li>
           );

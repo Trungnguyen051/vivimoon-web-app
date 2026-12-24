@@ -31,7 +31,7 @@ const SPACING = {
 } as const satisfies Record<OrderPlace, Record<string, string>>;
 
 /** A cancelled or returned order draws no steps, so no empty card either. */
-export const drawsSteps = (status: Order['status']) => !['cancelled', 'returned'].includes(DISPLAY_STATUS[status]);
+export const drawsSteps = (status: Order['status']) => DISPLAY_STATUS[status] !== 'cancelled' && DISPLAY_STATUS[status] !== 'returned';
 
 /**
  * The order's code and the date it was placed. Its loading screen draws them too, as a `p`, so the page keeps one heading.
@@ -142,7 +142,8 @@ export function OrderDetailView(props: {
           dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close }}
         />
       ) : props.order.ownedByViewer ? (
-        <Link href={`/${locale}/account/orders/${encodeURIComponent(order.id)}`} className={cn(buttonVariants({ size: 'lg' }), 'lg:self-end')}>
+        // Not read ahead: that would spend the tier-up notice, as in the Account Menu.
+        <Link href={`/${locale}/account/orders/${encodeURIComponent(order.id)}`} prefetch={false} className={cn(buttonVariants({ size: 'lg' }), 'lg:self-end')}>
           <span className="lg:hidden">{dict.tracking.openOrder}</span>
           <span className="max-lg:hidden">{dict.tracking.openOrderDesktop}</span>
         </Link>

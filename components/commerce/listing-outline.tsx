@@ -13,7 +13,11 @@ const never = () => () => {};
 /** A mark as this browser holds it now: an outline read ahead was drawn before the shopper's last press. */
 const useMark = (mark: 'filtersHidden' | 'quizClosed', drawn: ListingMarks) => useSyncExternalStore(never, () => browserMarks()[mark], () => drawn[mark]);
 
-/** One lens card, as `ProductCard` sizes it. */
+/**
+ * One lens card while its list is read, as `ProductCard` sizes it.
+ *
+ * @summary The outline of one lens card, for a page that draws its own grid; for the whole Listing use `ListingOutline`.
+ */
 export const LensCardOutline = ({ className }: { className?: string }) => (
   <div className={cn('flex flex-col gap-2 rounded-2xl bg-white p-1 shadow-card-1 lg:gap-3 lg:border lg:border-neutral-5 lg:p-2', className)}>
     <Skeleton className="aspect-square rounded-2xl" />

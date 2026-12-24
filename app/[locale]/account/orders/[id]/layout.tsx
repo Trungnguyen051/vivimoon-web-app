@@ -29,6 +29,7 @@ export default async function OrderLayout({ children, params }: { children: Reac
             pill={<OrderStatusPill status={status} label={dict.orders.display[status]} />}
             hasSteps={drawsSteps(order.status)}
             lineCount={order.lines.length}
+            giftCount={order.gifts?.length ?? 0}
           />
         ),
       }}

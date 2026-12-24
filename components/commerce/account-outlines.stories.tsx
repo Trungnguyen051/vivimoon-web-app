@@ -21,6 +21,7 @@ const OUTLINES = {
       pill={<OrderStatusPill status="pending" label={dict.orders.display.pending} />}
       hasSteps
       lineCount={1}
+      giftCount={0}
     />
   ),
 };

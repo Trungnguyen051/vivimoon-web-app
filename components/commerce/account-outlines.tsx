@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { AccountTitle } from '@/components/layout/account-frame';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ORDER_TABS } from '@/lib/orders/display-status';
 import { cn } from '@/lib/utils/cn';
+import { WALLET_TABS } from '@/lib/vouchers/wallet';
 import { LensCardOutline } from './listing-outline';
 
 /** As many as a first view can hold: the outline does not know how many come. */
@@ -101,7 +103,7 @@ export function FavoritesOutline({ title }: { title: string }) {
 }
 
 /**
- * The Voucher Wallet while it is read: the title, the code box, three tabs and the tickets, two a row on desktop.
+ * The Voucher Wallet while it is read: the title, the code box, the tabs and the tickets, two a row on desktop.
  *
  * @summary The outline of the Voucher Wallet.
  */
@@ -112,7 +114,7 @@ export function VouchersOutline({ title }: { title: string }) {
         <Skeleton className="flex-1" />
         <Skeleton className="w-18.5 rounded-full lg:w-32.5" />
       </div>
-      <Tabs count={3} />
+      <Tabs count={WALLET_TABS.length} />
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
         {times(8, (i) => (
           <div key={i} className="flex h-19.5 items-center gap-3 rounded-2xl border border-neutral-6 bg-white p-3 shadow-card-1 lg:h-28.5 lg:gap-4 lg:p-5">
@@ -137,7 +139,7 @@ export function VouchersOutline({ title }: { title: string }) {
 export function OrdersOutline({ title }: { title: string }) {
   return (
     <Titled title={title}>
-      <Tabs count={6} />
+      <Tabs count={ORDER_TABS.length} />
       {times(3, (i) => (
         <div key={i} className="rounded-3xl border border-neutral-5 bg-white shadow-card-1">
           <div className="flex flex-col gap-2 border-b border-neutral-5 p-4 lg:px-6 lg:py-5">
@@ -161,11 +163,11 @@ const CARD = 'border border-neutral-5 bg-white';
 
 /**
  * One order while its page is read. Its layout has read the order already, so the code and the date are written, and the outline
- * has the steps' card and the lines this order has.
+ * has the steps' card, the lines and the gifts this order has.
  *
  * @summary The outline of an order's page; for the list use `OrdersOutline`.
  */
-export function OrderOutline({ heading, pill, hasSteps, lineCount }: {
+export function OrderOutline({ heading, pill, hasSteps, lineCount, giftCount }: {
   /** `OrderHeading` as a `p`. */
   heading: ReactNode;
   /** The order's `OrderStatusPill`: only its size is drawn, as a cancel may have changed the status since. */
@@ -173,6 +175,7 @@ export function OrderOutline({ heading, pill, hasSteps, lineCount }: {
   /** `drawsSteps` of the order: a cancelled or returned one has no card of steps. */
   hasSteps: boolean;
   lineCount: number;
+  giftCount: number;
 }) {
   return (
     <div aria-hidden className="flex flex-col gap-4 max-lg:pt-2 lg:gap-6">
@@ -197,7 +200,10 @@ export function OrderOutline({ heading, pill, hasSteps, lineCount }: {
       ) : null}
       <div className={cn(CARD, 'overflow-clip rounded-[20px] shadow-card-1')}>
         <div className="border-b border-neutral-6 p-4 lg:px-6"><Skeleton className="h-6 w-24 lg:h-7.5" /></div>
-        <div className="p-4 lg:px-6 lg:py-5 lg:[&>:last-child]:border-b-0">{times(lineCount, (i) => <OrderLine key={i} />)}</div>
+        <div className="p-4 lg:px-6 lg:py-5 lg:[&>:last-child]:border-b-0">{times(lineCount, (i) => <OrderLine key={i} />)}
+          {/* As `CartGiftRow` sizes an order's gift. */}
+          {times(giftCount, (i) => <Skeleton key={i} className="mb-4 size-11" />)}
+        </div>
         <div className="flex h-41.25 flex-col justify-between bg-neutral-6 px-6 py-4 lg:h-48.25">
           {times(4, (i) => <Skeleton key={i} className="h-5 lg:h-6" />)}
         </div>
