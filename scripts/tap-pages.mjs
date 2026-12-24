@@ -18,7 +18,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** In the page: does `act`, then notes each frame's state until `path` shows its heading and for a second after. */
 function watch({ act, path, parts }) {
   return new Promise((done) => {
-    const states = [], shifts = [], places = {};
+    const states = [], shifts = [], places = {}, scrolls = [];
+    // The address changes before the page does: until its heading is gone, the old page is still there.
+    const oldHeading = document.querySelector('main h1');
     new PerformanceObserver((list) => shifts.push(...list.getEntries())).observe({ type: 'layout-shift' });
     const place = () => [...document.querySelectorAll(parts)].filter((part) => part.checkVisibility()).map((part) => {
       const box = part.getBoundingClientRect();
@@ -30,14 +32,14 @@ function watch({ act, path, parts }) {
       const now = performance.now(), main = document.querySelector('main');
       const isOutline = !!main?.querySelector('[data-slot="skeleton"]');
       // Every page and every outline is taller than this.
-      const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && main.querySelector('h1') ? 'content' : 'old page';
+      const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && !oldHeading.isConnected && main.querySelector('h1') ? 'content' : 'old page';
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
-      if (state === 'content') { contentAt ??= now; places.content = place(); }
+      if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); }
       if (now - (contentAt ?? start + 14000) < 1000) return requestAnimationFrame(look);
       // WebKit reports no shifts: there the places alone speak.
       const shift = shifts.filter((entry) => entry.startTime > outlineAt).reduce((sum, entry) => sum + entry.value, 0);
-      done({ states, places, shift, scroll: Math.round(scrollY) });
+      done({ states, places, shift, scrolls });
     };
     if (act === 'back') history.back();
     else document.querySelector('[data-tap]').click();
@@ -99,7 +101,7 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
 
     const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts });
     must(back.states.filter((state) => state !== 'old page').join() === 'content', `Back shows ${back.states.join(', ')}; not the page alone`);
-    must(Math.abs(back.scroll - left) <= 1, `Back lands at ${back.scroll}, not at ${left}`);
+    must(back.scrolls.every((place) => Math.abs(place - left) <= 1), `Back stands at ${back.scrolls.slice(0, 5).join(', ')}${back.scrolls.length > 5 ? ` ... ${back.scrolls.at(-1)}` : ''}; not at ${left} from its first frame`);
   } catch (error) {
     faults.push(`not checked to the end: ${error.message.split('\n')[0]}`);
   }

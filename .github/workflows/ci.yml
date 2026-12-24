@@ -98,6 +98,8 @@ jobs:
           flavour: playwright-container
       - name: Build
         run: npm run build
+      - name: DEBUG-595
+        run: node scripts/debug-595.mjs
       - name: Every page renders on the server
         run: node scripts/smoke-pages.mjs
       - name: A tap shows the outline, then the page
