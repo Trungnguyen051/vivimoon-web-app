@@ -8,10 +8,11 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { normalizeOrderCode, type PaymentOrder } from '@/lib/api/schemas/orders';
 import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
+import type { CartLine } from '@/lib/api/schemas/cart';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
-import { cartLinesToGa4Items } from '@/lib/analytics/events';
+import { cartLinesToGa4Items, shippingPaid } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 import { productListPath } from '@/lib/products/listing-url';
 import { visitStorage } from '@/lib/utils/browser-storage';
@@ -20,8 +21,11 @@ import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 
 /** What checkout left in sessionStorage for this page (checkout-view.tsx `onSubmit`). */
 type LastOrder = {
-  orderId: string; currency: string; value: number | null;
-  lines: { lineKey: string; sku: string; name: string; unitPrice: number; quantity: number }[];
+  /** The Order Code, a secret (ADR 0022): it finds the order and is never sent to Google. */
+  orderId: string;
+  /** What the server answered, for the `purchase` event. Absent from an entry saved before checkout wrote it. */
+  order?: Pick<PaymentOrder, 'id' | 'totals' | 'lines'>;
+  lines: CartLine[];
   isBuyNow?: boolean;
   /** Absent from an entry saved before checkout wrote it. */
   paymentMethod?: unknown;
@@ -73,10 +77,22 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
     const placed = readLastOrder();
     // Only the server's order, or the one the browser vouched for; an older one's stays when this one's was lost to a reload (#508).
     if (!placed || placed.orderId !== (order?.code ?? savedCode)) return;
-    // `value` comes from the placed order's server-computed total (app/[locale]/checkout/page.tsx):
-    // a purchase event without it would misreport revenue, so this only fires once a real order exists.
-    if (placed.value !== null) {
-      track({ name: 'purchase', params: { transaction_id: placed.orderId, currency: placed.currency, value: placed.value, items: cartLinesToGa4Items(placed.lines) } });
+    // The id and the amounts are the server's, from the order it names or, when it names none, from its answer at placement.
+    // With neither it is not counted: the Order Code never stands in for the id, nor a guess for the amounts.
+    const bought = order ?? placed.order;
+    if (bought) {
+      try {
+        const shipping = shippingPaid(bought.totals);
+        track({
+          name: 'purchase',
+          params: {
+            transaction_id: bought.id, currency: bought.totals.currency, value: bought.totals.total - shipping, shipping,
+            items: cartLinesToGa4Items(placed.lines, bought),
+          },
+        });
+      } catch (error) {
+        console.error('purchase was not counted', error); // the cart is still emptied below
+      }
     }
     visitStorage.removeItem('vivimoon-last-order');
     // A buy-now order never drew from the real cart (spec §10). Only the lines this order was placed with

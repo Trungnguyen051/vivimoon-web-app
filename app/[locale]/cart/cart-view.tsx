@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShoppingCart01, Trash01 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import type { CartLine, PricedLine } from '@/lib/api/schemas/cart';
 import type { Accessory, Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
@@ -24,7 +25,7 @@ import { useShownError } from '@/components/commerce/voucher-code-box';
 import { VoucherPopup } from '@/components/commerce/voucher-popup';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
-import { cartLinesToGa4Items } from '@/lib/analytics/events';
+import { cartLinesToGa4Items, itemsValue } from '@/lib/analytics/events';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
 
@@ -72,7 +73,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     viewCartFiredRef.current = true;
     track({
       name: 'view_cart',
-      params: { currency: result.currency, value: result.subtotal, items: cartLinesToGa4Items(tickedLines) },
+      params: { currency: result.currency, value: result.subtotal, items: cartLinesToGa4Items(tickedLines, result) },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
@@ -83,25 +84,28 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     if (refusedCode && voucherCode?.toUpperCase() === refusedCode.toUpperCase()) setVoucherCode(undefined);
   }, [refusedCode, voucherCode, setVoucherCode]);
 
+  // Per line, the server's latest price, or `null` when it cannot be bought. Kept while the cart is open: an unticked line is not asked about.
+  const answersRef = useRef(new Map<string, Pick<PricedLine, 'unitPrice' | 'currency'> | null>());
+  useEffect(() => {
+    for (const { lineKey, unitPrice, currency } of result?.lines ?? []) answersRef.current.set(lineKey, { unitPrice, currency });
+    for (const { lineKey } of result?.unavailableLines ?? []) answersRef.current.set(lineKey, null);
+  }, [result]);
+  /** One `remove_from_cart` for all of them; none when nothing in it can be bought any more. */
+  const trackRemoved = (removed: CartLine[]) => {
+    const sold = removed.filter((l) => answersRef.current.get(l.lineKey) !== null).map((l) => ({ ...l, ...answersRef.current.get(l.lineKey) }));
+    if (sold.length === 0) return;
+    const items = cartLinesToGa4Items(sold);
+    track({ name: 'remove_from_cart', params: { currency: result?.currency ?? sold[0].currency, value: itemsValue(items), items } });
+  };
+
   const handleRemove = (key: string) => {
-    const line = lines.find((l) => l.lineKey === key);
-    if (line) {
-      track({
-        name: 'remove_from_cart',
-        params: { currency: line.currency, value: line.unitPrice * line.quantity, items: cartLinesToGa4Items([line]) },
-      });
-    }
+    trackRemoved(lines.filter((l) => l.lineKey === key));
     remove(key);
   };
 
   // "Xoá tất cả" sends one `remove_from_cart` with every line (spec #399), then empties the cart.
   const handleRemoveAll = () => {
-    if (lines.length > 0) {
-      track({
-        name: 'remove_from_cart',
-        params: { currency: lines[0].currency, value: lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0), items: cartLinesToGa4Items(lines) },
-      });
-    }
+    trackRemoved(lines);
     clear();
   };
 

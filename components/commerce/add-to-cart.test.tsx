@@ -72,6 +72,9 @@ beforeEach(() => {
   useGuestRxStore.setState({ rx: null, loaded: false });
 });
 
+/** The lens as `view_item` names it: no SKU, for nobody picked a variant, and the price shown, not the cheapest variant's. */
+const VIEWED = { item_id: 'p1', item_name: 'Hazel', item_brand: 'Vivimoon', item_category: 'trongSuot', price: 110_000, quantity: 1 };
+
 describe('AddToCart — the unit switch and the chips (spec #384)', () => {
   it('reads "Mua theo đôi" then "Mua theo chiếc", with the pair chosen at first', () => {
     renderBox();
@@ -415,12 +418,25 @@ describe('AddToCart — the line (spec #384)', () => {
 
   it('sends view_item on open and add_to_cart on each add, as before', async () => {
     renderBox();
-    expect(track).toHaveBeenCalledWith({ name: 'view_item', params: { items: [expect.objectContaining({ item_id: 'H-BR-10' })] } });
+    expect(track).toHaveBeenCalledWith({ name: 'view_item', params: { items: [VIEWED] } });
     await userEvent.click(addButton());
     expect(track).toHaveBeenLastCalledWith({
       name: 'add_to_cart',
-      params: { currency: 'VND', value: 220_000, items: [expect.objectContaining({ item_id: 'H-BR-10', quantity: 1 })] },
+      params: { currency: 'VND', value: 220_000, items: [{ ...VIEWED, item_variant: 'H-BR-10', price: 220_000 }] },
     });
+  });
+
+  it.each(['quickDesktop', 'quickMobile'] as const)('sends view_item as Quick Add opens, and one add_to_cart on "Mua ngay" (%s)', async (placement) => {
+    renderBox(makeProduct(), placement);
+    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'view_item', params: { items: [VIEWED] } });
+    await userEvent.click(buyNowButton());
+    expect(track).toHaveBeenCalledTimes(2);
+    expect(track).toHaveBeenLastCalledWith({
+      name: 'add_to_cart',
+      params: { currency: 'VND', value: 220_000, items: [{ ...VIEWED, item_variant: 'H-BR-10', price: 220_000 }] },
+    });
+    expect(useCartStore.getState().lines).toEqual([]);
+    expect(push).toHaveBeenCalledWith('/en/checkout');
   });
 
   it('sends no second view_item from the product page\'s sheet, whose page already sent one (#390)', () => {

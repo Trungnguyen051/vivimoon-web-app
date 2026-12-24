@@ -88,11 +88,11 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
 
         {/* A phone's focused card stops below the header and the stuck row, not under them (WCAG 2.4.11). */}
         <div className={cn(column, tab !== 'all' && !opening && 'lg:gap-6', 'max-lg:[&_:is(a,button)]:scroll-mt-[calc(var(--site-header-height)+2.25rem)]')}>
-          {opening ? <NothingFound opening={opening} locale={locale} dict={dict} /> : (
+          {opening ? <NothingFound opening={opening} words={q} locale={locale} dict={dict} /> : (
             <>
               {/* Right-aligned, 24px over the grid on a phone and 40 on desktop: the product list's toolbar. */}
               {tab === 'lens' && lensTotal > 0 ? <ListingSort dict={dict} sorts={SEARCH_SORTS} className="self-end lg:mb-4" /> : null}
-              {tab !== 'blog' ? <LensResults {...block} lenses={lenses} /> : null}
+              {tab !== 'blog' ? <LensResults {...block} lenses={lenses} words={q} /> : null}
               {tab !== 'lens' ? <ArticleResults {...block} articles={articles} words={q} /> : null}
               <PageNumbers
                 page={page}

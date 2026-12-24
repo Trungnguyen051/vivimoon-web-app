@@ -21,7 +21,7 @@ import { showToast } from '@/features/toast/toast-store';
 import { chipPower } from '@/lib/products/rx-ranges';
 import { fill } from '@/lib/i18n/fill';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
-import { toGa4Items } from '@/lib/analytics/events';
+import { itemsValue, toGa4Items } from '@/lib/analytics/events';
 import type { CartLine } from '@/features/cart/cart.types';
 import { lensLineOf } from '@/lib/products/lens-line';
 
@@ -87,7 +87,7 @@ export function AddToCart({
   useEffect(() => {
     // The sheet shows the page's lens again: the page's buy box has already reported the view.
     if (placement === 'sheet') return;
-    track({ name: 'view_item', params: { items: toGa4Items([{ product, variant: product.variants[0] }]) } });
+    track({ name: 'view_item', params: { items: toGa4Items([{ product, price: product.variants[0].price }]) } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id]);
 
@@ -110,7 +110,8 @@ export function AddToCart({
     };
   };
 
-  const trackAddToCart = () => {
+  const trackAddToCart = (line: CartLine) => {
+    const items = toGa4Items([{ product, sku: line.sku, price: line.unitPrice, quantity: line.quantity }]);
     track({
       name: 'add_to_cart',
       params: {
@@ -118,8 +119,8 @@ export function AddToCart({
         // Sanctioned analytics snapshot (Global Constraint): GA4 requires a
         // `value` at add time, before any server price exists. Not a figure
         // shown to the shopper.
-        value: variant.price * lenses * box.quantity,
-        items: toGa4Items([{ product, variant, quantity: box.quantity }]),
+        value: itemsValue(items),
+        items,
       },
     });
   };
@@ -138,7 +139,7 @@ export function AddToCart({
     const line = buildLine();
     // No mini cart opens (spec #384): the picture flies to the header's cart, before quick-add closes.
     const landed = flyToCart(flyFrom?.() ?? null, () => add(line));
-    trackAddToCart();
+    trackAddToCart(line);
     void landed.then(() => showToast('success', addedMessage(line, dict.pdp.added)));
     onDone?.();
   };
@@ -149,8 +150,9 @@ export function AddToCart({
   // unchanged (app/[locale]/checkout/page.tsx). Nothing flies and no toast shows.
   const onBuyNow = () => {
     if (pressedTwice() || toSheet()) return;
-    setBuyNowLine(buildLine());
-    trackAddToCart();
+    const line = buildLine();
+    setBuyNowLine(line);
+    trackAddToCart(line);
     router.push(`/${locale}/checkout`);
     onDone?.();
   };
