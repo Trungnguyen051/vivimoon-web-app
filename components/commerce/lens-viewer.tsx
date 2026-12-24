@@ -5,6 +5,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
 import { GalleryPictureMorph, TappedCardPicture } from './picture-morph';
+import { useDesktop } from './use-desktop';
 
 /** The box of the gallery's main picture, rendered as `data-handle`. */
 const GALLERY_PICTURE_HANDLE = 'gallery-picture';
@@ -44,18 +45,18 @@ export function LensPictureBox({ productId, children }: {
  *
  * @summary One picture inside `LensPictureBox`.
  */
-export function LensPicture({ image, alt, tappedFrom, loading = 'eager', onLoad }: {
+export function LensPicture({ productId, image, alt, loading = 'eager', onLoad }: {
+  /** For the lens's first picture only: the tapped card's own picture stands under it until it has loaded. */
+  productId?: string;
   image: string;
   alt: string;
-  /** On the lens's first picture, the lens: the tapped card's own picture stands under this one until it has loaded. */
-  tappedFrom?: string;
   loading?: 'eager' | 'lazy';
   onLoad?: () => void;
 }) {
   return (
     <>
       <FadeImage src={image} alt={alt} fill className="object-cover" sizes="(min-width: 1024px) 520px, 100vw" loading={loading} onLoad={onLoad} />
-      {tappedFrom ? <TappedCardPicture productId={tappedFrom} /> : null}
+      {productId ? <TappedCardPicture productId={productId} /> : null}
     </>
   );
 }
@@ -75,9 +76,10 @@ function Gallery({ productId, images, alt, common }: LensViewerProps) {
   const { selected, scrollTo } = useCarousel();
   const [isFirstLoaded, setFirstLoaded] = useState(false);
   const thumbnails = useRef<HTMLDivElement>(null);
+  const desktop = useDesktop();
   const many = images.length > 1;
 
-  // The row alone scrolls: `scrollIntoView` would move the page too.
+  // The row alone scrolls: `scrollIntoView` would move the page too. Again when a turned tablet makes the row a column.
   useEffect(() => {
     const row = thumbnails.current;
     const current = row?.children[selected];
@@ -86,7 +88,7 @@ function Gallery({ productId, images, alt, common }: LensViewerProps) {
       left: current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2,
       top: current.offsetTop - (row.clientHeight - current.offsetHeight) / 2,
     });
-  }, [selected]);
+  }, [selected, desktop]);
 
   /** The picture in view or one swipe from it, round the ends. */
   const isNear = (i: number) => [0, 1, images.length - 1].includes(Math.abs(i - selected));
@@ -97,8 +99,8 @@ function Gallery({ productId, images, alt, common }: LensViewerProps) {
         <CarouselContent className="size-full" rowClassName="h-full">
           {images.map((image, i) => (
             <CarouselItem key={image} aria-label={`${i + 1}/${images.length}`} aria-hidden={i !== selected} className="relative w-full">
-              {/* A lazy picture waits until it is in sight, and a swipe would pull in a grey one; but none loads beside the first. */}
-              <LensPicture image={image} alt={alt} tappedFrom={i === 0 ? productId : undefined} loading={i === 0 || (isFirstLoaded && isNear(i)) ? 'eager' : 'lazy'} onLoad={i === 0 ? () => setFirstLoaded(true) : undefined} />
+              {/* A lazy picture waits until it is in sight, and a swipe would pull in a grey one. These wait until the first has loaded, so that it comes no later. */}
+              <LensPicture productId={i === 0 ? productId : undefined} image={image} alt={alt} loading={i === 0 || (isFirstLoaded && isNear(i)) ? 'eager' : 'lazy'} onLoad={i === 0 ? () => setFirstLoaded(true) : undefined} />
             </CarouselItem>
           ))}
         </CarouselContent>

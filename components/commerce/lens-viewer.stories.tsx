@@ -58,7 +58,7 @@ export const Desktop: Story = {
     await restsAt(canvas, SEVEN.length);
     await userEvent.click(next);
     await restsAt(canvas, 1);
-    await userEvent.click(canvas.getByRole('button', { name: dict.common.next }));
+    await userEvent.click(next);
     await expect(canvas.getByRole('button', { name: 'Ảnh 2: Honey Choco' })).toHaveAttribute('aria-current', 'true');
     await userEvent.click(canvas.getByRole('button', { name: dict.common.previous }));
     await expect(canvas.getByRole('button', { name: 'Ảnh 1: Honey Choco' })).toHaveAttribute('aria-current', 'true');
@@ -71,11 +71,11 @@ export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   decorators: [(Story) => <div className="-m-6 px-4"><Story /></div>],
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText(`1/${SEVEN.length}`)).toBeVisible();
+    const counter = canvas.getByText(`1/${SEVEN.length}`);
+    await expect(counter).toBeVisible();
     // By its label: the arrows are `display: none` here, so out of the accessibility tree.
     await expect(canvas.getByLabelText(dict.common.next)).not.toBeVisible();
     const main = canvas.getByTestId('lens-viewer-main');
-    const counter = canvas.getByText(`1/${SEVEN.length}`);
     const stands = counter.getBoundingClientRect().right;
     const swipe = dragFinger(canvas.getByRole('group'), { x: -200, ms: 400 });
     await waitFor(() => expect(left(canvas.getByRole('group'))).toBeLessThan(left(main) - 50));

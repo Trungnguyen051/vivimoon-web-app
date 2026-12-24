@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-/** jsdom lays nothing out, so Embla finds one stop: this stands every slide 400 wide, side by side, in a window of 400. `vi.restoreAllMocks` ends it. */
+/** jsdom lays nothing out, so Embla finds one stop: this stands every slide 400 wide, side by side, in a window of 400. Call it in a test that ends with `vi.restoreAllMocks`. */
 export function layOutSlides() {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(400);
   vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
