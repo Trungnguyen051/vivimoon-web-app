@@ -8,38 +8,15 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { normalizeOrderCode, type PaymentOrder } from '@/lib/api/schemas/orders';
 import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
-import type { CartLine } from '@/lib/api/schemas/cart';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items, shippingPaid } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 import { productListPath } from '@/lib/products/listing-url';
-import { visitStorage } from '@/lib/utils/browser-storage';
+import { dropSavedOrder, savedOrders } from '@/lib/checkout/saved-orders';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
-
-/** What checkout left in sessionStorage for this page (checkout-view.tsx `onSubmit`). */
-type LastOrder = {
-  /** The Order Code, a secret (ADR 0022): it finds the order and is never sent to Google. */
-  orderId: string;
-  /** What the server answered, for the `purchase` event. Absent from an entry saved before checkout wrote it. */
-  order?: Pick<PaymentOrder, 'id' | 'totals' | 'lines'>;
-  lines: CartLine[];
-  isBuyNow?: boolean;
-  /** Absent from an entry saved before checkout wrote it. */
-  paymentMethod?: unknown;
-};
-
-/** The shopper can edit storage: anything but an entry with its order's code and a list of lines is none. */
-function readLastOrder(): LastOrder | null {
-  try {
-    const saved = JSON.parse(visitStorage.getItem('vivimoon-last-order') ?? 'null') as LastOrder | null;
-    return typeof saved?.orderId === 'string' && Array.isArray(saved.lines) ? saved : null;
-  } catch {
-    return null;
-  }
-}
 
 const SOCIALS = ['zalo', 'facebook', 'tiktok', 'instagram'] as const;
 
@@ -74,9 +51,9 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
   const { track } = useAnalytics();
 
   useEffect(() => {
-    const placed = readLastOrder();
-    // Only the server's order, or the one the browser vouched for; an older one's stays when this one's was lost to a reload (#508).
-    if (!placed || placed.orderId !== (order?.code ?? savedCode)) return;
+    // Only the server's order, or the one the browser vouched for; another's stays (#508, #562).
+    const placed = savedOrders().find((o) => o.orderId === (order?.code ?? savedCode));
+    if (!placed) return;
     // The id and the amounts are the server's, from the order it names or, when it names none, from its answer at placement.
     // With neither it is not counted: the Order Code never stands in for the id, nor a guess for the amounts.
     const bought = order ?? placed.order;
@@ -94,7 +71,7 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
         console.error('purchase was not counted', error); // the cart is still emptied below
       }
     }
-    visitStorage.removeItem('vivimoon-last-order');
+    dropSavedOrder(placed.orderId);
     // A buy-now order never drew from the real cart (spec §10). Only the lines this order was placed with
     // leave the cart; unticked ones stay (GLOSSARY.md "Cart Line").
     if (!placed.isBuyNow) {
@@ -225,9 +202,9 @@ export function SuccessWithoutOrder(props: WithoutOrderProps) {
 
 function FromSavedOrder({ code, readFailed, ...view }: WithoutOrderProps) {
   const router = useRouter();
-  // Read once: counting removes the entry.
-  const [saved] = useState(readLastOrder);
-  const matching = saved && (!code || normalizeOrderCode(saved.orderId) === code) ? saved : null;
+  // Read once: counting removes the entry. An address without a code is the newest order's.
+  const [saved] = useState(savedOrders);
+  const matching = saved.find((o) => !code || normalizeOrderCode(o.orderId) === code);
   const method = paymentMethodTypeSchema.safeParse(matching?.paymentMethod).data;
   // A QR order may be unpaid: its QR page asks, and sends a paid one back. With the route down that page is the error page's,
   // which forwards nowhere, so the two come to rest.

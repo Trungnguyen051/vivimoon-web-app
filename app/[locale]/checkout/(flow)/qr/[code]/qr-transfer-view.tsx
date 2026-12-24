@@ -16,7 +16,7 @@ import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
-import { visitStorage } from '@/lib/utils/browser-storage';
+import { dropSavedOrder } from '@/lib/checkout/saved-orders';
 import { CheckoutOrderLines } from '../../checkout-order-lines';
 
 const mmss = (ms: number) => {
@@ -76,12 +76,12 @@ export function QrTransferView({
     }
     if (action === 'cancel') {
       // The toast store outlives the page, so the cart shows it on arrival.
-      visitStorage.removeItem('vivimoon-last-order'); // the cancelled order is not a purchase
+      dropSavedOrder(order.code); // the cancelled order is not a purchase
       showToast('success', t.cancelled);
-      router.push(`/${locale}/cart`);
+      router.replace(`/${locale}/cart`);
       return;
     }
-    router.push(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
+    router.replace(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
   };
 
   const { address } = order;

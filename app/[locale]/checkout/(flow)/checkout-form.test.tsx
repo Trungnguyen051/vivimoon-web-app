@@ -18,8 +18,8 @@ import { atWidth } from '@/tests/at-width';
 import { enter } from '@/tests/enter';
 import { fillCheckoutForm, pick, pickPlace, pickShipping, stubFetch } from '@/tests/support/checkout-helpers';
 
-const push = vi.fn();
-vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push, refresh: vi.fn() }) }));
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ replace, refresh: vi.fn() }) }));
 
 const dict = getDictionary('en');
 const t = dict.checkout;
@@ -63,7 +63,7 @@ const pay = () => within(document.querySelector('[data-action-bar]') as HTMLElem
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  push.mockClear();
+  replace.mockClear();
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
   useCartStore.setState({ lines: [LINE], hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
@@ -186,7 +186,7 @@ describe('Checkout form: the sign-in banner', () => {
     await userEvent.click(within(popup).getByRole('button', { name: dict.common.close }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByLabelText(t.recipient)).toHaveValue('Alice Nguyen');
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('draws none on desktop, and none for a member on a phone', async () => {
@@ -296,7 +296,7 @@ describe('Checkout form: placing the order', () => {
     await fillCheckoutForm({ shipping: options[1].label });
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
     const body = orderBody(f);
     expect(body).toMatchObject({ loyaltyPhone: '0912345678', shippingOptionId: options[1].id, paymentMethod: 'cod', address: { province: 'Hồ Chí Minh', ward: 'Bến Nghé' } });
     expect(Object.keys(body).filter((k) => /channel|points|^email$/i.test(k))).toEqual([]);
@@ -321,8 +321,8 @@ describe('Checkout form: placing the order', () => {
     await enter(screen.getByLabelText(t.email), 'alice@example.com');
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
-    await waitFor(() => expect(push).toHaveBeenCalled());
-    const snapshot = JSON.parse(sessionStorage.getItem('vivimoon-last-order')!);
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    const [snapshot] = JSON.parse(sessionStorage.getItem('vivimoon-last-order')!);
     expect(snapshot).toMatchObject({ orderId: 'VVM-X', isBuyNow: false, lines: [expect.objectContaining({ lineKey: 'a' })] });
     expect(snapshot).not.toHaveProperty('createAccount');
     expect(snapshot).not.toHaveProperty('email');
@@ -335,8 +335,8 @@ describe('Checkout form: placing the order', () => {
     await fillCheckoutForm();
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
-    await waitFor(() => expect(push).toHaveBeenCalled());
-    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ paymentMethod: method });
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject([{ paymentMethod: method }]);
   });
 
   it.each([
@@ -350,7 +350,7 @@ describe('Checkout form: placing the order', () => {
     await fillCheckoutForm({ payment });
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
-    await waitFor(() => expect(push).toHaveBeenCalledWith(lands));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(lands));
     await act(async () => { await new Promise((done) => setTimeout(done, 50)); });
     expect(pay()).toBeDisabled();
     await act(async () => { fireEvent.submit(document.getElementById('checkout-form')!); await new Promise((done) => setTimeout(done, 50)); });
@@ -374,7 +374,7 @@ describe('Checkout form: placing the order', () => {
     await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error' }));
     refuse = false;
     await userEvent.click(pay());
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
     expect(f.mock.calls.filter((c) => c[0] === '/api/orders')).toHaveLength(2);
   });
 
@@ -384,7 +384,7 @@ describe('Checkout form: placing the order', () => {
     await fillCheckoutForm({ payment: /Scan QR/ });
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/qr/VVM-QR1'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/checkout/qr/VVM-QR1'));
   });
 
   it('says so in an error toast when placing fails, and the form keeps its values', async () => {
@@ -396,7 +396,7 @@ describe('Checkout form: placing the order', () => {
     await waitFor(() => expect(lastToast()).toMatchObject({ tone: 'error', message: t.errors.orderFailed }));
     expect(screen.getByLabelText(t.recipient)).toHaveValue('Alice Nguyen');
     expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toBeChecked();
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 

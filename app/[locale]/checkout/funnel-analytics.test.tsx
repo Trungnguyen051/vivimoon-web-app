@@ -19,8 +19,8 @@ import { SuccessView } from './success/success-view';
 
 const track = vi.hoisted(() => vi.fn<(event: AnalyticsEvent) => void>());
 vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
-const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ usePathname: () => '/en', useRouter: () => ({ push, refresh: vi.fn() }) }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ usePathname: () => '/en', useRouter: () => ({ replace, refresh: vi.fn() }) }));
 
 const dict = getDictionary('en');
 const shop = { locale: 'en', dict } as const;
@@ -33,7 +33,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   track.mockClear();
-  push.mockClear();
+  replace.mockClear();
   useCartStore.setState({ lines: [], unticked: [], voucherCode: undefined, hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
   atWidth(true);
@@ -112,8 +112,8 @@ it.each([
   const pay = within(document.querySelector('[data-action-bar]') as HTMLElement).getByRole('button', { name: dict.checkout.pay });
   await waitFor(() => expect(pay).toBeEnabled());
   await userEvent.click(pay);
-  await waitFor(() => expect(push).toHaveBeenCalled());
-  const orderCode = new URL(push.mock.lastCall![0], 'http://x').searchParams.get('code')!;
+  await waitFor(() => expect(replace).toHaveBeenCalled());
+  const orderCode = new URL(replace.mock.lastCall![0], 'http://x').searchParams.get('code')!;
   cleanup();
 
   await act(async () => { render(<SuccessView order={null} savedCode={orderCode} {...shop} />); });

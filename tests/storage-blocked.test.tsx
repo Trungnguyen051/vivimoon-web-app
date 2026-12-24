@@ -29,8 +29,8 @@ vi.hoisted(() => {
   }
 });
 
-const push = vi.fn();
-vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push, refresh: vi.fn() }) }));
+const replace = vi.fn();
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ replace, refresh: vi.fn() }) }));
 
 const dict = getDictionary('en');
 const LINE = { lineKey: 'a', productId: 'p0', variantId: 'v0', name: 'Aqua', sku: 'S0', unitPrice: 125_000, currency: 'VND' as const, quantity: 1 };
@@ -46,7 +46,7 @@ const answers = (order: unknown) => stubFetch(vi.fn(async (path: string) =>
   ok(path.startsWith('/api/orders') ? order : path === '/api/cart/price' ? { ...totals, lines: [pricedLine], unavailableLines: [] } : {})));
 
 beforeEach(() => {
-  push.mockClear();
+  replace.mockClear();
   atWidth(true);
   useCartStore.setState({ lines: [], hydrated: false, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
@@ -82,7 +82,7 @@ describe('with site storage blocked', () => {
     const pay = within(document.querySelector('[data-action-bar]') as HTMLElement).getByRole('button', { name: dict.checkout.pay });
     await waitFor(() => expect(pay).toBeEnabled());
     await userEvent.click(pay);
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
     checkout.unmount();
 
     render(<SuccessView order={null} savedCode="VVM-X" locale="en" dict={dict} />);
@@ -96,7 +96,7 @@ describe('with site storage blocked', () => {
     render(<QrTransferView order={{ ...ORDER, payment: { method: 'qr', status: 'pending', intent: { id: 'pi-1', method: 'qr', status: 'pending', qrCode: 'x' } } }} lines={[LINE]} now={placed} locale="en" dict={dict} />);
     await userEvent.click(screen.getByRole('button', { name: dict.qrPayment.cancel }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: dict.qrPayment.cancel }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/cart'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/cart'));
   });
 
   it('the lists kept on the device open empty and hold for the visit, as does the way back to the order list', () => {
