@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, useState, ViewTransition, type ReactNode } from 'react';
+import { isPlainClick } from '@/lib/utils/plain-click';
 
 /**
  * The card picture morph (spec #384, #310): a lens card's picture grows into the product page's
@@ -25,7 +26,7 @@ export function CardMorphScope({ className, children }: { className?: string; ch
       className={className}
       onClickCapture={(event) => {
         // A new-tab or modified click leaves this page in place: naming then would leave two cards named.
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!isPlainClick(event)) return;
         const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
         if (link && event.currentTarget.contains(link)) setClicked(true);
       }}

@@ -41,6 +41,7 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - An empty section is omitted whole, heading and controls included. (#60, #141, #142, #146, #150)
 - A live region is mounted before its text arrives; a confirmation uses `role="status"`. (#143, #147, #149)
 - A decorative image inside an already-named link or heading has `alt=""`. (#33, #52, #141)
+- A link's `onClick` that changes this tab (a refresh, a mark, an animation) runs for `isPlainClick` (`lib/utils/plain-click.ts`) only: a modified click opens another tab and leaves this one as it is. (#547)
 - A submit handler guards against a double submit with a synchronous `useRef(false)`, as sign-up and add-to-cart do. (#18, #143)
 - An action that ends an order's life (cancel, expire) gets a read-side guard in every page that shows the order (redirect or an ended state), with a test, in the same ticket; Back or a reload must not show a live QR for a cancelled order. (#417)
 - An action's logic is its own function, apart from the click handler, so a confirm step is a wrapper and not a rewrite. (#417)
@@ -76,6 +77,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - A name that comes through `aria-labelledby` from a control is read from Chromium's own accessibility tree (Playwright, CDP `Accessibility.getPartialAXTree`): Chromium names a list after its combobox's picked value, while jsdom and a play function's `toHaveAccessibleName` share one library that answers the combobox's label. (#530)
 - Locale-dependent output is asserted in every locale. (#52, #68, #146, #150)
 - A test's expectation covers every item its acceptance criterion names, the ones the code misses included. Work left to another ticket is named in that ticket's text. (#332, #338)
+- A test that asserts a text is absent looks for a whole key or a planted value, long enough that a random id cannot hold it. (#564)
 
 ## TypeScript and schemas
 

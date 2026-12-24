@@ -12,10 +12,6 @@ export function markOpenedFromList(detailHref: string): void {
   visitStorage.setItem(KEY, detailHref);
 }
 
-/** Whether a click is the plain left click that navigates this tab. */
-export const isPlainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
-  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-
 /**
  * Called by the detail once it is on screen: whether its history entry was opened from the order list. The list's mark is spent here and
  * written onto the entry itself (`history.state`), so a reload of the detail still goes Back, while the same address opened later by
