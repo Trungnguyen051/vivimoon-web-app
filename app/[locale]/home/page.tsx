@@ -7,6 +7,8 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { PageTransition } from '@/components/layout/page-transition';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
+import brandStory from '@/assets/home/brand-story.jpg';
+import products from '@/assets/home/products.jpg';
 
 /**
  * The two panels as the Home frames draw them, mobile first and desktop from `lg`.
@@ -17,7 +19,7 @@ const PANELS = [
   {
     id: 'brandStory',
     path: '/about',
-    src: '/images/home/brand-story.jpg',
+    src: brandStory,
     crop: 'top-[-17.63%] left-[-21.19%] h-[124.99%] w-[142.39%] lg:top-[-14.02%] lg:left-[-26.07%] lg:h-[118.31%] lg:w-[162.63%]',
     sizes: '(min-width: 1024px) 82vw, 143vw',
     shade: 'from-black/80 via-67% lg:from-black/60 lg:via-50%',
@@ -26,7 +28,7 @@ const PANELS = [
   {
     id: 'products',
     path: '/products',
-    src: '/images/home/products.jpg',
+    src: products,
     crop: 'top-0 left-[-5.56%] h-full w-[237.47%] lg:left-[-18.54%] lg:w-[286.54%]',
     sizes: '(min-width: 1024px) 144vw, 238vw',
     shade: 'from-black/80 via-61% lg:via-50%',

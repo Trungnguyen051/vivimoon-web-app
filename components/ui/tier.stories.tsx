@@ -47,7 +47,7 @@ export const Tags: Story = {
   ),
   play: async ({ canvas }) => {
     // The shine lies behind the icon and the name, but over them on SVip.
-    const shines = tiers.map((tier) => getComputedStyle(canvas.getByText(names[tier]).querySelector('[src*="shine"]')!).zIndex);
+    const shines = tiers.map((tier) => getComputedStyle(canvas.getByText(names[tier]).querySelector('img:last-of-type')!).zIndex);
     await expect(shines).toEqual(['-1', '-1', '-1', 'auto']);
   },
 };

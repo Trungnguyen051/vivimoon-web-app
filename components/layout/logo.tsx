@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import { cn } from '@/lib/utils/cn';
+import logoBlack from '@/assets/Logo-black.svg';
+import logoWhite from '@/assets/Logo-white.svg';
 
 /**
  * The wordmark, on whatever surface asks for it. Callers name the surface they sit
@@ -27,7 +29,7 @@ export function Logo({
 
   return (
     <Image
-      src={onDark ? '/Logo-white.svg' : '/Logo-black.svg'}
+      src={onDark ? logoWhite : logoBlack}
       alt="Vivimoon"
       // Each export is its own crop: 155x48 for the black, 157x56 for the white.
       width={onDark ? 157 : 155}

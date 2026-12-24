@@ -4,6 +4,7 @@ import { Flash } from '@untitledui/icons';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { RadioCard } from './radio-card';
+import momo from '@/assets/payment/momo.png';
 
 /** The card's props, plus the group's: the pick and what hears of a new one. */
 type Args = React.ComponentProps<typeof RadioCard> & { picked: string | null; onPick: (value: string) => void };
@@ -62,4 +63,4 @@ export const OnMobile: Story = { args: { picked: 'express' }, globals: { viewpor
 export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, play: ({ canvas }) => corners(canvas, '12px', '8px') };
 
 /** @summary An option whose tile is a picture, as the MoMo mark is. */
-export const WithMark: Story = { args: { icon: undefined, mark: '/payment/momo.png', title: 'Ví điện tử Momo', value: 'ewallet' }, globals: { viewport: { value: 'desktop' } } };
+export const WithMark: Story = { args: { icon: undefined, mark: momo, title: 'Ví điện tử Momo', value: 'ewallet' }, globals: { viewport: { value: 'desktop' } } };

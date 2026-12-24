@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sourceFiles } from './source-files';
+import { isStory, isTest, sourceFiles, withoutComments } from './source-files';
 import nextConfig from '../next.config';
 
-
+/** An address into `public/` written as text: one of its folders, or any picture or film at the site's root. */
+const publicFolders = readdirSync('public', { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+const PUBLIC_ADDRESS = new RegExp(`['"\`(]/(?:(?:${publicFolders.join('|')})/|[^'"\`()\\s]*\\.(?:svg|png|jpe?g|webp|avif|gif|mp4|webm)\\b)[^'"\`)]*`, 'g');
+const namesPublicFile = (source: string) => withoutComments(source).match(PUBLIC_ADDRESS) ?? [];
 
 /** `<Image … />` tags, and how many openings were found — they differ when a tag resists this match. */
 function imageTags(source: string) {
@@ -73,5 +76,30 @@ describe('image pipeline', () => {
     });
 
     expect(unreadable, `<Image> tags the sizes check cannot parse in:\n${unreadable.join('\n')}`).toEqual([]);
+  });
+
+  /**
+   * Only an imported picture gets a fingerprint in its name, and so a year in the browser; an address as text is asked
+   * for again (#583). `content/mock` stands in for the backend, whose pictures come as addresses.
+   */
+  it('imports every picture our own code names', () => {
+    const own = sourceFiles().filter((path) => !isTest(path) && !isStory(path) && !/^(content\/mock|stories|tests|scripts)\//.test(path));
+    const offenders = [...own, 'app/globals.css'].flatMap((path) => namesPublicFile(readFileSync(path, 'utf8')).map((address) => `${path}: ${address.slice(1)}`));
+
+    expect(offenders, `import these from '@/assets/…' instead:\n${offenders.join('\n')}`).toEqual([]);
+  });
+
+  it('knows an address into public/ in each way it can be written', () => {
+    for (const address of ["'/Logo-black.svg'", '`/tier/icon-${tier}.svg`', "'/images/'", '"bg-[url(/images/x.png)]"']) expect(namesPublicFile(address), address).toHaveLength(1);
+    for (const other of ["'@/assets/Logo-black.svg'", "'/vi/products'", '`${site}/share.png`', '  // `/x.png`']) expect(namesPublicFile(other), other).toEqual([]);
+  });
+
+  /** The data's pictures cannot be imported, so their folders carry a lifetime of their own. */
+  it("gives the folders of the data's pictures and films a lifetime", async () => {
+    const rules = await nextConfig.headers!();
+    for (const folder of ['images', 'videos']) {
+      const rule = rules.find(({ source }) => source === `/${folder}/:path*`);
+      expect(rule?.headers, folder).toEqual([{ key: 'Cache-Control', value: expect.stringMatching(/^public, max-age=[1-9]\d*/) }]);
+    }
   });
 });
