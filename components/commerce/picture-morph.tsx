@@ -53,26 +53,26 @@ export function CardPictureMorph({ productId, children }: { productId: string; c
 }
 
 /**
- * @summary The product page's main picture, always named for the morph, so the clicked card's picture lands on it.
- *
- * The card's picture, already loaded, stands under it: the big one is grey until it has loaded, and the growing picture would fade into that.
+ * @summary The box of the product page's main picture, always named for the morph, so the clicked card's picture lands on it; the first picture inside takes a `TappedCardPicture`.
  */
-export function GalleryPictureMorph({ productId, isFirst, children }: {
-  productId: string;
-  /** The lens's first picture is shown, the one the card's grows into. */
-  isFirst: boolean;
-  children: ReactNode;
-}) {
-  const [card] = useState(() => (tapped?.productId === productId ? tapped.src : undefined));
+export function GalleryPictureMorph({ productId, children }: { productId: string; children: ReactNode }) {
   return (
     <ViewTransition name={morphName(productId)} share={MORPH_CLASS} default="none">
       {/* Rounded itself on desktop, so the morph's snapshot keeps the gallery's corners. */}
-      <div className="absolute inset-0 isolate overflow-hidden lg:rounded-3xl">
-        {children}
-        {/* Decoded at once, or the box grows empty meanwhile. */}
-        {/* eslint-disable-next-line @next/next/no-img-element -- the very file the card shows, not another size of it */}
-        {card && isFirst ? <img src={card} alt="" decoding="sync" className="absolute inset-0 -z-1 size-full object-cover" /> : null}
-      </div>
+      <div className="absolute inset-0 isolate overflow-hidden lg:rounded-3xl">{children}</div>
     </ViewTransition>
   );
+}
+
+/**
+ * The card's picture, already loaded, stands under the big one: that is grey until it has loaded, and the growing picture would fade
+ * into the grey. It goes beside the lens's first picture, the one the card's grows into, so that it slides away with it.
+ *
+ * @summary The tapped card's own picture, under the first picture inside `GalleryPictureMorph`; nothing when no card of this lens was tapped.
+ */
+export function TappedCardPicture({ productId }: { productId: string }) {
+  const [card] = useState(() => (tapped?.productId === productId ? tapped.src : undefined));
+  // Decoded at once, or the box grows empty meanwhile.
+  // eslint-disable-next-line @next/next/no-img-element -- the very file the card shows, not another size of it
+  return card ? <img src={card} alt="" decoding="sync" className="absolute inset-0 -z-1 size-full object-cover" /> : null;
 }

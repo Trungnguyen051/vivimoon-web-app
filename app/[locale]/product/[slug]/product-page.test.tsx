@@ -16,6 +16,7 @@ import { lastToast, resetToasts, toasts } from '@/tests/toasts';
 import { useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { chipPower } from '@/lib/products/rx-ranges';
 import { atWidth } from '@/tests/at-width';
+import { layOutSlides } from '@/tests/lay-out-slides';
 import { catalog } from '@/lib/api/resources/catalog';
 import { discovery } from '@/lib/api/resources/discovery';
 import { returnsBanner } from '@/content/mock/products-home';
@@ -364,6 +365,15 @@ describe('buying from the product page', () => {
       expect(toasts()).toEqual([]);
       flight.land();
       await waitFor(() => expect(toasts()).toHaveLength(1));
+    });
+
+    it('flies from the picture in view, not the first one, after the gallery has moved', async () => {
+      atWidth(true);
+      layOutSlides();
+      await renderProduct(sixMonth.slug);
+      await userEvent.click(screen.getByRole('button', { name: `${en.common.image} 2: ${sixMonth.name}` }));
+      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
+      expect((flight.animate.mock.contexts[1] as HTMLElement).getAttribute('src')).toContain(encodeURIComponent(sixMonth.images[1]));
     });
 
     it('flies from the sheet\'s picture when the add came from the sheet', async () => {

@@ -6,7 +6,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * One finger on `target`, moved by `x` and `y` px in about `ms`, then lifted. The browser does not scroll for a finger made in a
  * script, so set `scrollTop` first to stand for a list that was scrolled.
  */
-async function dragFinger(target: Element, { x = 0, y = 0, ms = 160 }) {
+export async function dragFinger(target: Element, { x = 0, y = 0, ms = 160 }) {
   const box = target.getBoundingClientRect();
   const from = { x: box.left + box.width / 2, y: box.top + Math.min(box.height / 2, 40) };
   const send = (type: string, part: number) => {
