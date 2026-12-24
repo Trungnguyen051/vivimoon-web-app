@@ -10,11 +10,18 @@ import { track } from '@/lib/analytics/analytics';
 import { ConsentBar } from './consent-bar';
 import { Footer } from './footer';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/vi/home', useSearchParams: () => new URLSearchParams() }));
+const nav = vi.hoisted(() => ({ pathname: '' }));
+vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname, useSearchParams: () => new URLSearchParams() }));
 
 const site = (locale: Locale = 'vi') => {
   const dict = getDictionary(locale);
   return <><ConsentBar locale={locale} dict={dict.consent} privacyLabel={dict.auth.legal.privacy} /><button>page</button><Footer locale={locale} dict={dict} /><GoogleTag /></>;
+};
+/** The site at an address: what the browser shows and what Next's router reports. */
+const siteAt = (locale: Locale, path: string) => {
+  nav.pathname = `/${locale}${path}`;
+  window.history.pushState(null, '', nav.pathname);
+  return site(locale);
 };
 const googleTags = () => [...document.querySelectorAll('script, link')].filter((tag) => /google/i.test(tag.outerHTML));
 const pageViews = () => queued().filter(([, name]) => name === 'page_view');
@@ -24,7 +31,8 @@ const { consent } = getDictionary('vi');
 
 let visit = 0;
 beforeEach(() => {
-  window.history.pushState(null, '', `/vi/visit-${visit++}`); // the module counts an address once
+  nav.pathname = `/vi/visit-${visit++}`; // the module counts an address once
+  window.history.pushState(null, '', nav.pathname);
   vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST');
   localStorage.clear();
   document.title = 'Vivimoon';
@@ -73,6 +81,32 @@ describe('asking before measuring (#552)', () => {
     expect(Math.abs(Date.now() - Date.parse(kept.at))).toBeLessThan(60_000);
     unmount();
     render(site());
+    expect(bar()).toBeNull();
+  });
+
+  it.each(locales)('does not ask on Home in %s and sends nothing from it, asks on the next page, and counts Home after the yes', async (locale) => {
+    const { consent: words } = getDictionary(locale);
+    const { rerender } = render(siteAt(locale, '/home'));
+    track({ name: 'view_item', params: { items: [] } });
+    expect(bar()).toBeNull();
+    expect(googleTags()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+    rerender(siteAt(locale, '/stores'));
+    expect(bar()).toBeInTheDocument();
+    expect(document.body).toHaveFocus();
+    await press(words.agree);
+    expect(pageViews()).toHaveLength(1);
+    rerender(siteAt(locale, '/home'));
+    expect(bar()).toBeNull();
+    expect(pageViews()).toHaveLength(2);
+    expect(pageViews()[1][2]).toMatchObject({ page_location: expect.stringMatching(new RegExp(`/${locale}/home$`)) });
+  });
+
+  it('opens on Home when the shopper presses the footer’s link there', async () => {
+    render(siteAt('vi', '/home'));
+    await press(consent.change);
+    expect(bar()).toHaveFocus();
+    await press(consent.decline);
     expect(bar()).toBeNull();
   });
 

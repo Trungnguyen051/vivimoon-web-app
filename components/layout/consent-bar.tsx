@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useId, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { answerConsent, reopenConsent, useConsentQuestion } from '@/lib/analytics/consent';
 import { policyPath } from '@/lib/support/policy-path';
 import { Button } from '@/components/ui/button';
+import { showsSiteChrome } from './site-chrome';
 
 /**
  * The question whether visits may be measured (#552), until it is answered; nothing without a measurement ID. No frame draws it:
@@ -14,7 +16,8 @@ import { Button } from '@/components/ui/button';
  *
  * Mounted once, by the locale layout, as the body's first child, so a keyboard meets it first; `order-last` draws it at the end.
  * There it is `sticky`: it stands over the page's end while the page scrolls and has its own room under the footer. It
- * stays above a bar fixed to the bottom (`--action-bar-height`, `--buy-bar-height`).
+ * stays above a bar fixed to the bottom (`--action-bar-height`, `--buy-bar-height`). Home, where it would cover a picture's title
+ * and button, shows it only when the shopper opens it from the footer.
  *
  * For a message that needs no answer use `showToast`; for a choice that must stop the page use `AlertDialog`.
  *
@@ -22,11 +25,12 @@ import { Button } from '@/components/ui/button';
  */
 export function ConsentBar({ locale, dict, privacyLabel }: { locale: Locale; dict: Dictionary['consent']; privacyLabel: string }) {
   const { asking, reopened } = useConsentQuestion();
+  const onHome = !showsSiteChrome(usePathname() ?? '');
   const bar = useRef<HTMLElement>(null);
   const question = useId();
   // Only the shopper's own press moves the focus here, never a page that opens.
   useEffect(() => { if (reopened) bar.current?.focus({ preventScroll: true }); }, [reopened]);
-  if (!process.env.NEXT_PUBLIC_GA_ID || !asking) return null;
+  if (!process.env.NEXT_PUBLIC_GA_ID || !asking || (onHome && !reopened)) return null;
   return (
     <section
       ref={bar}
