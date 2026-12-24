@@ -61,12 +61,17 @@ describe('an Article page', () => {
     async (locale, line) => {
       const { container } = await open(drawn.slug, locale);
       const article = container.querySelector('article')!;
-      const [header, picture, body] = article.children;
-      expect(article.children).toHaveLength(3);
+      // The title and the picture stand in the layout, above the loading screen; the text names itself by the title.
+      const header = container.querySelector('header')!;
+      const [, picture] = header.parentElement!.children;
+      expect(header.parentElement!.children).toHaveLength(2);
+      expect(article).toHaveAccessibleName(drawn.title[locale]);
+      const [body] = article.children;
+      expect(article.children).toHaveLength(1);
       expect([...header.children].map((el) => el.textContent)).toEqual([drawn.title[locale], line]);
       expect(header.firstElementChild).toBe(screen.getByRole('heading', { level: 1 }));
       expect(picture.getAttribute('src')).toContain(encodeURIComponent(drawn.image));
-      expect(article).not.toHaveTextContent(drawn.author);
+      expect(container).not.toHaveTextContent(drawn.author);
 
       // One subheading and two pictures between the paragraphs, so the frames' shape shows (`1091:1480`).
       expect(drawn.body[locale].map((b) => b.kind))
@@ -121,11 +126,12 @@ describe('an Article page', () => {
       const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href')!);
       expect(hrefs.filter((href) => !/^\/vi\/articles(\/[\w-]+)?$/.test(href)), article.slug).toEqual([]);
       expect(screen.queryAllByRole('button'), article.slug).toEqual([]);
-      const read = container.querySelector('article')!;
-      // The breadcrumb, the Article, the related Articles.
-      expect([...read.parentElement!.children].map((el) => el.tagName), article.slug)
-        .toEqual(['NAV', 'ARTICLE', ...((await editorial.listRelatedArticles(article.slug)).length > 0 ? ['SECTION'] : [])]);
-      expect(within(read).queryByText(getDictionary('vi').articles.readingThemes[article.readingTheme]), article.slug).toBeNull();
+      const tagsBeside = (selector: string) => [...container.querySelector(selector)!.parentElement!.children].map((el) => el.tagName);
+      // The breadcrumb and the box of the title and picture; then the text and the related Articles.
+      expect(tagsBeside('nav'), article.slug).toEqual(['NAV', 'DIV']);
+      expect(tagsBeside('article'), article.slug)
+        .toEqual(['ARTICLE', ...((await editorial.listRelatedArticles(article.slug)).length > 0 ? ['SECTION'] : [])]);
+      expect(within(container).queryByText(getDictionary('vi').articles.readingThemes[article.readingTheme]), article.slug).toBeNull();
       cleanup();
     }
     for (const spy of reads) expect(spy).not.toHaveBeenCalled();

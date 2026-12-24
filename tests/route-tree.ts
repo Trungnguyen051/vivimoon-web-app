@@ -41,7 +41,7 @@ export function resolveRoute(
   viaDynamic = false,
   leaf = 'page.tsx',
 ): { viaDynamic: boolean } | null {
-  if (segments.length === 0) return existsSync(join(dir, leaf)) ? { viaDynamic } : null;
+  if (segments.length === 0 && existsSync(join(dir, leaf))) return { viaDynamic };
   if (!existsSync(dir)) return null;
 
   const [head, ...rest] = segments;
@@ -52,7 +52,7 @@ export function resolveRoute(
   // Most specific first, as the router itself resolves: a literal directory beats
   // a dynamic one. Taking whichever `readdir` happened to yield first would let
   // `/en/about` match `[...rest]` and report the About page as dynamic.
-  if (dirs.includes(head)) {
+  if (head && dirs.includes(head)) {
     const hit = resolveRoute(join(dir, head), rest, viaDynamic, leaf);
     if (hit) return hit;
   }
@@ -61,7 +61,7 @@ export function resolveRoute(
   // `notFound()` (#73), so an href whose only match is the catch-all is precisely
   // the dead link this exists to catch. Resolving through it would make the whole
   // guard vacuous.
-  for (const name of dirs.filter((n) => /^\[[^.]+\]$/.test(n))) {
+  for (const name of head ? dirs.filter((n) => /^\[[^.]+\]$/.test(n)) : []) {
     const hit = resolveRoute(join(dir, name), rest, true, leaf);
     if (hit) return hit;
   }
