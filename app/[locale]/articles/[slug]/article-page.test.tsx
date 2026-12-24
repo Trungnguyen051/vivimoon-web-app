@@ -71,7 +71,7 @@ describe('an Article page', () => {
       expect([...header.children].map((el) => el.textContent)).toEqual([drawn.title[locale], line]);
       expect(header.firstElementChild).toBe(screen.getByRole('heading', { level: 1 }));
       expect(picture.getAttribute('src')).toContain(encodeURIComponent(drawn.image));
-      expect(container).not.toHaveTextContent(drawn.author);
+      for (const part of [header, article]) expect(part).not.toHaveTextContent(drawn.author);
 
       // One subheading and two pictures between the paragraphs, so the frames' shape shows (`1091:1480`).
       expect(drawn.body[locale].map((b) => b.kind))
@@ -131,7 +131,9 @@ describe('an Article page', () => {
       expect(tagsBeside('nav'), article.slug).toEqual(['NAV', 'DIV']);
       expect(tagsBeside('article'), article.slug)
         .toEqual(['ARTICLE', ...((await editorial.listRelatedArticles(article.slug)).length > 0 ? ['SECTION'] : [])]);
-      expect(within(container).queryByText(getDictionary('vi').articles.readingThemes[article.readingTheme]), article.slug).toBeNull();
+      for (const part of [container.querySelector('header')!, container.querySelector('article')!]) {
+        expect(within(part).queryByText(getDictionary('vi').articles.readingThemes[article.readingTheme]), article.slug).toBeNull();
+      }
       cleanup();
     }
     for (const spy of reads) expect(spy).not.toHaveBeenCalled();

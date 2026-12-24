@@ -5,10 +5,43 @@
 import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
 
-/** Each move: the page tapped on, the page the link leads to, the start of the address of a link in it (`onward`, to come Back from), and the parts that stand in the same place in its outline and in the page. */
+const CRUMB = 'main nav[aria-label] a';
+/**
+ * Each move: the page tapped on, the page the link leads to, a link in it (`onward`, to come Back from), the parts that stand in the
+ * same place in its outline and in the page, and the groups that rise there. `sides`: 3 leaves out a part's height, which is the
+ * text's own. `least`: the least height of the page. `title`: the browser tab's, in the end. `opens`: the button to press first.
+ * `isUnlinked`: no page of the sample data links there, so the check adds a link. `isPhoneOnly`: only a phone draws the link.
+ * `isBrief`: only the two ways that differ from page to page.
+ */
 const MOVES = [
-  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: '/vi/product/', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *' },
+  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
+  {
+    name: 'Products Home to Search', isBrief: true, from: '/vi/products', to: '/vi/search?q=Gray', opens: 'header button[aria-label="Tìm kiếm..."]', onward: 'main a[href^="/vi/product/"]', title: 'Kết quả tìm kiếm cho “Gray” | Vivimoon',
+    parts: 'main [class*="lg:grid-cols-4"] > :first-child, main [class*="md:grid-cols-2"] > :first-child', rising: ['single parts', 'cards'],
+  },
+  {
+    name: 'Article to Knowledge', isBrief: true, from: '/vi/articles/mau-lens-hop-tong-da-vang', to: '/vi/articles', onward: 'header a[href="/vi/home"]',
+    parts: 'main [class*="lg:w-70.5"]:first-child, main .grid-cols-3 > :first-child, main .divide-y > :first-child', rising: ['single parts'],
+  },
+  {
+    name: 'Knowledge to Article', isBrief: true, from: '/vi/articles', to: '/vi/articles/lens-khoa-am-hay-lens-cho-mat-tho', onward: CRUMB,
+    parts: 'main h1, main .max-w-200', sides: 3, rising: ['cards'],
+  },
+  {
+    name: 'Knowledge to Makeup Looks', isBrief: true, isPhoneOnly: true, from: '/vi/articles', to: '/vi/articles/makeup-looks', onward: 'header a[href="/vi/home"]',
+    parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
+  },
+  {
+    name: 'Support to Guide', isBrief: true, isUnlinked: true, from: '/vi/support', to: '/vi/support/guides/cach-deo-va-thao-lens', onward: CRUMB,
+    parts: 'main h1, main [class*="sm:grid-cols-"]:first-child > :first-child', rising: ['single parts', 'cards'],
+  },
+  {
+    name: 'Support to Policy', isBrief: true, from: '/vi/support', to: '/vi/support/policies/returns-warranty', onward: CRUMB,
+    parts: 'main h1, main .max-w-200', sides: 3, rising: ['cards'],
+  },
 ];
+/** Searches differ in the query alone, which Next once lost: the tab then kept the last one's title (#563). */
+const SEARCHES = ['zzzz', 'Gray', 'Trong suốt'];
 const SIZES = [{ width: 375, height: 812 }, { width: 1440, height: 900 }];
 /** How long what is on screen stands before the next answer is let through, so that a frame shows it. */
 const STANDS = 500;
@@ -56,7 +89,7 @@ function noteRises() {
 }
 
 /** In the page: does `act`, then notes each frame's state until `path` shows its heading, for a second after and until nothing rises. */
-function watch({ act, path, parts }) {
+function watch({ act, path, parts, least = 400 }) {
   return new Promise((done) => {
     const states = [], shifts = [], places = {}, scrolls = [];
     // The address changes before the page does: until its heading is gone, the old page is still there.
@@ -71,8 +104,7 @@ function watch({ act, path, parts }) {
     const look = () => {
       const now = performance.now(), main = document.querySelector('main');
       const isOutline = !!main?.querySelector('[data-slot="skeleton"]');
-      // Every page and every outline is taller than this.
-      const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && !oldHeading.isConnected && main.querySelector('h1') ? 'content' : 'old page';
+      const state = !(main?.getBoundingClientRect().height >= least) ? 'empty' : isOutline ? 'outline' : location.pathname === path && !oldHeading.isConnected && main.querySelector('h1') ? 'content' : 'old page';
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
       if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); }
@@ -100,10 +132,44 @@ async function firstPageFaults(browser, base, viewport, move) {
     const page = await context.newPage();
     await page.goto(base + move.to);
     // React has taken the cards over: a rise would begin now.
-    await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
+    await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *, [data-arrive="true"]') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
     await wait(STANDS);
     const { rose, groups } = await page.evaluate(() => window.rose());
-    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
+    return [...groups.some(({ name, inView }) => move.rising.includes(name) && inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
+  } catch (error) {
+    return [`not checked to the end: ${error.message.split('\n')[0]}`];
+  } finally {
+    await context.close();
+  }
+}
+
+/** In the page: a link to a page no other links to, taken as Next's own link is. */
+function addLink(to) {
+  const link = Object.assign(document.createElement('a'), { href: to, textContent: to });
+  link.addEventListener('click', (event) => { event.preventDefault(); window.next.router.push(to); });
+  document.querySelector('main').append(link);
+  window.next.router.prefetch(to);
+}
+
+/** From a Search that finds nothing, its outline gone, to the next ones by the words offered: the tab names each, and the one before again after Back. */
+async function searchFaults(browser, base, viewport) {
+  const context = await contextOf(browser, viewport);
+  try {
+    const page = await context.newPage();
+    const isNamed = (words) => page.waitForFunction((title) => document.title === title, `Kết quả tìm kiếm cho “${words}” | Vivimoon`, { timeout: 10000 }).then(() => [], async () => [`the tab reads "${await page.title()}" for “${words}”`]);
+    const faults = [];
+    await page.goto(`${base}/vi/search?q=${SEARCHES[0]}`);
+    faults.push(...await isNamed(SEARCHES[0]));
+    await page.getByRole('main').getByRole('link', { name: SEARCHES[1], exact: true }).waitFor();
+    if (await page.locator('main [data-slot="skeleton"]').count()) faults.push('an outline is left on a Search that finds nothing');
+    await page.getByRole('main').getByRole('link', { name: SEARCHES[1], exact: true }).click();
+    faults.push(...await isNamed(SEARCHES[1]));
+    await page.locator('header button[aria-label="Tìm kiếm..."]').click();
+    await page.getByRole('dialog').getByRole('link', { name: SEARCHES[2], exact: true }).first().click();
+    faults.push(...await isNamed(SEARCHES[2]));
+    await page.goBack();
+    faults.push(...await isNamed(SEARCHES[1]));
+    return faults;
   } catch (error) {
     return [`not checked to the end: ${error.message.split('\n')[0]}`];
   } finally {
@@ -125,7 +191,8 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     let held;
     const isHeld = new Promise((resolve) => (held = resolve));
     // The tapped link's own reads: a tile that leads to the same page with a filter has a query, and is left alone.
-    const isLinksOwn = (url) => url.pathname === move.to && url.searchParams.size === 1 && url.searchParams.has('_rsc');
+    const { pathname: path, searchParams: query } = new URL(move.to, base);
+    const isLinksOwn = (url) => url.pathname === path && url.searchParams.size === query.size + 1 && url.searchParams.has('_rsc') && [...query].every(([key, value]) => url.searchParams.get(key) === value);
     // Not `networkidle`: on a busy machine that comes before the page has begun to read the link.
     const isRead = page.waitForEvent('requestfinished', (request) => {
       const headers = request.headers();
@@ -149,7 +216,13 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
       await route.continue().catch(() => {});
     });
     await page.goto(base + move.from);
-    const link = page.locator(`main a[href="${move.to}"]:visible`).first();
+    if (move.isUnlinked) await page.evaluate(addLink, move.to);
+    // From where the page stands: what opens may hold it still.
+    if (move.opens) {
+      await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), down);
+      await page.locator(move.opens).click();
+    }
+    const link = page.locator(`:is(main, [role="dialog"]) a[href="${move.to}"]:visible`).first();
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
     if (!isAhead) await wait(STANDS);
@@ -157,7 +230,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     const left = await page.evaluate(() => Math.round(scrollY));
     must(!down || left === down, `the page tapped on stands at ${left}, not at ${down}`);
 
-    const watching = page.evaluate(watch, { act: 'tap', path: move.to, parts: move.parts });
+    const watching = page.evaluate(watch, { act: 'tap', path, parts: move.parts, least: move.least });
     tapped();
     const there = await watching;
     const order = there.states.filter((state) => state !== 'old page').join(', ');
@@ -165,27 +238,28 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     must(there.shift === 0, `the layout shifts by ${there.shift} from outline to content`);
     const [outline = [], content = []] = [there.places.outline, there.places.content];
     must(outline.length > 1 && outline.length === content.length, `${outline.length} parts in the outline, ${content.length} in the page`);
-    outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
+    outline.forEach((box, i) => must(box.slice(0, move.sides).every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
     must(there.scrolls.every((place) => place === 0), `the page opens at ${there.scrolls.slice(0, 5).join(', ')}, not at its top`);
     must(there.fades > 0, 'the page fade does not play');
+    if (move.title) must(await page.waitForFunction((title) => document.title === title, move.title, { timeout: 5000 }).then(() => true, () => false), `the tab reads "${await page.title()}", not "${move.title}"`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
-      there.groups.forEach(({ name, inView, wrong, delays }) => {
+      there.groups.filter(({ name }) => move.rising.includes(name)).forEach(({ name, inView, wrong, delays }) => {
         must(inView > 0 && wrong === 0, `${name}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
         must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${name} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
       });
     }
 
-    const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts });
+    const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts, least: move.least });
     must(back.states.filter((state) => state !== 'old page').join() === 'content', `Back shows ${back.states.join(', ')}; not the page alone`);
     must(back.scrolls.every((place) => Math.abs(place - left) <= 1), `Back stands at ${back.scrolls.slice(0, 5).join(', ')}${back.scrolls.length > 5 ? ` ... ${back.scrolls.at(-1)}` : ''}; not at ${left} from its first frame`);
     must(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior) === (isStill ? 'auto' : 'smooth'), 'after Back the page does not scroll as before');
-    const forward = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
+    const forward = await page.evaluate(watch, { act: 'forward', path, parts: move.parts, least: move.least });
     must(forward.rose === there.rose, `${forward.rose - there.rose} parts rise after Forward`);
     // Back to the page that rose: `from` marks nothing.
-    const onward = await page.locator(`main a[href^="${move.onward}"]:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
+    const onward = await page.locator(`${move.onward}:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
     const next = await page.evaluate(watch, { act: 'tap', path: onward, parts: move.parts });
-    const again = await page.evaluate(watch, { act: 'back', path: move.to, parts: move.parts });
+    const again = await page.evaluate(watch, { act: 'back', path, parts: move.parts, least: move.least });
     must(again.states.at(-1) === 'content' && again.rose === next.rose, `${again.rose - next.rose} parts rise after Back; it shows ${again.states.join(', ')}`);
   } catch (error) {
     faults.push(`not checked to the end: ${error.message.split('\n')[0]}`);
@@ -200,7 +274,11 @@ let visits = 0;
 try {
   await Promise.all(['chromium', 'webkit'].map(async (name) => {
     const browser = await playwright[name].launch();
-    for (const move of MOVES) for (const viewport of SIZES) {
+    await Promise.all(SIZES.map(async (viewport) => {
+      visits++;
+      failures.push(...(await searchFaults(browser, site.base, viewport)).map((fault) => `Search to Search, ${name}, ${viewport.width}: ${fault}`));
+    }));
+    for (const move of MOVES) for (const viewport of move.isPhoneOnly ? [SIZES[0]] : SIZES) {
       const checks = {
         'opened first': () => firstPageFaults(browser, site.base, viewport, move),
         'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, {}),
@@ -209,7 +287,8 @@ try {
         'tapped from a little way down': () => faultsOf(browser, site.base, viewport, move, { down: 150 }),
         'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, { isStill: true }),
       };
-      await Promise.all(Object.entries(checks).map(async ([how, check]) => {
+      const ways = Object.entries(checks).filter(([how]) => !move.isBrief || ['opened first', 'tapped from a little way down'].includes(how));
+      await Promise.all(ways.map(async ([how, check]) => {
         visits++;
         failures.push(...(await check()).map((fault) => `${move.name}, ${name}, ${viewport.width}, ${how}: ${fault}`));
       }));

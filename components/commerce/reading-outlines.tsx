@@ -60,7 +60,7 @@ export function SearchOutline() {
       <div className="flex h-[33.5px] items-center gap-6 border-b border-neutral-5 lg:h-[51px] lg:gap-8">
         {TAB_WIDTHS.map((width, i) => <Skeleton key={i} className={cn('h-4 lg:h-6', width)} />)}
       </div>
-      {tab === 'lens' ? <Skeleton className="h-10 w-31 self-end lg:-mt-2 lg:mb-2 lg:h-12 lg:w-60" /> : null}
+      {tab === 'lens' ? <Skeleton className="h-10 w-31 self-end lg:mb-2 lg:h-12 lg:w-60" /> : null}
       {lenses > 0 ? (
         <div className={block}>
           {heading}
@@ -90,7 +90,7 @@ export function KnowledgeOutline() {
       <div className={cn('flex flex-col gap-4 overflow-hidden bg-primary-1 px-4 py-8 md:px-10 lg:gap-10 lg:pt-18 lg:pb-20', (theme || q) && 'max-lg:hidden')}>
         <div className="flex flex-col gap-1 lg:gap-2">
           <Skeleton className="h-7.5 w-3/4 lg:h-17 lg:w-150" />
-          <Skeleton className="h-5 w-full lg:h-6 lg:w-100" />
+          <Skeleton className="h-10 lg:h-6 lg:w-100" />
         </div>
         <div className="flex gap-3 lg:gap-6">
           {times(5, (i) => (
@@ -108,7 +108,7 @@ export function KnowledgeOutline() {
       <PageContainer className="flex flex-col gap-4 py-8 md:py-8 lg:gap-10 lg:pt-18 lg:pb-20">
         <div className="flex items-center justify-between">
           <Skeleton className="h-7.5 w-40 lg:h-17 lg:w-90" />
-          <Skeleton className="h-9 w-28 lg:hidden" />
+          <Skeleton className="h-7.5 w-28 lg:hidden" />
         </div>
         <div className="grid grid-cols-3 gap-6 max-lg:hidden">{times(CARDS_PER_PAGE, (i) => <Card key={i} />)}</div>
         <div className="flex flex-col divide-y divide-neutral-5 lg:hidden">
@@ -128,7 +128,7 @@ export function KnowledgeOutline() {
 export function ArticleOutline() {
   return (
     <PageContainer aria-hidden className="pt-3 pb-0 md:px-4 md:pt-3 md:pb-0 lg:px-10 lg:pt-8">
-      <div className="mx-auto flex max-w-200 flex-col gap-5 pb-6 lg:gap-10 lg:pb-24">{times(5, (i) => <Paragraph key={i} />)}</div>
+      <div className="mx-auto flex max-w-200 flex-col gap-5 pb-6 lg:gap-10 lg:pb-24">{times(3, (i) => <Paragraph key={i} />)}</div>
       <div className="flex flex-col gap-4 pt-4 pb-10 lg:gap-10 lg:pt-18 lg:pb-20">
         <Skeleton className="h-7.5 w-48 lg:h-17 lg:w-110" />
         <div className="grid grid-cols-3 gap-6 max-lg:hidden">{times(3, (i) => <Card key={i} />)}</div>

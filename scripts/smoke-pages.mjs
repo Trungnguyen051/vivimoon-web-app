@@ -29,7 +29,7 @@ function headFaults(route, locale, html) {
 }
 
 /** An unknown thing at a known route. A loading screen answers 200 with its first byte, so each such route checks above it that the thing exists (spec #585). */
-const UNKNOWN = ['/collection/no-such-list', '/collection/no-such-list?page=2'];
+const UNKNOWN = ['/collection/no-such-list', '/collection/no-such-list?page=2', '/articles/no-such-article', '/support/guides/no-such-guide', '/support/policies/no-such-policy'];
 
 const failures = [];
 const { base, server, log } = await startSite(process.env.PORT ?? '3931');

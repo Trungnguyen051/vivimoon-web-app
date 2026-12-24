@@ -98,6 +98,13 @@ describe.each(locales)('the results page (%s)', (locale) => {
     expect(articleLinks()).toHaveLength(SEARCH_PAGE_SIZES.all.articles);
   });
 
+  it('loads the first lens’s picture at once and the others as they near the screen', async () => {
+    const { container } = await open('/vi/search?q=gray');
+    const pictures = [...container.querySelectorAll('a[aria-hidden="true"][href*="/product/"] img')];
+    expect(pictures.length).toBeGreaterThan(1);
+    expect(pictures.map((img) => img.getAttribute('loading'))).toEqual(['eager', ...Array(pictures.length - 1).fill('lazy')]);
+  });
+
   it('each tab carries its total and opens its own results for the same words', async () => {
     const { lensTotal, articleTotal } = await mockSearch.getResults({ q: 'lens', tab: 'all' });
     const counts = { all: lensTotal + articleTotal, lens: lensTotal, blog: articleTotal };
