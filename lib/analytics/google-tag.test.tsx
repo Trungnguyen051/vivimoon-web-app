@@ -2,6 +2,7 @@ import { StrictMode, useEffect } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { queued } from '@/tests/analytics-queue';
+import { answerConsent } from './consent';
 import { GoogleTag } from './google-tag';
 import { useAnalytics } from './use-analytics';
 
@@ -25,7 +26,10 @@ const site = (path: string) => {
   return <StrictMode><Page>{path}</Page><GoogleTag /></StrictMode>;
 };
 
-beforeEach(() => vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST'));
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST');
+  answerConsent('granted');
+});
 afterEach(() => {
   vi.unstubAllEnvs();
   delete window.dataLayer;

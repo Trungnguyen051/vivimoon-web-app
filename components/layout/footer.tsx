@@ -6,6 +6,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 import { Separator } from '@/components/ui/separator';
+import { ConsentLink } from './consent-bar';
 import { Logo } from './logo';
 import { COMPANY, STORES, contactEmail, contactHotline } from '@/lib/support/contact-channels';
 import { policyPath } from '@/lib/support/policy-path';
@@ -79,6 +80,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
                   <Link href={l.href}>{l.label}</Link>
                 </li>
               ))}
+              {process.env.NEXT_PUBLIC_GA_ID ? <li><ConsentLink>{dict.consent.change}</ConsentLink></li> : null}
             </ul>
             <MoreLink {...links.allPolicies} />
           </section>

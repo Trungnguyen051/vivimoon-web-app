@@ -237,6 +237,12 @@ body:has([data-action-bar]) {
   @apply pb-(--action-bar-height)!;
 }
 
+/* The consent bar (#552) is `sticky` and has its own room; this keeps a focused element out from under it (WCAG 2.4.11). It is at
+   most 180px tall with 16px above and under it, over the tallest bar fixed to the bottom. */
+:root:has([data-consent-bar]) {
+  scroll-padding-bottom: calc(212px + 88px + env(safe-area-inset-bottom));
+}
+
 /* A hit area of at least 44 x 44 around a small control without changing its look or the layout (WCAG 2.5.8; the phone's
    text buttons are 16px tall). The invisible ::after is part of the button, so a tap on it is a tap on the button. */
 @utility tap-44 {
@@ -291,6 +297,17 @@ body:has([data-action-bar]) {
 }
 ::view-transition-new(site-header):only-child {
   animation-name: revert !important;
+}
+/* The consent bar (#552) stays put over a page change the same way. */
+::view-transition-group(consent-bar) {
+  animation: none;
+  z-index: 1;
+}
+::view-transition-old(consent-bar) {
+  display: none;
+}
+::view-transition-new(consent-bar) {
+  animation-name: none !important;
 }
 
 /* The card picture morph (#393, spec #384): the clicked card's picture moves and resizes into the

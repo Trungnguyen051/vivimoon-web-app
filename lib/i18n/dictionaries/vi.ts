@@ -656,6 +656,13 @@ export const vi: Dictionary = {
     toasts: { added: 'Thêm địa chỉ thành công', saved: 'Chỉnh sửa địa chỉ thành công', defaultSet: 'Đã đặt làm địa chỉ mặc định' },
     failed: 'Chưa đặt được địa chỉ mặc định. Vui lòng thử lại.',
   },
+  // The question before visits are measured (#552). A change in what it asks raises `NOTICE` in lib/analytics/consent.ts.
+  consent: {
+    label: 'Đo lượt truy cập',
+    question: 'Cho Vivimoon đo lượt truy cập bằng Google Analytics để cải thiện cửa hàng nhé?',
+    agree: 'Đồng ý', decline: 'Từ chối',
+    change: 'Tuỳ chọn đo lượt truy cập',
+  },
   footer: {
     support: 'Hỗ trợ', returnsPolicy: 'Chính sách đổi trả', shippingPolicy: 'Chính sách giao hàng',
     promotionsPolicy: 'Chính sách khuyến mãi', complaintsPolicy: 'Tiếp nhận & xử lý khiếu nại',
