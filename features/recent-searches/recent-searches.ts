@@ -2,8 +2,8 @@ import { fold } from '@/lib/text/fold';
 import { deviceStorage } from '@/lib/utils/browser-storage';
 
 /**
- * Recent searches (spec #484): the words this device searched for, newest first. They live on the device only and are
- * sent nowhere, so a guest and a member see the same list.
+ * Recent searches (spec #484): the words this device searched for, newest first. The list lives on the device only and is
+ * sent nowhere, so a guest and a member see the same one. (Google is told of each search by itself: `RememberSearch`.)
  */
 export const RECENT_SEARCHES_KEY = 'vivimoon:recent-searches';
 export const RECENT_SEARCHES_MAX = 8;

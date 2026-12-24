@@ -6,6 +6,7 @@ import type { NextRouter } from 'next/router';
 import { atWidth } from '@/tests/at-width';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { RECENT_SEARCHES_KEY } from '@/features/recent-searches/recent-searches';
+import { RememberSearch } from '@/features/recent-searches/remember-search';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { mockSearch } from '@/lib/api/resources/search/mock';
 import { SEARCH_MAX_LENGTH, type SearchSuggestions } from '@/lib/api/schemas/search';
@@ -26,6 +27,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(nav.address.split('?')[1]),
   useRouter: () => nav,
 }));
+
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
 
 const MENU = await mockCatalog.getProductMenu();
 const OPENING = { vi: await mockSearch.getOpeningContent('vi'), en: await mockSearch.getOpeningContent('en') };
@@ -270,6 +274,14 @@ describe('searching from the panel', () => {
       expect(nav.push.mock.calls.map(([href]) => href)).toEqual(['/vi/search?q=olive']);
       expect(load).not.toHaveBeenCalled();
     });
+  });
+
+  it('counts the same words again when they are searched for again, from another page', async () => {
+    render(<RememberSearch words="hazel" />).unmount();
+    const { field } = await openSearch();
+    await userEvent.type(field, 'hazel{Enter}');
+    render(<RememberSearch words="hazel" />);
+    expect(track.mock.calls).toEqual([1, 2].map(() => [{ name: 'search', params: { search_term: 'hazel' } }]));
   });
 
   it('does nothing on Enter in an empty field, and takes at most 100 characters', async () => {

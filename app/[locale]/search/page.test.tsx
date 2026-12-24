@@ -18,6 +18,8 @@ vi.mock('@/lib/analytics/analytics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/analytics/analytics')>()),
   track,
 }));
+/** The lists reported as seen; the words are the `search` event's alone (#553). */
+const lists = () => track.mock.calls.map(([event]) => event).filter((event) => event.name === 'view_item_list');
 /** The address the page is open at: what the sort control reads and edits. */
 let at = new URL('https://vivimoon.test');
 const push = vi.fn();
@@ -295,7 +297,7 @@ describe.each(locales)('the results page (%s)', (locale) => {
   });
 
   // Every word has to match, so more words find some of the same lenses: a list that only shrank, yet another Search.
-  it('reports the lenses of a narrower Search again, and never its words', async () => {
+  it('reports the lenses of a narrower Search again, without its words', async () => {
     track.mockClear();
     const page = await open(`/${locale}/search?q=hazel&tab=lens`);
     const wide = lensSlugs();
@@ -303,18 +305,18 @@ describe.each(locales)('the results page (%s)', (locale) => {
     const narrow = lensSlugs();
     expect(narrow.length).toBeGreaterThan(0);
     expect(wide).toEqual(expect.arrayContaining(narrow));
-    expect(track).toHaveBeenCalledTimes(2);
-    for (const [event] of track.mock.calls) expect(event.params).toEqual({ item_list_id: 'search', items: expect.any(Array) });
+    expect(lists()).toHaveLength(2);
+    for (const event of lists()) expect(event.params).toEqual({ item_list_id: 'search', items: expect.any(Array) });
   });
 
-  it('reports the suggested lenses again for another Search that finds nothing, and never its words', async () => {
+  it('reports the suggested lenses again for another Search that finds nothing, without its words', async () => {
     const page = await open(`/${locale}/search?q=zzqx`);
     const suggested = lensSlugs();
     page.rerender(await SearchPage(propsAt(`/${locale}/search?q=qqxz`)));
     expect(suggested.length).toBeGreaterThan(0);
     expect(lensSlugs()).toEqual(suggested);
-    expect(track).toHaveBeenCalledTimes(2);
-    for (const [event] of track.mock.calls) expect(event.params).toEqual({ item_list_id: 'search', items: expect.any(Array) });
+    expect(lists()).toHaveLength(2);
+    for (const event of lists()) expect(event.params).toEqual({ item_list_id: 'search', items: expect.any(Array) });
   });
 
   it.each(['', '?q=', '?q=%20%20', '?tab=lens', `?q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('opens the product list without words (%s)', async (query) => {

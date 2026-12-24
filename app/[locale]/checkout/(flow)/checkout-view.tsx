@@ -29,7 +29,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocations } from '@/features/locations/use-locations';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
-import { cartLinesToGa4Items } from '@/lib/analytics/events';
+import { cartLinesToGa4Items, type AnalyticsEvent } from '@/lib/analytics/events';
 import { fillCount } from '@/lib/i18n/fill';
 import { stepOnFrom } from '@/lib/utils/step-on';
 import { AddressBook } from '@/components/commerce/address-book';
@@ -139,18 +139,29 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     [fields.province, optionId],
   );
   const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingSelection, voucherCode });
-  // Once per opening, at the first server price, as `view_cart` is in the cart. No currency means that no line could be priced.
+  // Each once per opening: `begin_checkout` at the first server price, as `view_cart` is in the cart, then the first pick of each
+  // method, with what checkout began with. No currency means that no line could be priced.
   const { track } = useAnalytics();
-  const counted = useRef(false);
+  const begun = useRef<Extract<AnalyticsEvent, { name: 'begin_checkout' }>['params'] | null>(null);
+  const counted = useRef(new Set<AnalyticsEvent['name']>());
+  const { paymentMethod } = values;
   useEffect(() => {
-    if (!priced?.currency || counted.current) return;
-    counted.current = true;
-    try {
-      track({ name: 'begin_checkout', params: { currency: priced.currency, value: priced.subtotal, items: cartLinesToGa4Items(lines, priced) } });
-    } catch (error) {
-      console.error('begin_checkout was not counted', error); // a throw in an effect would take checkout to the error page
-    }
-  }, [priced, lines, track]);
+    if (!begun.current && priced?.currency) begun.current = { currency: priced.currency, value: priced.subtotal, items: cartLinesToGa4Items(lines, priced) };
+    const params = begun.current;
+    if (!params) return;
+    const countOnce = (event: AnalyticsEvent) => {
+      if (counted.current.has(event.name)) return;
+      counted.current.add(event.name);
+      try {
+        track(event);
+      } catch (error) {
+        console.error(`${event.name} was not counted`, error); // a throw in an effect would take checkout to the error page
+      }
+    };
+    countOnce({ name: 'begin_checkout', params });
+    if (optionId) countOnce({ name: 'add_shipping_info', params: { ...params, shipping_tier: optionId } });
+    if (paymentMethod) countOnce({ name: 'add_payment_info', params: { ...params, payment_type: paymentMethod } });
+  }, [priced, lines, optionId, paymentMethod, track]);
   // A refused pick is cleared from the cart; the response has already applied the best Voucher.
   const refusedCode = priced?.voucherError?.code;
   useEffect(() => {

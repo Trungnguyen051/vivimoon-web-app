@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { isPhone, passwordSchema, PASSWORD_MIN, type OtpChallenge, type OtpChannel } from '@/lib/api/schemas/auth';
 import type { ApiError } from '@/lib/api/schemas/common';
+import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { apiRequest } from '@/lib/api/client';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -162,6 +163,7 @@ export function SignUpStep({
 export function SignUpFlow({ locale, dict, phone = '' }: { locale: Locale; dict: Dict; /** Pre-fills the phone field. */ phone?: string }) {
   const { step, go, back } = useAuthStore();
   const setUser = useSessionStore((s) => s.setUser);
+  const { track } = useAnalytics();
   const [values, setValues] = useState<SignUpValues>(() => ({ name: '', phone: digitsOf(phone), password: '' }));
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
 
@@ -179,6 +181,7 @@ export function SignUpFlow({ locale, dict, phone = '' }: { locale: Locale; dict:
           // A sign-up code answers with a session (ADR-0021); a reset token here would be the backend's mistake.
           if (result.kind !== 'session') return false;
           // The account exists: signed in, the pop-up goes on to complete profile (ADR-0035).
+          track({ name: 'sign_up', params: { method: 'phone' } });
           setUser(result.user);
           go('complete-profile');
         }}

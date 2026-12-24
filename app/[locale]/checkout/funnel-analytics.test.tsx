@@ -60,7 +60,7 @@ afterEach(() => {
 function sent<N extends AnalyticsEvent['name']>(name: N) {
   const events = track.mock.calls.map(([event]) => event).filter((event): event is Extract<AnalyticsEvent, { name: N }> => event.name === name);
   expect(events, name).toHaveLength(1);
-  return events[0].params;
+  return events[0].params as Extract<AnalyticsEvent, { name: N }>['params'];
 }
 
 // A pair of Hazel at 100.000 a lens, and one Sandkiss lens at 95.000. The powers and the code must reach no event.
@@ -113,6 +113,10 @@ it.each([
   await waitFor(() => expect(pay).toBeEnabled());
   await userEvent.click(pay);
   await waitFor(() => expect(replace).toHaveBeenCalled());
+  // The amounts stay those checkout began with, though a shipping fee has joined the total since.
+  const begun = sent('begin_checkout');
+  expect.soft(sent('add_shipping_info')).toEqual({ ...begun, shipping_tier: 'express' });
+  expect.soft(sent('add_payment_info')).toEqual({ ...begun, payment_type: 'cod' });
   const orderCode = new URL(replace.mock.lastCall![0], 'http://x').searchParams.get('code')!;
   cleanup();
 
@@ -120,7 +124,7 @@ it.each([
   expect.soft(sent('purchase')).toMatchObject({ value: paid, shipping, items: bought });
   expect.soft(paid + shipping).toBe(charged);
   expect(useCartStore.getState().lines).toEqual([]);
-  // No event says which Voucher it was, nor the Order Code or a power.
+  // No event says which Voucher it was, nor the Order Code, a power or anything typed into the form.
   const told = JSON.stringify(track.mock.calls);
-  for (const secret of [orderCode, 'coupon', 'SAVE15', 'FREESHIP', '"sph"']) expect(told).not.toContain(secret);
+  for (const secret of [orderCode, 'coupon', 'SAVE15', 'FREESHIP', '"sph"', 'Alice Nguyen', '0912345678', '1 Le Loi', 'Bến Nghé']) expect(told).not.toContain(secret);
 });

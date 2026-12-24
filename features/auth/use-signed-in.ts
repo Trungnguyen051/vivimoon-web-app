@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import type { User } from '@/lib/api/schemas/auth';
+import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { useSessionStore } from '@/features/session/session-store';
 import { showToast } from '@/features/toast/toast-store';
 import { useAuthStore } from './auth-store';
@@ -33,11 +34,13 @@ export function useLeave() {
 
 /**
  * How a sign-in ends (spec #343, "Success"): the session store is set, the green toast shows, and
- * the pop-up is left as `useLeave` leaves it.
+ * the pop-up is left as `useLeave` leaves it. Google is told of a sign-in, unless a member was signed in already ("Đổi mật khẩu").
  */
 export function useSignedIn() {
   const leave = useLeave();
+  const { track } = useAnalytics();
   return (user: User, message: string) => {
+    if (useSessionStore.getState().status !== 'authenticated') track({ name: 'login', params: { method: 'phone' } });
     useSessionStore.getState().setUser(user);
     showToast('success', message);
     leave();

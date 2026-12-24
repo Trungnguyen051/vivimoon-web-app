@@ -1,5 +1,6 @@
 import type { Product } from '@/lib/types';
 import type { CartLine, PricedCart, PricedLine } from '@/lib/api/schemas/cart';
+import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 
 export interface Ga4Item {
@@ -70,4 +71,13 @@ export type AnalyticsEvent =
   | { name: 'remove_from_cart'; params: { currency: string; value: number; items: Ga4Item[] } }
   | { name: 'view_cart'; params: { currency: string; value: number; items: Ga4Item[] } }
   | { name: 'begin_checkout'; params: { currency: string; value: number; items: Ga4Item[] } }
+  /** The method by its id, which is the same in both languages. */
+  | { name: 'add_shipping_info'; params: { currency: string; value: number; shipping_tier: string; items: Ga4Item[] } }
+  | { name: 'add_payment_info'; params: { currency: string; value: number; payment_type: PaymentMethodType; items: Ga4Item[] } }
+  | { name: 'add_to_wishlist'; params: { items: Ga4Item[] } }
+  /** Only words that `holdsPrivate` lets go. */
+  | { name: 'search'; params: { search_term: string } }
+  /** `phone` is the kind of account, the one kind there is (ADR 0035), never a number. */
+  | { name: 'sign_up'; params: { method: 'phone' } }
+  | { name: 'login'; params: { method: 'phone' } }
   | { name: 'purchase'; params: { transaction_id: string; currency: string; value: number; shipping: number; items: Ga4Item[] } };

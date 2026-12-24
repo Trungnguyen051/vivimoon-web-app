@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { render } from '@testing-library/react';
 import { RECENT_SEARCHES_KEY, RECENT_SEARCHES_MAX, readRecentSearches, withSearch, writeRecentSearches } from './recent-searches';
 import { RememberSearch } from './remember-search';
+
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
 
 /** Spec #484, "Recent searches". */
 describe('withSearch', () => {
@@ -61,5 +65,33 @@ describe('the list on the device', () => {
     unmount();
     render(<RememberSearch words="lens cận" />);
     expect(readRecentSearches()).toEqual(['lens cận']);
+  });
+});
+
+// The module keeps what it has counted for the whole visit, so each test searches for words of its own.
+describe('the search Google is told of', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    track.mockClear();
+  });
+
+  it('holds the words as typed, once: not again as the page is drawn again or come back to', () => {
+    const { rerender, unmount } = render(<StrictMode><RememberSearch words="Kính Râm" /></StrictMode>);
+    rerender(<StrictMode><RememberSearch words="Kính Râm" /></StrictMode>);
+    unmount();
+    render(<RememberSearch words="Kính Râm" />);
+    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'search', params: { search_term: 'Kính Râm' } });
+  });
+
+  it('is sent for other words on the same page', () => {
+    const { rerender } = render(<RememberSearch words="hazel" />);
+    rerender(<RememberSearch words="olive" />);
+    expect(track.mock.calls.map(([event]) => event.params.search_term)).toEqual(['hazel', 'olive']);
+  });
+
+  it.each(['VVM-8K2QZ7M4T1XW9B3C', '0912 345 678'])('is not sent for "%s", which is still saved on the device', (words) => {
+    render(<RememberSearch words={words} />);
+    expect(track).not.toHaveBeenCalled();
+    expect(readRecentSearches()).toEqual([words]);
   });
 });
