@@ -40,18 +40,18 @@ export function PageNumbers({ page, pageCount, hrefFor, dict, className }: {
     <Pagination aria-label={t.label} className={className}>
       <PaginationContent>
         <PaginationItem>
-          <PaginationPrevious render={<Link href={hrefFor(Math.max(1, page - 1))} prefetch={false} />} aria-label={t.previous} disabled={page === 1} />
+          <PaginationPrevious render={<Link href={hrefFor(Math.max(1, page - 1))} />} aria-label={t.previous} disabled={page === 1} />
         </PaginationItem>
         {shownPages(page, pageCount).map((n, i, shown) => (
           <Fragment key={n}>
             {i > 0 && n - shown[i - 1] > 1 ? <PaginationItem aria-hidden><PaginationEllipsis /></PaginationItem> : null}
             <PaginationItem>
-              <PaginationLink render={<Link href={hrefFor(n)} prefetch={false} />} isActive={n === page}>{n}</PaginationLink>
+              <PaginationLink render={<Link href={hrefFor(n)} />} isActive={n === page}>{n}</PaginationLink>
             </PaginationItem>
           </Fragment>
         ))}
         <PaginationItem>
-          <PaginationNext render={<Link href={hrefFor(Math.min(pageCount, page + 1))} prefetch={false} />} aria-label={t.next} disabled={page === pageCount} />
+          <PaginationNext render={<Link href={hrefFor(Math.min(pageCount, page + 1))} />} aria-label={t.next} disabled={page === pageCount} />
         </PaginationItem>
       </PaginationContent>
     </Pagination>

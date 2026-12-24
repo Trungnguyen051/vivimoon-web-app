@@ -89,7 +89,7 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
       const swatch = swatchOf(value);
       return (
         <li key={menuValueId(value)}>
-          <Link href={menuValueHref(value, locale)} prefetch={false} className={cn('flex items-center gap-2 text-foreground', VALUE_TEXT[facet.id])}>
+          <Link href={menuValueHref(value, locale)} className={cn('flex items-center gap-2 text-foreground', VALUE_TEXT[facet.id])}>
             {value.label[locale]}
             {swatch ? <Swatch src={swatch} /> : null}
           </Link>
@@ -111,7 +111,6 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
                 href={menuGroupHref(facet.id, locale)}
-                prefetch={false}
                 onClick={facet.id === 'accessories' ? undefined : showFilters}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into

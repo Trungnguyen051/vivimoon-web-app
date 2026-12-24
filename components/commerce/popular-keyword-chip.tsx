@@ -18,7 +18,6 @@ export function PopularKeywordChip({ keyword, locale, ...link }: PanelLinkProps 
     <Link
       {...link}
       href={searchHref(locale, keyword)}
-      prefetch={false}
       className="inline-flex rounded-full border border-primary-3 bg-primary-1 px-3.5 py-2 text-body-14 text-primary-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {keyword}
