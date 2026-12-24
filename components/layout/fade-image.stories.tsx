@@ -24,6 +24,8 @@ const meta = {
   component: FadeImage,
   args: { src: '/images/makeup-pink.jpg', alt: 'Makeup in pink' },
   render: ({ src, alt }) => <TappedPage src={String(src)} alt={alt} />,
+  // `ArrivalWatch` reads the address.
+  parameters: { nextjs: { appDirectory: true } },
   globals: { viewport: { value: 'desktop' } },
 } satisfies Meta<typeof FadeImage>;
 export default meta;

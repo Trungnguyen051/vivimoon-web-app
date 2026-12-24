@@ -336,6 +336,14 @@ body:has([data-action-bar]) {
   }
 }
 
+/* A list the shopper asked to change dims from the tap until the new lenses are there (`setListAsked`, #591). */
+[data-arrive='each'] {
+  transition: opacity var(--transition-duration-fast) var(--ease-out);
+}
+[data-list-asked] [data-arrive='each'] {
+  opacity: .5;
+}
+
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.
    No component carries its own. The view-transition pseudo-elements are included, so the page
    change and every transition a later area adds inherit it: named elements stop morphing
