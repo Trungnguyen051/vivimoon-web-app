@@ -8,8 +8,9 @@ import type { CartLine } from '@/lib/api/schemas/cart';
 import { lastToast, resetToasts } from '@/tests/toasts';
 import { atWidth } from '@/tests/at-width';
 
+const replace = vi.fn();
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push }) }));
 
 const dict = getDictionary('vi');
 const t = dict.qrPayment;
@@ -41,6 +42,7 @@ const sent = (fetch: ReturnType<typeof vi.fn>) => JSON.parse((fetch.mock.calls[0
 describe('QrTransferView', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
+    replace.mockReset();
     push.mockReset();
     resetToasts();
     atWidth(true);
@@ -69,7 +71,19 @@ describe('QrTransferView', () => {
     renderAt(0);
     await userEvent.setup().click(screen.getByRole('button', { name: t.paid }));
     expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'confirm' });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/checkout/success?code=VVM-ABC123'));
+  });
+
+  it('a shopper who pressed Back before the payment was confirmed keeps the page they are on in the history (#566)', async () => {
+    window.history.replaceState(null, '', '/vi/checkout/qr/VVM-ABC123');
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      window.history.replaceState(null, '', '/vi/cart');
+      return json({ ok: true, data: order() });
+    }));
+    renderAt(0);
+    await userEvent.setup().click(screen.getByRole('button', { name: t.paid }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/checkout/success?code=VVM-ABC123'));
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('"Huỷ đơn hàng" asks first, and "Bỏ qua" keeps the order without sending anything', async () => {
@@ -83,7 +97,7 @@ describe('QrTransferView', () => {
     await user.click(dialog.getByRole('button', { name: t.cancelKeep }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(fetch).not.toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it.each(['{Escape}', 'X'])('the cancel question stays on a tap outside, and %s closes it, focus back on its button', async (how) => {
@@ -110,7 +124,7 @@ describe('QrTransferView', () => {
     await user.click(screen.getByRole('button', { name: t.cancel }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
     expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'cancel' });
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/cart'));
     expect(lastToast()).toMatchObject({ tone: 'success', message: 'Đã huỷ đơn hàng' });
   });
 
@@ -121,7 +135,7 @@ describe('QrTransferView', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: t.cancel }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/cart'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/cart'));
     expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
   });
 
@@ -132,7 +146,7 @@ describe('QrTransferView', () => {
     await user.click(screen.getByRole('button', { name: t.cancel }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     expect(lastToast()).toBeUndefined();
   });
 
@@ -176,7 +190,7 @@ describe('QrTransferView', () => {
     renderAt(20 * 60_000, order({ status: 'expired' }));
     await userEvent.setup().click(screen.getByRole('button', { name: t.newQr }));
     expect(await screen.findByRole('timer')).toHaveTextContent('15:00');
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('the order card: recipient, phone, address, the option on desktop, the lines and the figures', () => {

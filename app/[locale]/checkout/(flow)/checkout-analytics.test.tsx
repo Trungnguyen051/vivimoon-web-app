@@ -13,8 +13,8 @@ import { CheckoutView } from './checkout-view';
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
-const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push, refresh: vi.fn() }) }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ replace, refresh: vi.fn() }) }));
 
 const dict = getDictionary('en');
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -41,7 +41,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   track.mockReset();
-  push.mockClear();
+  replace.mockClear();
   useCartStore.setState({ lines: [line('a', { quantity: 2 }), line('b'), line('later')], unticked: ['later'], hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
   atWidth(true);
@@ -127,8 +127,8 @@ describe('begin_checkout', () => {
     await fillCheckoutForm();
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-SECRET1'));
-    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject({ orderId: 'VVM-SECRET1', order: { id: 'order-internal-1', totals: ORDER.totals, lines: ORDER.lines } });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/checkout/success?code=VVM-SECRET1'));
+    expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject([{ orderId: 'VVM-SECRET1', order: { id: 'order-internal-1', totals: ORDER.totals, lines: ORDER.lines } }]);
     expect(useCartStore.getState().lines).toHaveLength(3);
     expect(track).toHaveBeenCalledOnce();
   });

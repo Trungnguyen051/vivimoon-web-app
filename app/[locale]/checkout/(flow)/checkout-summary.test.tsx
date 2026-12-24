@@ -11,7 +11,7 @@ import { useSessionStore } from '@/features/session/session-store';
 import type { CartLine } from '@/features/cart/cart.types';
 import { atWidth } from '@/tests/at-width';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
 
 const dict = getDictionary('en');
 

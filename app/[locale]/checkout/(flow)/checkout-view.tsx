@@ -14,6 +14,7 @@ import { useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
 import { showToast } from '@/features/toast/toast-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
+import { saveOrder } from '@/lib/checkout/saved-orders';
 import { apiRequest } from '@/lib/api/client';
 import type { Order } from '@/lib/api/schemas/orders';
 import { checkoutReadSchema, type CheckoutRead, type ShippingOptionLabel } from '@/lib/api/schemas/checkout';
@@ -30,7 +31,7 @@ import { useLocations } from '@/features/locations/use-locations';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { fillCount } from '@/lib/i18n/fill';
-import { visitStorage } from '@/lib/utils/browser-storage';
+import { stepOnFrom } from '@/lib/utils/step-on';
 import { AddressBook } from '@/components/commerce/address-book';
 import { AddressBookTrigger } from '@/components/commerce/address-book-trigger';
 import { CheckoutOrderLines } from './checkout-order-lines';
@@ -172,6 +173,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   const onSubmit = async (data: CheckoutForm) => {
     if (placing.current) return;
     placing.current = true;
+    const stepOn = stepOnFrom(router);
     const note = data.note?.trim();
     const result = await apiRequest<Order>('/api/orders', {
       method: 'POST',
@@ -193,22 +195,17 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     }
     // `placing` stays on and Pay goes off: until the next page shows, nothing here may place the order again (#508).
     setAccepted(true);
-    // Snapshot for the success page, which fires `purchase`, clears the cart (not for
-    // a buy-now order, spec §10) and cleans this entry up. `lines` still has the
-    // display fields the order's re-priced lines don't carry.
-    visitStorage.setItem(
-      'vivimoon-last-order',
-      JSON.stringify({
-        orderId: result.data.code, // the Order Code: the success page finds the order by it
-        // What Google is told of the order: its name there is the id, never the code (#549).
-        order: { id: result.data.id, totals: result.data.totals, lines: result.data.lines },
-        lines,
-        isBuyNow,
-        // The success page's only way to know a QR order when the server cannot name it (success-view.tsx).
-        paymentMethod: result.data.payment.method,
-      }),
-    );
-    router.push(placedOrderPath(result.data, locale));
+    // For the success page, which fires `purchase` and takes the lines out of the cart (not a buy-now order's, spec §10).
+    saveOrder({
+      orderId: result.data.code, // the Order Code: the success page finds the order by it
+      // What Google is told of the order: its name there is the id, never the code (#549).
+      order: { id: result.data.id, totals: result.data.totals, lines: result.data.lines },
+      lines,
+      isBuyNow,
+      paymentMethod: result.data.payment.method,
+    });
+    // In place of the form: Back must not open one that could place the order again (#566).
+    stepOn(placedOrderPath(result.data, locale));
   };
 
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0);

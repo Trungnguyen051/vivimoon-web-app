@@ -16,7 +16,8 @@ import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
-import { visitStorage } from '@/lib/utils/browser-storage';
+import { stepOnFrom } from '@/lib/utils/step-on';
+import { dropSavedOrder } from '@/lib/checkout/saved-orders';
 import { CheckoutOrderLines } from '../../checkout-order-lines';
 
 const mmss = (ms: number) => {
@@ -61,6 +62,7 @@ export function QrTransferView({
 
   const act = async (action: PaymentAction) => {
     setBusy(true);
+    const stepOn = stepOnFrom(router);
     setError(false);
     const result = await apiRequest<PaymentOrder>('/api/orders/payment', { method: 'POST', body: { code: order.code, action } });
     if (!result.ok) {
@@ -76,12 +78,12 @@ export function QrTransferView({
     }
     if (action === 'cancel') {
       // The toast store outlives the page, so the cart shows it on arrival.
-      visitStorage.removeItem('vivimoon-last-order'); // the cancelled order is not a purchase
+      dropSavedOrder(order.code); // the cancelled order is not a purchase
       showToast('success', t.cancelled);
-      router.push(`/${locale}/cart`);
+      stepOn(`/${locale}/cart`);
       return;
     }
-    router.push(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
+    stepOn(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
   };
 
   const { address } = order;
