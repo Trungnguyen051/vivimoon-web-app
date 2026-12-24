@@ -21,6 +21,8 @@ function noteRises() {
   /** Each part that rose, with the delay it waited. Not its place frame by frame: on a busy machine WebKit reports an old one as a rise ends. */
   const delays = new Map();
   const GROUPS = { 'single parts': '[data-arrive="true"]', cards: '[data-arrive="each"] > *' };
+  const seenWaiting = new Set();
+  const notePictures = () => document.querySelectorAll('main img[data-fade="waiting"]').forEach((picture) => { if (getComputedStyle(picture).opacity !== '0') seenWaiting.add(picture); });
   window.noteRise = () => [...document.querySelectorAll(Object.values(GROUPS).join())].filter((part) => {
     const { translate, opacity, animationDelay } = getComputedStyle(part);
     const isRising = parseFloat(translate.split(' ')[1] ?? 0) > 0 || opacity !== '1';
@@ -30,7 +32,7 @@ function noteRises() {
   const isInView = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
   // Once all stands still, so that each box is the part's own place.
   window.rose = () => ({
-    rose: delays.size, fades,
+    rose: delays.size, fades, seenWaiting: seenWaiting.size,
     // Those in the first view that wait hidden or have faded in (`FadeImage`).
     pictures: [...document.querySelectorAll('main img[data-fade]')].filter((picture) => isInView(picture.getBoundingClientRect())).length,
     groups: Object.entries(GROUPS).map(([name, selector]) => {
@@ -54,7 +56,7 @@ function noteRises() {
     transition.ready.then(() => { fades += document.getAnimations().some(({ effect }) => effect.pseudoElement?.startsWith('::view-transition-new')) ? 1 : 0; }, () => {});
     return transition;
   };
-  const look = () => { window.noteRise(); requestAnimationFrame(look); };
+  const look = () => { window.noteRise(); notePictures(); requestAnimationFrame(look); };
   look();
 }
 
@@ -105,8 +107,8 @@ async function firstPageFaults(browser, base, viewport, move) {
     // React has taken the cards over: a rise would begin now.
     await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
     await wait(STANDS);
-    const { rose, groups, pictures } = await page.evaluate(() => window.rose());
-    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : [], ...pictures ? [`${pictures} pictures in the first view of a first page wait for the script`] : []];
+    const { rose, groups, pictures, seenWaiting } = await page.evaluate(() => window.rose());
+    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : [], ...pictures ? [`${pictures} pictures in the first view of a first page wait for the script`] : [], ...seenWaiting ? [`${seenWaiting} pictures are seen while they wait`] : []];
   } catch (error) {
     return [`not checked to the end: ${error.message.split('\n')[0]}`];
   } finally {
@@ -169,6 +171,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
     must(there.fades > 0, 'the page fade does not play');
     must(there.pictures > 0, 'no picture in the first view fades in');
+    must(there.seenWaiting === 0, `${there.seenWaiting} pictures are seen while they wait, and fade out before they fade in`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
       there.groups.forEach(({ name, inView, wrong, delays }) => {

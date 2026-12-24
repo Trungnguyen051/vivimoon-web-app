@@ -67,7 +67,8 @@ export function FadeImage({ alt, className, ...props }: ImageProps) {
       {...props}
       alt={alt}
       ref={ref}
-      className={cn('duration-slow ease-out data-[fade=arrived]:transition-opacity data-[fade=waiting]:opacity-0', className)}
+      // Hidden at once: with a transition, the reduced-motion rule's too, it would fade out first and a quick picture would pop in half way.
+      className={cn('transition-opacity duration-slow ease-out data-[fade=waiting]:opacity-0 data-[fade=waiting]:transition-none!', className)}
     />
   );
 }
