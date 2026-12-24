@@ -83,6 +83,16 @@ describe('the search Google is told of', () => {
     expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'search', params: { search_term: 'Kính Râm' } });
   });
 
+  it.each([['reload', 0], ['back_forward', 0], ['navigate', 1]] as const)('is sent for a results page the browser opens by %s %i times', async (type, times) => {
+    window.history.replaceState(null, '', '/vi/search?q=+contour+');
+    vi.stubGlobal('performance', { ...performance, now: () => 0, getEntriesByType: () => [{ type }] });
+    vi.resetModules(); // a full load
+    const loaded = await import('./remember-search');
+    vi.unstubAllGlobals();
+    render(<loaded.RememberSearch words="contour" />);
+    expect(track).toHaveBeenCalledTimes(times);
+  });
+
   it('is sent for other words on the same page', () => {
     const { rerender } = render(<RememberSearch words="hazel" />);
     rerender(<RememberSearch words="olive" />);

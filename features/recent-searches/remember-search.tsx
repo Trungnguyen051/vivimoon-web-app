@@ -4,14 +4,22 @@ import { holdsPrivate } from '@/lib/analytics/private-words';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { readRecentSearches, withSearch, writeRecentSearches } from './recent-searches';
 
-/**
- * The words Google was told of since the page loaded, so that coming Back to the results is no new search.
- * shortcut: a reload counts the search again, and a popular keyword pressed twice on "nothing found" counts once, revisit if reports show it.
- */
-const counted = new Set<string>();
+/** The words of a results page the browser opened again, by a reload or Back: they were counted when it first opened. */
+function wordsBefore(): string[] {
+  if (typeof window === 'undefined') return [];
+  const [load] = performance.getEntriesByType?.('navigation') ?? [];
+  const again = ['reload', 'back_forward'].includes((load as PerformanceNavigationTiming | undefined)?.type ?? '');
+  return again ? [new URLSearchParams(window.location.search).get('q')?.trim() ?? ''] : [];
+}
 
-/** The shopper searches for these words anew: their results count again (#553). */
-export const searchAnew = (words: string) => counted.delete(words);
+/**
+ * The words Google was told of, so that coming Back to the results is no new search.
+ * shortcut: a popular keyword pressed twice on "nothing found" counts once, revisit if reports show it.
+ */
+const counted = new Set<string>(wordsBefore());
+
+/** Lets the results for these words count again: the shopper searches for them anew (#553). */
+export const countAgain = (words: string) => counted.delete(words);
 
 /**
  * Saves a Search on this device as its results page opens, the one moment it is saved (spec #484), and tells Google of it once
