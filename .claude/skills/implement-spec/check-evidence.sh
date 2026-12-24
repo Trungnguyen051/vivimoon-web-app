@@ -38,7 +38,7 @@ fi
 
 # 1c. code-review.md reviewed a real range: a report that says it was empty came from the wrong checkout.
 if [ -f "$dir/code-review.md" ] && grep -qiE '(range|diff) (was|is) empty|empty (range|diff)|no commits (ahead|in the range)' "$dir/code-review.md"; then
-  fail "code-review.md says the range was empty (rerun code-review as: cd <worktree>, target <integration>...HEAD)"
+  fail "code-review.md says the range was empty (rerun code-review as: cd <worktree>, target <integration branch>...<ticket branch>)"
 fi
 
 # 1d. A ticked criterion (`[x]`) whose proof lines say it is not met was ticked by mistake.
