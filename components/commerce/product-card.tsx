@@ -28,13 +28,15 @@ const BADGE_TONE: Record<ProductBadge, 'gold' | 'dark'> = { new: 'gold', bestsel
  * "Thêm vào giỏ" (Quick add) and "Chi tiết". The badge, price and discount are the API's; the card works out none of them.
  */
 export function ProductCard({
-  product, locale, dict, onSelect, image,
+  product, locale, dict, onSelect, image, eager,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** The list's `select_item` report, sent when the shopper opens the lens. */
   onSelect?: () => void;
   /** The picture for the list's chosen view; without one, the lens's first picture. */
   image?: string;
+  /** Loads the picture at once, not as it nears the screen: for a card a first visit opens on. */
+  eager?: boolean;
 }) {
   const picture = image ?? product.images[0];
   const href = `/${locale}/product/${product.slug}`;
@@ -46,7 +48,7 @@ export function ProductCard({
         {/* Rounded itself, so the morph's snapshot keeps the card's corners. */}
         <CardPictureMorph productId={product.id}>
           <Link href={href} onClick={onSelect} aria-hidden="true" tabIndex={-1} className="absolute inset-0 overflow-hidden rounded-2xl">
-            {picture ? <Image src={picture} alt="" fill className="object-cover" sizes="(max-width:1023px) 50vw, 25vw" /> : null}
+            {picture ? <Image src={picture} alt="" fill className="object-cover" sizes="(max-width:1023px) 50vw, 25vw" loading={eager ? 'eager' : undefined} /> : null}
           </Link>
         </CardPictureMorph>
         <div className="absolute right-2 top-2 flex items-start gap-2.5 lg:right-3 lg:top-3">

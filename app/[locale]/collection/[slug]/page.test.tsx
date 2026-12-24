@@ -84,6 +84,12 @@ describe('the product list page (spec #365, #368)', () => {
     expect(await shownNames()).toEqual(gridNames(products));
   });
 
+  it('loads the first lens’s picture at once and the others as they near the screen (#587)', async () => {
+    const { container } = await open('/vi/collection/all-lenses');
+    const pictures = [...container.querySelectorAll('a[aria-hidden="true"][href*="/product/"] img')];
+    expect(pictures.map((img) => img.getAttribute('loading'))).toEqual(['eager', ...Array(LISTING_PAGE_SIZE - 1).fill('lazy')]);
+  });
+
   // Without it a page number scrolls the list's top under the sticky header; the landing itself is a browser's to show.
   it('gives the list’s outer container the scroll margin Search has, for a page number to land by', async () => {
     const { container } = await open('/vi/collection/all-lenses?page=2');

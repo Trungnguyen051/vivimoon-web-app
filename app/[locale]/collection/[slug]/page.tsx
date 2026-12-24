@@ -108,6 +108,7 @@ export default async function CollectionPage({
               dict={dict}
               listId={collectionListId(collection.slug, query, groups)}
               images={images}
+              firstEager
               fourth={marks.quizClosed ? null : <ListingQuizCard questions={quiz.questions} locale={l} labels={dict.quiz} member={jar.has(SESSION_COOKIE)} />}
               className={LISTING_GRID_CLASS}
             />
