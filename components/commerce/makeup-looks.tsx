@@ -7,6 +7,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 import { SwipeRow } from './swipe-row';
+import leaves from '@/assets/products-home/featured-leaves.svg';
 
 /** A look already resolved to one locale. `id` is its identity; without `video` it shows its picture and no play button. */
 export type MakeupLookCard = {
@@ -130,7 +131,7 @@ export function MakeupLooks({ looks, allHref, dict }: {
     <section ref={section} className="relative isolate flex flex-col gap-4 overflow-hidden bg-primary-1 px-4 py-8 md:px-10 lg:gap-10 lg:pt-18 lg:pb-20">
       {/* The drawn background (`1329:72054`) is larger than the band and cut by it; the leaves are the featured lens's. */}
       <div aria-hidden className="absolute -inset-y-[16.5px] -right-47 -left-2.5 -z-10 bg-[linear-gradient(118.23deg,#fff7f4_0.375%,#e6d3af_97.41%)] max-lg:hidden">
-        <Image src="/images/products-home/featured-leaves.svg" alt="" width={575} height={583} unoptimized className="absolute -top-35 -left-11 mix-blend-multiply" />
+        <Image src={leaves} alt="" width={575} height={583} unoptimized className="absolute -top-35 -left-11 mix-blend-multiply" />
       </div>
 
       <div className="flex flex-col gap-1 lg:gap-2">

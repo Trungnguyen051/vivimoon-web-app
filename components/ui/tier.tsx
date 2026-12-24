@@ -1,19 +1,39 @@
-import Image from "next/image"
+import Image, { type StaticImageData } from "next/image"
 
 import { cn } from "@/lib/utils/cn"
 import { TIERS, type Tier } from "@/lib/api/schemas/loyalty"
+import badgeThuong from "@/assets/tier/badge-thuong.svg"
+import badgeVilenser from "@/assets/tier/badge-vilenser.svg"
+import badgeVipVilenser from "@/assets/tier/badge-vip-vilenser.svg"
+import badgeSvipVilenser from "@/assets/tier/badge-svip-vilenser.svg"
+import iconThuong from "@/assets/tier/icon-thuong.svg"
+import iconVilenser from "@/assets/tier/icon-vilenser.svg"
+import iconVipVilenser from "@/assets/tier/icon-vip-vilenser.svg"
+import iconSvipVilenser from "@/assets/tier/icon-svip-vilenser.svg"
+import shineThuong from "@/assets/tier/shine-thuong.svg"
+import shineVilenser from "@/assets/tier/shine-vilenser.svg"
+import shineVipVilenser from "@/assets/tier/shine-vip-vilenser.svg"
+import shineSvipVilenser from "@/assets/tier/shine-svip-vilenser.svg"
 
 /**
  * The kit's loyalty tier displays (UI kit › Feedback & Status, #272): the round badge
  * ("Bagde hạng thẻ") and the pill tag ("Tag hạng thẻ", `987:7055`), for the four tiers. The
  * badge medals and the tag's icons and shine are the designer's artwork, used as exported
- * (public/tier). The tag's gradient fill and gradient border are as drawn; the Thường border
+ * (assets/tier). The tag's gradient fill and gradient border are as drawn; the Thường border
  * (#9E9E9E) has no kit token.
  */
 export type { Tier }
 
 /** The four tiers, lowest first: the loyalty schema's one list. */
 export const tiers: readonly Tier[] = TIERS
+
+/** The designer's artwork for each tier. */
+const artwork: Record<Tier, { badge: StaticImageData; icon: StaticImageData; shine: StaticImageData }> = {
+  thuong: { badge: badgeThuong, icon: iconThuong, shine: shineThuong },
+  vilenser: { badge: badgeVilenser, icon: iconVilenser, shine: shineVilenser },
+  "vip-vilenser": { badge: badgeVipVilenser, icon: iconVipVilenser, shine: shineVipVilenser },
+  "svip-vilenser": { badge: badgeSvipVilenser, icon: iconSvipVilenser, shine: shineSvipVilenser },
+}
 
 /**
  * The round loyalty badge ("Bagde hạng thẻ") for a card tier: the designer's medal artwork in a
@@ -35,7 +55,7 @@ export function TierBadge({
   return (
     <div className={cn("relative size-16", className)}>
       <Image
-        src={`/tier/badge-${tier}.svg`}
+        src={artwork[tier].badge}
         alt={label}
         width={75.2}
         height={77.6}
@@ -91,10 +111,10 @@ export function TierTag({ tier, children, className }: { tier: Tier; children: R
         className
       )}
     >
-      <Image src={`/tier/icon-${tier}.svg`} alt="" width={20} height={20} />
+      <Image src={artwork[tier].icon} alt="" width={20} height={20} />
       {children}
       <Image
-        src={`/tier/shine-${tier}.svg`}
+        src={artwork[tier].shine}
         alt=""
         width={look.shine.width}
         height={32.6}

@@ -4,13 +4,11 @@ import { ArrowRight } from '@untitledui/icons';
 import { buttonVariants } from '@/components/ui/button';
 import { PageContainer } from '@/components/layout/page-container';
 import { cn } from '@/lib/utils/cn';
+import occasionLens from '@/assets/products-home/occ-lens.png';
 import { SwipeRow } from './swipe-row';
 
 /** A tile already resolved to one locale. `id` is its identity: label, href and image are all content and any can repeat. */
 export type CategoryTile = { id: string; label: string; href: string; image: string };
-
-/** The lens the Occasion frame lays over every tile: part of the tile's look, not content. */
-const OCCASION_LENS = '/images/products-home/occ-lens.png';
 
 const LOOK = {
   /** "Lens cho từng khoảnh khắc" (Figma `1094:5687`, mobile `1122:195`): a row that scrolls on both widths. */
@@ -74,7 +72,8 @@ export function CategoryGrid({
                 <span className="relative flex flex-col gap-2 bg-linear-to-b from-primary-1/95 to-primary-2 px-3.5 pt-3 pb-3.5 lg:gap-2.5 lg:rounded-t-[20px] lg:border lg:border-white lg:bg-[linear-gradient(10.86deg,#ebddc4_11.68%,#fff0e9_89.59%)] lg:px-10 lg:py-6">
                   <span className="text-body-18 text-neutral-1 lg:text-body-28">{item.label}</span>
                   <SeeLenses label={seeLensesLabel} />
-                  <Image src={OCCASION_LENS} alt="" width={80} height={80} className="absolute -top-7 right-4.5 size-14 lg:-top-9 lg:right-7.5 lg:size-20" />
+                  {/* The frame lays this lens over every tile: part of the tile's look, not content. */}
+                  <Image src={occasionLens} alt="" width={80} height={80} className="absolute -top-7 right-4.5 size-14 lg:-top-9 lg:right-7.5 lg:size-20" />
                 </span>
               </Link>
             ) : (

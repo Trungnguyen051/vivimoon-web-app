@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
 import { RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils/cn';
 
@@ -14,8 +14,8 @@ export function RadioCard({
 }: {
   value: string;
   icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-  /** Source of a picture that fills the icon tile instead of a glyph. */
-  mark?: string;
+  /** An imported picture that fills the icon tile instead of a glyph. */
+  mark?: StaticImageData;
   title: React.ReactNode;
   className?: string;
 }) {

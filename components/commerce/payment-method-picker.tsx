@@ -1,4 +1,5 @@
 'use client';
+import type { StaticImageData } from 'next/image';
 import { useId } from 'react';
 import { QrCode01, Truck01 } from '@untitledui/icons';
 import { paymentMethods, type PaymentMethodOption } from '@/lib/payments/methods';
@@ -6,10 +7,11 @@ import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { RadioGroup } from '@/components/ui/radio-group';
 import { RadioCard } from './radio-card';
+import momo from '@/assets/payment/momo.png';
 
 /** How each method looks: a glyph, or (MoMo, exported from frame node 1097:68346) a picture filling the tile. */
-const LOOK: Record<PaymentMethodType, { icon?: typeof Truck01; mark?: string }> = {
-  qr: { icon: QrCode01 }, cod: { icon: Truck01 }, ewallet: { mark: '/payment/momo.png' },
+const LOOK: Record<PaymentMethodType, { icon?: typeof Truck01; mark?: StaticImageData }> = {
+  qr: { icon: QrCode01 }, cod: { icon: Truck01 }, ewallet: { mark: momo },
 };
 
 /**

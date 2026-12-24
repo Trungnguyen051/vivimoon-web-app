@@ -1,5 +1,5 @@
 'use client';
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
 import type { ReactNode } from 'react';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { LISTING_SORTS, listingSortSchema, type ListingSort as Sort } from '@/lib/api/schemas/catalog';
@@ -13,12 +13,15 @@ import { FilterToggle } from '@/components/ui/filter-toggle';
 import { cn } from '@/lib/utils/cn';
 import { ListingMarksContext, useListingMarks } from './use-listing-marks';
 import { useSetParams } from './use-set-params';
+import closeUp from '@/assets/listing/view-close-up.png';
+import eye from '@/assets/listing/view-lens.png';
+import face from '@/assets/listing/view-model.png';
 
 /** The view's own small picture and its zoom inside the box that clips it, the same at both widths (504:2892, 1116:412); `width` is what the zoom shows at `lg`. */
-const VIEW_PICTURES: Record<CardView, { src: string; width: number; zoom: string }> = {
-  closeUp: { src: '/images/listing/view-close-up.png', width: 46, zoom: 'top-[-0.76%] left-[-20.82%] size-[141.64%]' },
-  eye: { src: '/images/listing/view-lens.png', width: 52, zoom: 'top-[-20.02%] left-[-30.85%] size-[161.7%]' },
-  face: { src: '/images/listing/view-model.png', width: 32, zoom: 'inset-0 size-full' },
+const VIEW_PICTURES: Record<CardView, { src: StaticImageData; width: number; zoom: string }> = {
+  closeUp: { src: closeUp, width: 46, zoom: 'top-[-0.76%] left-[-20.82%] size-[141.64%]' },
+  eye: { src: eye, width: 52, zoom: 'top-[-20.02%] left-[-30.85%] size-[161.7%]' },
+  face: { src: face, width: 32, zoom: 'inset-0 size-full' },
 };
 
 /**

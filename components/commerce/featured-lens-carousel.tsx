@@ -7,6 +7,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { cn } from '@/lib/utils/cn';
 import { CarouselDots } from './carousel-dots';
 import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
+import leaves from '@/assets/products-home/featured-leaves.svg';
 
 /** One featured lens already resolved to one locale. `id` is its identity; every other field is content. */
 export type FeaturedSlide = {
@@ -24,9 +25,6 @@ export type FeaturedSlide = {
   /** The lens's product page. */
   href: string;
 };
-
-/** The leaves drawn behind the section (Figma `1097:36921`), part of its look, not content. */
-const LEAVES = '/images/products-home/featured-leaves.svg';
 
 const ARROW = 'size-11 shrink-0 rounded-full bg-white text-primary-5 drop-shadow-[0_0_6px_#00000014] max-lg:hidden [&_svg]:size-6';
 
@@ -106,7 +104,8 @@ export function FeaturedLensCarousel({
   return (
     <Carousel opts={{ loop: true }} labels={labels} aria-label={title} className="relative overflow-hidden bg-primary-1 lg:bg-[linear-gradient(118deg,#fff7f4_0%,#e6d3af_97%)]">
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(83deg,#fff7f4_0%,#e6d3af_107%)] opacity-60 lg:hidden" />
-      <Image src={LEAVES} alt="" width={575} height={583} unoptimized className="absolute -top-8.25 -left-10.25 h-110 w-108.5 opacity-34 mix-blend-multiply lg:-top-35 lg:-left-11 lg:h-145.75 lg:w-143.75 lg:opacity-100" />
+      {/* The leaves behind the section (Figma `1097:36921`), part of its look, not content. */}
+      <Image src={leaves} alt="" width={575} height={583} unoptimized className="absolute -top-8.25 -left-10.25 h-110 w-108.5 opacity-34 mix-blend-multiply lg:-top-35 lg:-left-11 lg:h-145.75 lg:w-143.75 lg:opacity-100" />
 
       <div className="relative flex items-center gap-10 px-4 py-8 lg:px-10 lg:py-17.25">
         {slides.length > 1 ? <CarouselPrevious aria-label={labels.previous} className={ARROW} /> : null}
