@@ -220,8 +220,10 @@
    1129:4487 draws it, plus the safe area under it. The bar in AddToCart takes its height from the same
    variable, so the room always equals the bar. Outside the base layer, so no unlayered body padding can override it.
    The account pages' sticky bar of buttons (#426) is drawn 84px too (1352:25374), so it shares the variable. */
-body:has([data-buy-bar], [data-sticky-bar]) {
+:root:has([data-buy-bar], [data-sticky-bar]) {
   --buy-bar-height: calc(84px + env(safe-area-inset-bottom));
+}
+body:has([data-buy-bar], [data-sticky-bar]) {
   /* `!important`: a host's own body padding (Storybook's fullscreen layout, two classes) would otherwise win and the bar would cover the page's end. */
   @apply max-lg:pb-(--buy-bar-height)!;
 }
@@ -237,10 +239,11 @@ body:has([data-action-bar]) {
   @apply pb-(--action-bar-height)!;
 }
 
-/* The consent bar (#552) is `sticky` and has its own room; this keeps a focused element out from under it (WCAG 2.4.11). It is at
-   most 180px tall with 16px above and under it, over the tallest bar fixed to the bottom. */
+/* The consent bar (#552) is `sticky` and has its own room; this keeps a focused element out from under it (WCAG 2.4.11). Its
+   height is the most it takes at either width in either language (its stories check it), with 16px above and under it. */
 :root:has([data-consent-bar]) {
-  scroll-padding-bottom: calc(212px + 88px + env(safe-area-inset-bottom));
+  --consent-bar-height: 180px;
+  scroll-padding-bottom: calc(var(--consent-bar-height) + 2rem + var(--action-bar-height, var(--buy-bar-height, 0px)));
 }
 
 /* A hit area of at least 44 x 44 around a small control without changing its look or the layout (WCAG 2.5.8; the phone's
@@ -298,7 +301,7 @@ body:has([data-action-bar]) {
 ::view-transition-new(site-header):only-child {
   animation-name: revert !important;
 }
-/* The consent bar (#552) stays put over a page change the same way. */
+/* The consent bar (#552), on both pages until it is answered, stays put the same way. */
 ::view-transition-group(consent-bar) {
   animation: none;
   z-index: 1;

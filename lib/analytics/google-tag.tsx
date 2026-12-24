@@ -3,7 +3,7 @@ import { Suspense, useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import { trackPageView } from './analytics';
-import { useConsentGranted } from './consent';
+import { consentAnswer, useConsentGranted } from './consent';
 
 function PageViews() {
   const pathname = usePathname();
@@ -20,7 +20,8 @@ export function GoogleTag() {
   const id = process.env.NEXT_PUBLIC_GA_ID;
   const granted = useConsentGranted();
   useEffect(() => {
-    if (!id || granted || !window.dataLayer) return;
+    // Read anew: `granted` is still the server's no on a full page load, when a page's own event may already be queued.
+    if (!id || consentAnswer() === 'granted' || !window.dataLayer) return;
     // Agreed and taken back: a loaded script cannot be taken out, so the page is loaded anew without it. Google's own off switch
     // is for what the script would send as the page closes; its documents do not say that it works this late.
     Object.assign(window, { [`ga-disable-${id}`]: true });

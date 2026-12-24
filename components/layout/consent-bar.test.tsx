@@ -44,6 +44,7 @@ describe('asking before measuring (#552)', () => {
     const [agree, decline] = [dict.consent.agree, dict.consent.decline].map((name) => screen.getByRole('button', { name }));
     expect(agree.className).toBe(decline.className);
     expect(screen.getByRole('link', { name: dict.auth.legal.privacy })).toHaveAttribute('href', `/${locale}/support/policies/privacy`);
+    expect(screen.getByRole('button', { name: dict.consent.change })).toBeInTheDocument();
     expect(document.body).toHaveFocus();
   });
 
@@ -90,6 +91,8 @@ describe('asking before measuring (#552)', () => {
     render(site());
     await press(consent.decline);
     await press(consent.change);
+    expect(bar()).toHaveFocus();
+    await press(consent.change); // pressed again while it is open
     expect(bar()).toHaveFocus();
     await press(consent.agree);
     expect(bar()).toBeNull();

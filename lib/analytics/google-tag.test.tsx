@@ -1,4 +1,5 @@
 import { StrictMode, useEffect } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { queued } from '@/tests/analytics-queue';
@@ -32,6 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   delete window.dataLayer;
 });
 
@@ -46,4 +48,18 @@ it('sends one page view on the first load and one on every move, path or query, 
   expect(pageViews()).toEqual(['/vi/home', '/vi/collection/all-lenses', '/vi/collection/all-lenses?color=brown']);
   // jsdom draws the tag and never loads it.
   expect(document.querySelectorAll('script[src="https://www.googletagmanager.com/gtag/js?id=G-TEST"]')).toHaveLength(1);
+});
+
+// The server cannot see the answer, so the first drawing says no while the page's own event already reads the yes (#552).
+it('stays on a page loaded in full by a shopper who agreed before, and counts it once', () => {
+  const page = site('/vi/product/aqua');
+  const { href, origin, pathname, search } = window.location;
+  const reload = vi.fn();
+  vi.stubGlobal('location', { href, origin, pathname, search, reload }); // jsdom's own cannot be watched
+  const container = document.body.appendChild(document.createElement('div'));
+  container.innerHTML = renderToString(page);
+  render(page, { container, hydrate: true });
+  expect(reload).not.toHaveBeenCalled();
+  expect(window).not.toHaveProperty('ga-disable-G-TEST');
+  expect(queued().filter(([, name]) => name === 'page_view')).toHaveLength(1);
 });

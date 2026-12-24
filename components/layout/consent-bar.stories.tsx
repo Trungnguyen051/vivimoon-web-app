@@ -24,6 +24,12 @@ function Page({ locale = 'vi', children }: { locale?: Locale; children?: React.R
 const dict = getDictionary('vi');
 const actionBar = <StickyActionBar total={578_000} saved={30_000} label={dict.cart.orderButton} href="/vi/checkout" disabled={false} currency="VND" locale="vi" dict={dict} />;
 
+/** `scroll-padding-bottom` in app/globals.css counts on the bar being no taller than its variable says. */
+const fits = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  const most = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--consent-bar-height'));
+  await expect(canvasElement.querySelector('[data-consent-bar]')!.getBoundingClientRect().height).toBeLessThanOrEqual(most);
+};
+
 /** No Figma frame draws the bar: the owner asked for one from the kit's own parts (#552). */
 const meta = {
   title: 'Layout/ConsentBar',
@@ -31,6 +37,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: { locale: 'vi', dict: dict.consent, privacyLabel: dict.auth.legal.privacy },
   render: ({ locale }) => <Page locale={locale} />,
+  play: fits,
   beforeEach: () => {
     // The bar and the footer's link are drawn only with a measurement ID. Nothing here loads Google's script.
     process.env.NEXT_PUBLIC_GA_ID = 'G-STORY';
@@ -48,12 +55,11 @@ type Story = StoryObj<typeof meta>;
 const desktop = { viewport: { value: 'desktop' } };
 const mobile = { viewport: { value: 'mobile' } };
 
-/** The bar ends above the fixed one, wherever the page is scrolled. */
+/** The bar ends above the fixed one. */
 const clearOf = (selector: string): Story['play'] => async ({ canvas, canvasElement }) => {
   const bar = canvas.getByRole('region', { name: dict.consent.label }).getBoundingClientRect();
+  await fits({ canvasElement });
   await expect(bar.bottom).toBeLessThanOrEqual(canvasElement.querySelector(selector)!.getBoundingClientRect().top);
-  // `scroll-padding-bottom` in app/globals.css counts on it.
-  await expect(bar.height).toBeLessThanOrEqual(180);
 };
 
 /**
@@ -69,7 +75,13 @@ export const Desktop: Story = { globals: desktop };
  */
 export const Mobile: Story = { globals: mobile };
 /**
- * Use to check that the English words fit the same card.
+ * Use to check that the English words fit the same card at 1440.
+ *
+ * @summary The question in English at the desktop width.
+ */
+export const EnglishDesktop: Story = { args: { locale: 'en' }, globals: desktop };
+/**
+ * Use to check that the English words fit the same card at 375.
  *
  * @summary The question in English at the mobile width.
  */

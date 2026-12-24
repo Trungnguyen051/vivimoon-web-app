@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button';
  * There it is `sticky`: it stands over the page's end while the page scrolls and has its own room under the footer. It
  * stays above a bar fixed to the bottom (`--action-bar-height`, `--buy-bar-height`).
  *
+ * For a message that needs no answer use `showToast`; for a choice that must stop the page use `AlertDialog`.
+ *
  * @summary The card that asks once whether visits may be measured; the footer's `ConsentLink` opens it again.
  */
 export function ConsentBar({ locale, dict, privacyLabel }: { locale: Locale; dict: Dictionary['consent']; privacyLabel: string }) {
