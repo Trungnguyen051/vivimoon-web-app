@@ -34,7 +34,8 @@ export function StepPopup({ open, onClose, closeLabel, stepRef, finalFocus, chil
         closeLabel={closeLabel}
         initialFocus={() => popupRef.current?.querySelector('input') ?? popupRef.current?.querySelector<HTMLElement>('[data-initial-focus]') ?? true}
         finalFocus={finalFocus}
-        className="flex max-h-[90dvh] flex-col p-0 lg:p-0"
+        // A ticket's "Điều kiện voucher" is drawn over the page alone (`1296:30483`, `1355:27125`), so the step hides under it.
+        className="data-nested-dialog-open:invisible flex max-h-[90dvh] flex-col p-0 lg:p-0"
       >
         <div ref={stepRef} className="min-h-0 overflow-y-auto p-6 lg:p-10">{children}</div>
       </DialogContent>

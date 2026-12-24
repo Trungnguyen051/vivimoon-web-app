@@ -20,17 +20,17 @@ export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
 /**
  * What each placement changes, and only that (spec #384): the two grids side by side on desktop or
  * stacked on mobile, the chips per row, whether the quantity label names the unit, where the
- * buttons sit (quick-add desktop: "Xem chi tiết" and "Thêm vào giỏ"; the mobile sheets: both,
- * pinned to the bottom; the page: both, in the flow on desktop and in the sticky bar on a phone),
+ * two buttons sit (quick-add desktop: under the quantity, "Mua ngay" at its drawn width; the mobile
+ * sheets: pinned to the bottom; the page: in the flow on desktop and in the sticky bar on a phone),
  * and whether the price heads the buy box (mobile quick-add and the sheet draw it beside the
  * picture instead, 1127:1444, 1129:4686).
  */
 export const PLACEMENTS: Record<BuyBoxPlacement, {
-  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'withDetails' | 'pinned' | 'inline'; showsPrice: boolean;
+  eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'dialog' | 'pinned' | 'inline'; showsPrice: boolean;
   /** Classes for the rule over the quantity: the phone's product page draws none (1129:2463); the sheets and desktop do. */
   quantityRule?: string;
 }> = {
-  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'withDetails', showsPrice: true },
+  quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'dialog', showsPrice: true },
   // On a phone the chips wrap with the drawn gap (4px in 1127:1444, 6px in 1129:2463 and 1129:4497), so the
   // drawn seven or six fit a row at 375 and a narrower screen takes fewer, never spilling past its edge.
   quickMobile: {

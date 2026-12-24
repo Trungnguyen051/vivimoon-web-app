@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MegaNav } from './mega-nav';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -13,16 +13,19 @@ import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import ProductsHomePage from '@/app/[locale]/products/page';
 import { getNavItems } from './nav-items';
 import { menuValueHref, swatchOf } from './facet-value';
+import { browserMarks, markFiltersHidden } from '@/lib/products/listing-marks';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 
 const FACETS = viDict.nav.facets;
 const NAV = getNavItems(viDict, 'vi');
 
 const pathname = vi.hoisted(() => ({ current: '/vi/home', search: '' }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   usePathname: () => pathname.current,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh, prefetch: vi.fn() }),
   useSearchParams: () => new URLSearchParams(pathname.search),
 }));
 
@@ -202,6 +205,9 @@ describe('MegaNav', () => {
         const first = MENU.groups.find((g) => g.id === id)?.values[0];
         if (!first || !('filter' in first)) throw new Error(`The read has no lens value under ${id}`);
         const href = groupHref(id);
+        // Also for a shopper who hid the filters: the press shows them again, for the section is in them.
+        markFiltersHidden(true);
+        await userEvent.click(document.querySelector(`a[href="${href}"]`)!);
 
         await follow(href, locale);
 
@@ -215,6 +221,61 @@ describe('MegaNav', () => {
         expect(screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label')?.startsWith(chip))).toEqual([]);
         expect(within(screen.getByRole('complementary')).queryAllByRole('checkbox', { checked: true })).toEqual([]);
         expect(within(screen.getByRole('complementary')).queryAllByRole('button', { pressed: true })).toEqual([]);
+      });
+    });
+
+    /** The filters hidden, a group's name pressed on a page: whether the page is asked for again once the link has navigated. */
+    describe('a group name pressed with the filters hidden (ADR 0036)', () => {
+      const LIST = '/vi/collection/all-lenses';
+      const press = async (id: (typeof MENU.groups)[number]['id'], { at = LIST, hidden = true } = {}) => {
+        pathname.current = at;
+        markFiltersHidden(hidden);
+        await openProducts();
+        await userEvent.click(screen.getByRole('link', { name: FACETS[id] }));
+      };
+      beforeEach(() => refresh.mockClear());
+      afterEach(() => {
+        pathname.current = '/vi/home';
+        markFiltersHidden(false);
+        vi.restoreAllMocks();
+      });
+
+      it.each(MENU.groups.filter((group) => 'filter' in group.values[0]).map((group) => group.id))('asks for the list again on the list itself, where only the hash moves: %s', async (id) => {
+        await press(id);
+        expect(browserMarks().filtersHidden).toBe(false);
+        expect(refresh).toHaveBeenCalledOnce();
+      });
+
+      it('asks for nothing from another page, with the filters shown, or without a connection', async () => {
+        await press('color', { at: '/vi/articles' });
+        cleanup();
+        await press('color', { hidden: false });
+        cleanup();
+        vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        await press('color');
+        expect(browserMarks().filtersHidden).toBe(false);
+        expect(refresh).not.toHaveBeenCalled();
+      });
+
+      it('asks after the link has navigated, and not at all when the list opens in another tab', async () => {
+        pathname.current = LIST;
+        await openProducts();
+        const color = screen.getByRole('link', { name: FACETS.color });
+        for (const key of ['metaKey', 'ctrlKey', 'shiftKey']) {
+          markFiltersHidden(true);
+          fireEvent.click(color, { [key]: true });
+          expect(browserMarks().filtersHidden).toBe(false);
+        }
+        markFiltersHidden(true);
+        fireEvent.click(color);
+        expect(refresh).not.toHaveBeenCalled();
+        await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+      });
+
+      it('"Phụ kiện", which leads to another page, leaves them hidden', async () => {
+        await press('accessories');
+        expect(browserMarks().filtersHidden).toBe(true);
+        expect(refresh).not.toHaveBeenCalled();
       });
     });
 

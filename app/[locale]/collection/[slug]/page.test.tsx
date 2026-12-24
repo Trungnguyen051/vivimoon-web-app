@@ -1,6 +1,8 @@
+import { Suspense, isValidElement, use, useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import CollectionPage from './page';
@@ -15,14 +17,22 @@ import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
 import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 import { quiz } from '@/content/mock/quiz';
 import { fill } from '@/lib/i18n/fill';
+import { DESKTOP_COOKIE, QUIZ_CLOSED_COOKIE, browserMarks, clearQuizClosed, listingSize, markDesktop, markFiltersHidden, markQuizClosed, type ListingMarks } from '@/lib/products/listing-marks';
+import { atWidth } from '@/tests/at-width';
+import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
+import { ListingQuizCard } from '@/components/commerce/quiz-card';
+import { useGuestRxStore } from '@/features/session/default-rx';
+import { useSessionStore } from '@/features/session/session-store';
 
 let search = '';
 let pathname = '/vi/collection/all-lenses';
 const push = vi.fn();
 const replace = vi.fn();
+const refresh = vi.fn();
+vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push, replace, prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace, refresh, prefetch: vi.fn() }),
   usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(search),
 }));
@@ -30,17 +40,23 @@ vi.mock('next/navigation', async (importOriginal) => ({
 type SearchParams = Record<string, string | string[] | undefined>;
 
 /** The page as the server renders it at an address, with the real dictionary and the mock catalog. */
-async function open(address: string, locale: 'vi' | 'en' = 'vi') {
-  cleanup();
+async function drawn(address: string, locale: 'vi' | 'en') {
   const url = new URL(address, 'https://vivimoon.test');
   search = url.search;
   pathname = url.pathname;
   const slug = url.pathname.split('/collection/')[1];
   const searchParams: SearchParams = Object.fromEntries(url.searchParams);
-  return render(await CollectionPage({
+  return CollectionPage({
     params: Promise.resolve({ locale, slug }),
     searchParams: Promise.resolve(searchParams),
-  }));
+  });
+}
+
+async function open(address: string, locale: 'vi' | 'en' = 'vi') {
+  cleanup();
+  const view = render(await drawn(address, locale));
+  // `answer` is the server's to a refresh: the page again, over the one on screen.
+  return { ...view, answer: async () => view.rerender(await drawn(address, locale)) };
 }
 
 /** Where the page forwards an address to, or null when it opens there. */
@@ -278,18 +294,22 @@ describe('the product list page (spec #365, #368)', () => {
   });
 
   describe('hiding the filters (desktop)', () => {
+    beforeEach(() => markFiltersHidden(false));
+
     it.each(locales)('"Ẩn bộ lọc" hides the column and "Hiện bộ lọc" brings it back, the address untouched (%s)', async (locale) => {
       const dict = getDictionary(locale);
-      await open(`/${locale}/collection/all-lenses?color=brown`, locale);
+      const { answer } = await open(`/${locale}/collection/all-lenses?color=brown`, locale);
       const column = () => screen.queryByRole('complementary');
       expect(column()).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+      await answer();
       expect(column()).not.toBeInTheDocument();
       // The grid widens: the frame the grid reads its columns from says the column is hidden.
       expect(screen.getByRole('button', { name: dict.filters.show }).closest('[data-filters]')).toHaveAttribute('data-filters', 'hidden');
 
       await userEvent.click(screen.getByRole('button', { name: dict.filters.show }));
+      await answer();
       expect(column()).toBeInTheDocument();
       expect(push).not.toHaveBeenCalled();
       expect(replace).not.toHaveBeenCalled();
@@ -297,15 +317,17 @@ describe('the product list page (spec #365, #368)', () => {
 
     it.each(locales)('the button is announced as open or closed, and names the column it opens, never as pressed (%s)', async (locale) => {
       const dict = getDictionary(locale);
-      await open(`/${locale}/collection/all-lenses`, locale);
+      const { answer } = await open(`/${locale}/collection/all-lenses`, locale);
       const hide = screen.getByRole('button', { name: dict.filters.hide, expanded: true });
       expect(hide).toHaveAttribute('aria-controls', screen.getByRole('complementary').id);
       expect(hide).not.toHaveAttribute('aria-pressed');
 
       await userEvent.click(hide);
+      await answer();
       const show = screen.getByRole('button', { name: dict.filters.show, expanded: false });
       expect(show).toHaveFocus();
       await userEvent.keyboard('{Enter}');
+      await answer();
       expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toHaveFocus();
     });
 
@@ -317,13 +339,15 @@ describe('the product list page (spec #365, #368)', () => {
       expect(trigger).not.toHaveAttribute('aria-pressed');
     });
 
-    it('shows the filters again on a new visit', async () => {
+    it('keeps the filters hidden on the next visit, until the mark goes with the browser', async () => {
       const dict = getDictionary('vi');
       await open('/vi/collection/all-lenses');
       await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
       await open('/vi/collection/all-lenses');
+      expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+      markFiltersHidden(false);
+      await open('/vi/collection/all-lenses');
       expect(screen.getByRole('complementary')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: dict.filters.hide })).toBeInTheDocument();
     });
   });
 
@@ -366,14 +390,20 @@ describe('the product list page (spec #365, #368)', () => {
   });
 });
 
-describe('the quiz card on the product list (spec #365, #374)', () => {
+describe('the quiz card on the product list (spec #365, #374; only the X hides it, spec #526)', () => {
   const labels = getDictionary('vi').quiz;
   const card = () => screen.queryByRole('heading', { level: 2, name: labels.title })?.closest('section') ?? null;
 
   beforeEach(() => {
-    sessionStorage.clear();
+    clearQuizClosed();
+    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0`;
     push.mockClear();
+    refresh.mockClear();
   });
+
+  /** The tiles of the list's grid, in order: each lens by its product page, the card as "quiz". */
+  const tiles = () => [...card()!.parentElement!.parentElement!.children].map((tile) =>
+    tile.contains(card()) ? 'quiz' : tile.querySelector('a[href*="/product/"]')!.getAttribute('href')!.split('/product/')[1]);
 
   it('takes the fourth tile of the grid, after three lenses', async () => {
     await open('/vi/collection/all-lenses');
@@ -383,11 +413,31 @@ describe('the quiz card on the product list (spec #365, #374)', () => {
     expect(tiles).toHaveLength(LISTING_PAGE_SIZE + 1);
   });
 
-  it('writes the three answers to the address in place of the filters on; their chips show and the card is gone', async () => {
+  // A list of each size: the first page of the real read, cut to it.
+  it.each([1, 2, 3, 4, 5, 8])('with %i lenses on the page it is the fourth tile, or the last one when there are fewer', async (count) => {
+    const answer = (await mockCatalog.getListing())!;
+    const products = answer.products.slice(0, count);
+    const read = vi.spyOn(mockCatalog, 'getListing').mockResolvedValue({ ...answer, products, total: count });
+    await open('/vi/collection/all-lenses');
+    read.mockRestore();
+    const slugs = products.map((p) => p.slug);
+    expect(tiles()).toEqual([...slugs.slice(0, 3), 'quiz', ...slugs.slice(3)]);
+  });
+
+  it('leaves a list with no lens to its empty state', async () => {
+    await open('/vi/collection/all-lenses?color=vivid&price=over-500k');
+    expect(screen.getByText(getDictionary('vi').collection.noResults)).toBeInTheDocument();
+    expect(card()).toBeNull();
+  });
+
+  it('writes the three answers to the address in place of the filters on; their chips show and the card is back at its first question', async () => {
     const user = userEvent.setup();
     await open('/vi/collection/all-lenses?occasion=party&sort=newest');
     const picks = [quiz.questions[0].options[0], quiz.questions[1].options[0], quiz.questions[2].options[1]];
     for (const option of picks) await user.click(within(card()!).getByRole('button', { name: option.label.vi }));
+    const first = () => within(card()!).getByRole('group', { name: quiz.questions[0].prompt.vi });
+    // Before the new list arrives, with the focus on it: the answer pressed is gone.
+    expect(first()).toHaveFocus();
     const address = lastNavigation(push);
     expect(address).toBe('/vi/collection/all-lenses?sort=newest&color=brown%2Cblack&replacement=monthly');
 
@@ -397,36 +447,62 @@ describe('the quiz card on the product list (spec #365, #374)', () => {
       expect(screen.getByRole('button', { name: fill(dict.collection.removeFilter, { name }) })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: fill(dict.collection.removeFilter, { name: 'Dự tiệc' }) })).not.toBeInTheDocument();
-    expect(card()).toBeNull();
+    expect(first()).toBeInTheDocument();
   });
 
-  it('closes with its X, and stays closed for the visit', async () => {
+  it.each([['guest', false], ['member', true]])('closes with its X, and the server leaves it out until the mark goes (%s)', async (_, member) => {
     const user = userEvent.setup();
+    if (member) document.cookie = `${SESSION_COOKIE}=signed; path=/`;
     await open('/vi/collection/all-lenses');
+    const written = vi.spyOn(document, 'cookie', 'set');
     await user.click(screen.getByRole('button', { name: labels.close }));
-    expect(card()).toBeNull();
+    // The card stays until the list without it arrives (answer 22).
+    expect(card()).not.toBeNull();
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(written.mock.calls.map(([cookie]) => cookie).filter((cookie) => cookie.startsWith(QUIZ_CLOSED_COOKIE))).toEqual([expect.stringMatching(member ? /; max-age=\d+$/ : /^(?!.*(max-age|expires))/i)]);
+    written.mockRestore();
     await open('/vi/collection/all-lenses?sort=price-asc');
     expect(card()).toBeNull();
-    sessionStorage.clear();
+    // What a sign-in does (the auth routes' test), and the end of the browser for a guest.
+    clearQuizClosed();
     await open('/vi/collection/all-lenses?sort=price-asc');
     expect(card()).not.toBeNull();
   });
 
-  it('stays answered for the visit', async () => {
-    const user = userEvent.setup();
+  it('closes with its X without a connection, and asks for nothing: a failed refresh would load the page anew', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await open('/vi/collection/all-lenses');
-    for (const question of quiz.questions) await user.click(within(card()!).getByRole('button', { name: question.options[0].label.vi }));
-    // Back on the unfiltered list, where only the answer keeps it out.
-    await open('/vi/collection/all-lenses');
+    await userEvent.click(screen.getByRole('button', { name: labels.close }));
+    online.mockRestore();
     expect(card()).toBeNull();
+    expect(await shownNames()).toHaveLength(LISTING_PAGE_SIZE);
+    expect(refresh).not.toHaveBeenCalled();
   });
 
-  it('is left out with two filter groups on', async () => {
+  it('is absent from the server’s own HTML once closed', async () => {
+    const html = async () => renderToString(await CollectionPage({
+      params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve({}),
+    }));
+    expect(await html()).toContain(labels.title);
+    markQuizClosed(false);
+    expect(await html()).not.toContain(labels.title);
+  });
+
+  it('is not sent with the page once closed, its questions included', async () => {
+    const holdsCard = (node: unknown): boolean => (Array.isArray(node)
+      ? node.some(holdsCard)
+      : isValidElement<object>(node) && (node.type === ListingQuizCard || Object.values(node.props).some(holdsCard)));
+    expect(holdsCard(await drawn('/vi/collection/all-lenses', 'vi'))).toBe(true);
+    markQuizClosed(false);
+    expect(holdsCard(await drawn('/vi/collection/all-lenses', 'vi'))).toBe(false);
+  });
+
+  it('shows with two filter groups on', async () => {
     await open('/vi/collection/all-lenses?color=brown&replacement=daily');
-    expect(card()).toBeNull();
+    expect(card()).not.toBeNull();
   });
 
-  it('is left out under six lenses, with one filter group on', async () => {
+  it('shows with under six lenses', async () => {
     // Walked from the read: the first option that leaves the list between one and five lenses.
     const { groups } = (await mockCatalog.getListing())!;
     const narrow = await (async () => {
@@ -439,12 +515,378 @@ describe('the quiz card on the product list (spec #365, #374)', () => {
       throw new Error('no option leaves the list under six lenses');
     })();
     await open(`/vi/collection/all-lenses?${narrow}`);
-    expect(card()).toBeNull();
+    expect(card()).not.toBeNull();
+  });
+});
+
+describe('the list’s size, three rows on desktop (spec #526, answer 22)', () => {
+  const dict = getDictionary('vi');
+  const mixes = [true, false].flatMap((desktop) => [false, true].flatMap((filtersHidden) => [false, true].map((quizClosed) => ({ desktop, filtersHidden, quizClosed }))));
+  const named = (marks: ListingMarks) => [Object.entries(marks).filter(([, on]) => on).map(([mark]) => mark).join(' + ') || 'none', marks] as const;
+
+  const wear = (marks: ListingMarks) => {
+    markDesktop(marks.desktop);
+    markFiltersHidden(marks.filtersHidden);
+    if (marks.quizClosed) markQuizClosed(false);
+    else clearQuizClosed();
+  };
+
+  /** The page's HTML as the server sends it, before any script runs. */
+  async function firstHtml(sp: SearchParams = {}) {
+    const root = document.createElement('div');
+    root.innerHTML = renderToString(await CollectionPage({
+      params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve(sp),
+    }));
+    return {
+      lenses: [...root.querySelectorAll('a[aria-hidden="true"][href*="/product/"]')].map((a) => a.getAttribute('href')!.split('/product/')[1]),
+      pages: Math.max(...[...root.querySelectorAll(`nav[aria-label="${dict.collection.pagination.label}"] a`)].map((a) => Number(a.textContent)).filter(Boolean)),
+      column: root.querySelector('aside') !== null,
+      filters: root.querySelector('[data-filters]')!.getAttribute('data-filters'),
+      card: root.textContent!.includes(dict.quiz.title),
+    };
+  }
+
+  beforeEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    search = '';
+    pathname = '/vi/collection/all-lenses';
+    wear({ desktop: false, filtersHidden: false, quizClosed: false });
+    for (const router of [push, replace, refresh]) router.mockReset();
   });
 
-  it('shows with one filter group on and the power set', async () => {
-    await open('/vi/collection/all-lenses?color=brown,black&rx=-1,-1');
-    expect((await mockCatalog.getListing({ color: 'brown,black', rx: '-1,-1' }))!.total).toBeGreaterThanOrEqual(6);
-    expect(card()).not.toBeNull();
+  it.each(mixes.map(named))('is right in the first HTML: %s', async (_, marks) => {
+    wear(marks);
+    const size = listingSize(marks);
+    const { products, total } = (await mockCatalog.getListing({ size }))!;
+    expect(await firstHtml()).toEqual({
+      lenses: gridNames(products), pages: Math.ceil(total / size), column: !marks.filtersHidden,
+      filters: marks.filtersHidden ? 'hidden' : 'shown', card: !marks.quizClosed,
+    });
+    expect(products).toHaveLength(size);
+  });
+
+  it('takes no size from the address', async () => {
+    wear({ desktop: true, filtersHidden: true, quizClosed: true });
+    expect((await firstHtml({ size: '9' })).lenses).toHaveLength(12);
+  });
+
+  it('asks for nothing on arrival when the marks are right, and keeps the width’s mark up to date', async () => {
+    const turn = atWidth(true);
+    await open('/vi/collection/all-lenses');
+    expect(browserMarks().desktop).toBe(true);
+    turn();
+    expect(browserMarks().desktop).toBe(false);
+    // 8 lenses at both widths while the card and the filters show.
+    expect(refresh).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('hides and shows the filters by the server: the list on screen stays, and the answer has the new size', async () => {
+    const user = userEvent.setup();
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses');
+    await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(browserMarks().filtersHidden).toBe(true);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toBeInTheDocument();
+    expect(await shownNames()).toHaveLength(8);
+
+    await open('/vi/collection/all-lenses');
+    expect(await shownNames()).toHaveLength(11);
+    await user.click(screen.getByRole('button', { name: dict.filters.show, expanded: false }));
+    expect(browserMarks().filtersHidden).toBe(false);
+    // Page 1 is page 1 at every size: the address is left alone.
+    expect(replace).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('moves to the page that holds the first lens of the page shown, the last page too, without a history entry', async () => {
+    const user = userEvent.setup();
+    atWidth(true);
+    markDesktop(true);
+    const last = Math.ceil((await mockCatalog.getListing())!.total / 8);
+    // `99` is answered with the last page, so that is the page the shopper is on.
+    for (const [asked, page] of [[3, 3], [last, last], [99, last]]) {
+      markFiltersHidden(false);
+      replace.mockClear();
+      await open(`/vi/collection/all-lenses?sort=price-asc&page=${asked}`);
+      const [first] = await shownNames();
+      await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+      expect(replace).toHaveBeenCalledOnce();
+      expect(replace.mock.lastCall![1]).toEqual({ scroll: false });
+      const moved = lastNavigation(replace);
+      expect(moved).toBe(`/vi/collection/all-lenses?sort=price-asc&page=${Math.floor(((page - 1) * 8) / 11) + 1}`);
+      await open(moved);
+      expect(await shownNames()).toContain(first);
+    }
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('asks again when the width turns, or was wrong on arrival, once the size depends on it', async () => {
+    markFiltersHidden(true);
+    // The mark says phone; the screen is a desktop.
+    const turn = atWidth(true);
+    await open('/vi/collection/all-lenses');
+    expect(refresh).toHaveBeenCalledOnce();
+    await open('/vi/collection/all-lenses');
+    expect(await shownNames()).toHaveLength(11);
+    refresh.mockClear();
+    turn();
+    expect(browserMarks().desktop).toBe(false);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('without a connection hides the column over the lenses on screen, and asks once there is one', async () => {
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses?page=2');
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(screen.getByRole('button', { name: dict.filters.show, expanded: false })).toBeInTheDocument();
+    expect(await shownNames()).toHaveLength(8);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses');
+  });
+
+  it('with cookies blocked the presses still work, over the lenses on screen, and outlive the server’s answers', async () => {
+    atWidth(true);
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('');
+    const { answer } = await open('/vi/collection/all-lenses');
+    await userEvent.click(screen.getByRole('button', { name: dict.quiz.close }));
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    // What a sort brings: the page again, drawn from no marks.
+    await answer();
+    expect(screen.queryByRole('heading', { name: dict.quiz.title })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.show, expanded: false }));
+    expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: dict.quiz.title })).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('keeps a filter picked just before the press: its list lands first, on its own page', async () => {
+    const user = userEvent.setup();
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses?page=3');
+    await user.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Nâu' }));
+    expect(lastNavigation(push)).toBe('/vi/collection/all-lenses?color=brown');
+    // The router is a stand-in, so the filter's list stays on its way.
+    await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(replace).not.toHaveBeenCalled();
+    // The next list starts with nothing on its way.
+    markFiltersHidden(false);
+    await open('/vi/collection/all-lenses?page=3');
+    await user.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(replace).toHaveBeenCalledOnce();
+  });
+
+  // A view keeps the page, so the page moves with it (538-3); a filter starts at page 1 by itself.
+  it('keeps a view picked just before the press, on the page that holds the first lens shown', async () => {
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses?page=3');
+    const face = within(screen.getByRole('group', { name: dict.collection.imageView })).getByRole('button', { name: new RegExp(`^${dict.collection.views.face}$`) });
+    await userEvent.click(face);
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses?page=3&view=face');
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    // Page 3 at 8 starts at the 17th lens, which page 2 holds at 11.
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses?view=face&page=2');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  // Another window's width, or cookies cleared while the list is open (538-2).
+  it.each([['of a phone-wide window', () => markDesktop(false)], ['gone', () => { document.cookie = `${DESKTOP_COOKIE}=; path=/; max-age=0`; }]])('a press marks this window’s width first, when the mark is %s', async (_, spoil) => {
+    atWidth(true);
+    await open('/vi/collection/all-lenses');
+    spoil();
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(browserMarks()).toEqual({ desktop: true, filtersHidden: true, quizClosed: false });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('counts the page from the size it was served at', async () => {
+    atWidth(true);
+    wear({ desktop: true, filtersHidden: true, quizClosed: true });
+    await open('/vi/collection/all-lenses?page=2');
+    // Page 2 at 12 starts at the 13th lens, which page 2 holds at 9; counted from 8 it would be page 1.
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.show }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('a filter that has landed is no longer on its way: the next press moves the page', async () => {
+    atWidth(true);
+    markDesktop(true);
+    const { rerender } = await open('/vi/collection/all-lenses');
+    await userEvent.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'Nâu' }));
+    rerender(await drawn('/vi/collection/all-lenses?color=brown', 'vi'));
+    rerender(await drawn('/vi/collection/all-lenses?color=brown&page=2', 'vi'));
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses?color=brown');
+  });
+
+  it('"Áp dụng" with nothing changed is no list on its way', async () => {
+    atWidth(true);
+    markDesktop(true);
+    await open('/vi/collection/all-lenses?page=2');
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.sidebar.title }));
+    await userEvent.click(await screen.findByRole('button', { name: dict.filters.apply }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(lastNavigation(replace)).toBe('/vi/collection/all-lenses');
+  });
+
+  it('a saved power put on as the list arrives is kept, on the page that holds the first lens shown', async () => {
+    useSessionStore.setState({ user: null, status: 'anonymous' });
+    useGuestRxStore.setState({ rx: { left: -1, right: -1 }, loaded: true });
+    // The width's mark says phone, so the list asks for its right size at the same time.
+    atWidth(true);
+    markFiltersHidden(true);
+    await open('/vi/collection/all-lenses?page=3');
+    useGuestRxStore.setState({ rx: null });
+    useSessionStore.setState({ status: 'unknown' });
+    expect(replace.mock.calls.map(([address]) => address)).toEqual(['/vi/collection/all-lenses?page=3&rx=-1%2C-1', '/vi/collection/all-lenses?rx=-1%2C-1&page=2']);
+  });
+
+  describe('on arrival, and when Back brings a list drawn from older marks', () => {
+    it.each([
+      ['the card closed, on a phone', { desktop: false, filtersHidden: false, quizClosed: true }],
+      ['the card closed, on desktop', { desktop: true, filtersHidden: false, quizClosed: true }],
+      ['the filters hidden, on desktop', { desktop: true, filtersHidden: true, quizClosed: false }],
+    ])('asks again: %s', async (_, marks) => {
+      atWidth(marks.desktop);
+      markDesktop(marks.desktop);
+      const older = await drawn('/vi/collection/all-lenses', 'vi');
+      wear(marks);
+      const { rerender } = await open('/vi/collection/all-lenses');
+      expect(refresh).not.toHaveBeenCalled();
+      rerender(older);
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it('asks again for a list drawn for the other width', async () => {
+      wear({ desktop: false, filtersHidden: true, quizClosed: false });
+      const older = await drawn('/vi/collection/all-lenses', 'vi');
+      atWidth(true);
+      markDesktop(true);
+      const { rerender } = await open('/vi/collection/all-lenses');
+      expect(refresh).not.toHaveBeenCalled();
+      rerender(older);
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it('asks once: an answer with the same marks asks for nothing', async () => {
+      atWidth(true);
+      markFiltersHidden(true);
+      const page = '/vi/collection/all-lenses';
+      const [one, two] = [await drawn(page, 'vi'), await drawn(page, 'vi')];
+      const { rerender } = render(one);
+      expect(refresh).toHaveBeenCalledOnce();
+      rerender(two);
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it('asks for nothing without a connection', async () => {
+      atWidth(true);
+      markFiltersHidden(true);
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      await open('/vi/collection/all-lenses');
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    // A phone's list with the filters hidden is 8 lenses, and so is a desktop's with both shown: only the column differs.
+    it('asks again when the filters’ mark went and the width turned, though the size is the same', async () => {
+      const turn = atWidth(false);
+      markFiltersHidden(true);
+      await open('/vi/collection/all-lenses');
+      markFiltersHidden(false);
+      turn();
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('a press made without a connection gives way to the answers after it', async () => {
+    atWidth(true);
+    markDesktop(true);
+    const { answer } = await open('/vi/collection/all-lenses');
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.hide }));
+    online.mockReturnValue(true);
+    await answer();
+    await userEvent.click(screen.getByRole('button', { name: dict.filters.show }));
+    await answer();
+    expect(screen.getByRole('button', { name: dict.filters.hide, expanded: true })).toBeInTheDocument();
+  });
+
+  it('stops listening to the width once the list is left', async () => {
+    const turn = atWidth(true);
+    const { unmount } = await open('/vi/collection/all-lenses');
+    unmount();
+    turn();
+    expect(browserMarks().desktop).toBe(true);
+  });
+
+  // The router is a stand-in that answers at once: here its refresh suspends in the press's transition, as the real one does.
+  describe('while the answer is on its way', () => {
+    const hide = () => screen.getByRole('button', { name: dict.filters.hide });
+    const close = () => screen.getByRole('button', { name: dict.quiz.close });
+
+    // In React's own `act`: after a `userEvent` press an answer that lands is never drawn here.
+    const press = (control: HTMLElement) => act(async () => control.click());
+
+    /** The list with a refresh that stays under way until `land`. */
+    async function openHeld(address: string) {
+      let hold!: (answer: Promise<void>) => void;
+      let land!: () => void;
+      function Answer() {
+        const [answer, setAnswer] = useState<Promise<void> | null>(null);
+        hold = setAnswer;
+        if (answer) use(answer);
+        return null;
+      }
+      atWidth(true);
+      markDesktop(true);
+      refresh.mockImplementation(() => hold(new Promise<void>((resolve) => { land = resolve; })));
+      cleanup();
+      render(<><Suspense><Answer /></Suspense>{await drawn(address, 'vi')}</>);
+      return { land: () => act(async () => land()) };
+    }
+
+    it('the pressed control is busy and takes no second press; the other works, by a move of its own', async () => {
+      const { land } = await openHeld('/vi/collection/all-lenses');
+      await press(hide());
+      expect(hide()).toHaveAttribute('aria-busy', 'true');
+      expect(close()).toHaveAttribute('aria-busy', 'false');
+      const written = vi.spyOn(document, 'cookie', 'set');
+      await press(hide());
+      expect(written).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+      await press(close());
+      expect(browserMarks().quizClosed).toBe(true);
+      expect(close()).toHaveAttribute('aria-busy', 'true');
+      // Page 1 is page 1 at every size, but the ask on its way may be moving it.
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(replace).toHaveBeenCalledOnce();
+      await land();
+      await waitFor(() => expect(close()).toHaveAttribute('aria-busy', 'false'));
+      expect(hide()).toHaveAttribute('aria-busy', 'false');
+    });
+
+    it('with a filter on its way too, the second press waits for its list', async () => {
+      await openHeld('/vi/collection/all-lenses');
+      await press(hide());
+      await press(within(screen.getByRole('complementary')).getByRole('button', { name: 'Nâu' }));
+      await press(close());
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(replace).not.toHaveBeenCalled();
+    });
   });
 });

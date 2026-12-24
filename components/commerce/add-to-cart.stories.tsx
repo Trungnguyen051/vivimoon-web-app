@@ -153,7 +153,7 @@ export const SavedPowerQuickDesktop = at('quickDesktop', savedPower);
 export const DisabledChipsQuickDesktop = at('quickDesktop', disabledChips);
 /** @summary Check the three power-choice lines a mouse pointer opens over desktop quick-add (1095:28257). */
 export const HintOpenQuickDesktop = at('quickDesktop', hintOpen);
-/** @summary Check desktop quick-add for a product with no Rx: price, quantity and "Thêm vào giỏ" only. */
+/** @summary Check desktop quick-add for a product with no Rx: price, quantity and both buttons, no unit and no chips. */
 export const AccessoryQuickDesktop = at('quickDesktop', accessoryStory);
 
 /** @summary Mobile quick-add as the bottom sheet opens: seven chips a row, grids stacked, buttons pinned (1127:1444). */

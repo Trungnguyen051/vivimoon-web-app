@@ -1,8 +1,8 @@
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
-import { LISTING_PAGE_SIZE } from '@/lib/api/schemas/catalog';
 import { SearchLg } from '@untitledui/icons';
 import { PageNumbers } from '@/components/commerce/page-numbers';
 import { ProductGrid } from '@/components/commerce/product-grid';
@@ -13,6 +13,8 @@ import {
 import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-frame';
 import Image from 'next/image';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
+import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
+import { listingSize, readListingMarks } from '@/lib/products/listing-marks';
 import { cardImage } from '@/lib/products/plp-card';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
 import { readSearch, searchHref } from '@/lib/search/search-url';
@@ -53,10 +55,13 @@ export default async function CollectionPage({
 
   const listing = readListing(sp);
   const { query, view, isFiltered } = listing;
-  const answer = await catalog.getListing(query, slug);
+  const jar = await cookies();
+  const marks = readListingMarks(jar);
+  // Last, so a `size` typed into the address asks for nothing.
+  const answer = await catalog.getListing({ ...query, size: listingSize(marks) }, slug);
   if (!answer) notFound();
   const quiz = await discovery.getQuizDefinition();
-  const { collection, products, total, page, groups, powers } = answer;
+  const { collection, products, total, page, pageSize, groups, powers } = answer;
 
   // Every card shows the chosen view's picture, which comes with the lens.
   const images = Object.fromEntries(products.map((p) => [p.id, cardImage(p, view)]));
@@ -84,6 +89,9 @@ export default async function CollectionPage({
         </div>
         <ListingFrame
           dict={dict}
+          marks={marks}
+          page={page}
+          pageSize={pageSize}
           filters={<CollectionFilters dict={dict} locale={l} groups={groups} powers={powers} />}
           chips={<ActiveFilters dict={dict} locale={l} groups={groups} />}
         >
@@ -122,13 +130,13 @@ export default async function CollectionPage({
               dict={dict}
               listId={collectionListId(collection.slug, query, groups)}
               images={images}
-              fourth={<ListingQuizCard questions={quiz.questions} locale={l} labels={dict.quiz} total={total} />}
+              fourth={marks.quizClosed ? null : <ListingQuizCard questions={quiz.questions} locale={l} labels={dict.quiz} member={jar.has(SESSION_COOKIE)} />}
               className={LISTING_GRID_CLASS}
             />
           )}
           <PageNumbers
             page={page}
-            pageCount={Math.ceil(total / LISTING_PAGE_SIZE)}
+            pageCount={Math.ceil(total / pageSize)}
             hrefFor={(n) => listingHref(unfilteredHref, setPage(listing.params, n))}
             dict={dict}
             className="pt-6"

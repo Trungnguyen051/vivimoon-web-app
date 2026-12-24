@@ -73,7 +73,7 @@ An item added to an order at 0₫ because the order qualifies for it — by a Sp
 _Avoid_: Freebie, gift with purchase (in code)
 
 **Buy Now**:
-A PDP action that takes the shopper's current Rx selection straight to checkout as a single-line cart, leaving their existing Cart untouched.
+A buy box action, on the PDP and in Quick Add, that takes the shopper's current Rx selection straight to checkout as a single-line cart, leaving their existing Cart untouched.
 
 **Order Code**:
 The random code a shopper reads back for an Order (e.g. `VVM-…`). It is a bearer secret: anyone holding it can look the Order up in full (ADR-0022), so it is never sequential, and Order Lookup masks it for anyone but the owner who came by the Carrier Tracking Code.
@@ -144,7 +144,7 @@ A moment a lens is chosen for, such as Hằng ngày, Kỷ yếu, Dự tiệc or 
 _Avoid_: Moment, khoảnh khắc (in code), event
 
 **Listing**:
-The set of lenses a Collection page shows, which a shopper can filter, sort and page through by number. A Listing starts from a Collection; that and the sort are what the Listing is, and survive "Xoá lọc", while the filters only narrow it. Its whole state (filters, sort, page, photo view, Default Rx) lives in the page's URL, so a shared link opens the same Listing. The product list, "Tất cả mẫu lens", is the Listing of the `all-lenses` Collection.
+The set of lenses a Collection page shows, which a shopper can filter, sort and page through by number. A Listing starts from a Collection; that and the sort are what the Listing is, and survive "Xoá lọc", while the filters only narrow it. Its whole state (filters, sort, page, photo view, Default Rx) lives in the page's URL, so a shared link opens the same Listing. How many lenses a page holds is not in it, so a shared page number can open on other lenses (ADR-0036). The product list, "Tất cả mẫu lens", is the Listing of the `all-lenses` Collection.
 _Avoid_: PLP (in prose), results page, product grid
 
 **Search**:

@@ -11,7 +11,7 @@ const dict = getDictionary('vi');
 /**
  * The shared voucher ticket: in the welcome step (desktop `1196:24876`, mobile `1430:29436`) and as
  * a row of the cart's "Mã giảm giá" card (desktop `1097:65807`, mobile `1131:8492`) and in the mobile pop-up (`1135:9015`). Every placement
- * has its "Điều kiện", which opens the voucher's terms.
+ * has its "Điều kiện", which opens the "Điều kiện voucher" pop-up (`1296:30483`, `1355:27125`).
  */
 const meta = {
   // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D2, D3, D4, D8); remove it once fixed.
@@ -108,14 +108,72 @@ const popupGreyed: Story = {
   },
 };
 
+/** The open pop-up's title size and the gap between its terms, as `1296:30483` and `1355:27125` draw them. Retried: the pop-up scales in. */
+const expectTitleAndTerms = async (frame: unknown) => {
+  const { title, gap } = frame === 'mobile' ? { title: '24px', gap: 16 } : { title: '32px', gap: 8 };
+  await expect(getComputedStyle(screen.getByRole('heading', { name: dict.voucherTicket.termsTitle })).fontSize).toBe(title);
+  const [first, second] = screen.getAllByRole('listitem');
+  await waitFor(() => expect(Math.round(second.getBoundingClientRect().top - first.getBoundingClientRect().bottom)).toBe(gap));
+};
+
+/**
+ * The ticket in the wallet's pop-up stays in its column on phones of 375 and 360: "Dùng" is whole at the kit's phone size,
+ * no text runs under it, and the date is not broken in two. On a short screen the ticket and the terms scroll and "Sử dụng ngay" stays in the pop-up.
+ */
+const expectTicketInColumn = async () => {
+  const dialog = screen.getByRole('dialog');
+  const scrolled = within(dialog).getByRole('group', { name: dict.voucherTicket.termsTitle });
+  const ticket = scrolled.firstElementChild as HTMLElement;
+  // The longest thing the backend can send in the row: a code with nowhere to break. Put back at the end, as the picture has it.
+  const code = within(ticket).getByText(new RegExp(WALLET_ACTIVE.code)).lastChild as Text;
+  const written = code.data;
+  code.data = 'M'.repeat(24);
+  const use = within(ticket).getByRole('button', { name: dict.voucherTicket.use });
+  for (const phone of [375, 360]) {
+    // The pop-up keeps 16px on each side of the screen and 24px of its own.
+    dialog.style.width = `${phone - 32}px`;
+    await waitFor(() => expect(Math.round(ticket.getBoundingClientRect().width)).toBe(phone - 80));
+    await expect(use.getBoundingClientRect().right).toBeLessThan(ticket.getBoundingClientRect().right);
+    await expect(use.offsetHeight).toBe(32);
+    await expect(getComputedStyle(use).fontSize).toBe('14px');
+    await expect(getComputedStyle(within(ticket).getByText(WALLET_ACTIVE.title)).fontSize).toBe('18px');
+    await expect(use.scrollWidth).toBeLessThanOrEqual(use.clientWidth);
+    for (const text of ticket.querySelectorAll('p, span')) {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      await expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(use.getBoundingClientRect().left);
+    }
+    const day = formatDate(WALLET_ACTIVE.expiresAt);
+    const expiry = within(ticket).getByText(new RegExp(day)).firstChild!;
+    const date = document.createRange();
+    date.setStart(expiry, expiry.textContent!.indexOf(day));
+    date.setEnd(expiry, expiry.textContent!.length);
+    await expect(date.getClientRects()).toHaveLength(1);
+  }
+  code.data = written;
+  await expect(getComputedStyle(dialog).maxHeight).toBe(`${window.innerHeight - 64}px`);
+  await expect(getComputedStyle(scrolled).overflowY).toBe('auto');
+  dialog.style.maxHeight = '320px';
+  await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow }).getBoundingClientRect().bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom);
+  dialog.style.width = '';
+  dialog.style.maxHeight = '';
+};
+
 const conditionsOpen: Story = {
-  args: { voucher: CART_VOUCHER, placement: 'cart' },
+  args: { voucher: WALLET_ACTIVE, placement: 'cart' },
   ...inGroup(),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, userEvent, globals }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.conditions }));
     // The dialog portals out of the story's canvas.
-    await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
-    await expect(screen.getByText(CART_VOUCHER.description)).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    await expectTitleAndTerms(globals.viewport?.value);
+    const dialog = within(screen.getByRole('dialog'));
+    // The part that scrolls on a short screen is there for a Tab, and does not take the first focus.
+    await expect(dialog.getByRole('group', { name: dict.voucherTicket.termsTitle })).toHaveAttribute('tabindex', '0');
+    await waitFor(() => expect(dialog.getByRole('button', { name: dict.voucherTicket.close })).toHaveFocus());
+    await expect(dialog.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
+    await expect(dialog.queryByRole('button', { name: dict.voucherTicket.use })).not.toBeInTheDocument();
+    await expect(dialog.queryByRole('button', { name: dict.voucherTicket.useNow })).not.toBeInTheDocument();
   },
 };
 
@@ -160,9 +218,11 @@ const walletExpired: Story = {
 
 const walletTerms: Story = {
   ...wallet(WALLET_ACTIVE),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, userEvent, globals }) => {
     await userEvent.click(canvas.getByRole('button', { name: dict.voucherTicket.conditions }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: dict.voucherTicket.termsTitle })).toBeVisible());
+    if (globals.viewport?.value === 'mobile') await expectTicketInColumn();
+    await expectTitleAndTerms(globals.viewport?.value);
     await expect(screen.getAllByRole('listitem')).toHaveLength(WALLET_ACTIVE.terms.length);
     await expect(screen.getByRole('button', { name: dict.voucherTicket.useNow })).toBeVisible();
     // The pop-up draws the ticket again with its own "Dùng" (and an inert "Điều kiện").
@@ -186,9 +246,9 @@ export const PickedMobile: Story = { ...at('mobile'), ...picked };
 export const GreyedDesktop: Story = { ...at('desktop'), ...greyed };
 /** @summary The greyed ticket on a phone. */
 export const GreyedMobile: Story = { ...at('mobile'), ...greyed };
-/** @summary "Điều kiện" opens a dialog with the voucher's title and the terms the backend supplies, with a close button, on desktop. Designer question 24; no frame draws it. */
+/** @summary Outside the wallet (here a cart row) "Điều kiện" opens the wallet's "Điều kiện voucher" pop-up without "Dùng" and "Sử dụng ngay": there is nothing for them to do. Frame 1296:30483, designer answer 24. */
 export const ConditionsOpenDesktop: Story = { ...at('desktop'), ...conditionsOpen };
-/** @summary The "Điều kiện" dialog on a phone. */
+/** @summary The same pop-up without its use buttons on a phone, 343px wide. Frame 1355:27125. */
 export const ConditionsOpenMobile: Story = { ...at('mobile'), ...conditionsOpen };
 /** @summary Use `placement="popup"` inside the mobile voucher pop-up: the condition alone, "Hết hạn lúc {time} {date}", "Điều kiện" and the radio at the right. Phone only. Frame 1135:9015. */
 export const PopupMobile: Story = { ...at('mobile'), ...popup };
@@ -213,5 +273,5 @@ export const WalletExpiredDesktop: Story = { ...at('desktop'), ...walletExpired 
 export const WalletExpiredMobile: Story = { ...at('mobile'), ...walletExpired };
 /** @summary "Điều kiện" on a wallet card opens "Điều kiện voucher": the ticket again, the terms as a list and "Sử dụng ngay"; the ticket has its own "Dùng" and an inert "Điều kiện". Frame 1296:30483. */
 export const WalletTermsDesktop: Story = { ...at('desktop'), ...walletTerms };
-/** @summary The terms pop-up on a phone, 343px wide. Frame 1355:27125. */
+/** @summary The terms pop-up on a phone, 343px wide: its ticket is the desktop card, whose text wraps beside "Dùng". Frame 1355:27125. */
 export const WalletTermsMobile: Story = { ...at('mobile'), ...walletTerms };

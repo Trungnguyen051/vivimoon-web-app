@@ -226,6 +226,20 @@ describe('mockCatalog', () => {
       }
     });
 
+    // Without a size, 8: the test above. Each size the read takes, on every page and past the end.
+    it.each([8, 9, 10, 11, 12])('serves pages of the size asked for and names it (%i)', async (size) => {
+      const all = await ids({ sort: 'bestselling' });
+      const last = Math.ceil(all.length / size);
+      for (const page of Array.from({ length: last + 1 }, (_, i) => i + 1)) {
+        const answer = await listing({ page, size });
+        const served = Math.min(page, last);
+        expect(answer).toMatchObject({ page: served, pageSize: size, total: all.length });
+        expect(answer.products.map((p) => p.id)).toEqual(all.slice((served - 1) * size, served * size));
+        expect(listingSchema.safeParse(answer).success).toBe(true);
+      }
+      expect((await listing()).pageSize).toBe(LISTING_PAGE_SIZE);
+    });
+
     it('answers a page past the end with the last page', async () => {
       const all = await ids({ sort: 'bestselling' });
       const last = Math.ceil(all.length / LISTING_PAGE_SIZE);
@@ -247,7 +261,7 @@ describe('mockCatalog', () => {
     });
 
     it('carries no facet counts', async () => {
-      expect(Object.keys(await listing()).sort()).toEqual(['collection', 'groups', 'page', 'powers', 'products', 'total']);
+      expect(Object.keys(await listing()).sort()).toEqual(['collection', 'groups', 'page', 'pageSize', 'powers', 'products', 'total']);
     });
 
     describe('sorts', () => {

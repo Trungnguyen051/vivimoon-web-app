@@ -7,6 +7,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
+import { useBuyNow } from '@/features/cart/use-buy-now';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { cn } from '@/lib/utils/cn';
@@ -17,7 +18,7 @@ interface BarFaceProps {
   /** Left out at 0. */
   saved: number;
   label: string;
-  /** Where the action goes; `disabled` shows the kit's disabled button instead. Give `href` or `form`. */
+  /** Where the cart's order goes: pressing it drops a "Mua ngay" left unfinished. `disabled` shows the kit's disabled button instead. Give `href` or `form`. */
   href?: string;
   /** The id of a form the action submits, as a submit button, instead of going to `href` (checkout). */
   form?: string;
@@ -33,6 +34,7 @@ interface BarFaceProps {
 const actionClass = 'max-lg:h-12 lg:h-full lg:w-64.5 lg:rounded-none lg:text-body-20 lg:shadow-none';
 
 function BarFace({ total, saved, label, href, form, disabled, currency, locale, dict, detail, onAction }: BarFaceProps) {
+  const { clearBuyNowLine } = useBuyNow();
   const money = (n: number) => formatPrice(n, currency, locale);
   const totalText = total === null ? '—' : money(total);
   const Chevron = detail?.open ? ChevronDown : ChevronUp;
@@ -61,7 +63,8 @@ function BarFace({ total, saved, label, href, form, disabled, currency, locale, 
       ) : disabled ? (
         <Button size="lg" disabled className={actionClass}>{label}</Button>
       ) : (
-        <Link href={href ?? '#'} className={cn(buttonVariants({ size: 'lg' }), actionClass)}>{label}</Link>
+        // Checkout takes a "Mua ngay" line over the ticked ones, and one left before checkout opened is still in the store.
+        <Link href={href ?? '#'} onClick={clearBuyNowLine} className={cn(buttonVariants({ size: 'lg' }), actionClass)}>{label}</Link>
       )}
     </>
   );

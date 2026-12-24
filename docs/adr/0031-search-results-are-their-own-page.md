@@ -22,5 +22,5 @@ What a Search matches, how each sort orders, and which keywords are suggested ar
 
 Consequences:
 - A shopper can no longer narrow search results by colour, power or any other filter. If that is missed, the answer is filters on the Lens tab, not a return to `?q=` on the Listing.
-- Search is the second page that pages lenses. Both number their pages and share one pagination control and one product card (ADR-0036); Search shows 24 to a page, the Listing 8.
+- Search is the second page that pages lenses. Both number their pages and share one pagination control and one product card (ADR-0036); Search shows 24 to a page, the Listing 8 (amended: 8 to 12 on desktop, ADR-0036).
 - The Support FAQ box (ADR-0020) is still a filter on one page and is not part of Search.

@@ -2,7 +2,9 @@ import type { z } from 'zod';
 import { cookies } from 'next/headers';
 import { apiFail } from './response';
 import { AuthError } from './resources/auth';
-import { SESSION_COOKIE, sessionCookieOptions, signSession } from '@/lib/auth/cookie';
+import { sessionCookieOptions, signSession } from '@/lib/auth/cookie';
+import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
+import { QUIZ_CLOSED_COOKIE } from '@/lib/products/listing-marks';
 
 /** Parses a JSON body against a schema, returning a 400 envelope on failure. */
 export async function parseBody<T extends z.ZodTypeAny>(
@@ -49,8 +51,11 @@ export function authErrorResponse(error: unknown): Response {
   throw error;
 }
 
+/** Every sign-in ends here, whatever proved the shopper; a closed quiz card comes back with it (ADR 0036). */
 export async function startSession(userId: string): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, signSession(userId), sessionCookieOptions());
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, signSession(userId), sessionCookieOptions());
+  jar.delete(QUIZ_CLOSED_COOKIE);
 }
 
 export async function endSession(): Promise<void> {

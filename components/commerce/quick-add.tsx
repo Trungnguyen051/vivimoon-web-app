@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { buttonVariants } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { AddToCart, type OnAdded } from './add-to-cart';
+import { AddToCart } from './add-to-cart';
 import type { BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { useDesktop } from './use-desktop';
@@ -23,8 +23,8 @@ const ARROW_CLASS =
 /**
  * "Thêm vào giỏ" on a product card or a cart row: quick-add, the kit's Dialog on desktop (Figma
  * 1095:20870, 1095:22102) and its Drawer on mobile (1127:1444, 1127:1969), titled "Thêm nhanh
- * vào giỏ" on both. Its body is the buy box (`AddToCart`); after "Thêm vào giỏ" it closes and the
- * picture flies to the header's cart (spec #384). No caller gets a variant of its own.
+ * vào giỏ" on both. Its body is the buy box (`AddToCart`); it closes after "Thêm vào giỏ", whose
+ * picture flies to the header's cart, and after "Mua ngay" (spec #384, #526). No caller gets a variant of its own.
  *
  * @summary The one quick-add of every product card and cart row; on the product page use `AddToCart` itself.
  */
@@ -62,7 +62,8 @@ export function QuickAdd({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={trigger}>{label}</DialogTrigger>
       {/* The kit's close button sits outside the top right corner, as drawn; the body scrolls, so it is not clipped. */}
-      <DialogContent closeLabel={dict.common.close} className="gap-0 p-0 lg:max-w-[1000px] lg:gap-0 lg:p-0">
+      {/* Off while it fades out: the second click of a double-click would add or buy again. The phone's Drawer does this by itself. */}
+      <DialogContent closeLabel={dict.common.close} className="data-closed:pointer-events-none gap-0 p-0 lg:max-w-[1000px] lg:gap-0 lg:p-0">
         <DesktopBody product={product} locale={locale} dict={dict} onClose={close} />
       </DialogContent>
     </Dialog>
@@ -82,7 +83,7 @@ export function QuickAdd({
 
 type BodyProps = { product: Product; locale: Locale; dict: Dictionary; onClose: () => void };
 
-/** 1095:20870: the gallery on the left; the title, name, price, spec line and buy box on the right. */
+/** 1095:20870: the gallery on the left; the title, name with "Chi tiết", price, spec line and buy box on the right. */
 function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
   const [active, setActive] = useState(0);
   const picture = useRef<HTMLDivElement>(null);
@@ -123,25 +124,24 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <DialogTitle className="text-body-16 text-neutral-1 lg:text-body-16">{dict.quickAdd.title}</DialogTitle>
-        <p className="text-title-32 text-neutral-1">{product.name}</p>
+        {/* The price is drawn 4px up into the name's row, and the spec line 8px under the price (2520:67601). */}
+        <div className="-mb-5 flex items-start justify-between gap-4">
+          <p className="min-w-0 text-title-32 text-neutral-1">{product.name}</p>
+          {/* `cn` drops the padding, height and text size of `lg` that `link` takes back. */}
+          <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className={cn(buttonVariants({ variant: 'link', size: 'lg' }))}>
+            {dict.collection.card.details}
+            <ChevronRight aria-hidden />
+          </Link>
+        </div>
         <AddToCart
           product={product}
           locale={locale}
           dict={dict}
           placement="quickDesktop"
           flyFrom={() => picture.current?.querySelector('img') ?? null}
-          onAdded={onClose}
-          details={
-            <Link
-              href={`/${locale}/product/${product.slug}`}
-              onClick={onClose}
-              className={cn(buttonVariants({ variant: 'outline', tone: 'gold', size: 'lg' }), 'w-[156px] shrink-0')}
-            >
-              {dict.quickAdd.details}
-            </Link>
-          }
+          onDone={onClose}
         >
-          <p className="-mt-2.5 text-body-16 text-neutral-2">{buyBoxSpecLine(product, dict, locale)}</p>
+          <p className="-mt-2 text-body-16 text-neutral-2">{buyBoxSpecLine(product, dict, locale)}</p>
         </AddToCart>
       </div>
     </div>
@@ -153,11 +153,11 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
  * buttons pinned. The product page's "Chọn độ cận" sheet (1129:4497) is the same body with the page's
  * shared choice and no "Chi tiết" (spec #384).
  *
- * @summary Mobile quick-add's body, and the "Chọn độ cận" sheet's with `sheet`; open it through `QuickAdd` or `ProductBuyBox`.
+ * @summary Mobile quick-add's body, and the "Chọn độ cận" sheet's with `box`; open it through `QuickAdd` or `ProductBuyBox`.
  */
-export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps & {
-  /** For the product page's sheet: the page's buy box state and what follows an add there. */
-  sheet?: { box: BuyBoxState; onAdded: OnAdded };
+export function MobileBody({ product, locale, dict, onClose, box }: BodyProps & {
+  /** The product page's buy box state. With it this is that page's "Chọn độ cận" sheet; without it, quick-add. */
+  box?: BuyBoxState;
 }) {
   const picture = useRef<HTMLDivElement>(null);
   const variant = product.variants[0];
@@ -174,7 +174,7 @@ export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps 
             {product.requiresRx ? <span className="text-body-12 text-neutral-3">{dict.pdp.perUnit.single}</span> : null}
           </div>
           <p className="text-body-12 text-neutral-3">{buyBoxSpecLine(product, dict, locale)}</p>
-          {sheet ? null : <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
+          {box ? null : <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
             {dict.collection.card.details}
             <ChevronRight aria-hidden className="size-6" />
           </Link>}
@@ -184,10 +184,10 @@ export function MobileBody({ product, locale, dict, onClose, sheet }: BodyProps 
         product={product}
         locale={locale}
         dict={dict}
-        placement={sheet ? 'sheet' : 'quickMobile'}
-        box={sheet?.box}
+        placement={box ? 'sheet' : 'quickMobile'}
+        box={box}
         flyFrom={() => picture.current?.querySelector('img') ?? null}
-        onAdded={sheet?.onAdded ?? onClose}
+        onDone={onClose}
       />
     </div>
   );

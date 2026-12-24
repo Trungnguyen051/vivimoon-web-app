@@ -20,7 +20,6 @@ describe('QuizCard (spec #365)', () => {
   beforeEach(() => {
     cleanup();
     push.mockClear();
-    sessionStorage.clear();
   });
 
   describe.each(locales)('in %s', (locale) => {
@@ -64,14 +63,20 @@ describe('QuizCard (spec #365)', () => {
     });
   });
 
-  it('hands the filters to onDone instead of navigating, and marks the quiz answered for the visit', async () => {
+  it('takes no focus as it arrives', () => {
+    render(<QuizCard look="grid" questions={quiz.questions} locale="vi" labels={getDictionary('vi').quiz} />);
+    expect(document.body).toHaveFocus();
+  });
+
+  it('hands the filters to onDone instead of navigating, and starts again at its first question', async () => {
     const user = userEvent.setup();
     const onDone = vi.fn();
     render(<QuizCard look="grid" questions={quiz.questions} locale="vi" labels={getDictionary('vi').quiz} onDone={onDone} />);
     for (const question of quiz.questions) await user.click(screen.getByRole('button', { name: question.options.at(-1)!.label.vi }));
     expect(onDone).toHaveBeenCalledWith([{ group: 'color', option: 'clear' }, { group: 'replacement', option: 'monthly' }]);
     expect(push).not.toHaveBeenCalled();
-    expect(sessionStorage.length).toBe(1);
+    expect(screen.getByRole('group', { name: quiz.questions[0].prompt.vi })).toHaveFocus();
+    expect([document.cookie, sessionStorage.length, localStorage.length]).toEqual(['', 0, 0]);
   });
 
   it('draws the X only when the card can be closed', async () => {

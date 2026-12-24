@@ -4,12 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { ProductCard } from './product-card';
 import { CollectionCarousel } from './collection-carousel';
 import { useCartStore } from '@/features/cart/cart-store';
+import { useCartBadgeHold } from '@/features/cart/fly-to-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { specLine } from '@/lib/products/plp-card';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { atWidth } from '@/tests/at-width';
+import { endFlights, flight, startFlights } from '@/tests/flight';
+import { resetToasts, toasts } from '@/tests/toasts';
 import type { Product } from '@/lib/types';
 
 const push = vi.fn();
@@ -40,6 +43,7 @@ const quickAdd = (locale: Locale = 'en') => screen.getByRole('dialog', { name: g
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
 beforeEach(() => {
+  resetToasts();
   localStorage.clear();
   push.mockClear();
   onSelect.mockClear();
@@ -106,7 +110,7 @@ describe.each([
     expect(body.getByText(dict.pdp.quantityOf.pair)).toBeInTheDocument();
   });
 
-  it('adds the line at the tap, closes, and opens no drawer and no toast', async () => {
+  it('adds the line at the tap, closes and opens no drawer', async () => {
     renderCard();
     await open();
     await userEvent.click(within(screen.getByRole('group', { name: dict.rx.leftGrid })).getByRole('button', { name: '2.5' }));
@@ -115,11 +119,11 @@ describe.each([
       expect.objectContaining({ variantId: 'v1', purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: 0 } } }),
     ]);
     await gone();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    // Nothing can fly here (no cart icon), so the badge and the toast show at once.
+    expect(toasts()).toEqual([{ tone: 'success', message: 'Added Mocha Brown (L 2.5 · R 0) to your cart' }]);
   });
 
-  const detailsName = desktop ? dict.quickAdd.details : dict.collection.card.details;
+  const detailsName = dict.collection.card.details;
   it(`follows "${detailsName}" to the product page and closes`, async () => {
     renderCard();
     await open();
@@ -129,6 +133,43 @@ describe.each([
     expect(resolveRoute(SEGMENT_ROOT, pathSegments(href, { stripLocale: true }))).not.toBeNull();
     await userEvent.click(link);
     await gone();
+  });
+
+  describe('with a cart icon to fly to', () => {
+    beforeEach(startFlights);
+    afterEach(endFlights);
+
+    it('toasts the added lens once, when its picture has landed', async () => {
+      renderCard();
+      await open();
+      await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.addToCart }));
+      await gone();
+      expect(flight.animate).toHaveBeenCalled();
+      expect(toasts()).toEqual([]);
+      flight.land();
+      await waitFor(() => expect(toasts()).toEqual([{ tone: 'success', message: 'Added Mocha Brown (L 0 · R 0) to your cart' }]));
+      expect(useCartBadgeHold.getState().held).toBeNull();
+    });
+
+    it.each(['pair', 'single'] as const)('follows "Mua ngay" to checkout with that %s only: the cart as it was, closed, no flight, no toast', async (unit) => {
+      const inCart = { lineKey: 'k1', productId: 'p1', variantId: 'v9', name: 'Aqua', sku: 'S', unitPrice: 1, currency: 'VND' as const, quantity: 2 };
+      useCartStore.setState({ lines: [inCart] });
+      renderCard();
+      await open();
+      await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.pdp.unitOptions[unit] }));
+      const [grid] = within(quickAdd()).getAllByRole('group', { name: unit === 'pair' ? dict.rx.leftGrid : dict.rx.power });
+      await userEvent.click(within(grid).getByRole('button', { name: '2.5' }));
+      await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.buyNow }));
+      expect(push.mock.calls).toEqual([['/en/checkout']]);
+      expect(useCartStore.getState().buyNowLine).toMatchObject({
+        variantId: 'v1', quantity: 1, purchaseUnit: unit,
+        rx: unit === 'pair' ? { left: { sph: -2.5 }, right: { sph: 0 } } : { sph: -2.5 },
+      });
+      expect(useCartStore.getState().lines).toEqual([inCart]);
+      await gone();
+      expect(flight.animate).not.toHaveBeenCalled();
+      expect(toasts()).toEqual([]);
+    });
   });
 
   it('closes on Escape, adds nothing and gives focus back to the card button', async () => {
@@ -145,12 +186,13 @@ describe('quick-add on desktop (1095:20870)', () => {
   beforeEach(() => atWidth(true));
   const dict = getDictionary('en');
 
-  it('is the kit Dialog, with "Xem chi tiết" and "Thêm vào giỏ" and no "Mua ngay", and a labelled close button', async () => {
+  it('is the kit Dialog, with "Mua ngay" then "Thêm vào giỏ" and the "Chi tiết" link, and a labelled close button', async () => {
     renderCard();
     await open();
     expect(quickAdd()).toHaveAttribute('data-slot', 'dialog-content');
-    expect(screen.queryByRole('button', { name: dict.common.buyNow })).not.toBeInTheDocument();
-    expect(within(quickAdd()).getByRole('link', { name: dict.quickAdd.details })).toBeInTheDocument();
+    const row = within(quickAdd()).getByRole('button', { name: dict.common.buyNow }).parentElement!;
+    expect(Array.from(row.children, (button) => button.textContent)).toEqual([dict.common.buyNow, dict.common.addToCart]);
+    expect(within(quickAdd()).getAllByRole('link').map((link) => link.textContent)).toEqual([dict.collection.card.details]);
     await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.close }));
     await gone();
   });
@@ -190,15 +232,6 @@ describe('quick-add on mobile (1127:1444)', () => {
     expect(quickAdd()).toHaveAttribute('data-slot', 'drawer-content');
     expect(within(quickAdd()).getByRole('button', { name: dict.common.buyNow })).toBeInTheDocument();
     expect(within(quickAdd()).getByRole('button', { name: dict.common.addToCart })).toBeInTheDocument();
-  });
-
-  it('follows "Mua ngay" to checkout with that line only, leaving the cart alone', async () => {
-    renderCard();
-    await open();
-    await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.buyNow }));
-    expect(push).toHaveBeenCalledWith('/en/checkout');
-    expect(useCartStore.getState().buyNowLine).toMatchObject({ variantId: 'v1', purchaseUnit: 'pair' });
-    expect(useCartStore.getState().lines).toEqual([]);
   });
 });
 

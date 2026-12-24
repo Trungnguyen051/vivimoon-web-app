@@ -1,11 +1,15 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
 import { Swatch, menuGroupHref, menuValueHref, menuValueId, swatchOf } from './facet-value';
+import { browserMarks, markFiltersHidden } from '@/lib/products/listing-marks';
+import { productListPath } from '@/lib/products/listing-url';
+import { isPlainClick } from '@/lib/orders/back-to-list';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
@@ -36,6 +40,8 @@ const VALUE_TEXT: Record<ProductMenuGroup['id'], string> = {
  * it says whose values these are rather than leaving colour to carry that alone.
  */
 export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Locale; dict: Dictionary; menu: ProductMenu; seeAllHref: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const facets: ProductMenuGroup[] = menu.groups;
   const [active, setActive] = useState(0);
   // The Lens Facet whose values are fading out, stacked under the new ones, for the crossfade.
@@ -49,6 +55,16 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
     if (index === active) return;
     setLeaving(active);
     setActive(index);
+  };
+
+  /** A lens group's name leads to a section of the filter column, which the list leaves out while the filters are hidden (ADR 0036). */
+  const showFilters = (event: MouseEvent) => {
+    // A click that opens another tab leaves this list as it is.
+    const stale = isPlainClick(event) && browserMarks().filtersHidden && pathname === productListPath(locale);
+    markFiltersHidden(false);
+    // On the list itself only the hash may move, which asks the server for nothing. After the link's own navigation: Next drops a
+    // refresh sent before one. Without a connection a failed refresh would load the page anew; the list asks once there is one.
+    if (stale && navigator.onLine) queueMicrotask(() => router.refresh());
   };
 
   /** Arrowing moves focus and the panel together, so both input modes see one thing. */
@@ -95,6 +111,7 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
                 id={facetDomId(facet)}
                 ref={(node) => { facetRefs.current[index] = node; }}
                 href={menuGroupHref(facet.id, locale)}
+                onClick={facet.id === 'accessories' ? undefined : showFilters}
                 aria-current={isActive ? 'true' : undefined}
                 // Roving tabindex: one stop for the whole column, then Tab moves on into
                 // the values of whichever facet that stop left showing.

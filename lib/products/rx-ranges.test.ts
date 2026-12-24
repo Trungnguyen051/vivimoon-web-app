@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RX_RANGES, sphSteps, addBands, cylValues, axisSteps } from './rx-ranges';
+import { RX_RANGES, sphSteps, addBands, chipPower, cylValues, axisSteps } from './rx-ranges';
 
 describe('sphSteps', () => {
   const steps = sphSteps();
@@ -84,5 +84,13 @@ describe('RX_RANGES', () => {
     expect(RX_RANGES.add).toEqual(addBands);
     expect(RX_RANGES.cyl).toEqual(cylValues);
     expect(RX_RANGES.axis).toEqual(axisSteps());
+  });
+});
+
+describe('chipPower', () => {
+  it.each([
+    [0, '0'], [-0.5, '0.5'], [-1, '1.0'], [-1.25, '1.25'], [-1.5, '1.5'], [-2, '2.0'], [-10, '10.0'],
+  ])('writes %d as "%s", as the Shopee shop does (#539)', (sph, text) => {
+    expect(chipPower(sph)).toBe(text);
   });
 });

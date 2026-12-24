@@ -30,8 +30,8 @@ const desktop: Partial<Story> = {
 const mobile: Partial<Story> = { globals: { viewport: { value: 'mobile' } } };
 
 const emptyPlay: Story['play'] = async ({ canvas }) => {
-  await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent('0');
-  await expect(canvas.getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent('0');
+  await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(/^0$/);
+  await expect(canvas.getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent(/^0$/);
   await expect(canvas.queryByRole('button', { name: dict.filters.sidebar.yourRx.close })).not.toBeInTheDocument();
 };
 
@@ -59,7 +59,7 @@ const listOpen: Partial<Story> = {
     await expect(args.onPick).not.toHaveBeenCalled();
   },
 };
-/** @summary The left eye's list open: 0, then each power as a magnitude with no trailing zeros (1095:11718). */
+/** @summary The left eye's list open: 0, then each power as a magnitude, a whole one with ".0" (1095:11718). */
 export const ListOpenDesktop: Story = { ...desktop, ...listOpen };
 /** @summary The left eye's list open on a phone (1253:56242, 1253:58346). */
 export const ListOpenMobile: Story = { ...mobile, ...listOpen };

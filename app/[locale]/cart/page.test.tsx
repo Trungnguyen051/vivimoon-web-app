@@ -20,6 +20,7 @@ import { atWidth } from '@/tests/at-width';
 import { formatDate, formatTime } from '@/lib/utils/format';
 import { products } from '@/content/mock';
 import { lineKey } from '@/lib/cart/line-key';
+import { chipPower } from '@/lib/products/rx-ranges';
 import type { Product } from '@/lib/types';
 
 vi.mock('@/lib/api/client', () => ({ apiRequest: vi.fn() }));
@@ -412,7 +413,7 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
     await waitFor(() => expect(useCartStore.getState().voucherCode).toBeUndefined());
   });
 
-  it('shows "Điều kiện" with the voucher\'s title and terms, and closes', async () => {
+  it('opens "Điều kiện voucher" from a voucher row with its conditions and no use button, and closes', async () => {
     realPricing();
     const lines = AQUA_AND_HAZEL();
     useCartStore.setState({ lines, hydrated: true });
@@ -421,9 +422,11 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
     const first = priced.vouchers!.find((v) => v.usable !== false)!;
     const [button] = await screen.findAllByRole('button', { name: 'Conditions' }, { timeout: 2000 });
     fireEvent.click(button);
-    const dialog = await screen.findByRole('dialog');
+    const words = getDictionary('en').voucherTicket;
+    const dialog = await screen.findByRole('dialog', { name: words.termsTitle });
     expect(within(dialog).getByText(first.title)).toBeInTheDocument();
     expect(within(dialog).getByText(first.description)).toBeInTheDocument();
+    for (const name of [words.use, words.useNow]) expect(within(dialog).queryByRole('button', { name })).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -605,7 +608,7 @@ describe('CartPage — the list (spec #399)', () => {
       // The line's own power is listed even if the read does not list it.
       expect(powers.length).toBeGreaterThan(0);
       for (const power of powers) {
-        const option = options.find((o) => o.textContent === String(Math.abs(power.sph)))!;
+        const option = options.find((o) => o.textContent === chipPower(power.sph))!;
         expect(option, String(power.sph)).toBeTruthy();
         if (!power.available) expect(option).toHaveAttribute('aria-disabled', 'true');
       }
@@ -618,11 +621,9 @@ describe('CartPage — the list (spec #399)', () => {
       const select = screen.getByRole('combobox', { name: dict.rx.power });
       await waitFor(() => expect(select).toBeEnabled(), { timeout: 2000 });
       await userEvent.click(select);
-      const read = await mockCatalog.getListing({ ids: 'p-aqua-daily' });
-      const other = read!.products[0].powers.find((p) => p.available && p.sph !== -2.5 && p.sph !== 0)!;
-      await userEvent.click(await screen.findByRole('option', { name: String(Math.abs(other.sph)) }));
+      await userEvent.click(await screen.findByRole('option', { name: '1.0' }));
       const [line] = useCartStore.getState().lines;
-      expect(line).toMatchObject({ quantity: 3, rx: { sph: other.sph } });
+      expect(line).toMatchObject({ quantity: 3, rx: { sph: -1 } });
       expect(line.lineKey).not.toBe('aq');
     });
 
@@ -695,6 +696,17 @@ describe('CartPage — the summary card, the sticky bar and "Chi tiết thanh to
     expect(summary(getDictionary('en')).getAllByText('—')).toHaveLength(4);
     expect(bar().getByText('—')).toBeInTheDocument();
     expect(bar().getByRole('button', { name: 'Place order' })).toBeDisabled();
+  });
+
+  // "Mua ngay" pressed, then left before checkout opened: its line stays in the store, and checkout would take it over the ticked lines.
+  it.each(['the bar', 'its sheet'])('"Đặt hàng" of %s orders the ticked lines, not a "Mua ngay" left unfinished (#536)', async (where) => {
+    await open(priced());
+    useCartStore.getState().setBuyNowLine(makeLine({ lineKey: 'left', variantId: 'vLeft' }));
+    if (where === 'its sheet') fireEvent.click(bar().getByRole('button', { name: new RegExp(getDictionary('en').cart.showDetails) }));
+    const area = where === 'its sheet' ? within(await screen.findByRole('dialog', { name: getDictionary('en').cart.paymentDetails })) : bar();
+    await userEvent.click(area.getByRole('link', { name: 'Place order' }));
+    expect(useCartStore.getState().buyNowLine).toBeNull();
+    expect(useCartStore.getState().lines).toEqual([line]);
   });
 
   describe('the sheet, on a phone', () => {
