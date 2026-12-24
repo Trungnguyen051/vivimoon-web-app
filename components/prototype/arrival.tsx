@@ -44,7 +44,7 @@ function Rise({ when, children }: { when: string; children: ReactNode }) {
     delete document.documentElement.dataset.listAsked;
     const s = setting();
     if (!s || !tapped) return;
-    const root = document.querySelector('main')!;
+    const root = document.body;
     // After Next has scrolled to the new page's top, which it does in this same commit, and before the first paint.
     queueMicrotask(() => {
       const still = reduced();
