@@ -223,6 +223,8 @@ async function slowJourneys(browser, base) {
     await step('Products Home', open(page, '/products'), page.getByRole('button', { name: 'Tìm kiếm...' }));
     await step('the search panel', press(page, 'button', 'Tìm kiếm...'), page.getByRole('searchbox'));
     await step('the results', async () => { await page.getByRole('searchbox').fill('gray'); await page.keyboard.press('Enter'); await page.waitForURL('**/search?q=gray*', { waitUntil: 'commit' }); }, page.locator('main a[href^="/vi/product/"]:visible'));
+    await page.waitForFunction(() => document.title); // It lands a moment after the results.
+    must((await page.title()).includes('“gray”'), `the tab names another search: ${await page.title()}`); // #563
   });
   await journey('Cart to order success', async (page, step) => {
     await step('the product', open(page, '/product/aqua-daily-clear'), page.getByRole('button', { name: 'Thêm vào giỏ', exact: true }));
