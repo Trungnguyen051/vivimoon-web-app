@@ -40,7 +40,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     lines, tickedLines, hydrated, count, currency, updateQty, remove, clear, edit, tick, tickAll,
     voucherCode, setVoucherCode,
   } = useCart();
-  const handover = useHandover(!hydrated);
+  const fadeIn = useHandover(!hydrated);
   const sessionStatus = useSessionStore((s) => s.status);
   // Guest→member cart merge (spec §9): lines already survive login (the
   // cart lives in localStorage, untouched by auth), so re-pricing on a
@@ -140,7 +140,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
   if (lines.length === 0) {
     return (
-      <PageContainer className={cn('lg:pb-20', handover)}>
+      <PageContainer className={cn('lg:pb-20', fadeIn)}>
         <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{fill(dict.cart.titleCount, { count: 0 })}</h1>
         {/* As 1131:7777 and 1098:69992 draw it. The way on opens the product list (ADR 0033). */}
         <div className="flex flex-col items-center gap-3 py-10 lg:gap-6 lg:pb-20 lg:pt-6">
@@ -171,7 +171,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   return (
     <>
       {/* Departs from the frame on purpose (#576): no spacer for the bar here (1131:8645), as its room is kept under the footer. */}
-      <PageContainer className={cn('lg:pb-20', handover)}>
+      <PageContainer className={cn('lg:pb-20', fadeIn)}>
         <h1 className="pb-6 text-title-20 lg:text-title-48">
           {fill(dict.cart.titleCount, { count })}
         </h1>
@@ -269,7 +269,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
       {/* The only way on. Disabled with nothing ticked, with a ticked line no longer sold, and while the total shown is not current (#299, ADR 0038). */}
       <StickyActionBar
-        className={handover}
+        className={fadeIn}
         total={result?.total ?? null} saved={result?.saved ?? 0}
         label={dict.cart.orderButton} href={`/${locale}/checkout`}
         disabled={tickedLines.length === 0 || unavailableKeys.size > 0 || isPending || isError}

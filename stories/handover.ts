@@ -7,8 +7,8 @@ import { useCartStore } from '@/features/cart/cart-store';
 export const answersNothing = ({ msw }: { msw: MswApi }) => msw.use(http.all('*/api/*', () => delay('infinite')));
 
 /**
- * The saved cart is read while the skeleton of the cart or the checkout is on screen: nothing moves, every box stands
- * where the skeleton had it. The fade itself does not show here: `.storybook/vitest.setup.ts` stops transitions. The skeleton is put back for the picture.
+ * The saved cart is read while the skeleton of the cart or the checkout is on screen: the page, its columns' grid and
+ * each column stand where the skeleton had them, and as tall. The fade itself does not show here: `.storybook/vitest.setup.ts` stops transitions. The skeleton is put back for the picture.
  */
 export async function handsOver({ canvasElement }: { canvasElement: HTMLElement }) {
   const page = () => canvasElement.querySelector('[class*="lg:grid-cols-"]')!.parentElement!;

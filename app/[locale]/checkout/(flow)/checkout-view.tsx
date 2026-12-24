@@ -73,7 +73,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   }, []);
   const isBuyNow = buyNowLine !== null;
   const isWaiting = !hydrated && !isBuyNow;
-  const handover = useHandover(isWaiting);
+  const fadeIn = useHandover(isWaiting);
   // The cart's pick belongs to the cart's lines: Buy Now prices and places with no code, so the best Voucher applies (Cart review, finding 15).
   const voucherCode = isBuyNow ? undefined : cartVoucherCode;
   // Memoized: `lines` is a dependency of usePricedCart's price-fetch effect.
@@ -270,7 +270,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     <>
     {/* Departs from the frame on purpose (#576): no spacer for the bar here (1133:8708), as its room is kept under the footer.
         A phone's last card has its own 20. */}
-    <PageContainer className={cn('pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20', handover)}>
+    <PageContainer className={cn('pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20', fadeIn)}>
       <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{t.title}</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-0">
@@ -318,7 +318,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     </PageContainer>
 
     <StickyActionBar
-      className={handover}
+      className={fadeIn}
       total={priced?.total ?? null} saved={priced?.saved ?? 0}
       label={t.pay} form="checkout-form"
       disabled={isSubmitting || accepted || hasUnavailableLines || priceNotCurrent}
