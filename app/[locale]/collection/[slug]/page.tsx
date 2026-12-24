@@ -24,6 +24,7 @@ import Link from 'next/link';
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
 
@@ -63,6 +64,7 @@ export default async function CollectionPage({
 
   return (
     <PageTransition>
+      <PageTop once />
       <Arrive />
       {/* The crumb, the heading and the banner stand above, in the layout. `scroll-mt-32`: where the screen is too low to hold the
           banner and the list's top, a page number lands on the list, clear of the promo bar and the header. */}
