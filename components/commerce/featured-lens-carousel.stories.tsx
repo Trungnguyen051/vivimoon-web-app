@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, fireEvent } from 'storybook/test';
 import { featuredLenses } from '@/content/mock/products-home';
 import { products } from '@/content/mock';
 import { carouselLabels } from '@/lib/i18n/carousel-labels';
@@ -102,57 +102,87 @@ export const DefaultMobile: Story = {
   },
 };
 
-/** One short lens between two long ones: the tallest text sets where the button and the dots stand. */
+/** A long lens between two shorter ones: the tallest text sets where the button and the dots stand. */
 const unevenSlides = [
   slides[1],
   { ...slides[0], id: 'long', name: 'Lens Sakura Hồng Đào Ánh Nhũ Một Ngày', text: `${slides[0].text} ${slides[1].text} ${slides[0].text}` },
   { ...slides[0], id: 'short', name: 'Aqua', text: 'Trong suốt, đeo một ngày.' },
 ];
 
-/** How wide the band is, 22px high around a dot's middle, where a press lands on that dot and no other. */
+const nextFrame = () => new Promise(requestAnimationFrame);
+
+/** How wide the band is, 24px high around a dot's middle, where a press lands on that dot and no other. */
 const ownArea = (el: HTMLElement) => {
   const { left, width, top, height } = el.getBoundingClientRect();
-  const hit = (dx: number) => [-11, 0, 11].every((dy) => document.elementFromPoint(left + width / 2 + dx, top + height / 2 + dy) === el);
+  const hit = (dx: number) => [-11.5, 0, 11.5].every((dy) => document.elementFromPoint(left + width / 2 + dx, top + height / 2 + dy) === el);
   return Array.from({ length: 81 }, (_, i) => i - 40).filter(hit).length;
 };
 
-/** The dots are one row outside the slides, still on every frame of each move, clear of every slide's button, and easy to press. */
+/** The dots are one row outside the slides, in one place on every frame of a move of each kind, clear of every slide's button, and easy to press. */
 const dotsStandStill: Story['play'] = async ({ canvas, userEvent }) => {
+  await document.fonts.ready;
   const dots = unevenSlides.map((_, i) => dot(canvas, i + 1));
   const row = dots[0].parentElement!;
   await expect(row.closest('[role="group"]')).toBeNull();
   const slidesRow = canvas.getAllByRole('group')[0].parentElement!;
+  const view = slidesRow.parentElement!;
   // A long name or text wraps in its slide; it does not widen it past the window.
-  for (const slide of canvas.getAllByRole('group')) await expect(slide.offsetWidth).toBe(slidesRow.parentElement!.clientWidth);
-  const place = () => { const { x, y } = row.getBoundingClientRect(); return `${Math.round(x)},${Math.round(y)}`; };
-  const start = place();
+  for (const slide of canvas.getAllByRole('group')) await expect(slide.offsetWidth).toBe(view.clientWidth);
 
-  for (const n of [2, 3, 1]) {
+  const press = (n: number) => () => userEvent.click(dots[n - 1]);
+  const swipe = async () => {
+    const { left, top, width } = view.getBoundingClientRect();
+    const at = (part: number) => ({ clientX: left + width * part, clientY: top + 100, button: 0 });
+    await fireEvent.mouseDown(view, at(0.8));
+    for (const part of [0.6, 0.4, 0.2]) { await fireEvent.mouseMove(document, at(part)); await nextFrame(); }
+    await fireEvent.mouseUp(document, at(0.2));
+  };
+  const quickly = async () => { for (const n of [2, 3, 1, 3]) { dots[n - 1].click(); for (let i = 0; i < 4; i++) await nextFrame(); } };
+  const arrow = canvas.queryByRole('button', { name: dict.common.nextSlide });
+  // The row's own width does not squeeze the long mark: 44px on desktop, 40 on a phone.
+  await expect(dots[0].getBoundingClientRect().width).toBe(arrow ? 44 : 40);
+  // Each move, and the lens it ends on. The key is pressed on the dot that the press before it left focused.
+  const moves: [string, () => Promise<void>, number][] = [
+    ['dot', press(2), 2], ['key', () => userEvent.keyboard('{ArrowRight}'), 3], ['swipe', swipe, 1],
+    ...(arrow ? [['arrow', () => userEvent.click(arrow), 2] as [string, () => Promise<void>, number]] : []),
+    ['quick presses', quickly, 3], ['dot back', press(1), 1],
+  ];
+
+  // The test runner turns every transition off (`.storybook/vitest.setup.ts`); the dots' own is part of what must not move the row.
+  for (const d of dots) d.style.setProperty('transition', 'all var(--transition-duration-base) var(--ease-out)', 'important');
+  const place = () => { const { x, y } = row.getBoundingClientRect(); return `${x.toFixed(1)},${y.toFixed(1)}`; };
+  const start = place();
+  for (const [name, move, end] of moves) {
     const places = new Set<string>();
     const slidePlaces = new Set<string>();
-    await userEvent.click(dots[n - 1]);
-    await waitFor(() => {
+    let still = 0;
+    const done = move();
+    // Every frame until the slides have moved and then stood for 10.
+    for (let frame = 0; frame < 300 && still < 10; frame++) {
+      await nextFrame();
       places.add(place());
+      still = slidePlaces.has(slidesRow.style.transform) && slidePlaces.size > 5 ? still + 1 : 0;
       slidePlaces.add(slidesRow.style.transform);
-      expect(slidePlaces.size).toBeGreaterThan(5);
-    }, { interval: 16, timeout: 5000 });
-    await expect([...places]).toEqual([start]);
-    await expect(dots[n - 1]).toHaveAttribute('aria-current', 'true');
-    await expect(dots[n - 1]).toHaveFocus();
-    await expect(dot(canvas, n)).toBe(dots[n - 1]);
-    // The dots to go to each have 24 by 24 of their own, whichever is selected.
-    await waitFor(() => dots.filter((d) => d !== dots[n - 1]).forEach((d) => expect(ownArea(d)).toBeGreaterThanOrEqual(24)));
+    }
+    await done;
+    await expect({ name, places: [...places], moved: slidePlaces.size > 5 }).toEqual({ name, places: [start], moved: true });
+    await expect(dot(canvas, end)).toBe(dots[end - 1]);
+    await expect(dots[end - 1]).toHaveAttribute('aria-current', 'true');
+    if (name.startsWith('dot')) await expect(dots[end - 1]).toHaveFocus();
+    // Each dot to go to has its own 24 by 24.
+    for (const d of dots) if (d !== dots[end - 1]) await expect(ownArea(d)).toBeGreaterThanOrEqual(24);
   }
 
   for (const link of canvas.getAllByRole('link', { name: dict.home.featured.cta })) {
     await expect(link.getBoundingClientRect().bottom).toBeLessThan(row.getBoundingClientRect().top);
   }
+  for (const d of dots) d.style.removeProperty('transition');
   dots[0].blur();
   await restsAtStart(canvas);
 };
 
 /** @summary Use to check that names and texts of different lengths neither move the dots nor run into them at 1440. */
-export const UnevenTextsDesktop: Story = { ...at('desktop'), args: { slides: unevenSlides }, play: dotsStandStill };
+export const UnevenTextsDesktop: Story = { ...at('desktop'), tags: ['!manifest'], args: { slides: unevenSlides }, play: dotsStandStill };
 
 /** @summary Use to check that names and texts of different lengths neither move the dots nor run into them on a phone. */
-export const UnevenTextsMobile: Story = { ...at('mobile'), args: { slides: unevenSlides }, play: dotsStandStill };
+export const UnevenTextsMobile: Story = { ...at('mobile'), tags: ['!manifest'], args: { slides: unevenSlides }, play: dotsStandStill };

@@ -1,4 +1,5 @@
 'use client';
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
@@ -39,7 +40,7 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
 
   return (
     /* The rows: copy, visual, button, then the dots; on desktop copy, button and dots, centred beside the visual. */
-    <div className="grid min-w-0 flex-1 grid-cols-1 grid-rows-[repeat(3,auto)] gap-y-8 min-[1328px]:grid-rows-[1fr_auto_auto_auto_1fr] min-[1328px]:gap-y-0">
+    <div style={{ '--dots': slides.length } as CSSProperties} className="grid min-w-0 flex-1 grid-cols-1 grid-rows-[repeat(3,auto)] gap-y-8 min-[1328px]:grid-rows-[1fr_auto_auto_auto_1fr] min-[1328px]:gap-y-0">
       {/* `clip`, not `hidden`: a focused control in a slide out of view must not scroll the viewport under embla. */}
       <CarouselContent className="row-span-full grid min-w-0 grid-cols-1 grid-rows-subgrid overflow-clip" rowClassName="row-span-full grid auto-cols-[100%] grid-flow-col grid-rows-subgrid">
         {slides.map((s, i) => (
@@ -78,7 +79,8 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
           </CarouselItem>
         ))}
       </CarouselContent>
-      {slides.length > 1 ? <CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 justify-self-center min-[1328px]:col-start-1 min-[1328px]:row-start-4 min-[1328px]:mt-14 min-[1328px]:gap-2 min-[1328px]:justify-self-start" /> : null}
+      {/* Centred, the row keeps the width it has at rest (`TONES.featured` and the gaps): quick presses cut the dots' own move short, and it would shift. */}
+      {slides.length > 1 ? <CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="w-[calc(30px+var(--dots)*10px)] gap-1 justify-self-center lg:max-[1328px]:w-[calc(32px+var(--dots)*12px)] min-[1328px]:col-start-1 min-[1328px]:row-start-4 min-[1328px]:mt-14 min-[1328px]:w-auto min-[1328px]:gap-2 min-[1328px]:justify-self-start" /> : null}
     </div>
   );
 }
