@@ -63,7 +63,7 @@ describe.each([
   beforeEach(() => atWidth(desktop));
   const dict = getDictionary('en');
 
-  it.each(locales)('is titled "Thêm nhanh vào giỏ" in %s', async (locale) => {
+  it.each(locales)('is titled "Xem nhanh sản phẩm" in %s', async (locale) => {
     renderCard(locale);
     await open(locale);
     const title = getDictionary(locale).quickAdd.title;

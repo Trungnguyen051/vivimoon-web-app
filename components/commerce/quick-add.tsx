@@ -22,8 +22,8 @@ const ARROW_CLASS =
 
 /**
  * "Thêm vào giỏ" on a product card or a cart row: quick-add, the kit's Dialog on desktop (Figma
- * 1095:20870, 1095:22102) and its Drawer on mobile (1127:1444, 1127:1969), titled "Thêm nhanh
- * vào giỏ" on both. Its body is the buy box (`AddToCart`); it closes after "Thêm vào giỏ", whose
+ * 1095:20870, 1095:22102) and its Drawer on mobile (1127:1444, 1127:1969), titled "Xem nhanh
+ * sản phẩm" on both. Its body is the buy box (`AddToCart`); it closes after "Thêm vào giỏ", whose
  * picture flies to the header's cart, and after "Mua ngay" (spec #384, #526). No caller gets a variant of its own.
  *
  * @summary The one quick-add of every product card and cart row; on the product page use `AddToCart` itself.
@@ -72,7 +72,6 @@ export function QuickAdd({
       <DrawerTrigger render={trigger}>{label}</DrawerTrigger>
       <DrawerContent closeLabel={dict.common.close} className="max-h-[92dvh]">
         <DrawerHeader>
-          {/* "Thêm nhanh vào giỏ" on every state; the frames' "Xem nhanh sản phẩm" is not followed (spec #384, #315). */}
           <DrawerTitle className="text-body-18 text-neutral-1">{dict.quickAdd.title}</DrawerTitle>
         </DrawerHeader>
         <MobileBody product={product} locale={locale} dict={dict} onClose={close} />

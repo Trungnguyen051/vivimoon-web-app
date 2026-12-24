@@ -493,7 +493,7 @@ export const en = {
     add: 'Add to favorites', addNamed: 'Add {name} to favorites', saveFailed: 'Could not save your favorite. Please try again.',
   },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths. */
-  quickAdd: { title: 'Quick add to cart' },
+  quickAdd: { title: 'Quick view' },
   search: {
     title: 'Search results for “{q}”',
     /** The browser tab with no words searched for. */
