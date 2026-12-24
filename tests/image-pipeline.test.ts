@@ -89,7 +89,7 @@ describe('image pipeline', () => {
     expect(offenders, `import these from '@/assets/…' instead:\n${offenders.join('\n')}`).toEqual([]);
   });
 
-  it('knows an address into public/ in each way it can be written', () => {
+  it('knows an address into public/ from an import, a page and a full address', () => {
     for (const address of ["'/Logo-black.svg'", '`/tier/icon-${tier}.svg`', "'/images/'", '"bg-[url(/images/x.png)]"']) expect(namesPublicFile(address), address).toHaveLength(1);
     for (const other of ["'@/assets/Logo-black.svg'", "'/vi/products'", '`${site}/share.png`', '  // `/x.png`']) expect(namesPublicFile(other), other).toEqual([]);
   });
@@ -97,7 +97,7 @@ describe('image pipeline', () => {
   /** The data's pictures cannot be imported, so their folders carry a lifetime of their own. */
   it("gives the folders of the data's pictures and films a lifetime", async () => {
     const rules = await nextConfig.headers!();
-    for (const folder of ['images', 'videos']) {
+    for (const folder of publicFolders) {
       const rule = rules.find(({ source }) => source === `/${folder}/:path*`);
       expect(rule?.headers, folder).toEqual([{ key: 'Cache-Control', value: expect.stringMatching(/^public, max-age=[1-9]\d*/) }]);
     }
