@@ -95,7 +95,12 @@ function watch({ act, path, parts }) {
       done({ states, places, shift, scrolls, ...window.rose() });
     };
     if (act !== 'tap') history[act]();
-    else document.querySelector('[data-tap]').click();
+    else {
+      // Its mark goes with the tap: a part that stays between pages (the Account Menu) would be tapped again.
+      const link = document.querySelector('[data-tap]');
+      delete link.dataset.tap;
+      link.click();
+    }
     look();
   });
 }

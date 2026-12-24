@@ -40,7 +40,7 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
               </EmptyHeader>
             </Empty>
           ) : (
-            <FavoritesGrid products={products} locale={locale} dict={dict} listId="favorites" className="lg:grid-cols-3" />
+            <FavoritesGrid products={products} locale={locale} dict={dict} listId="favorites" className="lg:grid-cols-3" firstEager />
           )}
         </div>
       </>

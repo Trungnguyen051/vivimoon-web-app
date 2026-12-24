@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
 import { OrderOutline } from '@/components/commerce/account-outlines';
 import { OrderHeading, drawsSteps } from '@/components/commerce/order-detail-view';
+import { OrderStatusPill } from '@/components/commerce/order-status-pill';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { AccountOutlines } from '../../account-loading';
 import { readOrder } from './read-order';
 
@@ -16,10 +18,19 @@ export default async function OrderLayout({ children, params }: { children: Reac
   const order = await readOrder(id);
   // Signed out, nothing: the account layout shows the empty frame with the pop-up (spec #343).
   if (!order) return null;
+  const dict = getDictionary(locale);
+  const status = DISPLAY_STATUS[order.status];
   return (
     <AccountOutlines
       value={{
-        order: <OrderOutline heading={<OrderHeading as="p" order={order} dict={getDictionary(locale)} />} hasSteps={drawsSteps(order.status)} lineCount={order.lines.length} />,
+        order: (
+          <OrderOutline
+            heading={<OrderHeading as="p" order={order} dict={dict} />}
+            pill={<OrderStatusPill status={status} label={dict.orders.display[status]} />}
+            hasSteps={drawsSteps(order.status)}
+            lineCount={order.lines.length}
+          />
+        ),
       }}
     >
       {children}

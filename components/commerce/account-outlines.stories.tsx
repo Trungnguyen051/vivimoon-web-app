@@ -5,6 +5,7 @@ import { changePasswordDict } from '@/features/account-menu/change-password-dict
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { AddressesOutline, FavoritesOutline, OrderOutline, OrdersOutline, ProfileOutline, VouchersOutline } from './account-outlines';
 import { OrderHeading } from './order-detail-view';
+import { OrderStatusPill } from './order-status-pill';
 
 const dict = getDictionary('vi');
 /** Each account page's address under `/account/`, with its outline as the layouts hand it down. */
@@ -15,7 +16,12 @@ const OUTLINES = {
   vouchers: <VouchersOutline title={dict.vouchers.title} />,
   orders: <OrdersOutline title={dict.orders.title} />,
   'orders/order-seed-1': (
-    <OrderOutline heading={<OrderHeading as="p" order={{ code: 'VVM-SEED0001', placedAt: '2026-08-20T03:00:00.000Z' }} dict={dict} />} hasSteps lineCount={1} />
+    <OrderOutline
+      heading={<OrderHeading as="p" order={{ code: 'VVM-SEED0001', placedAt: '2026-08-20T03:00:00.000Z' }} dict={dict} />}
+      pill={<OrderStatusPill status="pending" label={dict.orders.display.pending} />}
+      hasSteps
+      lineCount={1}
+    />
   ),
 };
 type Args = { page: keyof typeof OUTLINES };

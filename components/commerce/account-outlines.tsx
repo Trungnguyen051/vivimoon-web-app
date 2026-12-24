@@ -165,9 +165,11 @@ const CARD = 'border border-neutral-5 bg-white';
  *
  * @summary The outline of an order's page; for the list use `OrdersOutline`.
  */
-export function OrderOutline({ heading, hasSteps, lineCount }: {
+export function OrderOutline({ heading, pill, hasSteps, lineCount }: {
   /** `OrderHeading` as a `p`. */
   heading: ReactNode;
+  /** The order's `OrderStatusPill`: only its size is drawn, as a cancel may have changed the status since. */
+  pill: ReactNode;
   /** `drawsSteps` of the order: a cancelled or returned one has no card of steps. */
   hasSteps: boolean;
   lineCount: number;
@@ -177,8 +179,8 @@ export function OrderOutline({ heading, hasSteps, lineCount }: {
       <Skeleton className="h-6 w-41 lg:h-7 lg:w-45" />
       <div className="flex items-start justify-between gap-4 lg:items-center">
         {heading}
-        {/* As wide as "Chờ xác nhận". */}
-        <Skeleton className="h-5.5 w-25 shrink-0 rounded-full lg:h-7 lg:w-30" />
+        {/* The pill's width decides where the code breaks on a phone. */}
+        <Skeleton className="flex shrink-0 rounded-full *:invisible">{pill}</Skeleton>
       </div>
       {hasSteps ? (
         <div className={cn(CARD, 'rounded-2xl p-4 lg:rounded-[20px] lg:px-8 lg:pt-5 lg:pb-8 lg:shadow-card-1')}>
