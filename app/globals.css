@@ -45,7 +45,7 @@
   --transition-duration-base: 250ms;
   --transition-duration-slow: 400ms;
   --transition-duration-fly-to-cart: 600ms;
-  /* The calm arrival (spec #585): the time, the rise, and the step between two cards. */
+  /* The calm arrival (spec #585): the time, the rise, and the step from one part or card to the next. */
   --transition-duration-arrive: 600ms;
   --arrive-rise: 24px;
   --arrive-step: 70ms;

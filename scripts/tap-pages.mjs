@@ -5,9 +5,9 @@
 import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
 
-/** Each move: the page tapped on, the page the link leads to, and the parts that stand in the same place in its outline and in the page. */
+/** Each move: the page tapped on, the page the link leads to, the start of the address of a link in it (`onward`, to come Back from), and the parts that stand in the same place in its outline and in the page. */
 const MOVES = [
-  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *' },
+  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: '/vi/product/', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *' },
 ];
 const SIZES = [{ width: 375, height: 812 }, { width: 1440, height: 900 }];
 /** How long what is on screen stands before the next answer is let through, so that a frame shows it. */
@@ -16,12 +16,12 @@ const STANDS = 500;
 const GIVE_UP = 8000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** In the page, before its own scripts: `window.rising()` tells whether a marked part (`Arrive`) is drawn faint or below its place now, and `window.rose()` sums up all that were. */
+/** In the page, before its own scripts: `window.noteRise()` notes each marked part (`Arrive`) drawn faint or below its place now and tells whether there is one; `window.rose()` sums them up. */
 function noteRises() {
   /** Each part that rose, with the delay it waited. Not its place frame by frame: on a busy machine WebKit reports an old one as a rise ends. */
   const delays = new Map();
-  const groups = () => ['[data-arrive="true"]', '[data-arrive="each"] > *'].map((selector) => [...document.querySelectorAll(selector)]);
-  window.rising = () => groups().flat().filter((part) => {
+  const GROUPS = { 'single parts': '[data-arrive="true"]', cards: '[data-arrive="each"] > *' };
+  window.noteRise = () => [...document.querySelectorAll(Object.values(GROUPS).join())].filter((part) => {
     const { translate, opacity, animationDelay } = getComputedStyle(part);
     const isRising = parseFloat(translate.split(' ')[1] ?? 0) > 0 || opacity !== '1';
     if (isRising && !delays.has(part)) delays.set(part, parseFloat(animationDelay));
@@ -29,21 +29,29 @@ function noteRises() {
   }).length > 0;
   // Once all stands still, so that each box is the part's own place.
   window.rose = () => ({
-    rose: delays.size,
-    groups: groups().map((group) => {
-      const parts = group.map((part) => {
+    rose: delays.size, fades,
+    groups: Object.entries(GROUPS).map(([name, selector]) => {
+      const parts = [...document.querySelectorAll(selector)].map((part) => {
         const box = part.getBoundingClientRect();
-        return { delay: delays.get(part), top: Math.round(box.top), left: box.left, isInView: box.width > 0 && box.bottom > 0 && box.top < innerHeight };
+        return { delay: delays.get(part), top: Math.round(box.top), left: box.left, isInView: box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth };
       }).sort((a, b) => a.top - b.top || a.left - b.left);
       return {
-        inView: parts.filter(({ isInView }) => isInView).length,
+        name, inView: parts.filter(({ isInView }) => isInView).length,
         // Rose though the first view does not hold it, or did not though it does.
         wrong: parts.filter(({ isInView, delay }) => isInView !== (delay !== undefined)).length,
         delays: parts.flatMap(({ delay }) => delay ?? []),
       };
     }),
   });
-  const look = () => { window.rising(); requestAnimationFrame(look); };
+  // The page fade (`PageTransition`), counted as it begins: a busy machine may draw no frame of it.
+  let fades = 0;
+  const start = document.startViewTransition;
+  document.startViewTransition = function (...how) {
+    const transition = start.apply(this, how);
+    transition.ready.then(() => { fades += document.getAnimations().some(({ effect }) => effect.pseudoElement?.startsWith('::view-transition-new')) ? 1 : 0; }, () => {});
+    return transition;
+  };
+  const look = () => { window.noteRise(); requestAnimationFrame(look); };
   look();
 }
 
@@ -66,7 +74,7 @@ function watch({ act, path, parts }) {
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
       if (state === 'content') { contentAt ??= now; places.content = place(); }
-      if (now - (contentAt ?? start + 14000) < 1000 || (window.rising() && now - start < 20000)) return requestAnimationFrame(look);
+      if (now - (contentAt ?? start + 14000) < 1000 || (window.noteRise() && now - start < 20000)) return requestAnimationFrame(look);
       // WebKit reports no shifts: there the places alone speak.
       const shift = shifts.filter((entry) => entry.startTime > outlineAt).reduce((sum, entry) => sum + entry.value, 0);
       done({ states, places, shift, scroll: Math.round(scrollY), ...window.rose() });
@@ -101,7 +109,7 @@ async function firstPageFaults(browser, base, viewport, move) {
   }
 }
 
-/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead. `isStill`: under reduced motion. */
+/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead, and a second one on the outline. `isStill`: under reduced motion. */
 async function faultsOf(browser, base, viewport, move, { isAhead = false, isStill = false }) {
   const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' });
   const faults = [];
@@ -128,6 +136,8 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
       if (headers['next-router-segment-prefetch']) return route.continue().catch(() => {});
       if (!headers['next-router-prefetch']) {
         await page.locator('main [data-slot="skeleton"]:visible').first().waitFor({ timeout: GIVE_UP }).catch(() => {});
+        // An impatient second tap, on the outline: the page still rises.
+        if (isAhead) await page.evaluate(() => document.querySelector('main').click());
         await wait(STANDS);
       } else if (isAhead) {
         held();
@@ -152,20 +162,25 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     const [outline = [], content = []] = [there.places.outline, there.places.content];
     must(outline.length > 1 && outline.length === content.length, `${outline.length} parts in the outline, ${content.length} in the page`);
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
+    must(there.fades > 0, 'the page fade does not play');
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
-      there.groups.forEach(({ inView, wrong, delays }, i) => {
-        const group = ['single parts', 'cards'][i];
-        must(inView > 0 && wrong === 0, `${group}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
-        must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${group} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
+      there.groups.forEach(({ name, inView, wrong, delays }) => {
+        must(inView > 0 && wrong === 0, `${name}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
+        must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${name} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
       });
     }
 
     const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts });
     must(back.states.filter((state) => state !== 'old page').join() === 'content', `Back shows ${back.states.join(', ')}; not the page alone`);
     must(Math.abs(back.scroll - left) <= 1, `Back lands at ${back.scroll}, not at ${left}`);
-    const { rose } = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
-    must(rose === there.rose, `${rose - there.rose} parts rise after Forward`);
+    const forward = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
+    must(forward.rose === there.rose, `${forward.rose - there.rose} parts rise after Forward`);
+    // Back to the page that rose: `from` marks nothing.
+    const onward = await page.locator(`main a[href^="${move.onward}"]:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
+    const next = await page.evaluate(watch, { act: 'tap', path: onward, parts: move.parts });
+    const again = await page.evaluate(watch, { act: 'back', path: move.to, parts: move.parts });
+    must(again.states.at(-1) === 'content' && again.rose === next.rose, `${again.rose - next.rose} parts rise after Back; it shows ${again.states.join(', ')}`);
   } catch (error) {
     faults.push(`not checked to the end: ${error.message.split('\n')[0]}`);
   }
@@ -183,7 +198,7 @@ try {
       const checks = {
         'opened first': () => firstPageFaults(browser, site.base, viewport, move),
         'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, {}),
-        'tapped during the read-ahead': () => faultsOf(browser, site.base, viewport, move, { isAhead: true }),
+        'tapped during the read-ahead and again on the outline': () => faultsOf(browser, site.base, viewport, move, { isAhead: true }),
         'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, { isStill: true }),
       };
       await Promise.all(Object.entries(checks).map(async ([how, check]) => {
