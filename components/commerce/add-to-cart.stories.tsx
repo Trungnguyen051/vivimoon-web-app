@@ -80,7 +80,7 @@ const pair: Story = {
 };
 /**
  * The page's column is 264px at 1024 wide (249 beside a scrollbar), 623 at 1383 and 624 at 1384, where two eyes of six chips first fit side by side: no
- * chip lies on another or leaves the column, and both labels stay in the switch (#555).
+ * chip lies on another or leaves the column, and the labels stay in the switch (#555) and in the two buttons (#559).
  */
 const pairInEveryColumn: Story = {
   play: async (context) => {
@@ -88,13 +88,14 @@ const pairInEveryColumn: Story = {
     const column = canvasElement.querySelector<HTMLElement>('[data-column]')!;
     const box = (el: Element) => el.getBoundingClientRect();
     const [left, right] = [dict.rx.leftGrid, dict.rx.rightGrid].map((name) => canvas.getByRole('group', { name }));
+    const buttons = [dict.common.buyNow, dict.common.addToCart].map((name) => canvas.getByRole('button', { name }));
     for (const [width, isSideBySide] of [[249, false], [264, false], [440, false], [623, false], [624, true]] as const) {
       column.style.width = `${width}px`;
       await expect(box(left).top === box(right).top).toBe(isSideBySide);
       const end = { left: isSideBySide ? box(right).left : box(column).right, right: box(column).right };
       for (const chip of left.children) await expect(box(chip).right).toBeLessThanOrEqual(end.left);
       for (const chip of right.children) await expect(box(chip).right).toBeLessThanOrEqual(end.right);
-      for (const half of canvas.getByRole('group', { name: dict.pdp.buyAs }).children) await expect(half.scrollWidth).toBeLessThanOrEqual(half.clientWidth);
+      for (const el of [...canvas.getByRole('group', { name: dict.pdp.buyAs }).children, ...buttons]) await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
     }
     column.style.width = '';
     await pair.play!(context);

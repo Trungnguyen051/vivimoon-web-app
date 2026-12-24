@@ -9,7 +9,7 @@ import type { ProductMenu, ProductMenuGroup } from '@/lib/api/schemas/catalog';
 import { Swatch, menuGroupHref, menuValueHref, menuValueId, swatchOf } from './facet-value';
 import { browserMarks, markFiltersHidden } from '@/lib/products/listing-marks';
 import { productListPath } from '@/lib/products/listing-url';
-import { isPlainClick } from '@/lib/orders/back-to-list';
+import { isPlainClick } from '@/lib/utils/plain-click';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 
