@@ -9,7 +9,8 @@ import { lastToast, resetToasts } from '@/tests/toasts';
 import { atWidth } from '@/tests/at-width';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push }) }));
 
 const dict = getDictionary('vi');
 const t = dict.qrPayment;
@@ -42,6 +43,7 @@ describe('QrTransferView', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     replace.mockReset();
+    push.mockReset();
     resetToasts();
     atWidth(true);
   });
@@ -70,6 +72,18 @@ describe('QrTransferView', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: t.paid }));
     expect(sent(fetch)).toEqual({ code: 'VVM-ABC123', action: 'confirm' });
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/vi/checkout/success?code=VVM-ABC123'));
+  });
+
+  it('a shopper who pressed Back before the payment was confirmed keeps the page they are on in the history (#566)', async () => {
+    window.history.replaceState(null, '', '/vi/checkout/qr/VVM-ABC123');
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      window.history.replaceState(null, '', '/vi/cart');
+      return json({ ok: true, data: order() });
+    }));
+    renderAt(0);
+    await userEvent.setup().click(screen.getByRole('button', { name: t.paid }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/vi/checkout/success?code=VVM-ABC123'));
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('"Huỷ đơn hàng" asks first, and "Bỏ qua" keeps the order without sending anything', async () => {

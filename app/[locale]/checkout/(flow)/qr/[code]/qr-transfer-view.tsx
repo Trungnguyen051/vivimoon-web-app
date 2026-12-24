@@ -16,6 +16,7 @@ import { CartTotals } from '@/components/commerce/cart-totals';
 import { useDesktop } from '@/components/commerce/use-desktop';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
+import { stepOnFrom } from '@/lib/utils/step-on';
 import { dropSavedOrder } from '@/lib/checkout/saved-orders';
 import { CheckoutOrderLines } from '../../checkout-order-lines';
 
@@ -61,6 +62,7 @@ export function QrTransferView({
 
   const act = async (action: PaymentAction) => {
     setBusy(true);
+    const stepOn = stepOnFrom(router);
     setError(false);
     const result = await apiRequest<PaymentOrder>('/api/orders/payment', { method: 'POST', body: { code: order.code, action } });
     if (!result.ok) {
@@ -78,10 +80,10 @@ export function QrTransferView({
       // The toast store outlives the page, so the cart shows it on arrival.
       dropSavedOrder(order.code); // the cancelled order is not a purchase
       showToast('success', t.cancelled);
-      router.replace(`/${locale}/cart`);
+      stepOn(`/${locale}/cart`);
       return;
     }
-    router.replace(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
+    stepOn(`/${locale}/checkout/success?code=${encodeURIComponent(order.code)}`);
   };
 
   const { address } = order;

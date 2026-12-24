@@ -19,7 +19,8 @@ import { enter } from '@/tests/enter';
 import { fillCheckoutForm, pick, pickPlace, pickShipping, stubFetch } from '@/tests/support/checkout-helpers';
 
 const replace = vi.fn();
-vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ replace, refresh: vi.fn() }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ usePathname: () => '/en/checkout', useRouter: () => ({ replace, push, refresh: vi.fn() }) }));
 
 const dict = getDictionary('en');
 const t = dict.checkout;
@@ -64,6 +65,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   replace.mockClear();
+  push.mockClear();
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
   useCartStore.setState({ lines: [LINE], hydrated: true, buyNowLine: null });
   useSessionStore.setState({ user: null, status: 'anonymous' });
@@ -376,6 +378,20 @@ describe('Checkout form: placing the order', () => {
     await userEvent.click(pay());
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
     expect(f.mock.calls.filter((c) => c[0] === '/api/orders')).toHaveLength(2);
+  });
+
+  it('a shopper who pressed Back before the order was accepted keeps the page they are on in the history (#566)', async () => {
+    window.history.replaceState(null, '', '/en/checkout');
+    api(() => {
+      window.history.replaceState(null, '', '/en/cart');
+      return json({ ok: true, data: ORDER });
+    });
+    await renderCheckoutPage();
+    await fillCheckoutForm();
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/en/checkout/success?code=VVM-X'));
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('sends a QR order to its transfer page', async () => {

@@ -31,6 +31,7 @@ import { useLocations } from '@/features/locations/use-locations';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items } from '@/lib/analytics/events';
 import { fillCount } from '@/lib/i18n/fill';
+import { stepOnFrom } from '@/lib/utils/step-on';
 import { AddressBook } from '@/components/commerce/address-book';
 import { AddressBookTrigger } from '@/components/commerce/address-book-trigger';
 import { CheckoutOrderLines } from './checkout-order-lines';
@@ -172,6 +173,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   const onSubmit = async (data: CheckoutForm) => {
     if (placing.current) return;
     placing.current = true;
+    const stepOn = stepOnFrom(router);
     const note = data.note?.trim();
     const result = await apiRequest<Order>('/api/orders', {
       method: 'POST',
@@ -203,7 +205,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       paymentMethod: result.data.payment.method,
     });
     // In place of the form: Back must not open one that could place the order again (#566).
-    router.replace(placedOrderPath(result.data, locale));
+    stepOn(placedOrderPath(result.data, locale));
   };
 
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0);
