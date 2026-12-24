@@ -12,7 +12,7 @@ import { ViewTransition } from 'react';
  *
  * The one wrapper: the mobile purchase-path shift extends it here; the card picture morph (#393)
  * rides on it as a named pair inside the page (`components/commerce/picture-morph.tsx`).
- * For an animation inside a page, use its own component, not this wrapper.
+ * For what fades in and rises inside a page after a tap use `Arrive`; for another animation there its own component, not this wrapper.
  *
  * @summary Wraps a page so entering and leaving it fade with a view transition.
  */

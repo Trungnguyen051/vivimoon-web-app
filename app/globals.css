@@ -38,13 +38,17 @@
 }
 
 /* Motion vocabulary (#310): a component names its timing, never a number. Exits are one step
-   shorter than entrances; nothing bounces but the quiz card's springs. Usable as `duration-fast` … `duration-fly-to-cart`,
+   shorter than entrances; nothing bounces but the quiz card's springs. Usable as `duration-fast` … `duration-arrive`,
    `ease-out` (arriving, moving) and `ease-in-out` (leaving, resizing). */
 @theme static {
   --transition-duration-fast: 150ms;
   --transition-duration-base: 250ms;
   --transition-duration-slow: 400ms;
   --transition-duration-fly-to-cart: 600ms;
+  /* The calm arrival (spec #585): the time, the rise, and the step between two cards. */
+  --transition-duration-arrive: 600ms;
+  --arrive-rise: 24px;
+  --arrive-step: 70ms;
   --ease-out: cubic-bezier(.22,1,.36,1);
   --ease-in-out: cubic-bezier(.4,0,.2,1);
   /* The quiz card's throw (#574): the React Bits Stack's springs (stiffness/damping), sampled evenly over the time each takes.
@@ -319,6 +323,17 @@ body:has([data-action-bar]) {
 ::view-transition-group(.picture-morph) {
   animation-duration: var(--transition-duration-slow);
   animation-timing-function: var(--ease-out);
+}
+
+/* What arrives after a tap (spec #585): `Arrive` marks the parts in the first view, gives each its turn, and takes the mark off at the end. */
+[data-arriving] {
+  animation: arrive var(--transition-duration-arrive) var(--ease-out) calc(var(--arrive-turn) * var(--arrive-step)) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 var(--arrive-rise);
+  }
 }
 
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.

@@ -7,6 +7,7 @@ import { SessionSync } from '@/features/session/session-sync';
 import { ToastHost } from '@/features/toast/toast-host';
 import { AuthPopup } from '@/features/auth/auth-popup';
 import { AuthOpener } from '@/features/auth/auth-opener';
+import { ArrivalWatch } from '@/components/layout/arrive';
 import { ConsentBar } from '@/components/layout/consent-bar';
 import { SiteShell } from '@/components/layout/site-shell';
 import { catalog } from '@/lib/api/resources/catalog';
@@ -47,6 +48,7 @@ export default async function LocaleLayout({
     <SiteDocument locale={locale}>
       <ConsentBar locale={locale} dict={dict.consent} privacyLabel={dict.auth.legal.privacy} />
       <SessionSync />
+      <ArrivalWatch />
       {/* Outside the shell, so a toast shows on Home too (spec #343), and before it, so a page that toasts as it mounts is heard. */}
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
       <SiteShell locale={locale} dict={dict} menu={menu} opening={opening}>

@@ -22,6 +22,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import Link from 'next/link';
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
 import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
@@ -62,6 +63,7 @@ export default async function CollectionPage({
 
   return (
     <PageTransition>
+      <Arrive />
       {/* The crumb, the heading and the banner stand above, in the layout. `scroll-mt-32`: where the screen is too low to hold the
           banner and the list's top, a page number lands on the list, clear of the promo bar and the header. */}
       <PageContainer className="scroll-mt-32 pt-0 md:pt-0 lg:pb-20">
@@ -79,13 +81,13 @@ export default async function CollectionPage({
           {/* One toolbar for both widths, ordered per frame: mobile reads "Bộ lọc" and the sort, then the views
               (1253:43386); desktop the views and the sort (1098:70952). The chips sit on the toggle's row on
               desktop and inside the sheet on a phone (1253:51651). */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-y-6 lg:mb-10 lg:gap-y-4">
+          <div data-arrive className="mb-6 flex flex-wrap items-center justify-between gap-y-6 lg:mb-10 lg:gap-y-4">
             <div className="order-1 lg:hidden"><CollectionFiltersSheet dict={dict} locale={l} groups={groups} powers={powers} /></div>
             <ListingSort dict={dict} className="order-2" />
             <ListingViews dict={dict} className="order-3 lg:order-1" />
           </div>
           {products.length === 0 ? (
-            <Empty className="rounded-xl border py-16">
+            <Empty data-arrive className="rounded-xl border py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <SearchLg />

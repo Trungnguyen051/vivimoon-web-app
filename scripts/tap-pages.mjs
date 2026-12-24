@@ -1,5 +1,6 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
-// (spec #585): never an empty page, the outline before the content and of its size, and Back at the same place with no outline.
+// (spec #585): never an empty page, the outline before the content and of its size, the first view rising in part after part, and
+// Back at the same place with no outline. Nothing rises on a visit's first page, after Back or Forward, or under reduced motion.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
@@ -15,7 +16,38 @@ const STANDS = 500;
 const GIVE_UP = 8000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** In the page: does `act`, then notes each frame's state until `path` shows its heading and for a second after. */
+/** In the page, before its own scripts: `window.rising()` tells whether a marked part (`Arrive`) is drawn faint or below its place now, and `window.rose()` sums up all that were. */
+function noteRises() {
+  /** Each part that rose, with the delay it waited. Not its place frame by frame: on a busy machine WebKit reports an old one as a rise ends. */
+  const delays = new Map();
+  const groups = () => ['[data-arrive="true"]', '[data-arrive="each"] > *'].map((selector) => [...document.querySelectorAll(selector)]);
+  window.rising = () => groups().flat().filter((part) => {
+    const { translate, opacity, animationDelay } = getComputedStyle(part);
+    const isRising = parseFloat(translate.split(' ')[1] ?? 0) > 0 || opacity !== '1';
+    if (isRising && !delays.has(part)) delays.set(part, parseFloat(animationDelay));
+    return isRising;
+  }).length > 0;
+  // Once all stands still, so that each box is the part's own place.
+  window.rose = () => ({
+    rose: delays.size,
+    groups: groups().map((group) => {
+      const parts = group.map((part) => {
+        const box = part.getBoundingClientRect();
+        return { delay: delays.get(part), top: Math.round(box.top), left: box.left, isInView: box.width > 0 && box.bottom > 0 && box.top < innerHeight };
+      }).sort((a, b) => a.top - b.top || a.left - b.left);
+      return {
+        inView: parts.filter(({ isInView }) => isInView).length,
+        // Rose though the first view does not hold it, or did not though it does.
+        wrong: parts.filter(({ isInView, delay }) => isInView !== (delay !== undefined)).length,
+        delays: parts.flatMap(({ delay }) => delay ?? []),
+      };
+    }),
+  });
+  const look = () => { window.rising(); requestAnimationFrame(look); };
+  look();
+}
+
+/** In the page: does `act`, then notes each frame's state until `path` shows its heading, for a second after and until nothing rises. */
 function watch({ act, path, parts }) {
   return new Promise((done) => {
     const states = [], shifts = [], places = {};
@@ -34,20 +66,44 @@ function watch({ act, path, parts }) {
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
       if (state === 'content') { contentAt ??= now; places.content = place(); }
-      if (now - (contentAt ?? start + 14000) < 1000) return requestAnimationFrame(look);
+      if (now - (contentAt ?? start + 14000) < 1000 || (window.rising() && now - start < 20000)) return requestAnimationFrame(look);
       // WebKit reports no shifts: there the places alone speak.
       const shift = shifts.filter((entry) => entry.startTime > outlineAt).reduce((sum, entry) => sum + entry.value, 0);
-      done({ states, places, shift, scroll: Math.round(scrollY) });
+      done({ states, places, shift, scroll: Math.round(scrollY), ...window.rose() });
     };
-    if (act === 'back') history.back();
+    if (act !== 'tap') history[act]();
     else document.querySelector('[data-tap]').click();
     look();
   });
 }
 
-/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead. */
-async function faultsOf(browser, base, viewport, move, isAhead) {
-  const context = await browser.newContext({ viewport, isMobile: viewport.width < 1024, hasTouch: viewport.width < 1024, locale: 'vi-VN' });
+const contextOf = async (browser, viewport, options) => {
+  const context = await browser.newContext({ viewport, isMobile: viewport.width < 1024, hasTouch: viewport.width < 1024, locale: 'vi-VN', ...options });
+  await context.addInitScript(noteRises);
+  return context;
+};
+
+/** The page a link leads to, opened as a visit's first page: it stands there from its first frame. */
+async function firstPageFaults(browser, base, viewport, move) {
+  const context = await contextOf(browser, viewport);
+  try {
+    const page = await context.newPage();
+    await page.goto(base + move.to);
+    // React has taken the cards over: a rise would begin now.
+    await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
+    await wait(STANDS);
+    const { rose, groups } = await page.evaluate(() => window.rose());
+    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
+  } catch (error) {
+    return [`not checked to the end: ${error.message.split('\n')[0]}`];
+  } finally {
+    await context.close();
+  }
+}
+
+/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead. `isStill`: under reduced motion. */
+async function faultsOf(browser, base, viewport, move, { isAhead = false, isStill = false }) {
+  const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' });
   const faults = [];
   const must = (isTrue, what) => isTrue || faults.push(what);
   try {
@@ -96,10 +152,20 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
     const [outline = [], content = []] = [there.places.outline, there.places.content];
     must(outline.length > 1 && outline.length === content.length, `${outline.length} parts in the outline, ${content.length} in the page`);
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
+    if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
+    else {
+      there.groups.forEach(({ inView, wrong, delays }, i) => {
+        const group = ['single parts', 'cards'][i];
+        must(inView > 0 && wrong === 0, `${group}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
+        must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${group} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
+      });
+    }
 
     const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts });
     must(back.states.filter((state) => state !== 'old page').join() === 'content', `Back shows ${back.states.join(', ')}; not the page alone`);
     must(Math.abs(back.scroll - left) <= 1, `Back lands at ${back.scroll}, not at ${left}`);
+    const { rose } = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
+    must(rose === there.rose, `${rose - there.rose} parts rise after Forward`);
   } catch (error) {
     faults.push(`not checked to the end: ${error.message.split('\n')[0]}`);
   }
@@ -109,15 +175,20 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
 
 const site = process.argv[2] ? { base: process.argv[2] } : await startSite(process.env.PORT ?? '3932');
 const failures = [];
-let taps = 0;
+let visits = 0;
 try {
   await Promise.all(['chromium', 'webkit'].map(async (name) => {
     const browser = await playwright[name].launch();
     for (const move of MOVES) for (const viewport of SIZES) {
-      await Promise.all([false, true].map(async (isAhead) => {
-        taps++;
-        const faults = await faultsOf(browser, site.base, viewport, move, isAhead);
-        failures.push(...faults.map((fault) => `${move.name}, ${name}, ${viewport.width}, ${isAhead ? 'tapped during the read-ahead' : 'tapped once read ahead'}: ${fault}`));
+      const checks = {
+        'opened first': () => firstPageFaults(browser, site.base, viewport, move),
+        'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, {}),
+        'tapped during the read-ahead': () => faultsOf(browser, site.base, viewport, move, { isAhead: true }),
+        'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, { isStill: true }),
+      };
+      await Promise.all(Object.entries(checks).map(async ([how, check]) => {
+        visits++;
+        failures.push(...(await check()).map((fault) => `${move.name}, ${name}, ${viewport.width}, ${how}: ${fault}`));
       }));
     }
     await browser.close();
@@ -125,5 +196,5 @@ try {
 } finally {
   site.server?.kill();
 }
-console.log(failures.length ? failures.join('\n') : `${taps} taps: the outline, then the page, and Back to the same place`);
+console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, and Back to the same place`);
 process.exitCode = failures.length ? 1 : 0;

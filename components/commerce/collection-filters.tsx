@@ -97,7 +97,7 @@ export function PagePowerBox({ dict, powers }: {
   const closedEarlier = useSessionFlag(pageBoxHidden);
   if (closed || closedEarlier) return null;
   return (
-    <div className="mb-3 lg:hidden">
+    <div data-arrive className="mb-3 lg:hidden">
       <AddressPowerBox
         dict={dict}
         powers={powers}
@@ -375,7 +375,8 @@ export function CollectionFilters({ dict, locale, groups, powers }: {
     };
   }, []);
   return (
-    <div className="flex max-h-full min-h-0 flex-col">
+    // Marked here, not on the frame's `aside`: Base UI stops the animation of its own panel as it mounts.
+    <div data-arrive className="flex max-h-full min-h-0 flex-col">
       <div className="mb-4 shrink-0">
         <AddressPowerBox dict={dict} powers={powers} />
       </div>

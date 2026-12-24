@@ -13,6 +13,7 @@ const TOKENS = {
   'duration-base': '250ms',
   'duration-slow': '400ms',
   'duration-fly-to-cart': '600ms',
+  'duration-arrive': '600ms',
   'ease-out': 'cubic-bezier(.22,1,.36,1)',
   'ease-in-out': 'cubic-bezier(.4,0,.2,1)',
 } as const;
@@ -32,6 +33,7 @@ const CONVERTED = [
   'components/layout/footer.tsx',
   'app/[locale]/home/page.tsx',
   'components/layout/page-transition.tsx',
+  'components/layout/arrive.tsx',
   // Sign-in pop-up and account menu (spec #343).
   'features/toast/toast-host.tsx',
   'features/toast/toast-store.ts',
@@ -172,7 +174,7 @@ const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts', 'components/commerce
 
 const GLOBALS = 'app/globals.css';
 
-const TOKEN_DURATION = /\bduration-(?:fast|base|slow|fly-to-cart)\b/;
+const TOKEN_DURATION = /\bduration-(?:fast|base|slow|fly-to-cart|arrive)\b/;
 const TOKEN_EASE = /\bease-(?:out|in-out)\b/;
 /** `view-transition-name` names an element for the page change (#338); it does not move it. */
 const MOVES = /(?<!-)\btransition(?:-[a-z]+)?\b|\banimate-[a-z[]/;
@@ -284,6 +286,17 @@ describe('motion guard', () => {
     const pageChange = css.match(/::view-transition[^{]*\{[^}]*\}/g) ?? [];
     expect(pageChange.length, 'the page-change rules are found').toBeGreaterThan(0);
     expect(pageChange.join('\n').match(/cubic-bezier|\b\d*\.?\d+m?s\b/g), 'raw duration or easing in the page change').toBeNull();
+  });
+
+  /** The calm arrival (spec #585): the owner's time, rise and step, by name. */
+  it('times what arrives with its tokens', () => {
+    const css = readFileSync(GLOBALS, 'utf8').split('@media (prefers-reduced-motion: reduce)')[0];
+    expect(css).toMatch(/--arrive-rise:\s*24px;/);
+    expect(css).toMatch(/--arrive-step:\s*70ms;/);
+    expect(css.match(/\[data-arriving\]\s*\{([^}]*)\}/)?.[1].trim()).toBe(
+      'animation: arrive var(--transition-duration-arrive) var(--ease-out) calc(var(--arrive-turn) * var(--arrive-step)) backwards;',
+    );
+    expect(css.match(/@keyframes arrive\s*\{([\s\S]*?)\}\s*\}/)?.[1]).toMatch(/opacity:\s*0;\s*translate:\s*0 var\(--arrive-rise\);/);
   });
 
   /** The card picture morph (#393, spec #384): the pair moves over slow, arriving. */
