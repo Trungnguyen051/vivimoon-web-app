@@ -154,7 +154,7 @@ describe('QuizCard (spec #365)', () => {
     it('opens the list at the third press, with the last card still in the air', async () => {
       const user = userEvent.setup();
       show({ look: 'section' });
-      for (const n of [0, 1, 2]) await user.click(press(n));
+      for (const n of quiz.questions.keys()) await user.click(press(n));
       expect(push).toHaveBeenCalledTimes(1);
       expect(thrown()).not.toBeNull();
     });

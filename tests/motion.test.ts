@@ -4,7 +4,7 @@ import { compile } from '@tailwindcss/node';
 import { sourceFiles, isTest, withoutComments } from './source-files';
 
 /**
- * The motion vocabulary (#310, spec #326): six names, defined once in the theme. A component
+ * The motion vocabulary (#310, spec #326): a few names, defined once in the theme. A component
  * says `duration-base ease-in-out`, never a number, so a later change of timing is one edit.
  * The quiz card's three springs (#574) are checked against their physics below.
  */
