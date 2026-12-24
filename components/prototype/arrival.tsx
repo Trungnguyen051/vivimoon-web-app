@@ -6,6 +6,8 @@
 import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Image, { type ImageProps } from 'next/image';
+import { LayoutRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import type { CacheNode } from 'next/dist/shared/lib/app-router-types';
 import { isPlainClick } from '@/lib/utils/plain-click';
 import { COOKIE, SETTINGS, modeOf, type Mode } from './settings';
 
@@ -135,6 +137,29 @@ export function useKnown() {
   if (known.mode !== 'today') return known;
   if (typeof window === 'undefined') return null;
   throw nextBeat(); // thrown, not `use`d: `use` would remember the answered one and draw an empty page
+}
+
+// ---------- A tap while the page is still being read ahead ----------
+const mended = new WeakSet<object>();
+/**
+ * Next 16.3 draws an empty page, not the loading screen, when a tap comes while the link's read-ahead is on its way: that read
+ * ends with `null` for what is behind the loading screen, and React draws a promise of `null` as nothing. Here such a read
+ * waits for the page's own answer instead, so the loading screen (under "today" the old page) stands until then.
+ */
+function mendReads(node: CacheNode) {
+  const read = node.prefetchRsc;
+  if (read instanceof Promise && !mended.has(read)) {
+    const whole = read.then((part) => part ?? node.rsc);
+    mended.add(whole);
+    node.prefetchRsc = whole;
+  }
+  for (const child of Object.values(node.slots ?? {})) mendReads(child);
+}
+/** Above every page: drawn before the parts of a new page are, on every navigation. */
+export function MendReadAhead({ children }: { children: ReactNode }) {
+  const router = use(LayoutRouterContext);
+  if (router) mendReads(router.parentCacheNode);
+  return children;
 }
 
 // ---------- The switch ----------

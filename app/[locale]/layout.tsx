@@ -11,7 +11,7 @@ import { SiteShell } from '@/components/layout/site-shell';
 import { catalog } from '@/lib/api/resources/catalog';
 import { search } from '@/lib/api/resources/search';
 import { siteMetadata } from '@/lib/seo/page-metadata';
-import { ArrivalSwitch } from '@/components/prototype/arrival';
+import { ArrivalSwitch, MendReadAhead } from '@/components/prototype/arrival';
 import { SiteDocument } from '../site-document';
 
 export function generateStaticParams() {
@@ -50,7 +50,7 @@ export default async function LocaleLayout({
       {/* Outside the shell, so a toast shows on Home too (spec #343), and before it, so a page that toasts as it mounts is heard. */}
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
       <SiteShell locale={locale} dict={dict} menu={menu} opening={opening}>
-        {children}
+        <MendReadAhead>{children}</MendReadAhead>
       </SiteShell>
       {/* Outside the shell, so the pop-up shows on Home too (spec #343). */}
       <AuthPopup locale={locale} dict={dict.auth} shared={{ accountMenu: dict.accountMenu, tiers: dict.tiers, voucherTicket: dict.voucherTicket }} closeLabel={dict.common.close} />
