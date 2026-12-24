@@ -5,11 +5,12 @@ import { siteUrl } from "./lib/seo/site-url";
 // A malformed `SITE_URL` stops the build here, by name.
 siteUrl();
 
-// The pictures and films the data names keep their name when the file changes, and nothing can call a kept copy back, so their
-// lifetime is short: a changed file is old for an hour, then for one view at most, as the browser shows its copy and asks behind it.
-// Pictures our own code names are imported instead, and keep for a year (#583).
+// The pictures and films the data names keep their name when the file changes, and nothing can call a kept copy back. So the browser
+// may use its copy for an hour without asking, and after that shows it at once and asks behind it: a changed file is old for that
+// hour, then for one view. The second part is long because the CDN's own copy is up to 31 days old, and the browser counts that age
+// too: with a day there, most photos arrived expired (#583). Pictures our own code names are imported instead, and keep for a year.
 const HOUR = 3600;
-const DATA_FILES = [{ key: "Cache-Control", value: `public, max-age=${HOUR}, stale-while-revalidate=86400` }];
+const DATA_FILES = [{ key: "Cache-Control", value: `public, max-age=${HOUR}, stale-while-revalidate=31536000` }];
 
 const nextConfig: NextConfig = {
   images: {
