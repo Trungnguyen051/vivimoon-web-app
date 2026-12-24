@@ -1,5 +1,6 @@
 import type { Product } from '@/lib/types';
 import type { CartLine, PricedCart, PricedLine } from '@/lib/api/schemas/cart';
+import type { PaymentMethodType } from '@/lib/api/schemas/payments';
 import { cheapestVariant } from '@/lib/products/cheapest-variant';
 
 export interface Ga4Item {
@@ -62,6 +63,13 @@ export function shippingPaid({ total, shipping, appliedVouchers }: Pick<PricedCa
   return Math.min(total, Math.max(0, shipping - off));
 }
 
+/** What is being bought, and its worth. */
+export interface Ga4Basket {
+  currency: string;
+  value: number;
+  items: Ga4Item[];
+}
+
 export type AnalyticsEvent =
   | { name: 'view_item_list'; params: { item_list_id: string; items: Ga4Item[] } }
   | { name: 'select_item'; params: { item_list_id: string; items: Ga4Item[] } }
@@ -69,5 +77,14 @@ export type AnalyticsEvent =
   | { name: 'add_to_cart'; params: { currency: string; value: number; items: Ga4Item[] } }
   | { name: 'remove_from_cart'; params: { currency: string; value: number; items: Ga4Item[] } }
   | { name: 'view_cart'; params: { currency: string; value: number; items: Ga4Item[] } }
-  | { name: 'begin_checkout'; params: { currency: string; value: number; items: Ga4Item[] } }
+  | { name: 'begin_checkout'; params: Ga4Basket }
+  /** The method by its id, which is the same in both languages. */
+  | { name: 'add_shipping_info'; params: Ga4Basket & { shipping_tier: string } }
+  | { name: 'add_payment_info'; params: Ga4Basket & { payment_type: PaymentMethodType } }
+  | { name: 'add_to_wishlist'; params: { items: Ga4Item[] } }
+  /** Only words that `holdsPrivate` lets go. */
+  | { name: 'search'; params: { search_term: string } }
+  /** `phone` is the kind of account, the one kind there is (ADR 0035), never a number. */
+  | { name: 'sign_up'; params: { method: 'phone' } }
+  | { name: 'login'; params: { method: 'phone' } }
   | { name: 'purchase'; params: { transaction_id: string; currency: string; value: number; shipping: number; items: Ga4Item[] } };

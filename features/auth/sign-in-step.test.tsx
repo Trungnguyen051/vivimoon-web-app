@@ -12,10 +12,13 @@ import { useAuthStore } from './auth-store';
 /**
  * The sign-in step in the pop-up (#348): its fields, signing in, refusals and the red line.
  */
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/vi' }));
 
 beforeEach(() => {
+  track.mockClear();
   router.push.mockReset();
   router.refresh.mockReset();
   resetPopup();
@@ -98,6 +101,16 @@ describe('the sign-in step', () => {
 });
 
 describe('signing in', () => {
+  it('that is refused is no sign-in to Google', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(fail({ code: 'wrong_credentials', message: 'x', triesLeft: 4 }, 401)));
+    const dict = renderPopup();
+    open('sign-in');
+    await fillIn(dict);
+    await userEvent.click(submit(dict));
+    await waitFor(() => expect(redLine()).not.toBeEmptyDOMElement());
+    expect(track).not.toHaveBeenCalled();
+  });
+
   it.each(locales)('sets the session, closes, refreshes the page it stays on and shows the green toast in %s', async (locale) => {
     const fetchMock = vi.fn().mockResolvedValue(ok({ user: USER }));
     vi.stubGlobal('fetch', fetchMock);
@@ -108,6 +121,8 @@ describe('signing in', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ identifier: PHONE, password: 'vivimoon123' });
+    // Google is told how, not who.
+    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'login', params: { method: 'phone' } });
     expect(fetchMock.mock.calls[0][0]).toBe('/api/auth/login');
     expect(useSessionStore.getState()).toMatchObject({ user: USER, status: 'authenticated' });
     expect(router.refresh).toHaveBeenCalledOnce();

@@ -14,10 +14,13 @@ import { useAuthStore } from './auth-store';
 /**
  * Sign-up and its code step in the pop-up (#349).
  */
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/vi' }));
 
 beforeEach(() => {
+  track.mockClear();
   router.push.mockReset();
   router.refresh.mockReset();
   resetPopup();
@@ -232,6 +235,8 @@ describe('the code step, after sign-up', () => {
     expect(fetchMock.mock.calls[1][0]).toBe('/api/auth/otp/verify');
     expect(body(fetchMock, 1)).toEqual({ otpId: CHALLENGE.otpId, code: '123456' });
     expect(useSessionStore.getState()).toMatchObject({ user: NEW_USER, status: 'authenticated' });
+    // Google is told how, not who; a sign-up is no sign-in as well.
+    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'sign_up', params: { method: 'phone' } });
     // Nothing ends yet: no toast, no refresh, until the pop-up is left.
     expect(toast()).toBeUndefined();
     expect(router.refresh).not.toHaveBeenCalled();
@@ -326,6 +331,7 @@ describe('a verified code that does not end sign-up', () => {
     await waitFor(() => expect(redLine()).toHaveTextContent(dict.auth.code.failed));
     expect(screen.getByRole('heading', { name: dict.auth.code.title })).toBeInTheDocument();
     expect(useSessionStore.getState().status).toBe('anonymous');
+    expect(track).not.toHaveBeenCalled();
   });
 });
 

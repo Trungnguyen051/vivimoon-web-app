@@ -11,10 +11,13 @@ import { openAuth, useAuthStore } from './auth-store';
 /**
  * Forgot password → code → new password, in the pop-up (#351).
  */
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/vi' }));
 
 beforeEach(() => {
+  track.mockClear();
   router.push.mockReset();
   router.refresh.mockReset();
   resetPopup();
@@ -248,7 +251,18 @@ describe('the new-password step', () => {
     expect(useSessionStore.getState()).toMatchObject({ user: USER, status: 'authenticated' });
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(router.push).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'login', params: { method: 'phone' } });
     expect(screen.getByText(dict.auth.reset.done).closest('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  it('a member who changes their password was signed in already: no sign-in is counted', async () => {
+    const dict = renderPopup();
+    act(() => useSessionStore.getState().setUser(USER));
+    await toNewPassword(dict, RESET_ANSWERS().mockResolvedValueOnce(ok({ user: USER })));
+    await pastePasswords(dict);
+    await userEvent.click(updateButton(dict));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(track).not.toHaveBeenCalled();
   });
 
   it('goes to next after a new password, when the pop-up was opened with one', async () => {

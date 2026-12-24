@@ -12,6 +12,7 @@ import { SearchField } from '@/components/commerce/search-field';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { readRecentSearches, writeRecentSearches } from '@/features/recent-searches/recent-searches';
+import { countAgain } from '@/features/recent-searches/remember-search';
 import { apiRequest } from '@/lib/api/client';
 import { SEARCH_SUGGEST_MIN, type SearchOpening, type SearchSuggestions } from '@/lib/api/schemas/search';
 import type { Locale } from '@/lib/i18n/config';
@@ -352,6 +353,7 @@ export function SearchPanel({ locale, dict, opening, header, onNavigate, trigger
 
   function search(words: string) {
     leave();
+    countAgain(words);
     const href = searchHref(locale, words);
     const shown = new URLSearchParams(window.location.search).get('q')?.trim();
     // The results page already shows these words: only a page load saves them again and fills its field with them.
