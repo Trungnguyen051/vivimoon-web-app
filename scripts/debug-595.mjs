@@ -3,17 +3,7 @@ import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
 const L = '/vi/collection/all-lenses';
 const MOVES = [['home>list', '/vi/products', `main a[href="${L}"]`], ['list>product', L, 'main a[href*="/product/"]']];
-const VARIANTS = {
-  asis: () => {},
-  cssAuto: () => document.head.append(Object.assign(document.createElement('style'), { textContent: 'html{scroll-behavior:auto!important}' })),
-  noAttribute: () => { delete document.documentElement.dataset.scrollBehavior; },
-  noViewTransition: () => { document.startViewTransition = undefined; },
-  popstateAuto: () => addEventListener('popstate', () => {
-    const { style } = document.documentElement;
-    style.scrollBehavior = 'auto';
-    requestAnimationFrame(() => requestAnimationFrame(() => { style.scrollBehavior = ''; }));
-  }),
-};
+const VARIANTS = { asis: () => {} };
 const back = () => new Promise((done) => {
   const old = document.querySelector('main h1'), t0 = performance.now(), seen = [], ev = [];
   const at = () => Math.round(performance.now() - t0), note = (what) => ev.push(`${what}@${at()}:y${Math.round(scrollY)}:h${document.documentElement.scrollHeight}:${old.isConnected ? 'old' : 'new'}`);
@@ -34,7 +24,7 @@ const show = (seen) => `${seen.slice(0, 6).map((s) => s.join(' ')).join(', ')}${
 const site = await startSite('3941');
 await Promise.all(['chromium', 'webkit'].map(async (name) => {
   const browser = await playwright[name].launch();
-  for (const w of [375, 1440]) for (const [variant, change] of Object.entries({ ...VARIANTS, reduced: VARIANTS.asis, otherDocument: null })) await Promise.all(MOVES.map(async ([move, from, link]) => {
+  for (const w of [375, 1440]) for (const [variant, change] of Object.entries({ ...VARIANTS, reduced: VARIANTS.asis })) await Promise.all(MOVES.map(async ([move, from, link]) => {
     const context = await browser.newContext({ viewport: { width: w, height: w > 1000 ? 900 : 812 }, isMobile: w < 1000, hasTouch: w < 1000, locale: 'vi-VN', reducedMotion: variant === 'reduced' ? 'reduce' : 'no-preference' });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -65,6 +55,49 @@ await Promise.all(['chromium', 'webkit'].map(async (name) => {
     console.log(`[DEBUG-595] ${line}`);
     await context.close();
   }));
+  // The scrolls the site makes smooth on purpose, the first one after a Back.
+  const roll = (page) => page.evaluate(() => new Promise((done) => { const seen = [], t0 = performance.now(); const t = () => { const y = Math.round(scrollY); if (seen.at(-1) !== y) seen.push(y); if (performance.now() - t0 < 2000) return requestAnimationFrame(t); done(seen); }; t(); }));
+  for (const reducedMotion of ['no-preference', 'reduce']) for (const [what, from, act] of [
+    ['loyalty look-up after Back', '/vi/loyalty', async (page) => {
+      await page.locator('footer a[href^="/vi/"]:visible').first().evaluate((e) => e.click());
+      await page.waitForFunction(() => location.pathname !== '/vi/loyalty' && document.querySelector('main'));
+      await page.waitForTimeout(500);
+      await page.goBack();
+      const button = page.locator('main button', { hasText: 'Tra cứu hạng' }).last();
+      await button.waitFor();
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      return () => button.evaluate((e) => e.click());
+    }],
+    ['menu group on the list itself', L, async (page) => {
+      await page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
+      await page.locator('header nav button[aria-expanded]').first().hover();
+      const link = page.locator('a[href$="#color"]:visible').first();
+      await link.waitFor();
+      return () => link.evaluate((e) => e.click());
+    }],
+    ['page 2', L, async (page) => {
+      const link = page.locator('main nav a[href*="page=2"]:visible').first();
+      await link.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForTimeout(500);
+      return () => link.evaluate((e) => e.click());
+    }],
+  ]) {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'vi-VN', reducedMotion });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    let line;
+    try {
+      await page.goto(site.base + from);
+      await page.waitForTimeout(700);
+      const go = await act(page), watching = roll(page);
+      await go();
+      const seen = await watching;
+      line = `${seen.length} places: ${seen.slice(0, 6)} ... ${seen.at(-1)}`;
+    } catch (e) { line = `ERROR ${e.message.split('\n').slice(0, 2)}`; }
+    console.log(`[DEBUG-595] PURPOSE ${name} ${reducedMotion} ${what}: ${line}`);
+    await context.close();
+  }
   await browser.close();
 }));
 site.server.kill();

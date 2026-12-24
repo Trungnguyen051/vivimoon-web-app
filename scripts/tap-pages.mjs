@@ -1,5 +1,5 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
-// (spec #585): never an empty page, the outline before the content and of its size, and Back at the same place with no outline.
+// (spec #585): never an empty page, the outline before the content and of its size, and Back at the same place from its first frame with no outline.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
@@ -102,6 +102,7 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
     const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts });
     must(back.states.filter((state) => state !== 'old page').join() === 'content', `Back shows ${back.states.join(', ')}; not the page alone`);
     must(back.scrolls.every((place) => Math.abs(place - left) <= 1), `Back stands at ${back.scrolls.slice(0, 5).join(', ')}${back.scrolls.length > 5 ? ` ... ${back.scrolls.at(-1)}` : ''}; not at ${left} from its first frame`);
+    must(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior) === 'smooth', 'after Back the page no longer scrolls smoothly');
   } catch (error) {
     faults.push(`not checked to the end: ${error.message.split('\n')[0]}`);
   }
