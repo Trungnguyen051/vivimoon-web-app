@@ -4,7 +4,7 @@ import { PageTransition } from '@/components/layout/page-transition';
 export default function Loading() {
   return (
     <PageTransition>
-      <EmptyTitledOutline />
+      <EmptyTitledOutline isLong />
     </PageTransition>
   );
 }

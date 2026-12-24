@@ -11,6 +11,7 @@ const CRUMB = 'main nav[aria-label] a';
  * same place in its outline and in the page, and the groups that rise there. `sides`: 3 leaves out a part's height, which is the
  * text's own. `least`: the least height of the page. `title`: the browser tab's, in the end. `opens`: the button to press first.
  * `isUnlinked`: no page of the sample data links there, so the check adds a link. `isPhoneOnly`: only a phone draws the link.
+ * `isPhoneStill`: a phone's first view holds only what stands above the loading screen, so nothing rises there.
  * `isBrief`: only the two ways that differ from page to page.
  */
 const MOVES = [
@@ -21,7 +22,7 @@ const MOVES = [
   },
   {
     name: 'Article to Knowledge', isBrief: true, from: '/vi/articles/mau-lens-hop-tong-da-vang', to: '/vi/articles', onward: 'header a[href="/vi/home"]',
-    parts: 'main [class*="lg:w-70.5"]:first-child, main .grid-cols-3 > :first-child, main .divide-y > :first-child', rising: ['single parts'],
+    parts: 'main [class*="lg:w-70.5"]:first-child, main .grid-cols-3 > :first-child, main .divide-y > :first-child', sides: 3, isPhoneStill: true, rising: ['single parts'],
   },
   {
     name: 'Knowledge to Article', isBrief: true, from: '/vi/articles', to: '/vi/articles/lens-khoa-am-hay-lens-cho-mat-tho', onward: CRUMB,
@@ -33,7 +34,7 @@ const MOVES = [
   },
   {
     name: 'Support to Guide', isBrief: true, isUnlinked: true, from: '/vi/support', to: '/vi/support/guides/cach-deo-va-thao-lens', onward: CRUMB,
-    parts: 'main h1, main [class*="sm:grid-cols-"]:first-child > :first-child', rising: ['single parts', 'cards'],
+    parts: 'main h1, main [class*="200px_1fr"]:not([class*="200px_1fr"] ~ *) > :first-child', rising: ['single parts', 'cards'],
   },
   {
     name: 'Support to Policy', isBrief: true, from: '/vi/support', to: '/vi/support/policies/returns-warranty', onward: CRUMB,
@@ -135,7 +136,7 @@ async function firstPageFaults(browser, base, viewport, move) {
     await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *, [data-arrive="true"]') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
     await wait(STANDS);
     const { rose, groups } = await page.evaluate(() => window.rose());
-    return [...groups.some(({ name, inView }) => move.rising.includes(name) && inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
+    return [...groups.some(({ name, inView }) => risingOn(viewport, move).includes(name) && inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
   } catch (error) {
     return [`not checked to the end: ${error.message.split('\n')[0]}`];
   } finally {
@@ -143,10 +144,12 @@ async function firstPageFaults(browser, base, viewport, move) {
   }
 }
 
-/** In the page: a link to a page no other links to, taken as Next's own link is. */
+const risingOn = (viewport, move) => (move.isPhoneStill && viewport.width < 1024 ? [] : move.rising);
+
+/** In the page: a link to a page no other links to, taken as Next's own link is. Gone once tapped, or it stands in the next page too. */
 function addLink(to) {
   const link = Object.assign(document.createElement('a'), { href: to, textContent: to });
-  link.addEventListener('click', (event) => { event.preventDefault(); window.next.router.push(to); });
+  link.addEventListener('click', (event) => { event.preventDefault(); link.remove(); window.next.router.push(to); });
   document.querySelector('main').append(link);
   window.next.router.prefetch(to);
 }
@@ -216,7 +219,11 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
       await route.continue().catch(() => {});
     });
     await page.goto(base + move.from);
-    if (move.isUnlinked) await page.evaluate(addLink, move.to);
+    if (move.isUnlinked) {
+      // Not before React has taken the page over: it would find a link the server never sent.
+      await page.waitForFunction(() => Object.keys(document.querySelector('main a') ?? {}).some((key) => key.startsWith('__reactFiber')));
+      await page.evaluate(addLink, move.to);
+    }
     // From where the page stands: what opens may hold it still.
     if (move.opens) {
       await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), down);
@@ -244,7 +251,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     if (move.title) must(await page.waitForFunction((title) => document.title === title, move.title, { timeout: 5000 }).then(() => true, () => false), `the tab reads "${await page.title()}", not "${move.title}"`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
-      there.groups.filter(({ name }) => move.rising.includes(name)).forEach(({ name, inView, wrong, delays }) => {
+      there.groups.filter(({ name }) => risingOn(viewport, move).includes(name)).forEach(({ name, inView, wrong, delays }) => {
         must(inView > 0 && wrong === 0, `${name}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
         must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${name} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
       });
@@ -278,7 +285,7 @@ try {
       visits++;
       failures.push(...(await searchFaults(browser, site.base, viewport)).map((fault) => `Search to Search, ${name}, ${viewport.width}: ${fault}`));
     }));
-    for (const move of MOVES) for (const viewport of move.isPhoneOnly ? [SIZES[0]] : SIZES) {
+    const checkAt = async (move, viewport) => {
       const checks = {
         'opened first': () => firstPageFaults(browser, site.base, viewport, move),
         'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, {}),
@@ -292,6 +299,12 @@ try {
         visits++;
         failures.push(...(await check()).map((fault) => `${move.name}, ${name}, ${viewport.width}, ${how}: ${fault}`));
       }));
+    };
+    // A brief move at both widths at once: four pages a browser, fewer than a whole move opens at one width.
+    for (const move of MOVES) {
+      const sizes = move.isPhoneOnly ? [SIZES[0]] : SIZES;
+      if (move.isBrief) await Promise.all(sizes.map((viewport) => checkAt(move, viewport)));
+      else for (const viewport of sizes) await checkAt(move, viewport);
     }
     await browser.close();
   }));

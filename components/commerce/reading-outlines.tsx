@@ -178,13 +178,14 @@ export function PolicyOutline() {
 
 /**
  * The loading screen of a page that is its title and nothing else (`emptyTitledPage`): the Makeup Looks page and the accessories.
+ * `isLong`: the title takes two lines on a phone.
  *
  * @summary The outline of a title-only page.
  */
-export function EmptyTitledOutline() {
+export function EmptyTitledOutline({ isLong }: { isLong?: boolean }) {
   return (
     <PageContainer aria-hidden className="pb-34 md:pb-38">
-      <Skeleton className="h-9 w-3/5 md:h-10 md:w-100" />
+      <Skeleton className={cn('h-9 w-3/5 md:h-10 md:w-100', isLong && 'max-md:h-18 max-md:w-4/5')} />
     </PageContainer>
   );
 }

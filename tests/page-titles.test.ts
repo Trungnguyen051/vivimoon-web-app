@@ -63,7 +63,7 @@ const TITLES: Record<string, [vi: string | undefined, en: string | undefined, pa
   products: ['Sản phẩm', 'Products'],
   'collection/[slug]': ['Tất cả mẫu lens', 'All lenses', { slug: 'all-lenses' }],
   'product/[slug]': ['Aqua Daily Clear', 'Aqua Daily Clear', { slug: 'aqua-daily-clear' }],
-  articles: ['Kiến thức', 'Knowledge'],
+  'articles/(list)': ['Kiến thức', 'Knowledge'],
   'articles/[slug]': ['5 màu lens phù hợp nhất với tông da vàng Việt Nam 2025', 'The 5 lens colours that suit warm Vietnamese skin tones best in 2025', { slug: 'mau-lens-hop-tong-da-vang' }],
   support: ['Hỗ trợ', 'Support'],
   'support/guides/[slug]': ['Cách đeo và tháo lens cho người mới', 'How to put in and take out lenses, for first-timers', { slug: 'cach-deo-va-thao-lens' }],
