@@ -5,6 +5,10 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
+import boCongThuong from '@/assets/footer/bo-cong-thuong.png';
+import facebook from '@/assets/footer/facebook.svg';
+import instagram from '@/assets/footer/instagram.svg';
+import tiktok from '@/assets/footer/tiktok.svg';
 import { Separator } from '@/components/ui/separator';
 import { ConsentLink } from './consent-bar';
 import { Logo } from './logo';
@@ -30,9 +34,9 @@ export function footerLinks(dict: Dictionary, locale: Locale) {
 
 /** Pictures, not links, until their addresses arrive (spec #326). TikTok's export carries its own frame. */
 const SOCIAL = [
-  { id: 'instagram', src: '/footer/instagram.svg', size: 16, framed: false },
-  { id: 'facebook', src: '/footer/facebook.svg', size: 16, framed: false },
-  { id: 'tiktok', src: '/footer/tiktok.svg', size: 36, framed: true },
+  { id: 'instagram', src: instagram, size: 16, framed: false },
+  { id: 'facebook', src: facebook, size: 16, framed: false },
+  { id: 'tiktok', src: tiktok, size: 36, framed: true },
 ] as const;
 
 /** The frames' off-white (#FAFAF8) for the contact lines and the icon rings; the theme has no token for it. */
@@ -138,7 +142,7 @@ export function Footer({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             <p>{fill(dict.footer.licence, { issuer: COMPANY.licenceIssuer })}</p>
           </div>
           {/* 600x227 export; drawn 48 high on mobile, 80 on desktop. */}
-          <Image src="/footer/bo-cong-thuong.png" alt={dict.footer.badge} width={600} height={227} className="h-12 w-auto lg:h-20" />
+          <Image src={boCongThuong} alt={dict.footer.badge} width={600} height={227} className="h-12 w-auto lg:h-20" />
         </div>
       </div>
     </footer>

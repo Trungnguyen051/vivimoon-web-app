@@ -228,6 +228,12 @@ The About page shows what it is given and holds no text, figure or picture of it
 - Backend decides the figures, how many pictures the opening and the story carry, and every order. The mock returns what the design draws: three figures, four opening pictures, six story pictures, three cards and four beliefs. (`about/page.test.tsx`; `lib/api/resources/editorial/mock.test.ts`, "mockEditorial.getAbout")
 - Vivimoon supplies the 14 pictures. Until they arrive the mock returns a grey stand-in for each.
 
+## Pictures and films
+
+- A picture's or a film's address changes when the file changes (a fingerprint or a version in its name), and one address always answers with the same file. The browser and the image service both keep what an address gave them, so a file replaced under its old address stays old for some shoppers. (#583; `next.config.ts`)
+- Its answer carries a long lifetime: `Cache-Control: public, max-age=31536000, immutable`.
+- Backend names the host the pictures come from. The storefront must allow it in `images.remotePatterns` before the first one can show.
+
 ## Provisional values
 
 These are the mock's placeholders, pending Vivimoon's real rules.

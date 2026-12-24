@@ -13,6 +13,8 @@ import { DAY_MS } from '@/lib/vouchers/wallet';
 import { Button } from '@/components/ui/button';
 import { RadioGroupItem } from '@/components/ui/radio-group';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import ticketStubDesktop from '@/assets/voucher/ticket-stub-desktop.svg';
+import ticketStubMobile from '@/assets/voucher/ticket-stub-mobile.svg';
 
 
 /**
@@ -98,8 +100,8 @@ export function VoucherTicket({
   return (
     <div className={cn('flex w-full', greyed && 'opacity-50', wallet && 'drop-shadow-[0_0_6px_#00000014]')}>
       <div className={cn('relative shrink-0 self-stretch', wallet ? 'w-14' : 'w-[42.89px] lg:w-14', faded && 'opacity-35')}>
-        {wallet ? null : <Image src="/voucher/ticket-stub-mobile.svg" alt="" width={42.89} height={86} className="absolute inset-0 size-full lg:hidden" />}
-        <Image src="/voucher/ticket-stub-desktop.svg" alt="" width={56.02} height={110.09} className={cn('absolute inset-0 size-full', !wallet && 'hidden lg:block')} />
+        {wallet ? null : <Image src={ticketStubMobile} alt="" width={42.89} height={86} className="absolute inset-0 size-full lg:hidden" />}
+        <Image src={ticketStubDesktop} alt="" width={56.02} height={110.09} className={cn('absolute inset-0 size-full', !wallet && 'hidden lg:block')} />
         <Tag01 aria-hidden className={cn('absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 text-primary-3', !wallet && 'hidden lg:block')} />
       </div>
       <div

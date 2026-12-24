@@ -1,13 +1,17 @@
 import Image from 'next/image';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { PageContainer } from '@/components/layout/page-container';
+import points from '@/assets/loyalty/reason-points.svg';
+import discount from '@/assets/loyalty/reason-discount.svg';
+import birthday from '@/assets/loyalty/reason-birthday.svg';
+import lifetime from '@/assets/loyalty/reason-lifetime.svg';
 
 /** The frames' order. The first drawing is smaller than the others and has its own margin in the box. */
 const REASONS = [
-  { id: 'points', size: 89.28, className: 'm-[3.125%] w-[93%]' },
-  { id: 'discount', size: 96, className: 'w-full' },
-  { id: 'birthday', size: 96, className: 'w-full' },
-  { id: 'lifetime', size: 96, className: 'w-full' },
+  { id: 'points', src: points, size: 89.28, className: 'm-[3.125%] w-[93%]' },
+  { id: 'discount', src: discount, size: 96, className: 'w-full' },
+  { id: 'birthday', src: birthday, size: 96, className: 'w-full' },
+  { id: 'lifetime', src: lifetime, size: 96, className: 'w-full' },
 ] as const;
 
 /**
@@ -22,12 +26,12 @@ export function ClubReasons({ dict }: { dict: Dictionary['loyaltyClub']['reasons
       <PageContainer className="flex flex-col gap-5 py-0 md:py-0 lg:gap-10">
         <h2 id="club-reasons" className="text-center text-title-20 text-neutral-1 lg:text-title-32">{dict.title}</h2>
         <ul className="grid grid-cols-2 gap-x-[11px] gap-y-5 lg:grid-cols-4 lg:gap-6">
-          {REASONS.map(({ id, size, className }) => (
+          {REASONS.map(({ id, src, size, className }) => (
             <li key={id} className="flex flex-col items-center gap-2 text-center lg:gap-3.5 lg:px-3 lg:py-2">
               <div className="size-16 lg:size-24">
                 {/* The phone frame draws the 96px box at 63.36px, in a 64px one. */}
                 <div className="size-[63.36px] lg:size-full">
-                  <Image src={`/images/loyalty/reason-${id}.svg`} alt="" width={size} height={size} className={className} />
+                  <Image src={src} alt="" width={size} height={size} className={className} />
                 </div>
               </div>
               {/* `text-wrap`: the frames break lines plainly, where the base style balances headings. */}

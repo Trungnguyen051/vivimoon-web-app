@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
 import { useRouter } from 'next/navigation';
 import { buttonVariants } from '@/components/ui/button';
 import type { Locale } from '@/lib/i18n/config';
@@ -17,12 +17,27 @@ import { productListPath } from '@/lib/products/listing-url';
 import { dropSavedOrder, savedOrders } from '@/lib/checkout/saved-orders';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
+import checkDesktop from '@/assets/success/check-desktop.svg';
+import checkMobile from '@/assets/success/check-mobile.svg';
+import copyDesktop from '@/assets/success/copy-desktop.svg';
+import copyMobile from '@/assets/success/copy-mobile.svg';
+import facebookDesktop from '@/assets/success/facebook-desktop.svg';
+import facebookMobile from '@/assets/success/facebook-mobile.svg';
+import instagramDesktop from '@/assets/success/instagram-desktop.svg';
+import instagramMobile from '@/assets/success/instagram-mobile.svg';
+import tiktokDesktop from '@/assets/success/tiktok-desktop.svg';
+import tiktokMobile from '@/assets/success/tiktok-mobile.svg';
+import gift from '@/assets/success/gift.svg';
+import headphones from '@/assets/success/headphones.svg';
+import zalo from '@/assets/success/zalo.png';
 
 const SOCIALS = ['zalo', 'facebook', 'tiktok', 'instagram'] as const;
+/** The two whose export is the glyph alone, so the page draws the ring. */
+const RINGED = { facebook: { mobile: facebookMobile, desktop: facebookDesktop }, instagram: { mobile: instagramMobile, desktop: instagramDesktop } };
 
-/** A static picture from `public/success`; `lg` pictures show from desktop, `base` ones below it (Figma draws each width's own). */
-function Pic({ src, size, className }: { src: string; size: number; className?: string }) {
-  return <Image src={`/success/${src}`} alt="" width={size} height={size} className={className} />;
+/** A static picture from `assets/success`; `lg` pictures show from desktop, `base` ones below it (Figma draws each width's own). */
+function Pic({ src, size, className }: { src: StaticImageData; size: number; className?: string }) {
+  return <Image src={src} alt="" width={size} height={size} className={className} />;
 }
 const card = 'flex flex-col gap-3 rounded-2xl border border-neutral-5 bg-white p-4 shadow-card-1 lg:flex-row lg:gap-4 lg:rounded-3xl lg:p-6';
 const cardBody = 'flex min-w-0 flex-col gap-3 lg:flex-1 lg:gap-10';
@@ -93,8 +108,8 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
       <section className="flex flex-col items-center gap-3 text-center px-4 py-8 lg:gap-5 lg:px-10 lg:pt-16 lg:pb-12">
         <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:size-24 lg:p-4">
           <span className="flex size-16 items-center justify-center rounded-full bg-primary-1 lg:bg-primary-2">
-            <Pic src="check-mobile.svg" size={28} className="lg:hidden" />
-            <Pic src="check-desktop.svg" size={32} className="max-lg:hidden" />
+            <Pic src={checkMobile} size={28} className="lg:hidden" />
+            <Pic src={checkDesktop} size={32} className="max-lg:hidden" />
           </span>
         </span>
         <h1 className="text-title-20 text-neutral-1 lg:text-title-48">{t.title}</h1>
@@ -104,7 +119,7 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
             <span className="text-neutral-1">#{code}</span>
             <CopyButton
               value={code} label={t.copyCode} copiedLabel={t.copied} className="size-4 lg:size-6"
-              icon={<><Pic src="copy-mobile.svg" size={16} className="lg:hidden" /><Pic src="copy-desktop.svg" size={24} className="max-lg:hidden" /></>}
+              icon={<><Pic src={copyMobile} size={16} className="lg:hidden" /><Pic src={copyDesktop} size={24} className="max-lg:hidden" /></>}
             />
           </p>
         ) : null}
@@ -125,7 +140,7 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
           <div className={cardBody}>
             <div className="flex flex-col gap-1">
               <h2 id="support-card" className={cardTitle}>
-                <Pic src="headphones.svg" size={24} className="shrink-0" />{t.support.title}
+                <Pic src={headphones} size={24} className="shrink-0" />{t.support.title}
               </h2>
               <p className={cardText}>{t.support.body}</p>
             </div>
@@ -134,16 +149,16 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
               {SOCIALS.map((s) => (
                 <span key={s} role="img" aria-label={t.support.channels[s]} className="flex">
                   {s === 'zalo' ? (
-                    <span className={social}><Image src="/success/zalo.png" alt="" width={32} height={32} className="size-6 object-cover lg:size-8" /></span>
+                    <span className={social}><Image src={zalo} alt="" width={32} height={32} className="size-6 object-cover lg:size-8" /></span>
                   ) : s === 'tiktok' ? (
                     <>
-                      <Pic src="tiktok-mobile.svg" size={36} className="lg:hidden" />
-                      <Pic src="tiktok-desktop.svg" size={52} className="max-lg:hidden" />
+                      <Pic src={tiktokMobile} size={36} className="lg:hidden" />
+                      <Pic src={tiktokDesktop} size={52} className="max-lg:hidden" />
                     </>
                   ) : (
                     <span className={social}>
-                      <Pic src={`${s}-mobile.svg`} size={16} className="lg:hidden" />
-                      <Pic src={`${s}-desktop.svg`} size={24} className="max-lg:hidden" />
+                      <Pic src={RINGED[s].mobile} size={16} className="lg:hidden" />
+                      <Pic src={RINGED[s].desktop} size={24} className="max-lg:hidden" />
                     </span>
                   )}
                 </span>
@@ -157,7 +172,7 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
             <div className={cardBody}>
               <div className="flex flex-col gap-1">
                 <h2 id="loyalty-card" className={cardTitle}>
-                  <Pic src="gift.svg" size={24} className="shrink-0" />{loyalty.title}
+                  <Pic src={gift} size={24} className="shrink-0" />{loyalty.title}
                 </h2>
                 {/* The frame clips the body at two lines; the full text stays in the page. */}
                 <p className={cn(cardText, 'line-clamp-2')}>{loyalty.body}</p>

@@ -7,6 +7,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils/cn';
 import { chipPower } from '@/lib/products/rx-ranges';
+import powerBoxEyes from '@/assets/listing/power-box-eyes.svg';
 
 /**
  * "Độ cận của bạn": one kit Select per eye, listing 0 (no power for that eye) and then the powers
@@ -45,7 +46,7 @@ export function PowerBox({ dict, powers, rx, onPick, onClose }: {
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h2 id={titleId} className={cn('flex items-center gap-2 text-neutral-1', onPage ? 'text-body-14' : 'text-body-16')}>
-            <Image src="/images/listing/power-box-eyes.svg" alt="" width={51} height={24} className="h-6 w-[51px]" />
+            <Image src={powerBoxEyes} alt="" width={51} height={24} className="h-6 w-[51px]" />
             {t.title}
           </h2>
           {onPage ? (

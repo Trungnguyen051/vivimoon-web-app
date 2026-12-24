@@ -3,6 +3,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { LoyaltyLookup, Tier } from '@/lib/api/schemas/loyalty';
 import { TierBadge } from '@/components/ui/tier';
 import { cn } from '@/lib/utils/cn';
+import cardCrown from '@/assets/tier/card-crown.svg';
 import { formatMonth } from '@/lib/utils/format';
 
 /**
@@ -41,7 +42,7 @@ export function MemberCard({ tier, tierName, name, phone, memberSince, dict, cla
       className={cn('relative flex flex-col justify-between gap-10 overflow-clip rounded-[28px] p-4 lg:min-h-75 lg:p-8', look.text, className)}
     >
       <Image
-        src="/tier/card-crown.svg"
+        src={cardCrown}
         alt=""
         width={191.559}
         height={134.04}
