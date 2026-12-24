@@ -225,10 +225,11 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
       }
       await route.continue().catch(() => {});
     });
+    // React has taken the page over once a link of it is read ahead; before, it would find an added link the server never sent.
+    const isTakenOver = move.isUnlinked && page.waitForRequest((request) => !!request.headers()['next-router-prefetch']);
     await page.goto(base + move.from);
     if (move.isUnlinked) {
-      // Not before React has taken the page over: it would find a link the server never sent.
-      await page.waitForFunction(() => Object.keys(document.querySelector('main a') ?? {}).some((key) => key.startsWith('__reactFiber')));
+      await isTakenOver;
       await page.evaluate(addLink, move.to);
     }
     // From where the page stands: what opens may hold it still.
