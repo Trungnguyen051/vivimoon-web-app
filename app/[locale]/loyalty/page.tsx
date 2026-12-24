@@ -32,8 +32,7 @@ export default async function LoyaltyPage({ params }: Props) {
   const [own, club] = await Promise.all([readOwn(), loyalty.club()]);
   return (
     <PageTransition>
-      {/* The frames draw the footer straight under the content, without the shell's gap. */}
-      <div data-footer-flush className="flex w-full flex-col">
+      <div className="flex w-full flex-col">
         <LoyaltyView
           // A new server read starts the view again: signing in or out, or the Account Menu's tier card, wins over a phone looked up before.
           key={own === 'failed' ? 'failed' : own ? `${own.phone} ${own.updatedAt}` : 'signed-out'}

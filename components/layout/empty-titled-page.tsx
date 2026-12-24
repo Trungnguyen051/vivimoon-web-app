@@ -31,7 +31,7 @@ export function emptyTitledPage(path: string, titleOf: (dict: Dictionary, search
     const { title } = await read(props);
     return (
       <PageTransition>
-        <PageContainer>
+        <PageContainer className="pb-34 md:pb-38">
           <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
         </PageContainer>
       </PageTransition>

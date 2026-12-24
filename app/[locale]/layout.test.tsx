@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { afterEach, describe, it, expect, onTestFinished, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { defaultLocale, homePath, locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { showToast } from '@/features/toast/toast-store';
@@ -109,13 +109,9 @@ describe('LocaleLayout', () => {
     for (const id of shell) expect(screen.queryByTestId(id)).not.toBeInTheDocument();
   });
 
-  it.each(locales)('puts the footer straight under the page on Home in %s, and keeps the gap above it elsewhere', async (locale) => {
-    await renderAt(locale, `/${locale}/home`);
-    expect(document.querySelector('[data-footer-gap]')).toBeNull();
-    cleanup();
-    await renderAt(locale, `/${locale}/stores`);
-    const gap = document.querySelector('[data-footer-gap]');
-    expect(gap?.nextElementSibling).toBe(screen.getByTestId('footer'));
+  it.each(locales.flatMap((l) => [`/${l}/home`, `/${l}/stores`]))('puts the footer straight under the page on %s (#576)', async (pathname) => {
+    await renderAt(pathname.split('/')[1], pathname);
+    expect(screen.getByRole('main').nextElementSibling).toBe(screen.getByTestId('footer'));
   });
 
   it.each(locales.flatMap((l) => ['/cart', '/checkout', '/checkout/qr/VVM-ABC', '/checkout/success'].map((p) => `/${l}${p}`)))(

@@ -136,8 +136,7 @@ function Beliefs({ content: { title, picture, items }, locale }: SectionProps<'b
  */
 export function AboutView({ about, locale }: { about: About; locale: Locale }) {
   return (
-    // `data-footer-flush`: the footer stands straight under the last section's own bottom padding.
-    <div data-footer-flush className="flex w-full flex-col">
+    <div className="flex w-full flex-col">
       <Opening content={about.opening} locale={locale} />
       <Figures content={about.figures} locale={locale} />
       <Story content={about.story} locale={locale} />

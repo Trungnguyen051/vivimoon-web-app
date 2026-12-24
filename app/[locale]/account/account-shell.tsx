@@ -131,7 +131,7 @@ export function AccountShell({
   }
 
   return (
-    <div className="flex w-full flex-col p-4 lg:flex-row lg:items-start lg:gap-10 lg:p-10">
+    <div className="flex w-full flex-col p-4 pb-8 lg:flex-row lg:items-start lg:gap-10 lg:p-10 lg:pb-20">
       <aside className="hidden w-80 shrink-0 flex-col gap-4 lg:flex">
         {name !== undefined && <ProfileCard name={sessionName ?? name} member={member} locale={locale} dict={dict} />}
         <nav aria-label={dict.navLabel} className="flex flex-col gap-1 rounded-3xl border border-neutral-5 bg-white p-2">

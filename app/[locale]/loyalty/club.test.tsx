@@ -51,12 +51,6 @@ describe('the member club on the Loyalty Lookup page', () => {
     ]);
   });
 
-  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
-  it('marks itself for the footer straight under it, as the frames draw', async () => {
-    await open();
-    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
-  });
-
   it('gives the four reasons in the words of the frames', async () => {
     await open();
     const section = within(screen.getByRole('region', { name: 'Tại sao nên tham gia Vivimoon Club?' }));

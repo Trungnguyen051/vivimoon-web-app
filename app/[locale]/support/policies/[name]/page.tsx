@@ -43,8 +43,7 @@ export default async function PolicyPage(props: PolicyPageProps) {
       {/* The phone draws the title twice, in the bar and above the picture; the second is the H1 at both widths.
           No arrow: the breadcrumb goes back (spec #499, Departs from Figma row 4). */}
       <TitleBar as="p" aria-hidden className="lg:hidden">{title}</TitleBar>
-      {/* `data-footer-flush`: the frames draw the footer straight under the page's own bottom padding. */}
-      <PageContainer data-footer-flush className="pt-6 pb-10 md:px-4 md:pt-6 md:pb-10 lg:px-10 lg:pt-4 lg:pb-24">
+      <PageContainer className="pt-6 pb-10 md:px-4 md:pt-6 md:pb-10 lg:px-10 lg:pt-4 lg:pb-24">
         <Breadcrumb aria-label={dict.common.breadcrumb}>
           {/* The phone's crumb is one grey line of text with a "›" (1358:28156), not the kit's icon and black last step. */}
           <BreadcrumbList className="max-lg:gap-0">

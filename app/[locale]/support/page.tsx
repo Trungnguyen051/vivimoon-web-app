@@ -33,8 +33,7 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
 
   return (
     <PageTransition>
-      {/* `data-footer-flush`: the frames draw the footer straight under the page's own bottom padding. */}
-      <PageContainer data-footer-flush className="flex flex-col gap-6 pt-6 pb-10 md:px-4 md:pt-6 md:pb-10 lg:gap-20 lg:px-10 lg:pt-14 lg:pb-18">
+      <PageContainer className="flex flex-col gap-6 pt-6 pb-10 md:px-4 md:pt-6 md:pb-10 lg:gap-20 lg:px-10 lg:pt-14 lg:pb-18">
         <h1 className="text-title-32 text-neutral-1 lg:text-title-64">{dict.nav.support}</h1>
 
         {policies.length > 0 ? (

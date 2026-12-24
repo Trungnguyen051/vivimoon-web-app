@@ -90,12 +90,6 @@ describe('the About page', () => {
     expect(await generateMetadata(props(locale))).toEqual({ title });
   });
 
-  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
-  it('marks itself for the footer straight under the last section', async () => {
-    await open('vi');
-    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
-  });
-
   it('is not found under an unknown locale', async () => {
     await expect(AboutPage(props('fr'))).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
     await expect(generateMetadata(props('fr'))).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');

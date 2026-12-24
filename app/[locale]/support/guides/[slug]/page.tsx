@@ -85,7 +85,7 @@ export default async function GuidePage({
 
   return (
     <PageTransition>
-      <PageContainer>
+      <PageContainer className="pb-34 md:pb-38">
         <div className="flex flex-col gap-10 py-12">
           <Breadcrumb aria-label={dict.common.breadcrumb}>
             <BreadcrumbList>

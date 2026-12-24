@@ -102,12 +102,6 @@ describe('the Knowledge list', () => {
     ]);
   });
 
-  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
-  it('marks itself for the footer straight under it, as the frames draw', async () => {
-    await open();
-    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
-  });
-
   it('leaves out whole what has nothing in it', async () => {
     vi.spyOn(editorial, 'listArticles').mockResolvedValue({ featured: null, articles: [], total: 0 });
     vi.spyOn(editorial, 'listMakeupLooks').mockResolvedValue([]);
