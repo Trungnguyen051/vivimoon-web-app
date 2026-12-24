@@ -79,7 +79,9 @@ function BarFace({ total, saved, label, href, form, disabled, currency, locale, 
  * With `details`, a phone chevron opens a bottom sheet of the payment rows; the bar stays visible under it.
  * Shared: checkout reuses it with "Thanh toán", submitting its form (`form`). For an action inside a card use `Button`.
  */
-export function StickyActionBar({ details, ...face }: Omit<BarFaceProps, 'detail' | 'onAction'> & {
+export function StickyActionBar({ details, className, ...face }: Omit<BarFaceProps, 'detail' | 'onAction'> & {
+  /** For how the page brings the bar in. */
+  className?: string;
   /** The sheet's rows, drawn by the caller (a `CartTotals` in its `split` form). Absent: no chevron, no sheet. */
   details?: React.ReactNode;
 }) {
@@ -94,7 +96,7 @@ export function StickyActionBar({ details, ...face }: Omit<BarFaceProps, 'detail
     <>
       <div
         data-action-bar=""
-        className={cn(base, 'fixed inset-x-0 bottom-0 z-40 shadow-[0_-2px_6px_#00000014] lg:shadow-[0_-3px_4px_#0000001f]')}
+        className={cn(base, 'fixed inset-x-0 bottom-0 z-40 shadow-[0_-2px_6px_#00000014] lg:shadow-[0_-3px_4px_#0000001f]', className)}
       >
         <BarFace {...face} detail={detail} />
       </div>
