@@ -155,13 +155,15 @@ describe('add_shipping_info and add_payment_info', () => {
   });
 
   it('picked before the first price wait for begin_checkout', async () => {
-    let answer!: (r: Response) => void;
-    api(() => new Promise((resolve) => { answer = resolve; }));
+    // One gate for every request: Strict Mode drops the first one and sends the live one 300 ms later, before or after the gate opens.
+    let answer!: () => void;
+    const gate = new Promise<void>((resolve) => { answer = resolve; });
+    api(() => gate.then(() => json({ ok: true, data: PRICED })));
     await open();
     await choose(first.label);
     await choose(/Cash on delivery/);
     expect(track).not.toHaveBeenCalled();
-    await act(async () => { answer(json({ ok: true, data: PRICED })); });
+    await act(async () => { answer(); });
     await waitFor(() => expect(names()).toEqual(['begin_checkout', 'add_shipping_info', 'add_payment_info']));
   });
 });
