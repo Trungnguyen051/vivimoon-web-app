@@ -7,6 +7,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empt
 import { FavoritesGrid } from './favorites-grid';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { Arrive } from '@/components/layout/arrive';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
@@ -25,6 +26,7 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
 
   return (
     <PageTransition>
+      <PageTop once />
       <Arrive />
       <>
         <div className="flex flex-col gap-4 lg:gap-6">

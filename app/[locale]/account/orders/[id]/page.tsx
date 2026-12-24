@@ -4,6 +4,7 @@ import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { withProducts } from '@/components/commerce/history-lines';
 import { Arrive } from '@/components/layout/arrive';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readOrder } from './read-order';
 import { OrderDetail } from './order-detail';
@@ -36,6 +37,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
 
   return (
     <PageTransition>
+      <PageTop once />
       <Arrive />
       <OrderDetail order={order} lines={lines} locale={locale} dict={dict} />
     </PageTransition>

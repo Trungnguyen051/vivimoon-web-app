@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { Arrive } from '@/components/layout/arrive';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import type { AddressList } from '@/lib/api/schemas/account';
 import { isLocale } from '@/lib/i18n/config';
@@ -20,6 +21,7 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
 
   return (
     <PageTransition>
+      <PageTop once />
       <Arrive />
       <AddressesView list={list} dict={getDictionary(locale)} />
     </PageTransition>

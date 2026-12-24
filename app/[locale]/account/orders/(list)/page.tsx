@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { withProducts } from '@/components/commerce/history-lines';
 import { Arrive } from '@/components/layout/arrive';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import type { OrderList } from '@/lib/api/schemas/orders';
 import { isLocale, type Locale } from '@/lib/i18n/config';
@@ -33,6 +34,7 @@ export default async function OrderHistoryPage({ params, searchParams }: {
 
   return (
     <PageTransition>
+      <PageTop once />
       <Arrive />
       <OrdersView list={rest} cards={cards} tab={tab} locale={locale} dict={dict} />
     </PageTransition>

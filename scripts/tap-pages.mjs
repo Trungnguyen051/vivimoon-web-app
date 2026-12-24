@@ -1,5 +1,5 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
-// (spec #585): never an empty page, the outline before the content and of its size, the first view rising in part after part, and
+// (spec #585): never an empty page, the outline before the content and of its size, the page at its top, the first view rising in part after part, and
 // Back at the same place from its first frame with no outline. Nothing rises on a visit's first page, after Back or Forward, or under reduced motion.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
@@ -7,13 +7,13 @@ import { MEMBER, startSite } from './site-pages.mjs';
 
 /**
  * Each move: the page tapped on, the page the link leads to, a link in it (`onward`, to come Back from), the parts that stand in the
- * same place in its outline and in the page, and the groups that rise there. `isMember`: signed in. `phoneMenu`: on a phone the link is in the menu this button opens.
+ * same place in its outline and in the page, and the groups that rise there. `isMember`: signed in. `isInPhoneMenu`: on a phone the link is in the Account Menu.
  */
 const MOVES = [
   { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
   {
     // The Account Menu's rows stand beside the page on desktop. The title, the tabs and the first order: how many follow is the member's.
-    name: 'Account info to orders', isMember: true, from: '/vi/account/profile', to: '/vi/account/orders', phoneMenu: 'header button[aria-label="Tài khoản của tôi"]', onward: 'main a[href^="/vi/account/orders/"]',
+    name: 'Account info to orders', isMember: true, from: '/vi/account/profile', to: '/vi/account/orders', isInPhoneMenu: true, onward: 'main a[href^="/vi/account/orders/"]',
     parts: 'main [data-slot="title-bar"], main :is([data-tabs], [data-slot="tab-links"]), main [data-tabs] + *, main [data-scroll-away] + ul > li:first-child', rising: ['single parts', 'cards'],
   },
   {
@@ -22,6 +22,8 @@ const MOVES = [
     parts: 'main .items-start > .flex-col:first-child, main [class*="lg:rounded-[20px]"], main [class*=" rounded-[20px]"]', rising: ['single parts'],
   },
 ];
+/** The header's button that opens the Account Menu. */
+const ACCOUNT_BUTTON = 'header button[aria-label="Tài khoản của tôi"]';
 const SIZES = [{ width: 375, height: 812 }, { width: 1440, height: 900 }];
 /** How long what is on screen stands before the next answer is let through, so that a frame shows it. */
 const STANDS = 500;
@@ -123,9 +125,35 @@ async function signIn(base) {
 }
 
 /** Opens the phone's menu, once the site knows the member: before that the button does nothing or asks to sign in. */
-async function openMenu(page, move) {
+async function openMenu(page) {
   await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name, responseEnd }) => name.endsWith('/api/auth/session') && responseEnd > 0));
-  await page.locator(move.phoneMenu).click();
+  await page.locator(ACCOUNT_BUTTON).click();
+}
+
+/**
+ * The Account Menu opened outside the account: its account pages are not read ahead, as that would draw the account's layout, whose
+ * loyalty read spends the member's tier-up notice unseen (#593).
+ */
+async function menuFaults(browser, base, viewport, member) {
+  const context = await contextOf(browser, viewport, {}, member);
+  try {
+    const page = await context.newPage();
+    const readAhead = [];
+    page.on('request', (request) => { if (request.headers()['next-router-prefetch']) readAhead.push(new URL(request.url()).pathname); });
+    await page.goto(`${base}/vi/products`);
+    // The tier card's link stands in the same menu and comes after the rows: once it is read ahead, they would have been.
+    const isCardRead = page.waitForRequest((request) => new URL(request.url()).pathname === '/vi/loyalty' && !!request.headers()['next-router-prefetch'], { timeout: 20000 });
+    await openMenu(page);
+    await page.locator('[role="dialog"] a[href="/vi/account/orders"]').waitFor();
+    await isCardRead;
+    await wait(STANDS);
+    const account = readAhead.filter((path) => path.startsWith('/vi/account'));
+    return account.length ? [`${account.length} reads ahead of account pages (${account[0]})`] : [];
+  } catch (error) {
+    return [`not checked to the end: ${error.message.split('\n')[0]}`];
+  } finally {
+    await context.close();
+  }
 }
 
 /** The page a link leads to, opened as a visit's first page: it stands there from its first frame. */
@@ -146,8 +174,8 @@ async function firstPageFaults(browser, base, viewport, move, member) {
   }
 }
 
-/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead, and a second one on the outline. `isStill`: under reduced motion. */
-async function faultsOf(browser, base, viewport, move, member, { isAhead = false, isStill = false }) {
+/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead, and a second one on the outline. `isStill`: under reduced motion. `down`: how far down the page stands at the tap, instead of with the link in the middle. */
+async function faultsOf(browser, base, viewport, move, member, { isAhead = false, isStill = false, down }) {
   const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' }, move.isMember && member);
   const faults = [];
   const must = (isTrue, what) => isTrue || faults.push(what);
@@ -184,12 +212,14 @@ async function faultsOf(browser, base, viewport, move, member, { isAhead = false
       await route.continue().catch(() => {});
     });
     await page.goto(base + move.from);
-    if (move.phoneMenu && viewport.width < 1024) await openMenu(page, move);
+    if (move.isInPhoneMenu && viewport.width < 1024) await openMenu(page);
     const link = page.locator(`:is(main, [role="dialog"]) a[href="${move.to}"]:visible`).first();
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
     if (!isAhead) await wait(STANDS);
+    if (down) await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), down);
     const left = await page.evaluate(() => Math.round(scrollY));
+    must(!down || left === down, `the page tapped on stands at ${left}, not at ${down}`);
 
     const watching = page.evaluate(watch, { act: 'tap', path: move.to, parts: move.parts });
     tapped();
@@ -240,6 +270,8 @@ try {
         'opened first': () => firstPageFaults(browser, site.base, viewport, move, member),
         'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, member, {}),
         'tapped during the read-ahead and again on the outline': () => faultsOf(browser, site.base, viewport, move, member, { isAhead: true }),
+        // So little that the new page's title, above its loading screen, is still in sight: Next would leave it cut off (#607).
+        'tapped from a little way down': () => faultsOf(browser, site.base, viewport, move, member, { down: 150 }),
         'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, member, { isStill: true }),
       };
       await Promise.all(Object.entries(checks).map(async ([how, check]) => {
@@ -247,6 +279,7 @@ try {
         failures.push(...(await check()).map((fault) => `${move.name}, ${name}, ${viewport.width}, ${how}: ${fault}`));
       }));
     }
+    failures.push(...(await Promise.all(SIZES.map(async (viewport) => (await menuFaults(browser, site.base, viewport, member)).map((fault) => `Account Menu on Products Home, ${name}, ${viewport.width}: ${fault}`)))).flat());
     await browser.close();
   }));
 } finally {

@@ -6,6 +6,7 @@ import { firstParam } from '@/lib/utils/search-params';
 import { EDIT_BIRTHDAY } from '@/features/account-menu/rows';
 import { AccountInfo } from '../account-info';
 import { Arrive } from '@/components/layout/arrive';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
@@ -28,6 +29,7 @@ export default async function AccountPage({ params, searchParams }: {
 
   return (
     <PageTransition>
+      <PageTop once />
       <Arrive />
       {/* Keyed by the target, so "Thêm ngay" pressed on this page opens the form and does not wait for a remount. */}
       <AccountInfo key={edit ?? 'view'} user={user} dict={dict.account} genders={dict.auth.completeProfile.genders} edit={edit} />

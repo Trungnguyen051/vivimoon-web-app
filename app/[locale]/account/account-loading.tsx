@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, type ReactNode } from 'react';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 
 type AccountPage = 'profile' | 'addresses' | 'favorites' | 'vouchers' | 'orders' | 'order';
@@ -23,5 +24,12 @@ export function AccountOutlines({ value, children }: { value: Outlines; children
  * @summary What each account `loading.tsx` draws; the outlines themselves are in `account-outlines.tsx`.
  */
 export function AccountLoading({ page }: { page: AccountPage }) {
-  return <PageTransition>{useContext(OutlinesContext)[page]}</PageTransition>;
+  const outline = useContext(OutlinesContext)[page];
+  return (
+    <PageTransition>
+      {/* The page's own part starts below the frame's top: without it a tap from a little way down keeps that place (#607). */}
+      <PageTop />
+      {outline}
+    </PageTransition>
+  );
 }
