@@ -59,7 +59,13 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
     let held;
     const isHeld = new Promise((resolve) => (held = resolve));
     // The tapped link's own reads: a tile that leads to the same page with a filter has a query, and is left alone.
-    await page.route((url) => url.pathname === move.to && url.searchParams.size === 1 && url.searchParams.has('_rsc'), async (route) => {
+    const isLinksOwn = (url) => url.pathname === move.to && url.searchParams.size === 1 && url.searchParams.has('_rsc');
+    // Not `networkidle`: on a busy machine that comes before the page has begun to read the link.
+    const isRead = page.waitForEvent('requestfinished', (request) => {
+      const headers = request.headers();
+      return isLinksOwn(new URL(request.url())) && !!headers['next-router-prefetch'] && !headers['next-router-segment-prefetch'];
+    }).then(() => true, () => false);
+    await page.route(isLinksOwn, async (route) => {
       const headers = route.request().headers();
       // A link is read ahead in two steps. Before the first, the route's tree, the browser knows of no loading screen, and a tap
       // keeps the old page; it is the second, the loading screen itself, that drew an empty page in Next 16.3.1.
@@ -77,8 +83,8 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
     await page.goto(base + move.from);
     const link = page.locator(`main a[href="${move.to}"]:visible`).first();
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
-    if (isAhead) await Promise.race([isHeld, wait(10000).then(() => { throw new Error('the link was not read ahead'); })]);
-    else await page.waitForLoadState('networkidle');
+    if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
+    if (!isAhead) await wait(STANDS);
     const left = await page.evaluate(() => Math.round(scrollY));
 
     const watching = page.evaluate(watch, { act: 'tap', path: move.to, parts: move.parts });

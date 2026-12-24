@@ -3,6 +3,7 @@ import { expect, screen, waitFor, within } from 'storybook/test';
 import { fill } from '@/lib/i18n/fill';
 import { cookies } from '@storybook/nextjs-vite/headers.mock';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
+import ListingLayout from '@/app/[locale]/collection/[slug]/layout';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { DESKTOP_COOKIE, FILTERS_HIDDEN_COOKIE, QUIZ_CLOSED_COOKIE } from '@/lib/products/listing-marks';
@@ -41,10 +42,8 @@ const at = (query: Record<string, string>, viewport: 'desktop' | 'mobile', marks
       document.cookie = `${mark}=${value ? '1' : '0'}; path=/`;
       cookies().set(mark, value ? '1' : '0');
     }
-    return { page: await CollectionPage({
-      params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }),
-      searchParams: Promise.resolve(query),
-    }) };
+    const params = Promise.resolve({ locale: 'vi', slug: 'all-lenses' });
+    return { page: await ListingLayout({ params, children: await CollectionPage({ params, searchParams: Promise.resolve(query) }) }) };
   }],
   render: (_, { loaded }) => <div>{loaded.page}</div>,
 });
