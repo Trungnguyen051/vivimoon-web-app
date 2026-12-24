@@ -48,6 +48,12 @@ describe('the root layout', () => {
     expect(document.documentElement).toHaveAttribute('lang', locale);
   });
 
+  // Without it the page's smooth scrolling carries over a page change, and a shorter page opens at its end (#573).
+  it('has Next open a new page at its top at once', async () => {
+    await renderAt('vi', '/vi/stores');
+    expect(document.documentElement).toHaveAttribute('data-scroll-behavior', 'smooth');
+  });
+
   // Google's tag, script and preload link alike. jsdom loads neither.
   const googleTags = () => [...document.querySelectorAll('script, link')].filter((tag) => /google/i.test(tag.outerHTML));
 
