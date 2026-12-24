@@ -105,6 +105,7 @@ export function MobileNav({ locale, dict, menu }: { locale: Locale; dict: Dictio
                                   <Link
                                     key={menuValueId(value)}
                                     href={menuValueHref(value, locale)}
+                                    prefetch={false}
                                     onClick={close}
                                     className="flex items-center justify-between text-body-14 text-neutral-1"
                                   >
