@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 import { quiz } from '@/content/mock/quiz';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { QuizCard } from './quiz-card';
@@ -32,17 +32,18 @@ const GRID_CELL: Record<Width, Decorator> = {
 };
 
 /**
- * A story at one question of one look: earlier questions are answered with their first option, then the
- * shown question's number and its options are checked.
+ * A story at one question of one look: earlier questions are answered with their first option, each thrown card landing before
+ * the next answer (#574), then the shown question's number and its options are checked.
  */
 const step = (look: 'section' | 'grid', n: 1 | 2 | 3, width: Width): Story => ({
   globals: { viewport: { value: width } },
   args: look === 'grid' ? { look, onClose: fn(), onDone: fn() } : { look },
   // Full bleed for the section, as on the page: `-m-6` undoes the preview's padding.
   decorators: [look === 'grid' ? GRID_CELL[width] : (Story) => <div className="-m-6"><Story /></div>],
-  play: async ({ canvas, userEvent, args }) => {
+  play: async ({ canvas, canvasElement, userEvent, args }) => {
     for (const question of quiz.questions.slice(0, n - 1)) {
       await userEvent.click(canvas.getByRole('button', { name: question.options[0].label.vi }));
+      await waitFor(() => expect(canvasElement.querySelector('[data-thrown]')).toBeNull(), { timeout: 5000 });
     }
     const question = quiz.questions[n - 1];
     await expect(canvas.getByRole('group', { name: question.prompt.vi })).toHaveTextContent(`0${n}`);

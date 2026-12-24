@@ -1,5 +1,6 @@
 'use client';
 import { create } from 'zustand';
+import { duration, token } from '@/lib/utils/motion-token';
 import { selectCartCount, useCartStore } from './cart-store';
 
 /**
@@ -14,14 +15,6 @@ export const CART_BADGE_HANDLE = 'cart-badge';
  * cart's own count. Only `flyToCart` sets it.
  */
 export const useCartBadgeHold = create<{ held: number | null }>(() => ({ held: null }));
-
-/** A motion token's value, read from the theme (#310), so this file holds no timing of its own. */
-const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-/** A duration token in milliseconds: the built CSS may write it in seconds (`600ms` ships as `.6s`). */
-const duration = (name: string) => {
-  const value = token(`--transition-duration-${name}`);
-  return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);
-};
 
 let flights = 0;
 /** What waits for the badge to show its new number: settled when the last flight in the air lands. */

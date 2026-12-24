@@ -9,8 +9,10 @@ import type { QuizQuestion, TileFilter } from '@/lib/api/schemas/discovery';
 import { filtersHref, productListPath, setFilters } from '@/lib/products/listing-url';
 import { clearQuizClosed, markQuizClosed } from '@/lib/products/listing-marks';
 import { cn } from '@/lib/utils/cn';
+import { duration } from '@/lib/utils/motion-token';
 import { fill } from '@/lib/i18n/fill';
 import { ListingMarksContext } from './use-listing-marks';
+import { throwCard } from './throw-card';
 import { useSetParams } from './use-set-params';
 
 /** The drawn wash behind both looks (Figma `1094:5700`, `1098:71327`). */
@@ -30,6 +32,7 @@ type Look = 'section' | 'grid';
  * product list with every collected filter on, unless `onDone` takes them (the list writes them in
  * place). Two looks: the section on Products Home and the Knowledge list (desktop `1094:5700`, mobile
  * in `1122:169`) and the grid card in the product list (desktop `1098:71327`, mobile in `1253:43357`).
+ * An answer throws its card off the pile (`throwCard`, #574); at rest every step looks as its frame draws it.
  * In the list use `ListingQuizCard`, which writes the answers and the X's mark.
  *
  * @summary The three-question quiz whose answers become filters on the product list.
@@ -63,8 +66,14 @@ export function QuizCard({
     if (answered.current) stepRef.current?.focus();
   }, [step]);
 
-  function answer(filters: TileFilter[]) {
+  // The next question's buttons stand where the pressed one was, so the second press of a double one would answer it too.
+  const answeredAt = useRef(-Infinity);
+
+  function answer(filters: TileFilter[], at: number) {
+    if (at - answeredAt.current < duration('slow')) return;
+    answeredAt.current = at;
     answered.current = true;
+    const thrown = throwCard(stepRef.current!);
     const collected = [...answers, filters];
     if (collected.length < questions.length) {
       setAnswers(collected);
@@ -73,6 +82,8 @@ export function QuizCard({
     const all = collected.flat();
     if (!onDone) {
       router.push(filtersHref(locale, all));
+      // The thrown card leaves a fresh pile while the list opens; where nothing moves, the last question stays.
+      if (thrown) setAnswers([]);
       return;
     }
     setAnswers([]);
@@ -85,7 +96,8 @@ export function QuizCard({
   const intro = { mobile: fill(labels.intro.mobile, count), desktop: fill(section ? labels.intro.section : labels.intro.card, count) };
 
   const stack = (
-    <div className={cn('relative w-full max-w-70', section && 'lg:max-w-none')}>
+    // Above the lenses beside it: the thrown card flies over them.
+    <div className={cn('relative z-10 w-full max-w-70', section && 'lg:max-w-none')}>
       {/* The frames drop the top card of the pile first: the last ones stay to the end. */}
       {BACK_CARDS[look].slice(BACK_CARDS[look].length - (questions.length - 1 - step)).map((tilt) => (
         <div key={tilt} aria-hidden className={cn('absolute inset-0 bg-white', section ? 'rounded-3xl lg:rounded-[40px]' : 'rounded-3xl', tilt)} />
@@ -107,7 +119,7 @@ export function QuizCard({
             <button
               key={option.id}
               type="button"
-              onClick={() => answer(option.filters)}
+              onClick={(event) => answer(option.filters, event.timeStamp)}
               className={cn(
                 'flex items-center gap-1 rounded-lg border border-neutral-4 p-3 text-left text-neutral-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                 // The frames write the first question's options smaller, on the card and on a phone.

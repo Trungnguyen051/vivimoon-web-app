@@ -6,6 +6,7 @@ import { sourceFiles, isTest, withoutComments } from './source-files';
 /**
  * The motion vocabulary (#310, spec #326): six names, defined once in the theme. A component
  * says `duration-base ease-in-out`, never a number, so a later change of timing is one edit.
+ * The quiz card's three springs (#574) are checked against their physics below.
  */
 const TOKENS = {
   'duration-fast': '150ms',
@@ -88,6 +89,7 @@ const CONVERTED = [
   'components/commerce/returns-banner.tsx',
   'components/commerce/returns-banner.stories.tsx',
   'components/commerce/quiz-card.tsx',
+  'components/commerce/throw-card.ts',
   'components/commerce/quiz-card.stories.tsx',
   'stories/products-home-page.stories.tsx',
   'components/ui/tabs.tsx',
@@ -162,10 +164,11 @@ const CONVERTED = [
 ];
 
 /**
- * Two files ask for reduced motion themselves, as the global CSS rule cannot reach what moves there: the flight runs on
- * `Element.animate()` (spec #384, "Reduced motion: no flight and no bump"), and Embla moves the shared carousel's slides by script (#456).
+ * Three files ask for reduced motion themselves, as the global CSS rule cannot reach what moves there: the flight and the quiz's
+ * thrown card (#574) run on `Element.animate()` (spec #384, "Reduced motion: no flight and no bump"), and Embla moves the shared
+ * carousel's slides by script (#456).
  */
-const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts', 'components/ui/carousel.tsx'];
+const OWN_REDUCED_MOTION = ['features/cart/fly-to-cart.ts', 'components/commerce/throw-card.ts', 'components/ui/carousel.tsx'];
 
 const GLOBALS = 'app/globals.css';
 
@@ -187,6 +190,43 @@ describe('motion tokens', () => {
     const variable = rule.match(/var\((--[a-z-]+)\)/)?.[1];
     const resolved = variable ? css.match(new RegExp(`${variable}:([^;}]+)`))?.[1] : rule;
     expect(resolved?.replace(/0\./g, '.')).toContain(value.replace(/\s+/g, ''));
+  });
+});
+
+/**
+ * The quiz card's springs (#574), with the stiffness and damping of the React Bits Stack the owner chose. `fling` stops 94% of the
+ * way out, where that component turns the card round; `tuck` takes over there with the speed the card still has.
+ */
+describe('spring tokens', () => {
+  const css = readFileSync(GLOBALS, 'utf8');
+  const spring = (stiffness: number, damping: number, from: number, speed: number, ms: number) => {
+    const h = 0.00001;
+    const steps = Math.round(ms / 1000 / h);
+    const path = [from];
+    let [x, v] = [from, speed];
+    for (let i = 0; i < steps; i++) {
+      v += (stiffness * (1 - x) - damping * v) * h;
+      x += v * h;
+      path.push(x);
+    }
+    return { at: (part: number) => path[Math.round(part * steps)], speed: v };
+  };
+  const token = (name: string) => ({
+    ms: Number(css.match(new RegExp(`--transition-duration-${name}: (\\d+)ms`))?.[1]),
+    points: css.match(new RegExp(`--ease-${name}: linear\\(([^)]*)\\)`))?.[1].split(',').map(Number) ?? [],
+  });
+  const fling = spring(650, 42, 0, 0, token('fling').ms);
+
+  it.each([
+    ['fling', fling, 0.94],
+    // Measured from the far end home, so the speed outward is backwards.
+    ['tuck', spring(240, 28, 0.06, -fling.speed, token('tuck').ms), 1],
+    ['place', spring(260, 24, 0, 0, token('place').ms), 1],
+  ] as const)('%s follows its spring', (name, path, end) => {
+    const { points } = token(name);
+    expect(points.length).toBeGreaterThan(5);
+    points.forEach((point, i) => expect(point, `point ${i}`).toBeCloseTo(path.at(i / (points.length - 1)), 2));
+    expect(points.at(-1)).toBe(end);
   });
 });
 

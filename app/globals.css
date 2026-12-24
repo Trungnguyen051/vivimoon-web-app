@@ -38,7 +38,7 @@
 }
 
 /* Motion vocabulary (#310): a component names its timing, never a number. Exits are one step
-   shorter than entrances; nothing bounces. Usable as `duration-fast` … `duration-fly-to-cart`,
+   shorter than entrances; nothing bounces but the quiz card's springs. Usable as `duration-fast` … `duration-fly-to-cart`,
    `ease-out` (arriving, moving) and `ease-in-out` (leaving, resizing). */
 @theme static {
   --transition-duration-fast: 150ms;
@@ -47,6 +47,15 @@
   --transition-duration-fly-to-cart: 600ms;
   --ease-out: cubic-bezier(.22,1,.36,1);
   --ease-in-out: cubic-bezier(.4,0,.2,1);
+  /* The quiz card's throw (#574): the React Bits Stack's springs (stiffness/damping), sampled evenly over the time each takes.
+     `fling` 650/42, up to the 94% where the card turns round; `tuck` 240/28 from there, with the speed it still has; `place`
+     260/24, the next card coming forward. `tests/motion.test.ts` checks each against its spring. */
+  --transition-duration-fling: 134ms;
+  --transition-duration-tuck: 446ms;
+  --transition-duration-place: 536ms;
+  --ease-fling: linear(0, .048, .16, .298, .438, .568, .68, .772, .845, .9, .94);
+  --ease-tuck: linear(.06, .057, .116, .207, .313, .42, .52, .611, .69, .757, .812, .857, .893, .921, .943, .96, .972, .981, .988, .993, .996, .998, 1, 1, 1);
+  --ease-place: linear(0, .075, .24, .43, .607, .754, .864, .94, .989, 1.016, 1.028, 1.03, 1.027, 1.022, 1.017, 1.011, 1.007, 1.004, 1.002, 1, 1);
 }
 
 @theme inline {
