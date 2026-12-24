@@ -78,7 +78,7 @@ function AddressPowerBox({ dict, powers, onClose }: { dict: Dictionary; powers: 
 }
 
 /** Set by the mobile page box's X: the box stays hidden on the page until the visit ends. */
-const pageBoxHidden = sessionFlag('vivimoon-power-box-hidden');
+export const pageBoxHidden = sessionFlag('vivimoon-power-box-hidden');
 
 /**
  * The power box on the mobile page, above the toolbar (1253:56250). Its X hides it until the visit

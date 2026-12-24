@@ -16,6 +16,7 @@ import { ListingQuizCard } from '@/components/commerce/quiz-card';
 import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
 import { listingSize, readListingMarks } from '@/lib/products/listing-marks';
 import { cardImage } from '@/lib/products/plp-card';
+import { readCollection } from '@/lib/products/read-collection';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
 import { readSearch, searchHref } from '@/lib/search/search-url';
 import { discovery } from '@/lib/api/resources/discovery';
@@ -33,7 +34,7 @@ import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
 export const generateMetadata = titleFromRead(async ({ params }: { params: Promise<{ locale: string; slug: string }> }) => {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const collection = await catalog.getCollection(slug);
+  const collection = await readCollection(slug);
   if (!collection) notFound();
   return pageMetadata({ locale, path: `/collection/${slug}`, title: collection.title[locale], listed: true });
 });
