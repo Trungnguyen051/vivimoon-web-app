@@ -41,8 +41,8 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
   return (
     /* The rows: copy, visual, button, then the dots; on desktop copy, button and dots, centred beside the visual. */
     <div style={{ '--dots': slides.length } as CSSProperties} className="grid min-w-0 flex-1 grid-cols-1 grid-rows-[repeat(3,auto)] gap-y-8 min-[1328px]:grid-rows-[1fr_auto_auto_auto_1fr] min-[1328px]:gap-y-0">
-      {/* `clip`, not `hidden`: a focused control in a slide out of view must not scroll the viewport under embla. */}
-      <CarouselContent className="row-span-full grid min-w-0 grid-cols-1 grid-rows-subgrid overflow-clip" rowClassName="row-span-full grid auto-cols-[100%] grid-flow-col grid-rows-subgrid">
+      {/* `clip`, not `hidden`: a focused control in a slide out of view must not scroll the viewport under embla. Sideways only: the button's shadow falls below. */}
+      <CarouselContent className="row-span-full grid min-w-0 grid-cols-1 grid-rows-subgrid overflow-visible overflow-x-clip" rowClassName="row-span-full grid auto-cols-[100%] grid-flow-col grid-rows-subgrid">
         {slides.map((s, i) => (
           /* One DOM for both widths: a column on a phone (copy, visual, button); on desktop the copy and button
              beside the visual. The two need 1064px beside the arrows, which a window has from
