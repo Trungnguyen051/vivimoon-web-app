@@ -204,8 +204,9 @@ export function AccountInfo({ user, dict, genders, edit }: {
   return (
     <div className="flex w-full flex-col gap-4 lg:gap-6">
       {title}
-      <form data-arrive onSubmit={save} noValidate className="flex flex-col gap-4 lg:gap-6 lg:rounded-3xl lg:border lg:border-neutral-5 lg:bg-white lg:p-8">
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+      <form onSubmit={save} noValidate className="flex flex-col gap-4 lg:gap-6 lg:rounded-3xl lg:border lg:border-neutral-5 lg:bg-white lg:p-8">
+        {/* Not the whole form: a part that rises carries the fixed bar in it along. */}
+        <div data-arrive className="grid gap-4 lg:grid-cols-2 lg:gap-6">
           <Field>
             <FieldLabel htmlFor={ids.name}>{dict.name}</FieldLabel>
             <Input

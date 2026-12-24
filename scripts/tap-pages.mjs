@@ -156,6 +156,45 @@ async function menuFaults(browser, base, viewport, member) {
   }
 }
 
+/**
+ * "Thêm ngay" in the phone's Account Menu opens the account form as the page arrives: its bar stands on the screen's bottom from its first
+ * frame. A part that rises would carry a fixed bar in it along (#590).
+ */
+async function barFaults(browser, base, member) {
+  const context = await contextOf(browser, SIZES[0], {}, member);
+  try {
+    const page = await context.newPage();
+    // The menu offers it to a member without a birthday, which the seeded one has.
+    await page.route('**/api/auth/session', async (route) => {
+      const response = await route.fetch(), answer = await response.json();
+      await route.fulfill({ response, json: JSON.parse(JSON.stringify(answer, (key, value) => (key === 'dob' ? undefined : value))) });
+    });
+    await page.goto(`${base}/vi/products`);
+    await openMenu(page);
+    await page.locator('[role="dialog"] a[href$="edit=birthday"]').waitFor();
+    const { bars, rose } = await page.evaluate(() => new Promise((done) => {
+      const bars = new Set(), start = performance.now();
+      let seenAt;
+      const look = () => {
+        const now = performance.now(), bar = document.querySelector('main form [data-sticky-bar]');
+        if (bar) { seenAt ??= now; bars.add(Math.round(innerHeight - bar.getBoundingClientRect().bottom)); }
+        if (now - (seenAt ?? start + 14000) < 1000 || (window.noteRise() && now - start < 20000)) return requestAnimationFrame(look);
+        done({ bars: [...bars], rose: window.rose().rose });
+      };
+      document.querySelector('[role="dialog"] a[href$="edit=birthday"]').click();
+      look();
+    }));
+    return [
+      ...rose ? [] : ['nothing rises'],
+      ...bars.join() === '0' ? [] : [`the form's bar stands ${bars.slice(0, 4).join(', then ') || 'nowhere'}${bars.length > 4 ? ` ... ${bars.at(-1)}` : ''} px above the screen's bottom, not on it from its first frame`],
+    ];
+  } catch (error) {
+    return [`not checked to the end: ${error.message.split('\n')[0]}`];
+  } finally {
+    await context.close();
+  }
+}
+
 /** The page a link leads to, opened as a visit's first page: it stands there from its first frame. */
 async function firstPageFaults(browser, base, viewport, move, member) {
   const context = await contextOf(browser, viewport, {}, move.isMember && member);
@@ -280,6 +319,7 @@ try {
       }));
     }
     failures.push(...(await Promise.all(SIZES.map(async (viewport) => (await menuFaults(browser, site.base, viewport, member)).map((fault) => `Account Menu on Products Home, ${name}, ${viewport.width}: ${fault}`)))).flat());
+    failures.push(...(await barFaults(browser, site.base, member)).map((fault) => `Account Menu to the account form, ${name}, 375: ${fault}`));
     await browser.close();
   }));
 } finally {
