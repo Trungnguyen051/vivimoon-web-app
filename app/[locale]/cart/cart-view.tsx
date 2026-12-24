@@ -8,6 +8,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { CartLine, PricedLine } from '@/lib/api/schemas/cart';
 import type { Accessory, Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
+import { useHandover } from '@/features/cart/use-handover';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
 import { useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
@@ -28,6 +29,7 @@ import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items, itemsValue } from '@/lib/analytics/events';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
+import { cn } from '@/lib/utils/cn';
 
 export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   locale: Locale; dict: Dictionary; accessories?: Accessory[];
@@ -38,6 +40,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     lines, tickedLines, hydrated, count, currency, updateQty, remove, clear, edit, tick, tickAll,
     voucherCode, setVoucherCode,
   } = useCart();
+  const handover = useHandover(!hydrated);
   const sessionStatus = useSessionStore((s) => s.status);
   // Guest→member cart merge (spec §9): lines already survive login (the
   // cart lives in localStorage, untouched by auth), so re-pricing on a
@@ -115,24 +118,29 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   // flashes the empty state for a frame on load.
   if (!hydrated) {
     return (
-      <PageContainer>
-        <div className="space-y-8">
-          <Skeleton className="h-9 w-48" />
-          <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
-            <div className="space-y-6">
-              <Skeleton className="h-32 w-full" />
-              <Skeleton className="h-32 w-full" />
-            </div>
-            <Skeleton className="h-64 w-full" />
+      // The key gives the content an element of its own: it could not fade in on the skeleton's.
+      <PageContainer key="skeleton" className="lg:pb-20">
+        {/* The boxes of a cart with one line, before its price: nothing moves at the handover (#594). */}
+        <Skeleton className="mb-6 h-7.5 w-48 lg:h-17 lg:w-80" />
+        <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
+          <div>
+            <Skeleton className="mb-4 h-10.25" />
+            <Skeleton className="h-45.25 lg:h-41.75" />
+          </div>
+          <div className="flex flex-col gap-6">
+            <Skeleton className="h-37.5 lg:h-46.5" />
+            <Skeleton className="h-50.25 lg:h-75.75" />
           </div>
         </div>
+        <Skeleton className="mt-10 mb-4 h-7.5 w-48 lg:mt-20 lg:mb-10 lg:h-17 lg:w-80" />
+        <Skeleton className="h-88.5 lg:h-122.5" />
       </PageContainer>
     );
   }
 
   if (lines.length === 0) {
     return (
-      <PageContainer className="lg:pb-20">
+      <PageContainer className={cn('lg:pb-20', handover)}>
         <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{fill(dict.cart.titleCount, { count: 0 })}</h1>
         {/* As 1131:7777 and 1098:69992 draw it. The way on opens the product list (ADR 0033). */}
         <div className="flex flex-col items-center gap-3 py-10 lg:gap-6 lg:pb-20 lg:pt-6">
@@ -163,7 +171,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   return (
     <>
       {/* Departs from the frame on purpose (#576): no spacer for the bar here (1131:8645), as its room is kept under the footer. */}
-      <PageContainer className="lg:pb-20">
+      <PageContainer className={cn('lg:pb-20', handover)}>
         <h1 className="pb-6 text-title-20 lg:text-title-48">
           {fill(dict.cart.titleCount, { count })}
         </h1>
@@ -261,6 +269,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
       {/* The only way on. Disabled with nothing ticked, with a ticked line no longer sold, and while the total shown is not current (#299, ADR 0038). */}
       <StickyActionBar
+        className={handover}
         total={result?.total ?? null} saved={result?.saved ?? 0}
         label={dict.cart.orderButton} href={`/${locale}/checkout`}
         disabled={tickedLines.length === 0 || unavailableKeys.size > 0 || isPending || isError}

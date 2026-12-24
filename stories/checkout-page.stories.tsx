@@ -10,6 +10,7 @@ import { formatPrice } from '@/lib/utils/format';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
 import type { CartLine } from '@/features/cart/cart.types';
+import { answersNothing, handsOver } from './handover';
 
 const dict = getDictionary('vi');
 const t = dict.checkout;
@@ -55,6 +56,28 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+/** The page as it opens: the saved cart and the session are not read yet. */
+const notReadYet: NonNullable<Story['beforeEach']> = (context) => {
+  answersNothing(context);
+  checkingOut(null)();
+  useSessionStore.setState({ status: 'unknown' });
+  useCartStore.setState({ hydrated: false });
+};
+
+/** @summary The checkout's skeleton while the saved cart is read, at 1440; it fades to the form and nothing moves. */
+export const LoadingDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  beforeEach: notReadYet,
+  play: handsOver,
+};
+
+/** @summary The checkout's skeleton while the saved cart is read, on a phone. */
+export const LoadingMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: notReadYet,
+  play: handsOver,
+};
 
 /** The order summary has the server's price: the lens pair's line total is on the page. */
 const priced: NonNullable<Story['play']> = async ({ canvas }) => {

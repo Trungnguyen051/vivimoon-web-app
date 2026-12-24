@@ -7,6 +7,7 @@ import { ChevronDown, ChevronUp } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { useCart } from '@/features/cart/use-cart';
+import { useHandover } from '@/features/cart/use-handover';
 import { useBuyNow } from '@/features/cart/use-buy-now';
 import { useCartStore } from '@/features/cart/cart-store';
 import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
@@ -30,6 +31,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useLocations } from '@/features/locations/use-locations';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items, type AnalyticsEvent, type Ga4Basket } from '@/lib/analytics/events';
+import { cn } from '@/lib/utils/cn';
 import { fillCount } from '@/lib/i18n/fill';
 import { stepOnFrom } from '@/lib/utils/step-on';
 import { AddressBook } from '@/components/commerce/address-book';
@@ -70,6 +72,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const isBuyNow = buyNowLine !== null;
+  const isWaiting = !hydrated && !isBuyNow;
+  const handover = useHandover(isWaiting);
   // The cart's pick belongs to the cart's lines: Buy Now prices and places with no code, so the best Voucher applies (Cart review, finding 15).
   const voucherCode = isBuyNow ? undefined : cartVoucherCode;
   // Memoized: `lines` is a dependency of usePricedCart's price-fetch effect.
@@ -237,17 +241,26 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     </CartSummaryCard>
   );
   // The cart lives on the device until it is read; the page waits in its new layout (spec #411).
-  if (!hydrated && !isBuyNow) {
+  if (isWaiting) {
     return (
-      <PageContainer className="py-5 lg:pt-10">
-        <Skeleton className="mb-6 h-8 w-40 lg:h-12 lg:w-64" />
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
-          <div className="flex flex-col gap-6">
-            <Skeleton className="h-64 w-full" />
-            <Skeleton className="h-32 w-full" />
-            <Skeleton className="h-40 w-full" />
+      // The key gives the content an element of its own: it could not fade in on the skeleton's.
+      <PageContainer key="skeleton" className="pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20">
+        {/* The boxes of a checkout with one line, before its price: nothing moves at the handover (#594). */}
+        <Skeleton className="mb-2 h-7.5 w-40 lg:mb-6 lg:h-17 lg:w-64" />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
+          <div className="flex flex-col gap-4 lg:gap-0">
+            <Skeleton className="h-36.75 lg:hidden" />
+            <div className="flex flex-col gap-12 py-5 lg:gap-10 lg:py-0">
+              {/* Contact, shipping, payment. */}
+              {['h-128 lg:h-117', 'h-32 lg:h-20.5', 'h-49.5 lg:h-65.5'].map((body) => (
+                <div key={body} className="flex flex-col gap-3 lg:gap-6">
+                  <Skeleton className="h-7 w-52 lg:h-10 lg:w-80" />
+                  <Skeleton className={body} />
+                </div>
+              ))}
+            </div>
           </div>
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-51.75 lg:h-114" />
         </div>
       </PageContainer>
     );
@@ -257,7 +270,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     <>
     {/* Departs from the frame on purpose (#576): no spacer for the bar here (1133:8708), as its room is kept under the footer.
         A phone's last card has its own 20. */}
-    <PageContainer className="pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20">
+    <PageContainer className={cn('pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20', handover)}>
       <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{t.title}</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-0">
@@ -305,6 +318,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     </PageContainer>
 
     <StickyActionBar
+      className={handover}
       total={priced?.total ?? null} saved={priced?.saved ?? 0}
       label={t.pay} form="checkout-form"
       disabled={isSubmitting || accepted || hasUnavailableLines || priceNotCurrent}
