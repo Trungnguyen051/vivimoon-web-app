@@ -47,14 +47,14 @@ async function until(ready: () => boolean, what: string) {
 }
 
 /**
- * The story has painted something: the page holds visible text or an image-like element.
+ * The story has painted something: the page holds visible text, an image-like element or a skeleton (a loading screen is nothing else).
  * Checked on the whole page, not the story's wrapper, because pop-ups portal out of it.
  */
 function storyDrawn() {
   return [...document.body.querySelectorAll('*')].some((el) => {
     const box = el.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return false;
-    return el.matches('img, svg, input, button') || [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+    return el.matches('img, svg, input, button, [data-slot="skeleton"]') || [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
   });
 }
 

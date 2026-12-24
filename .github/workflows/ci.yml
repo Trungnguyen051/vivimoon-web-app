@@ -86,16 +86,22 @@ jobs:
   pages:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # The image holds the browsers that tap. Pinned as in `pictures`: the two move together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/install
         with:
-          flavour: runner
+          flavour: playwright-container
       - name: Build
         run: npm run build
       - name: Every page renders on the server
         run: node scripts/smoke-pages.mjs
+      - name: A tap shows the outline, then the page
+        run: node scripts/tap-pages.mjs
 
   # Every story is a screenshot test (#269), and its play function and accessibility check run here too (#398):
   # `.storybook/preview.tsx` sets `a11y.test: 'error'`, so a story with an axe violation fails.

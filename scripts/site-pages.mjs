@@ -1,4 +1,4 @@
-// What the two scripts that walk the built site share (`npm run build` first): every page's addresses, and a server to ask them from.
+// What the three scripts that walk the built site share (`npm run build` first): every page's addresses, and a server to ask them from.
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';

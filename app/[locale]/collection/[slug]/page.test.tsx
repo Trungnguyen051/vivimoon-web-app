@@ -3,14 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
-import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
-import { isRedirectError } from 'next/dist/client/components/redirect-error';
+import ListingLayout from './layout';
 import CollectionPage from './page';
-import SearchPage from '../../search/page';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
-import { mockSearch } from '@/lib/api/resources/search/mock';
 import { LISTING_PAGE_SIZE, LISTING_SORTS, type Product } from '@/lib/api/schemas/catalog';
 import { CARD_VIEWS, cardImage } from '@/lib/products/plp-card';
 import { DELETED_COLLECTION_SLUGS } from '@/tests/deleted-collections';
@@ -39,17 +36,15 @@ vi.mock('next/navigation', async (importOriginal) => ({
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-/** The page as the server renders it at an address, with the real dictionary and the mock catalog. */
+/** The page in its layout, as the server renders it at an address, with the real dictionary and the mock catalog. */
 async function drawn(address: string, locale: 'vi' | 'en') {
   const url = new URL(address, 'https://vivimoon.test');
   search = url.search;
   pathname = url.pathname;
   const slug = url.pathname.split('/collection/')[1];
   const searchParams: SearchParams = Object.fromEntries(url.searchParams);
-  return CollectionPage({
-    params: Promise.resolve({ locale, slug }),
-    searchParams: Promise.resolve(searchParams),
-  });
+  const params = Promise.resolve({ locale, slug });
+  return ListingLayout({ params, children: await CollectionPage({ params, searchParams: Promise.resolve(searchParams) }) });
 }
 
 async function open(address: string, locale: 'vi' | 'en' = 'vi') {
@@ -57,17 +52,6 @@ async function open(address: string, locale: 'vi' | 'en' = 'vi') {
   const view = render(await drawn(address, locale));
   // `answer` is the server's to a refresh: the page again, over the one on screen.
   return { ...view, answer: async () => view.rerender(await drawn(address, locale)) };
-}
-
-/** Where the page forwards an address to, or null when it opens there. */
-async function forwarded(address: string, locale: 'vi' | 'en'): Promise<string | null> {
-  try {
-    await open(address, locale);
-    return null;
-  } catch (error) {
-    if (isRedirectError(error)) return getURLFromRedirectError(error);
-    throw error;
-  }
 }
 
 /** The lenses the grid shows, in order, by the product page each card opens. */
@@ -100,10 +84,16 @@ describe('the product list page (spec #365, #368)', () => {
     expect(await shownNames()).toEqual(gridNames(products));
   });
 
+  it('loads the first lens’s picture at once and the others as they near the screen (#587)', async () => {
+    const { container } = await open('/vi/collection/all-lenses');
+    const pictures = [...container.querySelectorAll('a[aria-hidden="true"][href*="/product/"] img')];
+    expect(pictures.map((img) => img.getAttribute('loading'))).toEqual(['eager', ...Array(LISTING_PAGE_SIZE - 1).fill('lazy')]);
+  });
+
   // Without it a page number scrolls the list's top under the sticky header; the landing itself is a browser's to show.
   it('gives the list’s outer container the scroll margin Search has, for a page number to land by', async () => {
-    await open('/vi/collection/all-lenses?page=2');
-    expect(screen.getByRole('navigation', { name: getDictionary('vi').common.breadcrumb }).parentElement).toHaveClass('scroll-mt-32');
+    const { container } = await open('/vi/collection/all-lenses?page=2');
+    expect(container.querySelector('[data-filters]')!.parentElement).toHaveClass('scroll-mt-32');
   });
 
   it.each(locales)('draws the kit’s Pagination with each number a link, followed to the page it names (%s)', async (locale) => {
@@ -356,30 +346,9 @@ describe('the product list page (spec #365, #368)', () => {
     await expect(open(`/vi/collection/${slug}`)).rejects.toThrow();
   });
 
-  describe.each(locales)('an old link with ?q= (%s, #487)', (locale) => {
-    it.each([
-      ['all-lenses', 'q=gray'],
-      ['all-lenses', 'color=brown,black&rx=-1,-1&sort=price-asc&view=eye&page=2&q=%20gray%20&utm_source=zalo'],
-      ['sale', 'replacement=monthly&q=gray'],
-    ])('forwards %s?%s to the Lens tab for the words, everything else dropped', async (slug, query) => {
-      const to = await forwarded(`/${locale}/collection/${slug}?${query}`, locale);
-      expect(to).toBe(`/${locale}/search?q=gray&tab=lens`);
-
-      const { lenses, lensTotal } = await mockSearch.getResults({ q: 'gray', tab: 'lens' });
-      expect(lensTotal).toBeGreaterThan(0);
-      cleanup();
-      render(await SearchPage({
-        params: Promise.resolve({ locale }),
-        searchParams: Promise.resolve(Object.fromEntries(new URL(to!, 'https://vivimoon.test').searchParams)),
-      }));
-      const t = getDictionary(locale).search;
-      expect(screen.getByRole('link', { current: 'page' })).toHaveTextContent(fill(t.tabLabel, { label: t.tabs.lens, count: lensTotal }));
-      expect(await shownNames()).toEqual(gridNames(lenses));
-    });
-
+  describe.each(locales)('an old link with an empty or overlong ?q= (%s, #487); the proxy forwards the others', (locale) => {
     it.each(['q=', 'q=%20%20', `q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('opens the list as without it for %s', async (query) => {
-      const address = `/${locale}/collection/all-lenses?color=brown&${query}`;
-      expect(await forwarded(address, locale)).toBeNull();
+      await open(`/${locale}/collection/all-lenses?color=brown&${query}`, locale);
       expect(await shownNames()).toEqual(gridNames((await mockCatalog.getListing({ color: 'brown' }))!.products));
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent((await mockCatalog.getCollection('all-lenses'))!.title[locale]);
     });

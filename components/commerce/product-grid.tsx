@@ -9,7 +9,7 @@ import { toGa4Items } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 
 export function ProductGrid({
-  products, locale, dict, listId, viewKey, className, images, fourth,
+  products, locale, dict, listId, viewKey, className, images, fourth, firstEager,
 }: {
   products: Product[]; locale: Locale; dict: Dictionary; listId: string; className?: string;
   /** What tells two views of one list apart when `listId` does not: the words of a Search. Compared here, never sent to Google. */
@@ -18,6 +18,8 @@ export function ProductGrid({
   images?: Record<string, string>;
   /** A tile placed at grid position 4, or last after three lenses or fewer: the PLP's quiz card. */
   fourth?: ReactNode;
+  /** The first card's picture loads at once: on a phone it is a first visit's largest paint, and behind a loading screen a lazy one waits for the list to show (#587). */
+  firstEager?: boolean;
 }) {
   const { track } = useAnalytics();
   // The same list whose lenses only grew or only shrank is the same view (the quiz card's X, a heart taken off, a refresh).
@@ -39,6 +41,7 @@ export function ProductGrid({
       locale={locale}
       dict={dict}
       image={images?.[p.id]}
+      eager={firstEager && p === products[0]}
       onSelect={() => track({ name: 'select_item', params: { item_list_id: listId, items: toGa4Items([{ product: p }]) } })}
     />
   );

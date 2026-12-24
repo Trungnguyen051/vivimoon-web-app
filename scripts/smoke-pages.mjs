@@ -28,6 +28,9 @@ function headFaults(route, locale, html) {
   ].filter(Boolean);
 }
 
+/** An unknown thing at a known route. A loading screen answers 200 with its first byte, so each such route checks above it that the thing exists (spec #585). */
+const UNKNOWN = ['/collection/no-such-list', '/collection/no-such-list?page=2'];
+
 const failures = [];
 const { base, server, log } = await startSite(process.env.PORT ?? '3931');
 try {
@@ -66,9 +69,9 @@ try {
   }
 
   // A missing file matches no page: at the top `next.config.ts` answers it with our own 404, under a folder `[...rest]` does.
-  for (const address of ['/x.png', '/images/missing.jpg']) {
+  for (const address of ['/x.png', '/images/missing.jpg', ...UNKNOWN.flatMap((path) => LOCALES.map((locale) => `/${locale}${path}`))]) {
     const missing = await fetch(base + address, { redirect: 'manual' });
-    const faults = headFaults('/[...rest]', 'vi', await missing.text());
+    const faults = headFaults('/[...rest]', address.startsWith('/en/') ? 'en' : 'vi', await missing.text());
     if (missing.status !== 404 || faults.length) failures.push(`${address}: answered ${missing.status} ${faults.join(', ')}`);
   }
 
