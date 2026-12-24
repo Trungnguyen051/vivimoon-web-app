@@ -37,7 +37,6 @@ const ListKey = ({ children }: { children: (key: string) => ReactNode }) => {
 
 /** Its `data-arrive` parts and the cards of its grid that are in view rise in, one after the other; on a change of list the cards alone. */
 function Rise({ when, children }: { when: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   useLayoutEffect(() => {
     const change = mounted.current;
@@ -45,7 +44,7 @@ function Rise({ when, children }: { when: string; children: ReactNode }) {
     delete document.documentElement.dataset.listAsked;
     const s = setting();
     if (!s || !tapped) return;
-    const root = ref.current!;
+    const root = document.querySelector('main')!;
     // After Next has scrolled to the new page's top, which it does in this same commit, and before the first paint.
     queueMicrotask(() => {
       const still = reduced();
@@ -57,7 +56,8 @@ function Rise({ when, children }: { when: string; children: ReactNode }) {
       rise(root.querySelectorAll('[data-list-grid] > *'));
     });
   }, [when]);
-  return <div ref={ref} className="contents">{children}</div>;
+  // No wrapper: Next scrolls a new page to its first element, and one without a box of its own (`contents`) is skipped.
+  return children;
 }
 export const Arrive = ({ children }: { children: ReactNode }) => <ListKey>{(key) => <Rise when={key}>{children}</Rise>}</ListKey>;
 
@@ -106,8 +106,9 @@ export function CardPictureUnder({ productId, children }: { productId: string; c
   if (!src) return children;
   return (
     <div className="absolute inset-0 overflow-hidden lg:rounded-3xl">
+      {/* Decoded at once, or the box grows empty while the browser decodes. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- the very file the card shows, not another size of it */}
-      <img src={src} alt="" className="absolute inset-0 size-full object-cover" />
+      <img src={src} alt="" decoding="sync" className="absolute inset-0 size-full object-cover" />
       {children}
     </div>
   );
@@ -142,6 +143,7 @@ export function ArrivalSwitch() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the cookie is only readable here; the pages around it are static
     setNow(mode());
+    document.documentElement.dataset.arrival = mode();
     const onClick = (e: MouseEvent) => {
       tapped = true;
       const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('[data-list-pages] a[href]') : null;
@@ -161,7 +163,7 @@ export function ArrivalSwitch() {
   if (!now) return null;
   const s = SETTINGS[now];
   return (
-    <div data-arrival-switch className="fixed bottom-24 left-2 z-50 flex flex-col gap-1 rounded-xl bg-black/80 p-1.5 text-white lg:bottom-4">
+    <div data-arrival-switch style={{ viewTransitionName: 'arrival-switch' }} className="fixed bottom-24 left-2 z-50 flex flex-col gap-1 rounded-xl bg-black/80 p-1.5 text-white lg:bottom-4">
       <div className="flex gap-1">
         {(Object.keys(SETTINGS) as Mode[]).map((m) => (
           <button

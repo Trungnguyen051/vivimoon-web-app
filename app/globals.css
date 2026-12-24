@@ -301,6 +301,17 @@ body:has([data-action-bar]) {
   animation-timing-function: var(--ease-out);
 }
 
+/* PROTOTYPE (#579): the growing picture stands over the new page, whose own grey picture box would else cover it; the header over both. */
+::view-transition-group(arrival-switch) {
+  z-index: 3;
+}
+html:not([data-arrival='today'])::view-transition-group(.picture-morph) {
+  z-index: 1;
+}
+html:not([data-arrival='today'])::view-transition-group(site-header) {
+  z-index: 2;
+}
+
 /* PROTOTYPE (#579): the list on screen dims from the tap until the new lenses are there. */
 [data-list-grid] {
   transition: opacity var(--transition-duration-fast) var(--ease-out);
