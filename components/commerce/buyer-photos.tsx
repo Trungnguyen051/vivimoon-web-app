@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage } from '@/components/layout/fade-image';
 import { CarouselItem } from '@/components/ui/carousel';
 import { fill } from '@/lib/i18n/fill';
 import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
@@ -28,7 +28,7 @@ export function BuyerPhotos({
     <SectionCarousel title={title} subtitle={subtitle} labels={labels} rowClassName="gap-2">
       {photos.map((photo, i) => (
         <CarouselItem key={photo.id} aria-label={`${i + 1}/${photos.length}`} className="relative size-50 overflow-hidden rounded-xl bg-neutral-4 lg:size-100 lg:rounded-2xl">
-          <Image src={photo.image} alt={fill(photoLabel, { n: i + 1 })} fill className="object-cover" sizes="(min-width: 1024px) 400px, 200px" />
+          <FadeImage src={photo.image} alt={fill(photoLabel, { n: i + 1 })} fill className="object-cover" sizes="(min-width: 1024px) 400px, 200px" />
         </CarouselItem>
       ))}
     </SectionCarousel>

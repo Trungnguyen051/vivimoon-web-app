@@ -26,6 +26,7 @@ The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cite
 - A route sets its own width through `PageContainer`; the locale layout stays unconstrained. (ADR-0013, ADR-0015)
 - Every `fill` image carries `sizes`. (ADR-0014)
 - A picture our own code names is imported from `assets/`, so the browser keeps it for a year; `public/` holds only what the data names and what has a fixed address. (#583; `tests/image-pipeline.test.ts`)
+- A content picture is drawn with `FadeImage`, in a box that is grey until it is there; only a logo, an icon or drawn decoration uses `next/image` itself, with its reason in the guard. (#589; `tests/image-pipeline.test.ts`)
 - Where shadcn has a component, the kit part is built on it and only the look changes, to match Figma; a part is built by hand only when shadcn has none. (spec #446, owner 22 Dec)
 - A shadcn part comes from the public registry, style `base-nova`, read as a file and adapted by hand; the shadcn command is not run (it installs packages and overwrites files), and its import of the `cn` package is replaced with `@/lib/utils/cn`. (spec #446)
 - `components/ui` primitives are Base UI, except where shadcn's own `base-nova` component uses another library (`input-otp`, Embla). (ADR-0016)

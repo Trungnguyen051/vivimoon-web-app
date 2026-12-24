@@ -27,9 +27,14 @@ function noteRises() {
     if (isRising && !delays.has(part)) delays.set(part, parseFloat(animationDelay));
     return isRising;
   }).length > 0;
+  /** The pictures in the first view that wait hidden or have faded in (`FadeImage`). */
+  const fadedPictures = () => [...document.querySelectorAll('main img[data-fade]')].filter((picture) => {
+    const box = picture.getBoundingClientRect();
+    return box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+  }).length;
   // Once all stands still, so that each box is the part's own place.
   window.rose = () => ({
-    rose: delays.size, fades,
+    rose: delays.size, fades, pictures: fadedPictures(),
     groups: Object.entries(GROUPS).map(([name, selector]) => {
       const parts = [...document.querySelectorAll(selector)].map((part) => {
         const box = part.getBoundingClientRect();
@@ -102,8 +107,8 @@ async function firstPageFaults(browser, base, viewport, move) {
     // React has taken the cards over: a rise would begin now.
     await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
     await wait(STANDS);
-    const { rose, groups } = await page.evaluate(() => window.rose());
-    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
+    const { rose, groups, pictures } = await page.evaluate(() => window.rose());
+    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : [], ...pictures ? [`${pictures} pictures in the first view of a first page wait for the script`] : []];
   } catch (error) {
     return [`not checked to the end: ${error.message.split('\n')[0]}`];
   } finally {
@@ -165,6 +170,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     must(outline.length > 1 && outline.length === content.length, `${outline.length} parts in the outline, ${content.length} in the page`);
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
     must(there.fades > 0, 'the page fade does not play');
+    must(there.pictures > 0, 'no picture in the first view fades in');
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
       there.groups.forEach(({ name, inView, wrong, delays }) => {
@@ -214,5 +220,5 @@ try {
 } finally {
   site.server?.kill();
 }
-console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, and Back to the same place`);
+console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, its pictures fading in, and Back to the same place`);
 process.exitCode = failures.length ? 1 : 0;

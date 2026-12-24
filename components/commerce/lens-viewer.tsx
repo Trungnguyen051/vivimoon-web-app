@@ -1,7 +1,7 @@
 'use client';
-import Image from 'next/image';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { cn } from '@/lib/utils/cn';
 import { GalleryPictureMorph } from './picture-morph';
@@ -31,7 +31,7 @@ export function LensViewer({
   const go = (next: number) => setIndex((next + images.length) % images.length);
   const many = images.length > 1;
   // Rounded itself on desktop, so the morph's snapshot keeps the gallery's corners.
-  const picture = <Image key={images[index]} src={images[index]} alt={alt} fill className="object-cover lg:rounded-3xl" sizes="(min-width: 1024px) 520px, 100vw" loading="eager" />;
+  const picture = <FadeImage key={images[index]} src={images[index]} alt={alt} fill className="object-cover lg:rounded-3xl" sizes="(min-width: 1024px) 520px, 100vw" loading="eager" />;
 
   return (
     <div className="flex min-w-0 flex-col gap-2 lg:grid lg:grid-cols-[88px_minmax(0,1fr)] lg:gap-4">
@@ -67,11 +67,11 @@ export function LensViewer({
               aria-current={i === index}
               onClick={() => setIndex(i)}
               className={cn(
-                'relative size-14 shrink-0 overflow-hidden rounded-lg border-[1.5px] lg:size-[88px] lg:border-3',
+                'relative size-14 shrink-0 overflow-hidden rounded-lg border-[1.5px] bg-neutral-5 bg-clip-padding lg:size-[88px] lg:border-3',
                 i === index ? 'border-neutral-1' : 'border-transparent',
               )}
             >
-              <Image src={image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 88px, 56px" />
+              <FadeImage src={image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 88px, 56px" />
             </button>
           ))}
         </div>

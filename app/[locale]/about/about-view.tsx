@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage } from '@/components/layout/fade-image';
 import { PageContainer } from '@/components/layout/page-container';
 import type { About } from '@/lib/api/schemas/editorial';
 import type { Locale } from '@/lib/i18n/config';
@@ -17,8 +17,8 @@ function Picture({ picture, locale, sizes, eager, className }: {
   className: string;
 }) {
   return (
-    <div className={cn('relative shrink-0', className)}>
-      <Image src={picture.src} alt={picture.alt?.[locale] ?? ''} fill sizes={sizes} loading={eager ? 'eager' : undefined} className="object-cover" />
+    <div className={cn('relative shrink-0 bg-neutral-5', className)}>
+      <FadeImage src={picture.src} alt={picture.alt?.[locale] ?? ''} fill sizes={sizes} loading={eager ? 'eager' : undefined} className="object-cover" />
     </div>
   );
 }

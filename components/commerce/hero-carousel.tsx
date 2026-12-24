@@ -1,6 +1,6 @@
 'use client';
-import Image from 'next/image';
 import Link from 'next/link';
+import { FadeImage } from '@/components/layout/fade-image';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, useCarousel, useFocusFollows } from '@/components/ui/carousel';
 import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { cn } from '@/lib/utils/cn';
@@ -26,8 +26,8 @@ function HeroSlides({ slides, labels }: { slides: HeroSlideCard[]; labels: Carou
       <CarouselContent>
         {slides.map((s, i) => (
           <CarouselItem key={s.id} ref={i === selected ? inView : undefined} aria-label={`${i + 1}/${slides.length}`} className="w-full">
-            <Link href={s.href} className="relative block aspect-[2/1]">
-              <Image src={s.image} alt={s.alt} fill className="object-cover" priority={i === 0} sizes="100vw" />
+            <Link href={s.href} className="relative block aspect-[2/1] bg-neutral-5">
+              <FadeImage src={s.image} alt={s.alt} fill className="object-cover" priority={i === 0} sizes="100vw" />
               {/* Drawn per width: a short shade under the dots on a phone, the bottom fifth on desktop. */}
               <span aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/40 to-transparent lg:inset-0 lg:h-auto lg:from-black/50 lg:via-transparent lg:via-20%" />
             </Link>

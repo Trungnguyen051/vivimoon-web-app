@@ -1,8 +1,8 @@
 'use client';
 import { useId, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowRight, Play } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
@@ -33,12 +33,12 @@ export type TvCard = {
 function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
   const [playing, setPlaying] = useState(false);
   return (
-    <div className="relative flex aspect-[208/370] w-full items-center justify-center overflow-hidden rounded-[20px] lg:rounded-[40px]">
+    <div className="relative flex aspect-[208/370] w-full items-center justify-center overflow-hidden rounded-[20px] bg-neutral-5 lg:rounded-[40px]">
       {playing && item.video ? (
         <video src={item.video} poster={item.poster} autoPlay controls playsInline className="absolute inset-0 size-full object-cover" />
       ) : (
         <>
-          <Image src={item.poster} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 240px" />
+          <FadeImage src={item.poster} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 240px" />
           {item.video ? (
             <button
               type="button"
@@ -91,7 +91,7 @@ export function TvCarousel({
               className="grid grid-cols-[32px_1fr_24px] items-start gap-x-3 gap-y-2 rounded-xl bg-neutral-1 p-5 drop-shadow-[0_0_2px_#0000001f] lg:gap-y-4 lg:rounded-3xl"
             >
               <span className="relative size-8 overflow-hidden rounded-full">
-                <Image src={item.lensImage} alt="" fill className="object-cover" sizes="32px" />
+                <FadeImage src={item.lensImage} alt="" fill className="object-cover" sizes="32px" />
               </span>
               <ArrowRight aria-hidden className="col-start-3 row-start-1 size-6 text-neutral-3" />
               <span className="col-span-3 line-clamp-2 text-body-14 text-white lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:min-h-14 lg:text-body-18">{item.name}</span>

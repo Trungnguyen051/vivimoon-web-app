@@ -34,6 +34,7 @@ const CONVERTED = [
   'app/[locale]/home/page.tsx',
   'components/layout/page-transition.tsx',
   'components/layout/arrive.tsx',
+  'components/layout/fade-image.tsx',
   // Sign-in pop-up and account menu (spec #343).
   'features/toast/toast-host.tsx',
   'features/toast/toast-store.ts',

@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Locale } from '@/lib/i18n/config';
 import type { Product } from '@/lib/types';
@@ -50,7 +50,7 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
         ) : null}
         {image ? (
           <div className="relative h-60 overflow-hidden rounded-3xl bg-white max-lg:hidden">
-            <Image src={image.src} alt={image.alt} fill className="object-cover" sizes="496px" />
+            <FadeImage src={image.src} alt={image.alt} fill className="object-cover" sizes="496px" />
           </div>
         ) : null}
         <dl className="flex flex-col lg:pt-4">
