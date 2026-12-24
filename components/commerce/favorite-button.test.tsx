@@ -10,7 +10,10 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { AuthPopupMount, authDialog, signInThroughPopup } from '@/tests/auth-popup';
 import { lastToast, resetToasts } from '@/tests/toasts';
 import { useFavoritesStore } from '@/features/account/favorites-store';
+import { products } from '@/content/mock';
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
 const push = vi.fn();
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ usePathname: () => '/vi', useRouter: () => ({ push, refresh }) }));
@@ -20,13 +23,15 @@ vi.stubGlobal('fetch', fetchMock);
 const ok = (data: unknown) => Promise.resolve(new Response(JSON.stringify({ ok: true, data })));
 const unauthorized = () => Promise.resolve(new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'x' } }), { status: 401 }));
 
+const HAZEL = products.find((p) => p.id === 'p-hazel-monthly')!;
 const MEMBER = { id: 'u-001', name: 'Mai', phone: '0912345678' };
 const renderHeart = (locale: Locale = 'en') =>
-  render(<><FavoriteButton productId="p-hazel" dict={getDictionary(locale).favorites} /><AuthPopupMount locale={locale} /></>);
+  render(<><FavoriteButton product={HAZEL} dict={getDictionary(locale).favorites} /><AuthPopupMount locale={locale} /></>);
 // `hidden`: while the pop-up is open, the page under it is hidden from assistive tech.
 const heart = (locale: Locale = 'en') => screen.getByRole('button', { name: getDictionary(locale).favorites.add, hidden: true });
 
 beforeEach(() => {
+  track.mockClear();
   push.mockReset();
   refresh.mockReset();
   fetchMock.mockReset();
@@ -75,6 +80,7 @@ describe('FavoriteButton', () => {
     await userEvent.click(heart(locale));
     expect(lastToast()).toMatchObject({ tone: 'error', message: getDictionary(locale).favorites.saveFailed });
     expect(heart(locale)).toHaveAttribute('aria-pressed', 'false');
+    expect(track).not.toHaveBeenCalled();
   });
 
   it('turns on only once the save has succeeded, not on the press', async () => {
@@ -86,8 +92,12 @@ describe('FavoriteButton', () => {
     await userEvent.click(heart());
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
     expect(heart()).toHaveAttribute('aria-pressed', 'false');
+    expect(track).not.toHaveBeenCalled();
     save();
     await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
+    expect(track).toHaveBeenCalledExactlyOnceWith({
+      name: 'add_to_wishlist', params: { items: [expect.objectContaining({ item_id: HAZEL.id, item_name: HAZEL.name, quantity: 1 })] },
+    });
   });
 
   it('shows no toast when the session ended: the sign-in pop-up is the answer', async () => {
@@ -101,12 +111,13 @@ describe('FavoriteButton', () => {
 
   it('records a saved removal, and forgets it when the lens is hearted again', async () => {
     useSessionStore.getState().setUser(MEMBER);
-    fetchMock.mockImplementation((_url: string, init?: RequestInit) => ok(init?.method ? null : [{ id: 'p-hazel' }]));
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => ok(init?.method ? null : [{ id: HAZEL.id }]));
     renderHeart();
     await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
     await userEvent.click(heart());
-    expect(useFavoritesStore.getState().removed.has('p-hazel')).toBe(true);
+    expect(useFavoritesStore.getState().removed.has(HAZEL.id)).toBe(true);
+    expect(track).not.toHaveBeenCalled();
     await userEvent.click(heart());
-    expect(useFavoritesStore.getState().removed.has('p-hazel')).toBe(false);
+    expect(useFavoritesStore.getState().removed.has(HAZEL.id)).toBe(false);
   });
 });

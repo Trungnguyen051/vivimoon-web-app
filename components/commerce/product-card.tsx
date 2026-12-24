@@ -54,7 +54,7 @@ export function ProductCard({
             <ProductTag tone={BADGE_TONE[product.cardBadge]}>{dict.pdp.badges[product.cardBadge]}</ProductTag>
           ) : null}
           <FavoriteButton
-            productId={product.id}
+            product={product}
             dict={dict.favorites}
             label={fill(dict.favorites.addNamed, { name: product.name })}
           />

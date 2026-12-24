@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { toGa4Items } from '@/lib/analytics/events';
+import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { apiRequest } from '@/lib/api/client';
 import { useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
@@ -16,15 +18,18 @@ import { Heart } from '@/components/ui/heart';
  * the heart changes only once the save has succeeded. A saved removal goes to the favorites store, a failed save to the red toast.
  */
 export function FavoriteButton({
-  productId, dict, size = 'small', label, className,
+  product, dict, size = 'small', label, className,
 }: {
-  productId: string; dict: Dictionary['favorites'];
+  /** The lens it saves. */
+  product: Product; dict: Dictionary['favorites'];
   /** The heart's name where many sit on one page, e.g. "Thêm Sandkiss vào yêu thích". */
   label?: string;
   /** The kit's Heart size (#272): 28 or 40. */
   size?: 'small' | 'big';
   className?: string;
 }) {
+  const productId = product.id;
+  const { track } = useAnalytics();
   const status = useSessionStore((s) => s.status);
   const [favorited, setFavorited] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,6 +58,7 @@ export function FavoriteButton({
       if (result.error.code !== 'unauthorized') showToast('error', dict.saveFailed);
       return;
     }
+    if (!favorited) track({ name: 'add_to_wishlist', params: { items: toGa4Items([{ product }]) } });
     setFavorited(!favorited);
     useFavoritesStore.getState().recordSaved(productId, !favorited);
   }

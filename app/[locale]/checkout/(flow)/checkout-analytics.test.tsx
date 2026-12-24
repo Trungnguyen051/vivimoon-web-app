@@ -35,6 +35,7 @@ function api(price: () => Response | Promise<Response> = () => json({ ok: true, 
   return { prices: () => f.mock.calls.filter(([path]) => path === '/api/cart/price').length };
 }
 const open = () => act(async () => { render(<StrictMode><CheckoutView locale="en" dict={dict} shippingOptions={shippingOptionLabels.en} /></StrictMode>); });
+const names = () => track.mock.calls.map(([event]) => event.name);
 const pay = () => within(document.querySelector('[data-action-bar]') as HTMLElement).getByRole('button', { name: dict.checkout.pay });
 
 beforeEach(() => {
@@ -83,11 +84,11 @@ describe('begin_checkout', () => {
     await pickShipping(shippingOptionLabels.en[0].label);
     await waitFor(() => expect(prices()).toBeGreaterThan(before));
     await waitFor(() => expect(pay()).toBeEnabled()); // the re-price has answered
-    expect(track).toHaveBeenCalledOnce();
+    expect(names()).toEqual(['begin_checkout', 'add_shipping_info']);
 
     cleanup();
     await open();
-    await waitFor(() => expect(track).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(names()).toEqual(['begin_checkout', 'add_shipping_info', 'begin_checkout']));
   });
 
   it('waits for the price, through a failed one', async () => {
@@ -130,6 +131,37 @@ describe('begin_checkout', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/en/checkout/success?code=VVM-SECRET1'));
     expect(JSON.parse(sessionStorage.getItem('vivimoon-last-order')!)).toMatchObject([{ orderId: 'VVM-SECRET1', order: { id: 'order-internal-1', totals: ORDER.totals, lines: ORDER.lines } }]);
     expect(useCartStore.getState().lines).toHaveLength(3);
-    expect(track).toHaveBeenCalledOnce();
+    expect(names()).toEqual(['begin_checkout', 'add_shipping_info', 'add_payment_info']);
+  });
+});
+
+describe('add_shipping_info and add_payment_info', () => {
+  const [first, second] = shippingOptionLabels.en;
+  const same = { currency: 'USD', value: 333_000, items: [item('a', 2), item('b')] };
+  const choose = (name: string | RegExp) => userEvent.click(screen.getByRole('radio', { name }));
+
+  it('are sent at the first pick of each, not when the shopper changes their mind', async () => {
+    api();
+    await open();
+    await waitFor(() => expect(names()).toEqual(['begin_checkout']));
+    await choose(/Cash on delivery/);
+    expect(track).toHaveBeenLastCalledWith({ name: 'add_payment_info', params: { ...same, payment_type: 'cod' } });
+    await choose(first.label);
+    expect(track).toHaveBeenLastCalledWith({ name: 'add_shipping_info', params: { ...same, shipping_tier: first.id } });
+    await choose(second.label);
+    await choose(dict.checkout.payment.methods.qr.name);
+    await choose(first.label);
+    expect(track).toHaveBeenCalledTimes(3);
+  });
+
+  it('picked before the first price wait for begin_checkout', async () => {
+    let answer!: (r: Response) => void;
+    api(() => new Promise((resolve) => { answer = resolve; }));
+    await open();
+    await choose(first.label);
+    await choose(/Cash on delivery/);
+    expect(track).not.toHaveBeenCalled();
+    await act(async () => { answer(json({ ok: true, data: PRICED })); });
+    await waitFor(() => expect(names()).toEqual(['begin_checkout', 'add_shipping_info', 'add_payment_info']));
   });
 });
