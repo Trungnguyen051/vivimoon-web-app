@@ -163,6 +163,8 @@ const CONVERTED = [
   'components/commerce/voucher-popup.stories.tsx',
   'components/commerce/voucher-code-box.tsx',
   'components/commerce/voucher-code-box.stories.tsx',
+  // The cart's and the checkout's skeleton giving way to the content (#594).
+  'features/cart/use-handover.ts',
 ];
 
 /**

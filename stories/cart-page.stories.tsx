@@ -13,6 +13,7 @@ import { fill } from '@/lib/i18n/fill';
 import { formatPrice } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
 import type { CartLine } from '@/features/cart/cart.types';
+import { answersNothing, handsOver } from './handover';
 
 const dict = getDictionary('vi');
 
@@ -63,6 +64,27 @@ const member = { id: 'u-001', name: 'Nguyễn Thị Mai', phone: '0912345678' };
 const cartOf = (lines: CartLine[], { user = null, unticked = [] }: { user?: typeof member | null; unticked?: string[] } = {}) => () => {
   useSessionStore.setState(user ? { user, status: 'authenticated' } : { user: null, status: 'anonymous' });
   useCartStore.setState({ lines, unticked, voucherCode: undefined, hydrated: true });
+};
+
+/** The page as it opens: the saved cart and the session are not read yet. */
+const notReadYet: NonNullable<Story['beforeEach']> = (context) => {
+  answersNothing(context);
+  useSessionStore.setState({ user: null, status: 'unknown' });
+  useCartStore.setState({ lines: [lensLine], unticked: [], voucherCode: undefined, hydrated: false });
+};
+
+/** @summary The cart's skeleton while the saved cart is read, at 1440; it fades to the lines and nothing moves. */
+export const LoadingDesktop: Story = {
+  globals: { viewport: { value: 'desktop' } },
+  beforeEach: notReadYet,
+  play: handsOver,
+};
+
+/** @summary The cart's skeleton while the saved cart is read, on a phone. */
+export const LoadingMobile: Story = {
+  globals: { viewport: { value: 'mobile' } },
+  beforeEach: notReadYet,
+  play: handsOver,
 };
 
 /** @summary The empty cart with its product row, at 1440, against `1098:69992`. */
