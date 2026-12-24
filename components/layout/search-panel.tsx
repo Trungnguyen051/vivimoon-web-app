@@ -74,7 +74,6 @@ function OpeningContent({ opening, locale, dict, link, searchLink }: {
                   <Link
                     {...searchLink(words)}
                     href={searchHref(locale, words)}
-                    prefetch={false}
                     className="flex min-w-0 items-center gap-2 rounded-l-full py-2 pr-2 pl-3.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <Clock aria-hidden className="size-4 shrink-0" />

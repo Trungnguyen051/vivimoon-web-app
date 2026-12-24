@@ -25,7 +25,6 @@ export function KeywordRow({ keyword, locale, dict, onFill, ...link }: PanelLink
       <Link
         {...link}
         href={searchHref(locale, keyword)}
-        prefetch={false}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-l-xl py-2.5 pl-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <SearchLg aria-hidden className="size-4.5 shrink-0 text-neutral-3" />
