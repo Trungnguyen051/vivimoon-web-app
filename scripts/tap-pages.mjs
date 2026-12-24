@@ -6,6 +6,9 @@ import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
 
 const CRUMB = 'main nav[aria-label] a';
+const HOME = 'header a[href="/vi/home"]';
+const SEARCH_BUTTON = 'header button[aria-label="Tìm kiếm..."]';
+const searchTitle = (words) => `Kết quả tìm kiếm cho “${words}” | Vivimoon`;
 /**
  * Each move: the page tapped on, the page the link leads to, a link in it (`onward`, to come Back from), the parts that stand in the
  * same place in its outline and in the page, and the groups that rise there. `sides`: 3 leaves out a part's height, which is the
@@ -17,11 +20,11 @@ const CRUMB = 'main nav[aria-label] a';
 const MOVES = [
   { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
   {
-    name: 'Products Home to Search', isBrief: true, from: '/vi/products', to: '/vi/search?q=Gray', opens: 'header button[aria-label="Tìm kiếm..."]', onward: 'main a[href^="/vi/product/"]', title: 'Kết quả tìm kiếm cho “Gray” | Vivimoon',
+    name: 'Products Home to Search', isBrief: true, from: '/vi/products', to: '/vi/search?q=Gray', opens: SEARCH_BUTTON, onward: 'main a[href^="/vi/product/"]', title: searchTitle('Gray'),
     parts: 'main [class*="lg:grid-cols-4"] > :first-child, main [class*="md:grid-cols-2"] > :first-child', rising: ['single parts', 'cards'],
   },
   {
-    name: 'Article to Knowledge', isBrief: true, from: '/vi/articles/mau-lens-hop-tong-da-vang', to: '/vi/articles', onward: 'header a[href="/vi/home"]',
+    name: 'Article to Knowledge', isBrief: true, from: '/vi/articles/mau-lens-hop-tong-da-vang', to: '/vi/articles', onward: HOME,
     parts: 'main [class*="lg:w-70.5"]:first-child, main .grid-cols-3 > :first-child, main .divide-y > :first-child', sides: 3, isPhoneStill: true, rising: ['single parts'],
   },
   {
@@ -29,7 +32,11 @@ const MOVES = [
     parts: 'main h1, main .max-w-200', sides: 3, rising: ['cards'],
   },
   {
-    name: 'Knowledge to Makeup Looks', isBrief: true, isPhoneOnly: true, from: '/vi/articles', to: '/vi/articles/makeup-looks', onward: 'header a[href="/vi/home"]',
+    name: 'Knowledge to Makeup Looks', isBrief: true, isPhoneOnly: true, from: '/vi/articles', to: '/vi/articles/makeup-looks', onward: HOME,
+    parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
+  },
+  {
+    name: 'Support to accessories', isBrief: true, isUnlinked: true, from: '/vi/support', to: '/vi/collection/accessories', onward: HOME, title: 'Phụ kiện | Vivimoon',
     parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
   },
   {
@@ -159,7 +166,7 @@ async function searchFaults(browser, base, viewport) {
   const context = await contextOf(browser, viewport);
   try {
     const page = await context.newPage();
-    const isNamed = (words) => page.waitForFunction((title) => document.title === title, `Kết quả tìm kiếm cho “${words}” | Vivimoon`, { timeout: 10000 }).then(() => [], async () => [`the tab reads "${await page.title()}" for “${words}”`]);
+    const isNamed = (words) => page.waitForFunction((title) => document.title === title, searchTitle(words), { timeout: 10000 }).then(() => [], async () => [`the tab reads "${await page.title()}" for “${words}”`]);
     const faults = [];
     await page.goto(`${base}/vi/search?q=${SEARCHES[0]}`);
     faults.push(...await isNamed(SEARCHES[0]));
@@ -167,7 +174,7 @@ async function searchFaults(browser, base, viewport) {
     if (await page.locator('main [data-slot="skeleton"]').count()) faults.push('an outline is left on a Search that finds nothing');
     await page.getByRole('main').getByRole('link', { name: SEARCHES[1], exact: true }).click();
     faults.push(...await isNamed(SEARCHES[1]));
-    await page.locator('header button[aria-label="Tìm kiếm..."]').click();
+    await page.locator(SEARCH_BUTTON).click();
     await page.getByRole('dialog').getByRole('link', { name: SEARCHES[2], exact: true }).first().click();
     faults.push(...await isNamed(SEARCHES[2]));
     await page.goBack();

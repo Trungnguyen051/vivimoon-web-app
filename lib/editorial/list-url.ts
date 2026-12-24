@@ -7,6 +7,8 @@ import { firstParam } from '@/lib/utils/search-params';
 export const CARDS_PER_PAGE = 12;
 /** The rows a phone shows first, and how many "Xem thêm bài viết" adds (`1141:12648`). */
 export const ROWS_PER_STEP = 6;
+/** How many related Articles an Article shows, however many the read returns (`2301:67448`, `1141:12809`). */
+export const RELATED_SHOWN = 3;
 
 /** What the Knowledge list's address holds. `page` is desktop's, `shown` a phone's; the rest narrows and orders both lists. */
 export type ArticleListState = {

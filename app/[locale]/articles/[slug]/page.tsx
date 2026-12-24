@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { editorial } from '@/lib/api/resources/editorial';
+import { RELATED_SHOWN } from '@/lib/editorial/list-url';
 import { readArticle } from '@/lib/editorial/read-article';
 import { ArticleCard } from '@/components/commerce/article-card';
 import { BodyBlocks } from '@/components/commerce/body-blocks';
@@ -11,9 +12,6 @@ import { PageContainer } from '@/components/layout/page-container';
 import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { pageMetadata, titleFromRead } from '@/lib/seo/page-metadata';
-
-/** How many related Articles show, however many the read returns (`2301:67448`, `1141:12809`). */
-const RELATED_SHOWN = 3;
 
 export const generateMetadata = titleFromRead(async ({ params }: { params: Promise<{ locale: string; slug: string }> }) => {
   const { locale, slug } = await params;

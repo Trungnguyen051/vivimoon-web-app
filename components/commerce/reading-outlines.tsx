@@ -2,8 +2,8 @@
 import { useSearchParams } from 'next/navigation';
 import { PageContainer } from '@/components/layout/page-container';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SEARCH_PAGE_SIZES, type SearchTab } from '@/lib/api/schemas/search';
-import { CARDS_PER_PAGE, readArticleList, ROWS_PER_STEP } from '@/lib/editorial/list-url';
+import { SEARCH_PAGE_SIZES, SEARCH_TABS, type SearchTab } from '@/lib/api/schemas/search';
+import { CARDS_PER_PAGE, readArticleList, RELATED_SHOWN, ROWS_PER_STEP } from '@/lib/editorial/list-url';
 import { readSearch } from '@/lib/search/search-url';
 import { cn } from '@/lib/utils/cn';
 import { paramsOf } from '@/lib/utils/search-params';
@@ -42,8 +42,6 @@ const Paragraph = () => (
   </div>
 );
 
-const TAB_WIDTHS = ['w-15 lg:w-22', 'w-15 lg:w-22', 'w-15 lg:w-22'];
-
 /**
  * The results' loading screen, under the layout's title and field: the tabs, then what the asked tab holds, each the size of what
  * replaces it. It reads the tab from the address and says nothing to Analytics.
@@ -58,7 +56,7 @@ export function SearchOutline() {
   return (
     <PageContainer aria-hidden className="flex flex-col gap-6 pt-6 pb-8 md:pt-6 md:pb-8 lg:gap-8 lg:pt-8 lg:pb-20">
       <div className="flex h-[33.5px] items-center gap-6 border-b border-neutral-5 lg:h-[51px] lg:gap-8">
-        {TAB_WIDTHS.map((width, i) => <Skeleton key={i} className={cn('h-4 lg:h-6', width)} />)}
+        {SEARCH_TABS.map((id) => <Skeleton key={id} className="h-4 w-15 lg:h-6 lg:w-22" />)}
       </div>
       {tab === 'lens' ? <Skeleton className="h-10 w-31 self-end lg:mb-2 lg:h-12 lg:w-60" /> : null}
       {lenses > 0 ? (
@@ -131,8 +129,8 @@ export function ArticleOutline() {
       <div className="mx-auto flex max-w-200 flex-col gap-5 pb-6 lg:gap-10 lg:pb-24">{times(3, (i) => <Paragraph key={i} />)}</div>
       <div className="flex flex-col gap-4 pt-4 pb-10 lg:gap-10 lg:pt-18 lg:pb-20">
         <Skeleton className="h-7.5 w-48 lg:h-17 lg:w-110" />
-        <div className="grid grid-cols-3 gap-6 max-lg:hidden">{times(3, (i) => <Card key={i} />)}</div>
-        <div className="flex flex-col gap-4 lg:hidden">{times(3, (i) => <Row key={i} />)}</div>
+        <div className="grid grid-cols-3 gap-6 max-lg:hidden">{times(RELATED_SHOWN, (i) => <Card key={i} />)}</div>
+        <div className="flex flex-col gap-4 lg:hidden">{times(RELATED_SHOWN, (i) => <Row key={i} />)}</div>
       </div>
     </PageContainer>
   );

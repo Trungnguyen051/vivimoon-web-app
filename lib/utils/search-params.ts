@@ -24,4 +24,4 @@ export function soleParam(raw: string | string[] | undefined): string | undefine
 
 /** The browser's search params as a page receives them, a repeated one by its first value. */
 export const paramsOf = (search: Pick<URLSearchParams, 'keys' | 'get'>): Record<string, string> =>
-  Object.fromEntries(Array.from(search.keys(), (key) => [key, search.get(key)!]));
+  Object.fromEntries(Array.from(search.keys(), (key) => [key, search.get(key) ?? '']));

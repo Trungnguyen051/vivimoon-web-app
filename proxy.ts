@@ -23,14 +23,13 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  const words = readSearch({ q: request.nextUrl.searchParams.get('q') ?? undefined });
   // An old Search link: its words are looked up on the results page, its filters dropped (ADR 0031). Forwarded here, because the
   // Listing's loading screen has answered 200 before the page could.
-  const asked = /^\/collection\/[^/]+$/.test(rest) && readSearch({ q: request.nextUrl.searchParams.get('q') ?? undefined });
-  if (asked) return NextResponse.redirect(new URL(searchHref(locale, asked.q, 'lens'), request.url));
+  if (words && /^\/collection\/[^/]+$/.test(rest)) return NextResponse.redirect(new URL(searchHref(locale, words.q, 'lens'), request.url));
 
   // A Search without words opens the product list, here for the same reason.
-  const { searchParams } = request.nextUrl;
-  if (rest === '/search' && !readSearch({ q: searchParams.get('q') ?? undefined })) return NextResponse.redirect(new URL(productListPath(locale), request.url));
+  if (!words && rest === '/search') return NextResponse.redirect(new URL(productListPath(locale), request.url));
 
   return NextResponse.next();
 }
