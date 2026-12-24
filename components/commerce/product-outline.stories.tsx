@@ -9,8 +9,8 @@ import { ProductOutline } from './product-outline';
 const argsOf = (slug: string) => {
   const lens = products.find((product) => product.slug === slug)!;
   return {
-    productId: lens.id, image: lens.images[0], pictures: lens.images.length, name: lens.name,
-    specLine: buyBoxSpecLine(lens, getDictionary('vi'), 'vi'), powers: lens.powers.length, hasGift: !!lens.giftBox,
+    productId: lens.id, image: lens.images[0], pictureCount: lens.images.length, name: lens.name,
+    specLine: buyBoxSpecLine(lens, getDictionary('vi'), 'vi'), requiresRx: lens.requiresRx, powerCount: lens.powers.length, hasGiftBox: !!lens.giftBox,
   };
 };
 
@@ -57,7 +57,7 @@ export const Mobile: Story = {
  *
  * @summary The outline at 375 of a lens with a Gift Box.
  */
-export const MobileWithGift: Story = {
+export const MobileWithGiftBox: Story = {
   args: argsOf('savage-gray'),
   globals: { viewport: { value: 'mobile' } },
   play,

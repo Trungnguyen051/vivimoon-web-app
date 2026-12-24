@@ -57,10 +57,10 @@ export function CardPictureMorph({ productId, children }: { productId: string; c
  *
  * The card's picture, already loaded, stands under it: the big one is grey until it has loaded, and the growing picture would fade into that.
  */
-export function GalleryPictureMorph({ productId, isFirst = true, children }: {
+export function GalleryPictureMorph({ productId, isFirst, children }: {
   productId: string;
   /** The lens's first picture is shown, the one the card's grows into. */
-  isFirst?: boolean;
+  isFirst: boolean;
   children: ReactNode;
 }) {
   const [card] = useState(() => (tapped?.productId === productId ? tapped.src : undefined));

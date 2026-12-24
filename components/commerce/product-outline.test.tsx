@@ -4,6 +4,8 @@ import ProductLayout from '@/app/[locale]/product/[slug]/layout';
 import Loading from '@/app/[locale]/product/[slug]/loading';
 import { products } from '@/content/mock';
 import { locales } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { buyBoxSpecLine } from '@/lib/products/plp-card';
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('@/lib/analytics/analytics', () => ({ track }));
@@ -17,6 +19,13 @@ it.each(products.map(({ slug }) => slug))('draws the outline of %s with its own 
   // A grey chip per power for each eye, beside the other grey parts.
   expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(2 * lens.powers.length);
   expect(track).not.toHaveBeenCalled();
+});
+
+it.each(locales)('holds the name and the spec line the page will show, so they wrap alike, in %s', async (locale) => {
+  const [lens] = products;
+  const { getByText } = render(await layout(locale, lens.slug));
+  expect(getByText(lens.name)).toBeInTheDocument();
+  expect(getByText(buyBoxSpecLine(lens, getDictionary(locale), locale))).toBeInTheDocument();
 });
 
 it.each(locales)('answers 404 for an unknown lens above the loading screen, in %s', async (locale) => {

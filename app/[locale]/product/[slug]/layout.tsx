@@ -22,11 +22,12 @@ export default async function ProductLayout({ children, params }: { children: Re
         <ProductOutline
           productId={product.id}
           image={product.images[0]}
-          pictures={product.images.length}
+          pictureCount={product.images.length}
           name={product.name}
           specLine={buyBoxSpecLine(product, getDictionary(locale), locale)}
-          powers={product.requiresRx ? product.powers.length : 0}
-          hasGift={!!product.giftBox}
+          requiresRx={product.requiresRx}
+          powerCount={product.powers.length}
+          hasGiftBox={!!product.giftBox}
         />
       )}
     >

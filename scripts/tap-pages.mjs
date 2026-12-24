@@ -77,7 +77,7 @@ function noteRises() {
 /** In the page: does `act`, then notes each frame's state until `path` shows its heading, for a second after and until nothing rises. */
 function watch({ act, path, parts }) {
   return new Promise((done) => {
-    const states = [], shifts = [], places = {}, scrolls = [];
+    const states = [], shifts = [], places = {}, scrolls = [], bars = new Set();
     // The address changes before the page does: until its heading is gone, the old page is still there.
     const oldHeading = document.querySelector('main h1');
     new PerformanceObserver((list) => shifts.push(...list.getEntries())).observe({ type: 'layout-shift' });
@@ -85,6 +85,8 @@ function watch({ act, path, parts }) {
       const box = part.getBoundingClientRect();
       return [box.left, box.top + scrollY, box.width, box.height].map(Math.round);
     });
+    // How far the phone's buy bar stands off the screen's bottom.
+    const noteBar = () => { const bar = document.querySelector('[data-buy-bar]'); if (bar && getComputedStyle(bar).position === 'fixed') bars.add(Math.round(innerHeight - bar.getBoundingClientRect().bottom)); };
     const start = performance.now();
     let outlineAt, contentAt;
     const look = () => {
@@ -94,11 +96,11 @@ function watch({ act, path, parts }) {
       const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && !oldHeading.isConnected && main.querySelector('h1') ? 'content' : 'old page';
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
-      if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); }
+      if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); noteBar(); }
       if (now - (contentAt ?? start + 14000) < 1000 || (window.noteRise() && now - start < 20000)) return requestAnimationFrame(look);
       // WebKit reports no shifts: there the places alone speak.
       const shift = shifts.filter((entry) => entry.startTime > outlineAt).reduce((sum, entry) => sum + entry.value, 0);
-      done({ states, places, shift, scrolls, ...window.rose() });
+      done({ states, places, shift, scrolls, bars: [...bars], ...window.rose() });
     };
     if (act !== 'tap') history[act]();
     else document.querySelector('[data-tap]').click();
@@ -188,6 +190,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     must(there.scrolls.every((place) => place === 0), `the page opens at ${there.scrolls.slice(0, 5).join(', ')}, not at its top`);
     must(there.fades > 0, 'the page fade does not play');
     if (move.isGrowing) must(isStill ? there.grew.length === 0 : there.grew[0] === 'outline', `the card's picture grows with ${there.grew.join(', then ') || 'nothing'}, not ${isStill ? 'at all under reduced motion' : 'with the outline'}`);
+    if (move.isGrowing && viewport.width < 1024) must(there.bars.join() === '0', `the buy bar stands ${there.bars.join(', then ') || 'nowhere'} px above the screen's bottom, not on it from its first frame`);
     must(there.pictures > 0, 'no picture in the first view fades in');
     must(there.seenWaiting === 0, `${there.seenWaiting} pictures are seen while they wait, and fade out before they fade in`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);

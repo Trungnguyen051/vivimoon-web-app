@@ -24,7 +24,7 @@ export function LensPicture({ productId, image, isFirst, alt, children }: {
   productId?: string;
   image: string;
   /** The lens's first picture, the one a tapped card's grows into. */
-  isFirst?: boolean;
+  isFirst: boolean;
   alt: string;
   /** What lies on the picture: the arrows and the counter. */
   children?: ReactNode;
@@ -36,8 +36,8 @@ export function LensPicture({ productId, image, isFirst, alt, children }: {
       data-handle={GALLERY_PICTURE_HANDLE}
       className="relative -mx-4 aspect-square overflow-hidden bg-neutral-6 md:-mx-10 lg:col-start-2 lg:mx-0 lg:rounded-3xl"
     >
-      {productId ? <GalleryPictureMorph productId={productId} isFirst={isFirst}>{picture}</GalleryPictureMorph> : picture}
-      {children}
+      {/* What lies on the picture grows with it, or the growing picture would cover it to the end. */}
+      {productId ? <GalleryPictureMorph productId={productId} isFirst={isFirst}>{picture}{children}</GalleryPictureMorph> : <>{picture}{children}</>}
     </div>
   );
 }

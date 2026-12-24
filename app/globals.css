@@ -337,6 +337,17 @@ body:has([data-action-bar]) {
     translate: 0 var(--arrive-rise);
   }
 }
+/* A moved box carries what is fixed in it along: the phone's buy bar would stand below the screen until the end. That box fades in where it stands. */
+@media (width < 64rem) {
+  [data-arriving]:has([data-buy-bar]) {
+    animation-name: arrive-in-place;
+  }
+}
+@keyframes arrive-in-place {
+  from {
+    opacity: 0;
+  }
+}
 
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.
    No component carries its own. The view-transition pseudo-elements are included, so the page
