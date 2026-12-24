@@ -1,5 +1,6 @@
 import type { Locale } from '@/lib/i18n/config';
 import { GoogleTag } from '@/lib/analytics/google-tag';
+import { InstantBack } from '@/features/navigation/instant-back';
 import { CartHydrator } from '@/features/cart/cart-hydrator';
 import { utmAvo, mightyWings, beVietnamPro } from './fonts';
 import './globals.css';
@@ -18,6 +19,7 @@ export function SiteDocument({ locale, children }: { locale: Locale; children: R
     >
       <body className="min-h-full flex flex-col">
         <CartHydrator />
+        <InstantBack />
         {children}
         <GoogleTag />
       </body>

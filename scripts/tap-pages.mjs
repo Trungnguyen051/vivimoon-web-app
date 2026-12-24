@@ -1,6 +1,6 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
 // (spec #585): never an empty page, the outline before the content and of its size, the first view rising in part after part, and
-// Back at the same place with no outline. Nothing rises on a visit's first page, after Back or Forward, or under reduced motion.
+// Back at the same place from its first frame with no outline. Nothing rises on a visit's first page, after Back or Forward, or under reduced motion.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
@@ -58,7 +58,9 @@ function noteRises() {
 /** In the page: does `act`, then notes each frame's state until `path` shows its heading, for a second after and until nothing rises. */
 function watch({ act, path, parts }) {
   return new Promise((done) => {
-    const states = [], shifts = [], places = {};
+    const states = [], shifts = [], places = {}, scrolls = [];
+    // The address changes before the page does: until its heading is gone, the old page is still there.
+    const oldHeading = document.querySelector('main h1');
     new PerformanceObserver((list) => shifts.push(...list.getEntries())).observe({ type: 'layout-shift' });
     const place = () => [...document.querySelectorAll(parts)].filter((part) => part.checkVisibility()).map((part) => {
       const box = part.getBoundingClientRect();
@@ -70,14 +72,14 @@ function watch({ act, path, parts }) {
       const now = performance.now(), main = document.querySelector('main');
       const isOutline = !!main?.querySelector('[data-slot="skeleton"]');
       // Every page and every outline is taller than this.
-      const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && main.querySelector('h1') ? 'content' : 'old page';
+      const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && !oldHeading.isConnected && main.querySelector('h1') ? 'content' : 'old page';
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
-      if (state === 'content') { contentAt ??= now; places.content = place(); }
+      if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); }
       if (now - (contentAt ?? start + 14000) < 1000 || (window.noteRise() && now - start < 20000)) return requestAnimationFrame(look);
       // WebKit reports no shifts: there the places alone speak.
       const shift = shifts.filter((entry) => entry.startTime > outlineAt).reduce((sum, entry) => sum + entry.value, 0);
-      done({ states, places, shift, scroll: Math.round(scrollY), ...window.rose() });
+      done({ states, places, shift, scrolls, ...window.rose() });
     };
     if (act !== 'tap') history[act]();
     else document.querySelector('[data-tap]').click();
@@ -173,7 +175,8 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
 
     const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts });
     must(back.states.filter((state) => state !== 'old page').join() === 'content', `Back shows ${back.states.join(', ')}; not the page alone`);
-    must(Math.abs(back.scroll - left) <= 1, `Back lands at ${back.scroll}, not at ${left}`);
+    must(back.scrolls.every((place) => Math.abs(place - left) <= 1), `Back stands at ${back.scrolls.slice(0, 5).join(', ')}${back.scrolls.length > 5 ? ` ... ${back.scrolls.at(-1)}` : ''}; not at ${left} from its first frame`);
+    must(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior) === (isStill ? 'auto' : 'smooth'), 'after Back the page does not scroll as before');
     const forward = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
     must(forward.rose === there.rose, `${forward.rose - there.rose} parts rise after Forward`);
     // Back to the page that rose: `from` marks nothing.
