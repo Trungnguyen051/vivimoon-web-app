@@ -11,7 +11,7 @@ import {
   ActiveFilters, CollectionFilters, CollectionFiltersSheet, DefaultRxAutoApply, PagePowerBox,
 } from '@/components/commerce/collection-filters';
 import { LISTING_GRID_CLASS, ListingFrame, ListingSort, ListingViews } from '@/components/commerce/listing-frame';
-import Image from 'next/image';
+import { Arrive, FadeImage as Image } from '@/components/prototype/arrival';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
 import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
 import { listingSize, readListingMarks } from '@/lib/products/listing-marks';
@@ -71,9 +71,10 @@ export default async function CollectionPage({
 
   return (
     <PageTransition>
+      <Arrive>
       {/* `scroll-mt-32`: a page number lands at the top, clear of the promo bar and the header. */}
       <PageContainer className="scroll-mt-32 pt-3 lg:pt-4 lg:pb-20">
-        <Breadcrumb aria-label={dict.common.breadcrumb}>
+        <Breadcrumb data-arrive aria-label={dict.common.breadcrumb}>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink render={<Link href={`/${l}/products`} />}>{dict.nav.products}</BreadcrumbLink>
@@ -101,7 +102,7 @@ export default async function CollectionPage({
           {/* One toolbar for both widths, ordered per frame: mobile reads "Bộ lọc" and the sort, then the views
               (1253:43386); desktop the views and the sort (1098:70952). The chips sit on the toggle's row on
               desktop and inside the sheet on a phone (1253:51651). */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-y-6 lg:mb-10 lg:gap-y-4">
+          <div data-arrive className="mb-6 flex flex-wrap items-center justify-between gap-y-6 lg:mb-10 lg:gap-y-4">
             <div className="order-1 lg:hidden"><CollectionFiltersSheet dict={dict} locale={l} groups={groups} powers={powers} /></div>
             <ListingSort dict={dict} className="order-2" />
             <ListingViews dict={dict} className="order-3 lg:order-1" />
@@ -143,6 +144,7 @@ export default async function CollectionPage({
           />
         </ListingFrame>
       </PageContainer>
+      </Arrive>
     </PageTransition>
   );
 }

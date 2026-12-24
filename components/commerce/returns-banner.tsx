@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage as Image } from '@/components/prototype/arrival';
 import { cn } from '@/lib/utils/cn';
 
 /**

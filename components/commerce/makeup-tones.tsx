@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage as Image } from '@/components/prototype/arrival';
 import { InfoCircle } from '@untitledui/icons';
 import { CarouselItem } from '@/components/ui/carousel';
 import type { CarouselLabels } from '@/lib/i18n/carousel-labels';

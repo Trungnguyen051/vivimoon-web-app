@@ -1,5 +1,5 @@
 'use client';
-import Image from 'next/image';
+import { CardPictureUnder, FadeImage as Image } from '@/components/prototype/arrival';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from '@untitledui/icons';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -40,7 +40,7 @@ export function LensViewer({
         data-handle={GALLERY_PICTURE_HANDLE}
         className="relative -mx-4 aspect-square overflow-hidden bg-neutral-6 md:-mx-10 lg:col-start-2 lg:mx-0 lg:rounded-3xl"
       >
-        {productId ? <GalleryPictureMorph productId={productId}>{picture}</GalleryPictureMorph> : picture}
+        {productId ? <GalleryPictureMorph productId={productId}>{index === 0 ? <CardPictureUnder productId={productId}>{picture}</CardPictureUnder> : picture}</GalleryPictureMorph> : picture}
         {many ? (
           <div className="absolute inset-x-4 top-1/2 flex -translate-y-1/2 justify-between max-lg:hidden">
             <button type="button" aria-label={common.previous} onClick={() => go(index - 1)} className="flex size-10 items-center justify-center rounded-full bg-white/80 text-neutral-1">

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
+import { FadeImage as Image } from '@/components/prototype/arrival';
 import { Play } from '@untitledui/icons';
 import { CarouselItem } from '@/components/ui/carousel';
 import type { Dictionary } from '@/lib/i18n/dictionaries';

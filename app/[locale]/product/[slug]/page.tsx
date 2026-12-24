@@ -14,6 +14,7 @@ import { BeginnerFaq } from '@/components/commerce/beginner-faq';
 import { ProductDescription, descriptionFromRead } from '@/components/commerce/product-description';
 import { ReturnsBanner } from '@/components/commerce/returns-banner';
 import { discovery } from '@/lib/api/resources/discovery';
+import { Arrive } from '@/components/prototype/arrival';
 import { ProductVideos } from '@/components/commerce/product-videos';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import { MakeupTones } from '@/components/commerce/makeup-tones';
@@ -72,12 +73,13 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
   return (
     <PageTransition>
+      <Arrive>
       {/* The crumb's own padding is the gap under the header, as both frames draw it.
           Departs from the phone frame on purpose (#576): no spacer for the bar here (1129:4460), as its room is kept under the footer. */}
       <PageContainer className="pt-0 pb-8 md:pt-0 md:pb-8 lg:pb-20">
         <div className="space-y-16 md:space-y-24">
           <div>
-            <Breadcrumb aria-label={dict.common.breadcrumb} className="py-3 lg:py-4">
+            <Breadcrumb data-arrive aria-label={dict.common.breadcrumb} className="py-3 lg:py-4">
               <BreadcrumbList>
                 <BreadcrumbItem>
                   <BreadcrumbLink render={<Link href={`/${l}/products`} />}>{dict.nav.products}</BreadcrumbLink>
@@ -103,17 +105,17 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
               </div>
 
               <div className="flex min-w-0 flex-col gap-1.5 lg:gap-3">
-                <div className="flex items-center justify-between gap-3 lg:items-start">
+                <div data-arrive className="flex items-center justify-between gap-3 lg:items-start">
                   <h1 className="text-title-28 text-neutral-1 lg:text-title-48">{product.name}</h1>
                   <FavoriteButton product={product} dict={dict.favorites} size="big" className="shrink-0" />
                 </div>
-                <p className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{buyBoxSpecLine(product, dict, l)}</p>
+                <p data-arrive className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{buyBoxSpecLine(product, dict, l)}</p>
 
                 {/* Keyed by product.id so a client-side nav between two PDPs (e.g. a
                     related-product link) remounts the buy box instead of reusing its
                     instance — its local state (power, qty) is per-product and has no
                     other way to reset without a full page reload. */}
-                <div className="lg:mt-3">
+                <div data-arrive className="lg:mt-3">
                   <ProductBuyBox key={product.id} product={product} locale={l} dict={dict}>
                     {renderGiftBox('lg:hidden')}
                   </ProductBuyBox>
@@ -140,6 +142,7 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
           <ProductPageRecentlyViewed key={product.id} productId={product.id} locale={l} dict={dict} />
         </div>
       </PageContainer>
+      </Arrive>
     </PageTransition>
   );
 }

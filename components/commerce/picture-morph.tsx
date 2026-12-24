@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, useState, ViewTransition, type ReactNode } from 'react';
+import { rememberCardPicture } from '@/components/prototype/arrival';
 import { isPlainClick } from '@/lib/utils/plain-click';
 
 /**
@@ -19,7 +20,7 @@ const Clicked = createContext(false);
  * Only the clicked card is named: two cards of one lens on a page would otherwise share the name,
  * and the browser skips a transition whose name is taken twice.
  */
-export function CardMorphScope({ className, children }: { className?: string; children: ReactNode }) {
+export function CardMorphScope({ productId, className, children }: { productId?: string; className?: string; children: ReactNode }) {
   const [clicked, setClicked] = useState(false);
   return (
     <div
@@ -28,7 +29,10 @@ export function CardMorphScope({ className, children }: { className?: string; ch
         // A new-tab or modified click leaves this page in place: naming then would leave two cards named.
         if (!isPlainClick(event)) return;
         const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-        if (link && event.currentTarget.contains(link)) setClicked(true);
+        if (link && event.currentTarget.contains(link)) {
+          setClicked(true);
+          if (productId) rememberCardPicture(productId, event.currentTarget);
+        }
       }}
     >
       <Clicked value={clicked}>{children}</Clicked>

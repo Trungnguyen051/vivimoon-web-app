@@ -301,6 +301,14 @@ body:has([data-action-bar]) {
   animation-timing-function: var(--ease-out);
 }
 
+/* PROTOTYPE (#579): the list on screen dims from the tap until the new lenses are there. */
+[data-list-grid] {
+  transition: opacity var(--transition-duration-fast) var(--ease-out);
+}
+[data-list-asked] [data-list-grid] {
+  opacity: .5;
+}
+
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.
    No component carries its own. The view-transition pseudo-elements are included, so the page
    change and every transition a later area adds inherit it: named elements stop morphing

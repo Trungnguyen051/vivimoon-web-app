@@ -44,7 +44,7 @@ export function ProductGrid({
   );
 
   return (
-    <div className={cn('grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6', className)}>
+    <div data-list-grid className={cn('grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6', className)}>
       {products.slice(0, 3).map(card)}
       {fourth}
       {products.slice(3).map(card)}

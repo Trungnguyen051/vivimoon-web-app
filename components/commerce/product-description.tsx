@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage as Image } from '@/components/prototype/arrival';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { Locale } from '@/lib/i18n/config';
 import type { Product } from '@/lib/types';

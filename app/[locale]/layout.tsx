@@ -11,6 +11,7 @@ import { SiteShell } from '@/components/layout/site-shell';
 import { catalog } from '@/lib/api/resources/catalog';
 import { search } from '@/lib/api/resources/search';
 import { siteMetadata } from '@/lib/seo/page-metadata';
+import { ArrivalSwitch } from '@/components/prototype/arrival';
 import { SiteDocument } from '../site-document';
 
 export function generateStaticParams() {
@@ -45,6 +46,7 @@ export default async function LocaleLayout({
   return (
     <SiteDocument locale={locale}>
       <SessionSync />
+      <ArrivalSwitch />
       {/* Outside the shell, so a toast shows on Home too (spec #343), and before it, so a page that toasts as it mounts is heard. */}
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
       <SiteShell locale={locale} dict={dict} menu={menu} opening={opening}>

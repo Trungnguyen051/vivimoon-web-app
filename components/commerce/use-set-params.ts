@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { listAsked } from '@/components/prototype/arrival';
 import { listingHref, readListing } from '@/lib/products/listing-url';
 
 /** The address `navigate` last asked for, until an address lands: the router says nothing of one on its way. */
@@ -24,6 +25,7 @@ export function useSetParams() {
     navigate(next: URLSearchParams, { replace = false } = {}) {
       // The address on screen again asks for no list, and drops the one on its way.
       asked = next.toString() === search ? null : next.toString();
+      if (asked !== null && !replace) listAsked();
       router[replace ? 'replace' : 'push'](listingHref(pathname, next), {
         scroll: false,
       });

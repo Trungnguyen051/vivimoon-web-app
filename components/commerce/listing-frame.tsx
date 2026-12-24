@@ -65,7 +65,7 @@ export function ListingFrame({ dict, marks, page, pageSize, filters, chips, chil
       </div>
       <div className="flex items-start gap-10">
         {/* Sticky below the site header; the column inside scrolls by itself (1095:18643). */}
-        <CollapsibleContent render={<aside />} className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-74 shrink-0 flex-col lg:flex">{filters}</CollapsibleContent>
+        <CollapsibleContent render={<aside data-arrive />} className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] w-74 shrink-0 flex-col lg:flex">{filters}</CollapsibleContent>
         <ListingMarksContext value={listing}>
           <div className="min-w-0 flex-1">{children}</div>
         </ListingMarksContext>

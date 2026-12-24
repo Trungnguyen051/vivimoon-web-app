@@ -37,7 +37,7 @@ export function PageNumbers({ page, pageCount, hrefFor, dict, className }: {
   if (pageCount <= 1) return null;
   const t = dict.collection.pagination;
   return (
-    <Pagination aria-label={t.label} className={className}>
+    <Pagination data-list-pages aria-label={t.label} className={className}>
       <PaginationContent>
         <PaginationItem>
           <PaginationPrevious render={<Link href={hrefFor(Math.max(1, page - 1))} prefetch={false} />} aria-label={t.previous} disabled={page === 1} />
