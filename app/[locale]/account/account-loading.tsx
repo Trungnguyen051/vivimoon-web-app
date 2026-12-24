@@ -1,0 +1,21 @@
+'use client';
+import { createContext, useContext, type ReactNode } from 'react';
+import { PageTransition } from '@/components/layout/page-transition';
+
+type AccountPage = 'profile' | 'addresses' | 'favorites' | 'vouchers' | 'orders' | 'order';
+type Outlines = Partial<Record<AccountPage, ReactNode>>;
+
+const OutlinesContext = createContext<Outlines>({});
+
+/**
+ * Hands the outlines down from a layout. Next gives a `loading.tsx` no params, so it knows neither the language nor the order;
+ * the layout above it does, and the title stands on the screen as early as before (spec #585).
+ */
+export function AccountOutlines({ value, children }: { value: Outlines; children: ReactNode }) {
+  return <OutlinesContext value={value}>{children}</OutlinesContext>;
+}
+
+/** The loading screen of an account page: the outline its layout handed down. */
+export function AccountLoading({ page }: { page: AccountPage }) {
+  return <PageTransition>{useContext(OutlinesContext)[page]}</PageTransition>;
+}

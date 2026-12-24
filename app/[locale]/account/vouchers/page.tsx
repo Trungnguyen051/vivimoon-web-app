@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { Arrive } from '@/components/layout/arrive';
 import { PageTransition } from '@/components/layout/page-transition';
 import type { Wallet } from '@/lib/api/schemas/cart';
 import { isLocale, type Locale } from '@/lib/i18n/config';
@@ -27,6 +28,7 @@ export default async function VoucherWalletPage({ params, searchParams }: {
 
   return (
     <PageTransition>
+      <Arrive />
       <VouchersView wallet={wallet} tab={tab} locale={locale} dict={getDictionary(locale)} />
     </PageTransition>
   );

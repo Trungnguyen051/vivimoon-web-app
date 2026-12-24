@@ -34,7 +34,7 @@ vi.mock('@/lib/api/server-fetch', () => ({
   },
 }));
 
-const { default: OrderHistoryPage } = await import('./page');
+const { default: OrderHistoryPage } = await import('./(list)/page');
 const { OrdersView } = await import('./orders-view');
 const { OrderCard } = await import('./order-card');
 const { withProducts } = await import('@/components/commerce/history-lines');

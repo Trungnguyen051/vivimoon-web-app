@@ -3,18 +3,16 @@ import { notFound, unstable_rethrow } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { withProducts } from '@/components/commerce/history-lines';
-import type { Order } from '@/lib/api/schemas/orders';
+import { Arrive } from '@/components/layout/arrive';
 import { PageTransition } from '@/components/layout/page-transition';
-import { readAccount } from '../../read-account';
+import { readOrder } from './read-order';
 import { OrderDetail } from './order-detail';
 import { pageMetadata } from '@/lib/seo/page-metadata';
-
-const readOrder = (id: string) => readAccount<Order>(`/api/orders/${encodeURIComponent(id)}`);
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
-  // An unknown order's tab says so, and not "Đơn hàng". React asks once for this and the page (same address, same cookies).
+  // An unknown order's tab says so, and not "Đơn hàng". The layout answers 404 for it.
   try {
     await readOrder(id);
   } catch (error) {
@@ -38,6 +36,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
 
   return (
     <PageTransition>
+      <Arrive />
       <OrderDetail order={order} lines={lines} locale={locale} dict={dict} />
     </PageTransition>
   );

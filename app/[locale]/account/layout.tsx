@@ -5,6 +5,8 @@ import type { User } from '@/lib/api/schemas/auth';
 import type { LoyaltyRead } from '@/lib/api/schemas/loyalty';
 import { AnnounceTierUp } from '@/features/loyalty/read-loyalty';
 import { changePasswordDict } from '@/features/account-menu/change-password-dict';
+import { AddressesOutline, FavoritesOutline, OrdersOutline, ProfileOutline, VouchersOutline } from '@/components/commerce/account-outlines';
+import { AccountOutlines } from './account-loading';
 import { AccountShell } from './account-shell';
 import { AccountSignIn } from './account-sign-in';
 import { readAccount } from './read-account';
@@ -42,7 +44,19 @@ export default async function AccountLayout({
       {/* This read spent any pending tier-up notice, so the frame announces it, as every loyalty read does (#350). */}
       <AnnounceTierUp dict={{ accountMenu: { tierUp: dict.accountMenu.tierUp }, tiers: dict.tiers }} tier={loyalty?.member.tierUp} />
       {/* Signed out: the empty frame, with the pop-up over it (spec #343). */}
-      {user ? children : <AccountSignIn locale={locale} />}
+      {user ? (
+        <AccountOutlines
+          value={{
+            profile: <ProfileOutline title={dict.account.accountInfo} />,
+            addresses: <AddressesOutline title={dict.addresses.title} />,
+            favorites: <FavoritesOutline title={dict.favorites.title} />,
+            vouchers: <VouchersOutline title={dict.vouchers.title} />,
+            orders: <OrdersOutline title={dict.orders.title} />,
+          }}
+        >
+          {children}
+        </AccountOutlines>
+      ) : <AccountSignIn locale={locale} />}
     </AccountShell>
   );
 }

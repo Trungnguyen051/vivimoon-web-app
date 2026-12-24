@@ -178,7 +178,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
     return (
       <div className="flex w-full flex-col gap-4 lg:gap-6">
         {title}
-        <section aria-label={dict.personalInfo} className="flex flex-col gap-4 rounded-2xl border border-neutral-5 bg-white p-5 lg:gap-6 lg:rounded-3xl lg:p-8">
+        <section data-arrive aria-label={dict.personalInfo} className="flex flex-col gap-4 rounded-2xl border border-neutral-5 bg-white p-5 lg:gap-6 lg:rounded-3xl lg:p-8">
           <dl className="grid gap-4 lg:grid-cols-3 lg:gap-6">
             <ViewField label={dict.name} value={saved.name || DASH} />
             <ViewField label={dict.phone} value={saved.phone ? formatPhone(saved.phone) : DASH} />

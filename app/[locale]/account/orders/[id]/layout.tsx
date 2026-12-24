@@ -1,0 +1,28 @@
+import { notFound } from 'next/navigation';
+import { OrderOutline } from '@/components/commerce/account-outlines';
+import { OrderHeading, drawsSteps } from '@/components/commerce/order-detail-view';
+import { isLocale } from '@/lib/i18n/config';
+import { getDictionary } from '@/lib/i18n/dictionaries';
+import { AccountOutlines } from '../../account-loading';
+import { readOrder } from './read-order';
+
+/**
+ * What stands above the loading screen: an order that is not the member's is still answered 404, as the loading screen's first byte
+ * fixes the answer at 200 (spec #585). The order's code and date go into the loading screen, so they are in the first HTML.
+ */
+export default async function OrderLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string; id: string }> }) {
+  const { locale, id } = await params;
+  if (!isLocale(locale)) notFound();
+  const order = await readOrder(id);
+  // Signed out, nothing: the account layout shows the empty frame with the pop-up (spec #343).
+  if (!order) return null;
+  return (
+    <AccountOutlines
+      value={{
+        order: <OrderOutline heading={<OrderHeading as="p" order={order} dict={getDictionary(locale)} />} hasSteps={drawsSteps(order.status)} lineCount={order.lines.length} />,
+      }}
+    >
+      {children}
+    </AccountOutlines>
+  );
+}

@@ -3,11 +3,24 @@
 // Back at the same place from its first frame with no outline. Nothing rises on a visit's first page, after Back or Forward, or under reduced motion.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
-import { startSite } from './site-pages.mjs';
+import { MEMBER, startSite } from './site-pages.mjs';
 
-/** Each move: the page tapped on, the page the link leads to, the start of the address of a link in it (`onward`, to come Back from), and the parts that stand in the same place in its outline and in the page. */
+/**
+ * Each move: the page tapped on, the page the link leads to, a link in it (`onward`, to come Back from), the parts that stand in the
+ * same place in its outline and in the page, and the groups that rise there. `isMember`: signed in. `phoneMenu`: on a phone the link is in the menu this button opens.
+ */
 const MOVES = [
-  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: '/vi/product/', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *' },
+  { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
+  {
+    // The Account Menu's rows stand beside the page on desktop. The title, the tabs and the first order: how many follow is the member's.
+    name: 'Account info to orders', isMember: true, from: '/vi/account/profile', to: '/vi/account/orders', phoneMenu: 'header button[aria-label="Tài khoản của tôi"]', onward: 'main a[href^="/vi/account/orders/"]',
+    parts: 'main [data-slot="title-bar"], main :is([data-tabs], [data-slot="tab-links"]), main [data-tabs] + *, main [data-scroll-away] + ul > li:first-child', rising: ['single parts', 'cards'],
+  },
+  {
+    // The code and date, and the cards: steps, lines and delivery. The order stands far down the list.
+    name: 'Orders to one order', isMember: true, from: '/vi/account/orders', to: '/vi/account/orders/order-seed-4', onward: 'header a[href="/vi/home"]',
+    parts: 'main .items-start > .flex-col:first-child, main [class*="lg:rounded-[20px]"], main [class*=" rounded-[20px]"]', rising: ['single parts'],
+  },
 ];
 const SIZES = [{ width: 375, height: 812 }, { width: 1440, height: 900 }];
 /** How long what is on screen stands before the next answer is let through, so that a frame shows it. */
@@ -87,23 +100,40 @@ function watch({ act, path, parts }) {
   });
 }
 
-const contextOf = async (browser, viewport, options) => {
+const contextOf = async (browser, viewport, options, member) => {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 1024, hasTouch: viewport.width < 1024, locale: 'vi-VN', ...options });
   await context.addInitScript(noteRises);
+  if (member) await context.addCookies(member);
   return context;
 };
 
+/** The seeded member's cookies. */
+async function signIn(base) {
+  const answer = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(MEMBER) });
+  if (!answer.ok) throw new Error(`sign-in answered ${answer.status}`);
+  return answer.headers.getSetCookie().map((line) => {
+    const [name, value] = line.split(';')[0].split(/=(.*)/);
+    return { name, value, url: base };
+  });
+}
+
+/** Opens the phone's menu, once the site knows the member: before that the button does nothing or asks to sign in. */
+async function openMenu(page, move) {
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name, responseEnd }) => name.endsWith('/api/auth/session') && responseEnd > 0));
+  await page.locator(move.phoneMenu).click();
+}
+
 /** The page a link leads to, opened as a visit's first page: it stands there from its first frame. */
-async function firstPageFaults(browser, base, viewport, move) {
-  const context = await contextOf(browser, viewport);
+async function firstPageFaults(browser, base, viewport, move, member) {
+  const context = await contextOf(browser, viewport, {}, move.isMember && member);
   try {
     const page = await context.newPage();
     await page.goto(base + move.to);
     // React has taken the cards over: a rise would begin now.
-    await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
+    await page.waitForFunction(() => Object.keys(document.querySelector('[data-arrive="each"] > *, [data-arrive="true"]') ?? {}).some((key) => key.startsWith('__reactFiber')), null, { timeout: 20000 });
     await wait(STANDS);
     const { rose, groups } = await page.evaluate(() => window.rose());
-    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
+    return [...groups.some(({ name, inView }) => move.rising.includes(name) && inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : []];
   } catch (error) {
     return [`not checked to the end: ${error.message.split('\n')[0]}`];
   } finally {
@@ -112,8 +142,8 @@ async function firstPageFaults(browser, base, viewport, move) {
 }
 
 /** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead, and a second one on the outline. `isStill`: under reduced motion. */
-async function faultsOf(browser, base, viewport, move, { isAhead = false, isStill = false }) {
-  const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' });
+async function faultsOf(browser, base, viewport, move, member, { isAhead = false, isStill = false }) {
+  const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' }, move.isMember && member);
   const faults = [];
   const must = (isTrue, what) => isTrue || faults.push(what);
   try {
@@ -149,7 +179,8 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
       await route.continue().catch(() => {});
     });
     await page.goto(base + move.from);
-    const link = page.locator(`main a[href="${move.to}"]:visible`).first();
+    if (move.phoneMenu && viewport.width < 1024) await openMenu(page, move);
+    const link = page.locator(`:is(main, [role="dialog"]) a[href="${move.to}"]:visible`).first();
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
     if (!isAhead) await wait(STANDS);
@@ -164,10 +195,11 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     const [outline = [], content = []] = [there.places.outline, there.places.content];
     must(outline.length > 1 && outline.length === content.length, `${outline.length} parts in the outline, ${content.length} in the page`);
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
+    must(there.scrolls.every((place) => place === 0), `the page opens at ${there.scrolls.slice(0, 5).join(', ')}, not at its top`);
     must(there.fades > 0, 'the page fade does not play');
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
-      there.groups.forEach(({ name, inView, wrong, delays }) => {
+      there.groups.filter(({ name }) => move.rising.includes(name)).forEach(({ name, inView, wrong, delays }) => {
         must(inView > 0 && wrong === 0, `${name}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
         must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${name} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
       });
@@ -180,7 +212,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     const forward = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
     must(forward.rose === there.rose, `${forward.rose - there.rose} parts rise after Forward`);
     // Back to the page that rose: `from` marks nothing.
-    const onward = await page.locator(`main a[href^="${move.onward}"]:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
+    const onward = await page.locator(`${move.onward}:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
     const next = await page.evaluate(watch, { act: 'tap', path: onward, parts: move.parts });
     const again = await page.evaluate(watch, { act: 'back', path: move.to, parts: move.parts });
     must(again.states.at(-1) === 'content' && again.rose === next.rose, `${again.rose - next.rose} parts rise after Back; it shows ${again.states.join(', ')}`);
@@ -195,14 +227,15 @@ const site = process.argv[2] ? { base: process.argv[2] } : await startSite(proce
 const failures = [];
 let visits = 0;
 try {
+  const member = await signIn(site.base);
   await Promise.all(['chromium', 'webkit'].map(async (name) => {
     const browser = await playwright[name].launch();
     for (const move of MOVES) for (const viewport of SIZES) {
       const checks = {
-        'opened first': () => firstPageFaults(browser, site.base, viewport, move),
-        'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, {}),
-        'tapped during the read-ahead and again on the outline': () => faultsOf(browser, site.base, viewport, move, { isAhead: true }),
-        'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, { isStill: true }),
+        'opened first': () => firstPageFaults(browser, site.base, viewport, move, member),
+        'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, member, {}),
+        'tapped during the read-ahead and again on the outline': () => faultsOf(browser, site.base, viewport, move, member, { isAhead: true }),
+        'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, member, { isStill: true }),
       };
       await Promise.all(Object.entries(checks).map(async ([how, check]) => {
         visits++;
