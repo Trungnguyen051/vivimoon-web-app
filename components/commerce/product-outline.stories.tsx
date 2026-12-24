@@ -19,6 +19,8 @@ const meta = {
   component: ProductOutline,
   args: argsOf('aqua-daily-clear'),
   parameters: { layout: 'fullscreen' },
+  /** Full bleed: `-m-6` undoes the preview's padding, so the outline has the width it has on the page. */
+  decorators: [(Story) => <div className="-m-6"><Story /></div>],
 } satisfies Meta<typeof ProductOutline>;
 export default meta;
 type Story = StoryObj<typeof meta>;
