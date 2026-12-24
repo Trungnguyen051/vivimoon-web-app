@@ -96,6 +96,13 @@ describe('the product list page (spec #365, #368)', () => {
     expect(container.querySelector('[data-filters]')!.parentElement).toHaveClass('scroll-mt-32');
   });
 
+  it('starts at the top of the document on page 1 only, so that a later page still lands on the list (#607)', async () => {
+    const startsAtTop = (container: Element) => container.querySelector('[data-filters]')!.parentElement!.parentElement!.querySelector(':scope > span.absolute.top-0') !== null;
+    expect(startsAtTop((await open('/vi/collection/all-lenses')).container)).toBe(true);
+    cleanup();
+    expect(startsAtTop((await open('/vi/collection/all-lenses?page=2')).container)).toBe(false);
+  });
+
   it.each(locales)('draws the kit’s Pagination with each number a link, followed to the page it names (%s)', async (locale) => {
     const dict = getDictionary(locale);
     const { total } = (await mockCatalog.getListing())!;

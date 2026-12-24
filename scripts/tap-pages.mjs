@@ -1,5 +1,5 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
-// (spec #585): never an empty page, the outline before the content and of its size, the first view rising in part after part, and
+// (spec #585): never an empty page, the outline before the content and of its size, the page at its top, the first view rising in part after part, and
 // Back at the same place from its first frame with no outline. Nothing rises on a visit's first page, after Back or Forward, or under reduced motion.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
@@ -111,8 +111,8 @@ async function firstPageFaults(browser, base, viewport, move) {
   }
 }
 
-/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead, and a second one on the outline. `isStill`: under reduced motion. */
-async function faultsOf(browser, base, viewport, move, { isAhead = false, isStill = false }) {
+/** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead, and a second one on the outline. `isStill`: under reduced motion. `down`: how far down the page stands at the tap, instead of with the link in the middle. */
+async function faultsOf(browser, base, viewport, move, { isAhead = false, isStill = false, down }) {
   const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' });
   const faults = [];
   const must = (isTrue, what) => isTrue || faults.push(what);
@@ -153,13 +153,16 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
     if (!isAhead) await wait(STANDS);
+    if (down) await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), down);
     const left = await page.evaluate(() => Math.round(scrollY));
+    must(!down || left === down, `the page tapped on stands at ${left}, not at ${down}`);
 
     const watching = page.evaluate(watch, { act: 'tap', path: move.to, parts: move.parts });
     tapped();
     const there = await watching;
     const order = there.states.filter((state) => state !== 'old page').join(', ');
     must(order === 'outline, content', `after the tap: ${order || 'nothing new'}; not the outline, then the content`);
+    must(there.scrolls.every((place) => place === 0), `the page tapped at ${left} opens at ${there.scrolls.join(', ')}; not at the top`);
     must(there.shift === 0, `the layout shifts by ${there.shift} from outline to content`);
     const [outline = [], content = []] = [there.places.outline, there.places.content];
     must(outline.length > 1 && outline.length === content.length, `${outline.length} parts in the outline, ${content.length} in the page`);
@@ -202,6 +205,8 @@ try {
         'opened first': () => firstPageFaults(browser, site.base, viewport, move),
         'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, {}),
         'tapped during the read-ahead and again on the outline': () => faultsOf(browser, site.base, viewport, move, { isAhead: true }),
+        // So little that the new page's title, above its loading screen, is still in sight: Next would leave it cut off (#607).
+        'tapped from a little way down': () => faultsOf(browser, site.base, viewport, move, { down: 150 }),
         'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, { isStill: true }),
       };
       await Promise.all(Object.entries(checks).map(async ([how, check]) => {
