@@ -73,7 +73,7 @@ const TITLES: Record<string, [vi: string | undefined, en: string | undefined, pa
   'checkout/success': ['Đặt hàng thành công!', 'Order placed!'],
   'orders/track': ['Tra cứu đơn hàng', 'Track order'],
   'account/profile': ['Tài khoản của tôi', 'My account'],
-  'account/orders': ['Lịch sử đơn hàng', 'Order history'],
+  'account/orders/(list)': ['Lịch sử đơn hàng', 'Order history'],
   'account/orders/[id]': ['Đơn hàng', 'Order', { id: 'order-seed-1' }],
   'account/vouchers': ['Ví Voucher', 'Voucher Wallet'],
   'account/addresses': ['Sổ địa chỉ', 'Address book'],
