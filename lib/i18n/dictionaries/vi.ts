@@ -500,7 +500,7 @@ export const vi: Dictionary = {
     add: 'Thêm vào yêu thích', addNamed: 'Thêm {name} vào yêu thích', saveFailed: 'Chưa lưu được yêu thích. Vui lòng thử lại.',
   },
   /** Quick-add (spec #384, 1095:20870, 1127:1444): its title on both widths. */
-  quickAdd: { title: 'Thêm nhanh vào giỏ' },
+  quickAdd: { title: 'Xem nhanh sản phẩm' },
   search: {
     /** The results page's title as each width writes it (`1336:33286`, `1351:23951`); the browser tab carries the desktop one. */
     title: 'Kết quả tìm kiếm cho “{q}”',

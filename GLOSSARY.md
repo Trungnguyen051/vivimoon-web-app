@@ -53,7 +53,7 @@ An offer to buy a lens together with chosen accessories at a combined price belo
 _Avoid_: Combo (in code), cross-sell
 
 **Quick Add**:
-The buy box opened from a product card without leaving the page: a dialog on desktop, a bottom sheet on mobile, titled "Thêm nhanh vào giỏ". It is the same buy box as the product page's (ADR-0037).
+The buy box opened from a product card without leaving the page: a dialog on desktop, a bottom sheet on mobile, titled "Xem nhanh sản phẩm" as the frames draw it. It is the same buy box as the product page's (ADR-0037).
 _Avoid_: Quick view, quick buy
 
 **Gift Box**:
