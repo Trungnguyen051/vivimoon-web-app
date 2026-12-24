@@ -54,12 +54,6 @@ describe('the Policy pages', () => {
     }
   });
 
-  // What the shell does with the mark is `Shell/SiteShell`'s flush-footer story.
-  it('mark themselves for the footer straight under them, as the frames draw', async () => {
-    render(await PolicyPage(props('vi', 'returns-warranty')));
-    expect(document.querySelector('[data-footer-flush]')).toContainElement(screen.getByRole('heading', { level: 1 }));
-  });
-
   it.each(locales)('open the Support hub from the breadcrumb (%s)', async (locale) => {
     render(await PolicyPage(props(locale, 'shipping')));
     const href = screen.getByRole('link', { name: getDictionary(locale).nav.support }).getAttribute('href')!;

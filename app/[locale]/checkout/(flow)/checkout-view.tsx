@@ -244,7 +244,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
 
   return (
     <>
-    <PageContainer className="pt-5 pb-6 lg:pt-10 lg:pb-20">
+    {/* `pb-22` is the bar's 88 spacer on a phone (1133:8708); the card above it has its own 20. */}
+    <PageContainer className="pt-5 pb-22 md:pb-22 lg:pt-10 lg:pb-20">
       <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{t.title}</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-0">

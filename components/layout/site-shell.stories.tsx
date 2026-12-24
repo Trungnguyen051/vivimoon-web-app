@@ -106,8 +106,8 @@ export const HomeDesktop: Story = { globals: { viewport: { value: 'desktop' } },
 export const HomeMobile: Story = { globals: { viewport: { value: 'mobile' } }, ...home, render: (_, { loaded }) => <Shell>{loaded.page}</Shell> };
 
 /**
- * A page whose frames draw the footer straight under its content marks itself `data-footer-flush`, and the shell drops
- * its gap. The order tracking page does (`1075:1297`, `1138:11635`; its contrast is D1 and D3 too).
+ * The footer stands straight under the page, whose own bottom padding is the room above it: here the order tracking page
+ * (`1075:1297`, `1138:11635`; its contrast is D1 and D3 too).
  */
 const flushFooter: Partial<Story> = {
   parameters: at('/vi/orders/track'),
@@ -124,7 +124,7 @@ const flushFooter: Partial<Story> = {
 };
 
 /**
- * Use to check the footer straight under the order tracking page at 1440, unlike the gap other pages keep.
+ * Use to check the footer straight under the order tracking page at 1440.
  *
  * @summary The shell around a flush-footer page at the desktop width.
  */

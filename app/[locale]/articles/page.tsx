@@ -58,9 +58,8 @@ export default async function ArticlesPage({ params, searchParams }: {
 
   return (
     <PageTransition>
-      {/* `data-footer-flush`: both frames draw the footer straight under the last band. `scroll-mt-32`: a page number lands at the
-          top, clear of the promo bar and the header. */}
-      <div data-footer-flush className="scroll-mt-32">
+      {/* `scroll-mt-32`: a page number lands at the top, clear of the promo bar and the header. */}
+      <div className="scroll-mt-32">
         {/* A phone's head (`1141:12532`). No breadcrumb: the frame's is the product list's, left over (spec #499, Departs from Figma
             row 1). Desktop draws none of it; the title stays there for screen readers. */}
         <PageContainer className="flex flex-col gap-3 pt-2 pb-4 md:pt-2 md:pb-4 lg:gap-0 lg:p-0">

@@ -21,7 +21,7 @@ export default function LocaleNotFound() {
   const { locale, notFound } = useBoundaryStrings();
 
   return (
-    <PageContainer>
+    <PageContainer className="pb-34 md:pb-38">
       <div className="mx-auto flex w-full max-w-md flex-col items-center gap-6 py-20 text-center">
         <p className="text-6xl font-semibold tracking-tight">404</p>
         <h1 className="text-2xl font-semibold tracking-tight">{notFound.title}</h1>

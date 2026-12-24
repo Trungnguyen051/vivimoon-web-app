@@ -97,7 +97,7 @@ export function QrTransferView({
   ];
 
   return (
-    <PageContainer className="pt-5 pb-6 lg:pt-10 lg:pb-20">
+    <PageContainer className="pt-5 pb-1 md:pb-1 lg:pt-10 lg:pb-20">
       <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{t.title}</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
         <section aria-label={t.scanTitle} className="flex min-w-0 flex-col items-center gap-3 text-center max-lg:pt-4 lg:gap-10">

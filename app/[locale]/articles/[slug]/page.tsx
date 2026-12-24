@@ -42,8 +42,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
 
   return (
     <PageTransition>
-      {/* `data-footer-flush`: the frames draw the footer straight under the last section's own bottom padding. */}
-      <PageContainer data-footer-flush className="pt-3 pb-0 md:px-4 md:pt-3 md:pb-0 lg:px-10 lg:pt-4">
+      <PageContainer className="pt-3 pb-0 md:px-4 md:pt-3 md:pb-0 lg:px-10 lg:pt-4">
         {/* "Kiến thức" on a phone too, where the frame draws "Sản phẩm" (spec #499, Departs from Figma row 2). */}
         <Breadcrumb aria-label={dict.common.breadcrumb}>
           <BreadcrumbList>

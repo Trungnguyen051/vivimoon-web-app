@@ -59,10 +59,9 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   return (
     <PageTransition>
       <RememberSearch words={q} />
-      {/* `data-footer-flush`: every frame draws the footer straight under the page's own bottom padding.
-          `scroll-mt-32`: a page number or a tab opened from further down lands at the top, not with the title under the header; it
+      {/* `scroll-mt-32`: a page number or a tab opened from further down lands at the top, not with the title under the header; it
           is more than the promo bar and the header together (112px on desktop). */}
-      <PageContainer data-footer-flush className={cn(column, 'scroll-mt-32 pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
+      <PageContainer className={cn(column, 'scroll-mt-32 pt-5 pb-8 md:pt-5 md:pb-8 lg:pt-8 lg:pb-20')}>
         <div className="flex flex-col gap-2 lg:gap-3">
           <h1 className="text-title-24 wrap-anywhere text-neutral-1 lg:text-title-48">
             <span className="lg:hidden">{fill(t.resultsFor, { q })}</span>

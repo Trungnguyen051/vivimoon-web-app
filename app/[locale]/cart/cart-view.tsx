@@ -132,7 +132,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
   if (lines.length === 0) {
     return (
-      <PageContainer className="pb-20">
+      <PageContainer className="lg:pb-20">
         <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{fill(dict.cart.titleCount, { count: 0 })}</h1>
         {/* As 1131:7777 and 1098:69992 draw it. The way on opens the product list (ADR 0033). */}
         <div className="flex flex-col items-center gap-3 py-10 lg:gap-6 lg:pb-20 lg:pt-6">
@@ -162,7 +162,8 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
   return (
     <>
-      <PageContainer className="pb-12 md:pb-20">
+      {/* On a phone the section's 40 and the bar's 88 spacer (1131:8645). */}
+      <PageContainer className="pb-32 md:pb-32 lg:pb-20">
         <h1 className="pb-6 text-title-20 lg:text-title-48">
           {fill(dict.cart.titleCount, { count })}
         </h1>

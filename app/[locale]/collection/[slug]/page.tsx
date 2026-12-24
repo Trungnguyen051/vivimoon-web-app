@@ -72,7 +72,7 @@ export default async function CollectionPage({
   return (
     <PageTransition>
       {/* `scroll-mt-32`: a page number lands at the top, clear of the promo bar and the header. */}
-      <PageContainer className="scroll-mt-32 pt-3 lg:pt-4">
+      <PageContainer className="scroll-mt-32 pt-3 lg:pt-4 lg:pb-20">
         <Breadcrumb aria-label={dict.common.breadcrumb}>
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -139,7 +139,7 @@ export default async function CollectionPage({
             pageCount={Math.ceil(total / pageSize)}
             hrefFor={(n) => listingHref(unfilteredHref, setPage(listing.params, n))}
             dict={dict}
-            className="pt-6"
+            className="pt-6 lg:pt-10"
           />
         </ListingFrame>
       </PageContainer>

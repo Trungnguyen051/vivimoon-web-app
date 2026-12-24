@@ -76,7 +76,7 @@ const at = (viewport: 'desktop' | 'mobile'): Story => ({
     await expect(size(pictures[13])).toEqual(drawn.beliefs);
     // The last section has the same space under it as above it; the desktop frame draws none under it, and the owner overruled it (#543).
     const last = viewport === 'mobile' ? canvas.getByText(/^Một ánh nhìn tự tin/) : pictures[13];
-    const section = canvasElement.querySelector('[data-footer-flush]')!.lastElementChild!.getBoundingClientRect();
+    const section = pictures[13].closest('.w-full')!.getBoundingClientRect();
     const space = viewport === 'mobile' ? 40 : 80;
     await expect(Math.round(pictures[13].getBoundingClientRect().top - section.top)).toBe(space);
     await expect(Math.round(section.bottom - last.getBoundingClientRect().bottom)).toBe(space);

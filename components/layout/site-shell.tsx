@@ -39,11 +39,7 @@ export function SiteShell({
         {/* The quiz's thrown card (#574) flies past the screen's edge without a sideways scroll. Only then: a clip that stayed would hide a page too wide from the sweep. */}
         <main className="has-data-thrown:overflow-x-clip">{children}</main>
       </BoundaryStringsProvider>
-      {/* The gap above the footer; Home's frames draw the footer straight under the panels. An empty div's margin collapses like the footer's own did. */}
-      {/* A page whose frames do the same marks itself `data-footer-flush`. */}
-      <SiteChrome>
-        <div aria-hidden data-footer-gap className="mt-24 [body:has([data-footer-flush])_&]:hidden" />
-      </SiteChrome>
+      {/* No gap here: the room above the footer is each page's own bottom padding, as every frame draws it (#576). */}
       <Footer locale={locale} dict={dict} />
     </>
   );
