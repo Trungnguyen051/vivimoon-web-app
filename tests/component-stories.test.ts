@@ -16,6 +16,7 @@ const NO_STORIES: Record<string, string> = {
   'components/commerce/picture-morph.tsx': WHEN,
   'components/commerce/product-grid.tsx': WHEN,
   'components/commerce/rx-selector.tsx': WHEN,
+  'components/layout/arrive.tsx': 'draws nothing; a rise needs a navigation in a real browser, which `scripts/tap-pages.mjs` checks (#588)',
   'components/layout/boundary-strings.tsx': WHEN,
   'components/layout/facet-browser.tsx': WHEN,
   'components/layout/facet-value.tsx': WHEN,

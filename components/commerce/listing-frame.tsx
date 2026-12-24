@@ -55,7 +55,7 @@ export function ListingFrame({ dict, marks, page, pageSize, filters, chips, chil
       data-filters={shown ? 'shown' : 'hidden'}
       className="group/listing"
     >
-      <div className="mb-4 hidden items-start gap-10 lg:flex">
+      <div data-arrive className="mb-4 hidden items-start gap-10 lg:flex">
         <div className="w-74 shrink-0">
           <CollapsibleTrigger
             aria-busy={listing.busy === 'filtersHidden'}
