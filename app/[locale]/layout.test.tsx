@@ -4,6 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { defaultLocale, homePath, locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { showToast } from '@/features/toast/toast-store';
+import { answerConsent, CONSENT_KEY } from '@/lib/analytics/consent';
 import { queued } from '@/tests/analytics-queue';
 import { resetToasts } from '@/tests/toasts';
 import { openAuth, useAuthStore } from '@/features/auth/auth-store';
@@ -65,8 +66,18 @@ describe('the root layout', () => {
     expect(window.dataLayer).toBeUndefined();
   });
 
-  it('draws the document with the fonts, the saved cart loaded and, when it has an id, analytics', async () => {
+  it('asks to measure visits before anything else on the page (#552)', async () => {
+    onTestFinished(() => void vi.unstubAllEnvs());
+    vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST');
+    await renderAt('vi', '/vi/stores');
+    expect(document.body.firstElementChild).toHaveTextContent(getDictionary('vi').consent.question);
+    expect(googleTags()).toEqual([]);
+  });
+
+  it('draws the document with the fonts, the saved cart loaded and, when it has an id and a yes, analytics', async () => {
+    answerConsent('granted');
     onTestFinished(() => {
+      localStorage.removeItem(CONSENT_KEY);
       vi.unstubAllEnvs();
       delete window.dataLayer;
       googleTags().forEach((tag) => tag.remove());

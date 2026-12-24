@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { queued } from '@/tests/analytics-queue';
+import { answerConsent } from './consent';
 import { toGa4Items, type AnalyticsEvent } from './events';
 import type { Product } from '@/lib/types';
 
@@ -47,6 +48,7 @@ describe('what Google is told', () => {
 
   beforeEach(async () => {
     vi.stubEnv('NEXT_PUBLIC_GA_ID', 'G-TEST');
+    answerConsent('granted');
     vi.resetModules(); // each test is a full load
     analytics = await import('./analytics');
     at('/vi/product/aqua');
@@ -82,14 +84,13 @@ describe('what Google is told', () => {
     for (const command of window.dataLayer!) expect(Object.prototype.toString.call(command)).toBe('[object Arguments]');
   });
 
-  it('starts with every consent denied, no first page view and no advertising signals', () => {
+  it('starts with only the consent to measure visits, no first page view and no advertising signals', () => {
     analytics.track(EVENT);
     const [consent, js, set, config] = queued();
     expect(js).toEqual(['js', expect.any(Date)]);
     expect(consent).toEqual(['consent', 'default', {
-      analytics_storage: analytics.ANALYTICS_CONSENT, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+      analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
     }]);
-    expect(analytics.ANALYTICS_CONSENT).toBe('denied');
     expect(set).toEqual(['set', context('/vi/product/aqua', '')]);
     expect(config).toEqual(['config', 'G-TEST', { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false }]);
   });

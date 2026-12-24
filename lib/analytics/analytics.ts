@@ -1,4 +1,5 @@
 import { cleanAddress, cleanTitle } from './clean-address';
+import { consentAnswer } from './consent';
 import type { AnalyticsEvent } from './events';
 
 /*
@@ -13,8 +14,8 @@ declare global {
   }
 }
 
-/** Whether visits may be measured before the shopper has said so. Denied until the owner decides (#549, question 3). */
-export const ANALYTICS_CONSENT: 'granted' | 'denied' = 'denied';
+/** Where to send: nowhere without a measurement ID, nor before the shopper agrees (#552). */
+const measurementId = () => (consentAnswer() === 'granted' ? process.env.NEXT_PUBLIC_GA_ID : undefined);
 
 /** A page as Google is told of it. `real` is its real path and query, kept to notice a move and never sent; `title` is the one last `set`. */
 type Page = { real: string; address: string; referrer: string; title?: string };
@@ -65,8 +66,8 @@ function enterPage(id: string): Page {
   sendWaiting?.();
   const entered: Page = { real, address: cleanAddress(window.location.href), referrer: last ? last.address : firstReferrer() };
   if (!last) {
-    // Google's order: a consent default queued too late does not hold.
-    gtag('consent', 'default', { analytics_storage: ANALYTICS_CONSENT, ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+    // Google's order: a consent default queued too late does not hold. The start-up runs only once the shopper agreed to be measured; advertising is never asked.
+    gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
     gtag('js', new Date());
   }
   setContext(entered);
@@ -87,7 +88,7 @@ function guarded<Args extends unknown[]>(send: (...args: Args) => void) {
 }
 
 export const track = guarded((event: AnalyticsEvent) => {
-  const id = process.env.NEXT_PUBLIC_GA_ID;
+  const id = measurementId();
   if (!id) return;
   const here = enterPage(id);
   if (missed) trackPageView();
@@ -99,7 +100,7 @@ export const track = guarded((event: AnalyticsEvent) => {
  * at most 2 seconds and never past the next move or the closing of the page: reports list pages by title.
  */
 export const trackPageView = guarded(() => {
-  const id = process.env.NEXT_PUBLIC_GA_ID;
+  const id = measurementId();
   if (!id || (!missed && viewed === realAddress())) return;
   missed = true;
   const here = enterPage(id);

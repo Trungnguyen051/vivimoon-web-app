@@ -631,6 +631,12 @@ export const en = {
     toasts: { added: 'Address added', saved: 'Address updated', defaultSet: 'Default address set' },
     failed: 'Could not set the default address. Please try again.',
   },
+  consent: {
+    label: 'Visit measurement',
+    question: 'May Vivimoon measure visits with Google Analytics to improve the shop?',
+    agree: 'Agree', decline: 'Decline',
+    change: 'Visit measurement settings',
+  },
   footer: {
     support: 'Support', returnsPolicy: 'Returns policy', shippingPolicy: 'Shipping policy',
     promotionsPolicy: 'Promotions policy', complaintsPolicy: 'Complaints & resolution',
