@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 
 /** jsdom loads no picture and lays nothing out: each test says whether the browser has the picture, and where its box is. */
 let isLoaded = false;
@@ -11,6 +12,7 @@ beforeEach(async () => {
   isLoaded = false;
   top = 0;
   vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockImplementation(() => isLoaded);
+  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockImplementation(() => (isLoaded ? 100 : 0));
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, top, 100, 100));
   vi.resetModules();
   parts = { ...(await import('./fade-image')), ...(await import('./arrive')) };
@@ -64,6 +66,31 @@ describe('FadeImage', () => {
     cleanup();
     draw();
     expect(isHidden()).toBe(false);
+  });
+
+  it('shows a picture at once that the browser had when it was first drawn', () => {
+    isLoaded = true;
+    draw();
+    fireEvent.click(document.body);
+    cleanup();
+    isLoaded = false;
+    draw();
+    expect(isHidden()).toBe(false);
+  });
+
+  it('does not hide a picture the server drew when a tap came before its part of the page woke up', () => {
+    const { FadeImage, ArrivalWatch } = parts;
+    render(<ArrivalWatch />);
+    fireEvent.click(document.body);
+    const page = (src: string) => <FadeImage src={src} alt="lens" width={100} height={100} />;
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(page('/a.jpg'));
+    document.body.append(container);
+    const { rerender } = render(page('/a.jpg'), { container, hydrate: true });
+    expect(isHidden()).toBe(false);
+    // Its next picture comes from a tap, not from the server.
+    rerender(page('/b.jpg'));
+    expect(isHidden()).toBe(true);
   });
 
   it('does not stay hidden when the load fails, and has not been seen then', () => {

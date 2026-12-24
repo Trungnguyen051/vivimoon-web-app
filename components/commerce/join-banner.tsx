@@ -22,7 +22,7 @@ export function JoinBanner({ dict, shopHref, onLookUp }: {
   return (
     <section aria-labelledby="club-join" className="relative flex min-h-110 flex-col justify-end overflow-hidden px-4 py-8 md:px-10 lg:min-h-115 lg:flex-row lg:items-center lg:pr-30">
       {/* The phone frame's crop of the same picture. */}
-      <div className="absolute top-[-6.37%] left-[-21.41%] h-full w-[208.59%] lg:inset-0 lg:w-full">
+      <div className="absolute top-[-6.37%] left-[-21.41%] h-full w-[208.59%] bg-neutral-5 lg:inset-0 lg:w-full">
         <FadeImage src={joinBanner} alt="" fill sizes="(min-width: 1024px) 100vw, 209vw" className="object-cover" />
       </div>
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,#fbf3ec00_12.331%,#fbf3eceb_59.168%,#f6e3e1_100.65%)] lg:bg-[linear-gradient(to_right,#fbf3ec00_30%,#fbf3eceb_62%,#f6e3e1_100%)]" />

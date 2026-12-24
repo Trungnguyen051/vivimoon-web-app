@@ -1,6 +1,6 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
-// (spec #585): never an empty page, the outline before the content and of its size, the first view rising in part after part, and
-// Back at the same place from its first frame with no outline. Nothing rises on a visit's first page, after Back or Forward, or under reduced motion.
+// (spec #585): never an empty page, the outline before the content and of its size, the first view rising in part after part, its pictures fading in, and
+// Back at the same place from its first frame with no outline. On a visit's first page no picture in the first view waits. Nothing rises there, after Back or Forward, or under reduced motion.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
 import { startSite } from './site-pages.mjs';
@@ -27,18 +27,16 @@ function noteRises() {
     if (isRising && !delays.has(part)) delays.set(part, parseFloat(animationDelay));
     return isRising;
   }).length > 0;
-  /** The pictures in the first view that wait hidden or have faded in (`FadeImage`). */
-  const fadedPictures = () => [...document.querySelectorAll('main img[data-fade]')].filter((picture) => {
-    const box = picture.getBoundingClientRect();
-    return box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
-  }).length;
+  const isInView = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
   // Once all stands still, so that each box is the part's own place.
   window.rose = () => ({
-    rose: delays.size, fades, pictures: fadedPictures(),
+    rose: delays.size, fades,
+    // Those in the first view that wait hidden or have faded in (`FadeImage`).
+    pictures: [...document.querySelectorAll('main img[data-fade]')].filter((picture) => isInView(picture.getBoundingClientRect())).length,
     groups: Object.entries(GROUPS).map(([name, selector]) => {
       const parts = [...document.querySelectorAll(selector)].map((part) => {
         const box = part.getBoundingClientRect();
-        return { delay: delays.get(part), top: Math.round(box.top), left: box.left, isInView: box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth };
+        return { delay: delays.get(part), top: Math.round(box.top), left: box.left, isInView: isInView(box) };
       }).sort((a, b) => a.top - b.top || a.left - b.left);
       return {
         name, inView: parts.filter(({ isInView }) => isInView).length,

@@ -1,15 +1,20 @@
 'use client';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import Image, { type ImageProps } from 'next/image';
 import { cn } from '@/lib/utils/cn';
-import { isFirstView } from './arrive';
+import { isInView, isOpening } from './arrive';
 
-/** The pictures this visit has loaded, by what the browser picks a file from. The browser may have dropped one from its memory, not from its cache. */
-const seen = new Set<string>();
+/**
+ * What this visit has shown, by what the browser picks a file from (sizes and addresses): it is not hidden again. The browser may have
+ * dropped such a picture from its memory and read it from its cache.
+ */
+const shown = new Set<string>();
+
+const never = () => () => {};
 
 /**
  * Every content picture (spec #585): it fades in over the grey box it stands in when its load ends. The box is the caller's
- * (`relative overflow-hidden bg-neutral-5`). Props are those of `next/image`; a logo, an icon and drawn decoration use that directly.
+ * (`relative overflow-hidden bg-neutral-5`). Props are those of `next/image`; a logo, an icon and drawn decoration use that directly. A cut-out (a lens on a clear ground) has no box.
  *
  * It shows at once when the browser has it, when this visit has loaded it before, and in the first view of a visit's first page, which
  * waits for no script. The server never hides it, so it is there without JavaScript, and a picture that fails to load shows its `alt`.
@@ -25,27 +30,37 @@ const seen = new Set<string>();
 export function FadeImage({ alt, className, ...props }: ImageProps) {
   const ref = useRef<HTMLImageElement>(null);
   const { src, sizes } = props;
+  // True only while React takes over the server's page, the visit's first; a tap may come before a late part of it wakes up.
+  const isServerDrawn = useSyncExternalStore(never, () => false, () => true);
 
   useLayoutEffect(() => {
     const picture = ref.current;
-    // Also true of a picture that has failed already: there is nothing to wait for.
-    if (!picture || picture.complete) return;
+    if (!picture) return;
     const file = `${picture.sizes} ${picture.srcset} ${picture.src}`;
-    const isShown = seen.has(file) || isFirstView(picture);
-    if (!isShown) picture.dataset.fade = 'waiting';
+    // Also true of a picture that has failed already: there is nothing to wait for.
+    if (picture.complete) {
+      if (picture.naturalWidth > 0) shown.add(file);
+      return;
+    }
+    if ((isServerDrawn || isOpening()) && isInView(picture.getBoundingClientRect())) shown.add(file);
+    if (!shown.has(file)) picture.dataset.fade = 'waiting';
     const arrive = () => {
-      seen.add(file);
-      if (!isShown) picture.dataset.fade = 'arrived';
+      shown.add(file);
+      if (picture.dataset.fade) picture.dataset.fade = 'arrived';
     };
-    const show = () => { delete picture.dataset.fade; };
+    const stand = () => { delete picture.dataset.fade; };
+    const fail = () => {
+      shown.delete(file);
+      stand();
+    };
     picture.addEventListener('load', arrive);
-    picture.addEventListener('error', show);
+    picture.addEventListener('error', fail);
     return () => {
       picture.removeEventListener('load', arrive);
-      picture.removeEventListener('error', show);
-      show();
+      picture.removeEventListener('error', fail);
+      stand();
     };
-  }, [src, sizes]);
+  }, [src, sizes, isServerDrawn]);
 
   return (
     <Image

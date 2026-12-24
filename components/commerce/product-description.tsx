@@ -49,7 +49,7 @@ export function ProductDescription({ title, figures, rows, texts, image }: {
           </ul>
         ) : null}
         {image ? (
-          <div className="relative h-60 overflow-hidden rounded-3xl bg-white max-lg:hidden">
+          <div className="relative h-60 overflow-hidden rounded-3xl bg-neutral-5 max-lg:hidden">
             <FadeImage src={image.src} alt={image.alt} fill className="object-cover" sizes="496px" />
           </div>
         ) : null}

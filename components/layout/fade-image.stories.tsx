@@ -36,13 +36,13 @@ type Story = StoryObj<typeof meta>;
  * @summary The grey box while the picture loads.
  */
 export const Loading: Story = {
-  args: { src: '/images/makeup-smoky.jpg' },
+  args: { src: '/images/makeup-smoky.jpg', alt: 'Smoky makeup' },
   beforeEach: ({ msw }) => {
     msw.use(http.get('*/images/makeup-smoky.jpg', () => delay('infinite')));
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Open the lens' }));
-    await waitFor(() => expect(canvas.getByRole('img', { name: 'Makeup in pink' })).toHaveStyle({ opacity: '0' }));
+    await waitFor(() => expect(canvas.getByRole('img', { name: 'Smoky makeup' })).toHaveStyle({ opacity: '0' }));
   },
 };
 
