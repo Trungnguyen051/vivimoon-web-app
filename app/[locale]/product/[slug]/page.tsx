@@ -72,9 +72,9 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
 
   return (
     <PageTransition>
-      {/* The crumb's own padding is the gap under the header, as both frames draw it. On a phone `pb-28` is the section's 32 and the
-          bar's 80 spacer (1129:4460). */}
-      <PageContainer className="pt-0 pb-28 md:pt-0 md:pb-28 lg:pb-20">
+      {/* The crumb's own padding is the gap under the header, as both frames draw it.
+          Departs from the phone frame on purpose (#576): no spacer for the bar here (1129:4460), as its room is kept under the footer. */}
+      <PageContainer className="pt-0 pb-8 md:pt-0 md:pb-8 lg:pb-20">
         <div className="space-y-16 md:space-y-24">
           <div>
             <Breadcrumb aria-label={dict.common.breadcrumb} className="py-3 lg:py-4">

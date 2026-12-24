@@ -162,8 +162,8 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
 
   return (
     <>
-      {/* On a phone the section's 40 and the bar's 88 spacer (1131:8645). */}
-      <PageContainer className="pb-32 md:pb-32 lg:pb-20">
+      {/* Departs from the frame on purpose (#576): no spacer for the bar here (1131:8645), as its room is kept under the footer. */}
+      <PageContainer className="lg:pb-20">
         <h1 className="pb-6 text-title-20 lg:text-title-48">
           {fill(dict.cart.titleCount, { count })}
         </h1>
