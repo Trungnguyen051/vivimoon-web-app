@@ -1,4 +1,5 @@
 'use client';
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
@@ -29,51 +30,58 @@ const LEAVES = '/images/products-home/featured-leaves.svg';
 
 const ARROW = 'size-11 shrink-0 rounded-full bg-white text-primary-5 drop-shadow-[0_0_6px_#00000014] max-lg:hidden [&_svg]:size-6';
 
-/** The slides; each carries its own dots, which are drawn inside the copy column. Only the one in view can be reached. */
+/**
+ * The slides, and one row of dots that stands still while they move. The slides share this grid's rows (`subgrid`), so the longest
+ * name and text of all sets one height for every button, and the dots under them. Only the slide in view can be reached.
+ */
 function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[]; dotLabel: string; ctaLabel: string }) {
   const { selected, scrollTo } = useCarousel();
   const inView = useFocusFollows();
 
   return (
-    /* `clip`, not `hidden`: a focused control in a slide out of view must not scroll the viewport under embla. */
-    <CarouselContent className="min-w-0 flex-1 overflow-clip">
-      {slides.map((s, i) => (
-        /* One DOM for both widths: a column on a phone (copy, visual, button, dots); on desktop a grid
-           with the copy, button and dots centred beside the visual. The two need 1064px beside the arrows, which a window has from
-           1312, or 1327 with a scrollbar: under that, not drawn, the phone's column stays (#555). */
-        <CarouselItem key={s.id} ref={i === selected ? inView : undefined} aria-label={s.name} inert={i !== selected} className="flex w-full flex-col items-center gap-8 min-[1328px]:grid min-[1328px]:grid-cols-[1fr_auto] min-[1328px]:grid-rows-[1fr_auto_auto_auto_1fr] min-[1328px]:items-start min-[1328px]:gap-x-10 min-[1328px]:gap-y-0">
-          <div className="flex flex-col items-center gap-2 text-center min-[1328px]:col-start-1 min-[1328px]:row-start-2 min-[1328px]:items-start min-[1328px]:text-left">
-            <p className="text-body-14 text-primary-4 min-[1328px]:text-body-18">{s.eyebrow}</p>
-            <h2 className="text-title-32 text-neutral-1 min-[1328px]:w-116 min-[1328px]:text-title-64">{s.name}</h2>
-            <p className="text-body-14 text-neutral-2 min-[1328px]:mt-3 min-[1328px]:w-116 min-[1328px]:text-body-20 min-[1328px]:text-primary-5">{s.text}</p>
-          </div>
-
-          <div className="relative flex flex-col items-center min-[1328px]:col-start-2 min-[1328px]:row-span-full min-[1328px]:h-135 min-[1328px]:w-140">
-            {/* The arc is half the width, not `rounded-t-full`: a larger radius shrinks the bottom corners to nothing. */}
-            <div className="relative h-85 w-70 overflow-hidden rounded-t-[140px] rounded-b-2xl bg-neutral-4 min-[1328px]:absolute min-[1328px]:top-0 min-[1328px]:right-0 min-[1328px]:h-135 min-[1328px]:w-110 min-[1328px]:rounded-t-[220px]">
-              <Image src={s.image} alt="" fill className="object-cover" sizes="(min-width: 1328px) 440px, 280px" />
+    /* The rows: copy, visual, button, then the dots; on desktop copy, button and dots, centred beside the visual. */
+    <div style={{ '--dots': slides.length } as CSSProperties} className="grid min-w-0 flex-1 grid-cols-1 grid-rows-[repeat(3,auto)] gap-y-8 min-[1328px]:grid-rows-[1fr_auto_auto_auto_1fr] min-[1328px]:gap-y-0">
+      {/* `clip`, not `hidden`: a focused control in a slide out of view must not scroll the viewport under embla. Sideways only: the button's shadow falls below. */}
+      <CarouselContent className="row-span-full grid min-w-0 grid-cols-1 grid-rows-subgrid overflow-visible overflow-x-clip" rowClassName="row-span-full grid auto-cols-[100%] grid-flow-col grid-rows-subgrid">
+        {slides.map((s, i) => (
+          /* One DOM for both widths: a column on a phone (copy, visual, button); on desktop the copy and button
+             beside the visual. The two need 1064px beside the arrows, which a window has from
+             1312, or 1327 with a scrollbar: under that, not drawn, the phone's column stays (#555). */
+          <CarouselItem key={s.id} ref={i === selected ? inView : undefined} aria-label={s.name} inert={i !== selected} className="row-span-full grid grid-rows-subgrid justify-items-center min-[1328px]:grid-cols-[1fr_auto] min-[1328px]:items-start min-[1328px]:justify-items-start min-[1328px]:gap-x-10">
+            <div className="flex flex-col items-center gap-2 self-end text-center min-[1328px]:col-start-1 min-[1328px]:row-start-2 min-[1328px]:items-start min-[1328px]:text-left">
+              <p className="text-body-14 text-primary-4 min-[1328px]:text-body-18">{s.eyebrow}</p>
+              <h2 className="text-title-32 text-neutral-1 min-[1328px]:w-116 min-[1328px]:text-title-64">{s.name}</h2>
+              <p className="text-body-14 text-neutral-2 min-[1328px]:mt-3 min-[1328px]:w-116 min-[1328px]:text-body-20 min-[1328px]:text-primary-5">{s.text}</p>
             </div>
-            {s.lensImage ? (
-              <span className="absolute top-47.5 -left-8 size-20 max-[1328px]:overflow-hidden max-[1328px]:rounded-full max-[1328px]:border-4 max-[1328px]:border-white/80 max-[1328px]:shadow-card-1 min-[1328px]:top-67.5 min-[1328px]:left-[68.62px] min-[1328px]:size-25.75">
-                <Image src={s.lensImage} alt="" fill className="object-cover min-[1328px]:object-contain" sizes="104px" />
-              </span>
-            ) : null}
-            <dl className="relative -mt-5 flex gap-4 rounded-xl bg-primary-5 px-3.5 py-2.5 whitespace-nowrap min-[1328px]:absolute min-[1328px]:top-96 min-[1328px]:left-0 min-[1328px]:mt-0 min-[1328px]:gap-6 min-[1328px]:rounded-3xl min-[1328px]:px-5.5 min-[1328px]:py-4 min-[1328px]:shadow-[0_14px_36px_0_#0000001a]">
-              {/* The read gives exactly three figures in a fixed order and no id: position is their identity. */}
-              {s.specs.map((spec, i) => (
-                <div key={i} className="flex flex-col items-center gap-0.5 min-[1328px]:gap-1">
-                  <dt className="text-body-14 text-primary-2 min-[1328px]:text-[#fbf9f6]">{spec.label}</dt>
-                  <dd className="text-body-16 text-white min-[1328px]:text-title-28">{spec.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
 
-          <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'max-lg:h-12 min-[1328px]:col-start-1 min-[1328px]:row-start-3 min-[1328px]:mt-5 min-[1328px]:justify-self-start')}>{ctaLabel}</Link>
-          {slides.length > 1 ? <div className="min-[1328px]:col-start-1 min-[1328px]:row-start-4 min-[1328px]:mt-14"><CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="gap-1 min-[1328px]:gap-2" /></div> : null}
-        </CarouselItem>
-      ))}
-    </CarouselContent>
+            <div className="relative flex flex-col items-center min-[1328px]:col-start-2 min-[1328px]:row-span-full min-[1328px]:h-135 min-[1328px]:w-140">
+              {/* The arc is half the width, not `rounded-t-full`: a larger radius shrinks the bottom corners to nothing. */}
+              <div className="relative h-85 w-70 overflow-hidden rounded-t-[140px] rounded-b-2xl bg-neutral-4 min-[1328px]:absolute min-[1328px]:top-0 min-[1328px]:right-0 min-[1328px]:h-135 min-[1328px]:w-110 min-[1328px]:rounded-t-[220px]">
+                <Image src={s.image} alt="" fill className="object-cover" sizes="(min-width: 1328px) 440px, 280px" />
+              </div>
+              {s.lensImage ? (
+                <span className="absolute top-47.5 -left-8 size-20 max-[1328px]:overflow-hidden max-[1328px]:rounded-full max-[1328px]:border-4 max-[1328px]:border-white/80 max-[1328px]:shadow-card-1 min-[1328px]:top-67.5 min-[1328px]:left-[68.62px] min-[1328px]:size-25.75">
+                  <Image src={s.lensImage} alt="" fill className="object-cover min-[1328px]:object-contain" sizes="104px" />
+                </span>
+              ) : null}
+              <dl className="relative -mt-5 flex gap-4 rounded-xl bg-primary-5 px-3.5 py-2.5 whitespace-nowrap min-[1328px]:absolute min-[1328px]:top-96 min-[1328px]:left-0 min-[1328px]:mt-0 min-[1328px]:gap-6 min-[1328px]:rounded-3xl min-[1328px]:px-5.5 min-[1328px]:py-4 min-[1328px]:shadow-[0_14px_36px_0_#0000001a]">
+                {/* The read gives exactly three figures in a fixed order and no id: position is their identity. */}
+                {s.specs.map((spec, i) => (
+                  <div key={i} className="flex flex-col items-center gap-0.5 min-[1328px]:gap-1">
+                    <dt className="text-body-14 text-primary-2 min-[1328px]:text-[#fbf9f6]">{spec.label}</dt>
+                    <dd className="text-body-16 text-white min-[1328px]:text-title-28">{spec.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <Link href={s.href} className={cn(buttonVariants({ size: 'lg' }), 'max-lg:h-12 min-[1328px]:col-start-1 min-[1328px]:row-start-3 min-[1328px]:mt-5')}>{ctaLabel}</Link>
+          </CarouselItem>
+        ))}
+      </CarouselContent>
+      {/* Centred, the row keeps the width it has at rest (`TONES.featured` and the gaps): quick presses cut the dots' own move short, and it would shift. */}
+      {slides.length > 1 ? <CarouselDots count={slides.length} selected={selected} onSelect={scrollTo} label={dotLabel} tone="featured" className="w-[calc(30px+var(--dots)*10px)] gap-1 justify-self-center lg:max-[1328px]:w-[calc(32px+var(--dots)*12px)] min-[1328px]:col-start-1 min-[1328px]:row-start-4 min-[1328px]:mt-14 min-[1328px]:w-auto min-[1328px]:gap-2 min-[1328px]:justify-self-start" /> : null}
+    </div>
   );
 }
 

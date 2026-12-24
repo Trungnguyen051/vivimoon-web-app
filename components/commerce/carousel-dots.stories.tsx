@@ -43,8 +43,16 @@ export const SelectsSlide: Story = {
     await expect(args.onSelect).toHaveBeenCalledWith(3);
   },
 };
-/** @summary Use to check the featured lens's smaller dots on a phone against `1122:282`. */
-export const FeaturedMobile: Story = { ...at('mobile') };
+/** @summary Use to check the featured lens's smaller dots on a phone against `1122:282`; a press just over or under a dot is still that dot's. */
+export const FeaturedMobile: Story = {
+  ...at('mobile'),
+  play: async ({ canvas }) => {
+    for (const el of canvas.getAllByRole('button')) {
+      const { left, width, top, height } = el.getBoundingClientRect();
+      for (const dy of [-11, 11]) await expect(document.elementFromPoint(left + width / 2, top + height / 2 + dy)).toBe(el);
+    }
+  },
+};
 
 /** @summary Use to check VIVIMOON TV's dots, drawn between its arrows at 1440 only (a phone swipes). */
 export const TvDesktop: Story = { ...at('desktop'), args: { tone: 'tv', className: 'gap-2' } };

@@ -113,7 +113,7 @@ export function Carousel({ opts, labels, ...props }: Omit<ComponentProps<'sectio
 
 /** @summary The window the slides move behind, around their row. */
 export function CarouselContent({ className, rowClassName, children, ...props }: ComponentProps<'div'> & {
-  /** Classes for the row of slides inside: its gap. `className` is the window's. */
+  /** Classes for the row of slides inside: its gap, or its grid. `className` is the window's. */
   rowClassName?: string;
 }) {
   const { setViewport } = useCarouselContext();
