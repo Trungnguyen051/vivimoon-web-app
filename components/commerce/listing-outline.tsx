@@ -3,14 +3,15 @@ import { useSyncExternalStore } from 'react';
 import { PageContainer } from '@/components/layout/page-container';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSessionFlag } from '@/features/session/session-flag';
-import { browserMarks } from '@/lib/products/listing-marks';
+import { LISTING_PAGE_SIZE } from '@/lib/api/schemas/catalog';
+import { browserMarks, listingSize, type ListingMarks } from '@/lib/products/listing-marks';
 import { cn } from '@/lib/utils/cn';
 import { pageBoxHidden } from './collection-filters';
 import { LISTING_GRID_CLASS } from './listing-frame';
 
 const never = () => () => {};
-/** A mark as this browser holds it; the server draws the outline of a first visit without it. */
-const useMark = (mark: 'filtersHidden' | 'quizClosed') => useSyncExternalStore(never, () => browserMarks()[mark], () => false);
+/** A mark as this browser holds it now: an outline read ahead was drawn before the shopper's last press. */
+const useMark = (mark: 'filtersHidden' | 'quizClosed', drawn: ListingMarks) => useSyncExternalStore(never, () => browserMarks()[mark], () => drawn[mark]);
 
 /** One lens card, as `ProductCard` sizes it. */
 const Card = ({ className }: { className?: string }) => (
@@ -33,10 +34,17 @@ const Card = ({ className }: { className?: string }) => (
  *
  * @summary The outline of the product list while it is read; for one block of loading content use the kit's `Skeleton`.
  */
-export function ListingOutline() {
-  const filtersHidden = useMark('filtersHidden');
-  const quizClosed = useMark('quizClosed');
+export function ListingOutline({ marks }: {
+  /** The request's marks, for the HTML of a first visit; in the browser its own cookies count. */
+  marks: ListingMarks;
+}) {
+  const filtersHidden = useMark('filtersHidden', marks);
+  const quizClosed = useMark('quizClosed', marks);
   const powerBoxHidden = useSessionFlag(pageBoxHidden);
+  // Desktop's number of lenses; a phone hides those past its own.
+  const cards = Array.from({ length: listingSize({ filtersHidden, quizClosed, desktop: true }) }, (_, i) => (
+    <Card key={i} className={i < LISTING_PAGE_SIZE ? undefined : 'max-lg:hidden'} />
+  ));
   return (
     <PageContainer aria-hidden data-filters={filtersHidden ? 'hidden' : 'shown'} className="group/listing pt-3 lg:pt-4 lg:pb-20">
       <Skeleton className="h-4 w-52 lg:h-6" />
@@ -52,12 +60,10 @@ export function ListingOutline() {
             <Skeleton className="order-3 h-11 w-full lg:order-1 lg:h-14 lg:w-107" />
           </div>
           <div className={cn('grid grid-cols-2', LISTING_GRID_CLASS)}>
-            {Array.from({ length: 3 }, (_, i) => <Card key={i} />)}
-            {/* The quiz card's tile: a whole row on a phone. Once closed, a ninth lens takes its place on desktop only. */}
-            {quizClosed ? <Card className="max-lg:hidden" /> : <Skeleton className="h-103 rounded-2xl max-lg:col-span-2 lg:h-full lg:rounded-3xl" />}
-            {Array.from({ length: 5 }, (_, i) => <Card key={i} />)}
-            {/* The fourth column, with the filters hidden. */}
-            {Array.from({ length: 3 }, (_, i) => <Card key={i} className="hidden lg:group-data-[filters=hidden]/listing:flex" />)}
+            {cards.slice(0, 3)}
+            {/* The quiz card's tile, fourth as in `ProductGrid`: a whole row on a phone. */}
+            {quizClosed ? null : <Skeleton className="h-103 rounded-2xl max-lg:col-span-2 lg:h-full lg:rounded-3xl" />}
+            {cards.slice(3)}
           </div>
           {/* The page numbers. */}
           <Skeleton className="mx-auto mt-6 h-8 w-60 lg:mt-10" />

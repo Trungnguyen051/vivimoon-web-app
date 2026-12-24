@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { locales, defaultLocale, homePath } from '@/lib/i18n/config';
+import { readSearch, searchHref } from '@/lib/search/search-url';
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -20,6 +21,12 @@ export function proxy(request: NextRequest) {
     url.pathname = homePath(locale);
     return NextResponse.redirect(url);
   }
+
+  // An old Search link: its words are looked up on the results page, its filters dropped (ADR 0031). Forwarded here, because the
+  // Listing's loading screen has answered 200 before the page could.
+  const asked = /^\/collection\/[^/]+$/.test(rest) && readSearch({ q: request.nextUrl.searchParams.get('q') ?? undefined });
+  if (asked) return NextResponse.redirect(new URL(searchHref(locale, asked.q, 'lens'), request.url));
+
   return NextResponse.next();
 }
 

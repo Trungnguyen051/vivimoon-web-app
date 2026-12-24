@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { catalog } from '@/lib/api/resources/catalog';
@@ -18,7 +18,6 @@ import { listingSize, readListingMarks } from '@/lib/products/listing-marks';
 import { cardImage } from '@/lib/products/plp-card';
 import { readCollection } from '@/lib/products/read-collection';
 import { clearFilters, listingHref, readListing, setPage } from '@/lib/products/listing-url';
-import { readSearch, searchHref } from '@/lib/search/search-url';
 import { discovery } from '@/lib/api/resources/discovery';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -50,10 +49,6 @@ export default async function CollectionPage({
   if (!isLocale(locale)) notFound();
   const l = locale as Locale;
   const dict = getDictionary(l);
-  // An old Search link: its words are looked up on the results page, its filters dropped (ADR 0031).
-  const asked = readSearch(sp);
-  if (asked) redirect(searchHref(l, asked.q, 'lens'));
-
   const listing = readListing(sp);
   const { query, view, isFiltered } = listing;
   const jar = await cookies();

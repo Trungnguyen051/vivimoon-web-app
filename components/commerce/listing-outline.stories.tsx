@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
-import { FILTERS_HIDDEN_COOKIE, QUIZ_CLOSED_COOKIE } from '@/lib/products/listing-marks';
+import { FILTERS_HIDDEN_COOKIE, QUIZ_CLOSED_COOKIE, readListingMarks } from '@/lib/products/listing-marks';
 import { pageBoxHidden } from './collection-filters';
 import { ListingOutline } from './listing-outline';
 
@@ -14,8 +14,12 @@ const hide = ({ filters = false, quiz = false, powerBox = false }) => {
 const meta = {
   title: 'Commerce/ListingOutline',
   component: ListingOutline,
+  args: { marks: readListingMarks({ get: () => undefined }) },
   parameters: { layout: 'fullscreen' },
-  beforeEach: () => hide({}),
+  beforeEach: () => {
+    hide({});
+    return () => hide({});
+  },
 } satisfies Meta<typeof ListingOutline>;
 export default meta;
 type Story = StoryObj<typeof meta>;

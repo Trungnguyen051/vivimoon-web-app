@@ -28,13 +28,14 @@ function watch({ act, path, parts }) {
     let outlineAt, contentAt;
     const look = () => {
       const now = performance.now(), main = document.querySelector('main');
-      const isOutline = !!main.querySelector('[data-slot="skeleton"]');
+      const isOutline = !!main?.querySelector('[data-slot="skeleton"]');
       // Every page and every outline is taller than this.
-      const state = main.getBoundingClientRect().height < 400 ? 'empty' : isOutline ? 'outline' : location.pathname === path && main.querySelector('h1') ? 'content' : 'old page';
+      const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && main.querySelector('h1') ? 'content' : 'old page';
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
       if (state === 'content') { contentAt ??= now; places.content = place(); }
       if (now - (contentAt ?? start + 14000) < 1000) return requestAnimationFrame(look);
+      // WebKit reports no shifts: there the places alone speak.
       const shift = shifts.filter((entry) => entry.startTime > outlineAt).reduce((sum, entry) => sum + entry.value, 0);
       done({ states, places, shift, scroll: Math.round(scrollY) });
     };
@@ -57,7 +58,8 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
     const isTapped = new Promise((resolve) => (tapped = resolve));
     let held;
     const isHeld = new Promise((resolve) => (held = resolve));
-    await page.route((url) => url.pathname === move.to && url.searchParams.has('_rsc'), async (route) => {
+    // The tapped link's own reads: a tile that leads to the same page with a filter has a query, and is left alone.
+    await page.route((url) => url.pathname === move.to && url.searchParams.size === 1 && url.searchParams.has('_rsc'), async (route) => {
       const headers = route.request().headers();
       // A link is read ahead in two steps. Before the first, the route's tree, the browser knows of no loading screen, and a tap
       // keeps the old page; it is the second, the loading screen itself, that drew an empty page in Next 16.3.1.
@@ -90,7 +92,7 @@ async function faultsOf(browser, base, viewport, move, isAhead) {
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
 
     const back = await page.evaluate(watch, { act: 'back', path: move.from, parts: move.parts });
-    must(!back.states.includes('outline') && !back.states.includes('empty'), `Back shows ${back.states.join(', ')}`);
+    must(back.states.filter((state) => state !== 'old page').join() === 'content', `Back shows ${back.states.join(', ')}; not the page alone`);
     must(Math.abs(back.scroll - left) <= 1, `Back lands at ${back.scroll}, not at ${left}`);
   } catch (error) {
     faults.push(`not checked to the end: ${error.message.split('\n')[0]}`);

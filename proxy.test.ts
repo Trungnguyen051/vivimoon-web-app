@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { getRedirectUrl } from 'next/experimental/testing/server';
 import { proxy } from './proxy';
 import { defaultLocale, homePath, locales } from '@/lib/i18n/config';
+import { SEARCH_MAX_LENGTH } from '@/lib/api/schemas/search';
 
 const ORIGIN = 'https://vivimoon.test';
 
@@ -35,5 +36,20 @@ describe('proxy redirects (ADR-0029, ADR-0033)', () => {
   it.each(locales)('lets a /%s account address through with no session cookie', (locale) => {
     expect(redirectOf(`/${locale}/account`)).toBeNull();
     expect(redirectOf(`/${locale}/account/orders/VVM-1`)).toBeNull();
+  });
+});
+
+describe.each(locales)('an old Search link, /%s/collection/<any>?q= (ADR 0031, #487)', (locale) => {
+  it.each([
+    'all-lenses?q=gray',
+    'all-lenses?color=brown,black&rx=-1,-1&sort=price-asc&view=eye&page=2&q=%20gray%20&utm_source=zalo',
+    'sale?replacement=monthly&q=gray',
+    'all-lenses?q=gray&q=brown',
+  ])('forwards %s to the Lens tab for the words, everything else dropped', (address) => {
+    expect(redirectOf(`/${locale}/collection/${address}`)).toBe(`/${locale}/search?q=gray&tab=lens`);
+  });
+
+  it.each(['', '?color=brown', '?q=', '?q=%20%20', `?q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('lets the list through with %s', (query) => {
+    expect(redirectOf(`/${locale}/collection/all-lenses${query}`)).toBeNull();
   });
 });
