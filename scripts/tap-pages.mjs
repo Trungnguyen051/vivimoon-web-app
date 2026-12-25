@@ -18,8 +18,8 @@ const LIST = '/vi/collection/all-lenses';
  * `sides`: 3 leaves out a part's height, which is the
  * text's own. `least`: the least height of the page. `title`: the browser tab's, in the end. `opens`: the button to press first.
  * `isUnlinked`: no page of the sample data links there, so the check adds a link. `isPhoneOnly`: only a phone draws the link.
- * `isPhoneStill`: a phone's first view holds only what stands above the loading screen, so nothing rises there.
- * `isPictureless`: its first view has no picture. `isBrief`: only the two ways that differ from page to page.
+ * `isPhoneStill`: a phone's first view holds only what stands above the loading screen, so nothing rises there and no picture has to fade in.
+ * `needsNoFade`: its first view has no picture, or one read ahead with the link, which stands at once. `isBrief`: only the two ways that differ from page to page.
  */
 const MOVES = [
   { name: 'Products Home to Listing', from: '/vi/products', to: LIST, onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
@@ -47,15 +47,15 @@ const MOVES = [
     parts: 'main [class*="lg:w-70.5"]:first-child, main .grid-cols-3 > :first-child, main .divide-y > :first-child', sides: 3, isPhoneStill: true, rising: ['single parts'],
   },
   {
-    name: 'Knowledge to Article', isBrief: true, from: '/vi/articles', to: '/vi/articles/lens-khoa-am-hay-lens-cho-mat-tho', onward: CRUMB,
+    name: 'Knowledge to Article', isBrief: true, needsNoFade: true, from: '/vi/articles', to: '/vi/articles/lens-khoa-am-hay-lens-cho-mat-tho', onward: CRUMB,
     parts: 'main h1, main .max-w-200', sides: 3, rising: ['cards'],
   },
   {
-    name: 'Knowledge to Makeup Looks', isBrief: true, isPhoneOnly: true, from: '/vi/articles', to: '/vi/articles/makeup-looks', onward: HOME,
+    name: 'Knowledge to Makeup Looks', isBrief: true, needsNoFade: true, isPhoneOnly: true, from: '/vi/articles', to: '/vi/articles/makeup-looks', onward: HOME,
     parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
   },
   {
-    name: 'Support to accessories', isBrief: true, isPictureless: true, isUnlinked: true, from: '/vi/support', to: '/vi/collection/accessories', onward: HOME, title: 'Phụ kiện | Vivimoon',
+    name: 'Support to accessories', isBrief: true, needsNoFade: true, isUnlinked: true, from: '/vi/support', to: '/vi/collection/accessories', onward: HOME, title: 'Phụ kiện | Vivimoon',
     parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
   },
   {
@@ -63,7 +63,7 @@ const MOVES = [
     parts: 'main h1, main [class*="200px_1fr"]:not([class*="200px_1fr"] ~ *) > :first-child', rising: ['single parts', 'cards'],
   },
   {
-    name: 'Support to Policy', isBrief: true, isPictureless: true, from: '/vi/support', to: '/vi/support/policies/returns-warranty', onward: CRUMB,
+    name: 'Support to Policy', isBrief: true, needsNoFade: true, from: '/vi/support', to: '/vi/support/policies/returns-warranty', onward: CRUMB,
     parts: 'main h1, main .max-w-200', sides: 3, rising: ['cards'],
   },
 ];
@@ -480,7 +480,7 @@ async function faultsOf(browser, base, viewport, move, member, { isAhead = false
     if (move.title) must(await page.waitForFunction((title) => document.title === title, move.title, { timeout: 5000 }).then(() => true, () => false), `the tab reads "${await page.title()}", not "${move.title}"`);
     if (move.isGrowing) must(isStill ? there.grew.length === 0 : there.grew[0] === 'outline', `the card's picture grows with ${there.grew.join(', then ') || 'nothing'}, not ${isStill ? 'at all under reduced motion' : 'with the outline'}`);
     if (move.isGrowing && viewport.width < 1024) must(there.bars.join() === '0', `the buy bar stands ${there.bars.join(', then ') || 'nowhere'} px above the screen's bottom, not on it from its first frame`);
-    if (!move.isPictureless) must(move.isSeen ? there.pictures === 0 : there.pictures > 0, move.isSeen ? `${there.pictures} pictures that were on screen before fade in again` : 'no picture in the first view fades in');
+    if (!move.needsNoFade && risingOn(viewport, move).length > 0) must(move.isSeen ? there.pictures === 0 : there.pictures > 0, move.isSeen ? `${there.pictures} pictures that were on screen before fade in again` : 'no picture in the first view fades in');
     must(there.seenWaiting === 0, `${there.seenWaiting} pictures are seen while they wait, and fade out before they fade in`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
