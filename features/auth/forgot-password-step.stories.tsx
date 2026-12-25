@@ -66,7 +66,7 @@ const forgotDefault: Story = {
 
 const notRegistered: Story = {
   render: () => (
-    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+    <AuthPopupFrame closeLabel={dict.common.close}>
       <ForgotPasswordStep locale="vi" dict={dict.auth} phone={MOCK.unknownPhone} onPhoneChange={() => {}} onCodeSent={() => {}} refusal={MOCK.noAccount} />
     </AuthPopupFrame>
   ),
@@ -85,7 +85,7 @@ const newPasswordStep = (confirm: string): Story => ({
     useAuthStore.setState({ step: 'new-password', from: 'otp' });
   },
   render: () => (
-    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+    <AuthPopupFrame closeLabel={dict.common.close}>
       <NewPasswordStep locale="vi" dict={dict.auth} phone={MOCK.phone} resetToken={MOCK.resetToken} password={MOCK.password} confirm={confirm} />
     </AuthPopupFrame>
   ),

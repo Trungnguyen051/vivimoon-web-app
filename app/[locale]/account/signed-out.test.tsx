@@ -119,13 +119,13 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     expect(lastToast()).toBeUndefined();
   });
 
-  it('closing sends the visitor to Home, where the red toast shows', async () => {
+  it('closing sends the visitor to Home, with no toast', async () => {
     const { dict } = await renderAccount(locale);
     await screen.findByRole('dialog');
     act(() => screen.getByRole('button', { name: dict.common.close }).click());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(nav.push).toHaveBeenCalledWith(homePath(locale));
-    expect(lastToast()).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
+    expect(lastToast()).toBeUndefined();
   });
 
   it('signing in keeps the visitor on that exact address, which then shows the page', async () => {

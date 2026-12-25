@@ -6,7 +6,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { atWidth } from '@/tests/at-width';
 import { NEW_PHONE, PHONE, PopupAndToasts, open, renderPopup, resetPopup, toast } from '@/tests/auth-popup';
-import { AUTH_STEPS, CLOSING_FAILS, openAuth, useAuthStore } from './auth-store';
+import { AUTH_STEPS, BEFORE_ACCOUNT, openAuth, useAuthStore } from './auth-store';
 
 /**
  * The pop-up's container and store (spec #343): opening, moving between steps, the close rules
@@ -50,7 +50,7 @@ describe('the auth store moving between steps', () => {
 });
 
 describe('closing', () => {
-  it.each(locales)('closes by X with the red toast, stays on the page, and reopens empty, in %s', async (locale) => {
+  it.each(locales)('closes by X with no toast, stays on the page, and reopens empty, in %s', async (locale) => {
     const dict = renderPopup(locale);
     open('sign-in');
     await userEvent.type(screen.getByLabelText(dict.auth.phone), PHONE);
@@ -58,7 +58,8 @@ describe('closing', () => {
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signInFailed);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(toast()).toBeUndefined();
     expect(router.push).not.toHaveBeenCalled();
     expect(router.refresh).not.toHaveBeenCalled();
 
@@ -67,12 +68,12 @@ describe('closing', () => {
     expect(screen.getByLabelText(dict.auth.password)).toHaveValue('');
   });
 
-  it('closes by Esc on desktop, with the red toast', async () => {
-    const dict = renderPopup();
+  it('closes by Esc on desktop, with no toast', async () => {
+    renderPopup();
     open('sign-in');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast()).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
+    expect(toast()).toBeUndefined();
   });
 
   it('stays open on Esc on mobile, where only X closes it', async () => {
@@ -81,9 +82,9 @@ describe('closing', () => {
     open('sign-in');
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(toast()).toBeUndefined();
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(toast()).toBeUndefined();
   });
 
   it.each([true, false])('never closes on the backdrop (desktop: %s)', async (desktop) => {
@@ -95,17 +96,18 @@ describe('closing', () => {
     expect(toast()).toBeUndefined();
   });
 
-  it('closes quietly for a member already signed in, who opened the forgot-password step from "Đổi mật khẩu" (#430)', async () => {
+  it('refreshes the page for a member already signed in, who opened the forgot-password step from "Đổi mật khẩu" (#430)', async () => {
     renderPopup();
     useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: PHONE }, status: 'authenticated' });
     open('forgot-password');
     await userEvent.click(screen.getByRole('button', { name: getDictionary('vi').common.close }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(router.refresh).toHaveBeenCalledOnce();
     expect(toast()).toBeUndefined();
   });
 
-  it('shows the red toast only at the steps where the account does not exist yet', () => {
-    expect(Object.entries(CLOSING_FAILS).filter(([, fails]) => fails).map(([step]) => step)).toEqual(
+  it('counts every step but complete profile and welcome as before the account exists', () => {
+    expect(Object.entries(BEFORE_ACCOUNT).filter(([, before]) => before).map(([step]) => step)).toEqual(
       AUTH_STEPS.filter((step) => step !== 'complete-profile' && step !== 'welcome'),
     );
   });
@@ -137,7 +139,7 @@ describe('a page change', () => {
     view.rerender(<PopupAndToasts locale="vi" />);
   }
 
-  it.each(['sign-in', 'sign-up', 'forgot-password'] as const)('closes the pop-up open at %s quietly: no red toast, and no move to leaveTo (story 9, ADR 0030)', async (step) => {
+  it.each(['sign-in', 'sign-up', 'forgot-password'] as const)('closes the pop-up open at %s with no toast and no move to leaveTo (story 9, ADR 0030)', async (step) => {
     const view = render(<PopupAndToasts locale="vi" />);
     open(step, { leaveTo: '/vi/home' });
     moveTo(view, '/vi/about');
@@ -157,7 +159,7 @@ describe('a page change', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  it('closes quietly by a legal link, as the shopper reads on', async () => {
+  it('closes by a legal link with no move to leaveTo, as the shopper reads on', async () => {
     const dict = renderPopup();
     open('sign-in', { leaveTo: '/vi/home' });
     await userEvent.click(screen.getByRole('link', { name: dict.auth.legal.terms }));
@@ -168,7 +170,7 @@ describe('a page change', () => {
 });
 
 describe('leaveTo', () => {
-  it('goes there on a failing close', async () => {
+  it('goes there on a close before the account exists', async () => {
     const dict = renderPopup();
     open('sign-in', { leaveTo: '/vi/home' });
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
@@ -182,7 +184,6 @@ describe('leaveTo', () => {
       open('sign-in', { leaveTo });
       await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(toast()).toBeDefined();
       expect(router.push).not.toHaveBeenCalled();
     },
   );

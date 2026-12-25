@@ -18,6 +18,6 @@ We chose to follow the design: the pop-up signs in by phone and password only. T
 - The sign-in request still carries an "identifier"; what it accepts is the backend's. Only the form narrowed.
 - The password rule tightens to what the design writes: at least 8 characters, with letters and digits. ADR-0021's phone-verification gate is unchanged: a sign-up abandoned at the code step still leaves no account.
 - Completing the profile and the welcome are steps of the sign-up pop-up, shown once, straight after the code is verified. They do not reopen on a later visit, so `onboardedAt` is dropped from the account; the birthday banner in the Account Menu is the later prompt.
-- Closing the pop-up at the complete-profile step shows no failure toast, because the account already exists. The hand-over about closing at the link-phone step has nothing to decide: the step is not drawn.
+- Closing the pop-up at the complete-profile step refreshes the page as signed in, because the account already exists. (No close shows a toast: ADR 0030.) The hand-over about closing at the link-phone step has nothing to decide: the step is not drawn.
 - A password reset signs the shopper in when it succeeds, as the design's note says, instead of sending them to sign in again.
 - Forgot password shows "Số điện thoại chưa đăng ký tài khoản Vivimoon." as drawn when the backend says the phone has no account. Sign-up already tells the same fact; whether to reveal it is the backend's.

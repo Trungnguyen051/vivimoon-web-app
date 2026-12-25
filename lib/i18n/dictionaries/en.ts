@@ -312,7 +312,7 @@ export const en = {
     showPassword: 'Show password', hidePassword: 'Hide password',
     // The sign-in pop-up (spec #343). The legal line's two links are the Policy pages' (ADR 0032).
     legal: { before: 'By signing in, you agree to the Vivimoon ', terms: 'Terms of use', between: ' and ', privacy: 'Privacy policy', after: '.' },
-    signedIn: 'Signed in', signInFailed: 'Sign-in failed',
+    signedIn: 'Signed in',
     signInErrors: {
       wrongDetails: { one: 'Wrong phone number or password. {count} try left.', other: 'Wrong phone number or password. {count} tries left.' },
       locked: 'Too many wrong tries. Please try again after {time}.',

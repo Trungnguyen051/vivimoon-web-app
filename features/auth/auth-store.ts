@@ -6,10 +6,10 @@ export const AUTH_STEPS = ['sign-in', 'sign-up', 'otp', 'complete-profile', 'wel
 export type AuthStep = (typeof AUTH_STEPS)[number];
 
 /**
- * Whether closing at a step abandons a sign-in or sign-up, so the red toast shows: the account
- * does not exist yet. From complete profile on it does (ADR 0035).
+ * Whether a step comes before the account exists, so closing there goes to `leaveTo` and refreshes
+ * nothing. From complete profile on it exists (ADR 0035).
  */
-export const CLOSING_FAILS: Record<AuthStep, boolean> = {
+export const BEFORE_ACCOUNT: Record<AuthStep, boolean> = {
   'sign-in': true,
   'sign-up': true,
   otp: true,
