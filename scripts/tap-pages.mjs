@@ -7,7 +7,7 @@ import { MEMBER, startSite } from './site-pages.mjs';
 
 /**
  * Each move: the page tapped on, the page the link leads to, a link in it (`onward`, to come Back from), the parts that stand in the
- * same place in its outline and in the page, and the groups that rise there. `isMember`: signed in. `isInPhoneMenu`: on a phone the link is in the Account Menu. `isGrowing`: the tapped card's picture grows into the page's.
+ * same place in its outline and in the page, and the groups that rise there. `isMember`: signed in. `isInPhoneMenu`: on a phone the link is in the Account Menu. `isGrowing`: the tapped card's picture grows into the page's. `isSeen`: the page tapped on has shown the pictures already.
  */
 const MOVES = [
   { name: 'Products Home to Listing', from: '/vi/products', to: '/vi/collection/all-lenses', onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
@@ -23,7 +23,7 @@ const MOVES = [
   },
   {
     // The code and date, and the cards: steps, lines and delivery. The order stands far down the list.
-    name: 'Orders to one order', isMember: true, from: '/vi/account/orders', to: '/vi/account/orders/order-seed-4', onward: 'header a[href="/vi/home"]',
+    name: 'Orders to one order', isMember: true, isSeen: true, from: '/vi/account/orders', to: '/vi/account/orders/order-seed-4', onward: 'header a[href="/vi/home"]',
     parts: 'main .items-start > .flex-col:first-child, main [class*="lg:rounded-[20px]"], main [class*=" rounded-[20px]"]', rising: ['single parts'],
   },
 ];
@@ -291,7 +291,7 @@ async function faultsOf(browser, base, viewport, move, member, { isAhead = false
     must(there.fades > 0, 'the page fade does not play');
     if (move.isGrowing) must(isStill ? there.grew.length === 0 : there.grew[0] === 'outline', `the card's picture grows with ${there.grew.join(', then ') || 'nothing'}, not ${isStill ? 'at all under reduced motion' : 'with the outline'}`);
     if (move.isGrowing && viewport.width < 1024) must(there.bars.join() === '0', `the buy bar stands ${there.bars.join(', then ') || 'nowhere'} px above the screen's bottom, not on it from its first frame`);
-    must(there.pictures > 0, 'no picture in the first view fades in');
+    must(move.isSeen ? there.pictures === 0 : there.pictures > 0, move.isSeen ? `${there.pictures} pictures that were on screen before fade in again` : 'no picture in the first view fades in');
     must(there.seenWaiting === 0, `${there.seenWaiting} pictures are seen while they wait, and fade out before they fade in`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
