@@ -73,7 +73,7 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
       </div>
 
       {addresses.length > 0 ? (
-        <ul aria-label={t.listLabel} className="flex flex-col gap-4 lg:gap-6">
+        <ul data-arrive="each" aria-label={t.listLabel} className="flex flex-col gap-4 lg:gap-6">
           {addresses.map((address) => (
             <li key={address.id}>
               <AddressCard address={address} desktop={desktop} busy={busy} dict={t} onEdit={(a) => setEditing({ kind: 'edit', address: a })} onSetDefault={setDefault} />

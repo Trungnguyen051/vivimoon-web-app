@@ -59,7 +59,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
 
   return (
     <PageTransition>
-      <Arrive />
+      <Arrive list={JSON.stringify(asked)} />
       <PageTop />
       <RememberSearch words={q} />
       <PageContainer className={cn(column, 'pt-6 pb-8 md:pt-6 md:pb-8 lg:pt-8 lg:pb-20', opening && 'lg:pt-10')}>

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import Image from 'next/image';
 import { Play } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 import { CarouselItem } from '@/components/ui/carousel';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
@@ -14,12 +14,12 @@ export type ProductVideoCard = { id: string; title: string; poster: string; vide
 function Clip({ clip, playLabel }: { clip: ProductVideoCard; playLabel: string }) {
   const [playing, setPlaying] = useState(false);
   return (
-    <div className="relative flex h-62 w-full items-center justify-center overflow-hidden rounded-xl lg:aspect-[208/370] lg:h-auto lg:rounded-[40px]">
+    <div className="relative flex h-62 w-full items-center justify-center overflow-hidden rounded-xl bg-neutral-5 lg:aspect-[208/370] lg:h-auto lg:rounded-[40px]">
       {playing && clip.video ? (
         <video src={clip.video} poster={clip.poster} autoPlay controls playsInline className="absolute inset-0 size-full object-cover" />
       ) : (
         <>
-          <Image src={clip.poster} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 184px" />
+          <FadeImage src={clip.poster} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 184px" />
           {clip.video ? (
             <button
               type="button"

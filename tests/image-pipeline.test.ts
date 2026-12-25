@@ -9,18 +9,38 @@ const publicFolders = readdirSync('public', { withFileTypes: true }).filter((ent
 const PUBLIC_ADDRESS = new RegExp(`['"\`(]/(?:(?:${publicFolders.join('|')})/|[^'"\`()\\s]*\\.(?:svg|png|jpe?g|webp|avif|gif|mp4|webm)\\b)[^'"\`)]*`, 'g');
 const namesPublicFile = (source: string) => withoutComments(source).match(PUBLIC_ADDRESS) ?? [];
 
-/** `<Image … />` tags, and how many openings were found — they differ when a tag resists this match. */
+/** `<Image … />` and `<FadeImage … />` tags, and how many openings were found — they differ when a tag resists this match. */
 function imageTags(source: string) {
   return {
     // Whitespace after the tag name is required, so that a mention of the component in
     // prose — this file's own failure messages, for one — is not parsed as a tag.
-    tags: source.match(/<Image\s[^>]*?\/>/g) ?? [],
-    openings: (source.match(/<Image\s/g) ?? []).length,
+    tags: source.match(/<(?:Fade)?Image\s[^>]*?\/>/g) ?? [],
+    openings: (source.match(/<(?:Fade)?Image\s/g) ?? []).length,
   };
 }
 
 /** The `fill` prop, not the word anywhere in the tag — `className="fill-current"` is not it. */
 const usesFill = (tag: string) => /\sfill(\s|=|\/|>|$)/.test(tag);
+
+/** Who draws with `next/image` itself, and why: a logo, an icon or drawn decoration is no content picture (spec #585). */
+const DIRECT: Record<string, string> = {
+  'components/layout/fade-image.tsx': 'the shared picture part itself',
+  'components/layout/logo.tsx': 'the logo',
+  'components/layout/footer.tsx': 'the social icons and the trade ministry badge',
+  'components/layout/facet-value.tsx': 'a colour swatch, 20px high',
+  'components/commerce/collection-filters.tsx': 'a colour swatch, 16px',
+  'components/commerce/listing-frame.tsx': 'the icons of the three picture views',
+  'components/commerce/power-box.tsx': 'the eyes icon beside the title',
+  'components/commerce/club-reasons.tsx': 'the icon of each reason',
+  'components/commerce/radio-card.tsx': 'the logo of a way to pay',
+  'components/commerce/voucher-ticket.tsx': 'the drawn stub of the ticket',
+  'components/commerce/member-card.tsx': 'the drawn crown on the card',
+  'components/ui/tier.tsx': "a tier's badge, icon and shine",
+  'app/[locale]/checkout/success/success-view.tsx': 'the check, copy and social icons',
+  'components/commerce/category-grid.tsx': 'the drawn lens over each occasion tile; the tiles use FadeImage',
+  'components/commerce/makeup-looks.tsx': 'the drawn leaves behind the band; the looks use FadeImage',
+  'components/commerce/featured-lens-carousel.tsx': 'the drawn leaves behind the band; the slides use FadeImage',
+};
 
 /**
  * The optimizer is what makes every `sizes` prop in the codebase mean anything
@@ -76,6 +96,14 @@ describe('image pipeline', () => {
     });
 
     expect(unreadable, `<Image> tags the sizes check cannot parse in:\n${unreadable.join('\n')}`).toEqual([]);
+  });
+
+  /** No content picture pops in (spec #585): it goes through `FadeImage`. An import of a type alone draws nothing. */
+  it('draws every content picture with FadeImage', () => {
+    const drawsItself = /import\s+(?!type\b)[^;]*?from ['"]next\/image['"]/;
+    const direct = sourceFiles().filter((path) => !isTest(path) && !isStory(path) && drawsItself.test(withoutComments(readFileSync(path, 'utf8'))));
+
+    expect(direct.sort(), 'use FadeImage, or give the reason in DIRECT').toEqual(Object.keys(DIRECT).sort());
   });
 
   /**

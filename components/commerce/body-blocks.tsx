@@ -1,4 +1,5 @@
-import Image, { type ImageProps } from 'next/image';
+import type { ImageProps } from 'next/image';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { BodyBlock } from '@/lib/api/schemas/editorial';
 import { cn } from '@/lib/utils/cn';
 
@@ -11,14 +12,17 @@ import { cn } from '@/lib/utils/cn';
  */
 export function BodyPicture({ alt, className, ...props }: Pick<ImageProps, 'src' | 'alt' | 'loading' | 'className'>) {
   return (
-    <Image
-      alt={alt}
-      width={800}
-      height={440}
-      sizes="(min-width: 1024px) 800px, 100vw"
-      className={cn('aspect-343/220 w-full rounded-2xl object-cover object-[50%_19.6%] lg:aspect-20/11 lg:rounded-3xl', className)}
-      {...props}
-    />
+    // The grey box: `className` goes on both, for the corners here and the cut in the picture.
+    <div className={cn('w-full overflow-hidden rounded-2xl bg-neutral-5 lg:rounded-3xl', className)}>
+      <FadeImage
+        alt={alt}
+        width={800}
+        height={440}
+        sizes="(min-width: 1024px) 800px, 100vw"
+        className={cn('aspect-343/220 w-full rounded-2xl object-cover object-[50%_19.6%] lg:aspect-20/11 lg:rounded-3xl', className)}
+        {...props}
+      />
+    </div>
   );
 }
 

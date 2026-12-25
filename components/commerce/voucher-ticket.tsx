@@ -101,7 +101,8 @@ export function VoucherTicket({
     <div className={cn('flex w-full', greyed && 'opacity-50', wallet && 'drop-shadow-[0_0_6px_#00000014]')}>
       <div className={cn('relative shrink-0 self-stretch', wallet ? 'w-14' : 'w-[42.89px] lg:w-14', faded && 'opacity-35')}>
         {wallet ? null : <Image src={ticketStubMobile} alt="" width={42.89} height={86} className="absolute inset-0 size-full lg:hidden" />}
-        <Image src={ticketStubDesktop} alt="" width={56.02} height={110.09} className={cn('absolute inset-0 size-full', !wallet && 'hidden lg:block')} />
+        {/* The wallet stands behind a loading screen, where a lazy picture waits until the page shows (#593). */}
+        <Image src={ticketStubDesktop} alt="" width={56.02} height={110.09} loading={wallet ? 'eager' : undefined} className={cn('absolute inset-0 size-full', !wallet && 'hidden lg:block')} />
         <Tag01 aria-hidden className={cn('absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 text-primary-3', !wallet && 'hidden lg:block')} />
       </div>
       <div

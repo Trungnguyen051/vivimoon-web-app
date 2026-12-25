@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { Article } from '@/lib/api/schemas/editorial';
 import { readingMinutes } from '@/lib/editorial/reading-time';
 import type { Locale } from '@/lib/i18n/config';
@@ -26,7 +26,7 @@ export function ArticleRow({ article, locale, dict, ...link }: PanelLinkProps & 
       className="flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="relative h-14 w-22 shrink-0 overflow-hidden rounded-lg bg-muted">
-        <Image src={article.image} alt="" fill sizes="88px" className="object-cover" />
+        <FadeImage src={article.image} alt="" fill sizes="88px" className="object-cover" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="line-clamp-2 text-body-14 text-neutral-1">{article.title[locale]}</span>

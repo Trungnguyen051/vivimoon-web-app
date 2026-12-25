@@ -76,7 +76,7 @@ describe('an Article page', () => {
       // One subheading and two pictures between the paragraphs, so the frames' shape shows (`1091:1480`).
       expect(drawn.body[locale].map((b) => b.kind))
         .toEqual(['paragraph', 'subheading', 'paragraph', 'picture', 'paragraph', 'picture', 'paragraph']);
-      const shown = [...body.children].map((el) => [el.tagName, el.textContent || el.getAttribute('alt')]);
+      const shown = [...body.children].map((el) => el.querySelector('img') ?? el).map((el) => [el.tagName, el.textContent || el.getAttribute('alt')]);
       const tags = { paragraph: 'P', subheading: 'H2', picture: 'IMG' };
       expect(shown).toEqual(drawn.body[locale].map((b) => [tags[b.kind], b.kind === 'picture' ? b.alt : b.text]));
     },

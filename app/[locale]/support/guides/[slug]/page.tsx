@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -7,6 +6,7 @@ import { readGuide } from '@/lib/support/read-support';
 import { editorial } from '@/lib/api/resources/editorial';
 import { catalog } from '@/lib/api/resources/catalog';
 import { Arrive } from '@/components/layout/arrive';
+import { FadeImage } from '@/components/layout/fade-image';
 import { PageContainer } from '@/components/layout/page-container';
 import { ProductGrid } from '@/components/commerce/product-grid';
 import { GuideFeedback } from '@/components/commerce/guide-feedback';
@@ -83,8 +83,8 @@ export default async function GuidePage({
             <ol data-arrive="each" className="flex flex-col gap-8">
               {guide.steps.map((step, i) => (
                 <li key={i} className="grid gap-4 sm:grid-cols-[200px_1fr] sm:items-start">
-                  <span className="relative block aspect-[4/3] overflow-hidden rounded-xl">
-                    <Image
+                  <span className="relative block aspect-[4/3] overflow-hidden rounded-xl bg-neutral-5">
+                    <FadeImage
                       src={step.image}
                       alt=""
                       fill

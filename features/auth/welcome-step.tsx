@@ -89,7 +89,7 @@ export function WelcomeStep({ locale, dict, shared, reads: given }: {
         {reads.failed ? (
           <>
             {t.readFailed}{' '}
-            <Link href={`/${locale}/account/vouchers`} onClick={close} className="underline">
+            <Link href={`/${locale}/account/vouchers`} prefetch={false} onClick={close} className="underline">
               {t.wallet}
             </Link>
           </>

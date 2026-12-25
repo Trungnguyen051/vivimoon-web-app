@@ -132,7 +132,7 @@ A banded visual-effect rating (natural / subtle / noticeable / dramatic) derived
 _Avoid_: Enlargement factor, magnification
 
 **Lens Viewer**:
-The product page's gallery: the lens's pictures (its `images`, in order) and nothing else (spec #384). Desktop draws a column of thumbnails beside the main picture, with previous and next arrows on it; a phone draws the picture full width with the counter "{current}/{total}" and a row of thumbnails under it. The view tabs, the video slide, the tone chips and the separate gallery read are gone.
+The product page's gallery: the lens's pictures (its `images`, in order) and nothing else (spec #384). It is a carousel: a finger or a mouse drag swipes the pictures, round the ends, while the counter and the arrows stand still (#615). Desktop draws a column of thumbnails beside the main picture, with previous and next arrows on it; a phone draws the picture full width with the counter "{current}/{total}" and a row of thumbnails under it. The view tabs, the video slide, the tone chips and the separate gallery read are gone.
 _Avoid_: Multi-Context Viewer (the old tabbed viewer)
 
 **Quiz**:

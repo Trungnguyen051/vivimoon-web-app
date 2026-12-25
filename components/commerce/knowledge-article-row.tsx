@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { Article } from '@/lib/api/schemas/editorial';
 import { minutesAndDate } from '@/lib/editorial/minutes-and-date';
 import type { Locale } from '@/lib/i18n/config';
@@ -24,7 +24,7 @@ export function KnowledgeArticleRow({ article, locale, dict }: {
       className="flex items-start gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary-4"
     >
       <span className="relative h-22 w-30 shrink-0 overflow-hidden rounded-xl bg-neutral-5">
-        <Image src={article.image} alt="" fill sizes="120px" className="object-cover" />
+        <FadeImage src={article.image} alt="" fill sizes="120px" className="object-cover" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1 wrap-break-word">
         <span className="text-body-12 text-primary-4 uppercase">{t.readingThemesShort[article.readingTheme]}</span>

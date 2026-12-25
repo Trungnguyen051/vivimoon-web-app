@@ -30,6 +30,24 @@ const SPACING = {
   tracking: { view: '', statusTitle: 'lg:pb-6', lines: 'max-lg:[&>ul]:gap-4', totals: 'max-lg:[&>div:first-child]:gap-3 max-lg:[&>div:last-child]:items-start' },
 } as const satisfies Record<OrderPlace, Record<string, string>>;
 
+/** A cancelled or returned order draws no steps, so no empty card either. */
+export const drawsSteps = (status: Order['status']) => DISPLAY_STATUS[status] !== 'cancelled' && DISPLAY_STATUS[status] !== 'returned';
+
+/**
+ * The order's code and the date it was placed. Its loading screen draws them too, as a `p`, so the page keeps one heading.
+ *
+ * @summary The code and date over an order's cards, in `OrderDetailView` and in its loading screen.
+ */
+export function OrderHeading({ as: Title, order, dict }: { as: 'h1' | 'h2' | 'p'; order: Pick<Order, 'code' | 'placedAt'>; dict: Dictionary }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {/* Balanced as every heading is (`app/globals.css`), so the `p` breaks where the `h1` does. */}
+      <Title className="text-title-20 text-balance text-neutral-1 lg:text-title-32">{fill(dict.orders.card.code, { code: order.code })}</Title>
+      <p className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{dict.orderDetail.placedOn}: {formatDate(order.placedAt)}</p>
+    </div>
+  );
+}
+
 /**
  * One order in full, as the member's detail (`1295:28765`, `1355:25857`) and the tracking result (`1075:1526`, `2301:66689`) show it: the
  * code, the date and the status pill, then the cards "Trạng thái đơn hàng", "Sản phẩm" with the totals and "Thông tin giao hàng". The two
@@ -61,7 +79,6 @@ export function OrderDetailView(props: {
     }
 )) {
   const { place, order, lines, locale, dict } = props;
-  const Title = place === 'detail' ? 'h1' : 'h2';
   const spacing = SPACING[place];
   const t = dict.orderDetail;
   const itemCount = order.lines.reduce((sum, l) => sum + l.quantity, 0);
@@ -83,22 +100,18 @@ export function OrderDetailView(props: {
       {place === 'detail' ? <OrderBackLink locale={locale} label={dict.orders.title} /> : null}
 
       <div className="flex items-start justify-between gap-4 lg:items-center">
-        <div className="flex flex-col gap-1">
-          <Title className="text-title-20 text-neutral-1 lg:text-title-32">{fill(dict.orders.card.code, { code: order.code })}</Title>
-          <p className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{t.placedOn}: {formatDate(order.placedAt)}</p>
-        </div>
+        <OrderHeading as={place === 'detail' ? 'h1' : 'h2'} order={order} dict={dict} />
         <OrderStatusPill status={status} label={dict.orders.display[status]} />
       </div>
 
-      {/* A cancelled or returned order draws no steps, so no empty card either. */}
-      {status !== 'cancelled' && status !== 'returned' ? (
-        <section aria-labelledby="order-status" className={cn(CARD, 'rounded-2xl p-4 lg:rounded-[20px] lg:px-8 lg:pt-5 lg:pb-8 lg:shadow-card-1')}>
+      {drawsSteps(order.status) ? (
+        <section data-arrive aria-labelledby="order-status" className={cn(CARD, 'rounded-2xl p-4 lg:rounded-[20px] lg:px-8 lg:pt-5 lg:pb-8 lg:shadow-card-1')}>
           <h2 id="order-status" className={cn(CARD_TITLE, 'pb-3', spacing.statusTitle)}>{t.status}</h2>
           <OrderStatusTimeline place={place} status={order.status} paid={place === 'tracking' && order.paid} dict={dict} />
         </section>
       ) : null}
 
-      <section aria-labelledby="order-lines" className={cn(CARD, 'rounded-[20px] shadow-card-1')}>
+      <section data-arrive aria-labelledby="order-lines" className={cn(CARD, 'rounded-[20px] shadow-card-1')}>
         <h2 id="order-lines" className={cn(CARD_TITLE, 'border-b border-neutral-6 p-4 lg:px-6')}>{t.lineItems}</h2>
         <div className={cn('p-4 lg:px-6 lg:py-5 lg:[&>ul>li:last-child]:border-b-0', spacing.lines)}>
           <CheckoutOrderLines
@@ -111,7 +124,7 @@ export function OrderDetailView(props: {
         />
       </section>
 
-      <section aria-labelledby="order-delivery" className={cn(CARD, 'rounded-2xl lg:rounded-[20px] lg:shadow-card-1')}>
+      <section data-arrive aria-labelledby="order-delivery" className={cn(CARD, 'rounded-2xl lg:rounded-[20px] lg:shadow-card-1')}>
         <h2 id="order-delivery" className={cn(CARD_TITLE, 'p-4 max-lg:pb-3 lg:border-b lg:border-neutral-6 lg:px-6')}>{t.delivery}</h2>
         <dl className="grid gap-3 px-4 pb-4 lg:grid-cols-2 lg:gap-x-6 lg:gap-y-5 lg:px-6 lg:pt-5 lg:pb-6">
           {delivery.map(({ id, label, value, className }) => (
@@ -129,7 +142,8 @@ export function OrderDetailView(props: {
           dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close }}
         />
       ) : props.order.ownedByViewer ? (
-        <Link href={`/${locale}/account/orders/${encodeURIComponent(order.id)}`} className={cn(buttonVariants({ size: 'lg' }), 'lg:self-end')}>
+        // Not read ahead: that would spend the tier-up notice, as in the Account Menu.
+        <Link href={`/${locale}/account/orders/${encodeURIComponent(order.id)}`} prefetch={false} className={cn(buttonVariants({ size: 'lg' }), 'lg:self-end')}>
           <span className="lg:hidden">{dict.tracking.openOrder}</span>
           <span className="max-lg:hidden">{dict.tracking.openOrderDesktop}</span>
         </Link>

@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage } from '@/components/layout/fade-image';
 import { PageContainer } from '@/components/layout/page-container';
 import { FieldDescription } from '@/components/ui/field';
 
@@ -25,7 +25,7 @@ export function LookupHero({ eyebrowIcon, eyebrow, title, text, picture, childre
   return (
     <section className="pb-8 lg:pb-20">
       <div data-slot="lookup-band" className="relative h-45 bg-neutral-6 lg:h-100 lg:bg-neutral-5">
-        {picture ? <Image src={picture} alt="" fill sizes="100vw" className="object-cover" /> : null}
+        {picture ? <FadeImage src={picture} alt="" fill sizes="100vw" className="object-cover" /> : null}
       </div>
       <PageContainer className="relative -mt-[70px] py-0 md:py-0 lg:-mt-[83px]">
         <div

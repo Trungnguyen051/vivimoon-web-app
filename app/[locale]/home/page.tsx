@@ -1,8 +1,8 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { FadeImage } from '@/components/layout/fade-image';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
 import { PageTransition } from '@/components/layout/page-transition';
@@ -64,8 +64,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             >
               <div aria-hidden className="absolute inset-0 overflow-hidden">
                 <div data-hover-zoom className="size-full transition-[scale] duration-slow ease-out group-hover:scale-105">
-                  <div className={cn('absolute', panel.crop)}>
-                    <Image src={panel.src} alt="" fill preload sizes={panel.sizes} className="object-cover" />
+                  <div className={cn('absolute bg-neutral-5', panel.crop)}>
+                    <FadeImage src={panel.src} alt="" fill preload sizes={panel.sizes} className="object-cover" />
                   </div>
                 </div>
                 <div className={cn('absolute inset-0 bg-linear-to-t via-transparent to-transparent', panel.shade)} />

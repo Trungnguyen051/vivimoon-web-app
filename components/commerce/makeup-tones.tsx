@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import { InfoCircle } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 import { CarouselItem } from '@/components/ui/carousel';
 import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { SectionCarousel } from './section-carousel';
@@ -45,7 +45,7 @@ export function MakeupTones({
           {/* A phone: its own box on top. Desktop: the box drops away and the picture pins to the card's corner. */}
           <div className="relative h-50 shrink-0 overflow-clip rounded-xl lg:static lg:h-auto lg:overflow-visible">
             <div className="absolute right-1.5 bottom-1.5 h-49.5 w-62 lg:right-0 lg:bottom-0 lg:h-80 lg:w-100">
-              <Image src={tone.image} alt="" fill className="object-contain object-right-bottom" sizes="(min-width: 1024px) 400px, 248px" />
+              <FadeImage src={tone.image} alt="" fill className="object-contain object-right-bottom" sizes="(min-width: 1024px) 400px, 248px" />
             </div>
           </div>
           <div className="relative flex flex-col gap-1.5 lg:w-140 lg:gap-2">

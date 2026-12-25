@@ -6,6 +6,7 @@ import { ArrowRight, Play } from '@untitledui/icons';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
+import { FadeImage } from '@/components/layout/fade-image';
 import { SwipeRow } from './swipe-row';
 import leaves from '@/assets/products-home/featured-leaves.svg';
 
@@ -150,8 +151,8 @@ export function MakeupLooks({ looks, allHref, dict }: {
               data-slot="makeup-look"
               className="flex w-50 shrink-0 snap-start flex-col gap-2.5 rounded-[20px] bg-white px-2 pt-2 pb-3 shadow-card-1 lg:w-70.5 lg:gap-4 lg:px-3 lg:pt-3 lg:pb-5"
             >
-              <div className="relative h-62 overflow-hidden rounded-xl lg:h-85">
-                <Image src={look.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 258px, 184px" />
+              <div className="relative h-62 overflow-hidden rounded-xl bg-neutral-5 lg:h-85">
+                <FadeImage src={look.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 258px, 184px" />
                 <div className="absolute inset-0 bg-black/10" />
                 {look.video ? (
                   <LookVideo
