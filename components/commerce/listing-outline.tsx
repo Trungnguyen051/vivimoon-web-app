@@ -13,8 +13,12 @@ const never = () => () => {};
 /** A mark as this browser holds it now: an outline read ahead was drawn before the shopper's last press. */
 const useMark = (mark: 'filtersHidden' | 'quizClosed', drawn: ListingMarks) => useSyncExternalStore(never, () => browserMarks()[mark], () => drawn[mark]);
 
-/** One lens card, as `ProductCard` sizes it. */
-const Card = ({ className }: { className?: string }) => (
+/**
+ * One lens card while its list is read, as `ProductCard` sizes it.
+ *
+ * @summary The outline of one lens card, for a page that draws its own grid; for the whole Listing use `ListingOutline`.
+ */
+export const LensCardOutline = ({ className }: { className?: string }) => (
   <div className={cn('flex flex-col gap-2 rounded-2xl bg-white p-1 shadow-card-1 lg:gap-3 lg:border lg:border-neutral-5 lg:p-2', className)}>
     <Skeleton className="aspect-square rounded-2xl" />
     <div className="flex flex-col gap-1 lg:gap-1.5">
@@ -43,7 +47,7 @@ export function ListingOutline({ marks }: {
   const powerBoxHidden = useSessionFlag(pageBoxHidden);
   // Desktop's number of lenses; a phone hides those past its own.
   const cards = Array.from({ length: listingSize({ filtersHidden, quizClosed, desktop: true }) }, (_, i) => (
-    <Card key={i} className={i < LISTING_PAGE_SIZE ? undefined : 'max-lg:hidden'} />
+    <LensCardOutline key={i} className={i < LISTING_PAGE_SIZE ? undefined : 'max-lg:hidden'} />
   ));
   return (
     <PageContainer aria-hidden data-filters={filtersHidden ? 'hidden' : 'shown'} className="group/listing pt-0 md:pt-0 lg:pb-20">

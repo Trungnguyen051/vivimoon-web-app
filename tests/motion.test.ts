@@ -310,6 +310,15 @@ describe('motion guard', () => {
     );
   });
 
+  /** The page's own grey picture box covered the growing picture (#590). */
+  it('puts the growing picture over the page, and the header and the consent bar over it', () => {
+    const css = readFileSync(GLOBALS, 'utf8');
+    const layer = (name: string) => Number(css.match(new RegExp(`::view-transition-group\\(${name}\\)\\s*\\{[^}]*z-index:\\s*(\\d+)`))?.[1]);
+    expect(layer('\\.picture-morph')).toBeGreaterThan(0);
+    expect(layer('site-header')).toBeGreaterThan(layer('\\.picture-morph'));
+    expect(layer('consent-bar')).toBeGreaterThan(layer('\\.picture-morph'));
+  });
+
   /**
    * The header is anchored in every motion mode (#338): on both pages it neither fades nor is covered.
    * Chromium matches only `:only-child` after a view-transition pseudo-element, never `:not(…)`, so the

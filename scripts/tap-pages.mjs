@@ -1,17 +1,34 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
-// (spec #585): never an empty page, the outline before the content and of its size, the page at its top, the first view rising in part after part, its pictures
-// fading in, and Back at the same place from its first frame with no outline. On a visit's first page no picture in the first view waits. Nothing rises there,
-// after Back or Forward, or under reduced motion.
+// (spec #585): never an empty page, the outline before the content and of its size, the page at its top, the first view rising in part after part, its
+// pictures fading in (a lens card's grows with the outline), and Back at the same place from its first frame with no outline. On a visit's first page no picture in the first view waits. Nothing rises there, after Back or Forward, or under reduced motion.
 // Then it changes the Listing in place (a page number, a filter, a sort, a picture view): the lenses dim on the tap, the new cards alone rise, a page
 // number lands at the top of the list, and Back stands at the same place with nothing rising.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
-import { startSite } from './site-pages.mjs';
+import { MEMBER, startSite } from './site-pages.mjs';
 
 const LIST = '/vi/collection/all-lenses';
-/** Each move: the page tapped on, the page the link leads to, the start of the address of a link in it (`onward`, to come Back from), and the parts that stand in the same place in its outline and in the page. */
+/**
+ * Each move: the page tapped on, the page the link leads to, a link in it (`onward`, to come Back from), the parts that stand in the
+ * same place in its outline and in the page, and the groups that rise there. `isMember`: signed in. `isInPhoneMenu`: on a phone the link is in the Account Menu. `isGrowing`: the tapped card's picture grows into the page's. `isSeen`: the page tapped on has shown the pictures already.
+ */
 const MOVES = [
-  { name: 'Products Home to Listing', from: '/vi/products', to: LIST, onward: '/vi/product/', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *' },
+  { name: 'Products Home to Listing', from: '/vi/products', to: LIST, onward: 'main a[href^="/vi/product/"]', parts: 'main, main [data-filters] [class*="lg:grid-cols-3"] > *', rising: ['single parts', 'cards'] },
+  {
+    // The picture, the thumbnails, and beside them the name, the spec line and the whole buy box.
+    name: 'Listing to product page', isGrowing: true, from: LIST, to: '/vi/product/aqua-daily-clear', onward: 'main a[href^="/vi/collection/"]',
+    parts: 'main [data-handle="gallery-picture"], main [data-handle="gallery-picture"] + * > *, main [class~="gap-1.5"][class~="lg:gap-3"] > *', rising: ['single parts'],
+  },
+  {
+    // The Account Menu's rows stand beside the page on desktop. The title, the tabs and the first order: how many follow is the member's.
+    name: 'Account info to orders', isMember: true, from: '/vi/account/profile', to: '/vi/account/orders', isInPhoneMenu: true, onward: 'main a[href^="/vi/account/orders/"]',
+    parts: 'main [data-slot="title-bar"], main :is([data-tabs], [data-slot="tab-links"]), main [data-tabs] + *, main [data-scroll-away] + ul > li:first-child', rising: ['single parts', 'cards'],
+  },
+  {
+    // The code and date, and the cards: steps, lines and delivery. The order stands far down the list.
+    name: 'Orders to one order', isMember: true, isSeen: true, from: '/vi/account/orders', to: '/vi/account/orders/order-seed-4', onward: 'header a[href="/vi/home"]',
+    parts: 'main .items-start > .flex-col:first-child, main [class*="lg:rounded-[20px]"], main [class*=" rounded-[20px]"]', rising: ['single parts'],
+  },
 ];
 /** Each change of the Listing in place: the param it writes and the tap. The list dims and its cards rise, but for `isPicturesOnly`. */
 const CHANGES = [
@@ -32,6 +49,8 @@ const CHANGES = [
   },
   { name: 'a picture view', param: 'view', isPicturesOnly: true, tap: (page) => page.getByRole('button', { name: 'Ảnh mẫu', exact: true }).click() },
 ];
+/** The header's button that opens the Account Menu. */
+const ACCOUNT_BUTTON = 'header button[aria-label="Tài khoản của tôi"]';
 const SIZES = [{ width: 375, height: 812 }, { width: 1440, height: 900 }];
 /** How long what is on screen stands before the next answer is let through, so that a frame shows it. */
 const STANDS = 500;
@@ -55,7 +74,7 @@ function noteRises() {
   const isInView = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
   // Once all stands still, so that each box is the part's own place.
   window.rose = () => ({
-    rose: delays.size, fades, seenWaiting: seenWaiting.size,
+    rose: delays.size, fades, grew, seenWaiting: seenWaiting.size,
     // Those in the first view that wait hidden or have faded in (`FadeImage`).
     pictures: [...document.querySelectorAll('main img[data-fade]')].filter((picture) => isInView(picture.getBoundingClientRect())).length,
     groups: Object.entries(GROUPS).map(([name, selector]) => {
@@ -73,10 +92,16 @@ function noteRises() {
   });
   // The page fade (`PageTransition`), counted as it begins: a busy machine may draw no frame of it.
   let fades = 0;
+  /** What was on screen each time a card's picture began to grow into the page's (`picture-morph.tsx`). */
+  const grew = [];
   const start = document.startViewTransition;
   document.startViewTransition = function (...how) {
     const transition = start.apply(this, how);
-    transition.ready.then(() => { fades += document.getAnimations().some(({ effect }) => effect.pseudoElement?.startsWith('::view-transition-new')) ? 1 : 0; }, () => {});
+    transition.ready.then(() => {
+      const names = document.getAnimations().map(({ effect }) => effect.pseudoElement ?? '');
+      fades += names.some((name) => name.startsWith('::view-transition-new')) ? 1 : 0;
+      if (names.some((name) => name.startsWith('::view-transition-group(product-picture'))) grew.push(document.querySelector('main [data-slot="skeleton"]') ? 'outline' : 'content');
+    }, () => {});
     return transition;
   };
   const look = () => { window.noteRise(); notePictures(); requestAnimationFrame(look); };
@@ -86,7 +111,7 @@ function noteRises() {
 /** In the page: does `act`, then notes each frame's state until `path` shows its heading, for a second after and until nothing rises. */
 function watch({ act, path, parts }) {
   return new Promise((done) => {
-    const states = [], shifts = [], places = {}, scrolls = [];
+    const states = [], shifts = [], places = {}, scrolls = [], bars = new Set();
     // The address changes before the page does: until its heading is gone, the old page is still there.
     const oldHeading = document.querySelector('main h1');
     new PerformanceObserver((list) => shifts.push(...list.getEntries())).observe({ type: 'layout-shift' });
@@ -94,6 +119,8 @@ function watch({ act, path, parts }) {
       const box = part.getBoundingClientRect();
       return [box.left, box.top + scrollY, box.width, box.height].map(Math.round);
     });
+    // How far the phone's buy bar stands off the screen's bottom.
+    const noteBar = () => { const bar = document.querySelector('[data-buy-bar]'); if (bar && getComputedStyle(bar).position === 'fixed') bars.add(Math.round(innerHeight - bar.getBoundingClientRect().bottom)); };
     const start = performance.now();
     let outlineAt, contentAt;
     const look = () => {
@@ -103,14 +130,19 @@ function watch({ act, path, parts }) {
       const state = !(main?.getBoundingClientRect().height >= 400) ? 'empty' : isOutline ? 'outline' : location.pathname === path && !oldHeading.isConnected && main.querySelector('h1') ? 'content' : 'old page';
       if (states.at(-1) !== state) states.push(state);
       if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
-      if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); }
+      if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); noteBar(); }
       if (now - (contentAt ?? start + 14000) < 1000 || (window.noteRise() && now - start < 20000)) return requestAnimationFrame(look);
       // WebKit reports no shifts: there the places alone speak.
       const shift = shifts.filter((entry) => entry.startTime > outlineAt).reduce((sum, entry) => sum + entry.value, 0);
-      done({ states, places, shift, scrolls, ...window.rose() });
+      done({ states, places, shift, scrolls, bars: [...bars], ...window.rose() });
     };
     if (act !== 'tap') history[act]();
-    else document.querySelector('[data-tap]').click();
+    else {
+      // Its mark goes with the tap: a part that stays between pages (the Account Menu) would be tapped again.
+      const link = document.querySelector('[data-tap]');
+      delete link.dataset.tap;
+      link.click();
+    }
     look();
   });
 }
@@ -192,25 +224,107 @@ async function changeFaults(browser, base, viewport, change, { isStill = false }
   return faults;
 }
 
-const contextOf = async (browser, viewport, options) => {
+const contextOf = async (browser, viewport, options, member) => {
   const context = await browser.newContext({ viewport, isMobile: viewport.width < 1024, hasTouch: viewport.width < 1024, locale: 'vi-VN', ...options });
   await context.addInitScript(noteRises);
+  if (member) await context.addCookies(member);
   return context;
 };
 
-/** In the page: React has taken the cards over, so a rise would begin now and a tap is heard. */
-const isAwake = () => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? {}).some((key) => key.startsWith('__reactFiber'));
+/** In the page: React has taken the cards over (or the parts, on a page without cards), so a rise would begin now and a tap is heard. */
+const isAwake = () => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? document.querySelector('[data-arrive="true"]') ?? {}).some((key) => key.startsWith('__reactFiber'));
+
+/** The seeded member's cookies. */
+async function signIn(base) {
+  const answer = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(MEMBER) });
+  if (!answer.ok) throw new Error(`sign-in answered ${answer.status}`);
+  return answer.headers.getSetCookie().map((line) => {
+    const [name, value] = line.split(';')[0].split(/=(.*)/);
+    return { name, value, url: base };
+  });
+}
+
+/** Opens the phone's menu, once the site knows the member: before that the button does nothing or asks to sign in. */
+async function openMenu(page) {
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name, responseEnd }) => name.endsWith('/api/auth/session') && responseEnd > 0));
+  await page.locator(ACCOUNT_BUTTON).click();
+}
+
+/**
+ * The Account Menu opened outside the account: its account pages are not read ahead, as that would draw the account's layout, whose
+ * loyalty read spends the member's tier-up notice unseen (#593).
+ */
+async function menuFaults(browser, base, viewport, member) {
+  const context = await contextOf(browser, viewport, {}, member);
+  try {
+    const page = await context.newPage();
+    const readAhead = [];
+    page.on('request', (request) => { if (request.headers()['next-router-prefetch']) readAhead.push(new URL(request.url()).pathname); });
+    await page.goto(`${base}/vi/products`);
+    // The tier card's link stands in the same menu and comes after the rows: once it is read ahead, they would have been.
+    const isCardRead = page.waitForRequest((request) => new URL(request.url()).pathname === '/vi/loyalty' && !!request.headers()['next-router-prefetch'], { timeout: 20000 });
+    await openMenu(page);
+    await page.locator('[role="dialog"] a[href="/vi/account/orders"]').waitFor();
+    await isCardRead;
+    await wait(STANDS);
+    const account = readAhead.filter((path) => path.startsWith('/vi/account'));
+    return account.length ? [`${account.length} reads ahead of account pages (${account[0]})`] : [];
+  } catch (error) {
+    return [`not checked to the end: ${error.message.split('\n')[0]}`];
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * "Thêm ngay" in the phone's Account Menu opens the account form as the page arrives: its bar stands on the screen's bottom from its first
+ * frame. A part that rises would carry a fixed bar in it along (#590).
+ */
+async function barFaults(browser, base, member) {
+  const context = await contextOf(browser, SIZES[0], {}, member);
+  try {
+    const page = await context.newPage();
+    // The menu offers it to a member without a birthday, which the seeded one has.
+    await page.route('**/api/auth/session', async (route) => {
+      const response = await route.fetch(), answer = await response.json();
+      await route.fulfill({ response, json: JSON.parse(JSON.stringify(answer, (key, value) => (key === 'dob' ? undefined : value))) });
+    });
+    await page.goto(`${base}/vi/products`);
+    await openMenu(page);
+    await page.locator('[role="dialog"] a[href$="edit=birthday"]').waitFor();
+    const { bars, rose } = await page.evaluate(() => new Promise((done) => {
+      const bars = new Set(), start = performance.now();
+      let seenAt;
+      const look = () => {
+        const now = performance.now(), bar = document.querySelector('main form [data-sticky-bar]');
+        if (bar) { seenAt ??= now; bars.add(Math.round(innerHeight - bar.getBoundingClientRect().bottom)); }
+        if (now - (seenAt ?? start + 14000) < 1000 || (window.noteRise() && now - start < 20000)) return requestAnimationFrame(look);
+        done({ bars: [...bars], rose: window.rose().rose });
+      };
+      document.querySelector('[role="dialog"] a[href$="edit=birthday"]').click();
+      look();
+    }));
+    return [
+      ...rose ? [] : ['nothing rises'],
+      ...bars.join() === '0' ? [] : [`the form's bar stands ${bars.slice(0, 4).join(', then ') || 'nowhere'}${bars.length > 4 ? ` ... ${bars.at(-1)}` : ''} px above the screen's bottom, not on it from its first frame`],
+    ];
+  } catch (error) {
+    return [`not checked to the end: ${error.message.split('\n')[0]}`];
+  } finally {
+    await context.close();
+  }
+}
 
 /** The page a link leads to, opened as a visit's first page: it stands there from its first frame. */
-async function firstPageFaults(browser, base, viewport, move) {
-  const context = await contextOf(browser, viewport);
+async function firstPageFaults(browser, base, viewport, move, member) {
+  const context = await contextOf(browser, viewport, {}, move.isMember && member);
   try {
     const page = await context.newPage();
     await page.goto(base + move.to);
     await page.waitForFunction(isAwake, null, { timeout: 20000 });
     await wait(STANDS);
     const { rose, groups, pictures, seenWaiting } = await page.evaluate(() => window.rose());
-    return [...groups.some(({ inView }) => inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : [], ...pictures ? [`${pictures} pictures in the first view of a first page wait for the script`] : [], ...seenWaiting ? [`${seenWaiting} pictures are seen while they wait`] : []];
+    return [...groups.some(({ name, inView }) => move.rising.includes(name) && inView === 0) ? ['nothing in the first view is marked to rise'] : [], ...rose ? [`${rose} parts rise on a first page`] : [], ...pictures ? [`${pictures} pictures in the first view of a first page wait for the script`] : [], ...seenWaiting ? [`${seenWaiting} pictures are seen while they wait`] : []];
   } catch (error) {
     return [`not checked to the end: ${error.message.split('\n')[0]}`];
   } finally {
@@ -219,8 +333,8 @@ async function firstPageFaults(browser, base, viewport, move) {
 }
 
 /** One tap and the way back. `isAhead`: the tap comes while the browser is still reading the link ahead, and a second one on the outline. `isStill`: under reduced motion. `down`: how far down the page stands at the tap, instead of with the link in the middle. */
-async function faultsOf(browser, base, viewport, move, { isAhead = false, isStill = false, down }) {
-  const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' });
+async function faultsOf(browser, base, viewport, move, member, { isAhead = false, isStill = false, down }) {
+  const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' }, move.isMember && member);
   const faults = [];
   const must = (isTrue, what) => isTrue || faults.push(what);
   try {
@@ -256,7 +370,8 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
       await route.continue().catch(() => {});
     });
     await page.goto(base + move.from);
-    const link = page.locator(`main a[href="${move.to}"]:visible`).first();
+    if (move.isInPhoneMenu && viewport.width < 1024) await openMenu(page);
+    const link = page.locator(`:is(main, [role="dialog"]) a[href="${move.to}"]:visible`).first();
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
     if (!isAhead) await wait(STANDS);
@@ -275,11 +390,13 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     outline.forEach((box, i) => must(box.every((side, k) => Math.abs(side - content[i]?.[k]) <= 1), `part ${i} (left, top, width, height) is ${box} in the outline, ${content[i]} in the page`));
     must(there.scrolls.every((place) => place === 0), `the page opens at ${there.scrolls.slice(0, 5).join(', ')}, not at its top`);
     must(there.fades > 0, 'the page fade does not play');
-    must(there.pictures > 0, 'no picture in the first view fades in');
+    if (move.isGrowing) must(isStill ? there.grew.length === 0 : there.grew[0] === 'outline', `the card's picture grows with ${there.grew.join(', then ') || 'nothing'}, not ${isStill ? 'at all under reduced motion' : 'with the outline'}`);
+    if (move.isGrowing && viewport.width < 1024) must(there.bars.join() === '0', `the buy bar stands ${there.bars.join(', then ') || 'nowhere'} px above the screen's bottom, not on it from its first frame`);
+    must(move.isSeen ? there.pictures === 0 : there.pictures > 0, move.isSeen ? `${there.pictures} pictures that were on screen before fade in again` : 'no picture in the first view fades in');
     must(there.seenWaiting === 0, `${there.seenWaiting} pictures are seen while they wait, and fade out before they fade in`);
     if (isStill) must(there.rose === 0, `${there.rose} parts rise under reduced motion`);
     else {
-      there.groups.forEach(({ name, inView, wrong, delays }) => {
+      there.groups.filter(({ name }) => move.rising.includes(name)).forEach(({ name, inView, wrong, delays }) => {
         must(inView > 0 && wrong === 0, `${name}: ${inView} in the first view, ${wrong} that rose outside it or stood still in it`);
         must(delays.every((delay, k) => k === 0 || delay > delays[k - 1]), `${name} do not rise one after the other by their place: they wait ${delays.join(', ')} s`);
       });
@@ -292,7 +409,7 @@ async function faultsOf(browser, base, viewport, move, { isAhead = false, isStil
     const forward = await page.evaluate(watch, { act: 'forward', path: move.to, parts: move.parts });
     must(forward.rose === there.rose, `${forward.rose - there.rose} parts rise after Forward`);
     // Back to the page that rose: `from` marks nothing.
-    const onward = await page.locator(`main a[href^="${move.onward}"]:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
+    const onward = await page.locator(`${move.onward}:visible`).first().evaluate((element) => { element.dataset.tap = ''; return element.pathname; });
     const next = await page.evaluate(watch, { act: 'tap', path: onward, parts: move.parts });
     const again = await page.evaluate(watch, { act: 'back', path: move.to, parts: move.parts });
     must(again.states.at(-1) === 'content' && again.rose === next.rose, `${again.rose - next.rose} parts rise after Back; it shows ${again.states.join(', ')}`);
@@ -307,16 +424,17 @@ const site = process.argv[2] ? { base: process.argv[2] } : await startSite(proce
 const failures = [];
 let visits = 0;
 try {
+  const member = await signIn(site.base);
   await Promise.all(['chromium', 'webkit'].map(async (name) => {
     const browser = await playwright[name].launch();
     for (const move of MOVES) for (const viewport of SIZES) {
       const checks = {
-        'opened first': () => firstPageFaults(browser, site.base, viewport, move),
-        'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, {}),
-        'tapped during the read-ahead and again on the outline': () => faultsOf(browser, site.base, viewport, move, { isAhead: true }),
+        'opened first': () => firstPageFaults(browser, site.base, viewport, move, member),
+        'tapped once read ahead': () => faultsOf(browser, site.base, viewport, move, member, {}),
+        'tapped during the read-ahead and again on the outline': () => faultsOf(browser, site.base, viewport, move, member, { isAhead: true }),
         // So little that the new page's title, above its loading screen, is still in sight: Next would leave it cut off (#607).
-        'tapped from a little way down': () => faultsOf(browser, site.base, viewport, move, { down: 150 }),
-        'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, { isStill: true }),
+        'tapped from a little way down': () => faultsOf(browser, site.base, viewport, move, member, { down: 150 }),
+        'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, member, { isStill: true }),
       };
       await Promise.all(Object.entries(checks).map(async ([how, check]) => {
         visits++;
@@ -330,10 +448,12 @@ try {
       };
       await Promise.all([...CHANGES.map((change) => visit(change, '')), visit(CHANGES[0], ', under reduced motion', { isStill: true })]);
     }
+    failures.push(...(await Promise.all(SIZES.map(async (viewport) => (await menuFaults(browser, site.base, viewport, member)).map((fault) => `Account Menu on Products Home, ${name}, ${viewport.width}: ${fault}`)))).flat());
+    failures.push(...(await barFaults(browser, site.base, member)).map((fault) => `Account Menu to the account form, ${name}, 375: ${fault}`));
     await browser.close();
   }));
 } finally {
   site.server?.kill();
 }
-console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, its pictures fading in, and Back to the same place; the Listing in place dims, then its cards rise`);
+console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, its pictures fading in or growing, and Back to the same place; the Listing in place dims, then its cards rise`);
 process.exitCode = failures.length ? 1 : 0;

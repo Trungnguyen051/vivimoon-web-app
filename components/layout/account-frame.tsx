@@ -7,7 +7,7 @@ import { TitleBar } from './title-bar';
  *
  * @summary The account page's title: a full-width title bar on a phone, the H1 on desktop.
  */
-export function AccountTitle({ className, ...props }: React.ComponentProps<'h1'>) {
+export function AccountTitle({ className, ...props }: React.ComponentProps<typeof TitleBar>) {
   return <TitleBar className={cn('max-lg:-mx-4 max-lg:-mt-4 lg:text-title-32', className)} {...props} />;
 }
 
@@ -45,7 +45,7 @@ export function AccountEmptyState({ icon, title, text, action, className }: {
   icon: React.ReactNode; title: string; text: string; action?: React.ReactNode; className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center gap-4 py-6 text-center lg:px-6 lg:py-0', className)}>
+    <div data-arrive className={cn('flex flex-col items-center gap-4 py-6 text-center lg:px-6 lg:py-0', className)}>
       <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-primary-1 text-primary-4 lg:size-24 [&_svg]:size-7 lg:[&_svg]:size-10">{icon}</span>
       <div className="flex flex-col gap-2">
         <h2 className="text-title-20 text-neutral-1 lg:text-title-24">{title}</h2>

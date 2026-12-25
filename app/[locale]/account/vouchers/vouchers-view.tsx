@@ -89,13 +89,15 @@ export function VouchersView({ wallet, tab, locale, dict }: VouchersViewProps) {
     <div className="flex flex-col gap-4 lg:gap-6">
       <AccountTitle>{t.title}</AccountTitle>
 
-      <VoucherCodeBox
-        variant="wallet" dict={{ label: t.code.label, placeholder: words.placeholder, apply: words.button }}
-        error={undefined} errorText={refusal} onApply={save} onType={clearRefusal}
-      />
+      <div data-arrive>
+        <VoucherCodeBox
+          variant="wallet" dict={{ label: t.code.label, placeholder: words.placeholder, apply: words.button }}
+          error={undefined} errorText={refusal} onApply={save} onType={clearRefusal}
+        />
+      </div>
 
       {total > 0 ? (
-        <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 border-b border-neutral-5 lg:gap-8">
+        <TabLinks data-arrive aria-label={t.tabsLabel} className="w-full gap-2 border-b border-neutral-5 lg:gap-8">
           {WALLET_TABS.map((id) => (
             <TabLink key={id} href={walletHref(locale, id)} current={id === tab} className="-mb-px shrink-0">
               {fill(t.tabLabel, { label: t.tabs[id], count: counts[id] })}
@@ -105,7 +107,7 @@ export function VouchersView({ wallet, tab, locale, dict }: VouchersViewProps) {
       ) : null}
 
       {vouchers.length > 0 ? (
-        <ul className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+        <ul data-arrive="each" className="grid gap-4 lg:grid-cols-2 lg:gap-5">
           {vouchers.map((voucher) => (
             <li key={voucher.code} className="flex">
               <VoucherTicket

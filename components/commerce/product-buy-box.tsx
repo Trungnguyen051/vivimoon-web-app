@@ -6,7 +6,7 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { AddToCart } from './add-to-cart';
 import { MobileBody } from './quick-add';
-import { GALLERY_PICTURE_HANDLE } from './lens-viewer';
+import { galleryPictureInView } from './lens-viewer';
 import { useBuyBox, type BuyBoxState } from './use-buy-box';
 import { useDesktop } from './use-desktop';
 
@@ -14,7 +14,7 @@ import { useDesktop } from './use-desktop';
  * The product page's buy box with what a phone adds to it (spec #384, 1129:4487, 1129:4497,
  * 1129:4827): one buy box state for the page and its "Chọn độ cận" sheet; on a phone the buttons
  * are the sticky bar, which opens the sheet once the power grid is scrolled past. After "Thêm vào
- * giỏ" the gallery's main picture (or the sheet's) flies to the cart.
+ * giỏ" the gallery's picture in view (or the sheet's) flies to the cart.
  *
  * @summary The product page's buy box, bar and sheet; quick-add (`QuickAdd`) is the buy box of a card or a cart row.
  */
@@ -35,7 +35,7 @@ export function ProductBuyBox({ product, locale, dict, children }: {
         dict={dict}
         placement="page"
         box={box}
-        flyFrom={() => document.querySelector(`[data-handle="${GALLERY_PICTURE_HANDLE}"] img`)}
+        flyFrom={galleryPictureInView}
         // Desktop has no bar: its buttons always act on the buy box beside them.
         offGrid={desktop ? undefined : () => setOpen(true)}
       >
