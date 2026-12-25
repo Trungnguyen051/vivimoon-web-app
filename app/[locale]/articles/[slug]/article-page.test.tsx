@@ -70,7 +70,7 @@ describe('an Article page', () => {
       expect(article.children).toHaveLength(1);
       expect([...header.children].map((el) => el.textContent)).toEqual([drawn.title[locale], line]);
       expect(header.firstElementChild).toBe(screen.getByRole('heading', { level: 1 }));
-      expect(picture.getAttribute('src')).toContain(encodeURIComponent(drawn.image));
+      expect(within(picture as HTMLElement).getByRole('presentation').getAttribute('src')).toContain(encodeURIComponent(drawn.image));
       for (const part of [header, article]) expect(part).not.toHaveTextContent(drawn.author);
 
       // One subheading and two pictures between the paragraphs, so the frames' shape shows (`1091:1480`).
