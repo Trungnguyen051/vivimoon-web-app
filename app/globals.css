@@ -291,7 +291,7 @@ body:has([data-action-bar]) {
    `revert` hands it back the browser's fade. Chromium matches only :only-child here, never :not(…). */
 ::view-transition-group(site-header) {
   animation: none;
-  z-index: 1;
+  z-index: 2;
 }
 ::view-transition-old(site-header) {
   display: none;
@@ -308,7 +308,7 @@ body:has([data-action-bar]) {
 /* The consent bar (#552), on both pages until it is answered, stays put the same way. */
 ::view-transition-group(consent-bar) {
   animation: none;
-  z-index: 1;
+  z-index: 2;
 }
 ::view-transition-old(consent-bar) {
   display: none;
@@ -319,8 +319,10 @@ body:has([data-action-bar]) {
 
 /* The card picture morph (#393, spec #384): the clicked card's picture moves and resizes into the
    product page's main picture over slow; its old and new images inherit the group's timing. Under
-   reduced motion the rule below stops the group, so the pair only crossfades in place. */
+   reduced motion the rule below stops the group, so the pair only crossfades in place. It stands over
+   the page, whose own grey picture box would cover it (#590), and under the header and the consent bar. */
 ::view-transition-group(.picture-morph) {
+  z-index: 1;
   animation-duration: var(--transition-duration-slow);
   animation-timing-function: var(--ease-out);
 }
@@ -335,16 +337,25 @@ body:has([data-action-bar]) {
     translate: 0 var(--arrive-rise);
   }
 }
+/* A moved box carries what is fixed in it along: the phone's buy bar would stand below the screen until the end. That box fades in where it stands. */
+@media (width < 64rem) {
+  [data-arriving]:has([data-buy-bar]) {
+    animation-name: arrive-in-place;
+  }
+}
+@keyframes arrive-in-place {
+  from {
+    opacity: 0;
+  }
+}
 
 /* The one reduced-motion rule (#310): nothing moves, an accordion snaps, only fast fades remain.
    No component carries its own. The view-transition pseudo-elements are included, so the page
    change and every transition a later area adds inherit it: named elements stop morphing
    (the group snaps) and old and new only crossfade. */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *, *::before, *::after {
+    scroll-behavior: auto !important;
     animation-duration: 0s !important;
     animation-delay: 0s !important;
     transition-property: opacity !important;

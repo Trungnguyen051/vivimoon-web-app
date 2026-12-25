@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { Currency } from '@/lib/api/schemas/catalog';
 import type { GiftLine } from '@/lib/api/schemas/cart';
 import type { CartLine } from '@/features/cart/cart.types';
@@ -38,7 +38,7 @@ export function OrderItemRow({ line, lineTotal = null, discountPercent, gifts = 
     <li className="flex flex-col border-b border-neutral-6">
       <div className="flex items-start gap-4 py-4">
         <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
-          {line.image ? <Image src={line.image} alt="" fill className="object-cover" sizes="80px" /> : null}
+          {line.image ? <FadeImage src={line.image} alt="" fill className="object-cover" sizes="80px" /> : null}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-col gap-1.5">

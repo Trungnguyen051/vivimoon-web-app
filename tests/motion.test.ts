@@ -34,6 +34,7 @@ const CONVERTED = [
   'app/[locale]/home/page.tsx',
   'components/layout/page-transition.tsx',
   'components/layout/arrive.tsx',
+  'components/layout/fade-image.tsx',
   // Sign-in pop-up and account menu (spec #343).
   'features/toast/toast-host.tsx',
   'features/toast/toast-store.ts',
@@ -307,6 +308,15 @@ describe('motion guard', () => {
     expect(css.match(/::view-transition-group\(\.picture-morph\)\s*\{([^}]*)\}/)?.[1]).toMatch(
       /animation-duration:\s*var\(--transition-duration-slow\);\s*animation-timing-function:\s*var\(--ease-out\)/,
     );
+  });
+
+  /** The page's own grey picture box covered the growing picture (#590). */
+  it('puts the growing picture over the page, and the header and the consent bar over it', () => {
+    const css = readFileSync(GLOBALS, 'utf8');
+    const layer = (name: string) => Number(css.match(new RegExp(`::view-transition-group\\(${name}\\)\\s*\\{[^}]*z-index:\\s*(\\d+)`))?.[1]);
+    expect(layer('\\.picture-morph')).toBeGreaterThan(0);
+    expect(layer('site-header')).toBeGreaterThan(layer('\\.picture-morph'));
+    expect(layer('consent-bar')).toBeGreaterThan(layer('\\.picture-morph'));
   });
 
   /**

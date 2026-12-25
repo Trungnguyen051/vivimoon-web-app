@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import { Gift01, Moon02 } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 
 /**
  * The Gift Box (spec #384): what comes free with the lens, as the read gives it. Desktop
@@ -20,7 +20,7 @@ export function GiftBox({ title, image, items }: {
       </p>
       <div className="flex items-start gap-2 px-3 py-2 lg:items-center">
         <div className="relative h-20 w-[87px] shrink-0">
-          <Image src={image} alt="" fill className="object-cover" sizes="87px" />
+          <FadeImage src={image} alt="" fill className="object-cover" sizes="87px" />
         </div>
         <ul className="flex min-w-0 flex-1 flex-col gap-1 self-center lg:block lg:columns-2 lg:gap-6">
           {items.map((item) => (

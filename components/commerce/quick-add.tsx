@@ -1,11 +1,11 @@
 'use client';
 import { useRef, useState, type ReactNode } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, ShoppingBag01 } from '@untitledui/icons';
 import type { Product } from '@/lib/types';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
+import { FadeImage } from '@/components/layout/fade-image';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { buttonVariants } from '@/components/ui/button';
@@ -93,7 +93,7 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
     <div className="flex max-h-[calc(100dvh-4rem)] gap-10 overflow-y-auto rounded-3xl p-8">
       <div className="flex w-[400px] shrink-0 flex-col gap-2">
         <div ref={picture} className="relative aspect-square overflow-hidden rounded-3xl bg-muted">
-          {images[active] ? <Image src={images[active]} alt={product.name} fill sizes="400px" className="object-cover" /> : null}
+          {images[active] ? <FadeImage src={images[active]} alt={product.name} fill sizes="400px" className="object-cover" /> : null}
           {images.length > 1 ? (
             <>
               <button type="button" aria-label={dict.common.previous} onClick={() => step(-1)} className={cn(ARROW_CLASS, 'left-2')}>
@@ -114,7 +114,7 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
                 aria-label={`${dict.common.image} ${i + 1}`}
                 className="relative size-[88px] shrink-0 overflow-hidden rounded-lg bg-muted aria-pressed:border aria-pressed:border-neutral-1"
               >
-                <Image src={src} alt="" fill sizes="88px" className="object-cover" />
+                <FadeImage src={src} alt="" fill sizes="88px" className="object-cover" />
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -164,7 +164,7 @@ export function MobileBody({ product, locale, dict, onClose, box }: BodyProps & 
     <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4">
       <div className="flex items-start gap-3">
         <div ref={picture} className="relative size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted">
-          {product.images[0] ? <Image src={product.images[0]} alt="" fill sizes="88px" className="object-cover" /> : null}
+          {product.images[0] ? <FadeImage src={product.images[0]} alt="" fill sizes="88px" className="object-cover" /> : null}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="text-body-18 text-neutral-1">{product.name}</p>

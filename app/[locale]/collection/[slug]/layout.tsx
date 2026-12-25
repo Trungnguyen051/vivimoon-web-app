@@ -1,8 +1,8 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTransition } from '@/components/layout/page-transition';
+import { FadeImage } from '@/components/layout/fade-image';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -39,7 +39,7 @@ export default async function ListingLayout({ children, params }: { children: Re
           <h1 className="sr-only">{title}</h1>
           {/* Grey until the picture is there, as the outline below it. */}
           <div className="relative mt-3 mb-4 aspect-[2721/497] overflow-hidden rounded-xl bg-neutral-5 lg:mt-10 lg:mb-10 lg:rounded-[40px]">
-            <Image src={collection.bannerImage} alt="" fill priority sizes="(min-width: 1024px) 1360px, 100vw" className="object-cover" />
+            <FadeImage src={collection.bannerImage} alt="" fill priority sizes="(min-width: 1024px) 1360px, 100vw" className="object-cover" />
           </div>
         </PageContainer>
       </PageTransition>

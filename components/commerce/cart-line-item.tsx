@@ -1,9 +1,9 @@
-import Image from 'next/image';
 import { Trash01 } from '@untitledui/icons';
 import type { CartLine } from '@/features/cart/cart.types';
 import type { Accessory, Variant } from '@/lib/api/schemas/catalog';
 import type { GiftLine } from '@/lib/api/schemas/cart';
 import type { LensPower } from '@/lib/api/schemas/rx';
+import { FadeImage } from '@/components/layout/fade-image';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -64,7 +64,7 @@ export function CartLineItem({
     <div className={cn('flex min-w-0 flex-1 flex-col gap-3 border-b border-neutral-6 py-4', unavailable && 'opacity-60')}>
       <div className="flex min-w-0 gap-3 lg:gap-4">
         <div className={cn('relative shrink-0 overflow-hidden rounded-lg bg-muted', 'h-22 w-20 lg:h-auto lg:w-31 lg:self-stretch')}>
-          {line.image ? <Image src={line.image} alt={line.name} fill className="object-cover" sizes="124px" /> : null}
+          {line.image ? <FadeImage src={line.image} alt={line.name} fill className="object-cover" sizes="124px" /> : null}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-3">
           <div className="flex items-center justify-between gap-3">
@@ -135,7 +135,7 @@ export function CartGiftRow({ gift, dict, className, compact }: {
   return (
     <div className={cn('flex items-center gap-3', className)}>
       <span className={cn('relative shrink-0 overflow-hidden rounded-lg bg-neutral-6', compact ? 'size-11' : 'size-10 lg:size-14')}>
-        {gift.image ? <Image src={gift.image} alt="" fill className="object-cover" sizes="56px" /> : null}
+        {gift.image ? <FadeImage src={gift.image} alt="" fill className="object-cover" sizes="56px" /> : null}
       </span>
       <p className="flex min-w-0 flex-1 items-baseline gap-1 text-body-12 text-neutral-1 lg:text-body-16">
         <span className="shrink-0 text-primary-4 lg:italic">{dict.cart.giftLabel}</span>

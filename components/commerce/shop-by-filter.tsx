@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowRight } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 import { buttonVariants } from '@/components/ui/button';
 import { PageContainer } from '@/components/layout/page-container';
 
@@ -65,7 +65,7 @@ export function ShopByFilter({
                   <Link href={tile.href} className="isolate flex flex-col items-center">
                     <span className="z-2 -mb-5 flex">
                       {tile.images.map((src, i) => (
-                        <Image key={`${tile.id}-${i}`} src={src} alt="" width={56} height={56} className="-mr-3.25 size-10 last:mr-0 lg:size-14" />
+                        <FadeImage key={`${tile.id}-${i}`} src={src} alt="" width={56} height={56} className="-mr-3.25 size-10 last:mr-0 lg:size-14" />
                       ))}
                     </span>
                     <span className="z-1 flex w-full flex-col gap-1 rounded-xl border border-neutral-5 bg-white px-5 pt-6 pb-5 shadow-1 lg:gap-2 lg:rounded-3xl">

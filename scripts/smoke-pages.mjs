@@ -29,7 +29,7 @@ function headFaults(route, locale, html) {
 }
 
 /** An unknown thing at a known route. A loading screen answers 200 with its first byte, so each such route checks above it that the thing exists (spec #585). */
-const UNKNOWN = ['/collection/no-such-list', '/collection/no-such-list?page=2'];
+const UNKNOWN = ['/collection/no-such-list', '/collection/no-such-list?page=2', '/product/no-such-lens'];
 /** The same for the member: an order that is not there, and one of another member. Signed out, any order's address shows the sign-in pop-up. */
 const UNKNOWN_TO_MEMBER = ['/account/orders/no-such-order', '/account/orders/order-seed-6'];
 
