@@ -7,6 +7,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { AccountOutlines } from '../../account-loading';
 import { readOrder } from './read-order';
+import { SessionEnded } from '../../session-ended';
 
 /**
  * What stands above the loading screen: an order that is not the member's is still answered 404, as the loading screen's first byte
@@ -16,8 +17,8 @@ export default async function OrderLayout({ children, params }: { children: Reac
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const order = await readOrder(id);
-  // Signed out, nothing: the account layout shows the empty frame with the pop-up (spec #343).
-  if (!order) return null;
+  // Signed out: the account layout shows the empty frame with the pop-up (spec #343).
+  if (!order) return <SessionEnded />;
   const dict = getDictionary(locale);
   const status = DISPLAY_STATUS[order.status];
   return (

@@ -43,6 +43,8 @@ const containsJsx = (node: ts.Node): boolean =>
   ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node) || !!ts.forEachChild(node, containsJsx);
 const isWrapped = (e: ts.Expression) => {
   const root = unwrap(e);
+  // Signed out, an account page draws nothing for the account layout to take its place, so there is nothing to fade (#612).
+  if (ts.isJsxSelfClosingElement(root)) return root.tagName.getText() === 'SessionEnded';
   return ts.isJsxElement(root) && root.openingElement.tagName.getText() === WRAPPER;
 };
 

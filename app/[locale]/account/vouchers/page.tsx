@@ -8,6 +8,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { parseWalletTab } from '@/lib/vouchers/wallet';
 import { firstParam } from '@/lib/utils/search-params';
 import { readAccount } from '../read-account';
+import { SessionEnded } from '../session-ended';
 import { VouchersView } from './vouchers-view';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
@@ -24,8 +25,8 @@ export default async function VoucherWalletPage({ params, searchParams }: {
   const tab = parseWalletTab(firstParam(query.tab));
 
   const wallet = await readAccount<Wallet>(`/api/vouchers?tab=${tab}`);
-  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
-  if (!wallet) return null;
+  // Signed out: the account layout shows the empty frame with the pop-up (spec #343).
+  if (!wallet) return <SessionEnded />;
 
   return (
     <PageTransition>

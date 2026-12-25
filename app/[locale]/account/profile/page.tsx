@@ -9,6 +9,7 @@ import { Arrive } from '@/components/layout/arrive';
 import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
+import { SessionEnded } from '../session-ended';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
 export const generateMetadata = fixedPageMetadata({ path: '/account/profile', listed: false, title: (dict) => dict.account.title });
@@ -24,8 +25,8 @@ export default async function AccountPage({ params, searchParams }: {
   const edit = firstParam((await searchParams).edit) === EDIT_BIRTHDAY ? EDIT_BIRTHDAY : undefined;
 
   const user = await readAccount<User>('/api/account');
-  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
-  if (!user) return null;
+  // Signed out: the account layout shows the empty frame with the pop-up (spec #343).
+  if (!user) return <SessionEnded />;
 
   return (
     <PageTransition>
