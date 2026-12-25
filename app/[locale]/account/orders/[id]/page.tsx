@@ -7,6 +7,7 @@ import { Arrive } from '@/components/layout/arrive';
 import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readOrder } from './read-order';
+import { SessionEnded } from '../../session-ended';
 import { OrderDetail } from './order-detail';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 
@@ -30,8 +31,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ lo
   const dict = getDictionary(locale);
 
   const order = await readOrder(id);
-  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
-  if (!order) return null;
+  // Signed out: the account layout shows the empty frame with the pop-up (spec #343).
+  if (!order) return <SessionEnded />;
 
   const lines = await withProducts(order.lines);
 

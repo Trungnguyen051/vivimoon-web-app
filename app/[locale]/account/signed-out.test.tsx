@@ -17,11 +17,15 @@ import AccountLayout from './layout';
  * A signed-out visit to an account address (spec #343, "Entry points"; ADR 0030): no redirect to
  * a sign-in address, an empty account frame, and the pop-up open on sign-in over it.
  */
-const nav = vi.hoisted(() => ({ path: '/vi/account', push: vi.fn(), refresh: vi.fn() }));
+const nav = vi.hoisted(() => {
+  // One router for the whole visit, as Next's is: an effect that depends on it does not run again.
+  const router = { push: vi.fn(), refresh: vi.fn() };
+  return { path: '/vi/account', ...router, router };
+});
 vi.mock('next/navigation', async (orig) => ({
   ...(await orig<typeof import('next/navigation')>()),
   usePathname: () => nav.path,
-  useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
+  useRouter: () => nav.router,
 }));
 const selfFetch = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/server-fetch', () => ({ fetchViaSelf: selfFetch }));
@@ -38,7 +42,11 @@ const ADDRESSES = readdirSync(ACCOUNT_DIR, { recursive: true, encoding: 'utf8' }
   .filter((file) => basename(file) === 'page.tsx')
   .map((file) => `./${file}`)
   .sort();
-type Page = (props: { params: Promise<Record<string, string>>; searchParams?: Promise<Record<string, string>> }) => Promise<unknown>;
+// …and the layouts under the account's own, which may answer "signed out" in the page's place.
+const LAYOUTS = readdirSync(ACCOUNT_DIR, { recursive: true, encoding: 'utf8' })
+  .filter((file) => basename(file) === 'layout.tsx' && file !== 'layout.tsx')
+  .map((file) => `./${file}`);
+type Page = (props: { children?: React.ReactNode; params: Promise<Record<string, string>>; searchParams?: Promise<Record<string, string>> }) => Promise<React.ReactNode>;
 const loadPage = async (address: string): Promise<Page> => (await import(/* @vite-ignore */ join(process.cwd(), ACCOUNT_DIR, address))).default;
 
 beforeEach(() => {
@@ -59,10 +67,28 @@ describe('every account page, signed out', () => {
   });
 
   describe.each(locales)('in %s', (locale) => {
-    // The API decides: it answers `unauthorized` with no session cookie, or one it no longer knows.
-    it.each(ADDRESSES.filter((address) => address !== './page.tsx'))('%s renders no content and redirects nowhere when the API knows no session', async (address) => {
+    // The API decides: it answers `unauthorized` with no session cookie, or one it no longer knows. Next keeps the account layout on a
+    // tap inside it, so the page is the first to hear that the session ended, and has the layout read again (#612).
+    it.each([...ADDRESSES.filter((address) => address !== './page.tsx'), ...LAYOUTS])('%s renders no content and has the layout read again, once, when the API knows no session', async (address) => {
+      useSessionStore.setState({ user: USER, status: 'authenticated' });
       const Page = await loadPage(address);
-      await expect(Page({ params: Promise.resolve({ locale, id: 'VVM-1', lineKey: 'line-1' }), searchParams: Promise.resolve({}) })).resolves.toBeNull();
+      const draw = () => Page({ children: <p>{USER.phone}</p>, params: Promise.resolve({ locale, id: 'VVM-1' }), searchParams: Promise.resolve({}) });
+      const view = render(await draw());
+      expect(view.container).toBeEmptyDOMElement();
+      // Not forgotten yet: they may have signed in again in another tab, and the layout's read would say so.
+      expect(useSessionStore.getState().status).toBe('authenticated');
+      // The server says "signed out" again: no second refresh, so no loop.
+      view.rerender(await draw());
+      expect(nav.refresh).toHaveBeenCalledOnce();
+      expect(nav.push).not.toHaveBeenCalled();
+    });
+
+    it.each([...ADDRESSES.filter((address) => address !== './page.tsx'), ...LAYOUTS])('%s leaves any other failure to the error boundary, the member still signed in', async (address) => {
+      useSessionStore.setState({ user: USER, status: 'authenticated' });
+      selfFetch.mockImplementation(async () => new Response(JSON.stringify({ ok: false, error: { code: 'internal', message: 'Down' } }), { status: 500 }));
+      const Page = await loadPage(address);
+      await expect(Page({ params: Promise.resolve({ locale, id: 'VVM-1' }), searchParams: Promise.resolve({}) })).rejects.toThrow('Down');
+      expect(useSessionStore.getState().status).toBe('authenticated');
     });
 
     // The index only moves the visitor to account info, which then shows the empty frame with the pop-up.
@@ -100,6 +126,17 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     // …but no member's action: there is nobody to sign out.
     expect(screen.queryByRole('button', { name: dict.accountMenu.rows['sign-out'], hidden: true })).not.toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it('forgets the member whose session ended while browsing, once: a sign-in right after stays, though the address changes before the refresh', async () => {
+    useSessionStore.setState({ user: USER, status: 'authenticated' });
+    const { view } = await renderAccount(locale);
+    await screen.findByRole('dialog');
+    expect(useSessionStore.getState()).toMatchObject({ user: null, status: 'anonymous' });
+    act(() => useSessionStore.getState().setUser(USER));
+    nav.path = `/${locale}/account/profile`;
+    view.rerender(await AccountLayout({ children: null, params: Promise.resolve({ locale }) }));
+    expect(useSessionStore.getState().status).toBe('authenticated');
   });
 
   it('keeps the pop-up over the frame when Back or Forward moves to another account page, as the layout stays', async () => {
