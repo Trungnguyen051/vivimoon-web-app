@@ -55,7 +55,7 @@ const defaultState: Story = {
 /** The step with its fields filled, and a refusal if one is given. */
 const filled = (refusal?: ApiError): Story => ({
   render: (args) => (
-    <AuthPopupFrame dict={args.dict} closeLabel={args.closeLabel}>
+    <AuthPopupFrame closeLabel={args.closeLabel}>
       <SignInStep locale={args.locale} dict={args.dict} phone={MOCK.phone} password={MOCK.password} refusal={refusal} />
     </AuthPopupFrame>
   ),

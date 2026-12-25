@@ -336,7 +336,7 @@ describe('a verified code that does not end sign-up', () => {
 });
 
 describe('closing during sign-up', () => {
-  it.each(['sign-up', 'otp'] as const)('at %s shows the red toast and asks for no account', async (step) => {
+  it.each(['sign-up', 'otp'] as const)('at %s shows no toast and asks for no account', async (step) => {
     const fetchMock = vi.fn().mockResolvedValue(ok(CHALLENGE));
     const dict = renderPopup();
     if (step === 'otp') await toCodeStep(dict, fetchMock);
@@ -348,7 +348,7 @@ describe('closing during sign-up', () => {
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast()).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
+    expect(toast()).toBeUndefined();
     // The account is made only by a verified code (the auth mock's test); none was sent.
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/otp/verify');
     expect(useSessionStore.getState().status).toBe('anonymous');

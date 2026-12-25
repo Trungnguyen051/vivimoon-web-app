@@ -317,7 +317,7 @@ describe('the new-password step', () => {
 });
 
 describe('closing during forgot password', () => {
-  it.each(['forgot-password', 'otp', 'new-password'] as const)('at %s shows the red toast and signs nobody in', async (step) => {
+  it.each(['forgot-password', 'otp', 'new-password'] as const)('at %s shows no toast and signs nobody in', async (step) => {
     const fetchMock = vi.fn().mockResolvedValueOnce(ok(CHALLENGE)).mockResolvedValueOnce(ok({ kind: 'reset', resetToken: RESET_TOKEN }));
     const dict = renderPopup();
     if (step === 'forgot-password') {
@@ -329,7 +329,7 @@ describe('closing during forgot password', () => {
     await userEvent.click(screen.getByRole('button', { name: dict.common.close }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(toast()).toMatchObject({ tone: 'error', message: dict.auth.signInFailed });
+    expect(toast()).toBeUndefined();
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/auth/password/reset');
     expect(useSessionStore.getState().status).toBe('anonymous');
   });

@@ -42,7 +42,7 @@ const meta = {
     useAuthStore.setState({ isOpen: true, step: 'welcome', from: 'complete-profile', openingId: 1, phone: MOCK.member.phone, next: undefined });
   },
   render: (args) => (
-    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+    <AuthPopupFrame closeLabel={dict.common.close}>
       <WelcomeStep {...args} />
     </AuthPopupFrame>
   ),

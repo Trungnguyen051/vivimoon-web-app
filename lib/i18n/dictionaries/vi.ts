@@ -315,7 +315,7 @@ export const vi: Dictionary = {
     showPassword: 'Hiện mật khẩu', hidePassword: 'Ẩn mật khẩu',
     // The sign-in pop-up (spec #343). The legal line's two links are the Policy pages' (ADR 0032).
     legal: { before: 'Bằng việc đăng nhập, bạn đồng ý với ', terms: 'Điều khoản sử dụng', between: ' và ', privacy: 'Chính sách bảo mật', after: ' của Vivimoon' },
-    signedIn: 'Đăng nhập thành công', signInFailed: 'Đăng nhập thất bại',
+    signedIn: 'Đăng nhập thành công',
     signInErrors: {
       wrongDetails: { one: 'Số điện thoại hoặc mật khẩu chưa đúng. Bạn còn {count} lần thử.', other: 'Số điện thoại hoặc mật khẩu chưa đúng. Bạn còn {count} lần thử.' },
       locked: 'Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau {time}.',

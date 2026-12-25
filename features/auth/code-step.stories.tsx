@@ -38,7 +38,7 @@ const meta = {
     return holdCountdown();
   },
   render: (args) => (
-    <AuthPopupFrame dict={args.dict} closeLabel={dict.common.close}>
+    <AuthPopupFrame closeLabel={dict.common.close}>
       <CodeStep {...args} />
     </AuthPopupFrame>
   ),

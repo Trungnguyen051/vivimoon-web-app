@@ -4,8 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
-import { showToast } from '@/features/toast/toast-store';
-import { CLOSING_FAILS, useAuthStore } from './auth-store';
+import { BEFORE_ACCOUNT, useAuthStore } from './auth-store';
 import { SignInStep } from './sign-in-step';
 import { SignUpFlow } from './sign-up-step';
 import { CompleteProfileStep } from './complete-profile-step';
@@ -15,7 +14,6 @@ import { ForgotPasswordFlow } from './forgot-password-step';
 import { StepPopup } from './step-popup';
 
 type Props = {
-  dict: Dictionary['auth'];
   /** The X's accessible name: it shows only an icon. */
   closeLabel: string;
 };
@@ -24,12 +22,12 @@ type Props = {
  * @summary The sign-in pop-up's container with its close rules; to show the pop-up, mount `AuthPopup` and call `openAuth`.
  *
  * The pop-up's container (spec #343, ADR 0030), open while the store says so, in the shared
- * `StepPopup` (its size and close rules). Closing before the account exists shows the red toast,
- * and after it, the page refreshes (or goes to `next`) with no toast. An opening with `leaveTo`
- * goes there on a failing close. It has no address of its own, so a page change (Back, a link)
- * closes it quietly (story 9).
+ * `StepPopup` (its size and close rules). Closing never shows a toast: it is not a failure (#617).
+ * Closing before the account exists stays on the page, or goes to the opening's `leaveTo`; after
+ * it, the page refreshes (or goes to `next`). It has no address of its own, so a page change
+ * (Back, a link) closes it and nothing more (story 9).
  */
-export function AuthPopupFrame({ dict, closeLabel, children }: Props & { children: React.ReactNode }) {
+export function AuthPopupFrame({ closeLabel, children }: Props & { children: React.ReactNode }) {
   const { isOpen, step, leaveTo, openingId, close } = useAuthStore();
   const leave = useLeave();
   const router = useRouter();
@@ -45,7 +43,7 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
     (box?.querySelector('input') ?? box?.querySelector<HTMLElement>('[data-initial-focus]') ?? box?.querySelector<HTMLElement>('button, a[href]'))?.focus();
   }, [step]);
 
-  // A page change while open (Back, a link) closes quietly: no red toast, no `leaveTo` (story 9, ADR 0030).
+  // A page change while open (Back, a link) only closes it: no `leaveTo` (story 9, ADR 0030).
   // Read live: a page's own effect may open the pop-up again in this same commit (the account frame).
   useEffect(() => {
     const live = useAuthStore.getState();
@@ -54,14 +52,13 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
   }, [isOpen, openingId, pathname, close]);
 
   function onClose() {
-    // A member already signed in (the forgot-password step handed over from "Đổi mật khẩu") abandons nothing: no failure toast.
-    if (CLOSING_FAILS[step] && useSessionStore.getState().status !== 'authenticated') {
-      showToast('error', dict.signInFailed);
+    // A member already signed in (the forgot-password step handed over from "Đổi mật khẩu") leaves as one.
+    if (BEFORE_ACCOUNT[step] && useSessionStore.getState().status !== 'authenticated') {
       close();
-      // A router move, so the toast survives it (#344); an address on this site only, as `next` is.
+      // An address on this site only, as `next` is.
       const to = leaveTo && sitePath(leaveTo);
       if (to) router.push(to);
-      // The account exists: closing quietly at complete profile, and as "Mua sắm ngay" at welcome.
+      // The account exists: the page refreshes at complete profile, and as "Mua sắm ngay" at welcome.
     } else leave();
   }
 
@@ -77,8 +74,9 @@ export function AuthPopupFrame({ dict, closeLabel, children }: Props & { childre
  * check: the container with the step the store names. Each opening mounts the step afresh, so
  * nothing typed survives a close.
  */
-export function AuthPopup({ locale, shared, ...props }: Props & {
+export function AuthPopup({ locale, dict, shared, closeLabel }: Props & {
   locale: Locale;
+  dict: Dictionary['auth'];
   /** The words the welcome step borrows from outside `auth`: tier names, the tier-up toast, the voucher ticket. */
   shared: WelcomeDict;
 }) {
@@ -86,15 +84,15 @@ export function AuthPopup({ locale, shared, ...props }: Props & {
   // The code step belongs to the flow that moved there.
   const flow = step === 'otp' ? from : step;
   return (
-    <AuthPopupFrame {...props}>
-      {flow === 'sign-in' ? <SignInStep key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
-      {flow === 'sign-up' ? <SignUpFlow key={openingId} locale={locale} dict={props.dict} phone={phone} /> : null}
+    <AuthPopupFrame closeLabel={closeLabel}>
+      {flow === 'sign-in' ? <SignInStep key={openingId} locale={locale} dict={dict} phone={phone} /> : null}
+      {flow === 'sign-up' ? <SignUpFlow key={openingId} locale={locale} dict={dict} phone={phone} /> : null}
       {/* New password is the end of forgot password, so the same flow stays mounted through it. */}
       {flow === 'forgot-password' || flow === 'new-password' ? (
-        <ForgotPasswordFlow key={openingId} locale={locale} dict={props.dict} phone={phone} />
+        <ForgotPasswordFlow key={openingId} locale={locale} dict={dict} phone={phone} />
       ) : null}
-      {step === 'complete-profile' ? <CompleteProfileStep key={openingId} dict={props.dict} /> : null}
-      {step === 'welcome' ? <WelcomeStep key={openingId} locale={locale} dict={props.dict} shared={shared} /> : null}
+      {step === 'complete-profile' ? <CompleteProfileStep key={openingId} dict={dict} /> : null}
+      {step === 'welcome' ? <WelcomeStep key={openingId} locale={locale} dict={dict} shared={shared} /> : null}
     </AuthPopupFrame>
   );
 }
