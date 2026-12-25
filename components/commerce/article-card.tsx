@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { Article } from '@/lib/api/schemas/editorial';
 import { minutesAndDate } from '@/lib/editorial/minutes-and-date';
 import type { Locale } from '@/lib/i18n/config';
@@ -29,8 +29,8 @@ export function ArticleCard({ article, locale, readingTime, words = '' }: {
       href={`/${locale}/articles/${article.slug}`}
       className="flex h-full flex-col gap-3.5 rounded-[20px] border border-neutral-5 bg-white p-2 shadow-card-1 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:px-4 lg:pt-4 lg:pb-5"
     >
-      <span className="relative block h-50 shrink-0 overflow-hidden rounded-xl">
-        <Image src={article.image} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover" />
+      <span className="relative block h-50 shrink-0 overflow-hidden rounded-xl bg-neutral-5">
+        <FadeImage src={article.image} alt="" fill sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover" />
       </span>
       <span className="flex flex-col gap-2">
         {/* Two lines tall even when the title is one, as drawn. */}

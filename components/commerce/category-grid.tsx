@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 import { buttonVariants } from '@/components/ui/button';
 import { PageContainer } from '@/components/layout/page-container';
 import { cn } from '@/lib/utils/cn';
@@ -67,8 +68,8 @@ export function CategoryGrid({
         <SwipeRow className={style.row} progress={style.progress}>
           {items.map((item) =>
             look === 'occasion' ? (
-              <Link key={item.id} href={item.href} className="relative flex h-75 w-55 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl lg:h-130 lg:w-100 lg:rounded-[40px]">
-                <Image src={item.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 400px, 220px" />
+              <Link key={item.id} href={item.href} className="relative flex h-75 w-55 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl bg-neutral-5 lg:h-130 lg:w-100 lg:rounded-[40px]">
+                <FadeImage src={item.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 400px, 220px" />
                 <span className="relative flex flex-col gap-2 bg-linear-to-b from-primary-1/95 to-primary-2 px-3.5 pt-3 pb-3.5 lg:gap-2.5 lg:rounded-t-[20px] lg:border lg:border-white lg:bg-[linear-gradient(10.86deg,#ebddc4_11.68%,#fff0e9_89.59%)] lg:px-10 lg:py-6">
                   <span className="text-body-18 text-neutral-1 lg:text-body-28">{item.label}</span>
                   <SeeLenses label={seeLensesLabel} />
@@ -78,8 +79,8 @@ export function CategoryGrid({
               </Link>
             ) : (
               <Link key={item.id} href={item.href} className="flex w-40 shrink-0 snap-start flex-col gap-2 lg:w-auto lg:flex-1 lg:gap-6">
-                <span className="relative h-55 w-full overflow-hidden rounded-t-full rounded-b-[40px] lg:h-120">
-                  <Image src={item.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 160px" />
+                <span className="relative h-55 w-full overflow-hidden rounded-t-full rounded-b-[40px] bg-neutral-5 lg:h-120">
+                  <FadeImage src={item.image} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 160px" />
                 </span>
                 <span className="flex flex-col gap-2 lg:gap-2.5">
                   <span className="min-h-14 text-body-18 text-neutral-1 lg:min-h-0 lg:text-body-28">{item.label}</span>

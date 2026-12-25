@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { FadeImage } from '@/components/layout/fade-image';
 import { cn } from '@/lib/utils/cn';
 
 /**
@@ -17,8 +17,8 @@ export function ReturnsBanner({ src, alt, placement = 'home' }: {
   const page = placement === 'page';
   return (
     <section className={page ? undefined : 'bg-white px-4 py-10 lg:px-10 lg:py-20'}>
-      <div className={cn('relative h-32.5 overflow-hidden lg:aspect-[1744/660] lg:h-auto lg:rounded-[40px]', page ? 'rounded-2xl' : 'rounded-[20px]')}>
-        <Image src={src} alt={alt} fill className="object-cover" sizes="100vw" />
+      <div className={cn('relative h-32.5 overflow-hidden bg-neutral-5 lg:aspect-[1744/660] lg:h-auto lg:rounded-[40px]', page ? 'rounded-2xl' : 'rounded-[20px]')}>
+        <FadeImage src={src} alt={alt} fill className="object-cover" sizes="100vw" />
       </div>
     </section>
   );

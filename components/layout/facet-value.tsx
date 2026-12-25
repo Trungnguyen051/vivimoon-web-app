@@ -53,7 +53,7 @@ export const swatchOf = (value: MenuValue): string | undefined => ('swatch' in v
 /**
  * A colour's swatch picture, 20px high, inside a product-menu value's link. Decoration on both
  * surfaces: the colour's name sits beside it in the same link, so it carries no text of its own
- * (`alt=""`). Only for the menu: a lens's own picture uses `next/image` directly.
+ * (`alt=""`). Only for the menu: a lens's own picture is a `FadeImage`.
  *
  * @summary The swatch picture beside a colour in the header's product menu.
  */

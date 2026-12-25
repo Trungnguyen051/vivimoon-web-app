@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import { FadeImage } from '@/components/layout/fade-image';
 import type { Product } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -31,7 +31,7 @@ export function LensRow({ lens, locale, dict, words = '', ...link }: PanelLinkPr
       className="flex items-center gap-3 rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
-        <Image src={cardImage(lens, DEFAULT_CARD_VIEW)} alt="" fill sizes="56px" className="object-cover" />
+        <FadeImage src={cardImage(lens, DEFAULT_CARD_VIEW)} alt="" fill sizes="56px" className="object-cover" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-body-16 text-neutral-1">

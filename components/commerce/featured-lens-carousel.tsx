@@ -2,6 +2,7 @@
 import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { FadeImage } from '@/components/layout/fade-image';
 import { buttonVariants } from '@/components/ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, useCarousel, useFocusFollows } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils/cn';
@@ -55,11 +56,11 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
             <div className="relative flex flex-col items-center min-[1328px]:col-start-2 min-[1328px]:row-span-full min-[1328px]:h-135 min-[1328px]:w-140">
               {/* The arc is half the width, not `rounded-t-full`: a larger radius shrinks the bottom corners to nothing. */}
               <div className="relative h-85 w-70 overflow-hidden rounded-t-[140px] rounded-b-2xl bg-neutral-4 min-[1328px]:absolute min-[1328px]:top-0 min-[1328px]:right-0 min-[1328px]:h-135 min-[1328px]:w-110 min-[1328px]:rounded-t-[220px]">
-                <Image src={s.image} alt="" fill className="object-cover" sizes="(min-width: 1328px) 440px, 280px" />
+                <FadeImage src={s.image} alt="" fill className="object-cover" sizes="(min-width: 1328px) 440px, 280px" />
               </div>
               {s.lensImage ? (
                 <span className="absolute top-47.5 -left-8 size-20 max-[1328px]:overflow-hidden max-[1328px]:rounded-full max-[1328px]:border-4 max-[1328px]:border-white/80 max-[1328px]:shadow-card-1 min-[1328px]:top-67.5 min-[1328px]:left-[68.62px] min-[1328px]:size-25.75">
-                  <Image src={s.lensImage} alt="" fill className="object-cover min-[1328px]:object-contain" sizes="104px" />
+                  <FadeImage src={s.lensImage} alt="" fill className="object-cover min-[1328px]:object-contain" sizes="104px" />
                 </span>
               ) : null}
               <dl className="relative -mt-5 flex gap-4 rounded-xl bg-primary-5 px-3.5 py-2.5 whitespace-nowrap min-[1328px]:absolute min-[1328px]:top-96 min-[1328px]:left-0 min-[1328px]:mt-0 min-[1328px]:gap-6 min-[1328px]:rounded-3xl min-[1328px]:px-5.5 min-[1328px]:py-4 min-[1328px]:shadow-[0_14px_36px_0_#0000001a]">

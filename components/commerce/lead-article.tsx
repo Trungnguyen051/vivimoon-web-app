@@ -1,6 +1,6 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronRight } from '@untitledui/icons';
+import { FadeImage } from '@/components/layout/fade-image';
 import { buttonVariants } from '@/components/ui/button';
 import type { Article } from '@/lib/api/schemas/editorial';
 import { minutesAndDate } from '@/lib/editorial/minutes-and-date';
@@ -31,7 +31,7 @@ export function LeadArticle({ article, locale, dict }: {
         tabIndex={-1}
         className="relative block h-52.5 w-full overflow-hidden rounded-2xl bg-neutral-5 lg:h-105 lg:w-auto lg:min-w-0 lg:flex-680 lg:rounded-3xl"
       >
-        <Image src={article.image} alt="" fill preload sizes="(max-width: 1023px) 100vw, 60vw" className="object-cover" />
+        <FadeImage src={article.image} alt="" fill preload sizes="(max-width: 1023px) 100vw, 60vw" className="object-cover" />
       </Link>
       <div className="flex min-w-0 flex-col items-start gap-3 lg:flex-464 lg:gap-4">
         <p className="text-body-12 text-primary-4 uppercase lg:text-body-14">{t.readingThemes[article.readingTheme]} · {t.featured}</p>

@@ -5,22 +5,28 @@ import { useEffect, useLayoutEffect } from 'react';
 let isTapped = false;
 /** The address of the visit's first page, until the shopper taps on another one. */
 let firstPage: string | undefined;
+/** A tap or a Back has come: the visit's first page no longer stands as it opened. */
+let hasMoved = false;
 
 /**
- * Notes the shopper's taps and Backs for `Arrive`. Once, in the locale layout: the tap comes before the page that arrives is there.
+ * Notes the shopper's taps and Backs for `Arrive` and `FadeImage`. Once, in the locale layout: the tap comes before the page that arrives is there.
  * Renders nothing.
  *
- * @summary The locale layout's listener behind `Arrive`; a page uses `Arrive` alone.
+ * @summary The locale layout's listener behind `Arrive` and `FadeImage`; a page uses those alone.
  */
 export function ArrivalWatch() {
   useEffect(() => {
     // Not after a change of language, which draws this layout anew.
     if (!isTapped) firstPage = window.location.href;
     const onClick = () => {
+      hasMoved = true;
       isTapped = true;
       if (window.location.href !== firstPage) firstPage = undefined;
     };
-    const onBack = () => { isTapped = false; };
+    const onBack = () => {
+      hasMoved = true;
+      isTapped = false;
+    };
     window.addEventListener('click', onClick, true);
     window.addEventListener('popstate', onBack, true);
     return () => {
@@ -31,9 +37,14 @@ export function ArrivalWatch() {
   return null;
 }
 
+export const isInView = (box: DOMRect) => box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth;
+
+/** The visit's first page as it opened, whose first view may wait for no script (`FadeImage`). */
+export const isOpening = () => !hasMoved;
+
 function rise(parts: Iterable<Element>) {
   const inView = Array.from(parts, (part) => ({ part, box: part.getBoundingClientRect() }))
-    .filter(({ box }) => box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth)
+    .filter(({ box }) => isInView(box))
     // By place, not by order in the page: a grid may draw a later card first (the Listing's quiz card on a phone).
     .sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
   inView.forEach(({ part }, turn) => {
