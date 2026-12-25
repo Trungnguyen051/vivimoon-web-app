@@ -4,6 +4,7 @@ import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
 import { AccountMenuPanel } from '@/features/account-menu/account-menu';
+import { SessionEnded } from '../session-ended';
 import AccountPage from './page';
 
 const selfFetch = vi.hoisted(() => vi.fn());
@@ -61,8 +62,8 @@ describe('the account info page', () => {
     expect(screen.getByLabelText(getDictionary('vi').account.dob)).toHaveFocus();
   });
 
-  it('renders nothing for a visitor with no session, for the layout to cover with the sign-in pop-up', async () => {
+  it('answers `SessionEnded` for a visitor with no session, for the layout to show the sign-in pop-up', async () => {
     selfFetch.mockImplementation(async () => new Response(JSON.stringify({ ok: false, error: { code: 'unauthorized', message: 'Sign in' } })));
-    expect(await pageAt('vi', '')).toBeNull();
+    expect(await pageAt('vi', '')).toMatchObject({ type: SessionEnded });
   });
 });

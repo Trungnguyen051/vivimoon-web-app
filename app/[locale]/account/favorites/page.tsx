@@ -10,6 +10,7 @@ import { Arrive } from '@/components/layout/arrive';
 import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { readAccount } from '../read-account';
+import { SessionEnded } from '../session-ended';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
 export const generateMetadata = fixedPageMetadata({ path: '/account/favorites', listed: false, title: (dict) => dict.favorites.title });
@@ -21,8 +22,8 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
   const dict = getDictionary(locale);
 
   const products = await readAccount<Product[]>('/api/account/favorites');
-  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
-  if (!products) return null;
+  // Signed out: the account layout shows the empty frame with the pop-up (spec #343).
+  if (!products) return <SessionEnded />;
 
   return (
     <PageTransition>

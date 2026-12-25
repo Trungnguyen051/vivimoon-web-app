@@ -9,6 +9,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { parseOrderPage, parseOrderTab } from '@/lib/orders/display-status';
 import { firstParam } from '@/lib/utils/search-params';
 import { readAccount } from '../../read-account';
+import { SessionEnded } from '../../session-ended';
 import { OrdersView } from '../orders-view';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
@@ -27,8 +28,8 @@ export default async function OrderHistoryPage({ params, searchParams }: {
   const page = parseOrderPage(firstParam(query.page));
 
   const list = await readAccount<OrderList>(`/api/orders?status=${tab}&page=${page}`);
-  // Signed out, nothing: the layout shows the empty frame with the pop-up (spec #343).
-  if (!list) return null;
+  // Signed out: the account layout shows the empty frame with the pop-up (spec #343).
+  if (!list) return <SessionEnded />;
   const { orders, ...rest } = list;
   const cards = await Promise.all(orders.map(async (order) => ({ order, lines: await withProducts(order.lines) })));
 
