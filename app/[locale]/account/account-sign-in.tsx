@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { homePath, type Locale } from '@/lib/i18n/config';
 import { openAuth } from '@/features/auth/auth-store';
+import { useSessionStore } from '@/features/session/session-store';
 
 /**
  * @summary Opens the sign-in pop-up over the signed-out account frame; only the account layout mounts it, so anywhere else call `openAuth` instead.
@@ -14,6 +15,11 @@ import { openAuth } from '@/features/auth/auth-store';
  */
 export function AccountSignIn({ locale }: { locale: Locale }) {
   const pathname = usePathname();
+  // The session ended while browsing (#612): the layout's own read says so, and the header must too. Once, so a sign-in after it stays.
+  useEffect(() => {
+    const session = useSessionStore.getState();
+    if (session.status === 'authenticated') session.clear();
+  }, []);
   useEffect(() => openAuth('sign-in', { leaveTo: homePath(locale) }), [locale, pathname]);
   return null;
 }

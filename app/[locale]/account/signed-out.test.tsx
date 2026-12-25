@@ -69,13 +69,14 @@ describe('every account page, signed out', () => {
   describe.each(locales)('in %s', (locale) => {
     // The API decides: it answers `unauthorized` with no session cookie, or one it no longer knows. Next keeps the account layout on a
     // tap inside it, so the page is the first to hear that the session ended, and has the layout read again (#612).
-    it.each([...ADDRESSES.filter((address) => address !== './page.tsx'), ...LAYOUTS])('%s renders no content, forgets the member and has the layout read again, once, when the API knows no session', async (address) => {
+    it.each([...ADDRESSES.filter((address) => address !== './page.tsx'), ...LAYOUTS])('%s renders no content and has the layout read again, once, when the API knows no session', async (address) => {
       useSessionStore.setState({ user: USER, status: 'authenticated' });
       const Page = await loadPage(address);
       const draw = () => Page({ children: <p>{USER.phone}</p>, params: Promise.resolve({ locale, id: 'VVM-1' }), searchParams: Promise.resolve({}) });
       const view = render(await draw());
       expect(view.container).toBeEmptyDOMElement();
-      expect(useSessionStore.getState()).toMatchObject({ user: null, status: 'anonymous' });
+      // Not forgotten yet: they may have signed in again in another tab, and the layout's read would say so.
+      expect(useSessionStore.getState().status).toBe('authenticated');
       // The server says "signed out" again: no second refresh, so no loop.
       view.rerender(await draw());
       expect(nav.refresh).toHaveBeenCalledOnce();
@@ -125,6 +126,17 @@ describe.each(locales)('the account layout, signed out, in %s', (locale) => {
     // …but no member's action: there is nobody to sign out.
     expect(screen.queryByRole('button', { name: dict.accountMenu.rows['sign-out'], hidden: true })).not.toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it('forgets the member whose session ended while browsing, once: a sign-in right after stays, though the address changes before the refresh', async () => {
+    useSessionStore.setState({ user: USER, status: 'authenticated' });
+    const { view } = await renderAccount(locale);
+    await screen.findByRole('dialog');
+    expect(useSessionStore.getState()).toMatchObject({ user: null, status: 'anonymous' });
+    act(() => useSessionStore.getState().setUser(USER));
+    nav.path = `/${locale}/account/profile`;
+    view.rerender(await AccountLayout({ children: null, params: Promise.resolve({ locale }) }));
+    expect(useSessionStore.getState().status).toBe('authenticated');
   });
 
   it('keeps the pop-up over the frame when Back or Forward moves to another account page, as the layout stays', async () => {
