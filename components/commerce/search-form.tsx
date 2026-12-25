@@ -1,11 +1,14 @@
+'use client';
 import type { ReactNode } from 'react';
+import Form from 'next/form';
 import { SearchMd } from '@untitledui/icons';
+import { setListAsked } from '@/components/layout/arrive';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils/cn';
 
 /**
  * The box that searches the Knowledge list, on a phone (`1141:12539`). A GET form, so a search is an address that can be
- * shared, and works without JavaScript. For Search, the whole storefront's, use `SearchField`.
+ * shared, and works without JavaScript; with it the list changes in place. For Search, the whole storefront's, use `SearchField`.
  *
  * @summary The search box of a page that filters its own content.
  */
@@ -28,8 +31,13 @@ export function SearchForm({
   children?: ReactNode;
 }) {
   return (
-    <form
+    <Form
       action={action}
+      onSubmit={({ currentTarget }) => {
+        // The address the browser makes of the fields. The one on screen again brings no list.
+        const asked = new URLSearchParams([...new FormData(currentTarget)] as [string, string][]);
+        setListAsked(asked.toString() !== new URLSearchParams(window.location.search).toString());
+      }}
       className={cn(
         'flex h-11 w-full items-center gap-2 rounded-full border border-neutral-5 bg-white px-3.5 transition-colors focus-within:border-neutral-1 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50',
         className,
@@ -47,6 +55,6 @@ export function SearchForm({
         className="h-full flex-1 rounded-none border-0 bg-transparent p-0 focus-visible:ring-0 lg:h-full lg:p-0"
       />
       {children}
-    </form>
+    </Form>
   );
 }

@@ -35,7 +35,7 @@ export default async function OrderHistoryPage({ params, searchParams }: {
   return (
     <PageTransition>
       <PageTop once />
-      <Arrive />
+      <Arrive list={JSON.stringify({ tab, page })} />
       <OrdersView list={rest} cards={cards} tab={tab} locale={locale} dict={dict} />
     </PageTransition>
   );

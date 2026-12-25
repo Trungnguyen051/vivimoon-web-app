@@ -1,7 +1,7 @@
 // Taps a link of a built app (`npm run build` first) as a shopper does and looks at every frame until the page is there
 // (spec #585): never an empty page, the outline before the content and of its size, the page at its top, the first view rising in part after part, its
 // pictures fading in (a lens card's grows with the outline), and Back at the same place from its first frame with no outline. On a visit's first page no picture in the first view waits. Nothing rises there, after Back or Forward, or under reduced motion.
-// Then it changes the Listing (a page number, a filter, a sort, a picture view) and Search (a sort) in place: the lenses dim on the tap, the new cards alone rise, a page
+// Then it changes the Listing (a page number, a filter, a sort, a picture view), Search (a sort), Orders, Vouchers (a tab) and Knowledge (a theme, words, more rows) in place: the list dims on the tap, but for more rows, the new cards alone rise, a page
 // number lands at the top of the list, and Back stands at the same place with nothing rising.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 import * as playwright from 'playwright';
@@ -71,9 +71,12 @@ async function pickSort(page) {
   await page.locator('main [role="combobox"]:visible').last().click();
   await page.getByRole('option').nth(3).click();
 }
-/** Each change of the Listing in place, or of the page it is `on`: the param it writes and the tap. The list dims and its cards rise, but for `isPicturesOnly`. */
+/**
+ * Each change of the Listing in place, or of the page it is `on`: the param it writes and the `link` tapped, or the `tap` itself. The list
+ * dims and its cards rise, but for `isPicturesOnly`, and for `isLonger`: that one dims nothing, and only the cards it adds rise.
+ */
 const CHANGES = [
-  { name: 'page 2', param: 'page', tap: (page) => page.locator('main nav a[href*="page=2"]').first().click() },
+  { name: 'page 2', param: 'page', link: 'main nav a[href*="page=2"]' },
   {
     name: 'a filter', param: 'color', async tap(page, isPhone) {
       if (!isPhone) return page.locator('aside button[aria-pressed]').first().click();
@@ -85,6 +88,12 @@ const CHANGES = [
   { name: 'a sort', param: 'sort', tap: pickSort },
   { name: 'a sort', on: '/vi/search?q=Gray&tab=lens', param: 'sort', tap: pickSort },
   { name: 'a picture view', param: 'view', isPicturesOnly: true, tap: (page) => page.getByRole('button', { name: 'Ảnh mẫu', exact: true }).click() },
+  // The sample member's orders fill one page, and the sample Articles one of desktop's: no page 2 to tap (#619).
+  { name: 'a tab', on: '/vi/account/orders', isMember: true, param: 'status', link: 'main a[href$="status=delivered"]' },
+  { name: 'a tab', on: '/vi/account/vouchers', isMember: true, param: 'tab', link: 'main a[href$="tab=used"]' },
+  { name: 'a theme', on: '/vi/articles', isPhoneOnly: true, param: 'theme', link: 'main a[href$="theme=natural"]' },
+  { name: 'words', on: '/vi/articles', isPhoneOnly: true, param: 'q', tap: (page) => page.locator('main input[type="search"]').fill('lens').then(() => page.keyboard.press('Enter')) },
+  { name: 'more rows', on: '/vi/articles', isPhoneOnly: true, isLonger: true, param: 'shown', link: 'main a[href*="shown=12"]' },
 ];
 /** The header's button that opens the Account Menu. */
 const ACCOUNT_BUTTON = 'header button[aria-label="Tài khoản của tôi"]';
@@ -111,6 +120,8 @@ function noteRises() {
     return isRising;
   }).length > 0;
   const isInView = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+  /** The cards that stay as a list grows longer: right when they do not rise. */
+  window.staying = new Set();
   // Once all stands still, so that each box is the part's own place.
   window.rose = () => ({
     rose: delays.size, fades, grew, seenWaiting: seenWaiting.size,
@@ -119,7 +130,7 @@ function noteRises() {
     groups: Object.entries(GROUPS).map(([name, selector]) => {
       const parts = [...document.querySelectorAll(selector)].map((part) => {
         const box = part.getBoundingClientRect();
-        return { delay: delays.get(part), top: Math.round(box.top), left: box.left, isInView: isInView(box) };
+        return { delay: delays.get(part), top: Math.round(box.top), left: box.left, isInView: isInView(box) && !window.staying.has(part) };
       }).sort((a, b) => a.top - b.top || a.left - b.left);
       return {
         name, inView: parts.filter(({ isInView }) => isInView).length,
@@ -203,9 +214,10 @@ function watchList() {
 }
 
 /** One change of a list in place, and for a page number the way back. */
-async function changeFaults(browser, base, viewport, change, { isStill = false } = {}) {
+async function changeFaults(browser, base, viewport, change, member, { isStill = false } = {}) {
   const { on = LIST } = change;
-  const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' });
+  const isDimming = !change.isPicturesOnly && !change.isLonger;
+  const context = await contextOf(browser, viewport, { reducedMotion: isStill ? 'reduce' : 'no-preference' }, change.isMember && member);
   // The width's mark is right from the start, or the list would ask for its size as it opens.
   await context.addCookies([{ name: 'vivimoon-desktop', value: viewport.width >= 1024 ? '1' : '0', url: base }]);
   const faults = [];
@@ -217,17 +229,19 @@ async function changeFaults(browser, base, viewport, change, { isStill = false }
     const isDimmed = () => getComputedStyle(document.querySelector('[data-arrive="each"]')).opacity === '0.5';
     await page.route((url) => url.pathname === new URL(on, base).pathname && url.searchParams.has(change.param) && url.searchParams.has('_rsc'), async (route) => {
       if (!route.request().headers()['next-router-prefetch']) {
-        if (!change.isPicturesOnly) await page.waitForFunction(isDimmed, null, { timeout: GIVE_UP }).catch(() => {});
+        if (isDimming) await page.waitForFunction(isDimmed, null, { timeout: GIVE_UP }).catch(() => {});
         await wait(STANDS);
       }
       await route.continue().catch(() => {});
     });
     await page.goto(base + on);
     await page.waitForFunction(isAwake);
-    if (change.param === 'page') await page.locator('main nav a[href*="page=2"]').first().evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const link = change.link && page.locator(`${change.link}:visible`).first();
+    await link?.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    if (change.isLonger) await page.evaluate(() => { window.staying = new Set(document.querySelectorAll('[data-arrive="each"] > *')); });
     await page.evaluate(watchList);
     const left = await page.evaluate(() => window.frames[0]);
-    await change.tap(page, viewport.width < 1024);
+    await (link ? link.click() : change.tap(page, viewport.width < 1024));
     await page.waitForFunction((param) => new URLSearchParams(location.search).has(param), change.param);
     // Two frames: the rise begins in the first one the new address is in.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -235,7 +249,8 @@ async function changeFaults(browser, base, viewport, change, { isStill = false }
     const { frames, groups, rose, pictures } = await page.evaluate(() => ({ frames: window.frames, ...window.rose() }));
     must(frames.every(({ isOutline, isSameGrid }) => !isOutline && isSameGrid), 'the list is drawn anew, or its outline shows');
     must(!frames.some(({ isFrameRising }) => isFrameRising), 'the frame round the cards rises');
-    must(frames.some(({ dim }) => dim === '0.5') === !change.isPicturesOnly, change.isPicturesOnly ? 'the list dims' : 'the list does not dim on the tap');
+    must(frames.some(({ dim }) => dim === '0.5') === isDimming, isDimming ? 'the list does not dim on the tap' : 'the list dims');
+    if (change.isLonger) must(frames.every(({ y }) => y === left.y), `the page moves from ${left.y} to ${frames.at(-1).y}`);
     const { inView, wrong, delays } = groups.find(({ name }) => name === 'cards');
     if (change.isPicturesOnly) must(pictures > 0, 'no picture in the first view fades in');
     if (isStill || change.isPicturesOnly) must(rose === 0, `${rose} parts rise`);
@@ -543,9 +558,12 @@ try {
     for (const viewport of SIZES) {
       const visit = async (change, how, options) => {
         visits++;
-        failures.push(...(await changeFaults(browser, site.base, viewport, change, options)).map((fault) => `${change.on ?? 'Listing'} to ${change.name}, ${name}, ${viewport.width}${how}: ${fault}`));
+        failures.push(...(await changeFaults(browser, site.base, viewport, change, member, options)).map((fault) => `${change.on ?? 'Listing'} to ${change.name}, ${name}, ${viewport.width}${how}: ${fault}`));
       };
-      await Promise.all([...CHANGES.map((change) => visit(change, '')), visit(CHANGES[0], ', under reduced motion', { isStill: true })]);
+      // The Listing's and Search's, then the rest: ten pages at once are too many for a browser.
+      const isLater = ({ on }) => /account|articles/.test(on);
+      await Promise.all([...CHANGES.filter((change) => !isLater(change)).map((change) => visit(change, '')), visit(CHANGES[0], ', under reduced motion', { isStill: true })]);
+      await Promise.all(CHANGES.filter((change) => isLater(change) && (!change.isPhoneOnly || viewport.width < 1024)).map((change) => visit(change, '')));
     }
     failures.push(...(await Promise.all(SIZES.map(async (viewport) => (await menuFaults(browser, site.base, viewport, member)).map((fault) => `Account Menu on Products Home, ${name}, ${viewport.width}: ${fault}`)))).flat());
     failures.push(...(await barFaults(browser, site.base, member)).map((fault) => `Account Menu to the account form, ${name}, 375: ${fault}`));

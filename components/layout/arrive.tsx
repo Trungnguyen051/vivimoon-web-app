@@ -61,7 +61,8 @@ function ListLanded() {
 
 /**
  * Dims the list on screen: the shopper asked it to change (a page number, a filter, a sort). `ArrivalWatch` does it for links and ends it
- * as an address lands; who moves by the router itself says so, with `false` when that drops a change on its way and lands nothing.
+ * as an address lands; who moves by the router itself says so, with `false` when that drops a change on its way and lands nothing. A link
+ * that only makes the list longer says `false` in its own `onClick`, which comes after.
  */
 export function setListAsked(isOnItsWay: boolean) {
   if (!isOnItsWay) {
@@ -102,8 +103,8 @@ function rise(parts: Iterable<Element>) {
  * `data-arrive` marks a part that rises whole; `data-arrive="each"` a list whose cards do (`ProductGrid` has it), which also dims as one while a change of it is on its way. The parts rise one
  * shortly after the other, by their place, and so do the cards, both from the start. Not on a Base UI panel, which stops its own animation as it mounts: mark what is in it. The page itself stays in `PageTransition`, and the arrival plays inside its fade.
  *
- * A list that changes in place gives `list`: then its cards alone rise again, all of them when the shopper asked (`setListAsked`), and
- * only the new ones when the page did (a saved power put on).
+ * A list that changes in place gives `list`: then its cards alone rise again, all of them when the list dimmed (`setListAsked`), and
+ * only the new ones when it did not (a saved power put on, more rows under those there).
  *
  * @example
  * <PageTransition>
