@@ -23,6 +23,7 @@ const NO_STORIES: Record<string, string> = {
   'components/layout/logo.tsx': WHEN,
   'components/layout/mega-nav.tsx': WHEN,
   'components/layout/page-container.tsx': WHEN,
+  'components/layout/page-outline.tsx': 'draws nothing of its own; the outline it hands on has its own stories (`ProductOutline`)',
   'components/layout/page-top.tsx': 'draws nothing; where a page opens needs a navigation in a real browser, which `scripts/tap-pages.mjs` checks (#607)',
   'components/layout/site-chrome.tsx': WHEN,
 };
