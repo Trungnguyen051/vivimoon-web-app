@@ -65,7 +65,7 @@ export default async function CollectionPage({
   return (
     <PageTransition>
       <PageTop once />
-      <Arrive />
+      <Arrive list={JSON.stringify(query)} />
       {/* The crumb, the heading and the banner stand above, in the layout. `scroll-mt-32`: where the screen is too low to hold the
           banner and the list's top, a page number lands on the list, clear of the promo bar and the header. */}
       <PageContainer className="scroll-mt-32 pt-0 md:pt-0 lg:pb-20">
@@ -89,7 +89,7 @@ export default async function CollectionPage({
             <ListingViews dict={dict} className="order-3 lg:order-1" />
           </div>
           {products.length === 0 ? (
-            <Empty data-arrive className="rounded-xl border py-16">
+            <Empty data-arrive="each" className="rounded-xl border py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <SearchLg />

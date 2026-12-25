@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
+// `ArrivalWatch` reads the address, which no router gives here.
+vi.mock('next/navigation', async (importOriginal) => ({ ...(await importOriginal<typeof import('next/navigation')>()), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
+
 /** jsdom loads no picture and lays nothing out: each test says whether the browser has the picture, and where its box is. */
 let isLoaded = false;
 let top = 0;

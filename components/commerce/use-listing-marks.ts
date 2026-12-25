@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useEffect, useEffectEvent, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { setListAsked } from '@/components/layout/arrive';
 import { listingHref, setPage } from '@/lib/products/listing-url';
 import { browserMarks, listingSize, markDesktop, marksKept, pageAtSize, type ListingMarks } from '@/lib/products/listing-marks';
 import { LG_UP } from '@/lib/utils/breakpoints';
@@ -37,6 +38,8 @@ export function useListingMarks(drawn: ListingMarks, page: number, pageSize: num
       }
       // Drops the lists read before too, which Back would show at their old size.
       if (!pending && asked === null) router.refresh();
+      // A page number on its way is dropped by a move to the address on screen, which lands nothing that would end its dim.
+      if (pending && next.toString() === params.toString()) setListAsked(false);
       // The move takes the place of the refresh's answer. An ask on its way may be moving the page already, so a second one names its own.
       if (pending || asked !== null || next.toString() !== params.toString()) router.replace(listingHref(pathname, next), { scroll: false });
     });
