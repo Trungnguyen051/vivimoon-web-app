@@ -63,10 +63,11 @@ describe('the Knowledge list changes in place (#619)', () => {
     expect(rose).toEqual(listCards());
   });
 
-  it('a search for the words on screen brings no new list, and dims none', async () => {
+  it('a search for the words on screen brings no new list and dims none; the box lets the phone’s keyboard go', async () => {
     await open(`${LIST}?q=lens`);
     await userEvent.type(searchBox(), '{Enter}');
     expect(isDimmed()).toBe(false);
+    expect(searchBox()).not.toHaveFocus();
   });
 
   it.each([

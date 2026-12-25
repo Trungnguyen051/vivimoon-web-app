@@ -37,6 +37,8 @@ export function SearchForm({
         // The address the browser makes of the fields. The one on screen again brings no list.
         const asked = new URLSearchParams([...new FormData(currentTarget)] as [string, string][]);
         setListAsked(asked.toString() !== new URLSearchParams(window.location.search).toString());
+        // No page loads, so a phone's keyboard would stay over the list.
+        currentTarget.querySelector('input')?.blur();
       }}
       className={cn(
         'flex h-11 w-full items-center gap-2 rounded-full border border-neutral-5 bg-white px-3.5 transition-colors focus-within:border-neutral-1 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50',
