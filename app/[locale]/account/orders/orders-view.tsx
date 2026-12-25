@@ -62,7 +62,7 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
 
       {counts.all > 0 ? (
         <ScrollAwayRow>
-          <TabLinks aria-label={t.tabsLabel} className="w-full gap-2 border-b border-neutral-5 lg:gap-8">
+          <TabLinks data-arrive aria-label={t.tabsLabel} className="w-full gap-2 border-b border-neutral-5 lg:gap-8">
             {ORDER_TABS.map((id) => (
               <TabLink key={id} href={ordersHref(locale, id)} current={id === tab} className="-mb-px shrink-0">
                 {fill(t.tabLabel, { label: label(id), count: counts[id] })}
@@ -74,7 +74,7 @@ export function OrdersView({ list, cards, tab, locale, dict }: OrdersViewProps) 
 
       {cards.length > 0 ? (
         <>
-          <ul className="flex flex-col gap-4 lg:gap-6">
+          <ul data-arrive="each" className="flex flex-col gap-4 lg:gap-6">
             {cards.map(({ order, lines }) => (
               <li key={order.id}><OrderCard order={order} lines={lines} locale={locale} dict={cardDict} /></li>
             ))}

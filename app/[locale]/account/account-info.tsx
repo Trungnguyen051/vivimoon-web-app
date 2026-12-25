@@ -178,7 +178,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
     return (
       <div className="flex w-full flex-col gap-4 lg:gap-6">
         {title}
-        <section aria-label={dict.personalInfo} className="flex flex-col gap-4 rounded-2xl border border-neutral-5 bg-white p-5 lg:gap-6 lg:rounded-3xl lg:p-8">
+        <section data-arrive aria-label={dict.personalInfo} className="flex flex-col gap-4 rounded-2xl border border-neutral-5 bg-white p-5 lg:gap-6 lg:rounded-3xl lg:p-8">
           <dl className="grid gap-4 lg:grid-cols-3 lg:gap-6">
             <ViewField label={dict.name} value={saved.name || DASH} />
             <ViewField label={dict.phone} value={saved.phone ? formatPhone(saved.phone) : DASH} />
@@ -205,7 +205,8 @@ export function AccountInfo({ user, dict, genders, edit }: {
     <div className="flex w-full flex-col gap-4 lg:gap-6">
       {title}
       <form onSubmit={save} noValidate className="flex flex-col gap-4 lg:gap-6 lg:rounded-3xl lg:border lg:border-neutral-5 lg:bg-white lg:p-8">
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+        {/* Not the whole form: a part that rises carries the fixed bar in it along. */}
+        <div data-arrive className="grid gap-4 lg:grid-cols-2 lg:gap-6">
           <Field>
             <FieldLabel htmlFor={ids.name}>{dict.name}</FieldLabel>
             <Input
