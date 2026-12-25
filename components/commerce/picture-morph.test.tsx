@@ -89,5 +89,9 @@ describe('the card picture morph', () => {
     // The big one first: the flight to the cart takes the first picture it finds.
     expect(pictures('p-sandkiss')).toEqual([expect.stringContaining(encodeURIComponent('/a.jpg')), 'http://localhost/eye-640.jpg']);
     expect(pictures('p-other')).toEqual([expect.stringContaining(encodeURIComponent('/a.jpg'))]);
+
+    // It lies in the first slide, so it leaves with it: under the row it would show beside a swiped picture.
+    const { container } = render(<LensViewer productId="p-sandkiss" images={['/a.jpg', '/b.jpg']} alt="Sandkiss" common={viDict.common} />);
+    expect(container.querySelector('img[src="http://localhost/eye-640.jpg"]')!.closest('[data-slot="carousel-item"]')).toHaveAttribute('aria-label', '1/2');
   });
 });

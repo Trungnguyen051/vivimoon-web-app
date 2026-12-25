@@ -2,7 +2,7 @@
 import { PageContainer } from '@/components/layout/page-container';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LENS_THUMBNAILS_CLASS, LENS_VIEWER_CLASS, LensPicture } from './lens-viewer';
+import { LENS_THUMBNAILS_CLASS, LENS_VIEWER_CLASS, LensPicture, LensPictureBox } from './lens-viewer';
 import { PLACEMENTS } from './rx-selector';
 
 const { eyes, chips } = PLACEMENTS.page;
@@ -48,7 +48,7 @@ export function ProductOutline({ productId, image, pictureCount, name, specLine,
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,624px)_minmax(0,1fr)] lg:gap-14 lg:pt-2">
         <div className="flex min-w-0 flex-col gap-4">
           <div className={LENS_VIEWER_CLASS}>
-            <LensPicture productId={productId} image={image} isFirst alt="" />
+            <LensPictureBox productId={productId}><LensPicture productId={productId} image={image} alt="" /></LensPictureBox>
             {pictureCount > 1 ? (
               <div className={`${LENS_THUMBNAILS_CLASS} overflow-hidden`}>
                 {Array.from({ length: pictureCount }, (_, i) => <Skeleton key={i} className="size-14 shrink-0 lg:size-22" />)}

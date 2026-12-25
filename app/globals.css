@@ -354,10 +354,8 @@ body:has([data-action-bar]) {
    change and every transition a later area adds inherit it: named elements stop morphing
    (the group snaps) and old and new only crossfade. */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *, *::before, *::after {
+    scroll-behavior: auto !important;
     animation-duration: 0s !important;
     animation-delay: 0s !important;
     transition-property: opacity !important;

@@ -46,6 +46,7 @@ Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
 Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.scrollTo ??= () => {};
 
 // input-otp asks what is at the code boxes' corner, to step aside for a password manager's badge; jsdom has no layout.
 document.elementFromPoint ??= () => null;
