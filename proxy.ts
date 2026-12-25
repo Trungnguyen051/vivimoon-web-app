@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { locales, defaultLocale, homePath } from '@/lib/i18n/config';
+import { productListPath } from '@/lib/products/listing-url';
 import { readSearch, searchHref } from '@/lib/search/search-url';
 
 export function proxy(request: NextRequest) {
@@ -22,10 +23,13 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  const words = readSearch({ q: request.nextUrl.searchParams.get('q') ?? undefined });
   // An old Search link: its words are looked up on the results page, its filters dropped (ADR 0031). Forwarded here, because the
   // Listing's loading screen has answered 200 before the page could.
-  const asked = /^\/collection\/[^/]+$/.test(rest) && readSearch({ q: request.nextUrl.searchParams.get('q') ?? undefined });
-  if (asked) return NextResponse.redirect(new URL(searchHref(locale, asked.q, 'lens'), request.url));
+  if (words && /^\/collection\/[^/]+$/.test(rest)) return NextResponse.redirect(new URL(searchHref(locale, words.q, 'lens'), request.url));
+
+  // A Search without words opens the product list, here for the same reason.
+  if (!words && rest === '/search') return NextResponse.redirect(new URL(productListPath(locale), request.url));
 
   return NextResponse.next();
 }

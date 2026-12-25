@@ -53,7 +53,7 @@ export function BodyBlocks({ blocks, className }: {
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-3 text-body-14 text-neutral-1 lg:gap-8 lg:text-body-18 lg:text-neutral-2', className)}>
+    <div data-arrive="each" className={cn('flex flex-col gap-3 text-body-14 text-neutral-1 lg:gap-8 lg:text-body-18 lg:text-neutral-2', className)}>
       {blocks.map((block) => <Block key={block.id} block={block} />)}
     </div>
   );

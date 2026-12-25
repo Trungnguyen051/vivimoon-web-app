@@ -21,3 +21,7 @@ export function firstParam(raw: string | string[] | undefined): string | undefin
 export function soleParam(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? undefined : raw;
 }
+
+/** The browser's search params as a page receives them, a repeated one by its first value. */
+export const paramsOf = (search: Pick<URLSearchParams, 'keys' | 'get'>): Record<string, string> =>
+  Object.fromEntries(Array.from(search.keys(), (key) => [key, search.get(key) ?? '']));

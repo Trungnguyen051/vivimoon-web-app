@@ -6,7 +6,11 @@ import { support } from '@/lib/api/resources/support';
 import { policyNameSchema } from '@/lib/api/schemas/support';
 import SupportPage from '@/app/[locale]/support/page';
 import { SEGMENT_ROOT, resolveRoute } from '@/tests/route-tree';
-import PolicyPage, { generateMetadata } from './page';
+import PolicyLayout from './layout';
+import PolicyPageAlone, { generateMetadata } from './page';
+import { inLayout } from '@/tests/in-layout';
+
+const PolicyPage = inLayout(PolicyLayout, PolicyPageAlone);
 
 const props = (locale: string, name: string) => ({ params: Promise.resolve({ locale, name }) });
 

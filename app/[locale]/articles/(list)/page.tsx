@@ -1,22 +1,19 @@
 import { notFound } from 'next/navigation';
-import { BookOpen01 } from '@untitledui/icons';
 import { ArticleCard } from '@/components/commerce/article-card';
 import { ArticleSort } from '@/components/commerce/article-sort';
 import { KnowledgeArticleRow } from '@/components/commerce/knowledge-article-row';
-import { LeadArticle } from '@/components/commerce/lead-article';
 import { MakeupLooks } from '@/components/commerce/makeup-looks';
 import { NewsletterSignup } from '@/components/commerce/newsletter-signup';
 import { PageNumbers } from '@/components/commerce/page-numbers';
 import { QuizCard } from '@/components/commerce/quiz-card';
 import { QuizCta } from '@/components/commerce/quiz-cta';
-import { ReadingThemeChips } from '@/components/commerce/reading-theme-chips';
-import { SearchForm } from '@/components/commerce/search-form';
+import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { buttonVariants } from '@/components/ui/button';
 import { discovery } from '@/lib/api/resources/discovery';
 import { editorial } from '@/lib/api/resources/editorial';
-import { readingThemeSchema } from '@/lib/api/schemas/editorial';
 import { articleListHref, articleListPath, CARDS_PER_PAGE, readArticleList, ROWS_PER_STEP } from '@/lib/editorial/list-url';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -45,7 +42,7 @@ export default async function ArticlesPage({ params, searchParams }: {
   const read = (start: number, size: number) => editorial.listArticles({ readingTheme: theme, q, sort, start, size });
   const cardsOn = (n: number) => read((n - 1) * CARDS_PER_PAGE, CARDS_PER_PAGE);
 
-  const [firstRead, { featured, articles: rows, total }, looks, quiz] = await Promise.all([
+  const [firstRead, { articles: rows, total }, looks, quiz] = await Promise.all([
     cardsOn(asked.page),
     read(0, shown),
     editorial.listMakeupLooks(),
@@ -58,50 +55,9 @@ export default async function ArticlesPage({ params, searchParams }: {
 
   return (
     <PageTransition>
-      {/* `scroll-mt-32`: a page number lands at the top, clear of the promo bar and the header. */}
-      <div className="scroll-mt-32">
-        {/* A phone's head (`1141:12532`). No breadcrumb: the frame's is the product list's, left over (spec #499, Departs from Figma
-            row 1). Desktop draws none of it; the title stays there for screen readers. */}
-        <PageContainer className="flex flex-col gap-3 pt-2 pb-4 md:pt-2 md:pb-4 lg:gap-0 lg:p-0">
-          <p className="flex items-center gap-1.5 text-body-12 text-primary-4 lg:hidden">
-            <BookOpen01 aria-hidden className="size-4" />
-            {t.eyebrow}
-          </p>
-          <h1 className="text-title-20 text-neutral-1 lg:sr-only">{t.title}</h1>
-          <p className="text-body-14 text-wrap text-neutral-2 lg:hidden">{t.subtitle}</p>
-          {/* Keyed on what narrows and orders the list: the menu, a chip or the sort, which load no page, fill the box with the
-              address's words again, and words typed but not sent go. */}
-          <SearchForm
-            key={articleListHref(locale, { theme, q, sort })}
-            action={articleListPath(locale)}
-            label={t.searchLabel}
-            placeholder={t.searchPlaceholder}
-            defaultValue={q}
-            className="lg:hidden"
-          >
-            {theme ? <input type="hidden" name="theme" value={theme} /> : null}
-            {sort !== 'newest' ? <input type="hidden" name="sort" value={sort} /> : null}
-          </SearchForm>
-        </PageContainer>
-
-        <PageContainer className="py-0 md:py-0 lg:hidden">
-          <ReadingThemeChips
-            label={t.filterLabel}
-            chips={[
-              { id: 'all', label: t.allThemes, href: articleListHref(locale, { q, sort }), active: !theme },
-              ...readingThemeSchema.options.map((id) => ({
-                id, label: t.readingThemes[id], href: articleListHref(locale, { theme: id, q, sort }), active: theme === id,
-              })),
-            ]}
-          />
-        </PageContainer>
-
-        {featured ? (
-          <PageContainer className="pt-4 pb-8 md:pt-4 md:pb-8 lg:pt-14 lg:pb-18 xl:px-30">
-            <LeadArticle article={featured} locale={locale} dict={dict} />
-          </PageContainer>
-        ) : null}
-
+      <Arrive />
+      <PageTop />
+      <div>
         {/* A phone's results come right under its chips (spec #499, Departs from Figma row 24). */}
         {looks.length > 0 ? (
           <div className={narrowed ? 'max-lg:hidden' : undefined}>
@@ -118,7 +74,7 @@ export default async function ArticlesPage({ params, searchParams }: {
         {total > 0 ? (
           <PageContainer className="py-8 md:py-8 lg:pt-18 lg:pb-20">
             <section className="flex flex-col gap-4 lg:gap-10">
-              <div className="flex items-center justify-between gap-4">
+              <div data-arrive className="flex items-center justify-between gap-4">
                 <h2 className="text-title-20 text-neutral-1 lg:text-title-48">{t.listTitle}</h2>
                 <div className="lg:hidden">
                   <ArticleSort
@@ -129,7 +85,7 @@ export default async function ArticlesPage({ params, searchParams }: {
                 </div>
               </div>
 
-              <ul className="grid grid-cols-3 gap-6 max-lg:hidden">
+              <ul data-arrive="each" className="grid grid-cols-3 gap-6 max-lg:hidden">
                 {cards.map((article) => (
                   <li key={article.slug}><ArticleCard article={article} locale={locale} readingTime={t.readingTime} /></li>
                 ))}
@@ -142,7 +98,7 @@ export default async function ArticlesPage({ params, searchParams }: {
                 className="justify-start max-lg:hidden"
               />
 
-              <ul className="flex flex-col divide-y divide-neutral-5 lg:hidden">
+              <ul data-arrive="each" className="flex flex-col divide-y divide-neutral-5 lg:hidden">
                 {rows.map((article) => (
                   <li key={article.slug} className="py-4 first:pt-0 last:pb-0">
                     <KnowledgeArticleRow article={article} locale={locale} dict={dict} />
@@ -160,16 +116,16 @@ export default async function ArticlesPage({ params, searchParams }: {
           </PageContainer>
         ) : narrowed ? (
           // Not drawn at either width: the words Search uses (spec #499, Departs from Figma row 20).
-          <PageContainer className="py-8 text-center text-body-14 text-neutral-2 md:py-8">{dict.search.empty.title.blog}</PageContainer>
+          <PageContainer data-arrive className="py-8 text-center text-body-14 text-neutral-2 md:py-8">{dict.search.empty.title.blog}</PageContainer>
         ) : null}
 
-        <div className="max-lg:hidden">
+        <div data-arrive className="max-lg:hidden">
           <QuizCard look="section" questions={quiz.questions} locale={locale} labels={dict.quiz} />
         </div>
-        <PageContainer className="pt-0 pb-8 md:pt-0 md:pb-8 lg:hidden">
+        <PageContainer data-arrive className="pt-0 pb-8 md:pt-0 md:pb-8 lg:hidden">
           <QuizCta count={quiz.questions.length} locale={locale} dict={dict} />
         </PageContainer>
-        <div className="lg:hidden">
+        <div data-arrive className="lg:hidden">
           <NewsletterSignup dict={dict.newsletter} />
         </div>
       </div>

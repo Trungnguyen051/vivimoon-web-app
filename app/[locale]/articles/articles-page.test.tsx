@@ -2,8 +2,10 @@ import { createElement, type ComponentProps } from 'react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ArticlesPage from './page';
-import ArticlePage from './[slug]/page';
+import ArticlesLayout from './(list)/layout';
+import ArticlesPageAlone from './(list)/page';
+import ArticleLayout from './[slug]/layout';
+import ArticlePageAlone from './[slug]/page';
 import AllVideosPage from './makeup-looks/page';
 import CollectionPage from '../collection/[slug]/page';
 import ProductPage from '../product/[slug]/page';
@@ -20,15 +22,20 @@ import { fill } from '@/lib/i18n/fill';
 import { clearQuizClosed } from '@/lib/products/listing-marks';
 import { withLongResults } from '@/tests/long-results';
 import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
+import { inLayout } from '@/tests/in-layout';
+
+const ArticlePage = inLayout(ArticleLayout, ArticlePageAlone);
+const ArticlesPage = inLayout(ArticlesLayout, ArticlesPageAlone);
 
 const push = vi.fn();
-const search = '';
+/** The query the page is open at. */
+let search = new URLSearchParams();
 vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/vi/collection/all-lenses',
-  useSearchParams: () => new URLSearchParams(search),
+  useSearchParams: () => search,
 }));
 /** The real link, with its `scroll` prop where a test can read it: the prop never reaches the page's HTML. */
 vi.mock('next/link', async (importOriginal) => {
@@ -47,7 +54,10 @@ const featured = articles.find((a) => a.slug === FEATURED_SLUG)!;
 const listed = articles.filter((a) => a !== featured).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
 type Query = Record<string, string | string[] | undefined>;
-const page = (query: Query = {}, locale: Locale = 'vi') => ArticlesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(query) });
+const page = (query: Query = {}, locale: Locale = 'vi') => {
+  search = new URLSearchParams(Object.entries(query).flatMap(([key, value]) => [value ?? []].flat().map((one) => [key, one])));
+  return ArticlesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(query) });
+};
 const open = async (query: Query = {}, locale: Locale = 'vi') => render(await page(query, locale));
 /** Opens an address one of the page's links or its sort leads to. */
 const follow = async (href: string) => {

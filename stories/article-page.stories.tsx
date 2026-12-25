@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, spyOn } from 'storybook/test';
-import ArticlePage from '@/app/[locale]/articles/[slug]/page';
+import ArticleLayout from '@/app/[locale]/articles/[slug]/layout';
+import ArticlePageAlone from '@/app/[locale]/articles/[slug]/page';
 import { articles } from '@/content/mock';
 import { editorial } from '@/lib/api/resources/editorial';
+import { inLayout } from '@/tests/in-layout';
+
+const ArticlePage = inLayout(ArticleLayout, ArticlePageAlone);
 
 /**
  * An Article page as the server renders it, read from the mock: the Article whose text has a subheading and pictures, with the
@@ -48,10 +52,10 @@ const at = (slug: string, viewport: 'desktop' | 'mobile', related: typeof DRAWN)
     await expect(canvas.getByRole('heading', { level: 1 })).toHaveStyle({ fontSize: phone ? '20px' : '48px', textWrap: 'wrap', color: 'rgb(26, 26, 26)' });
     await expect(canvas.getByRole('link', { name: 'Kiến thức' })).toHaveStyle({ color: 'rgb(153, 153, 153)' });
     await expect(canvas.getByRole('link', { current: 'page' })).toHaveStyle({ color: 'rgb(26, 26, 26)' });
-    const line = canvasElement.querySelector('article header p');
+    const line = canvasElement.querySelector('header p');
     await expect(line).toHaveStyle({ fontSize: phone ? '12px' : '14px', color: 'rgb(153, 153, 153)' });
     // The picture under the title; the drawn Article's text has two more, and a subheading.
-    const pictures = canvasElement.querySelectorAll('article img');
+    const pictures = canvasElement.querySelectorAll('[class*="max-w-200"] img');
     await expect(pictures).toHaveLength(slug === BLOCKS ? 3 : 1);
     await expect(canvasElement.querySelectorAll('article h2')).toHaveLength(slug === BLOCKS ? 1 : 0);
     for (const picture of pictures) {

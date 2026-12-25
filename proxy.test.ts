@@ -53,3 +53,14 @@ describe.each(locales)('an old Search link, /%s/collection/<any>?q= (ADR 0031, #
     expect(redirectOf(`/${locale}/collection/all-lenses${query}`)).toBeNull();
   });
 });
+
+// The loading screen has answered 200 before the page could forward (#592).
+describe.each(locales)('a Search without words, /%s/search', (locale) => {
+  it.each(['', '?q=', '?q=%20%20', '?tab=lens', `?q=${'a'.repeat(SEARCH_MAX_LENGTH + 1)}`])('opens the product list (%s)', (query) => {
+    expect(redirectOf(`/${locale}/search${query}`)).toBe(`/${locale}/collection/all-lenses`);
+  });
+
+  it('stays with words, whatever else the address holds', () => {
+    expect(redirectOf(`/${locale}/search?q=gray&tab=lens`)).toBeNull();
+  });
+});

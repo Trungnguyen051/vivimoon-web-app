@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary, type Dictionary } from '@/lib/i18n/dictionaries';
+import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
+import { PageTop } from '@/components/layout/page-top';
 import { PageTransition } from '@/components/layout/page-transition';
 import { pageMetadata } from '@/lib/seo/page-metadata';
 
@@ -31,8 +33,11 @@ export function emptyTitledPage(path: string, titleOf: (dict: Dictionary, search
     const { title } = await read(props);
     return (
       <PageTransition>
+        <Arrive />
+        {/* So short that a scrolled page's place still shows its start, which Next would leave there. */}
+        <PageTop />
         <PageContainer className="pb-34 md:pb-38">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
+          <h1 data-arrive className="text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
         </PageContainer>
       </PageTransition>
     );

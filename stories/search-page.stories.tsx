@@ -1,9 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, spyOn } from 'storybook/test';
-import SearchPage from '@/app/[locale]/search/page';
+import SearchLayout from '@/app/[locale]/search/layout';
+import SearchPageAlone from '@/app/[locale]/search/page';
 import { search } from '@/lib/api/resources/search';
 import { SEARCH_PAGE_SIZES, type SearchTab } from '@/lib/api/schemas/search';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { inLayout } from '@/tests/in-layout';
+
+const SearchPage = inLayout(SearchLayout, SearchPageAlone);
 
 const dict = getDictionary('vi');
 const t = dict.search;
