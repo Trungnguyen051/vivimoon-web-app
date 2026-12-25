@@ -38,6 +38,7 @@ const preview: Preview = {
     resetMockOrdersState();
     resetMockVouchersState();
     useSessionStore.setState(useSessionStore.getInitialState(), true);
+    localStorage.removeItem('vivimoon-signed-in');
     msw.use(...handlers);
   },
   decorators: [

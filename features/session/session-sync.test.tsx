@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { apiRequest } from '@/lib/api/client';
 import { SessionSync } from './session-sync';
 import { useSessionStore } from './session-store';
@@ -26,6 +26,19 @@ describe('SessionSync', () => {
     vi.mocked(apiRequest).mockResolvedValue({ ok: false, error: { code: 'internal', message: 'x' } });
     render(<SessionSync />);
     await waitFor(() => expect(useSessionStore.getState().status).toBe('anonymous'));
+    expect(remembered()).toBe('1');
+  });
+
+  it.each([
+    ['says signed out', { ok: true, data: { user: null } }],
+    ['fails', { ok: false, error: { code: 'internal', message: 'x' } }],
+  ])('a check that %s after the shopper signed in does not undo the sign-in', async (_, late) => {
+    let answer!: (value: unknown) => void;
+    vi.mocked(apiRequest).mockReturnValue(new Promise((resolve) => { answer = resolve; }) as never);
+    render(<SessionSync />);
+    act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000' }));
+    await act(async () => answer(late));
+    expect(useSessionStore.getState().status).toBe('authenticated');
     expect(remembered()).toBe('1');
   });
 });
