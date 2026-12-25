@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { setListAsked } from '@/components/layout/arrive';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { articleSortSchema, type ArticleSort as Sort } from '@/lib/api/schemas/editorial';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -32,7 +33,9 @@ export function ArticleSort({ sort, hrefs, dict }: {
       value={sort}
       onValueChange={(value) => {
         const picked = articleSortSchema.safeParse(value);
-        if (picked.success && picked.data !== sort) router.push(hrefs[picked.data], { scroll: false });
+        if (!picked.success || picked.data === sort) return;
+        setListAsked(true);
+        router.push(hrefs[picked.data], { scroll: false });
       }}
       items={t.sorts}
     >

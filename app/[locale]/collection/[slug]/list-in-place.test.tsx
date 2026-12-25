@@ -1,6 +1,6 @@
 import { Suspense, use, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
 import ListingLayout from './layout';
@@ -9,6 +9,7 @@ import { ArrivalWatch } from '@/components/layout/arrive';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { markDesktop } from '@/lib/products/listing-marks';
 import { atWidth } from '@/tests/at-width';
+import { isDimmed, listCards as cards, noteRises } from '@/tests/note-rises';
 import { useGuestRxStore } from '@/features/session/default-rx';
 import { useSessionStore } from '@/features/session/session-store';
 
@@ -29,10 +30,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 const LIST = '/vi/collection/all-lenses';
 const dict = getDictionary('vi');
 
-/** The parts `Arrive` has made rise, in order. jsdom animates nothing: each one is asked for its animations as it begins (Base UI asks its own parts too). */
-let rose: Element[] = [];
-/** A link's own navigation is the router's, which is a stand-in here. */
-const noRouter = (e: Event) => e.preventDefault();
+const rose = noteRises();
 
 /** The page as the server renders it at an address, which the browser shows by then. */
 async function drawn(address: string) {
@@ -60,32 +58,14 @@ async function open(address = LIST) {
   };
 }
 
-const isDimmed = () => 'listAsked' in document.documentElement.dataset;
-const cards = () => [...document.querySelectorAll('[data-arrive="each"] > *')];
 const pageLink = (n: number) => within(screen.getByRole('navigation', { name: dict.collection.pagination.label })).getByRole('link', { name: String(n) });
 const colour = (name: string) => within(screen.getByRole('complementary')).getByRole('button', { name });
 const viewCount = () => track.mock.calls.filter(([event]) => event.name === 'view_item_list').length;
 
 beforeEach(() => {
-  rose = [];
   [push, replace, refresh, track].forEach((mock) => mock.mockReset());
   atWidth(true);
   markDesktop(true);
-  Element.prototype.getAnimations = function (this: HTMLElement) {
-    if ('arriving' in this.dataset) rose.push(this);
-    return [];
-  };
-  // jsdom lays nothing out: every part stands in the first view.
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 100, 100));
-  window.addEventListener('click', noRouter, true);
-});
-afterEach(() => {
-  // While the page still listens: the next test's page is a visit's first again.
-  fireEvent.popState(window);
-  cleanup();
-  window.removeEventListener('click', noRouter, true);
-  vi.restoreAllMocks();
-  Reflect.deleteProperty(Element.prototype, 'getAnimations');
 });
 
 describe('the Listing changes in place (spec #585, #591)', () => {
@@ -182,7 +162,7 @@ describe('the Listing changes in place (spec #585, #591)', () => {
     const { land } = await open();
     await userEvent.click(pageLink(2));
     await land(`${LIST}?page=2`);
-    rose = [];
+    rose.length = 0;
     await userEvent.click(pageLink(1));
     expect(isDimmed()).toBe(true);
     fireEvent.popState(window);

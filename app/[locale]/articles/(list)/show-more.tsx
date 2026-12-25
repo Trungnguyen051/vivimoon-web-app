@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
+import { setListAsked } from '@/components/layout/arrive';
+import { isPlainClick } from '@/lib/utils/plain-click';
 
 /**
  * "Xem thêm bài viết", right after the list it makes longer. Without an address every row is there and it draws nothing; it stays
@@ -26,6 +28,8 @@ export function ShowMore({ href, className, children }: { href?: string; classNa
       scroll={false}
       className={className}
       onClick={(event) => {
+        // The rows on screen stay as they are: no dim, and `Arrive` makes only the new ones rise.
+        if (isPlainClick(event)) setListAsked(false);
         const list = event.currentTarget.previousElementSibling!;
         pressed.current = event.detail === 0 ? { list, rows: list.children.length } : null;
       }}

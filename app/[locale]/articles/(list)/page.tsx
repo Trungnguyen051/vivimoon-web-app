@@ -55,7 +55,7 @@ export default async function ArticlesPage({ params, searchParams }: {
 
   return (
     <PageTransition>
-      <Arrive />
+      <Arrive list={JSON.stringify(asked)} />
       <PageTop />
       <div>
         {/* A phone's results come right under its chips (spec #499, Departs from Figma row 24). */}

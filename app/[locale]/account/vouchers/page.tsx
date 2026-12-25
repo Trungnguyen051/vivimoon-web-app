@@ -30,7 +30,7 @@ export default async function VoucherWalletPage({ params, searchParams }: {
   return (
     <PageTransition>
       <PageTop once />
-      <Arrive />
+      <Arrive list={tab} />
       <VouchersView wallet={wallet} tab={tab} locale={locale} dict={getDictionary(locale)} />
     </PageTransition>
   );
