@@ -499,6 +499,66 @@ describe('CartPage — the "Mã giảm giá" card (#402)', () => {
   });
 });
 
+describe('CartPage — before the session is checked (#604)', () => {
+  const dict = getDictionary('en');
+  const member = { id: 'u1', name: 'Mai', phone: '0900000000' };
+  const banner = () => screen.queryByText(dict.signInBanner.title);
+  /** The page opens on a device that was left signed in or signed out; the check has not answered. */
+  const open = async (was: typeof member | null) => {
+    const bodies = realPricing();
+    useSessionStore.getState().setUser(was);
+    useSessionStore.setState({ user: null, status: 'unknown' });
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage();
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    return bodies;
+  };
+
+  it.each([['guest', null], ['member', member]])('draws a returning %s as the check then says, and asks for the price once', async (_, was) => {
+    const bodies = await open(was);
+    await screen.findByRole('radiogroup', { name: dict.cart.voucher.list });
+    expect(banner() !== null).toBe(was === null);
+    await act(async () => useSessionStore.getState().setUser(was));
+    expect(banner() !== null).toBe(was === null);
+    expect(bodies).toHaveLength(1);
+  });
+
+  it.each([['ended', member, null], ['began', null, member]])('a session that %s elsewhere: the check wins, and the price is asked for again', async (_, was, is) => {
+    const bodies = await open(was);
+    await act(async () => useSessionStore.getState().setUser(is));
+    expect(banner() !== null).toBe(is === null);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+  });
+});
+
+describe('CartPage — the voucher row while the price is asked for (#604)', () => {
+  const skeletons = () => document.querySelectorAll('[data-slot="skeleton"]').length;
+  const PRICED: PricedCart = { lines: [], unavailableLines: [], subtotal: 0, discount: 0, appliedVouchers: [], vouchers: [], shipping: 0, total: 0 };
+
+  it.each([
+    ['an answer without vouchers', { ok: true, data: PRICED }],
+    ['a price that fails', { ok: false, error: { code: 'internal', message: 'x' } }],
+  ])('keeps its room with grey tickets, and %s closes it', async (_, response) => {
+    let answer!: (value: unknown) => void;
+    mockedApiRequest.mockImplementation(((path: string) => path === '/api/cart/price'
+      ? new Promise((resolve) => { answer = resolve; })
+      : Promise.resolve({ ok: true, data: { products: [] } })) as never);
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), hydrated: true });
+    await renderCartPage();
+    expect(skeletons()).toBeGreaterThan(0);
+    await act(async () => answer(response));
+    expect(skeletons()).toBe(0);
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+  });
+
+  it('draws no grey tickets with nothing ticked: no price is asked for', async () => {
+    realPricing();
+    useCartStore.setState({ lines: AQUA_AND_HAZEL(), unticked: AQUA_AND_HAZEL().map((l) => l.lineKey), hydrated: true });
+    await renderCartPage();
+    expect(skeletons()).toBe(0);
+  });
+});
+
 describe('CartPage — sign-in (#204)', () => {
   const signIn = () => screen.findByRole('button', { name: getDictionary('en').signInBanner.action }, { timeout: 2000 });
 

@@ -6,6 +6,7 @@ import type { Currency } from '@/lib/api/schemas/catalog';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { RadioGroup } from '@/components/ui/radio-group';
+import { Skeleton } from '@/components/ui/skeleton';
 import { FreeshipProgress } from './freeship-progress';
 import { SignInBanner } from './sign-in-banner';
 import { VoucherCodeBox } from './voucher-code-box';
@@ -20,9 +21,11 @@ import { VoucherTicket } from './voucher-ticket';
  * one the response marks not usable is greyed and cannot be picked. The mobile "Xem tất cả" opens the pop-up through `onViewAll`.
  */
 export function VoucherCard({
-  vouchers, applied, error, onClearError, freeShipping, guest, currency, locale, dict, onPick, onSignIn, onViewAll,
+  vouchers, loading, applied, error, onClearError, freeShipping, guest, currency, locale, dict, onPick, onSignIn, onViewAll,
 }: {
   vouchers: Voucher[];
+  /** The first price is still asked for: grey tickets keep the row's room (#604). */
+  loading?: boolean;
   /** The code the server applied. */
   applied: string | undefined;
   /** Why the picked code was refused: the cart's `useShownError`, shared with the pop-up. */
@@ -67,6 +70,11 @@ export function VoucherCard({
               </div>
             ))}
           </RadioGroup>
+        </div>
+      ) : loading ? (
+        // Each the size of a ticket in the row above.
+        <div className="-mr-4 flex gap-2 overflow-hidden lg:-mr-6">
+          {[1, 2, 3].map((n) => <Skeleton key={n} className="h-25.5 w-[280px] shrink-0 rounded-2xl lg:h-33.5 lg:w-[342px]" />)}
         </div>
       ) : null}
     </section>

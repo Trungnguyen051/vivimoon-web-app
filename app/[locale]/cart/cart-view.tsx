@@ -10,7 +10,7 @@ import type { Accessory, Product } from '@/lib/api/schemas/catalog';
 import { useCart } from '@/features/cart/use-cart';
 import { useHandover } from '@/features/cart/use-handover';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
-import { useSessionStore } from '@/features/session/session-store';
+import { useExpectedStatus } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -41,7 +41,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     voucherCode, setVoucherCode,
   } = useCart();
   const fadeIn = useHandover(!hydrated);
-  const sessionStatus = useSessionStore((s) => s.status);
+  const sessionStatus = useExpectedStatus();
   // Guest→member cart merge (spec §9): lines already survive login (the
   // cart lives in localStorage, untouched by auth), so re-pricing on a
   // session-status change is what "merge" reduces to here — it lets a
@@ -120,7 +120,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
     return (
       // The key gives the content an element of its own: it could not fade in on the skeleton's.
       <PageContainer key="skeleton" className="lg:pb-20">
-        {/* The boxes of a cart with one line, before its price: nothing moves at the handover (#594). */}
+        {/* The boxes of a member's cart with one line, before its price: nothing moves at the handover (#594). A guest's sign-in banner comes with it: the server draws this for both. */}
         <Skeleton className="mb-6 h-7.5 w-48 lg:h-17 lg:w-80" />
         <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
           <div>
@@ -128,7 +128,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             <Skeleton className="h-45.25 lg:h-41.75" />
           </div>
           <div className="flex flex-col gap-6">
-            <Skeleton className="h-37.5 lg:h-46.5" />
+            <Skeleton className="h-66 lg:h-84" />
             <Skeleton className="h-50.25 lg:h-75.75" />
           </div>
         </div>
@@ -228,6 +228,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
           <div className="flex min-w-0 flex-col gap-6">
           <VoucherCard
             vouchers={result?.vouchers ?? []}
+            loading={!result && isPending}
             applied={appliedVoucher?.code}
             error={shownError}
             onClearError={clearShownError}

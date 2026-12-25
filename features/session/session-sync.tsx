@@ -12,9 +12,13 @@ export function SessionSync() {
 
   useEffect(() => {
     let cancelled = false;
+    const asked = useSessionStore.getState();
     apiRequest<{ user: SessionUser | null }>('/api/auth/session').then((result) => {
-      if (cancelled) return;
-      setUser(result.ok ? result.data.user : null);
+      // A sign-in or a sign-out since then is newer than this answer.
+      if (cancelled || useSessionStore.getState() !== asked) return;
+      if (result.ok) setUser(result.data.user);
+      // Drawn signed out, but not remembered: a failed check says nothing about the shopper.
+      else useSessionStore.setState({ user: null, status: 'anonymous' });
     });
     return () => { cancelled = true; };
   }, [setUser]);

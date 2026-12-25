@@ -181,6 +181,11 @@ export const SomeTickedMobile: Story = {
   ...someTicked,
 };
 
+/** The priced row is as tall as `VoucherCard`'s grey tickets (`loading`), so the cart does not move when the vouchers come (#604). */
+const keepsVoucherRow = async ({ canvas }: Pick<Parameters<NonNullable<Story['play']>>[0], 'canvas'>, height: number) => {
+  await expect((await canvas.findByRole('radiogroup', { name: dict.cart.voucher.list })).getBoundingClientRect().height).toBe(height);
+};
+
 /** @summary A guest's cart with one lens pair priced by the server, with the sign-in banner, at 1440, against `1097:60295`. */
 export const GuestWithLinesDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
@@ -205,6 +210,7 @@ export const MemberWithLinesDesktop: Story = {
   play: async (context) => {
     await pricedPlay(context);
     await expect(context.canvas.queryByText(dict.signInBanner.title)).toBeNull();
+    await keepsVoucherRow(context, 134);
   },
 };
 
@@ -212,7 +218,10 @@ export const MemberWithLinesDesktop: Story = {
 export const MemberWithLinesMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   beforeEach: cartOf([lensLine], { user: member }),
-  play: pricedPlay,
+  play: async (context) => {
+    await pricedPlay(context);
+    await keepsVoucherRow(context, 102);
+  },
 };
 
 /** @summary A cart whose second line the catalogue no longer sells: "Sản phẩm không còn bán" and the order button off, at 1440 (not drawn; today's behaviour, ADR 0012). */

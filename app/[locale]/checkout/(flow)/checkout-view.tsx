@@ -11,7 +11,7 @@ import { useHandover } from '@/features/cart/use-handover';
 import { useBuyNow } from '@/features/cart/use-buy-now';
 import { useCartStore } from '@/features/cart/cart-store';
 import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
-import { useSessionStore } from '@/features/session/session-store';
+import { useExpectedStatus, useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
 import { showToast } from '@/features/toast/toast-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
@@ -82,6 +82,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   const [accepted, setAccepted] = useState(false);
 
   const sessionStatus = useSessionStore((s) => s.status);
+  const expectedStatus = useExpectedStatus();
 
   // It starts empty and no method is picked; a member's Address arrives from the checkout read below (ADR-0038). The form's values are
   // read back whole (`useWatch`) and drawn by the sections, which own no state of their own.
@@ -142,7 +143,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     () => (fields.province && optionId ? { province: fields.province, optionId } : undefined),
     [fields.province, optionId],
   );
-  const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus, shipping: shippingSelection, voucherCode });
+  const { result: priced, isPending: pricePending, isError: priceFailed, retry: retryPrice } = usePricedCart(lines, { hydrated: hydrated || isBuyNow, sessionStatus: expectedStatus, shipping: shippingSelection, voucherCode });
   // Each once per opening: `begin_checkout` at the first server price, as `view_cart` is in the cart, then the first pick of each
   // method, with what checkout began with. No currency means that no line could be priced.
   const { track } = useAnalytics();
@@ -245,7 +246,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     return (
       // The key gives the content an element of its own: it could not fade in on the skeleton's.
       <PageContainer key="skeleton" className="pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20">
-        {/* The boxes of a checkout with one line, before its price: nothing moves at the handover (#594). */}
+        {/* The boxes of a member's checkout with one line, before its price: nothing moves at the handover (#594). A guest's sign-in banner comes with it: the server draws this for both. */}
         <Skeleton className="mb-2 h-7.5 w-40 lg:mb-6 lg:h-17 lg:w-64" />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
           <div className="flex flex-col gap-4 lg:gap-0">
@@ -274,7 +275,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       <h1 className="pb-2 text-title-20 text-neutral-1 lg:pb-6 lg:text-title-48">{t.title}</h1>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-0">
-          {desktop || sessionStatus !== 'anonymous' ? null : (
+          {desktop || expectedStatus !== 'anonymous' ? null : (
             <SignInBanner dict={dict.signInBanner} onSignIn={() => openAuth('sign-in')} />
           )}
           {desktop ? null : (
