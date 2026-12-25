@@ -14,7 +14,9 @@ export function SessionSync() {
     let cancelled = false;
     apiRequest<{ user: SessionUser | null }>('/api/auth/session').then((result) => {
       if (cancelled) return;
-      setUser(result.ok ? result.data.user : null);
+      if (result.ok) setUser(result.data.user);
+      // Drawn signed out, but not remembered: a failed check says nothing about the shopper.
+      else useSessionStore.setState({ user: null, status: 'anonymous' });
     });
     return () => { cancelled = true; };
   }, [setUser]);

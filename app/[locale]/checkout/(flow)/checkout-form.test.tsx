@@ -177,6 +177,19 @@ describe("Checkout form: a member's Address from the checkout read", () => {
 });
 
 describe('Checkout form: the sign-in banner', () => {
+  it.each([['guest', null], ['member', MEMBER]])('draws a returning %s on a phone as the check then says, and asks for the price once (#604)', async (_, was) => {
+    atWidth(false);
+    const fetchMock = api();
+    useSessionStore.getState().setUser(was);
+    useSessionStore.setState({ user: null, status: 'unknown' });
+    await renderCheckoutPage();
+    const banner = () => screen.queryByText(getDictionary('en').signInBanner.title) !== null;
+    expect(banner()).toBe(was === null);
+    await act(async () => useSessionStore.getState().setUser(was));
+    expect(banner()).toBe(was === null);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/cart/price')).toHaveLength(1);
+  });
+
   it('shows a phone guest the banner, whose button opens sign-in over a form that keeps its values', async () => {
     atWidth(false);
     api();

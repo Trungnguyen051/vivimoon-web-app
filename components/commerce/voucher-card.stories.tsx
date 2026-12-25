@@ -63,6 +63,14 @@ const member: Story = {
   },
 };
 
+const loading: Story = {
+  args: { vouchers: [], loading: true, freeShipping: undefined, applied: undefined, guest: false, error: undefined },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole('radiogroup')).not.toBeInTheDocument();
+    await expect(canvasElement.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
+  },
+};
+
 const refused: Story = {
   args: { ...MOCK, guest: false, applied: undefined, error: { code: 'EXPIRED50', reason: 'expired' } },
   play: async ({ canvas }) => {
@@ -78,6 +86,10 @@ export const GuestMobile: Story = { ...at('mobile'), ...guest };
 export const MemberDesktop: Story = { ...at('desktop'), ...member };
 /** @summary The member's card on a phone. Frame 1136:10259. */
 export const MemberMobile: Story = { ...at('mobile'), ...member };
+/** @summary Use it until the first price answer: grey tickets keep the row's room, so the cart does not move when the vouchers come. No frame draws it. */
+export const LoadingDesktop: Story = { ...at('desktop'), ...loading };
+/** @summary The grey tickets on a phone. No frame draws it. */
+export const LoadingMobile: Story = { ...at('mobile'), ...loading };
 /** @summary Check this for a refused code: its reason in red under the code box, until the shopper types or picks again. No frame draws it. */
 export const RefusedCodeDesktop: Story = { ...at('desktop'), ...refused };
 /** @summary The refused code on a phone. No frame draws it. */

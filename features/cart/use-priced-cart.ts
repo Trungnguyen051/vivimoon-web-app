@@ -83,6 +83,8 @@ export interface UsePricedCartResult {
  * neither `lines` nor `hydrated` changes when a shopper signs in. That
  * re-fire is immediate, like the first fire, since it's a context change
  * rather than an edit worth debouncing. Omitting the option (tests) makes it always `undefined` and this branch never trips.
+ * The pages pass `useExpectedStatus`: the first request already carries the session cookie, so its answer stands
+ * when the session check agrees with what the device remembered, and a slow check delays no price (#604).
  *
  * `shipping` (optional) is checkout's selection, sent with the price request once
  * the province and a Shipping Option are both picked, so the previewed total is the

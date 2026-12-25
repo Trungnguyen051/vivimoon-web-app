@@ -20,17 +20,19 @@ export async function handsOver({ canvasElement }: { canvasElement: HTMLElement 
       return [left, top, width, height].map(Math.round).join(' ');
     });
   };
-  const skeletons = () => canvasElement.querySelectorAll('[data-slot="skeleton"]').length;
+  /** The content has the page's title; its voucher row is still grey, so a grey box does not tell the skeleton. */
+  const title = () => canvasElement.querySelector('h1');
 
-  await expect(skeletons()).toBeGreaterThan(0);
+  await expect(title()).toBeNull();
+  await expect(canvasElement.querySelector('[data-slot="skeleton"]')).not.toBeNull();
   const skeleton = page();
   const before = boxes();
 
   useCartStore.setState({ hydrated: true });
-  await waitFor(() => expect(skeletons()).toBe(0));
+  await waitFor(() => expect(title()).not.toBeNull());
   await expect(skeleton.isConnected, 'the content stands on an element of its own, or it could not fade in').toBe(false);
   await expect(boxes()).toEqual(before);
 
   useCartStore.setState({ hydrated: false });
-  await waitFor(() => expect(skeletons()).toBeGreaterThan(0));
+  await waitFor(() => expect(title()).toBeNull());
 }
