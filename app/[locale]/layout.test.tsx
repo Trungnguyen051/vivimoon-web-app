@@ -155,7 +155,7 @@ describe('LocaleLayout', () => {
   });
 
   // The pop-up is real here too, mounted once beside the toast host, outside the "not on Home" check (spec #343).
-  it.each(locales)('opens the sign-in pop-up on Home in %s, and closing it there shows the red toast', async (locale) => {
+  it.each(locales)('opens the sign-in pop-up on Home in %s, and closing it there shows no toast', async (locale) => {
     resetToasts();
     useAuthStore.setState({ isOpen: false });
     await renderAt(locale, `/${locale}/home`);
@@ -166,7 +166,7 @@ describe('LocaleLayout', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName(dict.auth.signInTitle);
     act(() => screen.getByRole('button', { name: dict.common.close }).click());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.getByRole('alert')).toHaveTextContent(dict.auth.signInFailed);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   // The opener is mounted with the pop-up: an old address's query on Home opens its step (spec #343).

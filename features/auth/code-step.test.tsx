@@ -32,7 +32,7 @@ function renderOnResendRow(locale: (typeof locales)[number], answer: Response) {
   const dict = getDictionary(locale);
   useAuthStore.setState({ isOpen: true, step: 'otp', from: 'sign-up' });
   render(
-    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+    <AuthPopupFrame closeLabel={dict.common.close}>
       <CodeStep locale={locale} dict={dict.auth} phone={NEW_PHONE} purpose="signup" challenge={CHALLENGE} secondsLeft={0} onVerified={vi.fn()} />
     </AuthPopupFrame>,
   );
@@ -111,7 +111,7 @@ describe('the code step on its own', () => {
     const dict = getDictionary('vi');
     useAuthStore.setState({ isOpen: true, step: 'otp', from: 'forgot-password' });
     render(
-      <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+      <AuthPopupFrame closeLabel={dict.common.close}>
         <CodeStep locale="vi" dict={dict.auth} phone={PHONE} purpose="reset" challenge={CHALLENGE} secondsLeft={0} onVerified={onVerified} />
       </AuthPopupFrame>,
     );

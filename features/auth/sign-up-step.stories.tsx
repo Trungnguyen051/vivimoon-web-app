@@ -55,7 +55,7 @@ const defaultState: Story = {
 function Filled({ refusal }: { refusal?: ApiError }) {
   const [values, setValues] = useState<SignUpValues>(MOCK.values);
   return (
-    <AuthPopupFrame dict={dict.auth} closeLabel={dict.common.close}>
+    <AuthPopupFrame closeLabel={dict.common.close}>
       <SignUpStep locale="vi" dict={dict.auth} values={values} onValuesChange={setValues} onCodeSent={() => {}} refusal={refusal} />
     </AuthPopupFrame>
   );
