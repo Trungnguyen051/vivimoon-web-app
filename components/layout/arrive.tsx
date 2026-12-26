@@ -51,11 +51,19 @@ export function ArrivalWatch() {
 /** A list's params, however a typed address writes them. */
 const paramsOf = ({ search }: { search: string }) => new URLSearchParams(search).toString();
 
-/** Ends the dim when an address lands, after `Arrive` has read it. */
+/**
+ * Ends the dim when an address lands, after `Arrive` has read it. It may wake after the list's controls: a change asked for by then,
+ * and still on its way, keeps its dim.
+ */
 function ListLanded() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  useEffect(() => setListAsked(false), [pathname, search]);
+  const isAwake = useRef(false);
+  useEffect(() => {
+    // Only as it wakes: after Back the address changes before the list does, and a change asked for in between lands on the address it was asked from.
+    if (isAwake.current || document.documentElement.dataset.listAsked !== window.location.href) setListAsked(false);
+    isAwake.current = true;
+  }, [pathname, search]);
   return null;
 }
 
@@ -73,7 +81,8 @@ export function setListAsked(isOnItsWay: boolean) {
   hasMoved = true;
   isTapped = true;
   firstPage = undefined;
-  document.documentElement.dataset.listAsked = '';
+  // The address it was asked from, for a `ListLanded` that wakes later.
+  document.documentElement.dataset.listAsked = window.location.href;
 }
 
 export const isInView = (box: DOMRect) => box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth;
