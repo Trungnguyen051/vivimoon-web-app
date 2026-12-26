@@ -5,9 +5,12 @@ The workflow skills come unchanged from the `mattpocock-skills` plugin. Where a 
 ## Where a skill's step differs here
 
 - **"The full test suite once at the end"** (`implement`): run the local list in [checks](checks.md). The full suites run in CI.
+- **"Confirm the seams with the user"** (`tdd`): the spec's Testing Decisions are the agreed seams. A subagent has nobody to ask, so it takes them from the spec and names any it added in its report.
+- **"Create the integration branch"** (`implement-spec`, step 3): in its own worktree under `.claude/worktrees/`. The main folder stays on `master`.
 - **"Resets onto it if not"** (`implement-spec`, step 4): reset only a branch with no work of its own. A branch with commits or uncommitted files from an earlier builder keeps them, and the new builder continues from there.
 - **The review at the end** is `mattpocock-skills:code-review`. Plain `code-review` is Claude Code's built-in one, which does not check the spec.
 - **Pushing:** push once the review's fixes are committed. A push while CI runs cancels that run.
+- **Review reports on the PR** (`implement-spec`, step 8): the repo is public. Take out names, addresses and local paths before posting one.
 - **Merging** (`implement-spec`, step 8): [checks](checks.md), "Merging". A PR that adds, changes or removes a baseline picture waits for the owner.
 - **Cleaning up** (`implement-spec`, step 9): once the PR is merged, also remove the integration branch and the ticket branches, here and on the remote. A branch with unmerged work, or one a spec links to (a prototype, research), stays.
 

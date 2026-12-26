@@ -49,7 +49,7 @@ The rules `mattpocock-skills:code-review` holds a diff to. Each rule is one line
 - An action's logic is its own function, apart from the click handler, so a confirm step is a wrapper and not a rewrite. (#417)
 - Reuse a sibling component by widening its prop type (a `Pick<>` of what it reads), never by copying it. (#417)
 - Prevent a browser default at its source; do not undo it afterwards. Stop the native `#fragment` jump with `scroll-margin` on the target and scroll only the container, never `scrollTo(0, 0)` after the jump. (#436)
-- Prefer a framework's documented opt-out to overriding one of its internal methods (replacing the `scrollIntoView` Next calls breaks across versions). When there is no opt-out, say so in `decisions.md`. (#436)
+- Prefer a framework's documented opt-out to overriding one of its internal methods (replacing the `scrollIntoView` Next calls breaks across versions). When there is no opt-out, say so in the PR. (#436)
 - A string or constant a Server Component uses lives in a module without `'use client'`; a server file passes a client module's export through unchanged, never computes with it. (#374)
 
 ## Stories
