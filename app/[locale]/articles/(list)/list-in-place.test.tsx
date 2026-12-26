@@ -24,15 +24,16 @@ const LIST = '/vi/articles';
 const t = getDictionary('vi').articles;
 const rose = noteRises();
 
-/** A visit's first page is the list at `address`; `land` brings the answer to a change of it. */
-async function open(address = LIST) {
+/** A visit's first page is the list at `address`; `land` brings the answer to a change of it. `isHeard: false`: `ArrivalWatch` is not awake until then. */
+async function open(address = LIST, { isHeard = true } = {}) {
   const drawn = async (at: string) => {
     const url = new URL(at, window.location.href);
     window.history.replaceState(null, '', url);
     search = url.search;
-    return <><ArrivalWatch />{await ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(Object.fromEntries(url.searchParams)) })}</>;
+    return <>{isHeard && <ArrivalWatch />}{await ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(Object.fromEntries(url.searchParams)) })}</>;
   };
   const view = render(await drawn(address));
+  isHeard = true;
   return async (next: string) => {
     const page = await drawn(next);
     await act(async () => view.rerender(page));
@@ -61,6 +62,24 @@ describe('the Knowledge list changes in place (#619)', () => {
     expect(isDimmed()).toBe(false);
     expect(listCards().length).toBeGreaterThan(0);
     expect(rose).toEqual(listCards());
+  });
+
+  it('a search sent before `ArrivalWatch` is awake keeps its dim as that wakes; the answer ends the dim and all its cards rise (#624)', async () => {
+    const land = await open(LIST, { isHeard: false });
+    await userEvent.type(searchBox(), 'lens{Enter}');
+    await land(LIST);
+    expect(isDimmed()).toBe(true);
+    await land(`${LIST}?q=lens`);
+    expect(isDimmed()).toBe(false);
+    expect(listCards().length).toBeGreaterThan(0);
+    expect(rose).toEqual(listCards());
+  });
+
+  it('a search answered before `ArrivalWatch` is awake leaves no dim behind (#624)', async () => {
+    const land = await open(LIST, { isHeard: false });
+    await userEvent.type(searchBox(), 'lens{Enter}');
+    await land(`${LIST}?q=lens`);
+    expect(isDimmed()).toBe(false);
   });
 
   it('a search for the words on screen brings no new list and dims none; the box lets the phone’s keyboard go', async () => {
