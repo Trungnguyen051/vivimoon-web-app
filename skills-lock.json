@@ -15,12 +15,6 @@
       "source": "storybookjs/skills",
       "sourceType": "github"
     },
-    "design-taste-frontend": {
-      "computedHash": "",
-      "skillPath": "skills/taste-skill/SKILL.md",
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github"
-    },
     "design-taste-frontend-v1": {
       "computedHash": "",
       "skillPath": "skills/taste-skill-v1/SKILL.md",
@@ -36,12 +30,6 @@
     "gpt-taste": {
       "computedHash": "",
       "skillPath": "skills/gpt-tasteskill/SKILL.md",
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github"
-    },
-    "high-end-visual-design": {
-      "computedHash": "",
-      "skillPath": "skills/soft-skill/SKILL.md",
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github"
     },
@@ -63,28 +51,10 @@
       "source": "Leonxlnx/taste-skill",
       "sourceType": "github"
     },
-    "industrial-brutalist-ui": {
-      "computedHash": "",
-      "skillPath": "skills/brutalist-skill/SKILL.md",
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github"
-    },
     "migrate-radix-to-base": {
       "computedHash": "",
       "skillPath": "skills/migrate-radix-to-base/SKILL.md",
       "source": "shadcn/ui",
-      "sourceType": "github"
-    },
-    "minimalist-ui": {
-      "computedHash": "",
-      "skillPath": "skills/minimalist-skill/SKILL.md",
-      "source": "Leonxlnx/taste-skill",
-      "sourceType": "github"
-    },
-    "redesign-existing-projects": {
-      "computedHash": "",
-      "skillPath": "skills/redesign-skill/SKILL.md",
-      "source": "Leonxlnx/taste-skill",
       "sourceType": "github"
     },
     "shadcn": {
