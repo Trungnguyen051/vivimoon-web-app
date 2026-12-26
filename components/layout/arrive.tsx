@@ -58,8 +58,11 @@ const paramsOf = ({ search }: { search: string }) => new URLSearchParams(search)
 function ListLanded() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const isAwake = useRef(false);
   useEffect(() => {
-    if (document.documentElement.dataset.listAsked !== window.location.href) setListAsked(false);
+    // Only as it wakes: after Back the address changes before the list does, and a change asked for in between lands on the address it was asked from.
+    if (isAwake.current || document.documentElement.dataset.listAsked !== window.location.href) setListAsked(false);
+    isAwake.current = true;
   }, [pathname, search]);
   return null;
 }
@@ -78,7 +81,7 @@ export function setListAsked(isOnItsWay: boolean) {
   hasMoved = true;
   isTapped = true;
   firstPage = undefined;
-  // The address it was asked from: the dim ends once another is on screen.
+  // The address it was asked from, for a `ListLanded` that wakes later.
   document.documentElement.dataset.listAsked = window.location.href;
 }
 

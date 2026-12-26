@@ -24,16 +24,17 @@ const LIST = '/vi/articles';
 const t = getDictionary('vi').articles;
 const rose = noteRises();
 
-/** A visit's first page is the list at `address`; `land` brings the answer to a change of it. `isHeard: false`: `ArrivalWatch` is not awake until then. */
-async function open(address = LIST, { isHeard = true } = {}) {
+/** A visit's first page is the list at `address`; `land` brings the answer to a change of it. `isWatchLate`: `ArrivalWatch` wakes only at the first `land`. */
+async function open(address = LIST, { isWatchLate = false } = {}) {
+  let isWatching = !isWatchLate;
   const drawn = async (at: string) => {
     const url = new URL(at, window.location.href);
     window.history.replaceState(null, '', url);
     search = url.search;
-    return <>{isHeard && <ArrivalWatch />}{await ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(Object.fromEntries(url.searchParams)) })}</>;
+    return <>{isWatching && <ArrivalWatch />}{await ArticlesPage({ params: Promise.resolve({ locale: 'vi' }), searchParams: Promise.resolve(Object.fromEntries(url.searchParams)) })}</>;
   };
   const view = render(await drawn(address));
-  isHeard = true;
+  isWatching = true;
   return async (next: string) => {
     const page = await drawn(next);
     await act(async () => view.rerender(page));
@@ -65,7 +66,7 @@ describe('the Knowledge list changes in place (#619)', () => {
   });
 
   it('a search sent before `ArrivalWatch` is awake keeps its dim as that wakes; the answer ends the dim and all its cards rise (#624)', async () => {
-    const land = await open(LIST, { isHeard: false });
+    const land = await open(LIST, { isWatchLate: true });
     await userEvent.type(searchBox(), 'lens{Enter}');
     await land(LIST);
     expect(isDimmed()).toBe(true);
@@ -76,9 +77,21 @@ describe('the Knowledge list changes in place (#619)', () => {
   });
 
   it('a search answered before `ArrivalWatch` is awake leaves no dim behind (#624)', async () => {
-    const land = await open(LIST, { isHeard: false });
+    const land = await open(LIST, { isWatchLate: true });
     await userEvent.type(searchBox(), 'lens{Enter}');
     await land(`${LIST}?q=lens`);
+    expect(isDimmed()).toBe(false);
+  });
+
+  it('a sort picked after Back, before the list that Back asked for is there, ends its dim as that list lands (#624)', async () => {
+    const land = await open(`${LIST}?sort=oldest`);
+    // The browser changes the address at once; the list on screen stays until the answer.
+    window.history.replaceState(null, '', LIST);
+    fireEvent.popState(window);
+    await userEvent.click(screen.getByRole('combobox', { name: t.sortLabel }));
+    await userEvent.click(await screen.findByRole('option', { name: t.sorts.newest }));
+    expect(isDimmed()).toBe(true);
+    await land(LIST);
     expect(isDimmed()).toBe(false);
   });
 
