@@ -4,7 +4,7 @@
 
 Every build, fix, plan and review session follows `docs/agents/context-rules.md` (keep context small).
 
-Every session that pushes follows `docs/agents/checks.md`: what to run on this machine (little), what CI runs (everything), where baseline pictures come from, and when a PR merges itself.
+Every session that pushes follows `docs/agents/checks.md`: what to run on this machine (little), what CI runs (everything), where baseline pictures come from, and when a PR merges itself. Its story commands replace step 3 of the Storybook section in `AGENTS.md`, which can run every story.
 
 ### iPhone Safari
 
@@ -21,6 +21,10 @@ Default canonical labels (`needs-triage`, `needs-info`, `ready-for-agent`, `read
 ### Domain docs
 
 Single-context — `GLOSSARY.md` + `docs/adr/` at repo root. See `docs/agents/domain.md`.
+
+### Knowledge graph
+
+`graphify query` gives a first pointer here; check its answer in the code, because `graphify-out/` is rebuilt only now and then. Skip the `graphify update` step of the home `CLAUDE.md`: the guard hook blocks it in the main folder, and in a worktree it rewrites tracked files that do not belong in your PR.
 
 ### Feature workflow
 
