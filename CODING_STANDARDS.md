@@ -1,6 +1,6 @@
 # Coding standards
 
-The rules `/code-review` holds a diff to. Each rule is one line; the ADR it cites carries the reason, and a rule citing PR numbers was raised by review in each of them. `/retro` adds a rule here when a review catches a judgement call twice. Anything lint, `tsc` or a test already enforces stays out.
+The rules `mattpocock-skills:code-review` holds a diff to. Each rule is one line; the ADR it cites carries the reason, and a rule citing PR numbers was raised by review in each of them. `/mattpocock-skills:retro` adds a rule here when a review catches a judgement call twice. Anything lint, `tsc` or a test already enforces stays out.
 
 ## Data and seams
 
