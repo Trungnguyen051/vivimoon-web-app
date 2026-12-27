@@ -473,6 +473,8 @@ async function faultsOf(browser, base, viewport, move, member, { isAhead = false
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
     if (!isAhead) await wait(STANDS);
+    // The page tapped on has shown its own loading screen to the end: `watch` would take it for the next page's, and the change of page for a shift.
+    await page.waitForFunction(() => !document.querySelector('main [data-slot="skeleton"]'));
     if (down) await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), down);
     const left = await page.evaluate(() => Math.round(scrollY));
     must(!down || left === down, `the page tapped on stands at ${left}, not at ${down}`);
