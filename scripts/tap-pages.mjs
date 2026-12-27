@@ -174,7 +174,9 @@ function watch({ act, path, parts, least = 400 }) {
       const isOutline = !!main?.querySelector('[data-slot="skeleton"]');
       const state = !(main?.getBoundingClientRect().height >= least) ? 'empty' : isOutline ? 'outline' : location.pathname === path && !oldHeading.isConnected && main.querySelector('h1') ? 'content' : 'old page';
       if (states.at(-1) !== state) states.push(state);
-      if (state === 'outline') { outlineAt ??= now; places.outline ??= place(); }
+      // Shifts count from the outline's second frame: the change from the old page to the outline is a shift too, timed a few ms before
+      // or after the first (4.4 ms after, run 52150394014).
+      if (state === 'outline') { if (places.outline) outlineAt ??= now; places.outline ??= place(); }
       if (state === 'content') { contentAt ??= now; places.content = place(); if (scrolls.at(-1) !== Math.round(scrollY)) scrolls.push(Math.round(scrollY)); noteBar(); }
       if (now - (contentAt ?? start + 14000) < 1000 || (window.noteRise() && now - start < 20000)) return requestAnimationFrame(look);
       // WebKit reports no shifts: there the places alone speak.
