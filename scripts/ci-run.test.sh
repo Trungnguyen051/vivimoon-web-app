@@ -52,6 +52,7 @@ CONCLUSION=failure JOBS='pictures (1)\npictures (2)\n' LOG=$new$changed
 expect "new and changed pictures only" 1 "Only new or changed pictures. Next: scripts/accept-pictures.sh 77"
 LOG=$new$changed$play
 expect "a play function failed beside the pictures" 1 "Not only pictures"
+[ "$(grep '^  ' <<< "$out")" = "  b.stories.tsx > C" ] || { echo "FAIL: names the one story that failed for another reason"; echo "$out"; exit 1; }
 LOG=$new
 expect "a pictures job that failed before its stories ran" 1 "Not only pictures"
 JOBS='pictures (1)\nstatic\n'
