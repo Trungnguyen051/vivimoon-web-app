@@ -41,7 +41,7 @@ expect() {
 }
 new='pictures (1)\tStories\t2026-12-22T22:27:54.36Z FAIL  a.stories.tsx > A\npictures (1)\tStories\t2026-12-22T22:27:54.36Z No existing reference screenshot found.\n'
 changed='pictures (2)\tStories\t2026-12-22T22:27:54.36Z FAIL  b.stories.tsx > B\npictures (2)\tStories\t2026-12-22T22:27:54.36Z Screenshot does not match the stored reference.\npictures (2)\tStories\tScreenshot does not match the stored reference.\n'
-play='pictures (2)\tStories\t2026-12-22T22:27:54.36Z FAIL  b.stories.tsx > C\npictures (2)\tStories\t2026-12-22T22:27:54.36Z AssertionError: expected 1 to be 2\n'
+play='pictures (2)\tStories\t2026-12-22T22:27:54.36Z ^[[41m FAIL ^[[49m b.stories.tsx^[[2m > ^[[22mC\npictures (2)\tStories\t2026-12-22T22:27:54.36Z AssertionError: expected 1 to be 2\n'
 
 CONCLUSION=success JOBS= LOG= PUSHED= DROPS=0
 expect "a green run ends on its result" 0 "conclusion success"

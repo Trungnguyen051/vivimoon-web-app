@@ -80,8 +80,8 @@ if [ -n "$failed" ] && [ "$pictures" -eq "$(wc -l <<< "$failed")" ]; then
   echo "Only new or changed pictures. Next: scripts/accept-pictures.sh $id, then open every diff."
 else
   # Each test that failed for another reason, by name: beside many pictures it is easily missed. Tests with the same error share
-  # one report, their FAIL lines one after the other.
-  sed $'s/\x1b\\[[0-9;]*m//g' <<< "$log" | awk '
+  # one report, their FAIL lines one after the other. `gh` writes a colour's escape as `^[` when it is piped.
+  sed -E $'s/(\x1b|\\^\\[)\\[[0-9;]*m//g' <<< "$log" | awk '
     function flush(  i) { if (!isPicture) for (i = 1; i <= n; i++) if (!seen[names[i]]++) print "  " names[i]; n = isPicture = hasBody = 0 }
     !/Z / { next }
     / FAIL / { if (hasBody) flush(); sub(/.* FAIL +/, ""); names[++n] = $0; next }
