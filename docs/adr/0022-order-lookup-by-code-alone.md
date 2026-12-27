@@ -20,3 +20,8 @@ The emailed tracking link, its token route and its token page are removed; check
 - The page masks nothing and does not know which kind of code was typed: it draws the strings it gets. Another answer to what a non-owner sees changes the backend's data, not the page.
 - **The backend must limit how often Order Lookup can be tried.** The sentence above that "a limit here would guard load, not privacy" no longer holds: carriers' codes can be guessed, Order Codes cannot, and each guess that lands shows what someone bought and to which province it goes.
 - What a non-owner sees is the working default for designer question 26, still open; no frame draws a masked result.
+
+## Amendment (designer answer 26, owner, 27 Dec)
+
+- A masked read now says **nothing of who the order is for**: the backend sends no `address`, where it sent a masked name, a masked phone and the province. The page draws no recipient, phone or address row for it; "Thông tin giao hàng" keeps the shipping method, the sales channel and the carrier's code. The Order Code stays masked and the rest of the amendment above stands.
+- This replaces the working default of the last point above. It also takes the province out of what a guessed carrier's code shows; what was bought still shows, so the limit on tries is still needed.

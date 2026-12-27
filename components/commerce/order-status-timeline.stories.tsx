@@ -3,14 +3,13 @@ import { expect } from 'storybook/test';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { OrderStatus } from '@/lib/orders/statuses';
 import { OrderStatusPill } from './order-status-pill';
-import { OrderStatusTimeline, type OrderPlace } from './order-status-timeline';
+import { OrderStatusTimeline } from './order-status-timeline';
 
 const dict = getDictionary('vi');
 
 /**
- * An order's steps: ticked before the current step, a ring with a dot on it, empty after. Across at 1440 and down at 375. The member's
- * detail (`1295:28902`, `1355:25891`) has four, the last "Đã nhận" on desktop and "Đã giao" on a phone. The tracking result has four on
- * desktop (`1329:71554`) and five on a phone (`2301:66696`), where "Đã thanh toán" is ticked only for a paid order. A cancelled order has no steps.
+ * An order's four steps: ticked before the current step, a ring with a dot on it, empty after. Across at 1440 and down at 375, the same on
+ * the member's detail (`1295:28902`, `1355:25891`) and the tracking result (`1329:71554`, `2301:66696`). A cancelled order has no steps.
  *
  * @summary The order timeline of the member's detail and of the tracking result, across on desktop and down on a phone.
  */
@@ -18,21 +17,21 @@ const meta = {
   title: 'Commerce/OrderStatusTimeline',
   component: OrderStatusTimeline,
   parameters: { layout: 'padded' },
-  args: { place: 'detail' satisfies OrderPlace, status: 'packed' satisfies OrderStatus, dict },
+  args: { status: 'packed' satisfies OrderStatus, dict },
   decorators: [(Story) => <div className="mx-auto w-full max-w-[1000px] rounded-[20px] border border-neutral-5 bg-white p-4 lg:px-8 lg:py-8"><Story /></div>],
 } satisfies Meta<typeof OrderStatusTimeline>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** @summary Use to check the frame's own state at 1440: "Chờ xác nhận" ticked, "Đang đóng gói" the ring with a dot, two empty steps ending in "Đã nhận". */
+/** @summary Use to check the frame's own state at 1440: "Chờ xác nhận" ticked, "Đang đóng gói" the ring with a dot, two empty steps ending in "Đã giao". */
 export const PackingDesktop: Story = {
   // Contrast rule off until the owner rules on the Figma colour contrast of the upcoming steps' grey text (docs/reports/a11y-design-violations.md D3); remove it once fixed.
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orders.display.packing);
-    await expect(canvas.getByText(dict.orderDetail.receivedStep)).toBeVisible();
+    await expect(canvas.getByText(dict.orders.display.delivered)).toBeVisible();
   },
 };
 
@@ -43,7 +42,6 @@ export const PackingMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.orders.display.delivered)).toBeVisible();
-    await expect(canvas.getByText(dict.orderDetail.receivedStep)).not.toBeVisible();
   },
 };
 
@@ -51,7 +49,7 @@ export const PackingMobile: Story = {
 export const DeliveredDesktop: Story = {
   args: { status: 'delivered' }, globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orderDetail.receivedStep);
+    await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orders.display.delivered);
   },
 };
 
@@ -72,64 +70,5 @@ export const Cancelled: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole('list')).not.toBeInTheDocument();
-  },
-};
-
-const BLACK = 'rgb(26, 26, 26)';
-/** The kit's `neutral-5`. */
-const LINE = 'rgb(229, 229, 229)';
-const WHITE = 'rgb(255, 255, 255)';
-
-/** What each visible step shows: its words, its state, and its marker's fill and border. */
-const shown = (canvasElement: HTMLElement) =>
-  [...canvasElement.querySelectorAll('li')].filter((li) => li.offsetParent !== null).map((li) => {
-    const marker = getComputedStyle(li.querySelector('.rounded-full')!);
-    return [li.innerText.trim(), li.dataset.state, marker.backgroundColor, marker.borderTopColor];
-  });
-
-/** @summary Use to check the tracking result's frame at 1440 (`1329:71554`): four steps, "Đang giao" current, the last one "Đã giao". */
-export const TrackingDesktop: Story = {
-  args: { place: 'tracking', status: 'shipped', paid: true },
-  // Contrast rule off until the owner rules on the Figma colour contrast of the upcoming steps' grey text (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
-  globals: { viewport: { value: 'desktop' } },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(4);
-    await expect(shown(canvasElement).map(([words, state]) => [words, state])).toEqual([
-      ['Chờ xác nhận', 'done'], ['Đang đóng gói', 'done'], ['Đang giao', 'current'], ['Đã giao', 'upcoming'],
-    ]);
-  },
-};
-
-/** @summary Use to check the tracking result's frame on a phone (`2301:66696`): five steps, the order paid and "Đang đóng gói" current. */
-export const TrackingMobile: Story = {
-  args: { place: 'tracking', status: 'packed', paid: true },
-  // Contrast rule off until the owner rules on the Figma colour contrast of the upcoming steps' grey text (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
-  globals: { viewport: { value: 'mobile' } },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getAllByRole('listitem')).toHaveLength(5);
-    await expect(shown(canvasElement)).toEqual([
-      ['Đã đặt hàng', 'done', BLACK, expect.any(String)],
-      ['Đã thanh toán', 'done', BLACK, expect.any(String)],
-      ['Đang đóng gói', 'current', WHITE, BLACK],
-      ['Đang giao', 'upcoming', WHITE, LINE],
-      ['Đã nhận', 'upcoming', WHITE, LINE],
-    ]);
-  },
-};
-
-/** @summary Use to check an order paid on delivery, on its way, on a phone: "Đã thanh toán" stays empty while the steps around it are ticked. */
-export const TrackingUnpaidMobile: Story = {
-  args: { place: 'tracking', status: 'shipped' },
-  // Contrast rule off until the owner rules on the Figma colour contrast of the upcoming steps' grey text (docs/reports/a11y-design-violations.md D3); remove it once fixed.
-  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
-  globals: { viewport: { value: 'mobile' } },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(shown(canvasElement).map(([, state]) => state)).toEqual(['done', 'upcoming', 'done', 'current', 'upcoming']);
-    const paid = canvas.getByText(dict.orderDetail.paidStep).closest('li')!;
-    await expect(getComputedStyle(paid.querySelector('.rounded-full')!).backgroundColor).toBe(WHITE);
-    // A screen reader hears that the step is still open.
-    await expect(paid).toHaveTextContent(dict.orderDetail.paidStepOpen);
   },
 };

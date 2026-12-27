@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronRight, File06, Mail01, MessageChatSquare, Phone } from '@untitledui/icons';
+import { ChevronRight, CurrencyDollar, File06, Mail01, MessageChatSquare, Moon02, Phone, Shield03, ShoppingCart01, Truck02 } from '@untitledui/icons';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { support } from '@/lib/api/resources/support';
 import { SUPPORT_HOURS, contactEmail, contactHotline, contactZalo } from '@/lib/support/contact-channels';
+import type { Policy } from '@/lib/api/schemas/support';
 import { policyPath } from '@/lib/support/policy-path';
 import { CardAccordion } from '@/components/commerce/card-accordion';
 import { PageContainer } from '@/components/layout/page-container';
@@ -15,6 +16,12 @@ import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 /** A contact line: icon and words, 14px over an 18px icon on a phone, 16px over 20px on desktop. */
 const CHANNEL =
   'flex w-fit items-center gap-2 rounded-sm text-body-14 text-primary-5 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:text-body-16 [&_svg]:size-4.5 [&_svg]:shrink-0 lg:[&_svg]:size-5';
+
+/** Each Policy's icon, as the cards of both widths draw it. The hub shows no card for the last two. */
+const POLICY_ICON: Record<Policy['name'], typeof File06> = {
+  'returns-warranty': ShoppingCart01, shipping: Truck02, payment: CurrencyDollar, privacy: Shield03, membership: Moon02, terms: File06,
+  promotions: File06, complaints: File06,
+};
 
 export const generateMetadata = fixedPageMetadata({ path: '/support', listed: true, title: (dict) => dict.nav.support });
 
@@ -38,24 +45,27 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
 
         {policies.length > 0 ? (
           <ul className="grid grid-cols-2 gap-2.75 lg:grid-cols-3 lg:gap-6">
-            {policies.map((policy) => (
-              <li key={policy.name}>
-                {/* The title is the Policy's own, "Thành viên Vivimoon", where 1330:72963 writes it lower case: "The Policy's title
-                    from the API" (spec #499, Departs from Figma row 3). */}
-                <Link
-                  href={policyPath(locale, policy.name)}
-                  className="flex h-full flex-col items-center gap-2.5 rounded-2xl border border-neutral-5 bg-white px-3 py-4 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:gap-6 lg:rounded-3xl lg:p-10 lg:shadow-card-1"
-                >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-4 text-white lg:size-14 lg:rounded-xl">
-                    <File06 aria-hidden className="size-4.5 lg:size-7" />
-                  </span>
-                  <span className="flex w-full items-center justify-center gap-2 text-center text-body-14 text-neutral-1 lg:text-body-20">
-                    <span className="min-w-0 wrap-break-word">{policy.title[locale]}</span>
-                    <ChevronRight aria-hidden className="size-6 shrink-0 max-lg:hidden" />
-                  </span>
-                </Link>
-              </li>
-            ))}
+            {policies.map((policy) => {
+              const Icon = POLICY_ICON[policy.name];
+              return (
+                <li key={policy.name}>
+                  {/* The title is the Policy's own, "Thành viên Vivimoon", where 1330:72963 writes it lower case: "The Policy's title
+                      from the API" (spec #499, Departs from Figma row 3). */}
+                  <Link
+                    href={policyPath(locale, policy.name)}
+                    className="flex h-full flex-col items-center gap-2.5 rounded-2xl border border-neutral-5 bg-white px-3 py-4 outline-none focus-visible:ring-2 focus-visible:ring-primary-4 lg:gap-6 lg:rounded-3xl lg:p-10 lg:shadow-card-1"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-4 text-white lg:size-14 lg:rounded-xl">
+                      <Icon aria-hidden className="size-5 lg:size-7" />
+                    </span>
+                    <span className="flex w-full items-center justify-center gap-2 text-center text-body-14 text-neutral-1 lg:text-body-20">
+                      <span className="min-w-0 wrap-break-word">{policy.title[locale]}</span>
+                      <ChevronRight aria-hidden className="size-6 shrink-0 max-lg:hidden" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
 

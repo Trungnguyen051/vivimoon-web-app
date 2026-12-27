@@ -90,7 +90,7 @@ export const GuestWithLinesDesktop: Story = {
   beforeEach: checkingOut(null),
   play: async (context) => {
     await priced(context);
-    await expect(context.canvas.queryByRole('button', { name: dict.addressBook.open })).toBeNull();
+    await expect(context.canvas.queryByRole('button', { name: dict.addressBook.title })).toBeNull();
   },
 };
 
@@ -162,23 +162,23 @@ export const MemberFilledMobile: Story = {
   play: filled,
 };
 
-/** @summary A member with no Address to fill in, at 1440: the empty form with "Chọn từ địa chỉ đã lưu" at the right of section 1. Frame 1098:76855. */
+/** @summary A member with no Address to fill in, at 1440: the empty form with "Sổ địa chỉ" at the right of section 1. Frame 2649:72700. */
 export const MemberWithLinesDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   beforeEach: nothingToFill,
   play: async (context) => {
     await priced(context);
-    await expect(context.canvas.getByRole('button', { name: dict.addressBook.open })).toBeVisible();
+    await expect(context.canvas.getByRole('button', { name: dict.addressBook.title })).toBeVisible();
   },
 };
 
-/** @summary The same on a phone, with "Chọn địa chỉ đã lưu" and no sign-in banner. Frame 1136:11020. */
+/** @summary The same on a phone, with "Sổ địa chỉ" and no sign-in banner. Frame 2649:72659. */
 export const MemberWithLinesMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   beforeEach: nothingToFill,
   play: async (context) => {
     await priced(context);
-    await expect(context.canvas.getByRole('button', { name: dict.addressBook.openShort })).toBeVisible();
+    await expect(context.canvas.getByRole('button', { name: dict.addressBook.title })).toBeVisible();
   },
 };
 
@@ -189,7 +189,7 @@ export const MemberUsesSavedAddressDesktop: Story = {
   play: async (context) => {
     const { canvas, userEvent } = context;
     await priced(context);
-    await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.title }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click((await screen.findAllByRole('button', { name: dict.addressBook.use }))[0]);
     await waitFor(() => expect(dialog).not.toBeVisible());

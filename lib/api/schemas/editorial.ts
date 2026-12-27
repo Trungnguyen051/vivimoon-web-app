@@ -79,31 +79,6 @@ export const articleSchema = z.object({
   body: localizedBlocksSchema,
 });
 
-/**
- * One finished makeup look, captioned with the lens worn in it (#131).
- *
- * Its own schema rather than a corner of `Article`: a Makeup Look leads with the look
- * and mentions the lens, where an Article leads with words and references no
- * Product. It is also not VIVIMOON TV, which leads with the product — `GLOSSARY.md` was
- * changed to draw that distinction and reusing either shape would blur it back.
- *
- * `productSlug` is the one place editorial names a catalog thing. It is a slug rather
- * than a product ID, and resolves to a route rather than to a Product, so this stays a
- * link into the catalog rather than a dependency on it — `DEPENDS_ON.editorial` is
- * still empty and ADR-0018 still holds.
- */
-export const makeupLookSchema = z.object({
-  id: z.string().min(1),
-  /** Its picture, and what its card shows until the video plays. */
-  image: z.string().min(1),
-  /** A short portrait video. Without one the card shows its picture and no play button. */
-  video: z.string().min(1).optional(),
-  title: localizedTextSchema,
-  /** The lens worn in the look, as a shopper reads it on the product page. */
-  lensName: z.string().min(1),
-  productSlug: z.string().min(1),
-});
-
 const aboutPictureSchema = z.object({
   id: z.string().min(1),
   src: z.string().min(1),
@@ -178,5 +153,4 @@ export type ReadingTheme = z.infer<typeof readingThemeSchema>;
 export type ArticleSort = z.infer<typeof articleSortSchema>;
 export type ArticleQuery = z.infer<typeof articleQuerySchema>;
 export type ArticleList = z.infer<typeof articleListSchema>;
-export type MakeupLook = z.infer<typeof makeupLookSchema>;
 export type About = z.infer<typeof aboutSchema>;

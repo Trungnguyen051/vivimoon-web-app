@@ -85,7 +85,7 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
       )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null); }} disablePointerDismissal>
-        {/* At most 90% of the screen's height, as Figma note 1297:31603 writes (90vh; dvh so a phone's browser bar does not cut it); the form scrolls inside. */}
+        {/* At most 90% of the screen's height, as Figma note 1297:31603 writes (90vh; dvh so a phone's browser bar does not cut it); the form's fields scroll inside. */}
         <DialogContent
           closeLabel={dict.addressBook.close}
           // The delete confirm is drawn over the list alone (`1297:31145`), so this pop-up hides under it and keeps what was typed.
@@ -94,7 +94,7 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
           {editing ? (
             <>
               <DialogTitle className="text-title-24 lg:text-title-32">{editing.kind === 'add' ? t.addTitle : dict.addressBook.editTitle}</DialogTitle>
-              <div className="flex min-h-0 flex-col overflow-y-auto">
+              <div className="flex min-h-0 flex-col">
                 <AddressBookForm
                   address={editing.kind === 'edit' ? editing.address : undefined}
                   dict={dict}

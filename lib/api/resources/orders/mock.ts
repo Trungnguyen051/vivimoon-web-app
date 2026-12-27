@@ -299,7 +299,7 @@ export const mockOrders = {
     const order = byOrderCode ?? findByCarrierTrackingCode(code);
     if (!order) return null;
     const ownedByViewer = order.userId === viewerId;
-    return byOrderCode || ownedByViewer ? { ...order, paid: isPaid(order), ownedByViewer } : maskedRead(order);
+    return byOrderCode || ownedByViewer ? { ...order, ownedByViewer } : maskedRead(order);
   },
 
   /** The stored order by its Order Code, leniently normalized. Never by a Carrier Tracking Code: the QR page reads and cancels by this. */
@@ -339,8 +339,6 @@ export const mockOrders = {
   },
 };
 
-const isPaid = (order: StoredOrder) => order.payment.status === 'paid';
-
 /** Read as leniently as an Order Code. */
 function findByCarrierTrackingCode(code: string): StoredOrder | undefined {
   const normalized = normalizeOrderCode(code);
@@ -352,9 +350,8 @@ function findByCarrierTrackingCode(code: string): StoredOrder | undefined {
  * so one added later stays out until it is let in here. A line's key is replaced because it spells out the powers (`lineKey()`).
  */
 function maskedRead(order: StoredOrder): PublicOrder {
-  const { id, status, placedAt, gifts, shippingMethod, carrierTrackingCode, salesChannel, address } = order;
+  const { id, status, placedAt, gifts, shippingMethod, carrierTrackingCode, salesChannel } = order;
   const { subtotal, discount, shipping, total, currency } = order.totals;
-  const digits = address.phone.replace(/\D/g, '');
   return {
     id, status, placedAt, gifts, shippingMethod, carrierTrackingCode, salesChannel,
     // The amounts only: a used Voucher names the order it went to, code and all (`usedOn`).
@@ -364,14 +361,6 @@ function maskedRead(order: StoredOrder): PublicOrder {
     lines: order.lines.map(({ variantId, quantity, unitPrice, lineTotal, currency, discountPercent, compareAtUnitPrice, purchaseUnit, variantLabel }, i) => ({
       lineKey: `line-${i + 1}`, variantId, quantity, unitPrice, lineTotal, currency, discountPercent, compareAtUnitPrice, purchaseUnit, variantLabel,
     })),
-    address: {
-      // Each word's first letter; a one-letter word shows none.
-      recipient: address.recipient.normalize('NFC').trim().split(/\s+/).map((word) => `${word.length > 1 ? word[0] : ''}***`).join(' '),
-      // The last three digits; none of a number too short to hide the rest.
-      phone: `**** *** ${digits.length < 9 ? '' : digits.slice(-3)}`.trim(),
-      province: address.province,
-    },
-    paid: isPaid(order),
     ownedByViewer: false,
   };
 }

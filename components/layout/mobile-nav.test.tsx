@@ -41,6 +41,11 @@ describe('MobileNav', () => {
     await userEvent.click(await screen.findByRole('button', { name: viDict.nav.products }));
   }
 
+  it('slides in from the left, the side of its icon (designer answer 41)', async () => {
+    await openDrawer();
+    expect(await screen.findByRole('dialog', { name: viDict.common.menu })).toHaveAttribute('data-side', 'left');
+  });
+
   /**
    * The drawer offers the same four Lens Facets the desktop panel does, from the same
    * data (#87). There is no hover on touch, so a facet is a section to expand rather

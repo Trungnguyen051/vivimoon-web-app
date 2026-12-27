@@ -6,11 +6,11 @@ import ArticlesLayout from './(list)/layout';
 import ArticlesPageAlone from './(list)/page';
 import ArticleLayout from './[slug]/layout';
 import ArticlePageAlone from './[slug]/page';
-import AllVideosPage from './makeup-looks/page';
 import CollectionPage from '../collection/[slug]/page';
-import ProductPage from '../product/[slug]/page';
-import { articles, makeupLooks } from '@/content/mock';
+import { articles, products } from '@/content/mock';
+import { makeupLooks } from '@/content/mock/makeup-looks';
 import { quiz } from '@/content/mock/quiz';
+import { discovery } from '@/lib/api/resources/discovery';
 import { editorial } from '@/lib/api/resources/editorial';
 import { FEATURED_SLUG } from '@/lib/api/resources/editorial/mock';
 import { readingThemeSchema, type Article } from '@/lib/api/schemas/editorial';
@@ -21,7 +21,6 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { clearQuizClosed } from '@/lib/products/listing-marks';
 import { withLongResults } from '@/tests/long-results';
-import { SEGMENT_ROOT, pathSegments, resolveRoute } from '@/tests/route-tree';
 import { inLayout } from '@/tests/in-layout';
 
 const ArticlePage = inLayout(ArticleLayout, ArticlePageAlone);
@@ -108,13 +107,13 @@ describe('the Knowledge list', () => {
     await open();
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([t.title]);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      featured.title.vi, t.makeupLooks.title, t.listTitle, dict.quiz.title, t.quizCta.title, dict.newsletter.title,
+      featured.title.vi, t.makeupLooksTitle, t.listTitle, dict.quiz.title, t.quizCta.title, dict.newsletter.title,
     ]);
   });
 
   it('leaves out whole what has nothing in it', async () => {
     vi.spyOn(editorial, 'listArticles').mockResolvedValue({ featured: null, articles: [], total: 0 });
-    vi.spyOn(editorial, 'listMakeupLooks').mockResolvedValue([]);
+    vi.spyOn(discovery, 'listMakeupLooks').mockResolvedValue([]);
     await open();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([dict.quiz.title, t.quizCta.title, dict.newsletter.title]);
     // Nothing narrows the list, so nothing failed to match.
@@ -268,7 +267,7 @@ describe('the Knowledge list’s rows (phone)', () => {
     expect(screen.getByText('Không tìm thấy bài viết phù hợp')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.listTitle })).not.toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: t.searchLabel })).toHaveValue('khong-co-bai-nao-ten-the-nay');
-    expect(screen.getByRole('heading', { name: t.makeupLooks.title })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: t.makeupLooksTitle })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: dict.quiz.title })).toBeInTheDocument();
   });
 
@@ -361,37 +360,20 @@ describe('the Knowledge list’s address', () => {
 });
 
 describe('the Knowledge list’s other blocks', () => {
-  it.each(locales)('shows each Makeup Look with "Lens dùng", which opens that lens (%s)', async (locale) => {
+  it.each(locales)('shows each Makeup Look over the lens it wears, which opens that lens (%s)', async (locale) => {
     await open({}, locale);
-    const { makeupLooks: words } = getDictionary(locale).articles;
-    const links = makeupLooks.map((look) => {
-      const link = within(section(words.title)).getByRole('link', { name: fill(words.lensUsed, { name: look.lensName }) });
-      return { look, slug: href(link).replace(`/${locale}/product/`, '') };
+    const links = within(section(getDictionary(locale).articles.makeupLooksTitle)).getAllByRole('link');
+    const worn = makeupLooks.map((look) => ({ look, lens: products.find((p) => p.id === look.productId)! }));
+    expect(links.map(href)).toEqual(worn.map(({ lens }) => `/${locale}/product/${lens.slug}`));
+    worn.forEach(({ look, lens }, i) => {
+      expect(links[i]).toHaveTextContent(lens.name);
+      for (const tag of look.tags) expect(within(links[i]).getByText(tag.label[locale])).toBeInTheDocument();
     });
-    expect(within(section(words.title)).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(makeupLooks.map((look) => look.title[locale]));
-    for (const { look, slug } of links) {
-      cleanup();
-      render(await ProductPage({ params: Promise.resolve({ locale, slug }) }));
-      expect(screen.getByRole('heading', { level: 1, name: look.lensName })).toBeInTheDocument();
-    }
-  });
-
-  it.each(locales)('sends "Xem tất cả video" to its own page, not to an Article (%s)', async (locale) => {
-    await open({}, locale);
-    const { makeupLooks: words } = getDictionary(locale).articles;
-    const address = href(within(section(words.title)).getByRole('link', { name: words.all }));
-    expect(address).toBe(`/${locale}/articles/makeup-looks`);
-    // The fixed route wins over an Article's; every Article keeps its own address.
-    expect(resolveRoute(SEGMENT_ROOT, pathSegments(address, { stripLocale: true }))).toEqual({ viaDynamic: false });
-    for (const { slug } of articles) expect(resolveRoute(SEGMENT_ROOT, ['articles', slug]), slug).toEqual({ viaDynamic: true });
-    cleanup();
-    render(await AllVideosPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({}) }));
-    expect(screen.getByRole('heading', { level: 1, name: words.title })).toBeInTheDocument();
   });
 
   // Which width hides them is the page stories' to hold (`knowledge-list-page.stories.tsx`); here, what counts as narrowed.
   it('hides the Makeup Looks on a phone while a chip or a search narrows the list, and brings them back when cleared', async () => {
-    const hidden = () => section(t.makeupLooks.title).closest('.max-lg\\:hidden') !== null;
+    const hidden = () => section(t.makeupLooksTitle).closest('.max-lg\\:hidden') !== null;
     await open({ theme: 'care' });
     expect(hidden()).toBe(true);
     await follow(href(within(screen.getByRole('navigation', { name: t.filterLabel })).getByRole('link', { name: t.allThemes })));

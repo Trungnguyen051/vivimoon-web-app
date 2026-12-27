@@ -35,7 +35,7 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
     <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-neutral-1/60 transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0",
+        "fixed inset-0 z-50 bg-neutral-1/50 transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -52,8 +52,7 @@ function SheetContent({
   showOverlay = true,
   ...props
 }: SheetPrimitive.Popup.Props & CloseButtonProps & {
-  /** `none` slides from no edge: the sheet fades in place, wherever the caller's className puts it (the mobile menu, #335). */
-  side?: "top" | "right" | "left" | "none"
+  side?: "top" | "right" | "left"
   /** Dim the page behind the sheet; turn off when the sheet sits inside an already dimmed area. */
   showOverlay?: boolean
 }) {

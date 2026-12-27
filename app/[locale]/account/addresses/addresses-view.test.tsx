@@ -112,8 +112,12 @@ describe('the address page', () => {
     expect(screen.getByRole('heading', { name: t.addTitle })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));
     expect(screen.getAllByText(dict.checkout.errors.required).length).toBeGreaterThan(0);
+    // The form goes to the first field with an error, in the order they stand (note 1297:31595).
+    expect(screen.getByLabelText(dict.checkout.recipient)).toHaveFocus();
     await enter(screen.getByLabelText(dict.checkout.recipient), 'Linh');
     await enter(screen.getByLabelText(dict.checkout.phone), '0987654321');
+    await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));
+    expect(document.getElementById('book-province')).toHaveFocus();
     await pickPlace('Hồ Chí Minh', 'Bến Nghé');
     await enter(screen.getByLabelText(dict.checkout.line1), '5 Pasteur');
     await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));

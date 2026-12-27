@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { TvCarousel } from './tv-carousel';
 
 /** Two clips of one lens share its name, picture, tags and page: only `id` tells them apart. */
@@ -24,7 +24,25 @@ describe('TvCarousel', () => {
     expect(screen.getAllByRole('button', { name: 'Phát video: Aqua Daily' })).toHaveLength(2);
   });
 
-  // The tint itself (desktop only) is measured in the browser by the stories; here, that the read's colours reach the tag.
+  it('plays one clip at a time: starting another puts the first back to its poster', () => {
+    const clip = { poster: '/p.jpg', lensImage: '/l.png', tags: [], href: '/vi/product/x' };
+    const { container } = render(
+      <TvCarousel
+        title="VIVIMOON TV"
+        labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}', carousel: 'băng chuyền', slide: 'slide' }}
+        playLabel="Phát video: {name}"
+        items={[{ ...clip, id: 'a', name: 'A', video: '/a.webm' }, { ...clip, id: 'b', name: 'B', video: '/b.webm' }]}
+      />,
+    );
+    const playing = () => [...container.querySelectorAll('video')].map((v) => v.getAttribute('src'));
+    fireEvent.click(screen.getByRole('button', { name: 'Phát video: A' }));
+    expect(playing()).toEqual(['/a.webm']);
+    fireEvent.click(screen.getByRole('button', { name: 'Phát video: B' }));
+    expect(playing()).toEqual(['/b.webm']);
+    expect(screen.getByRole('button', { name: 'Phát video: A' })).toBeInTheDocument();
+  });
+
+  // The tint itself is measured in the browser by the stories; here, that the read's colours reach the tag.
   it('hands a tag the colours the read sends, and a tag without them none (#380)', () => {
     const clip = { id: 'a', poster: '/p.jpg', lensImage: '/l.png', name: 'Hazel', href: '/vi/product/hazel' };
     render(

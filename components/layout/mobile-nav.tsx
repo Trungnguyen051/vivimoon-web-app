@@ -33,7 +33,8 @@ const VALUE_GAP: Record<ProductMenuGroup['id'], string> = { color: 'gap-3', expi
 
 /**
  * The mobile menu (Figma "Menu/ Sản phẩm", 1157:44113): a full-screen panel under the top bar,
- * opened and closed by the menu icon, which shows an X while it is open. The same five items as
+ * opened and closed by the menu icon, which shows an X while it is open. It slides in from the
+ * left, the side its icon is on (designer answer 41). The same five items as
  * the desktop menu, from the same source; only the disclosure differs: an accordion here.
  * Sản phẩm's groups and values are the catalog's product-menu read, as the desktop panel's are.
  * It lives inside `Header`; for the desktop menu use the mega nav, not this panel.
@@ -72,12 +73,12 @@ export function MobileNav({ locale, dict, menu }: { locale: Locale; dict: Dictio
       </SheetTrigger>
       {/* Under the header (z-40) rather than over it: the top bar stays live, and its search opens above the menu. */}
       <SheetContent
-        side="none"
+        side="left"
         showOverlay={false}
         showCloseButton={false}
         aria-label={dict.common.menu}
         style={{ top }}
-        className="inset-x-0 bottom-0 z-30 gap-0 lg:hidden"
+        className="z-30 gap-0 data-[side=left]:h-auto data-[side=left]:w-full data-[side=left]:sm:max-w-none lg:hidden"
       >
         {/* The icon is outside the menu, so a screen reader cannot reach it while the menu is open. */}
         <SheetClose tabIndex={-1} className="sr-only">

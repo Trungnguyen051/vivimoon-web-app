@@ -51,10 +51,6 @@ const MOVES = [
     parts: 'main h1, main .max-w-200', sides: 3, rising: ['cards'],
   },
   {
-    name: 'Knowledge to Makeup Looks', isBrief: true, needsNoFade: true, isPhoneOnly: true, from: '/vi/articles', to: '/vi/articles/makeup-looks', onward: HOME,
-    parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
-  },
-  {
     name: 'Support to accessories', isBrief: true, needsNoFade: true, isUnlinked: true, from: '/vi/support', to: '/vi/collection/accessories', onward: HOME, title: 'Phụ kiện | Vivimoon',
     parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
   },

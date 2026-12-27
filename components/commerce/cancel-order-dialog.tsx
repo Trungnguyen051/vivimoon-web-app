@@ -78,7 +78,7 @@ export function useReceived(orderId: string, onOrder: (order: Order) => void, di
 }
 
 function CancelForm({ order, onClose, onCancelled, dict }: {
-  order: { id: string; code: string };
+  order: Pick<Order, 'id' | 'code' | 'payment'>;
   onClose: () => void;
   onCancelled: (order: Order) => void;
   dict: CancelDict;
@@ -153,10 +153,13 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
           </div>
         ) : null}
 
-        <div className="flex items-start gap-2 rounded-2xl bg-neutral-6 p-3 text-body-12 text-neutral-1 lg:p-4 lg:text-body-14">
-          <InfoCircle aria-hidden className="size-5 shrink-0 lg:size-6" />
-          <p>{dict.refund}</p>
-        </div>
+        {/* Cash on delivery has nothing to refund (designer answer 36). */}
+        {order.payment.method === 'cod' ? null : (
+          <div className="flex items-start gap-2 rounded-2xl bg-neutral-6 p-3 text-body-12 text-neutral-1 lg:p-4 lg:text-body-14">
+            <InfoCircle aria-hidden className="size-5 shrink-0 lg:size-6" />
+            <p>{dict.refund}</p>
+          </div>
+        )}
 
         <FieldError live>{refusal || undefined}</FieldError>
         <div className="flex gap-3">
@@ -170,14 +173,14 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
 
 /**
  * The cancel pop-up (`1295:28995`, `1355:25985`): "Huỷ đơn hàng #{code}?", one of five reasons (the first picked), a note box for "Lý do khác"
- * with its counter, the refund line and "Bỏ qua" / "Huỷ đơn hàng". It is the confirm (designer answer 11): "Huỷ đơn hàng" sends the cancel,
+ * with its counter, the refund line (not for cash on delivery) and "Bỏ qua" / "Huỷ đơn hàng". It is the confirm (designer answer 11): "Huỷ đơn hàng" sends the cancel,
  * and on success the pop-up closes, `onCancelled` gets the order the route answered and the neutral toast shows; a refusal is a red line in
  * the pop-up and the order stays. One pop-up for the card and the detail; the form is mounted per opening, so it always starts clean.
  *
  * @summary The cancel-order pop-up: five reasons, a note for "Lý do khác", the refund line, "Bỏ qua" and "Huỷ đơn hàng".
  */
 export function CancelOrderDialog({ order, open, onOpenChange, onCancelled, dict, closeLabel, finalFocus }: {
-  order: { id: string; code: string };
+  order: Pick<Order, 'id' | 'code' | 'payment'>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Gets the order the route answered. */

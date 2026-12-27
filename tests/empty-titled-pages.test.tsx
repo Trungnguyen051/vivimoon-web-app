@@ -7,7 +7,6 @@ import { ACCESSORY_CATEGORIES } from '@/lib/products/accessory-categories';
 import CollectionPage from '@/app/[locale]/collection/[slug]/page';
 import StoresPage, { generateMetadata as storesMeta } from '@/app/[locale]/stores/page';
 import AccessoriesPage, { generateMetadata as accessoriesMeta } from '@/app/[locale]/collection/accessories/page';
-import MakeupLooksPage, { generateMetadata as makeupLooksMeta } from '@/app/[locale]/articles/makeup-looks/page';
 import type { EmptyTitledPageProps as Props } from '@/components/layout/empty-titled-page';
 import { SEGMENT_ROOT, resolveRoute } from './route-tree';
 
@@ -29,7 +28,6 @@ type EmptyPage = {
 const PAGES: EmptyPage[] = [
   { path: 'stores', Page: StoresPage, meta: storesMeta, title: (d) => d.emptyPages.stores },
   { path: 'collection/accessories', Page: AccessoriesPage, meta: accessoriesMeta, title: (d) => d.emptyPages.accessories },
-  { path: 'articles/makeup-looks', Page: MakeupLooksPage, meta: makeupLooksMeta, title: (d) => d.articles.makeupLooks.title },
 ];
 
 const props = (locale: string, searchParams: SearchParams = {}): Props => ({
@@ -47,7 +45,7 @@ async function expectOnlyTitle(page: EmptyPage['Page'], p: Props, title: string)
 
 describe('the empty titled pages', () => {
   it.each(PAGES)('/$path resolves to its own fixed route', ({ path }) => {
-    // Static, so `collection/accessories` is not the `[slug]` Listing asking the catalogue, nor `articles/makeup-looks` an Article.
+    // Static, so `collection/accessories` is not the `[slug]` Listing asking the catalogue.
     expect(resolveRoute(SEGMENT_ROOT, path.split('/'))).toEqual({ viaDynamic: false });
   });
 

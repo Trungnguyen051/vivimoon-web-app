@@ -394,10 +394,10 @@ describe('mockOrders.received', () => {
 
   it('takes the payment of a cash-on-delivery order', async () => {
     const placed = await mockOrders.place(req({ paymentMethod: 'cod' }), null);
-    expect((await mockOrders.lookUp(placed.code, null))!.paid).toBe(false);
+    expect(placed.payment.status).toBe('pending');
     (await mockOrders.findByCode(placed.code))!.status = 'shipped';
     await mockOrders.received(placed.id);
-    expect((await mockOrders.lookUp(placed.code, null))!.paid).toBe(true);
+    expect((await mockOrders.findByCode(placed.code))!.payment.status).toBe('paid');
   });
 
   // The app places e-wallet orders and confirms no payment for them, so only cash settles at the door.

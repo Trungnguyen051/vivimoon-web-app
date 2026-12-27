@@ -1,5 +1,6 @@
 'use client';
 import { useId, useState, type CSSProperties } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Play } from '@untitledui/icons';
 import { FadeImage } from '@/components/layout/fade-image';
@@ -8,6 +9,7 @@ import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { DESKTOP_CAROUSEL, RowControls } from './section-carousel';
+import leaves from '@/assets/products-home/featured-leaves.svg';
 
 /**
  * One VIVIMOON TV clip already resolved to one locale. `id` is its identity: poster, name and tags
@@ -23,15 +25,14 @@ export type TvCard = {
   name: string;
   /**
    * Each tag's words; a colour tag also carries the text colour and fill the read sends for it
-   * (both `#rrggbb`), drawn from desktop width up. Without them, and on a phone, a tag is grey.
+   * (both `#rrggbb`). Without them a tag is grey.
    */
   tags: { label: string; color?: { text: string; background: string } }[];
   /** The product's page. */
   href: string;
 };
 
-function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
-  const [playing, setPlaying] = useState(false);
+function Clip({ item, playing, onPlay, playLabel }: { item: TvCard; playing: boolean; onPlay: () => void; playLabel: string }) {
   return (
     <div className="relative flex aspect-[208/370] w-full items-center justify-center overflow-hidden rounded-[20px] bg-neutral-5 lg:rounded-[40px]">
       {playing && item.video ? (
@@ -43,7 +44,7 @@ function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
             <button
               type="button"
               aria-label={fill(playLabel, { name: item.name })}
-              onClick={() => setPlaying(true)}
+              onClick={onPlay}
               className="relative flex size-11 items-center justify-center rounded-full bg-neutral-1/50 text-white"
             >
               <Play className="size-6 stroke-2" />
@@ -56,36 +57,49 @@ function Clip({ item, playLabel }: { item: TvCard; playLabel: string }) {
 }
 
 /**
- * Products Home's VIVIMOON TV (Figma `1094:5897`, mobile `1122:449`): clips that play inside their
- * card, each over a dark strip naming the product, its lens picture and tags, which opens the
- * product page. Four across with arrows and dots on desktop; a row that swipes on a phone. For
+ * Clips that play inside their card, one at a time, each over a dark strip naming the product, its lens
+ * picture and tags, which opens the product page: Products Home's VIVIMOON TV (Figma `1094:5897`, mobile
+ * `1122:449`) and the Knowledge list's Makeup Looks (`1090:1370`, mobile `1141:12569`). Four across with arrows and dots on desktop; a row that swipes on a phone. For
  * campaign pictures use `HeroCarousel`; for lens cards, `ProductCard`.
  *
  * @summary VIVIMOON TV clips that play in their card, each over a link to its product.
  */
 export function TvCarousel({
-  title, subtitle, items, labels, playLabel,
+  look = 'home', title, subtitle, items, labels, playLabel,
 }: {
+  /** `home`: a centred heading on white. `knowledge`: the heading at the left, on the leaves' gold band. */
+  look?: 'home' | 'knowledge';
   title: string;
-  subtitle: string;
+  subtitle?: string;
   items: TvCard[];
   labels: CarouselLabels;
   /** The play control's name, with `{name}` for the product's ("Phát video: {name}"). */
   playLabel: string;
 }) {
   const titleId = useId();
+  const [playingId, setPlayingId] = useState<string>();
+  const knowledge = look === 'knowledge';
 
   return (
-    <Carousel opts={DESKTOP_CAROUSEL} labels={labels} id="vivimoon-tv" aria-labelledby={titleId} className="flex flex-col items-center gap-4 bg-white py-10 lg:gap-10 lg:px-10 lg:py-20">
-      <div className="flex flex-col gap-2 px-4 text-center lg:w-166.5 lg:px-0">
-        <h2 id={titleId} className="text-title-32 text-neutral-1 lg:text-title-48">{title}</h2>
-        <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p>
+    <Carousel
+      opts={DESKTOP_CAROUSEL} labels={labels} aria-labelledby={titleId}
+      className={cn('flex flex-col items-center gap-4 lg:gap-10 lg:px-10 lg:pb-20', knowledge ? 'relative isolate overflow-hidden bg-primary-1 py-8 lg:pt-18' : 'bg-white py-10 lg:pt-20')}
+    >
+      {knowledge ? (
+        // The drawn background (`1329:72054`) is larger than the band and cut by it; the leaves are the featured lens's.
+        <div aria-hidden className="absolute -inset-y-[16.5px] -right-47 -left-2.5 -z-10 bg-[linear-gradient(118.23deg,#fff7f4_0.375%,#e6d3af_97.41%)] max-lg:hidden">
+          <Image src={leaves} alt="" width={575} height={583} unoptimized className="absolute -top-35 -left-11 mix-blend-multiply" />
+        </div>
+      ) : null}
+      <div className={cn('flex flex-col gap-2 px-4 lg:px-0', knowledge ? 'w-full' : 'text-center lg:w-166.5')}>
+        <h2 id={titleId} className={cn('text-neutral-1 lg:text-title-48', knowledge ? 'text-title-20' : 'text-title-32')}>{title}</h2>
+        {subtitle ? <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p> : null}
       </div>
 
       <CarouselContent className="w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0" rowClassName="gap-4 lg:gap-3">
         {items.map((item) => (
           <CarouselItem key={item.id} aria-label={item.name} className="flex w-60 flex-col gap-3 lg:w-[calc((100%-36px)/4)]">
-            <Clip item={item} playLabel={playLabel} />
+            <Clip item={item} playing={playingId === item.id} onPlay={() => setPlayingId(item.id)} playLabel={playLabel} />
             <Link
               href={item.href}
               className="grid grid-cols-[32px_1fr_24px] items-start gap-x-3 gap-y-2 rounded-xl bg-neutral-1 p-5 drop-shadow-[0_0_2px_#0000001f] lg:gap-y-4 lg:rounded-3xl"
@@ -99,11 +113,10 @@ export function TvCarousel({
                 {item.tags.map((tag, i) => (
                   <span
                     key={`${item.id}-${i}`}
-                    // Tinted on desktop only: the phone frame `1122:449` draws every tag grey.
                     style={tag.color ? ({ '--tag-color': tag.color.text, '--tag-background': tag.color.background } as CSSProperties) : undefined}
                     className={cn(
                       'rounded-full bg-neutral-5 px-4 py-1 text-body-12 text-neutral-1 lg:text-body-14',
-                      tag.color && 'lg:bg-(--tag-background) lg:text-(--tag-color)',
+                      tag.color && 'bg-(--tag-background) text-(--tag-color)',
                     )}
                   >
                     {tag.label}

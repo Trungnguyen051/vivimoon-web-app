@@ -143,7 +143,7 @@ const receives: Story['play'] = async (context) => {
   const { canvas, userEvent } = context;
   await userEvent.click(canvas.getByRole('button', { name: dict.orders.received.action }));
   await expect(await canvas.findByText(dict.orders.display.delivered, { selector: '[data-status]' })).toBeVisible();
-  await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orderDetail.receivedStep);
+  await expect(canvas.getByRole('listitem', { current: 'step' })).toHaveTextContent(dict.orders.display.delivered);
   await expect(canvas.queryByRole('button', { name: dict.orders.received.action })).not.toBeInTheDocument();
   await expect(canvas.getByRole('button', { name: t.return.action })).toBeVisible();
   await expect(document.querySelector('[data-slot="toast"]')).toBeNull();
@@ -181,7 +181,7 @@ export const CancelMobile: Story = { args: PACKING, ...mobile, play: cancels };
 export const DeliveredDesktop: Story = {
   args: DELIVERED, ...desktop,
   play: async (context) => {
-    await shows(dict.orders.display.delivered, dict.orderDetail.receivedStep)!(context);
+    await shows(dict.orders.display.delivered, dict.orders.display.delivered)!(context);
     await expect(context.canvas.getByRole('button', { name: t.return.action })).toBeVisible();
     await expect(context.canvas.getByRole('button', { name: dict.orders.buyAgain })).toBeVisible();
   },

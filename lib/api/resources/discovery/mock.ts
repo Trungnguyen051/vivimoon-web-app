@@ -1,7 +1,17 @@
 import { catalog } from '@/lib/api/resources/catalog';
 import { quiz } from '@/content/mock/quiz';
-import type { CountedTile, Picture, ProductsHome, QuizDefinition } from '@/lib/api/schemas/discovery';
+import type { CountedTile, Picture, ProductsHome, QuizDefinition, TvItem } from '@/lib/api/schemas/discovery';
+import { makeupLooks } from '@/content/mock/makeup-looks';
 import * as home from '@/content/mock/products-home';
+
+/** Fills in the lens each item names; an item whose lens is no longer in the catalog is dropped. */
+async function withProduct<T extends { productId: string }>(items: T[]) {
+  const found = await catalog.getProductsByIds(items.map((item) => item.productId));
+  return items.flatMap(({ productId, ...item }) => {
+    const product = found.find((p) => p.id === productId);
+    return product ? [{ ...item, product }] : [];
+  });
+}
 
 export const mockDiscovery = {
   /**
@@ -11,13 +21,6 @@ export const mockDiscovery = {
    * featured slide or video.
    */
   async getProductsHome(): Promise<ProductsHome> {
-    const withProduct = async <T extends { productId: string }>(items: T[]) => {
-      const found = await catalog.getProductsByIds(items.map((item) => item.productId));
-      return items.flatMap(({ productId, ...item }) => {
-        const product = found.find((p) => p.id === productId);
-        return product ? [{ ...item, product }] : [];
-      });
-    };
     const counted = (tiles: Omit<CountedTile, 'count'>[]) =>
       Promise.all(tiles.map(async (tile) => ({
         ...tile,
@@ -33,6 +36,11 @@ export const mockDiscovery = {
       tvItems: await withProduct(home.tvItems),
       returnsBanner: home.returnsBanner,
     };
+  },
+
+  /** Every Makeup Look of the Knowledge list, in the order they are authored: the same card as a VIVIMOON TV clip (designer answer 35). */
+  async listMakeupLooks(): Promise<TvItem[]> {
+    return withProduct(makeupLooks);
   },
 
   /** The returns banner alone, the picture Products Home shows, for the product page (spec #384); absent shows none. */

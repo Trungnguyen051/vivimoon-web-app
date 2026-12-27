@@ -113,7 +113,7 @@ const onPage = (n: number) => async (canvas: Canvas) => {
   await expect(canvas.getByRole('link', { name: String(PAGES) })).toHaveAttribute('href', `/vi/articles?page=${PAGES}`);
 };
 const noLead = (canvas: Canvas) => expect(canvas.queryByRole('link', { name: t.readNow })).toBeNull();
-const looks = (canvas: Canvas) => canvas.queryByRole('heading', { level: 2, name: t.makeupLooks.title });
+const looks = (canvas: Canvas) => canvas.queryByRole('heading', { level: 2, name: t.makeupLooksTitle });
 /** A phone's narrowed list: no Lead Article and no Makeup Looks, so what was found, or not, comes right under the chips. */
 const underTheChips = async (canvas: Canvas, first: HTMLElement) => {
   await noLead(canvas);

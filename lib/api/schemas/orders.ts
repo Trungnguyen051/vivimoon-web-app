@@ -105,15 +105,13 @@ export const orderSchema = z.object({
 /**
  * What Order Lookup returns (ADR-0022): the order minus who owns it, how it was
  * paid and the actions it allows its owner: the tracking result draws none (ADR 0039).
- * Someone who typed the Carrier Tracking Code and is not the owner gets a masked read of
- * the same shape: name, phone and Order Code are masked strings to draw as sent, and the
- * street, the ward, the note and every line's `rx` are absent.
+ * Someone who typed the Carrier Tracking Code and is not the owner gets a masked read:
+ * the Order Code is a masked string to draw as sent, and the address, the note and every
+ * line's `rx` are absent.
  */
 export const publicOrderSchema = orderSchema.omit({ actions: true, userId: true, guestEmail: true, payment: true, loyaltyCard: true }).extend({
-  // Absent from a masked read, which carries the province only.
-  address: addressSchema.partial({ line1: true, ward: true }),
-  // Display only (ADR 0041): ticks "Đã thanh toán" on a phone's timeline. Absent reads as not paid.
-  paid: z.boolean().optional(),
+  // Absent from a masked read.
+  address: addressSchema.optional(),
   // Whether the session's member owns the order, worked out by the backend: the result's button to the order's full page.
   ownedByViewer: z.boolean(),
 });

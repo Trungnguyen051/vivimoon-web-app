@@ -109,15 +109,7 @@ export const en = {
     listTitle: 'Latest articles',
     showMore: 'Show more articles',
     readingTime: '{count} min read',
-    makeupLooks: {
-      title: 'Makeup looks with Vivimoon',
-      line: 'See the lenses with each makeup style',
-      lineMobile: 'See the lenses on real eyes with each makeup style',
-      play: 'Play video: {title}',
-      pause: 'Pause video: {title}',
-      lensUsed: 'Lens used: {name}',
-      all: 'See all videos',
-    },
+    makeupLooksTitle: 'Makeup looks with Vivimoon',
     articleCrumb: 'Article',
     relatedTitle: 'Related articles',
     quizCta: {
@@ -205,6 +197,7 @@ export const en = {
     emptyBrowse: 'Shop now',
     addMoreForFreeship: 'Add more for free shipping', discover: 'Discover products',
     remove: 'Remove', removeLine: 'Remove {name}', removeAll: 'Remove all',
+    removeAllTitle: 'Empty your cart', removeAllBody: 'This cannot be undone. Are you sure you want to remove everything from your cart?',
     giftLabel: 'Gift', powersFailed: 'We couldn’t load the lens powers. You can still tick, remove or order.',
     accessoryOptions: { volume: 'Volume', type: 'Type' },
     orderSummary: 'Order summary', shipping: 'Shipping', free: 'Free', total: 'Total',
@@ -547,7 +540,6 @@ export const en = {
   },
   orderDetail: {
     title: 'Order', placedOn: 'Placed on', status: 'Order status',
-    receivedStep: 'Received', placedStep: 'Order placed', paidStep: 'Paid', paidStepOpen: 'not done yet',
     lineItems: 'Items',
     delivery: 'Delivery details', recipient: 'Recipient', phone: 'Phone number', address: 'Address',
     shippingMethod: 'Shipping method', shippingMethods: { standard: 'Standard delivery', express: 'Express delivery' }, carrierTrackingCode: 'Carrier tracking code',
@@ -559,7 +551,7 @@ export const en = {
   },
   tracking: {
     eyebrow: 'Orders', title: 'Track your order',
-    subtitle: 'Enter your phone number to see your total spend, your current member tier and the privileges waiting for you',
+    subtitle: 'Enter your order code or carrier tracking code to see the status of your order',
     code: 'Order code / Carrier tracking code', placeholder: 'Enter your order code, e.g. #VV001234',
     helper: 'Your order code is sent by email or SMS when you place the order, e.g. #VV001234',
     submit: 'Look up', submitDesktop: 'Look up order',
@@ -606,13 +598,13 @@ export const en = {
     faq: { title: 'FAQ – Frequently asked questions' },
   },
   addressBook: {
-    title: 'Address book', open: 'Choose from saved addresses', openShort: 'Choose a saved address', close: 'Close',
+    title: 'Address book', close: 'Close',
     recipient: 'Recipient', phone: 'Phone number', address: 'Address',
     defaultBadge: 'Default address', defaultBadgeShort: 'Default',
     edit: 'Edit', use: 'Use', add: 'Add address', addNow: 'Add an address now', empty: 'You have no saved addresses',
     editTitle: 'Edit address', setDefault: 'Set as default address', remove: 'Delete address',
     saveEdit: 'Save changes', saveNew: 'Save address', loadFailed: 'Could not load your address book.', retry: 'Try again',
-    applied: 'Applied the address of {name}', added: 'New address added', saved: 'Changes saved',
+    applied: 'Applied the address of {name}', added: 'New address added', saved: 'Address updated',
     refused: 'Not possible: the address book is full or this is the default address.', removed: '1 address deleted from the list', failed: 'Something went wrong. Please try again.',
   },
   addresses: {

@@ -5,7 +5,7 @@ import { AddressBookTrigger } from './address-book-trigger';
 
 const dict = getDictionary('vi');
 
-/** The member's link at the right of checkout's section 1 heading: Figma `1098:76855` (1440) and `1136:11020` (375).
+/** The member's link at the right of checkout's section 1 heading: Figma `2649:72700` (1440) and `2649:72659` (375).
  *
  * @summary Stories of the member's Address Book link at 1440 and 375.
  */
@@ -24,11 +24,11 @@ type Story = StoryObj<typeof meta>;
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, args, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.title }));
     await expect(args.onClick).toHaveBeenCalled();
   },
 };
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  play: async ({ canvas }) => { await expect(canvas.getByRole('button', { name: dict.addressBook.openShort })).toBeInTheDocument(); },
+  play: async ({ canvas }) => { await expect(canvas.getByRole('button', { name: dict.addressBook.title })).toBeInTheDocument(); },
 };

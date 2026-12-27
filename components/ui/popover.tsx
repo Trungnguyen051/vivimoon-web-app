@@ -49,7 +49,7 @@ function PopoverContent({
           data-slot="popover-backdrop"
           {...backdrop}
           className={cn(
-            'fixed inset-0 z-50 bg-neutral-1/60 transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0',
+            'fixed inset-0 z-50 bg-neutral-1/50 transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0',
             backdrop.className,
           )}
         />

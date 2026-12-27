@@ -31,7 +31,7 @@ export function QuantityStepper({
   // `aria-disabled`, not `disabled`, which would drop the keyboard focus as the button turns off.
   const step = (next: number, off: boolean) => ({ 'aria-disabled': off || undefined, onClick: off ? undefined : () => onChange(next), className: btn });
   return (
-    <div className={cn('inline-flex h-7 items-center overflow-clip rounded-lg border border-neutral-4 lg:h-12', className)}>
+    <div className={cn('inline-flex h-7 items-center overflow-clip rounded-xl border border-neutral-4 lg:h-12', className)}>
       <button type="button" aria-label={decreaseLabel} {...step(value - 1, min !== undefined && value <= min)}>
         <Minus className={icon} />
       </button>

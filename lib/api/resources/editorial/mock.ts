@@ -1,5 +1,5 @@
-import { about, articles, makeupLooks } from '@/content/mock';
-import type { About, Article, ArticleList, ArticleQuery, MakeupLook } from '@/lib/api/schemas/editorial';
+import { about, articles } from '@/content/mock';
+import type { About, Article, ArticleList, ArticleQuery } from '@/lib/api/schemas/editorial';
 import { foldedIncludes, localizedValues, searchTerm } from '@/lib/text/fold';
 
 /**
@@ -33,18 +33,6 @@ export const mockEditorial = {
     if (sort === 'oldest') list.sort((a, b) => newestFirst(b, a));
 
     return { featured, articles: list.slice(start, size === undefined ? undefined : start + size), total: list.length };
-  },
-
-  /**
-   * Every Makeup Look there is, in the order they are authored.
-   *
-   * No query: the row shows the whole set, so there is nothing to filter and nothing to
-   * page. It lives on this resource rather than beside the page because a Look is
-   * editorial content with per-locale titles — the same reason Articles are here, and
-   * the same seam a CMS would replace.
-   */
-  async listMakeupLooks(): Promise<MakeupLook[]> {
-    return [...makeupLooks];
   },
 
   async getArticleBySlug(slug: string): Promise<Article | null> {
