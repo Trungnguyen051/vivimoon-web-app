@@ -165,7 +165,7 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
         )}
 
         <FieldError live>{refusal || undefined}</FieldError>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Button type="button" variant="outline" size="lg" className="flex-1" onClick={onClose}>{dict.keep}</Button>
           <Button type="submit" tone="red" size="lg" className="flex-1" disabled={busy}>{dict.confirm}</Button>
         </div>

@@ -82,12 +82,13 @@ export function TvCarousel({
           <Image src={leaves} alt="" width={575} height={583} unoptimized className="absolute -top-35 -left-11 mix-blend-multiply" />
         </div>
       ) : null}
-      <div className={cn('flex flex-col gap-2 px-4 lg:px-0', knowledge ? 'w-full md:px-10' : 'text-center lg:w-166.5')}>
+      {/* The Knowledge list's rise as it opens (`Arrive`), the row whole: a card that rose inside it would be cut at its edge. */}
+      <div data-arrive={knowledge || undefined} className={cn('flex flex-col gap-2 px-4 lg:px-0', knowledge ? 'w-full md:px-10' : 'text-center lg:w-166.5')}>
         <h2 id={titleId} className={cn('text-neutral-1 lg:text-title-48', knowledge ? 'text-title-20' : 'text-title-32')}>{title}</h2>
         {subtitle ? <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p> : null}
       </div>
 
-      <CarouselContent className={cn('w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0', knowledge && 'md:scroll-px-10 md:px-10')} rowClassName="gap-4 lg:gap-3">
+      <CarouselContent data-arrive={knowledge || undefined} className={cn('w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0', knowledge && 'md:scroll-px-10 md:px-10')} rowClassName="gap-4 lg:gap-3">
         {items.map((item) => (
           <CarouselItem key={item.id} aria-label={item.name} className="flex w-60 flex-col gap-3 lg:w-[calc((100%-36px)/4)]">
             <Clip item={item} playing={playingId === item.id} onPlay={() => setPlayingId(item.id)} playLabel={playLabel} />

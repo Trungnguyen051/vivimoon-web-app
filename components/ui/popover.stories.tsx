@@ -77,7 +77,7 @@ const overPage = (viewport: 'desktop' | 'mobile'): Story => ({
       await waitFor(() => expect(screen.getByRole('dialog')).toBeVisible());
     };
     await open();
-    await expect(getComputedStyle(backdrop()!).backgroundColor).toMatch(/0\.6\)$/);
+    await expect(getComputedStyle(backdrop()!).backgroundColor).toMatch(/0\.5\)$/);
     await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
     await closed();
 

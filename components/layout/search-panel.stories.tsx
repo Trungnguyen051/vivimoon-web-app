@@ -62,7 +62,7 @@ const desktop = (words: string[]): Story => ({
     await expect([panel.top, panel.left, panel.width]).toEqual([header.bottom, 0, header.width]);
     const dark = document.querySelector('[data-slot="popover-backdrop"]')!;
     await expect(dark.getBoundingClientRect().top).toBe(header.bottom);
-    await expect(getComputedStyle(dark).backgroundColor).toMatch(/0\.6\)$/);
+    await expect(getComputedStyle(dark).backgroundColor).toMatch(/0\.5\)$/);
     await expect(screen.getByRole('button', { name: dict.common.close })).toHaveStyle({ color: 'rgb(8, 144, 255)' });
     await expect(screen.queryAllByRole('heading', { name: t.recent })).toHaveLength(words.length ? 1 : 0);
   },

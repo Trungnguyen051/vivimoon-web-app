@@ -202,7 +202,7 @@ export function AddressBookForm({
           {t.setDefault}
         </label>
       </div>
-      <div className="flex shrink-0 gap-3 lg:justify-end lg:gap-2.5">
+      <div className="flex shrink-0 flex-wrap gap-3 lg:justify-end lg:gap-2.5">
         {account && !address ? (
           <Button type="button" variant="outline" tone="red" size="lg" className="max-lg:h-12" onClick={account.onCancel}>
             {dict.addresses.cancel}

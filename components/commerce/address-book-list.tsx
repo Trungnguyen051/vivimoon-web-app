@@ -54,14 +54,15 @@ export function AddressBookList({
               {row(t.phone, a.phone)}
               {row(t.address, addressLine(a))}
             </dl>
-            <div className="flex items-center justify-between gap-1 lg:gap-2">
+            {/* On a phone narrower than the frame's 375 the buttons go under the badge. */}
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-2 lg:gap-x-2">
               {a.isDefault ? (
                 <span className="inline-flex items-center gap-2 rounded-full border border-primary-3 bg-primary-2 px-3 py-1 text-body-12 whitespace-nowrap text-primary-4 lg:text-body-14">
                   <Star01 aria-hidden className="size-5 fill-primary-4 lg:size-6" />
                   {desktop ? t.defaultBadge : t.defaultBadgeShort}
                 </span>
-              ) : <span />}
-              <div className="flex items-center gap-2">
+              ) : null}
+              <div className="ml-auto flex items-center gap-2">
                 <Button type="button" size="sm" variant="outline" tone="black" onClick={() => onEdit(a)}>{t.edit}</Button>
                 <Button type="button" size="sm" tone="black" onClick={() => onUse(a)}>{t.use}</Button>
               </div>
