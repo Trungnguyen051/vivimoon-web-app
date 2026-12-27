@@ -33,6 +33,6 @@ export const Mobile: Story = {
     await expect(canvas.getByText(/3 câu hỏi/)).toHaveStyle({ color: 'rgb(238, 228, 209)', fontSize: '14px' });
     const button = canvas.getByRole('link', { name: dict.articles.quizCta.button });
     await expect(button).toHaveAttribute('href', productListPath('vi'));
-    await expect(button).toHaveStyle({ color: 'rgb(153, 126, 79)', backgroundColor: 'rgb(255, 255, 255)', height: '32px', fontSize: '12px' });
+    await expect(button).toHaveStyle({ color: 'rgb(153, 126, 79)', backgroundColor: 'rgb(255, 255, 255)', height: '32px', fontSize: '14px' });
   },
 };
