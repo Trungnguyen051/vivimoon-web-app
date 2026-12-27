@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, onTestFinished } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TvCarousel } from './tv-carousel';
 
 /** Two clips of one lens share its name, picture, tags and page: only `id` tells them apart. */
@@ -40,6 +40,31 @@ describe('TvCarousel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Phát video: B' }));
     expect(playing()).toEqual(['/b.webm']);
     expect(screen.getByRole('button', { name: 'Phát video: A' })).toBeInTheDocument();
+  });
+
+  it('pauses a playing clip when the page hides the row, so its sound does not go on unseen', () => {
+    let resize = (_width: number) => {};
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private callback: (entries: { contentRect: { width: number } }[]) => void) {}
+      observe(target: Element) { if (target instanceof HTMLVideoElement) resize = (width) => this.callback([{ contentRect: { width } }]); }
+      unobserve() {}
+      disconnect() {}
+    });
+    onTestFinished(() => { cleanup(); vi.unstubAllGlobals(); });
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    render(
+      <TvCarousel
+        title="VIVIMOON TV"
+        labels={{ previous: 'Trước', next: 'Sau', goToSlide: 'Tới {n}', carousel: 'băng chuyền', slide: 'slide' }}
+        playLabel="Phát video: {name}"
+        items={[{ id: 'a', name: 'A', video: '/a.webm', poster: '/p.jpg', lensImage: '/l.png', tags: [], href: '/vi/product/x' }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Phát video: A' }));
+    resize(240);
+    expect(pause).not.toHaveBeenCalled();
+    resize(0);
+    expect(pause).toHaveBeenCalledOnce();
   });
 
   // The tint itself is measured in the browser by the stories; here, that the read's colours reach the tag.

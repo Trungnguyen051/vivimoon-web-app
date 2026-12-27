@@ -14,6 +14,9 @@ import { fill } from '@/lib/i18n/fill';
 import { useOnce } from '@/features/auth/use-once';
 import { showToast } from '@/features/toast/toast-store';
 
+/** What the pop-up needs of an order: its id to cancel it, its code for the title, and how it is paid for the refund line. */
+export type CancellableOrder = Pick<Order, 'id' | 'code' | 'payment'>;
+
 export type CancelDict = Dictionary['orders']['cancel'];
 export type ReceivedDict = Dictionary['orders']['received'];
 
@@ -78,7 +81,7 @@ export function useReceived(orderId: string, onOrder: (order: Order) => void, di
 }
 
 function CancelForm({ order, onClose, onCancelled, dict }: {
-  order: Pick<Order, 'id' | 'code' | 'payment'>;
+  order: CancellableOrder;
   onClose: () => void;
   onCancelled: (order: Order) => void;
   dict: CancelDict;
@@ -180,7 +183,7 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
  * @summary The cancel-order pop-up: five reasons, a note for "Lý do khác", the refund line, "Bỏ qua" and "Huỷ đơn hàng".
  */
 export function CancelOrderDialog({ order, open, onOpenChange, onCancelled, dict, closeLabel, finalFocus }: {
-  order: Pick<Order, 'id' | 'code' | 'payment'>;
+  order: CancellableOrder;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Gets the order the route answered. */

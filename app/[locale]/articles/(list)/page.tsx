@@ -62,8 +62,7 @@ export default async function ArticlesPage({ params, searchParams }: {
       <div>
         {/* A phone's results come right under its chips (spec #499, Departs from Figma row 24). */}
         {looks.length > 0 ? (
-          // The key makes a narrowed list's row a new one, so a video a phone then hides stops with its sound.
-          <div key={String(narrowed)} className={narrowed ? 'max-lg:hidden' : undefined}>
+          <div className={narrowed ? 'max-lg:hidden' : undefined}>
             <TvCarousel
               look="knowledge"
               title={t.makeupLooksTitle}

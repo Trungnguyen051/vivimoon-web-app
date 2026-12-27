@@ -40,7 +40,7 @@ const nothingToFill: NonNullable<Story['beforeEach']> = ({ msw }) => {
  * The whole checkout page as the server renders it (the shipping options come from the mock read), under the route's
  * own padding. The order summary reads `POST /api/cart/price`, the province and ward selects `GET /api/locations` and a
  * member's Address Book `/api/account/addresses`, all from the browser: Mock Service Worker answers them from the house
- * mocks (`.storybook/handlers.ts`). Guest `1097:66580` / `1133:8462`; member `1098:76855` / `1136:11020`.
+ * mocks (`.storybook/handlers.ts`). Guest `1097:66580` / `1133:8462`; member `2649:72700` / `2649:72659`.
  *
  * @summary The whole checkout page for the by-eye check: a guest's and a member's form with one priced lens pair, at 1440 and 375.
  */

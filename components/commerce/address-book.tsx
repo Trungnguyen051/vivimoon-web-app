@@ -126,7 +126,9 @@ export function AddressBookForm({
       // Note 1297:31595: the form goes to the first field with an error.
       const field = document.getElementById(`book-${wrong}`);
       field?.scrollIntoView?.({ block: 'center' });
-      field?.focus({ preventScroll: true });
+      // A select that is off cannot take the focus: "Thử lại" does after a failed read, the province while its wards load.
+      const target = field?.matches(':disabled') ? field.closest('[data-slot="place"]')?.querySelector<HTMLElement>('button:enabled') : field;
+      target?.focus({ preventScroll: true });
       return;
     }
     const sent = showEmail ? { ...fields, email } : fields;
@@ -334,7 +336,7 @@ function AddressBookContent({
 }
 
 /**
- * The Address Book pop-up (Figma 1098:76839 and 1136:10999): the member's saved Addresses, with add, edit,
+ * The Address Book pop-up (Figma 1098:76839 and 1434:29077): the member's saved Addresses, with add, edit,
  * set-default and delete in the same pop-up. "Sử dụng" hands the Address to `onUse` and closes; saving or
  * deleting returns to the list with a toast. Reads and writes `/api/account/addresses`. Built once for checkout
  * and the account pages; a delete here acts at once, the account page's edit pop-up asks first (ADR 0038).

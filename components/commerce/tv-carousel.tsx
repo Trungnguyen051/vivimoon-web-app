@@ -10,33 +10,21 @@ import { cn } from '@/lib/utils/cn';
 import type { CarouselLabels } from '@/lib/i18n/carousel-labels';
 import { DESKTOP_CAROUSEL, RowControls } from './section-carousel';
 import leaves from '@/assets/products-home/featured-leaves.svg';
+import type { TvCard } from '@/lib/products/tv-cards';
 
-/**
- * One VIVIMOON TV clip already resolved to one locale. `id` is its identity: poster, name and tags
- * are content and any can repeat. Without `video` the card shows its poster and no play control.
- */
-export type TvCard = {
-  id: string;
-  video?: string;
-  poster: string;
-  /** The product's lens picture (its "Lens" view), in the strip under the clip. */
-  lensImage: string;
-  /** The product's name. */
-  name: string;
-  /**
-   * Each tag's words; a colour tag also carries the text colour and fill the read sends for it
-   * (both `#rrggbb`). Without them a tag is grey.
-   */
-  tags: { label: string; color?: { text: string; background: string } }[];
-  /** The product's page. */
-  href: string;
-};
+/** The page can hide the row while a clip plays (`display: none` leaves it no width): its sound must not go on unseen. */
+function pauseWhenHidden(video: HTMLVideoElement | null) {
+  if (!video) return;
+  const observer = new ResizeObserver(([entry]) => { if (entry.contentRect.width === 0) video.pause(); });
+  observer.observe(video);
+  return () => observer.disconnect();
+}
 
 function Clip({ item, playing, onPlay, playLabel }: { item: TvCard; playing: boolean; onPlay: () => void; playLabel: string }) {
   return (
     <div className="relative flex aspect-[208/370] w-full items-center justify-center overflow-hidden rounded-[20px] bg-neutral-5 lg:rounded-[40px]">
       {playing && item.video ? (
-        <video src={item.video} poster={item.poster} autoPlay controls playsInline className="absolute inset-0 size-full object-cover" />
+        <video ref={pauseWhenHidden} src={item.video} poster={item.poster} autoPlay controls playsInline className="absolute inset-0 size-full object-cover" />
       ) : (
         <>
           <FadeImage src={item.poster} alt="" fill className="object-cover" sizes="(min-width: 1024px) 25vw, 240px" />
@@ -59,15 +47,18 @@ function Clip({ item, playing, onPlay, playLabel }: { item: TvCard; playing: boo
 /**
  * Clips that play inside their card, one at a time, each over a dark strip naming the product, its lens
  * picture and tags, which opens the product page: Products Home's VIVIMOON TV (Figma `1094:5897`, mobile
- * `1122:449`) and the Knowledge list's Makeup Looks (`1090:1370`, mobile `1141:12569`). Four across with arrows and dots on desktop; a row that swipes on a phone. For
- * campaign pictures use `HeroCarousel`; for lens cards, `ProductCard`.
+ * `1122:449`) and the Knowledge list's Makeup Looks (`1090:1370`, mobile `1141:12569`). Four across with arrows
+ * and dots on desktop; a row that swipes on a phone. For campaign pictures use `HeroCarousel`; for lens cards, `ProductCard`.
  *
  * @summary VIVIMOON TV clips that play in their card, each over a link to its product.
  */
 export function TvCarousel({
   look = 'home', title, subtitle, items, labels, playLabel,
 }: {
-  /** `home`: a centred heading on white. `knowledge`: the heading at the left, on the leaves' gold band. */
+  /**
+   * `home`: a centred heading on white (`1094:5897`, mobile `1122:449`). `knowledge`: the heading at the left, on the leaves' gold
+   * band (`1090:1370`, mobile `1141:12569`).
+   */
   look?: 'home' | 'knowledge';
   title: string;
   subtitle?: string;
@@ -91,12 +82,12 @@ export function TvCarousel({
           <Image src={leaves} alt="" width={575} height={583} unoptimized className="absolute -top-35 -left-11 mix-blend-multiply" />
         </div>
       ) : null}
-      <div className={cn('flex flex-col gap-2 px-4 lg:px-0', knowledge ? 'w-full' : 'text-center lg:w-166.5')}>
+      <div className={cn('flex flex-col gap-2 px-4 lg:px-0', knowledge ? 'w-full md:px-10' : 'text-center lg:w-166.5')}>
         <h2 id={titleId} className={cn('text-neutral-1 lg:text-title-48', knowledge ? 'text-title-20' : 'text-title-32')}>{title}</h2>
         {subtitle ? <p className="text-body-14 text-neutral-2 lg:text-body-20">{subtitle}</p> : null}
       </div>
 
-      <CarouselContent className="w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0" rowClassName="gap-4 lg:gap-3">
+      <CarouselContent className={cn('w-full snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] lg:overflow-clip lg:px-0', knowledge && 'md:scroll-px-10 md:px-10')} rowClassName="gap-4 lg:gap-3">
         {items.map((item) => (
           <CarouselItem key={item.id} aria-label={item.name} className="flex w-60 flex-col gap-3 lg:w-[calc((100%-36px)/4)]">
             <Clip item={item} playing={playingId === item.id} onPlay={() => setPlayingId(item.id)} playLabel={playLabel} />

@@ -86,22 +86,17 @@ export function KnowledgeOutline() {
   return (
     <div aria-hidden>
       <div className={cn('flex flex-col gap-4 overflow-hidden bg-primary-1 px-4 py-8 md:px-10 lg:gap-10 lg:pt-18 lg:pb-20', (theme || q) && 'max-lg:hidden')}>
-        <div className="flex flex-col gap-1 lg:gap-2">
-          <Skeleton className="h-7.5 w-3/4 lg:h-17 lg:w-150" />
-          <Skeleton className="h-10 lg:h-6 lg:w-100" />
-        </div>
-        <div className="flex gap-3 lg:gap-6">
+        <Skeleton className="h-7.5 w-3/4 lg:h-17 lg:w-150" />
+        {/* The cards of `TvCarousel`: the clip, then the strip. */}
+        <div className="flex gap-4 lg:gap-3">
           {times(5, (i) => (
-            <div key={i} className="flex w-50 shrink-0 flex-col gap-2.5 rounded-[20px] bg-white px-2 pt-2 pb-3 shadow-card-1 lg:w-70.5 lg:gap-4 lg:px-3 lg:pt-3 lg:pb-5">
-              <Skeleton className="h-62 rounded-xl lg:h-85" />
-              <div className="flex flex-col gap-1 px-1 lg:gap-2">
-                <Skeleton className="h-5 lg:h-7.5" />
-                <Skeleton className="h-4 w-3/4 lg:h-5" />
-              </div>
+            <div key={i} className="flex w-60 shrink-0 flex-col gap-3 lg:w-[calc((100%-36px)/4)]">
+              <Skeleton className="aspect-[208/370] rounded-[20px] lg:rounded-[40px]" />
+              <Skeleton className="h-33 rounded-xl lg:h-35 lg:rounded-3xl" />
             </div>
           ))}
         </div>
-        <Skeleton className="h-5 w-36 lg:hidden" />
+        <Skeleton className="h-6 w-32 self-center max-lg:hidden" />
       </div>
       <PageContainer className="flex flex-col gap-4 py-8 md:py-8 lg:gap-10 lg:pt-18 lg:pb-20">
         <div className="flex items-center justify-between">
@@ -175,15 +170,14 @@ export function PolicyOutline() {
 }
 
 /**
- * The loading screen of a page that is its title and nothing else (`emptyTitledPage`): the Makeup Looks page and the accessories.
- * `isLong`: the title takes two lines on a phone.
+ * The loading screen of a page that is its title and nothing else (`emptyTitledPage`): the accessories.
  *
  * @summary The outline of a title-only page.
  */
-export function EmptyTitledOutline({ isLong }: { isLong?: boolean }) {
+export function EmptyTitledOutline() {
   return (
     <PageContainer aria-hidden className="pb-34 md:pb-38">
-      <Skeleton className={cn('h-9 w-3/5 md:h-10 md:w-100', isLong && 'max-md:h-18 max-md:w-4/5')} />
+      <Skeleton className="h-9 w-3/5 md:h-10 md:w-100" />
     </PageContainer>
   );
 }

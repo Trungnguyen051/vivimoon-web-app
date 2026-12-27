@@ -127,6 +127,17 @@ describe('the address page', () => {
     expect(lastToast()).toMatchObject({ message: t.toasts.added, tone: 'success' });
   });
 
+  it('a refused save goes to "Thử lại" when the places could not be read, as both selects are off', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ ok: false, error: { code: 'internal', message: 'down' } }, { status: 500 }));
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: t.add }));
+    await enter(screen.getByLabelText(dict.checkout.recipient), 'Linh');
+    await enter(screen.getByLabelText(dict.checkout.phone), '0987654321');
+    const retry = await screen.findByRole('button', { name: dict.checkout.locations.retry });
+    await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));
+    expect(retry).toHaveFocus();
+  });
+
   it('"Huỷ" closes the add pop-up without saving; the edit pop-up has none', async () => {
     await open();
     await userEvent.click(screen.getByRole('button', { name: t.add }));
