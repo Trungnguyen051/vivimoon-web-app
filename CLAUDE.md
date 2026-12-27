@@ -24,7 +24,13 @@ Single-context — `GLOSSARY.md` + `docs/adr/` at repo root. See `docs/agents/do
 
 ### Knowledge graph
 
-`graphify query` gives a first pointer here; check its answer in the code, because `graphify-out/` is rebuilt only now and then. Skip the `graphify update` step of the home `CLAUDE.md`: the guard hook blocks it in the main folder, and in a worktree it rewrites tracked files that do not belong in your PR.
+`graphify query` gives a first pointer here; check its answer in the code, because `graphify-out/` is rebuilt only now and then.
+
+- **Ask with 2 to 4 code words, not a sentence:** `graphify query "saved orders" --budget 1000`, not "how do we stop two orders mixing". On 14 known questions, code words found the right file every time and sentences 9 times.
+- **Then narrow:** `graphify explain "<name>"` for what uses one component or function, `graphify affected "<name>"` for what a change can reach.
+- **Tests, stories and old plans are not in it** (`.graphifyignore`): look beside the file, or grep.
+
+Skip the `graphify update` step of the home `CLAUDE.md`: the guard hook blocks it in the main folder, and in a worktree it rewrites tracked files that do not belong in your PR. To refresh the graph, when the owner asks: in a worktree of its own, delete `graph.json` and `manifest.json` from `graphify-out/`, run `graphify update .`, and open a PR with only that. Starting without the old graph is what leaves no leftovers.
 
 ### Feature workflow
 

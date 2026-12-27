@@ -1,0 +1,13 @@
+# Left out of the knowledge graph: more than half of its nodes were tests and stories, and answers started there.
+# Tests and stories sit beside the file they cover, so search finds them.
+*.test.ts
+*.test.tsx
+*.stories.tsx
+/tests/
+/stories/
+__screenshots__/
+
+# Old plans and build reports: they describe the app as it was.
+/docs/superpowers/
+/docs/legacy/
+/docs/reports/
