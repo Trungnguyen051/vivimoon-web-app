@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
 import { ArticleOutline, EmptyTitledOutline, GuideOutline, KnowledgeOutline, PolicyOutline, SearchOutline } from './reading-outlines';
 
-const OUTLINES = { search: SearchOutline, knowledge: KnowledgeOutline, article: ArticleOutline, guide: GuideOutline, policy: PolicyOutline, titleOnly: EmptyTitledOutline, longTitleOnly: () => <EmptyTitledOutline isLong /> };
+const OUTLINES = { search: SearchOutline, knowledge: KnowledgeOutline, article: ArticleOutline, guide: GuideOutline, policy: PolicyOutline, titleOnly: EmptyTitledOutline };
 type Args = { page: keyof typeof OUTLINES };
 
 /**
@@ -22,7 +22,7 @@ const meta = {
   },
   play: async ({ canvasElement, args }) => {
     const greys = [...canvasElement.querySelectorAll('[data-slot="skeleton"]')].filter((grey) => grey.checkVisibility());
-    await expect(greys.length).toBeGreaterThanOrEqual(args.page.endsWith('itleOnly') ? 1 : 15);
+    await expect(greys.length).toBeGreaterThanOrEqual(args.page === 'titleOnly' ? 1 : 15);
     // Gone on a phone while the address narrows the list: here it does not.
     if (args.page === 'knowledge') await expect(canvasElement.querySelector('.bg-primary-1')).toBeVisible();
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
@@ -54,9 +54,7 @@ export const GuideMobile: Story = { args: { page: 'guide' }, ...mobile };
 export const PolicyDesktop: Story = { args: { page: 'policy' }, ...desktop };
 /** @summary A Policy, 375: its text. */
 export const PolicyMobile: Story = { args: { page: 'policy' }, ...mobile };
-/** @summary The Makeup Looks page and the accessories, 1440: a title. */
+/** @summary The accessories, 1440: a title. */
 export const TitleOnlyDesktop: Story = { args: { page: 'titleOnly' }, ...desktop };
 /** @summary The accessories, 375: a title. */
 export const TitleOnlyMobile: Story = { args: { page: 'titleOnly' }, ...mobile };
-/** @summary The Makeup Looks page, 375: a title of two lines. */
-export const LongTitleOnlyMobile: Story = { args: { page: 'longTitleOnly' }, ...mobile };

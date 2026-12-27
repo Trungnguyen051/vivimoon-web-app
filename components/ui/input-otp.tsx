@@ -17,9 +17,8 @@ export function InputOTP({ containerClassName, ...props }: React.ComponentProps<
 
 /**
  * One box of `InputOTP`, 56x64 on desktop and 44x52 on mobile: a Neutral/04 outline that darkens
- * to Neutral/01 while it is the box being typed in, with a blinking caret when empty. Its
- * gold ring is kept from the previous boxes so the look does not change (spec #446); Figma draws
- * none. Hidden from screen readers, which read the field's value instead.
+ * to Neutral/01 while it is the box being typed in, with a blinking caret when empty, and no
+ * gold ring (designer answer 44). Hidden from screen readers, which read the field's value instead.
  *
  * @summary One drawn digit box of `InputOTP`.
  */
@@ -34,7 +33,7 @@ export function InputOTPSlot({ index }: {
       aria-hidden
       data-slot="input-otp-slot"
       data-active={isActive}
-      className="relative flex h-13 w-11 items-center justify-center rounded-2xl border border-neutral-4 text-body-18 text-neutral-1 transition-colors data-[active=true]:border-neutral-1 data-[active=true]:ring-3 data-[active=true]:ring-ring/50 lg:h-16 lg:w-14"
+      className="relative flex h-13 w-11 items-center justify-center rounded-2xl border border-neutral-4 text-body-18 text-neutral-1 transition-colors data-[active=true]:border-neutral-1 lg:h-16 lg:w-14"
     >
       {/* 1px down: flex centring puts the digit 1px higher than a text field does, and the look is a text field's. */}
       <span className="relative top-px">{char}</span>

@@ -37,7 +37,7 @@ export function DrawerContent({ className, children, closeLabel, ...props }: Omi
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Backdrop
         data-slot="drawer-overlay"
-        className="fixed inset-0 z-50 bg-neutral-1/60 opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0 data-swiping:transition-none"
+        className="fixed inset-0 z-50 bg-neutral-1/50 opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0 data-swiping:transition-none"
       />
       <DrawerPrimitive.Viewport data-slot="drawer-viewport" className="fixed inset-0 z-50">
         <DrawerPrimitive.Popup

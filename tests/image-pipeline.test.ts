@@ -38,7 +38,7 @@ const DIRECT: Record<string, string> = {
   'components/ui/tier.tsx': "a tier's badge, icon and shine",
   'app/[locale]/checkout/success/success-view.tsx': 'the check, copy and social icons',
   'components/commerce/category-grid.tsx': 'the drawn lens over each occasion tile; the tiles use FadeImage',
-  'components/commerce/makeup-looks.tsx': 'the drawn leaves behind the band; the looks use FadeImage',
+  'components/commerce/tv-carousel.tsx': 'the drawn leaves behind the Knowledge band; the clips use FadeImage',
   'components/commerce/featured-lens-carousel.tsx': 'the drawn leaves behind the band; the slides use FadeImage',
 };
 

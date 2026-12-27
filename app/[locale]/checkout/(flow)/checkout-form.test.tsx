@@ -436,14 +436,14 @@ describe('Checkout form: the Address Book link', () => {
   it('is for a member only', async () => {
     api();
     await renderCheckoutPage();
-    expect(screen.queryByRole('button', { name: dict.addressBook.open })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: dict.addressBook.title })).not.toBeInTheDocument();
   });
 
   it('fills the form from "Use", takes the Loyalty Phone from the account, and says so', async () => {
     book();
     useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678', email: 'mai@example.vn' }, status: 'authenticated' });
     await renderCheckoutPage();
-    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.title }));
     await userEvent.click(await screen.findByRole('button', { name: dict.addressBook.use }));
     expect(screen.getByLabelText(t.recipient)).toHaveValue('Mai');
     expect(screen.getByLabelText(t.phone)).toHaveValue('0911111111');
@@ -460,7 +460,7 @@ describe('Checkout form: the Address Book link', () => {
     useSessionStore.setState({ user: { id: 'u-001', name: 'Mai' }, status: 'authenticated' } as never);
     await renderCheckoutPage();
     await enter(screen.getByLabelText(t.email), 'typed@example.vn');
-    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.title }));
     await userEvent.click(await screen.findByRole('button', { name: dict.addressBook.use }));
     expect(screen.getByLabelText(t.email)).toHaveValue('saved@example.vn');
   });
@@ -471,7 +471,7 @@ describe('Checkout form: the Address Book link', () => {
     await renderCheckoutPage();
     await enter(screen.getByLabelText(t.loyaltyPhone), '0987654321');
     await enter(screen.getByLabelText(t.email), 'typed@example.vn');
-    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(screen.getByRole('button', { name: dict.addressBook.title }));
     await userEvent.click(await screen.findByRole('button', { name: dict.addressBook.use }));
     expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue('0987654321');
     expect(screen.getByLabelText(t.email)).toHaveValue('typed@example.vn');

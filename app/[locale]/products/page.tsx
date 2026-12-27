@@ -13,7 +13,7 @@ import { discovery } from '@/lib/api/resources/discovery';
 import type { CountedTile, PictureTile } from '@/lib/api/schemas/discovery';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { oneFilterHref, productListPath } from '@/lib/products/listing-url';
-import { cardImage } from '@/lib/products/plp-card';
+import { tvCards } from '@/lib/products/tv-cards';
 import { fillCount } from '@/lib/i18n/fill';
 import { PageTransition } from '@/components/layout/page-transition';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
@@ -119,15 +119,7 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
             subtitle={dict.home.tv.subtitle}
             labels={labels}
             playLabel={dict.home.tv.play}
-            items={home.tvItems.map((item) => ({
-              id: item.id,
-              video: item.video,
-              poster: item.poster,
-              lensImage: cardImage(item.product, 'eye'),
-              name: item.product.name,
-              tags: item.tags.map((tag) => ({ label: tag.label[l], color: tag.color })),
-              href: productHref(item.product),
-            }))}
+            items={tvCards(home.tvItems, l)}
           />
         ) : null}
 

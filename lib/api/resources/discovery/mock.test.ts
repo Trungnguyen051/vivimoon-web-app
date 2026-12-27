@@ -1,7 +1,8 @@
+import { existsSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { mockDiscovery } from './mock';
 import { catalog } from '@/lib/api/resources/catalog';
-import { productsHomeSchema, quizDefinitionSchema } from '@/lib/api/schemas/discovery';
+import { productsHomeSchema, quizDefinitionSchema, tvItemSchema } from '@/lib/api/schemas/discovery';
 
 describe('mockDiscovery.getQuizDefinition', () => {
   it('returns the three drawn questions in the read’s shape', async () => {
@@ -70,6 +71,16 @@ describe('mockDiscovery.getProductsHome', () => {
     const clear = home.colorTiles.find((t) => t.label.vi === 'Không màu')!;
     const option = groups.find((g) => g.id === 'color')!.options.find((o) => o.id === clear.filter.option);
     expect(option?.label.vi).toBe('Trong suốt');
+  });
+});
+
+describe('mockDiscovery.listMakeupLooks', () => {
+  it('returns every look with the lens it wears, a sample video that is in the repo, and one without, so both states show', async () => {
+    const looks = tvItemSchema.array().parse(await mockDiscovery.listMakeupLooks());
+    expect(looks).toHaveLength(5);
+    const videos = looks.flatMap((look) => look.video ?? []);
+    expect(videos).toHaveLength(looks.length - 1);
+    for (const file of [...videos, ...looks.map((look) => look.poster)]) expect(existsSync(`public${file}`), file).toBe(true);
   });
 });
 

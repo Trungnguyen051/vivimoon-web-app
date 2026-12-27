@@ -140,6 +140,10 @@ const addErrors: Story = {
     const dialog = await popUp(t.addTitle);
     await user.click(dialog.getByRole('button', { name: t.addSubmit }));
     await expect(dialog.getAllByText(dict.checkout.errors.required)).toHaveLength(5);
+    await expect(dialog.getByLabelText(dict.checkout.recipient)).toHaveFocus();
+    // The fields scroll and the buttons stay in sight (note 1357:27644).
+    const submit = dialog.getByRole('button', { name: t.addSubmit }).getBoundingClientRect();
+    await expect(submit.bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 };
 

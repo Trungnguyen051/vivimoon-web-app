@@ -15,6 +15,6 @@ export async function GET(request: Request) {
 
   const order = await orders.lookUp(code, await readSessionUserId());
   if (!order) return apiFail('not_found', 'No order matches that code');
-  // Projected: it names no owner or email, and of the payment only whether it is paid.
+  // Projected: it names no owner or email, and nothing of the payment.
   return apiOk(publicOrderSchema.parse(order));
 }

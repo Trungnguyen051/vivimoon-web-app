@@ -11,7 +11,7 @@ const dict = getDictionary('vi');
 const t = dict.addressBook;
 
 /**
- * The member's Address Book pop-up, open (frames `1098:76839` list and `1098:78433` edit at 1440; `1136:10999` and
+ * The member's Address Book pop-up, open (frames `1098:76839` list and `1098:78433` edit at 1440; `1434:29077` and
  * `1136:11153` at 375). It reads and writes `/api/account/addresses` from the browser: Mock Service Worker answers
  * from the account mock, which starts each story with the seed member's two saved Addresses.
  *
@@ -57,7 +57,7 @@ export const ListDesktop: Story = {
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...desktop, play: listShown(t.defaultBadge) };
 
-/** @summary The same list on a phone. Frame 1136:10999. */
+/** @summary The same list on a phone. Frame 1434:29077. */
 export const ListMobile: Story = {
   // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2); remove it once fixed.
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },

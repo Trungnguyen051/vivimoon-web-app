@@ -29,6 +29,7 @@ Where the shell shows on these pages is ADR-0034.
 - A member can no longer choose to spend points or change a Voucher at checkout.
 - The QR page shows no bank name, account number, amount or transfer note and has no "save image". A shopper on a phone cannot scan their own screen; this is with the designer.
 - "Xoá tất cả", a line's "Xoá", checkout's "Xoá địa chỉ" and "Huỷ đơn hàng" act at once. No confirm step is drawn.
+- Amended 27 Dec 2026 (designer answer 27, owner): "Xoá tất cả" asks first (`2649:72001`; desktop is not drawn and takes the same pop-up). A line's "Xoá" still acts at once.
 - Amended 22 Dec 2026 (spec #425, owner): on the account's address page "Xoá địa chỉ" asks first (`1297:31145`, `1357:27392`), and an Address may carry an optional email, typed in that page's desktop edit pop-up (`1297:31072`). Checkout's frames draw no confirm, so its Address Book is unchanged.
 - Amended 22 Dec 2026 (#421, designer answer 10, owner): a member's checkout starts filled with one Address, as if "Sử dụng" had been pressed on it. The backend chooses it (the default Address, else the last Order's) and the checkout read carries it, optional and display-only (ADR 0041); the front end derives and picks nothing, and never fills over what the shopper typed. A guest's form, and a member's with no Address to send, start empty. Shipping and payment are still not picked.
 - The cart advertises only free shipping. Other Spend Tiers still apply when the backend applies them.

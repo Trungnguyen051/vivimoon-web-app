@@ -2,11 +2,11 @@ import { notFound } from 'next/navigation';
 import { ArticleCard } from '@/components/commerce/article-card';
 import { ArticleSort } from '@/components/commerce/article-sort';
 import { KnowledgeArticleRow } from '@/components/commerce/knowledge-article-row';
-import { MakeupLooks } from '@/components/commerce/makeup-looks';
 import { NewsletterSignup } from '@/components/commerce/newsletter-signup';
 import { PageNumbers } from '@/components/commerce/page-numbers';
 import { QuizCard } from '@/components/commerce/quiz-card';
 import { QuizCta } from '@/components/commerce/quiz-cta';
+import { TvCarousel } from '@/components/commerce/tv-carousel';
 import { Arrive } from '@/components/layout/arrive';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageTop } from '@/components/layout/page-top';
@@ -14,9 +14,11 @@ import { PageTransition } from '@/components/layout/page-transition';
 import { buttonVariants } from '@/components/ui/button';
 import { discovery } from '@/lib/api/resources/discovery';
 import { editorial } from '@/lib/api/resources/editorial';
-import { articleListHref, articleListPath, CARDS_PER_PAGE, readArticleList, ROWS_PER_STEP } from '@/lib/editorial/list-url';
+import { articleListHref, CARDS_PER_PAGE, readArticleList, ROWS_PER_STEP } from '@/lib/editorial/list-url';
+import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { isLocale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { tvCards } from '@/lib/products/tv-cards';
 import { ShowMore } from './show-more';
 import { fixedPageMetadata } from '@/lib/seo/page-metadata';
 
@@ -45,7 +47,7 @@ export default async function ArticlesPage({ params, searchParams }: {
   const [firstRead, { articles: rows, total }, looks, quiz] = await Promise.all([
     cardsOn(asked.page),
     read(0, shown),
-    editorial.listMakeupLooks(),
+    discovery.listMakeupLooks(),
     discovery.getQuizDefinition(),
   ]);
   // A page past the end is answered with the last one, as the product list and Search do.
@@ -61,12 +63,12 @@ export default async function ArticlesPage({ params, searchParams }: {
         {/* A phone's results come right under its chips (spec #499, Departs from Figma row 24). */}
         {looks.length > 0 ? (
           <div className={narrowed ? 'max-lg:hidden' : undefined}>
-            <MakeupLooks
-              looks={looks.map(({ id, title, image, video, lensName, productSlug }) => ({
-                id, title: title[locale], image, video, lensName, href: `/${locale}/product/${productSlug}`,
-              }))}
-              allHref={`${articleListPath(locale)}/makeup-looks`}
-              dict={t.makeupLooks}
+            <TvCarousel
+              look="knowledge"
+              title={t.makeupLooksTitle}
+              labels={carouselLabels(dict.common)}
+              playLabel={dict.home.tv.play}
+              items={tvCards(looks, locale)}
             />
           </div>
         ) : null}

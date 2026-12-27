@@ -68,7 +68,7 @@ describe('the sitemap', () => {
   it('holds the pages the spec names, in Vietnamese only', async () => {
     const urls = await listed();
     const fixed = ['home', 'products', 'collection/all-lenses', 'collection/accessories', 'product/aqua-daily-clear', 'articles',
-      'articles/makeup-looks', 'articles/mau-lens-hop-tong-da-vang', 'support', 'support/guides/cach-deo-va-thao-lens',
+      'articles/mau-lens-hop-tong-da-vang', 'support', 'support/guides/cach-deo-va-thao-lens',
       'support/policies/returns-warranty', 'about', 'stores', 'loyalty'];
     expect(urls).toEqual(expect.arrayContaining(fixed.map((path) => `https://example.com/vi/${path}`)));
     expect(urls.filter((url) => !url.startsWith('https://example.com/vi/'))).toEqual([]);
@@ -92,7 +92,7 @@ describe('the sitemap', () => {
     onTestFinished(() => reads.forEach((read) => read.mockRestore()));
     const urls = await listed();
     expect(urls).toContain('https://example.com/vi/support');
-    expect(urls.filter((url) => /\/articles\/(?!makeup-looks$)|\/policies\//.test(url))).toEqual([]);
+    expect(urls.filter((url) => /\/articles\/|\/policies\//.test(url))).toEqual([]);
   });
 
   it('fails whole when a read fails, so the last good one keeps being served', async () => {

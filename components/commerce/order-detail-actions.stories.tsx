@@ -22,7 +22,7 @@ const meta = {
   // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D1, D2, D4); remove it once fixed.
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders/order-seed-4' } } },
   args: {
-    order: { id: 'order-seed-4', code: 'VVM-DELIVERED' }, onOrder: fn(), actions: ['return', 'buy-again'], lines: [], locale: 'vi',
+    order: { id: 'order-seed-4', code: 'VVM-DELIVERED', payment: { method: 'cod', status: 'paid' } }, onOrder: fn(), actions: ['return', 'buy-again'], lines: [], locale: 'vi',
     dict: { buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close },
   },
   loaders: [async () => ({ lines: await withProducts((await mockOrders.get('order-seed-4'))!.lines) })],

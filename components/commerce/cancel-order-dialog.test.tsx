@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { lastToast, resetToasts } from '@/tests/toasts';
 import { CANCEL_NOTE_MAX, CANCEL_REASONS, type Order } from '@/lib/api/schemas/orders';
 import { locales, type Locale } from '@/lib/i18n/config';
+import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { requests, stubOrderApi } from '@/tests/support/order-api';
@@ -13,7 +14,7 @@ import { CancelOrderDialog, RefreshAfterActions, cancelRequestOf, resetAnsweredA
 const refreshMock = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 
-const ORDER = { id: 'order-seed-1', code: 'VVM-SEED0001' };
+const ORDER = { id: 'order-seed-1', code: 'VVM-SEED0001', payment: { method: 'qr', status: 'paid' } } as const;
 
 function Harness({ onCancelled, locale = 'vi' }: { onCancelled: (order: Order) => void; locale?: Locale }) {
   const [open, setOpen] = useState(true);
@@ -42,6 +43,12 @@ describe('CancelOrderDialog', () => {
     expect(dialog().getByText(t.refund)).toBeInTheDocument();
     expect(dialog().getByRole('button', { name: t.keep })).toBeInTheDocument();
     expect(dialog().getByRole('button', { name: t.confirm })).toBeInTheDocument();
+  });
+
+  it.each(paymentMethodTypeSchema.options)('says how a refund works unless the order is paid in cash at the door (%s)', (method) => {
+    const dict = getDictionary('vi');
+    render(<CancelOrderDialog order={{ ...ORDER, payment: { method, status: 'pending' } }} open onOpenChange={() => {}} onCancelled={() => {}} dict={dict.orders.cancel} closeLabel={dict.common.close} />);
+    expect(screen.queryByText(dict.orders.cancel.refund) !== null).toBe(method !== 'cod');
   });
 
   it.each(CANCEL_REASONS)('sends the reason %s to the cancel route and hands the cancelled order back', async (reason) => {

@@ -24,7 +24,7 @@ const meta = {
   // Contrast rule off until the owner rules on the Figma colour contrast of "Bỏ qua", gold text on white (docs/reports/a11y-design-violations.md D1); remove it once fixed.
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen' },
   args: {
-    order: { id: 'order-seed-1', code: CODE }, open: true, onOpenChange: fn(), onCancelled: fn(), dict: t, closeLabel: dict.common.close,
+    order: { id: 'order-seed-1', code: CODE, payment: { method: 'qr', status: 'paid' } }, open: true, onOpenChange: fn(), onCancelled: fn(), dict: t, closeLabel: dict.common.close,
   },
 } satisfies Meta<typeof CancelOrderDialog>;
 
@@ -57,6 +57,20 @@ export const FirstReasonDesktop: Story = { ...desktop, play: firstReason };
 
 /** @summary Use to check the same pop-up on a phone (1355:25985): the 343px pop-up with smaller text and the long second reason on two lines. */
 export const FirstReasonMobile: Story = { ...mobile, play: firstReason };
+
+const cashOnDelivery: Pick<Story, 'args' | 'play'> = {
+  args: { order: { id: 'order-seed-1', code: CODE, payment: { method: 'cod', status: 'pending' } } },
+  play: async () => {
+    await popup();
+    await expect(screen.queryByText(t.refund)).toBeNull();
+  },
+};
+
+/** @summary Use to check the pop-up of a cash-on-delivery order at 1440: no refund box, as nothing was paid (designer answer 36). */
+export const CashOnDeliveryDesktop: Story = { ...desktop, ...cashOnDelivery };
+
+/** @summary Use to check the pop-up of a cash-on-delivery order on a phone: no refund box. */
+export const CashOnDeliveryMobile: Story = { ...mobile, ...cashOnDelivery };
 
 // By keyboard, as a keyboard user reaches it: arrowing onto "Lý do khác" keeps focus on the radio (free to arrow back), and Tab goes to
 // the note. (Picked by pointer, the note takes focus at once: the unit tests hold that case.)

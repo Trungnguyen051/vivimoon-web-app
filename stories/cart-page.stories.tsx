@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { http } from 'msw';
 import type { MswApi } from 'msw-storybook-addon/types';
 import { fail } from '@/.storybook/handlers';
@@ -223,6 +223,22 @@ export const MemberWithLinesMobile: Story = {
     await keepsVoucherRow(context, 102);
   },
 };
+
+/** Opens "Xoá tất cả"'s question; the cart keeps its line until it is answered. */
+const asksToRemoveAll: Story['play'] = async (context) => {
+  await pricedPlay(context);
+  await context.userEvent.click(context.canvas.getByRole('button', { name: dict.cart.removeAll }));
+  const popup = await screen.findByRole('alertdialog', { name: dict.cart.removeAllTitle });
+  await waitFor(() => expect(popup).not.toHaveAttribute('data-starting-style'));
+  await expect(within(popup).getByRole('button', { name: dict.cart.removeAll })).toBeVisible();
+  await expect(useCartStore.getState().lines).toHaveLength(1);
+};
+
+/** @summary "Xoá tất cả" asks first, at 1440: no desktop frame, so the phone's pop-up at the desktop's sizes. */
+export const RemoveAllDesktop: Story = { globals: { viewport: { value: 'desktop' } }, beforeEach: cartOf([lensLine], { user: member }), play: asksToRemoveAll };
+
+/** @summary "Xoá tất cả" asks first on a phone, against `2649:72001`: the bin in a grey circle, the warning and one red button. */
+export const RemoveAllMobile: Story = { globals: { viewport: { value: 'mobile' } }, beforeEach: cartOf([lensLine], { user: member }), play: asksToRemoveAll };
 
 /** @summary A cart whose second line the catalogue no longer sells: "Sản phẩm không còn bán" and the order button off, at 1440 (not drawn; today's behaviour, ADR 0012). */
 export const LineNoLongerSoldDesktop: Story = {

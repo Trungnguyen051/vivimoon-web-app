@@ -616,7 +616,24 @@ describe('CartPage — the list (spec #399)', () => {
     await waitFor(() => expect(track).toHaveBeenCalledWith(expect.objectContaining({ name: 'view_cart' })), { timeout: 2000 });
   };
 
-  it('"Xoá tất cả" empties the cart at once and sends one remove_from_cart with every line, unticked ones too', async () => {
+  /** "Xoá tất cả", then the same words in the pop-up that asks first. */
+  const removeAll = async () => {
+    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: dict.cart.removeAllTitle })).getByRole('button', { name: dict.cart.removeAll }));
+  };
+
+  it('"Xoá tất cả" asks first: closing the pop-up keeps every line and sends nothing', async () => {
+    await priced([lens('Aqua', 'p-aqua-daily-30', 2)]);
+    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    const popup = within(await screen.findByRole('alertdialog', { name: dict.cart.removeAllTitle }));
+    expect(popup.getByText(dict.cart.removeAllBody)).toBeInTheDocument();
+    fireEvent.click(popup.getByRole('button', { name: dict.common.close }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(useCartStore.getState().lines).toHaveLength(1);
+    expect(removes()).toEqual([]);
+  });
+
+  it('"Xoá tất cả", once confirmed, empties the cart and sends one remove_from_cart with every line, unticked ones too', async () => {
     // Hazel was saved at 125.000; the server asks 100.000 a lens. Rosy is unticked, so the server did not price it: its saved price stands.
     // Aqua was saved in dollars: the event is in the server's currency.
     await priced([{ ...lens('Aqua', 'p-aqua-daily-30', 2), currency: 'USD' }, lens('Hazel', 'p-hazel-monthly-brown-30'), lens('Rosy', 'p-rosy-mocha-brown')], ['Rosy']);
@@ -624,7 +641,7 @@ describe('CartPage — the list (spec #399)', () => {
       expect.objectContaining({ item_name: 'Aqua', price: 125_000, quantity: 2 }),
       expect.objectContaining({ item_name: 'Hazel', price: 100_000, quantity: 1 }),
     ] } });
-    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    await removeAll();
     expect(useCartStore.getState().lines).toEqual([]);
     // 2 x 125.000 + 100.000 + 125.000.
     expect(removes()).toEqual([{ name: 'remove_from_cart', params: { currency: 'VND', value: 475_000, items: [
@@ -632,7 +649,7 @@ describe('CartPage — the list (spec #399)', () => {
       expect.objectContaining({ item_name: 'Hazel', price: 100_000, quantity: 1 }),
       expect.objectContaining({ item_name: 'Rosy', price: 125_000, quantity: 1 }),
     ] } }]);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('a line that cannot be bought any more is in no event\'s items, so they add up; removed alone it sends none', async () => {
@@ -641,7 +658,7 @@ describe('CartPage — the list (spec #399)', () => {
     await priced([lens('Ocean', 'v-gone', 3), pair]);
     expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'view_cart', params });
 
-    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    await removeAll();
     expect(removes()).toEqual([{ name: 'remove_from_cart', params }]);
 
     track.mockClear();
@@ -656,7 +673,7 @@ describe('CartPage — the list (spec #399)', () => {
     await screen.findByText('No longer available', {}, { timeout: 2000 });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Ocean' }));
     await waitFor(() => expect(screen.queryByText('No longer available')).not.toBeInTheDocument(), { timeout: 2000 });
-    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    await removeAll();
     expect(removes()).toEqual([{ name: 'remove_from_cart', params }]);
   });
 
@@ -666,7 +683,7 @@ describe('CartPage — the list (spec #399)', () => {
     act(() => useCartStore.setState({ lines: [lens('Ocean', 'p-aqua-daily-30', 3), hazel] }));
     await waitFor(() => expect(screen.queryByText('No longer available')).not.toBeInTheDocument(), { timeout: 2000 });
     act(() => useCartStore.setState({ unticked: ['Ocean', 'Hazel'] }));
-    fireEvent.click(screen.getByRole('button', { name: dict.cart.removeAll }));
+    await removeAll();
     // Hazel was saved at 125.000.
     expect(removes()).toEqual([{ name: 'remove_from_cart', params: { currency: 'VND', value: 475_000, items: [
       expect.objectContaining({ item_name: 'Ocean', price: 125_000, quantity: 3 }),

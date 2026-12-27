@@ -39,7 +39,7 @@ export function CheckoutFormSections({
   shippingError?: string;
   paymentError?: string;
   dict: Dictionary;
-  /** The member's "Chọn từ địa chỉ đã lưu" link and its pop-up, at the right of section 1's heading; a guest has none. */
+  /** The member's "Sổ địa chỉ" link and its pop-up, at the right of section 1's heading; a guest has none. */
   addressBook?: React.ReactNode;
 }) {
   const t = dict.checkout;

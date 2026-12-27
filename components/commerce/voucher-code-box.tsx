@@ -86,7 +86,7 @@ export function VoucherCodeBox({ dict, error, errorText, onApply, onType, varian
       <div className={cn('flex items-center gap-2', wallet && 'max-lg:items-end lg:items-start lg:gap-3')}>
         {wallet ? <div className="flex flex-1 flex-col gap-1.5 lg:gap-2">{field}{errorLine}</div> : field}
         {wallet ? (
-          <Button type="submit" tone="gold" size="sm" className="max-lg:h-11 max-lg:px-6 max-lg:text-body-14 max-lg:disabled:text-body-14 lg:mt-1" disabled={!code.trim()}>{dict.apply}</Button>
+          <Button type="submit" tone="gold" size="sm" className="max-lg:h-11 max-lg:px-6 lg:mt-1" disabled={!code.trim()}>{dict.apply}</Button>
         ) : (
           <Button type="submit" tone="black" size="lg" className="h-12 px-6" disabled={!code.trim()}>{dict.apply}</Button>
         )}

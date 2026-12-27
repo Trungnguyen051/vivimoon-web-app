@@ -38,7 +38,7 @@ function PopoverContent({
   inline?: RefObject<HTMLElement | null>;
   /** Classes of the box that places the panel, for a panel that is cut off at its anchor's edge or fills a phone's screen. */
   positionerClassName?: string;
-  /** Darkens the page behind the panel (Neutral/01 at 60%); a press on it closes. Its props say where it starts, e.g. a `style` with `top`. */
+  /** Darkens the page behind the panel (Neutral/01 at 50%); a press on it closes. Its props say where it starts, e.g. a `style` with `top`. */
   backdrop?: PopoverPrimitive.Backdrop.Props & { className?: string };
 }) {
   // `contents` takes the portal's and the positioner's boxes out of the layout, so the caller's own classes place the panel.
@@ -49,7 +49,7 @@ function PopoverContent({
           data-slot="popover-backdrop"
           {...backdrop}
           className={cn(
-            'fixed inset-0 z-50 bg-neutral-1/60 transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0',
+            'fixed inset-0 z-50 bg-neutral-1/50 transition-opacity duration-base ease-out data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0',
             backdrop.className,
           )}
         />

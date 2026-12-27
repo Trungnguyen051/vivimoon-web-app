@@ -40,7 +40,7 @@ const nothingToFill: NonNullable<Story['beforeEach']> = ({ msw }) => {
  * The whole checkout page as the server renders it (the shipping options come from the mock read), under the route's
  * own padding. The order summary reads `POST /api/cart/price`, the province and ward selects `GET /api/locations` and a
  * member's Address Book `/api/account/addresses`, all from the browser: Mock Service Worker answers them from the house
- * mocks (`.storybook/handlers.ts`). Guest `1097:66580` / `1133:8462`; member `1098:76855` / `1136:11020`.
+ * mocks (`.storybook/handlers.ts`). Guest `1097:66580` / `1133:8462`; member `2649:72700` / `2649:72659`.
  *
  * @summary The whole checkout page for the by-eye check: a guest's and a member's form with one priced lens pair, at 1440 and 375.
  */
@@ -90,7 +90,7 @@ export const GuestWithLinesDesktop: Story = {
   beforeEach: checkingOut(null),
   play: async (context) => {
     await priced(context);
-    await expect(context.canvas.queryByRole('button', { name: dict.addressBook.open })).toBeNull();
+    await expect(context.canvas.queryByRole('button', { name: dict.addressBook.title })).toBeNull();
   },
 };
 
@@ -162,23 +162,23 @@ export const MemberFilledMobile: Story = {
   play: filled,
 };
 
-/** @summary A member with no Address to fill in, at 1440: the empty form with "Chọn từ địa chỉ đã lưu" at the right of section 1. Frame 1098:76855. */
+/** @summary A member with no Address to fill in, at 1440: the empty form with "Sổ địa chỉ" at the right of section 1. Frame 2649:72700. */
 export const MemberWithLinesDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   beforeEach: nothingToFill,
   play: async (context) => {
     await priced(context);
-    await expect(context.canvas.getByRole('button', { name: dict.addressBook.open })).toBeVisible();
+    await expect(context.canvas.getByRole('button', { name: dict.addressBook.title })).toBeVisible();
   },
 };
 
-/** @summary The same on a phone, with "Chọn địa chỉ đã lưu" and no sign-in banner. Frame 1136:11020. */
+/** @summary The same on a phone, with "Sổ địa chỉ" and no sign-in banner. Frame 2649:72659. */
 export const MemberWithLinesMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   beforeEach: nothingToFill,
   play: async (context) => {
     await priced(context);
-    await expect(context.canvas.getByRole('button', { name: dict.addressBook.openShort })).toBeVisible();
+    await expect(context.canvas.getByRole('button', { name: dict.addressBook.title })).toBeVisible();
   },
 };
 
@@ -189,7 +189,7 @@ export const MemberUsesSavedAddressDesktop: Story = {
   play: async (context) => {
     const { canvas, userEvent } = context;
     await priced(context);
-    await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.open }));
+    await userEvent.click(canvas.getByRole('button', { name: dict.addressBook.title }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click((await screen.findAllByRole('button', { name: dict.addressBook.use }))[0]);
     await waitFor(() => expect(dialog).not.toBeVisible());

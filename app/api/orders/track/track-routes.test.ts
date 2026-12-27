@@ -72,11 +72,11 @@ describe('GET /api/orders/track?code=', () => {
     expect((await (await lookup(guest.code)).json()).data.ownedByViewer).toBe(false);
   });
 
-  it.each(paymentStatusSchema.options)('says whether an order whose payment is %s is paid, and nothing else about the payment', async (status) => {
+  it.each(paymentStatusSchema.options)('says nothing of the payment of an order whose payment is %s', async (status) => {
     (await mockOrders.findByCode('VVM-SEED0003'))!.payment.status = status;
     const { data } = await (await lookup('VVM-SEED0003')).json();
-    expect(data.paid).toBe(status === 'paid');
     expect(data).not.toHaveProperty('payment');
+    expect(data).not.toHaveProperty('paid');
   });
 
   it('tolerates a leading #, lowercase and stray spaces', async () => {
@@ -141,13 +141,13 @@ describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
     expect(res.status).toBe(200);
     const body = (await res.text()).normalize('NFC');
     const secrets = [
-      ...RECIPIENT.split(' '), PHONE, PHONE.slice(0, 7), '0987 123 456', '27 Hàng Gai', 'Hoàn Kiếm', '2.5', '3.25', '4.75', '"sph', 'sph.', '"rx',
+      ...RECIPIENT.split(' '), PHONE, PHONE.slice(0, 7), '0987 123 456', '27 Hàng Gai', 'Hoàn Kiếm', 'Hà Nội', '2.5', '3.25', '4.75', '"sph', 'sph.', '"rx',
       'Gọi trước', 'yen@example.vn', '0911222333', code, code.replace('VVM-', ''), vouchers[0].code, 'u-001',
     ];
     expect(secrets.filter((s) => body.includes(s))).toEqual([]);
   });
 
-  it.each(NOT_THE_OWNER)('masks who it is for to %s and shows the products, totals, status and carrier code', async (_who, userId) => {
+  it.each(NOT_THE_OWNER)('says nothing of who it is for to %s and shows the products, totals, status and carrier code', async (_who, userId) => {
     signIn('u-001');
     const full = (await (await lookup(CARRIER_TRACKING_CODE)).json()).data;
     jar.clear();
@@ -155,26 +155,20 @@ describe('GET /api/orders/track?code= by Carrier Tracking Code', () => {
     const { data } = await (await lookup(CARRIER_TRACKING_CODE)).json();
     expect(data).toMatchObject({
       code: 'VVM-********', ownedByViewer: false, status: 'shipped', carrierTrackingCode: CARRIER_TRACKING_CODE, totals: { ...full.totals, appliedVouchers: [] }, placedAt: full.placedAt,
-      address: { recipient: 'L*** H*** Y***', phone: '**** *** 456', province: 'Hà Nội' },
     });
+    expect(data).not.toHaveProperty('address');
     const facts = (l: Record<string, unknown>) => ({ ...l, lineKey: undefined, rx: undefined });
     expect(data.lines.map(facts)).toEqual(full.lines.map(facts));
     // Two lines of one product stay two lines.
     expect(new Set(data.lines.map((l: { lineKey: string }) => l.lineKey)).size).toBe(2);
   });
 
-  it.each([
-    [' Ý  Nhi ', '113', '*** N***', '**** ***'],
-    ['Y\u0301 Nhi', '987123456', '*** N***', '**** *** 456'],
-    ['Lê Yến', '(+84) 987 123 456', 'L*** Y***', '**** *** 456'],
-  ])('masks a guest order nobody has joined to everyone, however the name and phone were typed (%s, %s)', async (recipient, phone, maskedName, maskedPhone) => {
-    const order = (await mockOrders.findByCode(code))!;
-    delete order.userId;
-    order.address = { ...order.address, recipient, phone };
+  it('says nothing of who a guest order nobody has joined is for, to anyone', async () => {
+    delete (await mockOrders.findByCode(code))!.userId;
     signIn('u-001');
     const { data } = await (await lookup(CARRIER_TRACKING_CODE)).json();
     expect(data.ownedByViewer).toBe(false);
-    expect(data.address).toEqual({ recipient: maskedName, phone: maskedPhone, province: 'Hà Nội' });
+    expect(data).not.toHaveProperty('address');
   });
 
   it('keeps the Order Code a bearer secret: a visitor holding it reads the whole public order', async () => {

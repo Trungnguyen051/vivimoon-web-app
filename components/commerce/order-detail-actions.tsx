@@ -14,7 +14,7 @@ import { isPlainClick } from '@/lib/utils/plain-click';
 import { contactHotline, contactZalo } from '@/lib/support/contact-channels';
 import { cn } from '@/lib/utils/cn';
 import type { HistoryLine } from './history-lines';
-import { CancelOrderDialog, useReceived, type CancelDict, type ReceivedDict } from './cancel-order-dialog';
+import { CancelOrderDialog, useReceived, type CancelDict, type CancellableOrder, type ReceivedDict } from './cancel-order-dialog';
 import { useBuyAgain } from './use-buy-again';
 
 /** The order the actions are drawn in (spec #425): the page draws what the order allows, in this order, and holds no status rule. */
@@ -65,7 +65,7 @@ function ReturnDialog({ open, onOpenChange, dict }: { open: boolean; onOpenChang
  * @summary The order detail's action buttons: a sticky bar on a phone, right-aligned on desktop, with the "Hoàn hàng" pop-up.
  */
 export function OrderDetailActions({ order, actions, lines, locale, dict, onOrder }: {
-  order: { id: string; code: string }; actions: OrderAction[]; lines: HistoryLine[]; locale: Locale; dict: OrderDetailActionsDict;
+  order: CancellableOrder; actions: OrderAction[]; lines: HistoryLine[]; locale: Locale; dict: OrderDetailActionsDict;
   /** Gets the order a cancel or "Đã nhận được hàng" answered, so the view shows it where it is. */
   onOrder: (order: Order) => void;
 }) {

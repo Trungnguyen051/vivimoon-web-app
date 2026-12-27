@@ -62,7 +62,9 @@ export function VoucherCard({
       <VoucherCodeBox dict={t} error={error} onApply={pick} onType={onClearError} />
       {vouchers.length > 0 ? (
         // The row scrolls, not the group: Base UI would scroll a group to its picked radio as the page loads.
-        <div className="-mr-4 overflow-x-auto lg:-mr-6">
+        // The scrollbar under the tickets (`2649:71612`, `2649:71596`) shows on hover and while scrolling (designer, 27 Dec);
+        // a touch screen has no hover, and shows its own only while it scrolls.
+        <div className="-mr-4 overflow-x-auto pb-3.5 [scrollbar-color:var(--color-neutral-5)_transparent] [scrollbar-width:thin] [@media(hover:hover)]:[&:not(:hover,:focus-within)]:[scrollbar-color:transparent_transparent] lg:-mr-6">
           <RadioGroup aria-label={t.list} value={applied ?? null} onValueChange={pick} className="flex w-max gap-2 pr-4 lg:pr-6">
             {vouchers.map((v) => (
               <div key={v.code} className="w-[280px] shrink-0 lg:w-[342px]">
@@ -73,7 +75,7 @@ export function VoucherCard({
         </div>
       ) : loading ? (
         // Each the size of a ticket in the row above.
-        <div className="-mr-4 flex gap-2 overflow-hidden lg:-mr-6">
+        <div className="-mr-4 flex gap-2 overflow-hidden pb-3.5 lg:-mr-6">
           {[1, 2, 3].map((n) => <Skeleton key={n} className="h-25.5 w-[280px] shrink-0 rounded-2xl lg:h-33.5 lg:w-[342px]" />)}
         </div>
       ) : null}

@@ -89,15 +89,14 @@ export const NotFoundMobile: Story = {
   play: async ({ canvas }) => expectNotFound(canvas),
 };
 
-const STEPS_DESKTOP = ['Chờ xác nhận', 'Đang đóng gói', 'Đang giao', 'Đã giao'];
-const STEPS_MOBILE = ['Đã đặt hàng', 'Đã thanh toán', 'Đang đóng gói', 'Đang giao', 'Đã nhận'];
+const STEPS = ['Chờ xác nhận', 'Đang đóng gói', 'Đang giao', 'Đã giao'];
 
-/** What both widths show the order's owner: the code, the steps as `steps`, one button to the order's own page and no Order Actions. */
-async function expectFound({ args, canvas, canvasElement, loaded }: PlayContext, steps: string[], button: string) {
+/** What both widths show the order's owner: the code, the four steps, one button to the order's own page and no Order Actions. */
+async function expectFound({ args, canvas, canvasElement, loaded }: PlayContext, button: string) {
   await expect(canvas.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: loaded.order.code }) })).toBeVisible();
   await expect(canvas.getByRole('textbox', { name: t.code })).toHaveValue(args.code);
   const timeline = canvas.getByRole('list', { name: dict.orderDetail.status });
-  await expect([...timeline.children].filter((li) => (li as HTMLElement).offsetParent !== null).map((li) => (li as HTMLElement).innerText.trim())).toEqual(steps);
+  await expect([...timeline.children].filter((li) => (li as HTMLElement).offsetParent !== null).map((li) => (li as HTMLElement).innerText.trim())).toEqual(STEPS);
   const link = canvas.getByRole('link', { name: button });
   await expect(link).toHaveAttribute('href', `/vi/account/orders/${loaded.order.id}`);
   await expect(getComputedStyle(link).backgroundColor).toBe('rgb(153, 126, 79)');
@@ -115,17 +114,17 @@ export const FoundDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   args: { code: 'VVM-SEED0003', viewer: 'u-001' },
   play: async (context) => {
-    const { result } = await expectFound(context, STEPS_DESKTOP, 'Chi tiết đơn hàng');
+    const { result } = await expectFound(context, 'Chi tiết đơn hàng');
     await expect(Math.round(result.width)).toBe(800);
   },
 };
 
-/** @summary Use for the owner's found order on a phone (`1138:11786`): five steps, "Xem chi tiết đơn hàng" full width under the cards. */
+/** @summary Use for the owner's found order on a phone (`1138:11786`): four steps, "Xem chi tiết đơn hàng" full width under the cards. */
 export const FoundMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   args: { code: 'VVM-SEED0002', viewer: 'u-001' },
   play: async (context) => {
-    const { link, result } = await expectFound(context, STEPS_MOBILE, 'Xem chi tiết đơn hàng');
+    const { link, result } = await expectFound(context, 'Xem chi tiết đơn hàng');
     await expect(Math.round(link.width)).toBe(Math.round(result.width));
   },
 };
@@ -157,8 +156,8 @@ export const CancelledMobile: Story = {
 const delivery = (canvas: PlayContext['canvas'], label: string) => canvas.getByText(label, { selector: 'dt' }).nextElementSibling;
 
 /** What the owner sees by the carrier's code: the same as by their Order Code, the delivery details in full. */
-async function expectOwnerByCarrierTrackingCode(context: PlayContext, steps: string[], button: string) {
-  await expectFound(context, steps, button);
+async function expectOwnerByCarrierTrackingCode(context: PlayContext, button: string) {
+  await expectFound(context, button);
   const { canvas, loaded: { order } } = context;
   await expect(delivery(canvas, dict.orderDetail.recipient)).toHaveTextContent(order.address.recipient);
   await expect(delivery(canvas, dict.orderDetail.address)).toHaveTextContent('12 Lê Lợi, Bến Nghé, Hồ Chí Minh');
@@ -168,23 +167,21 @@ async function expectOwnerByCarrierTrackingCode(context: PlayContext, steps: str
 export const OwnerByCarrierTrackingCodeDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   args: { code: CARRIER_TRACKING_CODE, viewer: 'u-001' },
-  play: async (context) => expectOwnerByCarrierTrackingCode(context, STEPS_DESKTOP, 'Chi tiết đơn hàng'),
+  play: async (context) => expectOwnerByCarrierTrackingCode(context, 'Chi tiết đơn hàng'),
 };
 
 /** @summary Use for the owner who typed the carrier's code on a phone: the whole order and its button (`1138:11786`). */
 export const OwnerByCarrierTrackingCodeMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   args: { code: CARRIER_TRACKING_CODE, viewer: 'u-001' },
-  play: async (context) => expectOwnerByCarrierTrackingCode(context, STEPS_MOBILE, 'Xem chi tiết đơn hàng'),
+  play: async (context) => expectOwnerByCarrierTrackingCode(context, 'Xem chi tiết đơn hàng'),
 };
 
-/** What both widths show anyone else who typed the carrier's code: who it is for masked, the province alone, no button; the rest in full. */
+/** What both widths show anyone else who typed the carrier's code: nothing of who it is for, no button; the rest in full. */
 async function expectMasked({ canvas, loaded: { order } }: PlayContext) {
   const words = dict.orderDetail;
   await expect(canvas.getByRole('heading', { level: 2, name: 'Đơn hàng #VVM-********' })).toBeVisible();
-  await expect(delivery(canvas, words.recipient)).toHaveTextContent(/^N\*\*\* T\*\*\* M\*\*\*$/);
-  await expect(delivery(canvas, words.phone)).toHaveTextContent(/^\*\*\*\* \*\*\* 678$/);
-  await expect(delivery(canvas, words.address)).toHaveTextContent(/^Hồ Chí Minh$/);
+  for (const label of [words.recipient, words.phone, words.address]) await expect(canvas.queryByText(label, { selector: 'dt' })).toBeNull();
   await expect(delivery(canvas, words.carrierTrackingCode)).toHaveTextContent(CARRIER_TRACKING_CODE);
   await expect(canvas.getByRole('list', { name: words.status })).toBeVisible();
   await expect(canvas.getAllByText(/^x\d+$/)).toHaveLength(order.lines.length);
@@ -192,14 +189,14 @@ async function expectMasked({ canvas, loaded: { order } }: PlayContext) {
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 }
 
-/** @summary Use for someone who typed the code on a parcel that is not theirs, at 1440. No frame draws it (designer question 26). */
+/** @summary Use for someone who typed the code on a parcel that is not theirs, at 1440. No frame draws it (designer answer 26). */
 export const MaskedDesktop: Story = {
   globals: { viewport: { value: 'desktop' } },
   args: { code: CARRIER_TRACKING_CODE, viewer: null },
   play: expectMasked,
 };
 
-/** @summary Use for someone who typed the code on a parcel that is not theirs, on a phone. No frame draws it (designer question 26). */
+/** @summary Use for someone who typed the code on a parcel that is not theirs, on a phone. No frame draws it (designer answer 26). */
 export const MaskedMobile: Story = {
   globals: { viewport: { value: 'mobile' } },
   args: { code: CARRIER_TRACKING_CODE, viewer: null },

@@ -12,7 +12,7 @@ export const revalidate = 3600;
 
 /** The listed pages that no resource names. `tests/sitemap.test.ts` fails when a page with a canonical address is missing. */
 const FIXED_PATHS = [
-  '/home', '/products', '/collection/accessories', '/articles', '/articles/makeup-looks', '/support', '/about', '/stores', '/loyalty',
+  '/home', '/products', '/collection/accessories', '/articles', '/support', '/about', '/stores', '/loyalty',
 ];
 
 /**

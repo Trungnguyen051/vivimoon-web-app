@@ -9,12 +9,16 @@ import { DISPLAY_STATUS } from '@/lib/orders/display-status';
 import { shippingMethodName } from '@/lib/orders/shipping-method-name';
 import { formatDate, formatPhone } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { addressLine } from './address-book-list';
 import { CartTotals } from './cart-totals';
 import { cartLineOf } from './history-cart-line';
 import type { HistoryLine } from './history-lines';
 import { OrderBackLink, OrderDetailActions } from './order-detail-actions';
 import { OrderStatusPill } from './order-status-pill';
-import { OrderStatusTimeline, type OrderPlace } from './order-status-timeline';
+import { OrderStatusTimeline } from './order-status-timeline';
+
+/** Where an order is drawn in full: the member's detail (`1295:28765`, `1355:25857`) or the tracking result (`1075:1526`, `2301:66689`). */
+type OrderPlace = 'detail' | 'tracking';
 
 /** A card of the detail: bordered, shadowed from desktop (`Card/1`); the phone's status and delivery cards are flat and 16px round. */
 const CARD = 'overflow-clip border border-neutral-5 bg-white';
@@ -51,8 +55,8 @@ export function OrderHeading({ as: Title, order, dict }: { as: 'h1' | 'h2' | 'p'
 /**
  * One order in full, as the member's detail (`1295:28765`, `1355:25857`) and the tracking result (`1075:1526`, `2301:66689`) show it: the
  * code, the date and the status pill, then the cards "Trạng thái đơn hàng", "Sản phẩm" with the totals and "Thông tin giao hàng". The two
- * differ in the back link and the Order Actions (the detail's), the one button to the order's full page (the tracking result's, for its
- * owner) and the timeline's steps. It takes the read and its catalogue lines as props (`withProducts`), so a story renders it with mock
+ * differ in the back link and the Order Actions (the detail's) and the one button to the order's full page (the tracking result's, for its
+ * owner). It takes the read and its catalogue lines as props (`withProducts`), so a story renders it with mock
  * data, and holds no status rule: the detail's buttons are the `actions` the member's read carries, the tracking result's is `ownedByViewer`.
  * To show a cancel or a received in place wrap it in `OrderDetail`, which holds the answered order.
  *
@@ -85,10 +89,12 @@ export function OrderDetailView(props: {
   const status = DISPLAY_STATUS[order.status];
   const { address, totals } = order;
   const delivery: { id: string; label: string; value: string | undefined; className?: string }[] = [
-    { id: 'recipient', label: t.recipient, value: address.recipient },
-    { id: 'phone', label: t.phone, value: formatPhone(address.phone) },
-    // A masked read carries the province only.
-    { id: 'address', label: t.address, value: [address.line1, address.ward, address.province].filter(Boolean).join(', ') },
+    // Absent from a masked read, which says nothing of who the order is for (ADR-0022).
+    ...(address ? [
+      { id: 'recipient', label: t.recipient, value: address.recipient },
+      { id: 'phone', label: t.phone, value: formatPhone(address.phone) },
+      { id: 'address', label: t.address, value: addressLine(address) },
+    ] : []),
     { id: 'shipping', label: t.shippingMethod, value: order.shippingMethod && shippingMethodName(order.shippingMethod, dict) },
     // Desktop draws no "Nền tảng": its layer is hidden (`1295:28975`), a phone draws it above the waybill (`1355:25956`).
     ...(order.salesChannel ? [{ id: 'channel', label: t.salesChannel, value: order.salesChannel, className: 'lg:hidden' }] : []),
@@ -107,7 +113,7 @@ export function OrderDetailView(props: {
       {drawsSteps(order.status) ? (
         <section data-arrive aria-labelledby="order-status" className={cn(CARD, 'rounded-2xl p-4 lg:rounded-[20px] lg:px-8 lg:pt-5 lg:pb-8 lg:shadow-card-1')}>
           <h2 id="order-status" className={cn(CARD_TITLE, 'pb-3', spacing.statusTitle)}>{t.status}</h2>
-          <OrderStatusTimeline place={place} status={order.status} paid={place === 'tracking' && order.paid} dict={dict} />
+          <OrderStatusTimeline status={order.status} dict={dict} />
         </section>
       ) : null}
 

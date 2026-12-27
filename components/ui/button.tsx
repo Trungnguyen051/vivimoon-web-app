@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils/cn"
  * The kit's Device property is not a prop — each size is its Mobile look below `lg` and its
  * Desktop look from `lg`. The kit's "Disable" colour is the `disabled` state, not a tone.
  *
- * Built as drawn (ADR-0027), including two kit quirks listed for the designer: on mobile, gold
- * buttons set larger text than the other tones, and only the Big gold solid carries the shadow.
+ * Built as drawn (ADR-0027), including a kit quirk listed for the designer: only the Big gold solid
+ * carries the shadow. On mobile every tone writes Big at 16px and Small at 14px (designer, 27 Dec), also
+ * where the kit still draws the small black and white outlines at 12px (`504:4196`, `504:2508`).
  *
  * `ghost` and the `xs` / `icon*` sizes are not in the kit and stay as token-styled extras.
  */
@@ -34,8 +35,8 @@ const disabled = {
 } as const
 
 const sizes = {
-  lg: "h-11 gap-2 px-6 text-body-14 lg:h-13 lg:text-body-18 [&_svg:not([class*='size-'])]:size-6",
-  sm: "h-8 gap-1 px-4 text-body-12 lg:h-10 lg:gap-2 lg:text-body-16 [&_svg:not([class*='size-'])]:size-5 lg:[&_svg:not([class*='size-'])]:size-6",
+  lg: "h-11 gap-2 px-6 text-body-16 lg:h-13 lg:text-body-18 [&_svg:not([class*='size-'])]:size-6",
+  sm: "h-8 gap-1 px-4 text-body-14 lg:h-10 lg:gap-2 lg:text-body-16 [&_svg:not([class*='size-'])]:size-5 lg:[&_svg:not([class*='size-'])]:size-6",
 } as const
 
 const buttonTones = ["gold", "black", "white", "red"] as const
@@ -67,10 +68,6 @@ const buttonVariants = cva(
         { variant: "solid" as const, tone, class: solid[tone] },
         { variant: "outline" as const, tone, class: outline[tone] },
       ]),
-      // Gold sets larger text on mobile than the other tones (kit quirk); the kit's Disable
-      // colour keeps the smaller size, so a disabled gold button drops back to it.
-      { variant: ["solid", "outline"], tone: "gold", size: "lg", class: "text-body-16 max-lg:disabled:text-body-14 lg:text-body-18" },
-      { variant: ["solid", "outline"], tone: "gold", size: "sm", class: "text-body-14 max-lg:disabled:text-body-12 lg:text-body-16" },
       // Only the Big gold solid carries the Primary Button shadow.
       { variant: "solid", tone: "gold", size: "lg", class: "shadow-primary-button" },
       // A link is text: no box, Body 16/18 Big and 14/16 Small.

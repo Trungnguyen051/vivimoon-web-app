@@ -74,7 +74,7 @@ export function ProvinceWardSelect({
     );
   };
   return (
-    <div className={className}>
+    <div data-slot="place" className={className}>
       <div className={cn('grid grid-cols-2 gap-4', stacked && 'max-lg:grid-cols-1')}>
         {one('province', province, provinces, provincesLoading || failed, provincePlaceholder ?? t.locations.selectProvince, (p) => {
           if (p === province) return;

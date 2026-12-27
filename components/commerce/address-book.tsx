@@ -14,16 +14,18 @@ import type {
 } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
+import { cn } from '@/lib/utils/cn';
 import { showToast } from '@/features/toast/toast-store';
 import { useLocations } from '@/features/locations/use-locations';
 import { AddressForm, type AddressFieldName } from './address-form';
 import { AddressBookList } from './address-book-list';
 import { useDesktop } from './use-desktop';
 
-// Both halves of the phone footer are equal (1136:11153): 24px of padding would let the longer label push its half wider.
-const footerButton = 'max-lg:flex-1 max-lg:px-3';
+// Both halves of the phone's edit footer are equal (1136:11153): 24px of padding would let the longer label push its half wider.
+const footerButton = 'max-lg:h-12 max-lg:flex-1 max-lg:px-3';
 type View = { kind: 'list' } | { kind: 'form'; address?: SavedAddress };
-const FIELDS = ['recipient', 'phone', 'line1', 'ward', 'province'] as const;
+/** In the order they sit on the form: the first one with an error is the one focused. */
+const FIELDS = ['recipient', 'phone', 'email', 'province', 'ward', 'line1'] as const;
 const EMPTY: AddressCreate = {
   recipient: '',
   phone: '',
@@ -53,14 +55,12 @@ export function AddressBookForm({
   onChanged: (list: AddressList) => void;
   /**
    * Where the account page's frames (`1297:30926`, `1297:31072`, `1357:27166`, `1357:27320`) differ from checkout's (`1098:78433`,
-   * `1136:11153`): "Huỷ" and the button label on add, the delete confirm, gold buttons and no email on a phone; `onCancel` is its "Huỷ".
+   * `1136:11153`): "Huỷ" and the button label on add, the delete confirm and no email on a phone; `onCancel` is its "Huỷ".
    */
   account?: { onCancel: () => void };
 }) {
   const t = dict.addressBook;
   const desktop = useDesktop();
-  // The account frames draw "Huỷ" and "Xoá địa chỉ" red on desktop and gold on a phone; checkout's are red on both.
-  const quietTone = account && !desktop ? 'gold' : 'red';
   // Drawn by every edit frame but the account's phone one; where it is not shown it is not sent, so a saved one stays.
   const showEmail = Boolean(address && (desktop || !account));
   const [confirming, setConfirming] = useState(false);
@@ -114,14 +114,23 @@ export function AddressBookForm({
     event.preventDefault();
     const next: Partial<Record<AddressFieldName, string>> = {};
     for (const key of FIELDS)
-      if (!values[key].trim()) next[key] = dict.checkout.errors.required;
+      if (key !== 'email' && !values[key].trim()) next[key] = dict.checkout.errors.required;
     if (!next.phone && !isPhone(values.phone))
       next.phone = dict.checkout.errors.invalidPhone;
     const { email = '', ...fields } = values;
     if (showEmail && email && !savedAddressSchema.shape.email.safeParse(email).success)
       next.email = dict.checkout.errors.invalidEmail;
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    const wrong = FIELDS.find((key) => next[key]);
+    if (wrong) {
+      // Note 1297:31595: the form goes to the first field with an error.
+      const field = document.getElementById(`book-${wrong}`);
+      field?.scrollIntoView?.({ block: 'center' });
+      // A select that is off cannot take the focus: "Thử lại" does after a failed read, the province while its wards load.
+      const target = field?.matches(':disabled') ? field.closest('[data-slot="place"]')?.querySelector<HTMLElement>('button:enabled') : field;
+      target?.focus({ preventScroll: true });
+      return;
+    }
     const sent = showEmail ? { ...fields, email } : fields;
     const promote = makeDefault && !address?.isDefault;
     void run(
@@ -152,47 +161,50 @@ export function AddressBookForm({
     <form
       onSubmit={save}
       noValidate
-      className="flex shrink-0 flex-col gap-3 lg:gap-6"
+      className="flex min-h-0 flex-col gap-3 lg:gap-6"
     >
-      {failure ? (
-        <Alert variant="destructive">
-          <AlertDescription>{failure}</AlertDescription>
-        </Alert>
-      ) : null}
-      <AddressForm
-        showEmail={showEmail}
-        // The phone edit frames (1136:11153, 1357:27320) write no " *"; the add view does.
-        marks={!address}
-        provincePlaceholder={account && !desktop ? dict.addresses.selectProvinceShort : undefined}
-        values={values}
-        errors={errors}
-        dict={dict}
-        idPrefix="book-"
-        onChange={(field, value) =>
-          setValues((v) => ({ ...v, [field]: value }))
-        }
-        locations={{
-          provinces: locations.provinces,
-          wards: locations.wards,
-          provincesLoading: locations.provincesLoading,
-          wardsLoading: locations.wardsLoading,
-          failed: locations.failed,
-          onRetry: locations.retry,
-        }}
-      />
-      <label className="text-body-14 text-neutral-1 lg:text-body-16 flex items-center gap-2">
-        <Checkbox
-          // The desktop edit frames (1098:78433, 1297:31072) draw it round.
-          className={address ? 'lg:rounded-full' : undefined}
-          checked={makeDefault}
-          disabled={address?.isDefault}
-          onCheckedChange={setMakeDefault}
+      {/* The fields scroll; the buttons under them stay in sight (note 1357:27644). The side padding keeps a focus ring whole. */}
+      <div className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1 lg:gap-6">
+        {failure ? (
+          <Alert variant="destructive">
+            <AlertDescription>{failure}</AlertDescription>
+          </Alert>
+        ) : null}
+        <AddressForm
+          showEmail={showEmail}
+          // The phone edit frames (1136:11153, 1357:27320) write no " *"; the add view does.
+          marks={!address}
+          provincePlaceholder={account && !desktop ? dict.addresses.selectProvinceShort : undefined}
+          values={values}
+          errors={errors}
+          dict={dict}
+          idPrefix="book-"
+          onChange={(field, value) =>
+            setValues((v) => ({ ...v, [field]: value }))
+          }
+          locations={{
+            provinces: locations.provinces,
+            wards: locations.wards,
+            provincesLoading: locations.provincesLoading,
+            wardsLoading: locations.wardsLoading,
+            failed: locations.failed,
+            onRetry: locations.retry,
+          }}
         />
-        {t.setDefault}
-      </label>
-      <div className="flex gap-3 lg:justify-end lg:gap-2.5">
+        <label className="text-body-14 text-neutral-1 lg:text-body-16 flex items-center gap-2">
+          <Checkbox
+            // The desktop edit frames (1098:78433, 1297:31072) draw it round.
+            className={address ? 'lg:rounded-full' : undefined}
+            checked={makeDefault}
+            disabled={address?.isDefault}
+            onCheckedChange={setMakeDefault}
+          />
+          {t.setDefault}
+        </label>
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-3 lg:justify-end lg:gap-2.5">
         {account && !address ? (
-          <Button type="button" variant="outline" tone={quietTone} size="lg" className={footerButton} onClick={account.onCancel}>
+          <Button type="button" variant="outline" tone="red" size="lg" className="max-lg:h-12" onClick={account.onCancel}>
             {dict.addresses.cancel}
           </Button>
         ) : null}
@@ -200,7 +212,7 @@ export function AddressBookForm({
           <Button
             type="button"
             variant="outline"
-            tone={quietTone}
+            tone="red"
             size="lg"
             disabled={busy}
             className={footerButton}
@@ -274,7 +286,8 @@ function AddressBookContent({
       <DialogTitle className="text-title-24 lg:text-title-32">
         {title}
       </DialogTitle>
-      <div className="flex min-h-0 flex-col overflow-y-auto">
+      {/* The form scrolls its own fields. */}
+      <div className={cn('flex min-h-0 flex-col', view.kind === 'list' && 'overflow-y-auto')}>
         {view.kind === 'form' ? (
           <AddressBookForm
             key={view.address?.id ?? 'new'}
@@ -323,7 +336,7 @@ function AddressBookContent({
 }
 
 /**
- * The Address Book pop-up (Figma 1098:76839 and 1136:10999): the member's saved Addresses, with add, edit,
+ * The Address Book pop-up (Figma 1098:76839 and 1434:29077): the member's saved Addresses, with add, edit,
  * set-default and delete in the same pop-up. "Sử dụng" hands the Address to `onUse` and closes; saving or
  * deleting returns to the list with a toast. Reads and writes `/api/account/addresses`. Built once for checkout
  * and the account pages; a delete here acts at once, the account page's edit pop-up asks first (ADR 0038).

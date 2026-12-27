@@ -88,11 +88,11 @@ One of the five names an Order shows on its pill and its tab in the order histor
 _Avoid_: Tab status, status group
 
 **Order Lookup**:
-The public Track Order page: an Order Code or a Carrier Tracking Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link. By the Order Code anyone sees the whole Order; by the Carrier Tracking Code only the signed-in member who owns it does, and anyone else sees who it is for masked (ADR-0022). It draws no Order Actions: the signed-in member who owns the Order gets one link to its order detail, anyone else none (ADR-0039).
+The public Track Order page: an Order Code or a Carrier Tracking Code in, the Order shown inline — or "not found" — out. No phone/email, no emailed link. By the Order Code anyone sees the whole Order; by the Carrier Tracking Code only the signed-in member who owns it does, and anyone else sees nothing of who it is for (ADR-0022). It draws no Order Actions: the signed-in member who owns the Order gets one link to its order detail, anyone else none (ADR-0039).
 _Avoid_: Tracking link, track request
 
 **Carrier Tracking Code**:
-The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present only once the Order has shipped. Distinct from the Order Code: it is printed on the parcel, so it is not a secret. Order Lookup takes it too, and masks the Order for anyone but its owner (ADR-0022).
+The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present only once the Order has shipped. Distinct from the Order Code: it is printed on the parcel, so it is not a secret. Order Lookup takes it too, and hides who the Order is for from anyone but its owner (ADR-0022).
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:
@@ -188,13 +188,13 @@ How long an Article takes to read, counted from its body at the point of display
 _Avoid_: Read length, duration
 
 **Makeup Look**:
-One finished makeup look shown on camera, captioned with the lens worn in it. Makeup Looks sit on the Knowledge index because a shopper judging a lens is judging it on a face, not on a product shot. Distinct from VIVIMOON TV: a Makeup Look leads with the look and mentions the lens, where VIVIMOON TV leads with the product.
+One finished makeup look shown on camera, over the lens worn in it. Makeup Looks sit on the Knowledge index because a shopper judging a lens is judging it on a face, not on a product shot. It is drawn as a VIVIMOON TV clip is: the lens's name and tags in a strip that opens the lens. What differs is where it stands and who picks it, not its card.
 
-A Makeup Look has a picture, may carry a short portrait video that plays inside its card, one card at a time, and its caption opens the lens it wears. One with no video shows its picture with no play control: a control that plays nothing misrepresents the content more than a still does.
+A Makeup Look has a picture and may carry a short portrait video that plays inside its card, one card at a time. One with no video shows its picture with no play control: a control that plays nothing misrepresents the content more than a still does.
 _Avoid_: Look video, tutorial, VIVIMOON TV (a different band — see below)
 
 **VIVIMOON TV**:
-Products Home's video strip, where each card merchandises one Product — its title is the product's name and its tags are the product's attributes. Distinct from a Makeup Look, which is organised around the look rather than around the thing being sold. Products Home's other "Makeup look" row is a third thing again: still images that open filtered collections, a browsing entry point rather than video.
+Products Home's video strip, where each card merchandises one Product — its title is the product's name and its tags are the product's attributes. A Makeup Look has the same card, on the Knowledge index. Products Home's other "Makeup look" row is a third thing again: still images that open filtered collections, a browsing entry point rather than video.
 _Avoid_: Video carousel, product videos (ambiguous with Makeup Look)
 
 **Color Family**:

@@ -108,16 +108,6 @@ describe('OrderDetailView timeline', () => {
     expect(states).toEqual([...Array(done).fill('done'), 'current', ...Array(3 - done).fill('upcoming')]);
   });
 
-  it('has four steps, the last "Đã nhận" on desktop and "Đã giao" on a phone', async () => {
-    await renderView(order());
-    const steps = within(stepList()).getAllByRole('listitem');
-    expect(steps).toHaveLength(4);
-    const last = steps[3];
-    expect(within(last).getByText(dict.orderDetail.receivedStep)).toHaveClass('max-lg:hidden');
-    expect(within(last).getByText(dict.orders.display.delivered)).toHaveClass('lg:hidden');
-    expect(steps.slice(0, 3).map((s) => s.textContent)).toEqual([dict.orders.display.pending, dict.orders.display.packing, dict.orders.display.shipping]);
-  });
-
   it('has no payment step, whatever the order was paid with', async () => {
     await renderView(order({ payment: { method: 'cod', status: 'pending' } }));
     expect(screen.queryByText(/thanh toán/i, { selector: 'li *' })).not.toBeInTheDocument();
@@ -213,20 +203,14 @@ describe('OrderDetailView delivery card', () => {
 
 // What someone who typed the parcel's code gets (ADR-0022, amended): the same view, drawing the strings it is sent.
 describe('OrderDetailView of a masked read', () => {
-  const field = (dict: ReturnType<typeof getDictionary>, id: 'recipient' | 'phone' | 'address') =>
-    screen.getByText(dict.orderDetail[id], { selector: 'dt' }).nextElementSibling!.textContent;
-
-  it.each(locales)('draws masked words as sent, the province alone and a line without powers, in %s', async (locale) => {
+  it.each(locales)('draws the masked code as sent, no recipient, phone or address, and a line without powers, in %s', async (locale) => {
     const dict = getDictionary(locale);
-    const { recipient, phone, province } = { recipient: 'N*** H***', phone: '*******000', province: 'TP.HCM' };
     const [line] = order().lines;
-    await renderTracking({
-      code: 'VVM-********', address: { recipient, phone, province }, lines: [{ ...line, purchaseUnit: 'pair' }],
-    }, locale);
+    await renderTracking({ code: 'VVM-********', address: undefined, lines: [{ ...line, purchaseUnit: 'pair' }] }, locale);
     expect(screen.getByRole('heading', { level: 2, name: fill(dict.orders.card.code, { code: 'VVM-********' }) })).toBeInTheDocument();
-    expect(field(dict, 'recipient')).toBe(recipient);
-    expect(field(dict, 'phone')).toBe(phone);
-    expect(field(dict, 'address')).toBe(province);
+    const { recipient, phone, address, shippingMethod, carrierTrackingCode } = dict.orderDetail;
+    for (const label of [recipient, phone, address]) expect(screen.queryByText(label, { selector: 'dt' })).not.toBeInTheDocument();
+    for (const label of [shippingMethod, carrierTrackingCode]) expect(screen.getByText(label, { selector: 'dt' })).toBeInTheDocument();
     // The line's own words: its name and its count, with nothing between them.
     const words = [...screen.getByText('x1').parentElement!.children].map((el) => el.textContent);
     expect(words).toEqual(['', 'x1']);
@@ -341,12 +325,6 @@ describe('OrderDetailView on the tracking result', () => {
       expect(screen.getByRole('link')).toHaveAttribute('href', '/vi/account/orders/o1');
       cleanup();
     }
-  });
-
-  it.each([[true, 'done'], [false, 'upcoming'], [undefined, 'upcoming']])('ticks "Đã thanh toán" from the order\'s `paid` (%s)', async (paid, state) => {
-    const { paidStep } = getDictionary('vi').orderDetail;
-    await renderTracking({ status: 'shipped', paid });
-    expect(screen.getByText(paidStep).closest('li')).toHaveAttribute('data-state', state);
   });
 });
 

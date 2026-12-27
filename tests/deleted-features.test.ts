@@ -76,6 +76,8 @@ const DELETED_NAMES = [
   'backToIndex', 'browseAll',
   // The Knowledge list (#503): the old index's layout rule, its cards and the byline they wrote.
   'knowledgeIndexLayout', 'articleDateline', 'ArticleCards', 'article-cards',
+  // The designer's answers (#311): the Knowledge list's own Makeup Looks section, now the VIVIMOON TV carousel, and the "Đã thanh toán" step.
+  'MakeupLooks', 'makeupLookSchema', 'paidStep',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

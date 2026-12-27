@@ -44,15 +44,11 @@ const MOVES = [
   },
   {
     name: 'Article to Knowledge', isBrief: true, from: '/vi/articles/mau-lens-hop-tong-da-vang', to: '/vi/articles', onward: HOME,
-    parts: 'main [class*="lg:w-70.5"]:first-child, main .grid-cols-3 > :first-child, main .divide-y > :first-child', sides: 3, isPhoneStill: true, rising: ['single parts'],
+    parts: 'main [class*="lg:w-[calc((100%-36px)/4)]"]:first-child, main .grid-cols-3 > :first-child, main .divide-y > :first-child', sides: 3, isPhoneStill: true, rising: ['single parts'],
   },
   {
     name: 'Knowledge to Article', isBrief: true, needsNoFade: true, from: '/vi/articles', to: '/vi/articles/lens-khoa-am-hay-lens-cho-mat-tho', onward: CRUMB,
     parts: 'main h1, main .max-w-200', sides: 3, rising: ['cards'],
-  },
-  {
-    name: 'Knowledge to Makeup Looks', isBrief: true, needsNoFade: true, isPhoneOnly: true, from: '/vi/articles', to: '/vi/articles/makeup-looks', onward: HOME,
-    parts: 'main, main .pb-34', least: 150, rising: ['single parts'],
   },
   {
     name: 'Support to accessories', isBrief: true, needsNoFade: true, isUnlinked: true, from: '/vi/support', to: '/vi/collection/accessories', onward: HOME, title: 'Phụ kiện | Vivimoon',

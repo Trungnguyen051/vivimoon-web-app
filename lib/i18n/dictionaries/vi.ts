@@ -112,16 +112,7 @@ export const vi: Dictionary = {
     listTitle: 'Bài viết mới nhất',
     showMore: 'Xem thêm bài viết',
     readingTime: '{count} phút đọc',
-    makeupLooks: {
-      title: 'Makeup look cùng Vivimoon',
-      /** Desktop and a phone each draw their own line (`1090:1374`, `1141:12573`). */
-      line: 'Xem lens với từng phong cách trang điểm',
-      lineMobile: 'Xem lens lên mắt thật với từng phong cách trang điểm',
-      play: 'Phát video: {title}',
-      pause: 'Tạm dừng video: {title}',
-      lensUsed: 'Lens dùng: {name}',
-      all: 'Xem tất cả video',
-    },
+    makeupLooksTitle: 'Makeup look cùng Vivimoon',
     /** The Article page's own step in its breadcrumb: the fixed word, not the title (`1091:1448`). */
     articleCrumb: 'Bài viết',
     relatedTitle: 'Bài viết liên quan',
@@ -208,6 +199,7 @@ export const vi: Dictionary = {
     emptyBrowse: 'Mua sắm ngay',
     addMoreForFreeship: 'Mua thêm để được freeship', discover: 'Khám phá sản phẩm',
     remove: 'Xoá', removeLine: 'Xoá {name}', removeAll: 'Xoá tất cả',
+    removeAllTitle: 'Xoá tất cả giỏ hàng', removeAllBody: 'Hành động này không thể hoàn tác. Bạn có chắc muốn xoá toàn bộ giỏ hàng không?',
     giftLabel: 'Quà tặng', powersFailed: 'Không tải được các độ cận của sản phẩm. Bạn vẫn có thể chọn, xoá hoặc đặt hàng.',
     accessoryOptions: { volume: 'Dung tích', type: 'Loại' },
     orderSummary: 'Tóm tắt đơn hàng', shipping: 'Phí vận chuyển', free: 'Miễn phí', total: 'Tổng thanh toán',
@@ -562,12 +554,6 @@ export const vi: Dictionary = {
   },
   orderDetail: {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',
-    /**
-     * The timeline's steps that are not display statuses. `receivedStep` is the last one of the detail on desktop (1295:28902) and of the
-     * tracking result on a phone (2301:66696), which also draws `placedStep` and `paidStep`; `paidStepOpen` is what a screen reader hears
-     * after `paidStep` while the order is not paid.
-     */
-    receivedStep: 'Đã nhận', placedStep: 'Đã đặt hàng', paidStep: 'Đã thanh toán', paidStepOpen: 'chưa hoàn tất',
     lineItems: 'Sản phẩm',
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
     shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
@@ -580,7 +566,7 @@ export const vi: Dictionary = {
   },
   tracking: {
     eyebrow: 'Đơn hàng', title: 'Tra cứu đơn hàng',
-    subtitle: 'Nhập số điện thoại để xem tổng chi tiêu tích lũy, hạng thẻ hiện tại và những đặc quyền đang chờ bạn',
+    subtitle: 'Nhập mã vận đơn/ mã đơn hàng để xem trạng thái của đơn hàng',
     code: 'Mã đơn hàng/ Mã vận đơn', placeholder: 'Nhập mã đơn hàng, ví dụ: #VV001234',
     helper: 'Mã đơn hàng được gửi qua email hoặc SMS khi bạn đặt hàng, ví dụ: #VV001234',
     submit: 'Tra cứu', submitDesktop: 'Tra cứu đơn hàng',
@@ -630,13 +616,13 @@ export const vi: Dictionary = {
     faq: { title: 'FAQ – Câu hỏi thường gặp' },
   },
   addressBook: {
-    title: 'Sổ địa chỉ', open: 'Chọn từ địa chỉ đã lưu', openShort: 'Chọn địa chỉ đã lưu', close: 'Đóng',
+    title: 'Sổ địa chỉ', close: 'Đóng',
     recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
     defaultBadge: 'Địa chỉ mặc định', defaultBadgeShort: 'Mặc định',
     edit: 'Sửa', use: 'Sử dụng', add: 'Thêm địa chỉ', addNow: 'Thêm địa chỉ ngay', empty: 'Bạn chưa lưu địa chỉ nào',
     editTitle: 'Sửa địa chỉ', setDefault: 'Đặt làm địa chỉ mặc định', remove: 'Xoá địa chỉ',
     saveEdit: 'Lưu chỉnh sửa', saveNew: 'Lưu địa chỉ', loadFailed: 'Chưa tải được sổ địa chỉ.', retry: 'Thử lại',
-    applied: 'Đã áp dụng địa chỉ của {name}', added: 'Đã thêm địa chỉ mới', saved: 'Đã lưu chỉnh sửa',
+    applied: 'Đã áp dụng địa chỉ của {name}', added: 'Đã thêm địa chỉ mới', saved: 'Chỉnh sửa địa chỉ thành công',
     refused: 'Không thực hiện được: sổ địa chỉ đã đủ hoặc đây là địa chỉ mặc định.', removed: 'Đã xoá 1 địa chỉ trong danh sách', failed: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
   },
   /** The account's address page (frames 1297:30498 to 1297:31367, 1357:26991 to 1357:27518). The pop-ups' own words are `addressBook`'s (the form view built for checkout). */

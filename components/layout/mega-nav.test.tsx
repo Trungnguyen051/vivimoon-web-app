@@ -403,7 +403,6 @@ describe('MegaNav', () => {
       'product/[slug]': 'products',
       'articles': 'knowledge',
       'articles/[slug]': 'knowledge',
-      'articles/makeup-looks': 'knowledge',
       'support': 'support',
       'support/faq': 'support',
       'support/guides/[slug]': 'support',

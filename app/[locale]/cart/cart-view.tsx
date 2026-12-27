@@ -2,7 +2,7 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ShoppingCart01, Trash01 } from '@untitledui/icons';
+import { ShoppingCart01, Trash01, Trash03 } from '@untitledui/icons';
 import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import type { CartLine, PricedLine } from '@/lib/api/schemas/cart';
@@ -12,7 +12,8 @@ import { useHandover } from '@/features/cart/use-handover';
 import { usePricedCart } from '@/features/cart/use-priced-cart';
 import { useExpectedStatus } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
-import { buttonVariants } from '@/components/ui/button';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { productListPath } from '@/lib/products/listing-url';
 import { CartGiftRow, CartLineItem } from '@/components/commerce/cart-line-item';
@@ -30,6 +31,33 @@ import { cartLinesToGa4Items, itemsValue } from '@/lib/analytics/events';
 import { PageContainer } from '@/components/layout/page-container';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
+
+/** "Xoá tất cả" and the question it asks first (`2649:72001`; desktop is not drawn and takes the same pop-up). Emptying the cart unmounts both. */
+function RemoveAll({ onConfirm, dict }: { onConfirm: () => void; dict: Dictionary }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className="flex items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-lg:tap-44 lg:text-body-16"
+      >
+        <Trash01 aria-hidden className="size-4 lg:size-6" />
+        {dict.cart.removeAll}
+      </button>
+      <AlertDialog open={asking} onOpenChange={setAsking}>
+        <AlertDialogContent closeLabel={dict.common.close} className="gap-4">
+          <AlertDialogTitle>{dict.cart.removeAllTitle}</AlertDialogTitle>
+          <div className="flex flex-col items-center gap-3 pt-4 pb-2">
+            <span className="flex size-16 items-center justify-center rounded-full bg-neutral-5 text-neutral-2"><Trash03 aria-hidden className="size-7" /></span>
+            <AlertDialogDescription className="text-center">{dict.cart.removeAllBody}</AlertDialogDescription>
+            <Button type="button" tone="red" size="lg" className="max-lg:h-12" onClick={onConfirm}>{dict.cart.removeAll}</Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
 
 export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   locale: Locale; dict: Dictionary; accessories?: Accessory[];
@@ -128,7 +156,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             <Skeleton className="h-45.25 lg:h-41.75" />
           </div>
           <div className="flex flex-col gap-6">
-            <Skeleton className="h-66 lg:h-84" />
+            <Skeleton className="h-69.5 lg:h-87.5" />
             <Skeleton className="h-50.25 lg:h-75.75" />
           </div>
         </div>
@@ -184,14 +212,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                 <Checkbox checked={allTicked} indeterminate={!allTicked && tickedLines.length > 0} onCheckedChange={tickAll} />
                 {fill(dict.cart.selectAll, { count: lines.length })}
               </label>
-              <button
-                type="button"
-                onClick={handleRemoveAll}
-                className="flex items-center gap-2 rounded-sm text-body-12 text-red-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none max-lg:tap-44 lg:text-body-16"
-              >
-                <Trash01 aria-hidden className="size-4 lg:size-6" />
-                {dict.cart.removeAll}
-              </button>
+              <RemoveAll onConfirm={handleRemoveAll} dict={dict} />
             </div>
 
             {/* Mounted before its text arrives, so a failed read is announced. */}
