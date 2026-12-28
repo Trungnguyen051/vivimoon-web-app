@@ -83,8 +83,8 @@ export function CartLineItem({
           )}
           {editable ? null : <LineSummary line={line} dict={dict} />}
           {unavailable ? <p className="text-body-14 text-destructive">{dict.cart.unavailable}</p> : null}
-          {needsRx ? <p className="text-body-14 text-destructive">{dict.cart.needsRx}</p> : null}
-          <div className="flex flex-wrap items-center gap-2 lg:gap-4">
+          {/* From the top while a sentence stands under the power boxes, so the boxes and the stepper stay in line. */}
+          <div className={cn('flex flex-wrap items-center gap-2 lg:gap-4', needsRx && 'lg:items-start')}>
             {editable && onEdit ? <LensSelects line={line} dict={dict} powers={powers} onEdit={(next) => onEdit(line.lineKey, next)} /> : null}
             {unavailable ? null : (
               <QuantityStepper

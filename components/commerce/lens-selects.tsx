@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { CartLine } from '@/features/cart/cart.types';
 import { purchaseUnitOf, type LensPower, type PurchaseUnit } from '@/lib/api/schemas/rx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,6 +24,7 @@ export function LensSelects({ line, dict, powers, onEdit }: {
   // What is picked so far for a line that carries no power: it gets its Rx, and with it its price, once every eye has one.
   const [picked, setPicked] = useState<Partial<Record<Eye, number>>>({});
   const current = line.rx ? powersOf(line) : picked;
+  const needsRxId = useId();
   const pick = (next: Partial<Record<Eye, number>>) => {
     const edited = editLens(line, unit, next);
     if (edited.rx) onEdit(edited);
@@ -44,7 +45,7 @@ export function LensSelects({ line, dict, powers, onEdit }: {
         disabled={powers === null}
         onValueChange={(v) => { if (v !== null && Number(v) !== sph) pick(eye ? { ...current, [eye]: Number(v) } : { left: Number(v), right: Number(v) }); }}
       >
-        <SelectTrigger aria-label={eye === 'left' ? dict.rx.leftEye : eye === 'right' ? dict.rx.rightEye : dict.rx.power} className={SELECT_CLASS}>
+        <SelectTrigger aria-label={eye === 'left' ? dict.rx.leftEye : eye === 'right' ? dict.rx.rightEye : dict.rx.power} aria-describedby={sph === undefined ? needsRxId : undefined} className={SELECT_CLASS}>
           <SelectValue placeholder={dict.pdp.chooseRx} />
         </SelectTrigger>
         <SelectContent>
@@ -69,16 +70,19 @@ export function LensSelects({ line, dict, powers, onEdit }: {
           </SelectContent>
         </Select>
       </div>
-      <div className="flex w-full flex-wrap gap-2 lg:contents">
-        {(unit === 'pair' ? (['left', 'right'] as const) : [undefined]).map((eye) => (
-          // Not picked yet, the box holds words and not a power: a row of its own on a phone, as wide as they are from `lg`.
-          <div
-            key={eye ?? 'single'}
-            className={cn('min-w-0 flex-1 lg:flex-none', current[eye ?? 'left'] === undefined ? 'basis-full' : 'lg:w-[110px]')}
-          >
-            {powerSelect(eye)}
-          </div>
-        ))}
+      <div className={line.rx ? 'contents' : 'flex w-full flex-col gap-1.5 lg:w-auto'}>
+        <div className={cn('flex w-full flex-wrap gap-2', line.rx ? 'lg:contents' : 'lg:gap-4')}>
+          {(unit === 'pair' ? (['left', 'right'] as const) : [undefined]).map((eye) => (
+            // Not picked yet, the box holds words and not a power: a row of its own on a phone, as wide as they are from `lg`.
+            <div
+              key={eye ?? 'single'}
+              className={cn('min-w-0 flex-1 lg:flex-none', current[eye ?? 'left'] === undefined ? 'basis-full' : 'lg:w-[110px]')}
+            >
+              {powerSelect(eye)}
+            </div>
+          ))}
+        </div>
+        {line.rx ? null : <p id={needsRxId} className="text-body-14 text-destructive">{dict.cart.needsRx}</p>}
       </div>
     </>
   );

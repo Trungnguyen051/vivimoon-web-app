@@ -204,9 +204,13 @@ describe('CartLineItem', () => {
         await userEvent.click(await screen.findByRole('option', { name: option }));
       };
 
-      it('says so under its name, keeps its unit and quantity, and shows two empty power selects', () => {
+      it('says so once, under its power boxes, keeps its unit and quantity, and shows two empty power selects', () => {
         renderPair({ line: noPower, needsRx: true });
-        expect(screen.getByText('Chưa chọn độ cận')).toBeInTheDocument();
+        const words = screen.getByText('Chưa chọn độ cận');
+        const [left, right] = screen.getAllByRole('combobox').slice(1);
+        expect(right.compareDocumentPosition(words)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(words.compareDocumentPosition(screen.getByRole('button', { name: viDict.common.increaseQty }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        for (const box of [left, right]) expect(box).toHaveAccessibleDescription('Chưa chọn độ cận');
         expect(screen.queryByText(viDict.cart.unavailable)).not.toBeInTheDocument();
         expect(screen.getByRole('combobox', { name: viDict.pdp.buyAs })).toHaveTextContent('Mua theo đôi');
         expect(screen.getAllByRole('combobox').slice(1).map((e) => e.textContent)).toEqual(['Chọn độ cận', 'Chọn độ cận']);
@@ -222,6 +226,8 @@ describe('CartLineItem', () => {
         expect(onEdit).not.toHaveBeenCalled();
         expect(screen.getByRole('combobox', { name: viDict.rx.rightEye })).toHaveTextContent('3.0');
         expect(screen.getByRole('combobox', { name: viDict.rx.leftEye })).toHaveTextContent('Chọn độ cận');
+        expect(screen.getByRole('combobox', { name: viDict.rx.leftEye })).toHaveAccessibleDescription('Chưa chọn độ cận');
+        expect(screen.getByRole('combobox', { name: viDict.rx.rightEye })).not.toHaveAccessibleDescription();
         await pick(viDict.rx.leftEye, '0');
         expect(onEdit).toHaveBeenCalledExactlyOnceWith(noPower.lineKey, expect.objectContaining({
           purchaseUnit: 'pair', quantity: 2, rx: { sameBothEyes: false, left: { sph: 0 }, right: { sph: -3 } },
