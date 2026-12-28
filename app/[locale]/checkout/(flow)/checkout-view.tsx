@@ -88,6 +88,11 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       recipient: '', phone: '', loyaltyPhone: '', email: '', province: '', ward: '', line1: '', note: '', shippingOptionId: '',
     },
   });
+  // Nothing to buy: the cart says so and has the way to the lenses. Not while an order is placed, nor after: its lines leave the cart then.
+  const isEmpty = hydrated && lines.length === 0 && !isSubmitting && !accepted;
+  useEffect(() => {
+    if (isEmpty) router.replace(`/${locale}/cart`);
+  }, [isEmpty, router, locale]);
   const values = useWatch({ control });
   const fields: CheckoutFields = {
     recipient: values.recipient ?? '', phone: values.phone ?? '', loyaltyPhone: values.loyaltyPhone ?? '',
@@ -237,8 +242,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       {children}
     </CartSummaryCard>
   );
-  // The cart lives on the device until it is read; the page waits in its new layout (spec #411).
-  if (isWaiting) {
+  // The cart lives on the device until it is read; the page waits in its new layout (spec #411), and stays there on the way to an empty cart.
+  if (isWaiting || isEmpty) {
     return (
       // The key gives the content an element of its own: it could not fade in on the skeleton's.
       <PageContainer key="skeleton" className="pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20">
