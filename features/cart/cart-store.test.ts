@@ -28,6 +28,7 @@ async function freshStore() {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.resetModules();
 });
 
@@ -281,17 +282,38 @@ describe('useCartStore — buyNowLine (Task 12)', () => {
     expect(store.getState().lines).toHaveLength(1); // untouched by the clear
   });
 
-  it('is not persisted — a fresh module load never restores a prior buyNowLine', async () => {
+  it('comes back after a reload of the tab, from its session storage and never from the saved cart', async () => {
     const store = await freshStore();
     store.getState().setBuyNowLine(makeLine(rxA));
     await store.persist.rehydrate();
+    expect('buyNowLine' in JSON.parse(localStorage.getItem(KEY)!).state).toBe(false);
 
-    const stored = JSON.parse(localStorage.getItem(KEY)!);
-    expect('buyNowLine' in stored.state).toBe(false);
+    const reloaded = await freshStore();
+    expect(reloaded.getState().buyNowLine).toBeNull(); // as the server drew it, until the hydrator runs
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().buyNowLine).toMatchObject(makeLine(rxA));
+  });
 
-    const store2 = await freshStore();
-    await store2.persist.rehydrate();
-    expect(store2.getState().buyNowLine).toBeNull();
+  it('never turns up in a later visit, nor once it is cleared', async () => {
+    const store = await freshStore();
+    store.getState().setBuyNowLine(makeLine(rxA));
+    sessionStorage.clear(); // the tab was closed
+    const nextVisit = await freshStore();
+    await nextVisit.persist.rehydrate();
+    expect(nextVisit.getState().buyNowLine).toBeNull();
+
+    nextVisit.getState().setBuyNowLine(makeLine(rxA));
+    nextVisit.getState().clearBuyNowLine();
+    const reloaded = await freshStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().buyNowLine).toBeNull();
+  });
+
+  it.each(['not json {{{', '{"lineKey":"x"}'])('reads a stored value it cannot use as none: %s', async (stored) => {
+    sessionStorage.setItem('vivimoon-buy-now', stored);
+    const store = await freshStore();
+    await store.persist.rehydrate();
+    expect(store.getState()).toMatchObject({ hydrated: true, buyNowLine: null });
   });
 });
 
