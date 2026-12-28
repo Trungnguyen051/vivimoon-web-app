@@ -83,7 +83,8 @@ export const useCartStore = create<CartStore>()(
       // `hydrated` is runtime-only; persisting it would restore a stale true.
       // The picked voucher is kept so it survives a reload on the way to checkout (ADR-0038); the cart clears it when the backend refuses it.
       partialize: (s) => ({ lines: s.lines, unticked: s.unticked, voucherCode: s.voucherCode }) as CartState,
-      onRehydrateStorage: () => () => useCartStore.setState({ hydrated: true }),
+      // Once: a set writes the cart to storage, and a later read of another tab's cart (CartHydrator) must not write.
+      onRehydrateStorage: () => () => { if (!useCartStore.getState().hydrated) useCartStore.setState({ hydrated: true }); },
       /**
        * zustand's default merge would replace in-memory lines with the stored
        * ones, silently discarding anything added between mount and rehydrate.
