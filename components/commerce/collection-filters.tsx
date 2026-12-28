@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import {
   rxFilterCleared,
   useDefaultRx,
+  useSaveDefaultRx,
 } from '@/features/session/default-rx';
 import { sessionFlag, useSessionFlag } from '@/features/session/session-flag';
 import { showToast } from '@/features/toast/toast-store';
@@ -50,7 +51,7 @@ const powerIn = (params: URLSearchParams) => parseRxPair(params.get('rx') ?? '')
 
 /** Saves a chosen power as the Default Rx (the account for a member, the device for a guest), saying so if it fails. */
 function useSaveRx(dict: Dictionary) {
-  const { save } = useDefaultRx();
+  const save = useSaveDefaultRx();
   return (rx: DefaultRx) => {
     rxFilterCleared.set(false);
     void save(rx).then((ok) => {

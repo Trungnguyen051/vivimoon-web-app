@@ -219,6 +219,11 @@ describe('CartLineItem', () => {
         expect(screen.getByRole('button', { name: /^Xoá/ })).toBeEnabled();
       });
 
+      it('asks with one short word in English, which its narrow box holds', () => {
+        renderPair({ line: noPower, needsRx: true, locale: 'en', dict });
+        expect(screen.getAllByRole('combobox').slice(1).map((e) => e.textContent)).toEqual(['Power', 'Power']);
+      });
+
       it('is put right once both eyes are picked, and not before', async () => {
         const onEdit = vi.fn();
         renderPair({ line: noPower, needsRx: true, onEdit });

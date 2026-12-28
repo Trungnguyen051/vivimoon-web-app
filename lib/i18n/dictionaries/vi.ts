@@ -207,7 +207,7 @@ export const vi: Dictionary = {
     unavailable: 'Sản phẩm không còn bán',
     unavailableNote: 'Sản phẩm không còn bán không được tính vào tổng cộng.',
     unavailableBlocksCheckout: 'Vui lòng xóa sản phẩm không còn bán để tiếp tục.',
-    needsRx: 'Chưa chọn độ cận',
+    choosePower: 'Chọn độ cận', needsRx: 'Chưa chọn độ cận',
     needsRxNote: 'Sản phẩm chưa chọn độ cận không được tính vào tổng cộng.',
     needsRxBlocksCheckout: 'Vui lòng chọn độ cận hoặc xoá sản phẩm đó để tiếp tục.',
     priceError: 'Không cập nhật được tổng tiền. Vui lòng thử lại.',

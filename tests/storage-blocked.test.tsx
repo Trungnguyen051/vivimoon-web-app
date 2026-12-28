@@ -6,7 +6,7 @@ import { CartHydrator } from '@/features/cart/cart-hydrator';
 import { useCartStore } from '@/features/cart/cart-store';
 import { readRecentSearches, writeRecentSearches } from '@/features/recent-searches/recent-searches';
 import { readRecentlyViewed, recordViewed } from '@/features/recently-viewed/recently-viewed';
-import { useDefaultRx } from '@/features/session/default-rx';
+import { useDefaultRx, useSaveDefaultRx } from '@/features/session/default-rx';
 import { sessionFlag } from '@/features/session/session-flag';
 import { useSessionStore } from '@/features/session/session-store';
 import { CheckoutView } from '@/app/[locale]/checkout/(flow)/checkout-view';
@@ -111,7 +111,7 @@ describe('with site storage blocked', () => {
   });
 
   it("a guest's Default Rx is ready, and holds for the visit once saved", async () => {
-    const { result } = renderHook(() => useDefaultRx());
+    const { result } = renderHook(() => ({ ...useDefaultRx(), save: useSaveDefaultRx() }));
     await waitFor(() => expect(result.current).toMatchObject({ ready: true, defaultRx: null }));
     await act(() => result.current.save({ left: -1, right: -2 }));
     expect(result.current.defaultRx).toEqual({ left: -1, right: -2 });

@@ -46,7 +46,7 @@ export function LensSelects({ line, dict, powers, onEdit }: {
         onValueChange={(v) => { if (v !== null && Number(v) !== sph) pick(eye ? { ...current, [eye]: Number(v) } : { left: Number(v), right: Number(v) }); }}
       >
         <SelectTrigger aria-label={eye === 'left' ? dict.rx.leftEye : eye === 'right' ? dict.rx.rightEye : dict.rx.power} aria-describedby={sph === undefined ? needsRxId : undefined} className={SELECT_CLASS}>
-          <SelectValue placeholder={dict.pdp.chooseRx} />
+          <SelectValue placeholder={dict.cart.choosePower} />
         </SelectTrigger>
         <SelectContent>
           {options.map((p) => (
