@@ -133,26 +133,27 @@ async function stuck(context, error) {
   return `not checked to the end: ${what} At line ${at}: ${OWN_LINES[at - 1]?.trim().slice(0, 120)}${tries.length ? ` | tried: ${tries.slice(-8).join(' ')}` : ''} | stood: ${JSON.stringify(stood)} | requests: ${context.requests.slice(-16).join(', ')}`;
 }
 
-/** In the page, before its own scripts: `window.noteRise()` notes each marked part (`Arrive`) drawn faint or below its place now and tells whether there is one; `window.rose()` sums them up. */
+/** In the page, before its own scripts: `window.noteRise()` notes each marked part (`Arrive`) drawn faint or below its place now and tells whether there is one; a rise no frame was drawn of notes itself; `window.rose()` sums them up. */
 function noteRises() {
   /** Each part that rose, with the delay it waited. Not its place frame by frame: on a busy machine WebKit reports an old one as a rise ends. */
   const delays = new Map();
   const GROUPS = { 'single parts': '[data-arrive="true"]', cards: '[data-arrive="each"] > *' };
   const seenWaiting = new Set();
   const notePictures = () => document.querySelectorAll('main img[data-fade="waiting"]').forEach((picture) => { if (getComputedStyle(picture).opacity !== '0') seenWaiting.add(picture); });
-  window.noteRise = () => [...document.querySelectorAll(Object.values(GROUPS).join())].filter((part) => {
+  /** The delay of a part drawn faint or below its place now; none when it stands. */
+  const riseOf = (part) => {
     const { translate, opacity, animationDelay } = getComputedStyle(part);
-    const isRising = parseFloat(translate.split(' ')[1] ?? 0) > 0 || opacity !== '1';
-    if (isRising && !delays.has(part)) delays.set(part, parseFloat(animationDelay));
-    return isRising;
+    return parseFloat(translate.split(' ')[1] ?? 0) > 0 || opacity !== '1' ? parseFloat(animationDelay) : undefined;
+  };
+  window.noteRise = () => [...document.querySelectorAll(Object.values(GROUPS).join())].filter((part) => {
+    const delay = riseOf(part);
+    if (delay !== undefined && !delays.has(part)) delays.set(part, delay);
+    return delay !== undefined;
   }).length > 0;
-  // A busy machine may draw no frame of a whole rise (up to 1.2 s between two): the browser still tells that it played, and its delay was read as it was marked.
+  // WebKit starts a rise at the time of its last frame: on a busy machine it can be over before one is drawn (run 52245423418). Then it counts
+  // when it began faint or below, as it was marked, and the browser tells that it played.
   const marked = new Map();
-  new MutationObserver((marks) => marks.forEach(({ target }) => {
-    const { animationDelay, animationDuration } = getComputedStyle(target);
-    // Reduced motion leaves the mark and cuts the time to nothing.
-    if ('arriving' in target.dataset && parseFloat(animationDuration) > 0) marked.set(target, parseFloat(animationDelay));
-  }))
+  new MutationObserver((marks) => marks.forEach(({ target }) => { if ('arriving' in target.dataset && riseOf(target) !== undefined) marked.set(target, riseOf(target)); }))
     .observe(document, { subtree: true, attributeFilter: ['data-arriving'] });
   document.addEventListener('animationstart', ({ target, animationName }) => { if (animationName.startsWith('arrive') && marked.has(target) && !delays.has(target)) delays.set(target, marked.get(target)); });
   const isInView = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
