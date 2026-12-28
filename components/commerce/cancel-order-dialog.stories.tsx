@@ -22,7 +22,7 @@ const meta = {
   title: 'Commerce/CancelOrderDialog',
   component: CancelOrderDialog,
   // Contrast rule off until the owner rules on the Figma colour contrast of "Bỏ qua", gold text on white (docs/reports/a11y-design-violations.md D1); remove it once fixed.
-  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen' },
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true } },
   args: {
     order: { id: 'order-seed-1', code: CODE, payment: { method: 'qr', status: 'paid' } }, open: true, onOpenChange: fn(), onCancelled: fn(), dict: t, closeLabel: dict.common.close,
   },

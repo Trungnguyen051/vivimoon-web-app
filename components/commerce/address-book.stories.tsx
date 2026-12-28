@@ -20,6 +20,7 @@ const t = dict.addressBook;
 const meta = {
   title: 'Commerce/AddressBook',
   component: AddressBook,
+  parameters: { nextjs: { appDirectory: true } },
   args: { open: true, onOpenChange: fn(), onUse: fn(), dict },
   render: function Render(args) {
     const [open, setOpen] = useState(args.open);

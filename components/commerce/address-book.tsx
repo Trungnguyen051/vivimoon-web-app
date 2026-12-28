@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { apiRequest, type ApiResult } from '@/lib/api/client';
+import type { ApiResult } from '@/lib/api/client';
 import { isPhone, phoneKey } from '@/lib/api/schemas/auth';
 import { savedAddressSchema } from '@/lib/api/schemas/account';
 import type {
@@ -15,6 +15,8 @@ import type {
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
+import { useSessionStore } from '@/features/session/session-store';
+import { useMemberRequest } from '@/features/session/use-member-request';
 import { showToast } from '@/features/toast/toast-store';
 import { useLocations } from '@/features/locations/use-locations';
 import { AddressForm, type AddressFieldName } from './address-form';
@@ -40,6 +42,7 @@ const EMPTY: AddressCreate = {
  * caller draws the title and the container. A save or a delete answers `onChanged` with the list, then `onBack` with the toast.
  */
 export function AddressBookForm({
+  memberId,
   address,
   dict,
   toasts,
@@ -47,6 +50,8 @@ export function AddressBookForm({
   onChanged,
   account,
 }: {
+  /** Whose Addresses these are: nothing is saved once another member is signed in. */
+  memberId: string | undefined;
   address?: SavedAddress;
   dict: Dictionary;
   /** The toast after a save of an existing Address and of a new one; the Address Book's own words when absent. */
@@ -61,6 +66,7 @@ export function AddressBookForm({
 }) {
   const t = dict.addressBook;
   const desktop = useDesktop();
+  const memberRequest = useMemberRequest(memberId);
   // Drawn by every edit frame but the account's phone one; where it is not shown it is not sent, so a saved one stays.
   const showEmail = Boolean(address && (desktop || !account));
   const [confirming, setConfirming] = useState(false);
@@ -90,7 +96,7 @@ export function AddressBookForm({
     code === 'conflict' ? t.refused : t.failed;
 
   async function run(
-    request: () => Promise<ApiResult<AddressList>>,
+    request: () => Promise<ApiResult<AddressList> | null>,
     toast: string,
     tone: 'success' | 'neutral' = 'success',
   ) {
@@ -101,6 +107,7 @@ export function AddressBookForm({
     const result = await request();
     sending.current = false;
     setBusy(false);
+    if (!result) return;
     if (!result.ok) {
       // The failure is said on the form, so the delete confirm closes over it.
       setConfirming(false);
@@ -136,11 +143,11 @@ export function AddressBookForm({
     void run(
       () =>
         address
-          ? apiRequest<AddressList>(`/api/account/addresses/${address.id}`, {
+          ? memberRequest<AddressList>(`/api/account/addresses/${address.id}`, {
               method: 'PATCH',
               body: { ...sent, ...(promote ? { isDefault: true } : {}) },
             })
-          : apiRequest<AddressList>('/api/account/addresses', {
+          : memberRequest<AddressList>('/api/account/addresses', {
               method: 'POST',
               body: { ...sent, ...(promote ? { isDefault: true } : {}) },
             }),
@@ -151,7 +158,7 @@ export function AddressBookForm({
   /** Acts at once at checkout (ADR 0038); the account page asks first. */
   function remove() {
     void run(
-      () => apiRequest<AddressList>(`/api/account/addresses/${address!.id}`, { method: 'DELETE' }),
+      () => memberRequest<AddressList>(`/api/account/addresses/${address!.id}`, { method: 'DELETE' }),
       t.removed,
       'neutral',
     );
@@ -253,10 +260,12 @@ export function AddressBookForm({
 }
 
 function AddressBookContent({
+  memberId,
   onClose,
   onUse,
   dict,
 }: {
+  memberId: string | undefined;
   onClose: () => void;
   onUse: (address: SavedAddress) => void;
   dict: Dictionary;
@@ -267,17 +276,20 @@ function AddressBookContent({
   const [list, setList] = useState<AddressList | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const memberRequest = useMemberRequest(memberId);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    void apiRequest<AddressList>('/api/account/addresses').then((result) => {
-      if (cancelled) return;
+    void memberRequest<AddressList>('/api/account/addresses').then((result) => {
+      if (cancelled || !result) return;
       setFailed(!result.ok);
       if (result.ok) setList(result.data);
     });
     return () => {
       cancelled = true;
     };
+    // `memberRequest` is new at each render, and another member gets a pop-up of their own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
   const title =
@@ -292,6 +304,7 @@ function AddressBookContent({
         {view.kind === 'form' ? (
           <AddressBookForm
             key={view.address?.id ?? 'new'}
+            memberId={memberId}
             address={view.address}
             dict={dict}
             onChanged={setList}
@@ -355,13 +368,17 @@ export function AddressBook({
   onUse: (address: SavedAddress) => void;
   dict: Dictionary;
 }) {
+  const memberId = useSessionStore((s) => s.user?.id);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         closeLabel={dict.addressBook.close}
         className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)] sm:max-w-[343px] lg:max-w-[640px] lg:gap-6 lg:p-8"
       >
+        {/* Keyed by the member, as the account's pages are: another one who signs in starts afresh (B4). */}
         <AddressBookContent
+          key={memberId}
+          memberId={memberId}
           onClose={() => onOpenChange(false)}
           onUse={onUse}
           dict={dict}

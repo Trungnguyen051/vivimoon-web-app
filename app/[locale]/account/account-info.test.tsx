@@ -33,6 +33,10 @@ const tomorrow = () => new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const saves = (data: Partial<User>) => vi.fn().mockResolvedValue(json({ ok: true, data: { ...member, ...data } }));
 
+/** Stubs `fetch` with `inner`; who is signed in, which every save asks first, is this page's member and not `inner`'s to answer. */
+const stubApi = (inner: (path: string, init?: RequestInit) => unknown) =>
+  vi.stubGlobal('fetch', (path: string, init?: RequestInit) => (path === '/api/auth/session' ? Promise.resolve(json({ ok: true, data: { user: member } })) : inner(path, init)));
+
 function ui(user: User, { locale = 'vi', edit }: { locale?: Locale; edit?: 'birthday' } = {}) {
   const dict = getDictionary(locale);
   // Strict mode, as `next dev` runs it: effects run twice on mount, and an effect that spends a one-shot ref (the birthday's focus) fails here.
@@ -128,7 +132,7 @@ describe('the form', () => {
 
   it('"Huỷ" drops the changes and returns to the view with the saved values, focus on "Chỉnh sửa"', async () => {
     const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui(member);
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
@@ -149,7 +153,7 @@ describe('saving checks every field', () => {
     ['over the limit', 'A'.repeat(ACCOUNT_NAME_LENGTH.max + 1), 'nameLength'],
   ] as const)('a name that is %s shows its error under the field, focuses it and sends nothing', async (_, name, key) => {
     const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     for (const locale of locales) {
       const t = ui(member, { locale });
       await enterEdit(t);
@@ -166,7 +170,7 @@ describe('saving checks every field', () => {
   // Sign-up allows a one-character name, so a saved name can be out of the 2 to 50 range; it must not block saving another field.
   it('checks the name only when it was changed: a saved one-character name does not block saving the email', async () => {
     const fetchMock = saves({ name: 'M', email: 'new@example.vn' });
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui({ ...member, name: 'M' });
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.emailOptional), { target: { value: 'new@example.vn' } });
@@ -178,7 +182,7 @@ describe('saving checks every field', () => {
 
   it('accepts the shortest and the longest name', async () => {
     const fetchMock = saves({});
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     for (const name of ['Ai', 'A'.repeat(ACCOUNT_NAME_LENGTH.max)]) {
       const t = ui(member);
       await enterEdit(t);
@@ -191,7 +195,7 @@ describe('saving checks every field', () => {
 
   it.each(locales)('an email that is not an address shows "Email không đúng định dạng" under it and is focused, in %s', async (locale) => {
     const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui(member, { locale });
     await enterEdit(t);
     await userEvent.clear(screen.getByLabelText(t.emailOptional));
@@ -219,7 +223,7 @@ describe('saving checks every field', () => {
 
   it('lets an account with no email save without one', async () => {
     const fetchMock = saves({ name: 'Mai Nguyễn' });
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui({ ...member, email: undefined });
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
@@ -241,7 +245,7 @@ describe('the birthday', () => {
 
   it.each(locales)('a hand-typed day after today shows its error under the birthday, focuses it and sends nothing, in %s', async (locale) => {
     const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui(noBirthday, { locale });
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: tomorrow() } });
@@ -266,7 +270,7 @@ describe('the birthday', () => {
 
   it('does not hold a saved day after today against a save that does not send it', async () => {
     const fetchMock = saves({ name: 'Mai Nguyễn' });
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui({ ...noBirthday, dob: tomorrow() });
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
@@ -276,7 +280,7 @@ describe('the birthday', () => {
 
   it('saves today as the birthday', async () => {
     const fetchMock = saves({ dob: todayIso(), dobLocked: true });
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui(noBirthday);
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: todayIso() } });
@@ -286,7 +290,7 @@ describe('the birthday', () => {
 
   it('shows the general save failure, not the API\'s English text, when the API refuses a future day, and keeps the form (if the browser check is ever bypassed)', async () => {
     const message = 'Birthday cannot be after today';
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'validation_failed', message } }, 400)));
+    stubApi(vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'validation_failed', message } }, 400)));
     const t = ui(noBirthday);
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
@@ -313,7 +317,7 @@ describe('the birthday', () => {
 
   it('is never sent once locked, even when the form changes other fields', async () => {
     const fetchMock = saves({ name: 'Mai Nguyễn', dobLocked: true });
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui(lockedBirthday);
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
@@ -324,7 +328,7 @@ describe('the birthday', () => {
 
   it.each(locales)('words the API\'s refusal of a second change from the dictionary (the locked line) as a red toast and keeps the form, in %s', async (locale) => {
     const message = 'Your birthday can only be changed once. Contact support to change it.';
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'conflict', message, field: 'dob' } }, 409)));
+    stubApi(vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'conflict', message, field: 'dob' } }, 409)));
     const t = ui(member, { locale });
     await enterEdit(t);
     fireEvent.change(screen.getByLabelText(t.dob), { target: { value: '2000-01-02' } });
@@ -355,7 +359,7 @@ describe('?edit=birthday', () => {
   });
 
   it('drops "edit" from the address after a save, and leaves the address alone when it had none', async () => {
-    vi.stubGlobal('fetch', saves({ name: 'Mai Nguyễn' }));
+    stubApi(saves({ name: 'Mai Nguyễn' }));
     const t = ui(noBirthday, { edit: 'birthday' });
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
     await userEvent.click(saveButton(t));
@@ -372,7 +376,7 @@ describe('?edit=birthday', () => {
 describe('saving', () => {
   it.each(locales)('sends only what changed, toasts, returns to the view and replaces the session user, in %s', async (locale) => {
     const fetchMock = saves({ name: 'Mai Nguyễn', gender: 'male', dob: '2000-01-02', dobLocked: true, email: 'new@example.vn' });
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui(noBirthday, { locale });
     const genders = getDictionary(locale).auth.completeProfile.genders;
     await enterEdit(t);
@@ -401,7 +405,7 @@ describe('saving', () => {
 
   it('sends one request for a double press', async () => {
     const fetchMock = saves({ name: 'Mai Nguyễn' });
-    vi.stubGlobal('fetch', fetchMock);
+    stubApi(fetchMock);
     const t = ui(member);
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
@@ -413,7 +417,7 @@ describe('saving', () => {
   });
 
   it.each(locales)('shows the general save failure from the dictionary, never the API\'s text, as a red toast and keeps the form and what was typed, in %s', async (locale) => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'conflict', message: 'That phone or email is already registered' } }, 409)));
+    stubApi(vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'conflict', message: 'That phone or email is already registered' } }, 409)));
     const t = ui(member, { locale });
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
@@ -426,7 +430,7 @@ describe('saving', () => {
   });
 
   it('shows a red toast when the network fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    stubApi(vi.fn().mockRejectedValue(new Error('offline')));
     const t = ui(member);
     await enterEdit(t);
     await userEvent.type(screen.getByLabelText(t.name), ' Nguyễn');
@@ -445,7 +449,7 @@ describe('leaving with unsaved changes', () => {
   };
 
   it('asks the browser\'s own confirm only while a change is not saved', async () => {
-    vi.stubGlobal('fetch', saves({ name: 'Mai Nguyễn' }));
+    stubApi(saves({ name: 'Mai Nguyễn' }));
     const t = ui(member);
     expect(leave()).toBe(false);
     await enterEdit(t);
@@ -469,7 +473,7 @@ describe('leaving with unsaved changes', () => {
 describe('the new name', () => {
   it('shows in the sidebar and the Account Menu as soon as the save answers, with no reload', async () => {
     const renamed = { ...member, name: 'Mai Nguyễn' };
-    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    stubApi(vi.fn(async (path: string) => {
       if (path === '/api/account') return json({ ok: true, data: renamed });
       if (path === '/api/loyalty') return json({ ok: true, data: { member: { tier: 'thuong', tiers: ['thuong', 'vilenser', 'vip-vilenser', 'svip-vilenser'], topTierBenefit: 'x' } } });
       return json({ ok: true, data: { vouchers: [], counts: { available: 0, used: 0, expired: 0 } } });

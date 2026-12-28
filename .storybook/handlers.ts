@@ -118,6 +118,8 @@ export const handlers: HttpHandler[] = [
   }),
 
   // The account read the change-password pop-up makes to learn whether the account has a password.
+  // Asked before a save on a member's page (`useMemberRequest`).
+  http.get('/api/auth/session', () => ok({ user: useSessionStore.getState().user })),
   http.get('/api/account', async () => {
     const userId = sessionUserId();
     return userId ? ok(await account.get(userId)) : fail('unauthorized', 'Sign in to view your account');

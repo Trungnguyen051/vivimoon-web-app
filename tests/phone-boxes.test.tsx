@@ -74,7 +74,7 @@ const BOXES: Record<string, Box> = {
   'checkout, the loyalty phone': checkoutBox(t.loyaltyPhone, (b) => b.loyaltyPhone),
   'address book': {
     open: async () => {
-      render(<AddressBookForm dict={dict} onBack={() => {}} onChanged={() => {}} />);
+      render(<AddressBookForm memberId="u-001" dict={dict} onBack={() => {}} onChanged={() => {}} />);
       await enter(screen.getByLabelText(t.recipient), 'Mai');
       await pickPlace('Hồ Chí Minh', 'Bến Nghé');
       await enter(screen.getByLabelText(t.line1), '1 Le Loi');
@@ -93,6 +93,8 @@ beforeEach(() => {
     if (init?.body) requests.push({ path, body: JSON.parse(init.body as string) });
     // Checkout pays only once its price is in.
     if (path === '/api/cart/price') return ok(PRICED);
+    // The address book asks this before it sends anything.
+    if (path === '/api/auth/session') return ok({ user: null });
     return fail({ code: 'internal', message: 'Down' }, 500);
   });
 });

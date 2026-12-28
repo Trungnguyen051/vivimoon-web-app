@@ -64,7 +64,7 @@ const meta = {
         member={loaded.member}
         dict={{ rows: dict.accountMenu.rows, signOut: dict.accountMenu.signOut, close: dict.common.close, changePassword: changePasswordDict(dict), tiers: dict.tiers, toNextTier: dict.account.profileCard.toNextTier, navLabel: dict.account.title }}
       >
-        <AddressesView list={read} dict={dict} />
+        <AddressesView memberId={useSessionStore.getState().user!.id} list={read} dict={dict} />
       </AccountShell>
       <ToastHost label={dict.common.notifications} closeLabel={dict.common.close} />
     </>

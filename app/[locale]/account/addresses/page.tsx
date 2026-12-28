@@ -27,7 +27,7 @@ export default async function AddressesPage({ params }: { params: Promise<{ loca
       <PageTop once />
       <Arrive />
       {/* Keyed by the member: another one who signs in over the page starts afresh, the same one keeps what they typed. */}
-      <AddressesView key={user.id} list={list} dict={getDictionary(locale)} />
+      <AddressesView key={user.id} memberId={user.id} list={list} dict={getDictionary(locale)} />
     </PageTransition>
   );
 }
