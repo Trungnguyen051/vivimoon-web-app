@@ -65,6 +65,7 @@ beforeEach(() => {
   push.mockReset();
   useAuthStore.setState({ isOpen: false, step: 'sign-in' });
   useCartStore.setState({ lines: [], unticked: [], voucherCode: undefined, hydrated: false });
+  useSessionStore.setState({ user: null, status: 'unknown' });
 });
 
 describe('CartPage', () => {
