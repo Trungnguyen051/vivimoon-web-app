@@ -82,6 +82,25 @@ async function chooseLens(page, base, slug) {
   for (const eye of [0, 1]) await tap(powers.nth(eye).getByRole('button', { name: '1.0', exact: true }), `the power of eye ${eye + 1}`);
 }
 
+/** The first member's session ends on an open page; `act` finds that out, and the second member signs in over it. */
+async function signInOver({ page, context, base }, path, act) {
+  const main = page.locator('main'), dialog = page.getByRole('dialog');
+  // The number tells the two apart: the name stands beside the page too, and the two have a street in common. The account writes it with spaces.
+  const isOf = (phone) => isShown(main.getByText(new RegExp([...phone].join(' ?'))));
+  // A page that has not yet learned who is signed in has no session to lose, and opens no pop-up.
+  await Promise.all([page.waitForResponse(`${base}/api/auth/session`), page.goto(base + path)]);
+  await until("the first member's page", () => isOf(MEMBER.identifier));
+  await settled(page);
+  await context.clearCookies({ name: 'vivimoon_session' });
+  await act(main);
+  await until('the sign-in pop-up', () => isShown(dialog.locator('#sign-in-phone')));
+  await dialog.locator('#sign-in-phone').fill(ENGINES.chromium.phone);
+  await dialog.locator('#sign-in-password').fill(MEMBER.password);
+  await tap(dialog.locator('button[type=submit]'), 'the sign-in button');
+  await until("the second member's own page", () => isOf(ENGINES.chromium.phone));
+  return await isOf(MEMBER.identifier) && "the first member's details still stand there";
+}
+
 /** `member`: who is signed in, `own` for the browser's own. A step returns its fault, or throws the wait that never ended. */
 const STEPS = [
   {
@@ -94,7 +113,13 @@ const STEPS = [
       await until('checkout with the lens', () => isShown(main.getByText('Savage Gray')));
       await page.reload();
       const lens = await until('checkout after the reload', async () => (await isShown(main.getByText('Savage Gray')) && 'Savage Gray') || (await isShown(main.getByText('Sandkiss')) && 'Sandkiss'));
-      return lens !== 'Savage Gray' && `checkout shows ${lens} from the cart`;
+      if (lens !== 'Savage Gray') return `checkout shows ${lens} from the cart`;
+      // The lens is kept for this checkout only: from the cart, the shopper buys the cart.
+      await page.goto(`${base}/vi/cart`);
+      await tap(page.locator('[data-action-bar]').getByRole('link', { name: 'Đặt hàng' }), 'the button "Đặt hàng"');
+      await page.waitForURL(/\/checkout$/);
+      await until("checkout with the cart's lens", () => isShown(main.getByText('Sandkiss')));
+      return await isShown(main.getByText('Savage Gray')) && 'checkout from the cart shows the "Mua ngay" lens';
     },
   },
   {
@@ -115,29 +140,18 @@ const STEPS = [
       return rx !== '-2,-3' && `the address holds the powers ${rx}`;
     },
   },
+  // The pop-up's cookie is `Secure`, which WebKit does not keep over http: both in Chromium only.
   {
-    // The pop-up's cookie is `Secure`, which WebKit does not keep over http.
-    name: 'B4, another member signs in over the page', member: MEMBER.identifier, isChromiumOnly: true,
-    async run({ page, context, base }) {
-      const main = page.locator('main'), dialog = page.getByRole('dialog');
-      const addressOf = async () => (await (await context.request.get(`${base}/api/account/addresses`)).json()).data.addresses[0].phone;
-      const first = await addressOf();
-      // A page that has not yet learned who is signed in has no session to lose, and opens no pop-up.
-      const known = page.waitForResponse(`${base}/api/auth/session`);
-      await page.goto(`${base}/vi/account/addresses`);
-      await until("the first member's addresses", () => isShown(main.getByText(first)));
-      await known;
-      await settled(page);
-      await context.clearCookies({ name: 'vivimoon_session' });
-      await tap(main.getByRole('button', { name: 'Đặt làm mặc định' }), 'the button "Đặt làm mặc định"');
-      await until('the sign-in pop-up', () => isShown(dialog.locator('#sign-in-phone')));
-      await dialog.locator('#sign-in-phone').fill(ENGINES.chromium.phone);
-      await dialog.locator('#sign-in-password').fill(MEMBER.password);
-      await tap(dialog.locator('button[type=submit]'), 'the sign-in button');
-      const second = await until('the sign-in', addressOf);
-      await until("the second member's address", () => isShown(main.getByText(second)));
-      return await isShown(main.getByText(first)) && "the first member's address still stands there";
-    },
+    name: 'B4, another member signs in over the address book', member: MEMBER.identifier, isChromiumOnly: true,
+    run: (visit) => signInOver(visit, '/vi/account/addresses', (main) => tap(main.getByRole('button', { name: 'Đặt làm mặc định' }), 'the button "Đặt làm mặc định"')),
+  },
+  {
+    name: 'B4, another member signs in over the account form', member: MEMBER.identifier, isChromiumOnly: true,
+    run: (visit) => signInOver(visit, '/vi/account/profile', async (main) => {
+      await tap(main.getByRole('button', { name: 'Chỉnh sửa' }), 'the button "Chỉnh sửa"');
+      await main.locator('form input').first().fill('Tên của người trước');
+      await tap(main.getByRole('button', { name: /^Lưu/ }), 'the button "Lưu"');
+    }),
   },
   {
     name: 'B5, a lens added in a second tab', cart: [SANDKISS],
@@ -224,7 +238,11 @@ const STEPS = [
       const scripts = await hold(page, (url) => url.pathname.endsWith('.js'));
       await page.goto(`${base}/vi/account/orders`, { waitUntil: 'commit' });
       const row = shown(page.locator('[data-slot="tab-links"]'));
-      const swiped = await until('a row of tabs to swipe', () => row.evaluate((nav) => nav.scrollLeft = nav.scrollWidth > nav.clientWidth ? 100 : 0));
+      const swiped = await until('a row of tabs to swipe', () => row.evaluate((nav) => {
+        nav.scrollLeft = 100;
+        // Less while the row is only partly there.
+        return nav.scrollLeft === 100 && 100;
+      }));
       await scripts.letGo();
       await until('the page, awake', () => page.evaluate(() => [...document.querySelectorAll('[data-slot="tab-links"], [data-arrive="each"] > *')]
         .filter((part) => part.checkVisibility()).every((part) => Object.keys(part).some((key) => key.startsWith('__reactFiber')))));

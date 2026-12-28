@@ -103,7 +103,7 @@ jobs:
       - name: A tap shows the outline, then the page
         run: node scripts/tap-pages.mjs
 
-  # A shopper who is interrupted: a reload, a second tab, another member, an answer that comes late. Ten bugs of that kind passed every other job.
+  # A shopper who is interrupted: a reload, a second tab, another member, an answer that comes late. Every other job is one smooth visit.
   # Beside `pages`, which is among the slowest already.
   interrupted:
     needs: changes
