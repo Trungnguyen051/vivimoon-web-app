@@ -6,6 +6,8 @@ import { listingHref, readListing } from '@/lib/products/listing-url';
 
 /** The address `navigate` last asked for, until an address lands: the router says nothing of one on its way. A push is a step for Back. */
 let asked: { search: string; isStep: boolean } | null = null;
+/** The parts on screen that read the address here. */
+let parts = 0;
 
 /** The params of a filter, a sort, a view or a saved power whose list has not arrived, or null. Another navigation now would drop it. */
 export const listingUnderWay = () => asked?.search ?? null;
@@ -20,8 +22,12 @@ export function useSetParams() {
   const pathname = usePathname();
   const params = useSearchParams();
   const search = params.toString();
-  // On the way out, not on arrival: a part that asks as it mounts is heard by the ones that mount after it.
-  useEffect(() => () => { asked = null; }, [search]);
+  // On the way out, not on arrival: a part that asks as it mounts is heard by the ones that mount after it. Only when all go at once, as they
+  // do when an address lands: one that goes alone (the power box, by its X) leaves the choice on its way.
+  useEffect(() => {
+    parts++;
+    return () => { if (--parts === 0) asked = null; };
+  }, [search]);
   return {
     params,
     pathname,

@@ -17,6 +17,7 @@ import { fill } from '@/lib/i18n/fill';
 import { DESKTOP_COOKIE, QUIZ_CLOSED_COOKIE, browserMarks, clearQuizClosed, listingSize, markDesktop, markFiltersHidden, markQuizClosed, type ListingMarks } from '@/lib/products/listing-marks';
 import { atWidth } from '@/tests/at-width';
 import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
+import { pageBoxHidden } from '@/components/commerce/collection-filters';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
 import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { useSessionStore } from '@/features/session/session-store';
@@ -744,6 +745,16 @@ describe('the list’s size, three rows on desktop (spec #526, answer 22)', () =
       await colour('Xám');
       await pickSort();
       expect(lastNavigation(push)).toBe(`${LIST}?color=brown%2Cgray&sort=price-asc`);
+    });
+
+    it('a power in the page’s box, its X, then a sort', async () => {
+      await open(LIST);
+      const close = screen.getByRole('button', { name: dict.filters.sidebar.yourRx.close });
+      await pick(within(close.closest('section')!).getByRole('combobox', { name: dict.rx.leftEye }), '2.0');
+      await userEvent.click(close);
+      await pickSort();
+      expect(lastNavigation(push)).toBe(`${LIST}?rx=-2%2C0&sort=price-asc`);
+      pageBoxHidden.set(false);
     });
 
     it.each(['', '?color=brown'])('a second press on the same option asks for the same, and does not take it back (%s)', async (query) => {
