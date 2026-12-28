@@ -4,7 +4,7 @@
 
 Every build, fix, plan and review session follows `docs/agents/context-rules.md` (keep context small).
 
-Every session that pushes follows `docs/agents/checks.md`: what to run on this machine (little), what CI runs (everything), where baseline pictures come from, and when a PR merges itself. Its story commands replace step 3 of the Storybook section in `AGENTS.md`, which can run every story.
+Every session that pushes follows `docs/agents/checks.md`: what to run on this machine (little), what CI runs (everything), where baseline pictures come from, when a PR merges itself, and what to clean up once it has. Its story commands replace step 3 of the Storybook section in `AGENTS.md`, which can run every story.
 
 ### iPhone Safari
 
