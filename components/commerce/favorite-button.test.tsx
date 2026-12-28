@@ -161,6 +161,17 @@ describe('FavoriteButton', () => {
     expect(heart()).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('reads the favourites afresh when the same member signs in again: one was taken out elsewhere', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    fetchMock.mockImplementation(() => ok([{ id: HAZEL.id }]));
+    renderHeart();
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
+    act(() => useSessionStore.getState().clear());
+    fetchMock.mockImplementation(() => ok([]));
+    await act(async () => useSessionStore.getState().setUser(MEMBER));
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'false'));
+  });
+
   it('shows nothing of the last member to another one who signs in over the page (B4)', async () => {
     useSessionStore.getState().setUser(MEMBER);
     fetchMock.mockImplementation(() => ok([{ id: HAZEL.id }]));

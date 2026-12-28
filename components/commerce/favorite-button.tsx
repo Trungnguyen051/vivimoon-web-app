@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toGa4Items } from '@/lib/analytics/events';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { apiRequest } from '@/lib/api/client';
@@ -36,15 +36,17 @@ export function FavoriteButton({
   const [saved, setSaved] = useState<{ of: string; on: boolean }>();
   const favorited = !!of && saved?.of === of && saved.on;
   const [busy, setBusy] = useState(false);
+  /** A tap was saved since the list was asked for. */
+  const tapped = useRef(false);
 
   useEffect(() => {
     if (!of) return;
     let cancelled = false;
+    tapped.current = false;
     apiRequest<Product[]>('/api/account/favorites').then((result) => {
       if (cancelled || !result.ok) return;
-      const on = result.data.some((p) => p.id === productId);
       // A tap saved meanwhile is newer than this list (B13).
-      setSaved((held) => (held?.of === of ? held : { of, on }));
+      if (!tapped.current) setSaved({ of, on: result.data.some((p) => p.id === productId) });
     });
     return () => { cancelled = true; };
   }, [of, productId]);
@@ -65,6 +67,7 @@ export function FavoriteButton({
       return;
     }
     if (!favorited) track({ name: 'add_to_wishlist', params: { items: toGa4Items([{ product }]) } });
+    tapped.current = true;
     setSaved({ of, on: !favorited });
     useFavoritesStore.getState().recordSaved(productId, !favorited);
   }
