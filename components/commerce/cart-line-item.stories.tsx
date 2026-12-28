@@ -133,6 +133,31 @@ export const NoLongerSoldMobile: Story = {
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...mobile, args: { unavailable: true, lineTotal: null, discountPercent: undefined } };
 
+/** @summary A lens whose line carries no power: "Chưa chọn độ cận", its unit and quantity kept, two empty power selects and "—"; the line gets its price once both are picked, on desktop (ADR 0012). */
+export const NoPowerYetDesktop: Story = {
+  // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
+  parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
+  ...desktop,
+  args: { line: { ...pair, lineKey: lineKey(variant.id), rx: undefined }, needsRx: true, lineTotal: null, discountPercent: undefined },
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText(dict.cart.needsRx)).toBeVisible();
+    const right = canvas.getByRole('combobox', { name: dict.rx.rightEye });
+    await expect(right).toHaveTextContent(dict.pdp.chooseRx);
+    await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(dict.pdp.chooseRx);
+    // The words are read whole, not cut by the box.
+    const words = right.querySelector('[data-slot="select-value"]')!;
+    await expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth);
+    await userEvent.click(canvas.getByRole('button', { name: dict.common.increaseQty }));
+    await expect(args.onQty).toHaveBeenCalledWith(args.line.lineKey, 3);
+    await expect(args.onEdit).not.toHaveBeenCalled();
+  },
+};
+
+/** @summary A lens without a power on a phone. */
+export const NoPowerYetMobile: Story = {
+  ...NoPowerYetDesktop, ...mobile,
+};
+
 /** @summary Powers not loaded (the product read is pending or failed): the power selects are disabled on the line's current power, on desktop. */
 export const PowersNotLoadedDesktop: Story = {
   // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D5); remove it once fixed.

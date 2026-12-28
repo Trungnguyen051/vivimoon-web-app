@@ -13,6 +13,7 @@ const NO_STORIES: Record<string, string> = {
   'components/commerce/favorite-button.tsx': WHEN,
   'components/commerce/guide-feedback.tsx': WHEN,
   'components/commerce/line-summary.tsx': WHEN,
+  'components/commerce/lookup-answer.tsx': 'draws nothing; focus after a search needs a page load in a real browser, `track-view.test.tsx` holds when it moves',
   'components/commerce/picture-morph.tsx': WHEN,
   'components/commerce/product-grid.tsx': WHEN,
   'components/commerce/rx-selector.tsx': WHEN,

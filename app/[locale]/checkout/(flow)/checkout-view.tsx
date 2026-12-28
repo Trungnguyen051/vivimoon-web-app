@@ -183,7 +183,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   // The server's currency, not the line snapshot (a catalogue currency change).
   const currency = priced?.currency ?? lines[0]?.currency ?? 'VND';
   // Placement refuses a cart with an unavailable line (ADR-0012), so the button is blocked here.
-  const hasUnavailableLines = (priced?.unavailableLines?.length ?? 0) > 0;
+  const unpriced = priced?.unavailableLines ?? [];
   // The total on the button must be the one placement will charge (#299), so it waits for a current price.
   const priceNotCurrent = pricePending || priceFailed;
 
@@ -248,7 +248,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       subtotal={priced?.subtotal ?? null} subtotalCount={itemCount}
       saved={priced ? priced.saved ?? 0 : null}
       shipping={priced?.shipping ?? null} total={priced?.total ?? null}
-      failed={priceFailed} onRetry={retryPrice} unavailableNote={hasUnavailableLines}
+      failed={priceFailed} onRetry={retryPrice} unavailableNote={unpriced.some((l) => l.reason !== 'needsRx')} needsRxNote={unpriced.some((l) => l.reason === 'needsRx')}
       currency={currency} locale={locale} dict={dict}
     >
       {children}
@@ -335,7 +335,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       className={fadeIn}
       total={priced?.total ?? null} saved={priced?.saved ?? 0}
       label={t.pay} form="checkout-form"
-      disabled={isSubmitting || accepted || hasUnavailableLines || priceNotCurrent}
+      disabled={isSubmitting || accepted || unpriced.length > 0 || priceNotCurrent}
       currency={currency} locale={locale} dict={dict}
       details={(
         <CartTotals
