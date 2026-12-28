@@ -121,6 +121,11 @@ describe('mockOrders.place', () => {
     await expect(
       mockOrders.place(req({ lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1 }] }), null),
     ).rejects.toMatchObject({ code: 'validation_failed' });
+    // Nor the rest of a cart without it.
+    const [whole] = req().lines;
+    await expect(
+      mockOrders.place(req({ lines: [whole, { lineKey: 'no-rx', variantId: 'p-aqua-daily-30', quantity: 1 }] }), null),
+    ).rejects.toMatchObject({ code: 'validation_failed' });
   });
 
   // ADR-0012: pricing reports an unknown variant rather than throwing, so

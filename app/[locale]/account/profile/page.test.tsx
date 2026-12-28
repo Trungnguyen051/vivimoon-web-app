@@ -77,16 +77,19 @@ describe('the account info page', () => {
     expect(screen.getByText('Bình')).toBeInTheDocument();
   });
 
-  it("does not save the last member's form for another one who has signed in, before their page arrives (B4)", async () => {
+  // In this tab the store knows it already; of a sign-in in a second tab only the cookie does.
+  it.each([['in this tab', 'u-002'], ['in a second tab', 'u-001']])("does not save the last member's form for another one who has signed in %s, before their page arrives (B4)", async (_where, inStore) => {
     const dict = getDictionary('vi');
-    const fetch = vi.fn();
+    const fetch = vi.fn(async (path: string) => Response.json({ ok: true, data: path === '/api/auth/session' ? { user: { id: 'u-002', name: 'Bình', phone: '0987654321' } } : account }));
     vi.stubGlobal('fetch', fetch);
     render(await pageAt('vi', ''));
     await userEvent.click(screen.getByRole('button', { name: dict.account.edit }));
     await userEvent.type(screen.getByLabelText(dict.account.name), ' mới');
-    useSessionStore.getState().setUser({ id: 'u-002', name: 'Bình', phone: '0987654321' });
+    useSessionStore.getState().setUser({ id: inStore, name: 'Ai đó', phone: '0987654321' });
     await userEvent.click(screen.getByRole('button', { name: dict.account.save }));
-    expect(fetch).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(fetch).not.toHaveBeenCalledWith('/api/account', expect.anything());
+    expect(useSessionStore.getState().user?.id).toBe('u-002');
     useSessionStore.setState({ user: null, status: 'unknown' });
     vi.unstubAllGlobals();
   });

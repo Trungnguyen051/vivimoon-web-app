@@ -166,10 +166,11 @@ export const mockPricing = {
         continue;
       }
 
-      // The PDP refuses to add a prescription product without an rx, but
-      // that is the client's check; this is the one a crafted request meets.
+      // The storefront adds no lens without an rx any more, but an older persisted
+      // cart may hold one: reported too, and `orders.place` refuses it.
       if (found.product.requiresRx && !line.rx) {
-        throw new PricingError(`line "${line.lineKey}" requires a prescription`, 'validation_failed');
+        unavailableLines.push({ lineKey: line.lineKey, variantId: line.variantId, reason: 'needsRx' });
+        continue;
       }
 
       if (!found.product.requiresRx && (line.purchaseUnit || line.rx)) {

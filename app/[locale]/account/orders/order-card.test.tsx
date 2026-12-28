@@ -23,7 +23,7 @@ import { locales, type Locale } from '@/lib/i18n/config';
 import { OrderCard } from './order-card';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: () => {} }) }));
 
 const RX = { sameBothEyes: true as const, right: { sph: -2.5 }, left: { sph: -2.5 } };
 const product = (n: number) => ({

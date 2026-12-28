@@ -11,6 +11,7 @@ import { useHandover } from '@/features/cart/use-handover';
 import { useBuyNow } from '@/features/cart/use-buy-now';
 import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
 import { useExpectedStatus, useSessionStore } from '@/features/session/session-store';
+import { useMemberRequest } from '@/features/session/use-member-request';
 import { openAuth } from '@/features/auth/auth-store';
 import { showToast } from '@/features/toast/toast-store';
 import { checkoutSchema, type CheckoutForm, type CheckoutFormInput } from '@/lib/checkout/schema';
@@ -81,7 +82,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
 
   // It starts empty and no method is picked; a member's Address arrives from the checkout read below (ADR-0038). The form's values are
   // read back whole (`useWatch`) and drawn by the sections, which own no state of their own.
-  const { control, setValue, getValues, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<CheckoutFormInput, unknown, CheckoutForm>({
+  const { control, setValue, getValues, reset, handleSubmit, formState: { errors, isSubmitted, isSubmitting } } = useForm<CheckoutFormInput, unknown, CheckoutForm>({
     resolver: zodResolver(checkoutSchema),
     shouldFocusError: false,
     defaultValues: {
@@ -122,9 +123,18 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     if (sessionUser?.phone) setValue('loyaltyPhone', sessionUser.phone, opts);
     if (a.email) setValue('email', a.email, opts);
   };
+  const memberId = sessionUser?.id;
+  // Whose form this is, from the first member it met: their session may end in between, and a guest's typing stays theirs.
+  const [formOwner, setFormOwner] = useState(memberId);
+  if (memberId && memberId !== formOwner) setFormOwner(memberId);
+  const memberRequest = useMemberRequest(formOwner);
+  const filledFor = useRef(memberId);
   // A member's form starts with the one Address the backend sends, never over anything already typed or used.
   useEffect(() => {
-    if (sessionStatus !== 'authenticated') return;
+    if (!memberId) return;
+    // Another member signed in over it: what stands there is the last one's (B4).
+    if (filledFor.current && filledFor.current !== memberId) reset();
+    filledFor.current = memberId;
     let stale = false;
     void apiRequest<unknown>('/api/checkout').then((read) => {
       const address = read.ok ? checkoutReadSchema.safeParse(read.data).data?.address : undefined;
@@ -134,7 +144,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     });
     return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionStatus]);
+  }, [memberId]);
 
   const locations = useLocations(fields.province);
   // The shipping selection reaches pricing once both are picked; before that it prices without shipping, as the cart does.
@@ -175,7 +185,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   // The server's currency, not the line snapshot (a catalogue currency change).
   const currency = priced?.currency ?? lines[0]?.currency ?? 'VND';
   // Placement refuses a cart with an unavailable line (ADR-0012), so the button is blocked here.
-  const hasUnavailableLines = (priced?.unavailableLines?.length ?? 0) > 0;
+  const unpriced = priced?.unavailableLines ?? [];
   // The total on the button must be the one placement will charge (#299), so it waits for a current price.
   const priceNotCurrent = pricePending || priceFailed;
 
@@ -191,7 +201,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     placing.current = true;
     const stepOn = stepOnFrom(router);
     const note = data.note?.trim();
-    const result = await apiRequest<Order>('/api/orders', {
+    const result = await memberRequest<Order>('/api/orders', {
       method: 'POST',
       body: {
         ...toPricingFields(lines, voucherCode),
@@ -203,6 +213,10 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
         paymentMethod: data.paymentMethod,
       },
     });
+    if (!result) {
+      placing.current = false;
+      return;
+    }
     if (!result.ok) {
       // The form keeps its values and can be sent again.
       placing.current = false;
@@ -236,7 +250,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       subtotal={priced?.subtotal ?? null} subtotalCount={itemCount}
       saved={priced ? priced.saved ?? 0 : null}
       shipping={priced?.shipping ?? null} total={priced?.total ?? null}
-      failed={priceFailed} onRetry={retryPrice} unavailableNote={hasUnavailableLines}
+      failed={priceFailed} onRetry={retryPrice} unavailableNote={unpriced.some((l) => l.reason !== 'needsRx')} needsRxNote={unpriced.some((l) => l.reason === 'needsRx')}
       currency={currency} locale={locale} dict={dict}
     >
       {children}
@@ -323,7 +337,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       className={fadeIn}
       total={priced?.total ?? null} saved={priced?.saved ?? 0}
       label={t.pay} form="checkout-form"
-      disabled={isSubmitting || accepted || hasUnavailableLines || priceNotCurrent}
+      disabled={isSubmitting || accepted || unpriced.length > 0 || priceNotCurrent}
       currency={currency} locale={locale} dict={dict}
       details={(
         <CartTotals

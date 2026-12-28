@@ -117,6 +117,9 @@ export const handlers: HttpHandler[] = [
     return ok(province ? await locations.wards(province) : await locations.provinces());
   }),
 
+  // Asked before a save on a member's page (`useMemberRequest`).
+  http.get('/api/auth/session', () => ok({ user: useSessionStore.getState().user })),
+
   // The account read the change-password pop-up makes to learn whether the account has a password.
   http.get('/api/account', async () => {
     const userId = sessionUserId();

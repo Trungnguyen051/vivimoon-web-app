@@ -232,10 +232,17 @@ describe('mockPricing.priceCart', () => {
     expect(returned).toEqual(['l1', 'l2', 'l3']);
   });
 
-  it('rejects a line for a prescription product that carries no rx', async () => {
-    await expect(
-      mockPricing.priceCart({ lines: [{ lineKey: 'l1', variantId: 'p-aqua-daily-30', quantity: 1 }] }),
-    ).rejects.toMatchObject({ name: 'PricingError', code: 'validation_failed' });
+  // A cart saved before every lens needed a power still holds such a line: it must not take the price of the rest away (ADR-0012).
+  it('reports a lens without an rx, with the reason, and prices the rest', async () => {
+    const lens = { lineKey: 'l1', variantId: 'p-breeze-daily-30', quantity: 1, ...SINGLE };
+    const result = await mockPricing.priceCart(req([lens, { lineKey: 'l2', variantId: 'p-aqua-daily-30', quantity: 1 }, { lineKey: 'l3', variantId: 'ghost', quantity: 1 }]));
+    expect(result.unavailableLines).toEqual([
+      { lineKey: 'l2', variantId: 'p-aqua-daily-30', reason: 'needsRx' },
+      { lineKey: 'l3', variantId: 'ghost' },
+    ]);
+    const alone = await mockPricing.priceCart(req([lens]));
+    expect(result.lines).toEqual(alone.lines);
+    expect(result.total).toBe(alone.total);
   });
 
   describe('accessories (Product Kind)', () => {

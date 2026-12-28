@@ -14,9 +14,12 @@ const jar = new Map<string, string>();
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (n: string) => (jar.has(n) ? { name: n, value: jar.get(n) } : undefined), set: () => {}, delete: () => {} }),
 }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
 const list = await import('@/app/api/account/addresses/route');
 const one = await import('@/app/api/account/addresses/[id]/route');
+const session = await import('@/app/api/auth/session/route');
 const { signSession } = await import('@/lib/auth/cookie');
 const { mockAccount, resetMockAddressesState } = await import('@/lib/api/resources/account/mock');
 const { ADDRESS_LIMIT } = await import('@/lib/api/schemas/account');
@@ -31,6 +34,7 @@ const MAI_DEFAULT = '12 Lê Lợi, Bến Nghé, Hồ Chí Minh';
 const MAI_OTHER = '88 Nguyễn Huệ, Bến Thành, Hồ Chí Minh';
 
 function routes(path: string, init?: RequestInit) {
+  if (path === '/api/auth/session') return session.GET();
   const request = new Request(`http://x${path}`, { ...init, headers: { 'content-type': 'application/json' } });
   const id = path.split('/')[4];
   const h = id ? one : list;
@@ -40,7 +44,7 @@ function routes(path: string, init?: RequestInit) {
 
 /** What the server page hands the view: the member's read. */
 async function open(userId = WHO, d = dict) {
-  render(<AddressesView list={await mockAccount.listAddresses(userId)} dict={d} />);
+  render(<AddressesView memberId={userId} list={await mockAccount.listAddresses(userId)} dict={d} />);
 }
 const cards = () => within(screen.getByRole('list', { name: t.listLabel })).getAllByRole('listitem');
 const fillUpTo = async (count: number) => {
@@ -57,6 +61,51 @@ beforeEach(() => {
   stubFetch(routes);
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+/** Another member signs in, in a second tab: only the cookie says so. */
+const signInElsewhere = () => { jar.set('vivimoon_session', signSession('u-002')); refresh.mockClear(); };
+
+describe('the address page when another member has signed in in a second tab', () => {
+  const both = async () => [(await mockAccount.listAddresses(WHO)).addresses, (await mockAccount.listAddresses('u-002')).addresses];
+
+  it.each<[string, () => Promise<void>]>([
+    ['a new Address', async () => {
+      await userEvent.click(screen.getByRole('button', { name: t.add }));
+      await enter(screen.getByLabelText(dict.checkout.recipient), 'Linh');
+      await enter(screen.getByLabelText(dict.checkout.phone), '0987654321');
+      await pickPlace('Hồ Chí Minh', 'Bến Nghé');
+      await enter(screen.getByLabelText(dict.checkout.line1), '1 Le Loi');
+      signInElsewhere();
+      await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));
+    }],
+    ['an edited one', async () => {
+      await userEvent.click(within(cards()[1]).getByRole('button', { name: t.edit }));
+      signInElsewhere();
+      await userEvent.click(screen.getByRole('button', { name: book.saveEdit }));
+    }],
+    ['a deleted one', async () => {
+      await userEvent.click(within(cards()[1]).getByRole('button', { name: t.edit }));
+      await userEvent.click(screen.getByRole('button', { name: book.remove }));
+      signInElsewhere();
+      await userEvent.click(within(screen.getByRole('dialog', { name: t.deleteConfirm.title })).getByRole('button', { name: book.remove }));
+    }],
+    ['a new default', async () => {
+      signInElsewhere();
+      await userEvent.click(within(cards()[1]).getByRole('button', { name: t.setDefault }));
+    }],
+  ])('does not send %s, and asks for their page', async (_what, act) => {
+    const writes: string[] = [];
+    stubFetch((path, init) => { if (init?.method) writes.push(`${init.method} ${path}`); return routes(path, init); });
+    const before = await both();
+    await open();
+    await act();
+    await waitFor(() => expect(writes.length + refresh.mock.calls.length).toBeGreaterThan(0));
+    expect(writes).toEqual([]);
+    expect(refresh).toHaveBeenCalled();
+    expect(await both()).toEqual(before);
+    expect(lastToast()).toBeUndefined();
+  });
+});
 
 describe('the address page', () => {
   it('draws the title, the add button and a card for every Address, the default first with its badge', async () => {

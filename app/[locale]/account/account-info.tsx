@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { apiRequest } from '@/lib/api/client';
 import { ACCOUNT_NAME_LENGTH, type AccountPatch } from '@/lib/api/schemas/account';
 import { genderSchema, userSchema, type User } from '@/lib/api/schemas/auth';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -9,6 +8,7 @@ import { fill } from '@/lib/i18n/fill';
 import { cn } from '@/lib/utils/cn';
 import { formatDate, formatPhone, todayIso } from '@/lib/utils/format';
 import { useSessionStore } from '@/features/session/session-store';
+import { useMemberRequest } from '@/features/session/use-member-request';
 import { showToast } from '@/features/toast/toast-store';
 import { useOnce } from '@/features/auth/use-once';
 import { EDIT_BIRTHDAY } from '@/features/account-menu/rows';
@@ -89,6 +89,7 @@ export function AccountInfo({ user, dict, genders, edit }: {
   const router = useRouter();
   const pathname = usePathname();
   const { busy, once } = useOnce();
+  const request = useMemberRequest(user.id);
   const ids = { name: useId(), phone: useId(), email: useId(), dob: useId(), dobNote: useId(), nameError: useId(), emailError: useId(), dobError: useId(), gender: useId() };
   const [saved, setSaved] = useState(user);
   const [editing, setEditing] = useState(edit !== undefined);
@@ -139,9 +140,6 @@ export function AccountInfo({ user, dict, genders, edit }: {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!dirty) return;
-    // Another member has signed in over this page, and their own is on its way: this form is the last one's (B4).
-    const signedIn = useSessionStore.getState().user;
-    if (signedIn && signedIn.id !== user.id) return;
     const found = checkForm(form, patch, dict, today);
     if (found.name || found.email || found.dob) {
       setErrors(found);
@@ -149,10 +147,15 @@ export function AccountInfo({ user, dict, genders, edit }: {
       (found.name ? nameRef : found.email ? emailRef : dobRef).current?.focus();
       return;
     }
-    const result = await once(() => apiRequest<User>('/api/account', { method: 'PATCH', body: patch }));
+    const result = await once(() => request<User>('/api/account', { method: 'PATCH', body: patch }));
     if (!result) return;
     if (!result.ok) {
-      // Worded from the code, never the API's own (English) text: the locked birthday has its line, anything else the general one.
+      // Worded from the code, never the API's own (English) text: a taken email and the locked birthday have their line, anything else the general one.
+      if (result.error.code === 'conflict' && result.error.field === 'email') {
+        setErrors({ email: dict.errors.emailTaken });
+        emailRef.current?.focus();
+        return;
+      }
       showToast('error', result.error.code === 'conflict' && result.error.field === 'dob' ? dict.birthdayLocked : dict.saveFailed);
       return;
     }

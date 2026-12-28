@@ -758,6 +758,61 @@ describe('CartPage — the list (spec #399)', () => {
       expect(line.lineKey).not.toBe('aq');
     });
 
+    it('put a lens that carries no power right: until then it has its own words, no price, and holds the order back', async () => {
+      realPricing();
+      const noPower = makeLine({ lineKey: 'p-aqua-daily-30', productId: 'p-aqua-daily', variantId: 'p-aqua-daily-30', name: 'Aqua', purchaseUnit: 'pair', quantity: 2 });
+      useCartStore.setState({ lines: [noPower], hydrated: true });
+      await renderCartPage();
+      expect(await screen.findByText(dict.cart.needsRx, {}, { timeout: 2000 })).toBeInTheDocument();
+      expect(screen.getByText(dict.cart.needsRxNote)).toBeInTheDocument();
+      expect(screen.getByText(dict.cart.needsRxBlocksCheckout)).toBeInTheDocument();
+      expect(screen.queryByText(dict.cart.unavailable)).not.toBeInTheDocument();
+      expect(screen.queryByText(dict.cart.unavailableNote)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: dict.cart.orderButton })).toBeDisabled();
+      for (const eye of [dict.rx.leftEye, dict.rx.rightEye]) {
+        const select = screen.getByRole('combobox', { name: eye });
+        await waitFor(() => expect(select).toBeEnabled(), { timeout: 2000 });
+        await userEvent.click(select);
+        await userEvent.click(await screen.findByRole('option', { name: '1.0' }));
+      }
+      expect(await screen.findByRole('link', { name: dict.cart.orderButton }, { timeout: 2000 })).toBeInTheDocument();
+      expect(screen.queryByText(dict.cart.needsRx)).not.toBeInTheDocument();
+      expect(screen.queryByText(dict.cart.needsRxNote)).not.toBeInTheDocument();
+      expect(useCartStore.getState().lines).toMatchObject([{ quantity: 2, purchaseUnit: 'pair', rx: { left: { sph: -1 }, right: { sph: -1 } } }]);
+    });
+
+    it('a lens without a power can still be put right once unticked: the order goes on without it, its line stays as it was', async () => {
+      realPricing();
+      useCartStore.setState({ hydrated: true, lines: [
+        makeLine({ lineKey: 'p-aqua-daily-30', productId: 'p-aqua-daily', variantId: 'p-aqua-daily-30', name: 'Aqua', purchaseUnit: 'pair' }),
+        { ...aquaLine(), name: 'Other' },
+      ] });
+      await renderCartPage();
+      expect(await screen.findByText(dict.cart.needsRx, {}, { timeout: 2000 })).toBeInTheDocument();
+      const right = () => screen.getByRole('combobox', { name: dict.rx.rightEye });
+      await waitFor(() => expect(right()).toBeEnabled(), { timeout: 2000 });
+      await userEvent.click(right());
+      await userEvent.click(await screen.findByRole('option', { name: '1.0' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: fill(dict.cart.selectLine, { name: 'Aqua' }) }));
+      expect(await screen.findByRole('link', { name: dict.cart.orderButton }, { timeout: 2000 })).toBeInTheDocument();
+      expect(screen.queryByText(dict.cart.needsRxNote)).not.toBeInTheDocument();
+      expect(screen.getByText(dict.cart.needsRx)).toBeInTheDocument();
+      expect(right()).toHaveTextContent('1.0');
+    });
+
+    it('a lens without a power beside one no longer sold: the total says both', async () => {
+      realPricing();
+      useCartStore.setState({ hydrated: true, lines: [
+        makeLine({ lineKey: 'np', productId: 'p-aqua-daily', variantId: 'p-aqua-daily-30', purchaseUnit: 'pair' }),
+        makeLine({ lineKey: 'gone', variantId: 'v-gone', name: 'Ocean' }),
+      ] });
+      await renderCartPage();
+      expect(await screen.findByText(dict.cart.needsRxNote, {}, { timeout: 2000 })).toBeInTheDocument();
+      expect(screen.getByText(dict.cart.needsRxBlocksCheckout)).toBeInTheDocument();
+      expect(screen.getByText(dict.cart.unavailableNote)).toBeInTheDocument();
+      expect(screen.getByText(dict.cart.unavailableBlocksCheckout)).toBeInTheDocument();
+    });
+
     it('stay disabled on the current power, with one notice, when the read fails; the line still works', async () => {
       mockedApiRequest.mockImplementation(async (url) => (
         url.startsWith('/api/products?') ? { ok: false, error: { code: 'internal', message: 'boom' } } : { ok: true, data: await mockPricing.priceCart({ lines: [{ lineKey: 'aq', variantId: 'p-aqua-daily-30', purchaseUnit: 'single', rx: { sph: -2.5 }, quantity: 1 }] }) }

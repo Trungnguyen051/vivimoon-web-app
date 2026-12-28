@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -14,9 +14,12 @@ const jar = new Map<string, string>();
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: (n: string) => (jar.has(n) ? { name: n, value: jar.get(n) } : undefined), set: () => {}, delete: () => {} }),
 }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 process.env.AUTH_COOKIE_SECRET = 'test-secret';
 const list = await import('@/app/api/account/addresses/route');
 const one = await import('@/app/api/account/addresses/[id]/route');
+const session = await import('@/app/api/auth/session/route');
+const { useSessionStore } = await import('@/features/session/session-store');
 const { signSession } = await import('@/lib/auth/cookie');
 const { resetMockAddressesState } = await import('@/lib/api/resources/account/mock');
 const { AddressBook } = await import('./address-book');
@@ -26,6 +29,7 @@ const dict = getDictionary('en');
 const t = dict.addressBook;
 
 function routes(path: string, init?: RequestInit) {
+  if (path === '/api/auth/session') return session.GET();
   const request = new Request(`http://x${path}`, { ...init, headers: { 'content-type': 'application/json' } });
   const id = path.split('/')[4];
   const h = id ? one : list;
@@ -42,6 +46,7 @@ const card = async (name: string) => (await screen.findByText(name)).closest('li
 
 beforeEach(() => {
   jar.set('vivimoon_session', signSession('u-001'));
+  useSessionStore.setState({ user: { id: 'u-001', name: 'Mai', phone: '0912345678' }, status: 'authenticated' });
   resetMockAddressesState();
   resetToasts();
   used.mockClear();
@@ -49,6 +54,37 @@ beforeEach(() => {
   stubFetch(routes);
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+describe('AddressBook when another member has signed in in a second tab', () => {
+  const MAIS = '12 Lê Lợi, Bến Nghé, Hồ Chí Minh';
+  const THEIRS = '7 Pasteur, Bến Nghé, Hồ Chí Minh';
+  beforeEach(async () => { await mockAccount.addAddress('u-002', { recipient: 'Bình', phone: '0987654321', line1: '7 Pasteur', ward: 'Bến Nghé', province: 'Hồ Chí Minh' }); });
+
+  it('saves nothing of the last one’s form, and shows the Addresses of the one signed in now', async () => {
+    render(<Harness />);
+    await screen.findByText(MAIS);
+    await userEvent.click(screen.getByRole('button', { name: t.add }));
+    await enter(screen.getByLabelText(dict.checkout.recipient), 'Linh');
+    await enter(screen.getByLabelText(dict.checkout.phone), '0912345678');
+    await pickPlace('Hồ Chí Minh', 'Bến Nghé');
+    await enter(screen.getByLabelText(dict.checkout.line1), '1 Le Loi');
+    jar.set('vivimoon_session', signSession('u-002'));
+    await userEvent.click(screen.getByRole('button', { name: t.saveNew }));
+    expect(await screen.findByText(THEIRS)).toBeInTheDocument();
+    expect(screen.queryByText('1 Le Loi', { exact: false })).toBeNull();
+    expect((await mockAccount.listAddresses('u-002')).addresses.map((a) => a.recipient)).not.toContain('Linh');
+    expect(lastToast()).toBeUndefined();
+  });
+
+  it('starts afresh when they sign in over it in this tab', async () => {
+    render(<Harness />);
+    await screen.findByText(MAIS);
+    jar.set('vivimoon_session', signSession('u-002'));
+    act(() => useSessionStore.getState().setUser({ id: 'u-002', name: 'Bình', phone: '0987654321' }));
+    expect(await screen.findByText(THEIRS)).toBeInTheDocument();
+    expect(screen.queryByText(MAIS)).toBeNull();
+  });
+});
 
 describe('AddressBook', () => {
   it('lists the Addresses, marks the default and writes each as street, ward, province', async () => {

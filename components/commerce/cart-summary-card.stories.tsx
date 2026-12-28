@@ -11,7 +11,7 @@ const meta = {
   component: CartSummaryCard,
   args: {
     subtotal: 608_000, subtotalCount: 3, saved: 30_000, shipping: 0, total: 578_000,
-    failed: false, onRetry: fn(), unavailableNote: false, currency: 'VND', locale: 'vi', dict,
+    failed: false, onRetry: fn(), unavailableNote: false, needsRxNote: false, currency: 'VND', locale: 'vi', dict,
   },
   decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)] p-4 lg:w-[456px]"><Story /></div>],
 } satisfies Meta<typeof CartSummaryCard>;
@@ -49,6 +49,17 @@ export const UnavailableLine: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.cart.unavailableNote)).toBeVisible();
     await expect(canvas.getByText(dict.cart.unavailableBlocksCheckout)).toBeVisible();
+  },
+};
+
+/** @summary A ticked lens carries no power, beside a line no longer sold: each kind has its own pair of notes. */
+export const LineNeedsRx: Story = {
+  args: { unavailableNote: true, needsRxNote: true },
+  globals: { viewport: { value: 'mobile' } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(dict.cart.needsRxNote)).toBeVisible();
+    await expect(canvas.getByText(dict.cart.needsRxBlocksCheckout)).toBeVisible();
+    await expect(canvas.getByText(dict.cart.unavailableNote)).toBeVisible();
   },
 };
 

@@ -192,6 +192,16 @@ describe('Checkout bar', () => {
     expect(pay()).toBeDisabled();
   });
 
+  it('is disabled while a lens carries no power, and says that, not that it is no longer sold', async () => {
+    stub(() => ({ ...PRICED, lines: PRICED.lines.slice(1), unavailableLines: [{ lineKey: 'a', variantId: 'p-aqua-daily-30', reason: 'needsRx' }] }));
+    await renderCheckoutPage();
+    await quote();
+    expect(await screen.findByText(dict.cart.needsRxNote)).toBeInTheDocument();
+    expect(screen.getByText(dict.cart.needsRxBlocksCheckout)).toBeInTheDocument();
+    expect(screen.queryByText(dict.cart.unavailableNote)).not.toBeInTheDocument();
+    expect(pay()).toBeDisabled();
+  });
+
   it('is disabled while the order is being placed', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => { release = r; });

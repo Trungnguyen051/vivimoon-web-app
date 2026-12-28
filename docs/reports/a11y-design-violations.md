@@ -145,7 +145,7 @@ Examples:
 - Rule: `color-contrast` (WCAG 1.4.3 AA)
 - Colours: `neutral-3` #999999 on white 2.84:1, on `neutral-6` #F5F5F5 2.61:1 (needs 4.5:1)
 - Suggested fix: Darken `--color-neutral-3` to **#707070** (4.95 / 4.54), or draw this text in `neutral-2` #595959 (7.0 / 6.4). `neutral-3` can stay for borders and icons, which need 3:1 (#999 on white is 2.84, so #8C8C8C reaches 3.36).
-- Stories affected: 248, in 45 story files
+- Stories affected: 250, in 46 story files
 
 
 | Component (story file) | Figma frames named in its stories | Stories |
@@ -153,6 +153,7 @@ Examples:
 | `components/commerce/address-form.stories.tsx` | 1098:78433, 1136:11153 | 4 |
 | `components/commerce/article-card.stories.tsx` | 1336:33405, 1351:24038 | 4 |
 | `components/commerce/article-row.stories.tsx` | 1334:33717, 1350:23761 | 2 |
+| `components/commerce/cart-line-item.stories.tsx` | none named | 2 |
 | `components/commerce/checkout-form-sections.stories.tsx` | 1097:66580, 1098:72244, 1133:8462, 1133:8747, 1133:9034 | 4 |
 | `components/commerce/knowledge-article-row.stories.tsx` | 1141:12655, 1141:12811 | 2 |
 | `components/commerce/lead-article.stories.tsx` | 1088:1459, 1141:12558 | 2 |

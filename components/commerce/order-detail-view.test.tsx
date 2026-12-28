@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { useCartStore } from '@/features/cart/cart-store';
 import { resetToasts } from '@/tests/toasts';
 import { ORDER_ACTIONS } from '@/lib/api/resources/orders/mock';
+import { shipping } from '@/lib/api/resources/shipping';
 import type { Order, OrderAction, PublicOrder } from '@/lib/api/schemas/orders';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
@@ -170,8 +171,20 @@ describe('OrderDetailView delivery card', () => {
     expect(field(d.recipient)).toHaveTextContent('Nguyễn Thị Thu Hà');
     expect(field(d.phone)).toHaveTextContent(formatPhone('0909000000'));
     expect(field(d.address)).toHaveTextContent('123 Nguyễn Huệ, Bến Nghé, TP.HCM');
-    expect(field(d.shippingMethod)).toHaveTextContent('Giao hàng nhanh');
+    expect(field(d.shippingMethod)).toHaveTextContent('Hoả tốc (1-2 giờ)');
     expect(field(d.carrierTrackingCode)).toHaveTextContent('SPX2330404994944');
+  });
+
+  // Checkout draws what the options read answers; the order keeps only the option's id (B19).
+  it.each(locales)('calls every delivery what checkout called it, on the detail and on the tracking result, in %s', async (locale) => {
+    const label = getDictionary(locale).orderDetail.shippingMethod;
+    for (const option of await shipping.options(locale)) {
+      for (const draw of [() => renderView(order({ shippingMethod: option.id }), { locale }), () => renderTracking({ shippingMethod: option.id }, locale)]) {
+        await draw();
+        expect(field(label), option.id).toHaveTextContent(option.label);
+        cleanup();
+      }
+    }
   });
 
   it('shows "—" for details the order does not have yet, and no payment method', async () => {

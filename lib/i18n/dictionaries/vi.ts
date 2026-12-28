@@ -207,6 +207,9 @@ export const vi: Dictionary = {
     unavailable: 'Sản phẩm không còn bán',
     unavailableNote: 'Sản phẩm không còn bán không được tính vào tổng cộng.',
     unavailableBlocksCheckout: 'Vui lòng xóa sản phẩm không còn bán để tiếp tục.',
+    needsRx: 'Chưa chọn độ cận',
+    needsRxNote: 'Sản phẩm chưa chọn độ cận không được tính vào tổng cộng.',
+    needsRxBlocksCheckout: 'Vui lòng chọn độ cận hoặc xoá sản phẩm đó để tiếp tục.',
     priceError: 'Không cập nhật được tổng tiền. Vui lòng thử lại.',
     titleCount: 'Giỏ hàng ({count})', linkCount: { one: 'Giỏ hàng, {count} sản phẩm', other: 'Giỏ hàng, {count} sản phẩm' },
     selectAll: 'Chọn tất cả ({count})', selectLine: 'Chọn {name}',
@@ -417,6 +420,7 @@ export const vi: Dictionary = {
       nameRequired: 'Vui lòng nhập thông tin',
       nameLength: 'Họ và tên từ {min} đến {max} ký tự',
       email: 'Email không đúng định dạng',
+      emailTaken: 'Email này đã được dùng cho tài khoản khác',
       dobFuture: 'Ngày sinh không được sau hôm nay',
     },
   },
@@ -557,7 +561,7 @@ export const vi: Dictionary = {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',
     lineItems: 'Sản phẩm',
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
-    shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
+    shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Thường (2-3 ngày)', express: 'Hoả tốc (1-2 giờ)' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
     salesChannel: 'Nền tảng',
     /** `return`: "Hoàn hàng" opens the contact-support pop-up (spec #425, designer answer 7); no frame draws it, so its wording is the spec's. */
     return: {

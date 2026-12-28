@@ -47,7 +47,8 @@ export function OrderHeading({ as: Title, order, dict }: { as: 'h1' | 'h2' | 'p'
     // In its row it takes the room the pill leaves; only a code with no break left in it sends the pill to a line of its own.
     <div className="flex flex-1 flex-col gap-1">
       {/* Balanced as every heading is (`app/globals.css`), so the `p` breaks where the `h1` does. */}
-      <Title className="text-title-20 text-balance text-neutral-1 lg:text-title-32">{fill(dict.orders.card.code, { code: order.code })}</Title>
+      {/* The tracking result's takes the focus after a search (`LookupAnswer`). */}
+      <Title tabIndex={Title === 'h2' ? -1 : undefined} className="text-title-20 text-balance text-neutral-1 outline-none lg:text-title-32">{fill(dict.orders.card.code, { code: order.code })}</Title>
       <p className="text-body-12 text-neutral-3 lg:text-body-16 lg:text-neutral-2">{dict.orderDetail.placedOn}: {formatDate(order.placedAt)}</p>
     </div>
   );

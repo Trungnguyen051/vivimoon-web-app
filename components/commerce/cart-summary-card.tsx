@@ -6,14 +6,14 @@ import { cn } from '@/lib/utils/cn';
 import { CartTotals } from './cart-totals';
 
 /**
- * @summary The cart's "Tóm tắt đơn hàng" card: the totals, a failed-price message with "Thử lại", and the unsold-lines note.
+ * @summary The cart's "Tóm tắt đơn hàng" card: the totals, a failed-price message with "Thử lại", and the notes for lines that are not counted.
  *
  * Frames 1097:65631 (desktop), 1131:8517 (mobile). Holds no action to check out: that is the sticky bar's.
  * Checkout reuses it: `children` (the order lines, desktop card, 1098:71698), or `title` "Chi tiết thanh toán" with `flat` for the
  * phone's card under the form (1133:8693). For the sheet's split form use `CartTotals` alone.
  */
 export function CartSummaryCard({
-  subtotal, subtotalCount, saved, shipping, total, failed, onRetry, unavailableNote, currency, locale, dict, title, flat, children,
+  subtotal, subtotalCount, saved, shipping, total, failed, onRetry, unavailableNote, needsRxNote, currency, locale, dict, title, flat, children,
 }: {
   subtotal: number | null; subtotalCount: number; saved: number | null; shipping: number | null; total: number | null;
   /** Pricing failed: says so and offers `onRetry`. */
@@ -21,6 +21,8 @@ export function CartSummaryCard({
   onRetry: () => void;
   /** A ticked line is no longer sold: notes it is not counted and why "Đặt hàng" is off. */
   unavailableNote: boolean;
+  /** A ticked lens carries no power: the same two notes in its own words. */
+  needsRxNote: boolean;
   currency: Currency; locale: Locale; dict: Dictionary;
   /** The heading; defaults to "Tóm tắt đơn hàng". */
   title?: string;
@@ -57,6 +59,12 @@ export function CartSummaryCard({
           <p className="text-body-12 text-neutral-2 lg:text-body-14">{dict.cart.unavailableNote}</p>
           {/* "Đặt hàng" is off while a ticked line is unsold (ADR 0012, as today): say what to do. */}
           <p className="text-body-12 text-destructive lg:text-body-14">{dict.cart.unavailableBlocksCheckout}</p>
+        </>
+      ) : null}
+      {needsRxNote ? (
+        <>
+          <p className="text-body-12 text-neutral-2 lg:text-body-14">{dict.cart.needsRxNote}</p>
+          <p className="text-body-12 text-destructive lg:text-body-14">{dict.cart.needsRxBlocksCheckout}</p>
         </>
       ) : null}
     </section>

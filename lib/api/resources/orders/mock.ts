@@ -155,7 +155,7 @@ export const mockOrders = {
     // than the cart they submitted.
     if (priced.unavailableLines.length > 0) {
       throw new OrderError(
-        `cart contains ${priced.unavailableLines.length} line(s) that are no longer available`,
+        `cart contains ${priced.unavailableLines.length} line(s) that cannot be bought`,
         'validation_failed',
       );
     }

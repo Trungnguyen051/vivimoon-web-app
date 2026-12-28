@@ -176,6 +176,66 @@ describe("Checkout form: a member's Address from the checkout read", () => {
   });
 });
 
+describe('Checkout form: another member signs in over it', () => {
+  const OTHER = { id: 'u-002', name: 'Bình', phone: '0901234567' };
+  const THEIRS = { ...ADDRESS, recipient: 'Trần Bình', phone: '0901234567', line1: '7 Pasteur' };
+  /** The first member's checkout, filled from their Address; `signedIn` is who the server knows, whatever this tab does. */
+  const openFilled = async () => {
+    const server = { signedIn: MEMBER as typeof OTHER };
+    const f = vi.fn().mockImplementation(async (path: string) => json({ ok: true, data:
+      path === '/api/auth/session' ? { user: server.signedIn }
+      : path === '/api/checkout' ? { address: server.signedIn.id === OTHER.id ? THEIRS : ADDRESS }
+      : path === '/api/cart/price' ? PRICED : path === '/api/orders' ? ORDER : {} }));
+    stubFetch(f);
+    useSessionStore.setState({ user: MEMBER, status: 'authenticated' });
+    await renderCheckoutPage();
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveValue(ADDRESS.recipient));
+    return { server, f };
+  };
+
+  it('places no order with the last member’s details when they signed in in a second tab, and starts with their own', async () => {
+    const { server, f } = await openFilled();
+    await pickShipping('Express (1-2 hours)');
+    await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
+    await waitFor(() => expect(pay()).toBeEnabled());
+    server.signedIn = OTHER;
+    await userEvent.click(pay());
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveValue(THEIRS.recipient));
+    expect(screen.getByLabelText(t.loyaltyPhone)).toHaveValue('0901234567');
+    expect(f.mock.calls.map(([path]) => path)).not.toContain('/api/orders');
+  });
+
+  it('places no order with the last member’s details either when their session had ended before', async () => {
+    const { server, f } = await openFilled();
+    await pickShipping('Express (1-2 hours)');
+    await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
+    act(() => useSessionStore.getState().clear());
+    server.signedIn = OTHER;
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveValue(THEIRS.recipient));
+    expect(f.mock.calls.map(([path]) => path)).not.toContain('/api/orders');
+  });
+
+  it('starts with their own details when they sign in in this tab, also after the last session ended', async () => {
+    const { server } = await openFilled();
+    act(() => useSessionStore.getState().clear());
+    expect(screen.getByLabelText(t.recipient)).toHaveValue(ADDRESS.recipient);
+    server.signedIn = OTHER;
+    act(() => useSessionStore.getState().setUser(OTHER));
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveValue(THEIRS.recipient));
+  });
+
+  it('keeps what the same member typed when they sign in again', async () => {
+    await openFilled();
+    await userEvent.clear(screen.getByLabelText(t.recipient));
+    await enter(screen.getByLabelText(t.recipient), 'Người nhận khác');
+    act(() => useSessionStore.getState().clear());
+    await act(async () => useSessionStore.getState().setUser(MEMBER));
+    expect(screen.getByLabelText(t.recipient)).toHaveValue('Người nhận khác');
+  });
+});
+
 describe('Checkout form: the sign-in banner', () => {
   it.each([['guest', null], ['member', MEMBER]])('draws a returning %s on a phone as the check then says, and asks for the price once (#604)', async (_, was) => {
     atWidth(false);

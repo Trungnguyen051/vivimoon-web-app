@@ -12,13 +12,8 @@ import { cn } from '@/lib/utils/cn';
 import { Checkbox } from '@/components/ui/checkbox';
 import { QuantityStepper } from './quantity-stepper';
 import { LineSummary, lineTitle } from './line-summary';
-import { chipPower } from '@/lib/products/rx-ranges';
-import { editLens, powersOf, type Eye } from '@/lib/cart/edit-line';
-import { purchaseUnitOf, type PurchaseUnit } from '@/lib/api/schemas/rx';
+import { LensSelects } from './lens-selects';
 import { fill } from '@/lib/i18n/fill';
-
-/** The boxed select the line frames draw: the kit's field look, 28 tall on a phone (the kit gives 48 from `lg`). */
-const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 lg:px-4';
 
 /**
  * One line of the cart page as the Finalize frames draw it (`1097:65109`, `1131:8099`): checkbox, picture, name and
@@ -29,7 +24,7 @@ const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 lg:px-4';
  * @summary A cart line with its selects, stepper, "Xoá", discount pill, price and Gift.
  */
 export function CartLineItem({
-  line, locale, dict, lineTotal = null, discountPercent, gifts = [], powers = null, unavailable = false, onQty, onRemove, accessory, onVariant, onEdit, ticked, onTick,
+  line, locale, dict, lineTotal = null, discountPercent, gifts = [], powers = null, unavailable = false, needsRx = false, onQty, onRemove, accessory, onVariant, onEdit, ticked, onTick,
 }: {
   line: CartLine; locale: Locale; dict: Dictionary;
   /** The cart page's checkbox (GLOSSARY.md "Cart Line"): set both to render it beside the line. */
@@ -54,10 +49,12 @@ export function CartLineItem({
    * there is nothing to re-price it to.
    */
   unavailable?: boolean;
+  /** The lens is still sold but the line carries no power (ADR-0012): it says so, and its power selects are empty until each is picked. */
+  needsRx?: boolean;
   onQty: (lineKey: string, qty: number) => void;
   onRemove: (lineKey: string) => void;
 }) {
-  const editable = Boolean(onEdit && line.rx && !unavailable && !accessory);
+  const editable = Boolean(onEdit && (line.rx || needsRx) && !unavailable && !accessory);
   const title = lineTitle(line, dict);
   const price = unavailable || lineTotal === null ? '—' : formatPrice(lineTotal, line.currency, locale);
   const item = (
@@ -86,7 +83,8 @@ export function CartLineItem({
           )}
           {editable ? null : <LineSummary line={line} dict={dict} />}
           {unavailable ? <p className="text-body-14 text-destructive">{dict.cart.unavailable}</p> : null}
-          <div className="flex flex-wrap items-center gap-2 lg:gap-4">
+          {/* From the top while a sentence stands under the power boxes, so the boxes and the stepper stay in line. */}
+          <div className={cn('flex flex-wrap items-center gap-2 lg:gap-4', needsRx && 'lg:items-start')}>
             {editable && onEdit ? <LensSelects line={line} dict={dict} powers={powers} onEdit={(next) => onEdit(line.lineKey, next)} /> : null}
             {unavailable ? null : (
               <QuantityStepper
@@ -170,60 +168,5 @@ function AccessoryOptionPicker({ line, accessory, dict, disabled, onVariant }: {
         {accessory.variants.map((v) => <SelectItem key={v.id} value={v.id}>{labelOf(v)}</SelectItem>)}
       </SelectContent>
     </Select>
-  );
-}
-
-/** A lens line's Purchase Unit and power select(s), each editable in place (GLOSSARY.md "Purchase Unit"). */
-function LensSelects({ line, dict, powers, onEdit }: {
-  line: CartLine; dict: Dictionary; powers: LensPower[] | null; onEdit: (line: CartLine) => void;
-}) {
-  const unit = purchaseUnitOf(line) ?? 'pair';
-  const current = powersOf(line);
-  const unitItems = dict.pdp.unitOptions;
-  const powerSelect = (eye: Eye | undefined) => {
-    const sph = current[eye ?? 'left'];
-    // The line's own power is always an option, so a saved one the read no longer lists still shows.
-    const offered = powers ?? [];
-    const options = [...offered, ...(offered.some((p) => p.sph === sph) ? [] : [{ sph, available: true }])];
-    const items = Object.fromEntries(options.map((p) => [String(p.sph), chipPower(p.sph)]));
-    return (
-      <Select
-        key={eye ?? 'single'}
-        value={String(sph)}
-        items={items}
-        disabled={powers === null}
-        onValueChange={(v) => { if (v !== null && Number(v) !== sph) onEdit(editLens(line, { eye, sph: Number(v) })); }}
-      >
-        <SelectTrigger aria-label={eye === 'left' ? dict.rx.leftEye : eye === 'right' ? dict.rx.rightEye : dict.rx.power} className={SELECT_CLASS}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((p) => (
-            <SelectItem key={p.sph} value={String(p.sph)} disabled={!p.available}>{chipPower(p.sph)}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
-  };
-  return (
-    <>
-      <div className="w-full lg:min-w-40 lg:flex-1 lg:basis-0">
-        <Select
-          value={unit}
-          items={unitItems}
-          onValueChange={(v) => { if (v !== null && v !== unit) onEdit(editLens(line, { unit: v as PurchaseUnit })); }}
-        >
-          <SelectTrigger aria-label={dict.pdp.buyAs} className={SELECT_CLASS}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {(['pair', 'single'] as const).map((u) => <SelectItem key={u} value={u}>{unitItems[u]}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex w-full gap-2 lg:contents">
-        {(unit === 'pair' ? (['left', 'right'] as const) : [undefined]).map((eye) => (
-          <div key={eye ?? 'single'} className="min-w-0 flex-1 lg:w-[110px] lg:flex-none">{powerSelect(eye)}</div>
-        ))}
-      </div>
-    </>
   );
 }

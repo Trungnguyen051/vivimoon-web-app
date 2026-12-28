@@ -196,5 +196,59 @@ describe('CartLineItem', () => {
       await userEvent.click(screen.getByRole('button', { name: /^Xoá/ }));
       expect(onRemove).toHaveBeenCalledWith(pair.lineKey);
     });
+
+    describe('that carries no power yet (ADR-0012)', () => {
+      const noPower: CartLine = { ...line, purchaseUnit: 'pair', color: 'Hazel Brown' };
+      const pick = async (eye: string, option: string) => {
+        await userEvent.click(screen.getByRole('combobox', { name: eye }));
+        await userEvent.click(await screen.findByRole('option', { name: option }));
+      };
+
+      it('says so once, under its power boxes, keeps its unit and quantity, and shows two empty power selects', () => {
+        renderPair({ line: noPower, needsRx: true });
+        const words = screen.getByText('Chưa chọn độ cận');
+        const [left, right] = screen.getAllByRole('combobox').slice(1);
+        expect(right.compareDocumentPosition(words)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(words.compareDocumentPosition(screen.getByRole('button', { name: viDict.common.increaseQty }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        for (const box of [left, right]) expect(box).toHaveAccessibleDescription('Chưa chọn độ cận');
+        expect(screen.queryByText(viDict.cart.unavailable)).not.toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: viDict.pdp.buyAs })).toHaveTextContent('Mua theo đôi');
+        expect(screen.getAllByRole('combobox').slice(1).map((e) => e.textContent)).toEqual(['Chọn độ cận', 'Chọn độ cận']);
+        expect(screen.getByRole('button', { name: viDict.common.increaseQty })).toBeEnabled();
+        expect(screen.getByText('—')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Xoá/ })).toBeEnabled();
+      });
+
+      it('is put right once both eyes are picked, and not before', async () => {
+        const onEdit = vi.fn();
+        renderPair({ line: noPower, needsRx: true, onEdit });
+        await pick(viDict.rx.rightEye, '3.0');
+        expect(onEdit).not.toHaveBeenCalled();
+        expect(screen.getByRole('combobox', { name: viDict.rx.rightEye })).toHaveTextContent('3.0');
+        expect(screen.getByRole('combobox', { name: viDict.rx.leftEye })).toHaveTextContent('Chọn độ cận');
+        expect(screen.getByRole('combobox', { name: viDict.rx.leftEye })).toHaveAccessibleDescription('Chưa chọn độ cận');
+        expect(screen.getByRole('combobox', { name: viDict.rx.rightEye })).not.toHaveAccessibleDescription();
+        await pick(viDict.rx.leftEye, '0');
+        expect(onEdit).toHaveBeenCalledExactlyOnceWith(noPower.lineKey, expect.objectContaining({
+          purchaseUnit: 'pair', quantity: 2, rx: { sameBothEyes: false, left: { sph: 0 }, right: { sph: -3 } },
+        }));
+      });
+
+      it('bought singly asks for one power', async () => {
+        const onEdit = vi.fn();
+        renderPair({ line: { ...noPower, purchaseUnit: 'single' }, needsRx: true, onEdit });
+        expect(screen.getAllByRole('combobox')).toHaveLength(2);
+        await pick(viDict.rx.power, '2.5');
+        expect(onEdit).toHaveBeenCalledExactlyOnceWith(noPower.lineKey, expect.objectContaining({ purchaseUnit: 'single', rx: { sph: -2.5 } }));
+      });
+
+      it('changes its unit without making up a power', async () => {
+        const onEdit = vi.fn();
+        renderPair({ line: noPower, needsRx: true, onEdit });
+        await userEvent.click(screen.getByRole('combobox', { name: viDict.pdp.buyAs }));
+        await userEvent.click(await screen.findByRole('option', { name: 'Mua theo chiếc' }));
+        expect(onEdit).toHaveBeenCalledExactlyOnceWith(noPower.lineKey, expect.objectContaining({ purchaseUnit: 'single', rx: undefined }));
+      });
+    });
   });
 });

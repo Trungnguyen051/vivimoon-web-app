@@ -8,15 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useOnce } from '@/features/auth/use-once';
+import { useMemberRequest } from '@/features/session/use-member-request';
 import { showToast } from '@/features/toast/toast-store';
-import { apiRequest } from '@/lib/api/client';
 import type { AddressList, SavedAddress } from '@/lib/api/schemas/account';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { AddressCard } from './address-card';
 
-/** What the address page shows: the account's Addresses as the server read them, and the most it may save. */
-export type AddressesViewProps = { list: AddressList; dict: Dictionary };
+/** What the address page shows: whose account it is, its Addresses as the server read them, and the most it may save. */
+export type AddressesViewProps = { memberId: string; list: AddressList; dict: Dictionary };
 
 /** The pop-up that is open: a new Address, or one being edited. */
 type Editing = { kind: 'add' } | { kind: 'edit'; address: SavedAddress };
@@ -31,10 +31,11 @@ type Editing = { kind: 'add' } | { kind: 'edit'; address: SavedAddress };
  *
  * @summary The account's Address page: cards, add and edit pop-ups, set default, and the limit tooltip.
  */
-export function AddressesView({ list: initial, dict }: AddressesViewProps) {
+export function AddressesView({ memberId, list: initial, dict }: AddressesViewProps) {
   const t = dict.addresses;
   const desktop = useDesktop();
   const { busy, once } = useOnce();
+  const request = useMemberRequest(memberId);
   // shortcut: the list is state seeded from the server read and follows each route's answer; a later server re-read (router.refresh) for the same member is not adopted, upgrade if another screen starts to refresh this page.
   const [list, setList] = useState(initial);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -42,7 +43,7 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
   const atLimit = addresses.length >= limit;
 
   async function setDefault(address: SavedAddress) {
-    const result = await once(() => apiRequest<AddressList>(`/api/account/addresses/${address.id}`, { method: 'PATCH', body: { isDefault: true } }));
+    const result = await once(() => request<AddressList>(`/api/account/addresses/${address.id}`, { method: 'PATCH', body: { isDefault: true } }));
     if (!result) return;
     if (!result.ok) return showToast('error', t.failed);
     setList(result.data);
@@ -96,6 +97,7 @@ export function AddressesView({ list: initial, dict }: AddressesViewProps) {
               <DialogTitle className="text-title-24 lg:text-title-32">{editing.kind === 'add' ? t.addTitle : dict.addressBook.editTitle}</DialogTitle>
               <div className="flex min-h-0 flex-col">
                 <AddressBookForm
+                  memberId={memberId}
                   address={editing.kind === 'edit' ? editing.address : undefined}
                   dict={dict}
                   toasts={t.toasts}
