@@ -10,18 +10,18 @@ const underlinedTab =
 
 /**
  * Scrolls the row, never the page, to show the current link when the row mounts. Base UI's tab list
- * did the same, and like it this does not run again when the current link changes.
+ * did the same, and like it this does not run again when the current link changes. A row that already
+ * stands away from its start was swiped before the page's scripts arrived, and stays there.
  */
 function showCurrentLink(nav: HTMLElement | null) {
   const link = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-  if (!nav || !link || nav.scrollWidth <= nav.clientWidth) return
+  if (!nav || !link || nav.scrollLeft || nav.scrollWidth <= nav.clientWidth) return
   // Base UI's sum: unless the row is positioned, it includes the row's own offset in the page, so
   // the link stops that far short of the right edge. The baseline pictures show that.
   let left = 0
   for (let el: Element | null = link; el instanceof HTMLElement && el !== nav; el = el.offsetParent) left += el.offsetLeft
   const right = left + link.offsetWidth
-  if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth
-  else if (left < nav.scrollLeft) nav.scrollLeft = left
+  if (right > nav.clientWidth) nav.scrollLeft = right - nav.clientWidth
 }
 
 /**
