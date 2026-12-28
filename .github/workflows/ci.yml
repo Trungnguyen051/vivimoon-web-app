@@ -31,7 +31,7 @@ concurrency:
 # Every job runs beside the others, and the two suites are split into batches (`--shard`), each on its own runner:
 # the time to a green PR is the slowest batch, about 3 minutes, not the sum. Together the batches run every test.
 jobs:
-  # Tells `unit` and `pictures` whether a PR changes anything but documents: no document is tested or drawn in a story.
+  # Tells the suites whether a PR changes anything but documents: no document is tested or drawn in a story.
   # A rename counts on both sides, so code moved into docs/ still runs the suites. `.claude/` is code: a unit test reads its hooks.
   changes:
     if: github.event_name == 'pull_request'
@@ -103,6 +103,26 @@ jobs:
       - name: A tap shows the outline, then the page
         run: node scripts/tap-pages.mjs
 
+  # A shopper who is interrupted: a reload, a second tab, another member, an answer that comes late. Every other job is one smooth visit.
+  # Beside `pages`, which is among the slowest already.
+  interrupted:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-24.04
+    # Pinned as in `pages`: they move together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          flavour: playwright-container
+      - name: Build
+        run: npm run build
+      - name: An interrupted shopper ends up in the right place
+        run: node scripts/interrupted-pages.mjs
+
   # Every story is a screenshot test (#269), and its play function and accessibility check run here too (#398):
   # `.storybook/preview.tsx` sets `a11y.test: 'error'`, so a story with an axe violation fails.
   #
@@ -146,10 +166,10 @@ jobs:
   # A skipped suite passes only there: a run cancelled before the suites started skips them too, and must not read as green.
   checks:
     if: always()
-    needs: [changes, static, unit, pages, pictures]
+    needs: [changes, static, unit, pages, interrupted, pictures]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed, and the suites were skipped only for documents
         # always(): without it a step is skipped in a cancelled run, and a job of skipped steps is green.
-        if: always() && (needs.static.result != 'success' || (needs.changes.outputs.code != 'false' && (needs.unit.result != 'success' || needs.pages.result != 'success' || needs.pictures.result != 'success')))
+        if: always() && (needs.static.result != 'success' || (needs.changes.outputs.code != 'false' && (needs.unit.result != 'success' || needs.pages.result != 'success' || needs.interrupted.result != 'success' || needs.pictures.result != 'success')))
         run: exit 1

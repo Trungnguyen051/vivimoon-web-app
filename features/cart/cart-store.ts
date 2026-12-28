@@ -1,7 +1,7 @@
 'use client';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { deviceStorage } from '@/lib/utils/browser-storage';
+import { deviceStorage, visitStorage } from '@/lib/utils/browser-storage';
 import { cartReducer, cartCount, readPersistedLine } from './cart-reducer';
 import type { CartLine, CartState } from './cart.types';
 
@@ -37,13 +37,24 @@ export interface CartStore extends CartState {
   setVoucherCode: (code: string | undefined) => void;
   /**
    * Buy Now (spec §10): a single line held outside `lines`, so checkout can
-   * read it without ever touching the real cart. Deliberately excluded from
-   * `partialize` below — it must not survive a reload, and never merges with
-   * `lines` through `add`/`cartReducer`.
+   * read it without ever touching the real cart, and never merged with `lines`
+   * through `add`/`cartReducer`. It lasts in this tab until its order is placed
+   * or the cart's own "Đặt hàng" clears it, so a reload of checkout keeps the
+   * lens. Excluded from `partialize` below: it must not reach a later visit.
    */
   buyNowLine: CartLine | null;
   setBuyNowLine: (line: CartLine) => void;
   clearBuyNowLine: () => void;
+}
+
+const BUY_NOW_KEY = 'vivimoon-buy-now';
+/** The Buy Now line this tab holds from before a reload; the shopper can edit storage, so anything but a line is none. */
+function savedBuyNowLine(): CartLine | null {
+  try {
+    return readPersistedLine(JSON.parse(visitStorage.getItem(BUY_NOW_KEY) ?? 'null'));
+  } catch {
+    return null;
+  }
 }
 
 /** Folds any lines already in memory into the persisted cart. */
@@ -70,8 +81,14 @@ export const useCartStore = create<CartStore>()(
       voucherCode: undefined,
       setVoucherCode: (voucherCode) => set({ voucherCode }),
       buyNowLine: null,
-      setBuyNowLine: (line) => set({ buyNowLine: line }),
-      clearBuyNowLine: () => set({ buyNowLine: null }),
+      setBuyNowLine: (line) => {
+        visitStorage.setItem(BUY_NOW_KEY, JSON.stringify(line));
+        set({ buyNowLine: line });
+      },
+      clearBuyNowLine: () => {
+        visitStorage.removeItem(BUY_NOW_KEY);
+        set({ buyNowLine: null });
+      },
     }),
     {
       name: 'vivimoon-cart',
@@ -83,7 +100,10 @@ export const useCartStore = create<CartStore>()(
       // `hydrated` is runtime-only; persisting it would restore a stale true.
       // The picked voucher is kept so it survives a reload on the way to checkout (ADR-0038); the cart clears it when the backend refuses it.
       partialize: (s) => ({ lines: s.lines, unticked: s.unticked, voucherCode: s.voucherCode }) as CartState,
-      onRehydrateStorage: () => () => useCartStore.setState({ hydrated: true }),
+      // Once: a set writes the cart to storage, and a later read of another tab's cart (CartHydrator) must not write.
+      onRehydrateStorage: () => () => {
+        if (!useCartStore.getState().hydrated) useCartStore.setState((s) => ({ hydrated: true, buyNowLine: s.buyNowLine ?? savedBuyNowLine() }));
+      },
       /**
        * zustand's default merge would replace in-memory lines with the stored
        * ones, silently discarding anything added between mount and rehydrate.

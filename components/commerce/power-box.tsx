@@ -23,8 +23,8 @@ export function PowerBox({ dict, powers, rx, onPick, onClose }: {
   powers: number[];
   /** The power each eye shows; 0 is none. */
   rx: DefaultRx;
-  /** Called with both eyes each time one is chosen. */
-  onPick: (rx: DefaultRx) => void;
+  /** Called with the one eye chosen: the other's choice may still be on its way, which `rx` does not show. */
+  onPick: (eye: Partial<DefaultRx>) => void;
   /** The mobile page's box only: draws it smaller, with an X that calls this. */
   onClose?: () => void;
 }) {
@@ -75,7 +75,7 @@ export function PowerBox({ dict, powers, rx, onPick, onClose }: {
                 value={String(rx[eye])}
                 items={items}
                 onValueChange={(v) => {
-                  if (v !== null) onPick({ ...rx, [eye]: Number(v) });
+                  if (v !== null) onPick({ [eye]: Number(v) });
                 }}
               >
                 <SelectTrigger

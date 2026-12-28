@@ -49,6 +49,7 @@ const fillRequiredFields = () => fillCheckoutForm();
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   useCartStore.setState({ lines: [], hydrated: true, buyNowLine: null });
 });
 
@@ -66,8 +67,6 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
 
     await renderCheckoutPage();
 
-    // buyNowLine is consumed (and cleared from the store) on mount.
-    expect(useCartStore.getState().buyNowLine).toBeNull();
     // The real cart is never read into a buy-now checkout.
     expect(useCartStore.getState().lines).toHaveLength(1);
     expect(useCartStore.getState().lines[0].lineKey).toBe('existing');
@@ -84,9 +83,31 @@ describe('CheckoutPage — Buy Now (Task 12)', () => {
     expect(body.lines).toHaveLength(1);
     expect(body.lines[0].lineKey).toBe('buy-now-line');
 
+    // Placed: the line is done with, and no later checkout finds it.
+    await waitFor(() => expect(useCartStore.getState().buyNowLine).toBeNull());
+    expect(sessionStorage.getItem('vivimoon-buy-now')).toBeNull();
     // The real cart still has its one pre-existing line — untouched by submit.
     expect(useCartStore.getState().lines).toHaveLength(1);
     expect(useCartStore.getState().lines[0].lineKey).toBe('existing');
+  });
+
+  it('a reload keeps the buy-now lens, and does not swap it for the cart (B1)', async () => {
+    useCartStore.getState().add(makeLine());
+    useCartStore.getState().setBuyNowLine(makeLine({ lineKey: 'buy-now-line', name: 'Savage Gray' }));
+    const first = await renderCheckoutPage();
+    expect(await screen.findByText('Savage Gray')).toBeInTheDocument();
+    first.unmount();
+
+    // A reload: the store starts empty, and the hydrator reads storage after the first drawing.
+    const cart = localStorage.getItem('vivimoon-cart')!;
+    const buyNow = sessionStorage.getItem('vivimoon-buy-now');
+    useCartStore.setState({ lines: [], hydrated: false, buyNowLine: null });
+    localStorage.setItem('vivimoon-cart', cart);
+    expect(buyNow).not.toBeNull();
+    await renderCheckoutPage();
+    await act(() => useCartStore.persist.rehydrate());
+    expect(await screen.findByText('Savage Gray')).toBeInTheDocument();
+    expect(screen.queryByText('Existing')).toBeNull();
   });
 
   it('abandoning a buy-now checkout (no submit) leaves the real cart intact', async () => {

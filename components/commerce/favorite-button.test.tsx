@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FavoriteButton } from './favorite-button';
 import { useSessionStore } from '@/features/session/session-store';
@@ -119,5 +119,68 @@ describe('FavoriteButton', () => {
     expect(track).not.toHaveBeenCalled();
     await userEvent.click(heart());
     expect(useFavoritesStore.getState().removed.has(HAZEL.id)).toBe(false);
+  });
+
+  /** The favourites are on their way until `land`; a save answers at once. */
+  const lateList = () => {
+    let land!: (saved: { id: string }[]) => Promise<void>;
+    const list = new Promise<Response>((resolve) => { land = async (saved) => act(async () => resolve(await ok(saved))); });
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) => (init?.method ? ok(null) : list));
+    return (saved: { id: string }[]) => land(saved);
+  };
+
+  it('stays on when the list read before the tap arrives after it (B13)', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    const land = lateList();
+    renderHeart();
+    await userEvent.click(heart());
+    expect(heart()).toHaveAttribute('aria-pressed', 'true');
+    await land([]);
+    expect(heart()).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(heart());
+    expect(fetchMock).toHaveBeenLastCalledWith(`/api/account/favorites/${HAZEL.id}`, expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it('follows the late list when the tap could not be saved', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    const land = lateList();
+    const saved = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => (init?.method ? Promise.resolve(new Response('{}', { status: 500 })) : saved(url, init)));
+    renderHeart();
+    await userEvent.click(heart());
+    await land([{ id: HAZEL.id }]);
+    expect(heart()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('goes off when the member signs out on the page (B14)', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    fetchMock.mockImplementation(() => ok([{ id: HAZEL.id }]));
+    renderHeart();
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
+    act(() => useSessionStore.getState().clear());
+    expect(heart()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('reads the favourites afresh when the same member signs in again: one was taken out elsewhere', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    fetchMock.mockImplementation(() => ok([{ id: HAZEL.id }]));
+    renderHeart();
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
+    act(() => useSessionStore.getState().clear());
+    fetchMock.mockImplementation(() => ok([]));
+    await act(async () => useSessionStore.getState().setUser(MEMBER));
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'false'));
+  });
+
+  it('shows nothing of the last member to another one who signs in over the page (B4)', async () => {
+    useSessionStore.getState().setUser(MEMBER);
+    fetchMock.mockImplementation(() => ok([{ id: HAZEL.id }]));
+    renderHeart();
+    await vi.waitFor(() => expect(heart()).toHaveAttribute('aria-pressed', 'true'));
+    const land = lateList();
+    act(() => useSessionStore.getState().setUser({ ...MEMBER, id: 'u-002' }));
+    expect(heart()).toHaveAttribute('aria-pressed', 'false');
+    await land([{ id: HAZEL.id }]);
+    expect(heart()).toHaveAttribute('aria-pressed', 'true');
   });
 });

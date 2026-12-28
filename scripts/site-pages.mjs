@@ -1,4 +1,4 @@
-// What the three scripts that walk the built site share (`npm run build` first): every page's addresses, and a server to ask them from.
+// What the scripts that walk the built site share (`npm run build` first): every page's addresses, and a server to ask them from.
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -51,4 +51,14 @@ export async function startSite(port) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   return { base: `http://localhost:${port}`, server, log: () => log };
+}
+
+/** A seeded member's cookies; all of them have the same password. */
+export async function signIn(base, identifier = MEMBER.identifier) {
+  const answer = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...MEMBER, identifier }) });
+  if (!answer.ok) throw new Error(`sign-in answered ${answer.status}`);
+  return answer.headers.getSetCookie().map((line) => {
+    const [name, value] = line.split(';')[0].split(/=(.*)/);
+    return { name, value, url: base };
+  });
 }

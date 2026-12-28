@@ -139,6 +139,9 @@ export function AccountInfo({ user, dict, genders, edit }: {
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (!dirty) return;
+    // Another member has signed in over this page, and their own is on its way: this form is the last one's (B4).
+    const signedIn = useSessionStore.getState().user;
+    if (signedIn && signedIn.id !== user.id) return;
     const found = checkForm(form, patch, dict, today);
     if (found.name || found.email || found.dob) {
       setErrors(found);

@@ -65,18 +65,29 @@ export function QrTransferView({
     const stepOn = stepOnFrom(router);
     setError(false);
     const result = await apiRequest<PaymentOrder>('/api/orders/payment', { method: 'POST', body: { code: order.code, action } });
+    let done = action;
     if (!result.ok) {
-      setError(true);
-      setBusy(false);
-      return;
-    }
-    if (action === 'renew') {
+      // Refused: it may be paid, cancelled or renewed already, in another tab or by a press whose answer was lost. Paid or cancelled, this page is over as well.
+      const latest = result.error.code === 'conflict' ? await apiRequest<PaymentOrder>(`/api/orders/payment?code=${encodeURIComponent(order.code)}`) : result;
+      const isCancelled = latest.ok && latest.data.status === 'cancelled';
+      if (!isCancelled && !(latest.ok && latest.data.payment.status === 'paid')) {
+        if (latest.ok) {
+          setOrder(latest.data);
+          setNow(Date.now());
+        }
+        // Renewed already is what "Tạo mã QR mới" asked for.
+        setError(!(action === 'renew' && latest.ok && latest.data.payment.status === 'pending'));
+        setBusy(false);
+        return;
+      }
+      done = isCancelled ? 'cancel' : 'confirm';
+    } else if (action === 'renew') {
       setOrder(result.data);
       setNow(Date.now());
       setBusy(false);
       return;
     }
-    if (action === 'cancel') {
+    if (done === 'cancel') {
       // The toast store outlives the page, so the cart shows it on arrival.
       dropSavedOrder(order.code); // the cancelled order is not a purchase
       showToast('success', t.cancelled);

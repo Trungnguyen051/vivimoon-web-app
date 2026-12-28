@@ -150,6 +150,43 @@ describe('QrTransferView', () => {
     expect(lastToast()).toBeUndefined();
   });
 
+  // Paid or cancelled in another tab, or the answer to the first press was lost (B6): the POST is refused, the order says why.
+  const refusedOver = (now: PaymentOrder) => vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => (
+    init?.method === 'POST' ? json({ ok: false, error: { code: 'conflict', message: 'x' } }, 409) : json({ ok: true, data: now }))));
+  const press = async (action: 'confirm' | 'cancel') => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: action === 'confirm' ? t.paid : t.cancel }));
+    if (action === 'cancel') await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.cancel }));
+  };
+
+  it.each(['confirm', 'cancel'] as const)('goes on to the success page when the order is paid already: %s', async (action) => {
+    refusedOver(order({ status: 'paid' }));
+    renderAt(0);
+    await press(action);
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/vi/checkout/success?code=VVM-ABC123'));
+    expect(screen.queryByText(t.failed)).toBeNull();
+    expect(lastToast()).toBeUndefined();
+  });
+
+  it.each(['confirm', 'cancel'] as const)('goes to the cart, and says why, when the order is cancelled already: %s', async (action) => {
+    sessionStorage.setItem('vivimoon-last-order', JSON.stringify([{ orderId: 'VVM-ABC123', lines: [] }]));
+    refusedOver({ ...order(), status: 'cancelled' });
+    renderAt(0);
+    await press(action);
+    await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/vi/cart'));
+    expect(lastToast()).toMatchObject({ tone: 'success', message: t.cancelled });
+    expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
+  });
+
+  it('says so when a waiting order refuses the confirm, and the button works again', async () => {
+    refusedOver(order());
+    renderAt(0);
+    await press('confirm');
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: t.paid })).toBeEnabled();
+  });
+
   it('the cancel button is off but holds focus while the cancel is sent, and after it fails', async () => {
     let answer!: (response: Response) => void;
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
@@ -162,7 +199,7 @@ describe('QrTransferView', () => {
     // jsdom lets a `disabled` button hold focus and a browser does not, so the attribute is what is checked.
     expect(ask).not.toHaveAttribute('disabled');
     expect(ask).toHaveAttribute('aria-disabled', 'true');
-    answer(json({ ok: false, error: { code: 'conflict', message: 'x' } }, 409));
+    answer(json({ ok: false, error: { code: 'internal', message: 'x' } }, 500));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.failed);
     expect(ask).toHaveFocus();
   });
@@ -191,6 +228,15 @@ describe('QrTransferView', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: t.newQr }));
     expect(await screen.findByRole('timer')).toHaveTextContent('15:00');
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('a new QR made in another tab already is the one shown, with no message', async () => {
+    refusedOver(order({ renewedAt: new Date(PLACED + 20 * 60_000).toISOString() }));
+    renderAt(20 * 60_000, order({ status: 'expired' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t.newQr }));
+    expect(await screen.findByRole('timer')).toHaveTextContent('15:00');
+    expect(screen.queryByText(t.failed)).toBeNull();
+    expect(screen.getByRole('button', { name: t.paid })).toBeEnabled();
   });
 
   it('the order card: recipient, phone, address, the option on desktop, the lines and the figures', () => {

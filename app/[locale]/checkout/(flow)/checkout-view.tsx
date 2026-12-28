@@ -9,7 +9,6 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { useCart } from '@/features/cart/use-cart';
 import { useHandover } from '@/features/cart/use-handover';
 import { useBuyNow } from '@/features/cart/use-buy-now';
-import { useCartStore } from '@/features/cart/cart-store';
 import { toPricingFields, usePricedCart } from '@/features/cart/use-priced-cart';
 import { useExpectedStatus, useSessionStore } from '@/features/session/session-store';
 import { openAuth } from '@/features/auth/auth-store';
@@ -62,15 +61,11 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
   const router = useRouter();
   // Only the ticked lines go to checkout; unticked ones stay in the cart (GLOSSARY.md "Cart Line").
   const { tickedLines: cartLines, hydrated, voucherCode: cartVoucherCode, setVoucherCode } = useCart();
-  const { clearBuyNowLine } = useBuyNow();
-  // Buy Now (spec §10): snapshot whatever buyNowLine was set on mount, then clear it
-  // immediately, so a later visit never picks up a stale line. The lazy initializer
-  // must not mutate the store, so the clear happens in an effect.
-  const [buyNowLine] = useState(() => useCartStore.getState().buyNowLine);
-  useEffect(() => {
-    clearBuyNowLine();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Buy Now (spec §10): its line stands from its first sight, which after a reload is when the cart is read, to the end of this page:
+  // placing the order clears it from the store, and the page must not show the cart's lines on its way out.
+  const { buyNowLine: heldLine, clearBuyNowLine } = useBuyNow();
+  const [buyNowLine, setBuyNowLine] = useState(heldLine);
+  if (heldLine && !buyNowLine) setBuyNowLine(heldLine);
   const isBuyNow = buyNowLine !== null;
   const isWaiting = !hydrated && !isBuyNow;
   const fadeIn = useHandover(isWaiting);
@@ -93,6 +88,11 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       recipient: '', phone: '', loyaltyPhone: '', email: '', province: '', ward: '', line1: '', note: '', shippingOptionId: '',
     },
   });
+  // Nothing to buy: the cart says so and has the way to the lenses. Not while an order is placed, nor after: its lines leave the cart then.
+  const isEmpty = hydrated && lines.length === 0 && !isSubmitting && !accepted;
+  useEffect(() => {
+    if (isEmpty) router.replace(`/${locale}/cart`);
+  }, [isEmpty, router, locale]);
   const values = useWatch({ control });
   const fields: CheckoutFields = {
     recipient: values.recipient ?? '', phone: values.phone ?? '', loyaltyPhone: values.loyaltyPhone ?? '',
@@ -211,6 +211,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     }
     // `placing` stays on and Pay goes off: until the next page shows, nothing here may place the order again (#508).
     setAccepted(true);
+    if (isBuyNow) clearBuyNowLine();
     // For the success page, which fires `purchase` and takes the lines out of the cart (not a buy-now order's, spec §10).
     saveOrder({
       orderId: result.data.code, // the Order Code: the success page finds the order by it
@@ -241,8 +242,8 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       {children}
     </CartSummaryCard>
   );
-  // The cart lives on the device until it is read; the page waits in its new layout (spec #411).
-  if (isWaiting) {
+  // The cart lives on the device until it is read; the page waits in its new layout (spec #411), and stays there on the way to an empty cart.
+  if (isWaiting || isEmpty) {
     return (
       // The key gives the content an element of its own: it could not fade in on the skeleton's.
       <PageContainer key="skeleton" className="pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20">

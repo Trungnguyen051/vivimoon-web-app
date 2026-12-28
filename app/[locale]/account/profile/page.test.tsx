@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
 import { AccountMenuPanel } from '@/features/account-menu/account-menu';
+import { useSessionStore } from '@/features/session/session-store';
 import { SessionEnded } from '../session-ended';
 import AccountPage from './page';
 
@@ -55,6 +57,38 @@ describe('the account info page', () => {
       expect(screen.queryByLabelText(dict.account.dob), query).toBeNull();
       unmount();
     }
+  });
+
+  it('starts afresh for another member who signs in over it, and keeps what the same member typed (B4)', async () => {
+    const dict = getDictionary('vi');
+    const { rerender } = render(await pageAt('vi', ''));
+    await userEvent.click(screen.getByRole('button', { name: dict.account.edit }));
+    const name = () => screen.getByLabelText(dict.account.name);
+    await userEvent.clear(name());
+    await userEvent.type(name(), 'Mai mới');
+
+    // Signing in asks the server for the page again: first the same member, then another.
+    rerender(await pageAt('vi', ''));
+    expect(name()).toHaveValue('Mai mới');
+
+    selfFetch.mockImplementation(async () => new Response(JSON.stringify({ ok: true, data: { ...account, id: 'u-002', name: 'Bình' } })));
+    rerender(await pageAt('vi', ''));
+    expect(screen.queryByDisplayValue('Mai mới')).toBeNull();
+    expect(screen.getByText('Bình')).toBeInTheDocument();
+  });
+
+  it("does not save the last member's form for another one who has signed in, before their page arrives (B4)", async () => {
+    const dict = getDictionary('vi');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    render(await pageAt('vi', ''));
+    await userEvent.click(screen.getByRole('button', { name: dict.account.edit }));
+    await userEvent.type(screen.getByLabelText(dict.account.name), ' mới');
+    useSessionStore.getState().setUser({ id: 'u-002', name: 'Bình', phone: '0987654321' });
+    await userEvent.click(screen.getByRole('button', { name: dict.account.save }));
+    expect(fetch).not.toHaveBeenCalled();
+    useSessionStore.setState({ user: null, status: 'unknown' });
+    vi.unstubAllGlobals();
   });
 
   it('reads the first of a repeated "edit"', async () => {

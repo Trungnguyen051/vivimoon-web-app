@@ -145,7 +145,7 @@ export function AddToCart({
   };
 
   // Buy Now (spec §10): same line as Add to Cart, but it goes into the store's
-  // short-lived `buyNowLine` slice instead of `lines` — the real cart is never
+  // `buyNowLine` slice instead of `lines` — the real cart is never
   // touched, so it survives an abandoned or completed buy-now checkout
   // unchanged (app/[locale]/checkout/page.tsx). Nothing flies and no toast shows.
   const onBuyNow = () => {

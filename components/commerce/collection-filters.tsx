@@ -38,7 +38,7 @@ import {
   type FilterKey,
 } from '@/lib/products/listing-url';
 import { fill } from '@/lib/i18n/fill';
-import { useSetParams } from './use-set-params';
+import { listingUnderWay, useSetParams } from './use-set-params';
 import { PowerBox } from './power-box';
 
 /** Both eyes at 0: no power, which the address holds as no `rx=`. */
@@ -68,10 +68,11 @@ function AddressPowerBox({ dict, powers, onClose }: { dict: Dictionary; powers: 
       dict={dict}
       powers={powers}
       rx={powerIn(params)}
-      onPick={(rx) => {
+      onPick={(eye) => navigate((latest) => {
+        const rx = { ...powerIn(latest), ...eye };
         saveRx(rx);
-        navigate(setRx(params, rx));
-      }}
+        return setRx(latest, rx);
+      })}
       onClose={onClose}
     />
   );
@@ -116,7 +117,7 @@ export function PagePowerBox({ dict, powers }: {
  * the power leaves the address, it stays off for the session. Renders nothing.
  */
 export function DefaultRxAutoApply() {
-  const { params, listing, navigate } = useSetParams();
+  const { listing, navigate } = useSetParams();
   const { defaultRx, ready } = useDefaultRx();
   // A malformed `rx` filters nothing server-side, so it mustn't block the saved Default Rx either.
   const hasRx = listing.query.rx !== undefined;
@@ -127,7 +128,9 @@ export function DefaultRxAutoApply() {
     hadRx.current = hasRx;
     // A saved 0 / 0 is no power: the address would not change.
     if (!ready || !defaultRx || hasRx || rxFilterCleared.get() || isNoPower(defaultRx)) return;
-    navigate(setRx(params, defaultRx, { keepPage: true }), { replace: true });
+    // Nor over a power the shopper picked before the saved one was read, whose list is on its way.
+    if (readListing(new URLSearchParams(listingUnderWay() ?? '')).query.rx !== undefined) return;
+    navigate((latest) => setRx(latest, defaultRx, { keepPage: true }), { replace: true });
     // Not on a Default Rx change: a pick saves it before its own push lands, and putting it back here
     // would replace that push with one that keeps the page. Ready brings the saved one in on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -241,6 +244,17 @@ function GroupOptions({ control, name, options, locale, on, toggle, idBase }: {
   }
 }
 
+type EditParams = (latest: URLSearchParams) => URLSearchParams;
+
+/**
+ * A press on an option, on or off as the shopper sees it in `shown`. The latest params may have it already: a second press while the
+ * first is on its way asks for the same, and does not take it back.
+ */
+const press = (shown: URLSearchParams, key: FilterKey, id: string): EditParams => (latest) => {
+  const isOn = (params: URLSearchParams) => readListing(params).picked[key].includes(id);
+  return isOn(latest) === isOn(shown) ? toggleValue(latest, key, id) : latest;
+};
+
 /**
  * The eight groups as collapsible sections, all open (desktop column 1095:11511, sheet 1253:44173).
  * Pure: the picks come in through `params` and every pick goes out through `onEdit`, so the column
@@ -251,7 +265,7 @@ function FilterGroupList({ dict, locale, groups, params, onEdit, anchors }: {
   locale: Locale;
   groups: FilterGroup[];
   params: URLSearchParams;
-  onEdit: (next: URLSearchParams) => void;
+  onEdit: (edit: EditParams) => void;
   /** Each section gets its group's id as an address `#fragment` target (the column only; the sheet is open on top of it, and ids are unique). */
   anchors?: boolean;
 }) {
@@ -263,7 +277,7 @@ function FilterGroupList({ dict, locale, groups, params, onEdit, anchors }: {
       {shown.map((group) => {
         const name = group.name(dict);
         const on = (id: string) => picked[group.param].includes(id);
-        const toggle = (id: string) => onEdit(toggleValue(params, group.param, id));
+        const toggle = (id: string) => onEdit(press(params, group.param, id));
         return (
           // The huge `scroll-margin` makes every scroll the browser or Next does to `#id` stop at the top, for the page and the column alike, so the page never moves; `CollectionFilters` then scrolls the column alone to the section (owner, #436).
           <AccordionItem key={group.id} id={anchors ? group.id : undefined} value={group.id} className={cn('border-t border-neutral-5 py-3 not-last:border-b-0 lg:py-4', anchors && 'scroll-mt-[1000vh]')}>
@@ -290,13 +304,13 @@ function FilterChipList({ dict, locale, groups, params, onEdit }: {
   locale: Locale;
   groups: FilterGroup[];
   params: URLSearchParams;
-  onEdit: (next: URLSearchParams) => void;
+  onEdit: (edit: EditParams) => void;
 }) {
   const picked = readListing(params).picked;
   const chips = withOptions(groups).flatMap((group) =>
     picked[group.param].flatMap((id) => {
       const option = group.options.find((o) => o.id === id);
-      return option ? [{ key: `${group.id}:${id}`, label: option.label[locale], next: () => toggleValue(params, group.param, id) }] : [];
+      return option ? [{ key: `${group.id}:${id}`, label: option.label[locale], edit: press(params, group.param, id) }] : [];
     }),
   );
   if (chips.length === 0) return null;
@@ -305,13 +319,13 @@ function FilterChipList({ dict, locale, groups, params, onEdit }: {
       <ul className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-wrap lg:gap-2">
         {chips.map((chip) => (
           <li key={chip.key} className="flex">
-            <FilterChip onClick={() => onEdit(chip.next())} aria-label={fill(dict.collection.removeFilter, { name: chip.label })}>
+            <FilterChip onClick={() => onEdit(chip.edit)} aria-label={fill(dict.collection.removeFilter, { name: chip.label })}>
               {chip.label}
             </FilterChip>
           </li>
         ))}
       </ul>
-      <Button variant="link" size="sm" className="lg:text-body-18" onClick={() => onEdit(clearFilters(params))}>
+      <Button variant="link" size="sm" className="lg:text-body-18" onClick={() => onEdit(clearFilters)}>
         {dict.filters.clearFilters}
       </Button>
     </div>
@@ -415,7 +429,7 @@ export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
     <Drawer
       open={open}
       onOpenChange={(next) => {
-        if (next) setHeld(new URLSearchParams(params));
+        if (next) setHeld(new URLSearchParams(listingUnderWay() ?? params));
         setOpen(next);
       }}
     >
@@ -426,7 +440,7 @@ export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
         <DrawerHeader><DrawerTitle className="text-body-20">{t.title}</DrawerTitle></DrawerHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-4">
           <FilterChipList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
-          <PowerBox dict={dict} powers={powers} rx={powerIn(held)} onPick={(rx) => setHeld(setRx(held, rx))} />
+          <PowerBox dict={dict} powers={powers} rx={powerIn(held)} onPick={(eye) => setHeld(setRx(held, { ...powerIn(held), ...eye }))} />
           <FilterGroupList dict={dict} locale={locale} groups={groups} params={held} onEdit={setHeld} />
         </div>
         <div className="shrink-0 bg-white px-4 py-3 shadow-[0_-3px_8px_0_rgb(0_0_0/0.12)]">
@@ -434,8 +448,10 @@ export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
             size="lg"
             className="h-12 w-full"
             onClick={() => {
-              if (held.get('rx') !== params.get('rx')) saveRx(powerIn(held));
-              navigate(held);
+              navigate((latest) => {
+                if (held.get('rx') !== latest.get('rx')) saveRx(powerIn(held));
+                return held;
+              });
               setOpen(false);
             }}
           >

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toGa4Items } from '@/lib/analytics/events';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { apiRequest } from '@/lib/api/client';
@@ -30,21 +30,29 @@ export function FavoriteButton({
 }) {
   const productId = product.id;
   const { track } = useAnalytics();
-  const status = useSessionStore((s) => s.status);
-  const [favorited, setFavorited] = useState(false);
+  const memberId = useSessionStore((s) => s.user?.id);
+  /** The heart of one member for one lens; none for a guest. Another member's, or a signed-out one's, is not shown (B14). */
+  const of = memberId && `${memberId} ${productId}`;
+  const [saved, setSaved] = useState<{ of: string; on: boolean }>();
+  const favorited = !!of && saved?.of === of && saved.on;
   const [busy, setBusy] = useState(false);
+  /** A tap was saved since the list was asked for. */
+  const tapped = useRef(false);
 
   useEffect(() => {
-    if (status !== 'authenticated') return;
+    if (!of) return;
     let cancelled = false;
+    tapped.current = false;
     apiRequest<Product[]>('/api/account/favorites').then((result) => {
-      if (!cancelled && result.ok) setFavorited(result.data.some((p) => p.id === productId));
+      if (cancelled || !result.ok) return;
+      // A tap saved meanwhile is newer than this list (B13).
+      if (!tapped.current) setSaved({ of, on: result.data.some((p) => p.id === productId) });
     });
     return () => { cancelled = true; };
-  }, [status, productId]);
+  }, [of, productId]);
 
   async function toggle() {
-    if (status !== 'authenticated') {
+    if (!of) {
       openAuth('sign-in');
       return;
     }
@@ -59,7 +67,8 @@ export function FavoriteButton({
       return;
     }
     if (!favorited) track({ name: 'add_to_wishlist', params: { items: toGa4Items([{ product }]) } });
-    setFavorited(!favorited);
+    tapped.current = true;
+    setSaved({ of, on: !favorited });
     useFavoritesStore.getState().recordSaved(productId, !favorited);
   }
 

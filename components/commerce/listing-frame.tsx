@@ -97,14 +97,14 @@ export function ListingSort({ dict, sorts = LISTING_SORTS, className }: {
   sorts?: readonly Sort[];
   className?: string;
 }) {
-  const { params, listing, navigate } = useSetParams();
+  const { listing, navigate } = useSetParams();
   const asked = listing.query.sort;
   return (
     <Select
       value={asked && sorts.includes(asked) ? asked : 'default'}
       onValueChange={(value) => {
         const sort = listingSortSchema.safeParse(value);
-        if (sort.success) navigate(setSort(params, sort.data));
+        if (sort.success) navigate((latest) => setSort(latest, sort.data));
       }}
       items={Object.fromEntries(sorts.map((s) => [s, dict.filters.sorts[s]]))}
     >
@@ -129,13 +129,13 @@ export function ListingSort({ dict, sorts = LISTING_SORTS, className }: {
  * @summary The product list's three photo views; for another switch in place use the kit's ToggleGroup.
  */
 export function ListingViews({ dict, className }: { dict: Dictionary; className?: string }) {
-  const { params, listing, navigate } = useSetParams();
+  const { listing, navigate } = useSetParams();
   return (
     <ToggleGroup
       variant="segmented"
       aria-label={dict.collection.imageView}
       value={[listing.view]}
-      onValueChange={([view]) => navigate(setView(params, view), { replace: true })}
+      onValueChange={([view]) => navigate((latest) => setView(latest, view), { replace: true })}
       className={className}
     >
       {CARD_VIEWS.map((view) => {
