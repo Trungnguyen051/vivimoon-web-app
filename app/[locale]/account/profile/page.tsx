@@ -32,8 +32,9 @@ export default async function AccountPage({ params, searchParams }: {
     <PageTransition>
       <PageTop once />
       <Arrive />
-      {/* Keyed by the target, so "Thêm ngay" pressed on this page opens the form and does not wait for a remount. */}
-      <AccountInfo key={edit ?? 'view'} user={user} dict={dict.account} genders={dict.auth.completeProfile.genders} edit={edit} />
+      {/* Keyed by the target, so "Thêm ngay" pressed on this page opens the form and does not wait for a remount; and by the member, so that
+          another one who signs in over the page does not find, or save, the last one's details. The same member keeps what they typed. */}
+      <AccountInfo key={`${user.id} ${edit ?? 'view'}`} user={user} dict={dict.account} genders={dict.auth.completeProfile.genders} edit={edit} />
     </PageTransition>
   );
 }
