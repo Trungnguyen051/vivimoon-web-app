@@ -12,7 +12,7 @@ The workflow skills come unchanged from the `mattpocock-skills` plugin. Where a 
 - **Pushing:** push once the review's fixes are committed. A push while CI runs cancels that run.
 - **Review reports on the PR** (`implement-spec`, step 8): the repo is public. Take out names, addresses and local paths before posting one.
 - **Merging** (`implement-spec`, step 8): [checks](checks.md), "Merging". A PR that adds, changes or removes a baseline picture waits for the owner.
-- **Cleaning up** (`implement-spec`, step 9): once the PR is merged, also remove the integration branch and the ticket branches, here and on the remote. A branch with unmerged work, or one a spec links to (a prototype, research), stays.
+- **Cleaning up** (`implement-spec`, step 9): [checks](checks.md), "Cleaning up". It covers the integration branch, the ticket branches and every subagent's worktree.
 
 ## Figma
 

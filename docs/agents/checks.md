@@ -1,4 +1,4 @@
-# Checks and merging (every session that pushes)
+# Checks, merging and cleaning up (every session that pushes)
 
 CI is the full gate. This machine runs little, so it stays free for builds. Decided by the owner on 22 December 2026 ([ADR 0043](../adr/0043-the-full-suites-run-in-ci-and-pictures-are-compared-only-there.md)).
 
@@ -44,3 +44,14 @@ Does the PR add, change or remove a baseline? `git diff --name-only origin/maste
 - **It did not, and now it will:** before you push a commit that adds, changes or removes a baseline to a PR already set to merge itself, turn that off: `gh pr merge <n> --disable-auto`. `scripts/accept-pictures.sh` does it for you; a baseline you delete by hand does not. A new story has no baseline until CI has drawn one, so a PR with a new or changed story always ends up here.
 
 Never merge past a red check (`--admin`), and never switch a required check off to get a PR in. `master` does not require a branch to be up to date: the run on `master` after a merge is the alarm for two PRs that clash, and a red `master` is fixed before anything else merges.
+
+## Cleaning up
+
+The work is done when its last PR is merged, the run on `master` is green and no follow-up (a retro, a feedback round) still needs the folder. Then clean up at once, without asking: this section is the owner's standing yes. It covers only what this work made.
+
+1. Stop the servers and background tasks you started.
+2. For each branch, check that nothing is lost: `git status --short` in its worktree is empty, and `git rev-parse <branch>` equals the `headRefOid` of its merged PR (`gh pr view <n> --json state,headRefOid`). A ticket branch has no PR: its last commit is in the integration branch (`git merge-base --is-ancestor`).
+3. Remove the worktree (`git worktree remove <path>`), then the local branch (`git branch -D <branch>`: a squash merge leaves it looking unmerged, which is why step 2 comes first). GitHub deletes a merged PR's remote branch; delete a ticket branch's remote yourself.
+4. Say in the final report what you removed and what you kept.
+
+What fails step 2 stays, and so does a branch a spec links to (a prototype, research) and anything another session or the owner made: name it in the report and leave the choice to the owner.
