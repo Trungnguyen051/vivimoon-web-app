@@ -79,6 +79,8 @@ const CHANGES = [
     name: 'a filter', param: 'color', async tap(page, isPhone) {
       if (!isPhone) return page.locator('aside button[aria-pressed]').first().click();
       await page.getByRole('button', { name: 'Bộ lọc', exact: true }).click();
+      // Not while the sheet slides up: the finger would come down on the pill and up beside it, which is no tap (2 of 2849 on a busy machine).
+      await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.getBoundingClientRect().bottom <= innerHeight);
       await page.locator('[role="dialog"] button[aria-pressed]').first().click();
       await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
     },
@@ -144,6 +146,15 @@ function noteRises() {
     if (isRising && !delays.has(part)) delays.set(part, parseFloat(animationDelay));
     return isRising;
   }).length > 0;
+  // A busy machine may draw no frame of a whole rise (up to 1.2 s between two): the browser still tells that it played, and its delay was read as it was marked.
+  const marked = new Map();
+  new MutationObserver((marks) => marks.forEach(({ target }) => {
+    const { animationDelay, animationDuration } = getComputedStyle(target);
+    // Reduced motion leaves the mark and cuts the time to nothing.
+    if ('arriving' in target.dataset && parseFloat(animationDuration) > 0) marked.set(target, parseFloat(animationDelay));
+  }))
+    .observe(document, { subtree: true, attributeFilter: ['data-arriving'] });
+  document.addEventListener('animationstart', ({ target, animationName }) => { if (animationName.startsWith('arrive') && marked.has(target) && !delays.has(target)) delays.set(target, marked.get(target)); });
   const isInView = (box) => box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
   /** The cards that stay as a list grows longer: right when they do not rise. */
   window.staying = new Set();
