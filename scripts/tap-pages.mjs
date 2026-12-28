@@ -115,7 +115,8 @@ function standing() {
     isOutline: !!document.querySelector('main [data-slot="skeleton"]'), isRising: window.noteRise(),
     list: list && { dim: getComputedStyle(list).opacity, cards: list.children.length, first: list.querySelector('a')?.pathname, isAwake: isAwake(list.firstElementChild) },
     link: link && { box: [box.left, box.top, box.width, box.height].map(Math.round), isAwake: isAwake(link), isReported: window.reported.has(link), hit: link.contains(hit) ? 'itself' : hit?.outerHTML.slice(0, 80) ?? 'off the screen' },
-    dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.textContent.slice(0, 40)), frames: window.frames?.slice(-3),
+    dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.textContent.slice(0, 40)), // Without `watchList` the name is the browser's own.
+    frames: Array.isArray(window.frames) ? window.frames.slice(-3) : undefined,
   };
 }
 
@@ -125,7 +126,7 @@ async function stuck(context, error) {
   const at = Number(error.stack.match(/tap-pages\.mjs:(\d+)/)?.[1]);
   const page = context.pages()[0];
   const stood = await Promise.race([page?.evaluate(standing).catch((reason) => reason.message.split('\n')[0]), wait(5000).then(() => 'the page does not answer')]);
-  return `not checked to the end: ${what} At line ${at}: ${OWN_LINES[at - 1]?.trim().slice(0, 120)}${tries.length ? ` | tried: ${tries.slice(-4).join(' ')}` : ''} | stood: ${JSON.stringify(stood)} | requests: ${context.requests.slice(-10).join(', ')}`;
+  return `not checked to the end: ${what} At line ${at}: ${OWN_LINES[at - 1]?.trim().slice(0, 120)}${tries.length ? ` | tried: ${tries.slice(-4).join(' ')}` : ''} | stood: ${JSON.stringify(stood)} | requests: ${context.requests.slice(-16).join(', ')}`;
 }
 
 /** In the page, before its own scripts: `window.noteRise()` notes each marked part (`Arrive`) drawn faint or below its place now and tells whether there is one; `window.rose()` sums them up. */
@@ -522,7 +523,7 @@ async function faultsOf(browser, base, viewport, move, member, { isAhead = false
     }
     const link = page.locator(`:is(main, [role="dialog"]) a[href="${move.to}"]:visible`).first();
     // Not before the page knows that the link is off the screen. Told that and "on the screen" at once, Next takes the older one for the
-    // last word and never reads the link ahead (9 of some 270 Chromium rounds). An added link is read ahead without being looked at.
+    // last word and never reads the link ahead (9 times in 281 Chromium rounds). An added link is read ahead without being looked at.
     if (!move.isUnlinked) await page.waitForFunction((element) => window.reported.has(element), await link.elementHandle());
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
