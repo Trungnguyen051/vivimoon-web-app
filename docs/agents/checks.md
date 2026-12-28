@@ -10,7 +10,7 @@ Run only:
 
 - `npm run typecheck` and `npm run lint`;
 - `npm run knip` (5 seconds): it fails on a file, export, type or dependency nothing uses. Search for the name, then delete it; if knip cannot see the use, or an ADR or open issue plans one, exempt that one name with the reason, in `knip.jsonc` or as `@public` on the export;
-- the unit tests your change touches: `npm test -- --changed origin/master` (name your integration branch instead when you have one);
+- the unit tests your change touches: `npm test -- --changed origin/master` (name your integration branch instead when you have one). When you changed a word list (`lib/i18n/dictionaries/vi.ts`, `en.ts`), `--changed` picks more than half of all unit test files: run those beside your other changes instead, `npx vitest run --project unit <test files>`, and leave the rest to CI;
 - the repo-wide guards: `npx vitest run --project unit tests`. They read the whole source (a banned word, a missing title), so `--changed` cannot tell that your change touches them. About 6 seconds;
 - the story files you wrote or changed, and those beside each component you changed: `npx vitest run --project storybook <story files>`. It takes seconds and checks the play function, accessibility and layout. It compares no picture and writes none.
 
@@ -31,7 +31,7 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 
 - A baseline is `__screenshots__/<story file>/<story>-chromium-linux.png`, drawn by CI's Linux runners and by nothing else.
 - When `pictures` fails on a play function, an accessibility rule or a layout check, fix the code. One layout check has no picture: each phone story is also laid out at 320px, where nothing may run out of a pop-up or a card (`.storybook/vitest.setup.ts`).
-- When it fails because a story looks different, or is new: `scripts/accept-pictures.sh <run id>` puts the pictures CI drew in place and lists each changed one with its diff. Open every diff. Commit the pictures you meant to change and push; one you did not mean to change is a bug in your change.
+- When it fails because a story looks different, or is new: `scripts/accept-pictures.sh <run id>` puts the pictures CI drew in place. Then `node scripts/picture-sheets.mjs` draws every changed one on sheets, before on the left and after on the right, cut to what changed: look at every sheet, and open the picture itself where its label says it was drawn small. Commit the pictures you meant to change and push; one you did not mean to change is a bug in your change.
 - Delete the baseline of a story you delete or rename: nothing removes it for you.
 - A new Playwright version moves the image tag in `ci.yml` and `sweep.yml` with it, in one PR, with the baselines it redraws.
 
@@ -39,7 +39,7 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 
 Does the PR add, change or remove a baseline? `git diff --name-only origin/master...HEAD -- '*__screenshots__*'`
 
-- **It does:** the PR waits for the owner. Tell them which stories changed; they compare them in Storybook with the Figma frames. Once they approve, run `gh pr merge <n> --auto --squash` at once, without asking again. If a check then fails, tell them.
+- **It does:** the PR waits for the owner. Tell them which stories changed and where the sheets are; they compare them in Storybook with the Figma frames. Once they approve, run `gh pr merge <n> --auto --squash` at once, without asking again. If a check then fails, tell them.
 - **It does not:** run `gh pr merge <n> --auto --squash` once the PR is open and ready (not a draft). It merges when `checks` passes.
 - **It did not, and now it will:** before you push a commit that adds, changes or removes a baseline to a PR already set to merge itself, turn that off: `gh pr merge <n> --disable-auto`. `scripts/accept-pictures.sh` does it for you; a baseline you delete by hand does not. A new story has no baseline until CI has drawn one, so a PR with a new or changed story always ends up here.
 
