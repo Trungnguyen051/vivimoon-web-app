@@ -55,6 +55,9 @@ export default defineConfig({
             // month first. On Linux the field follows this variable; a context's `locale` and `--lang` do not reach it.
             provider: playwright({ launchOptions: { args: ['--font-render-hinting=none', '--autoplay-policy=no-user-gesture-required'], env: { ...process.env, LANGUAGE: 'en_GB' } }, contextOptions: { viewport: { width: 1600, height: 4000 }, timezoneId: 'Asia/Ho_Chi_Minh' } }),
             instances: [{ browser: 'chromium', viewport: { width: 1440, height: 900 } }],
+            // The default, 0.1, lets a flat grey move 26 levels of 255 unseen: the overlay went from 60% to 50% and 80 pictures kept the old one (#629).
+            // 0.04 sees 11 levels. Up to 5 pixels may differ: the edge of a letter is not drawn the same every time (one pixel, run 52148162516).
+            expect: { toMatchScreenshot: { comparatorName: 'pixelmatch', comparatorOptions: { threshold: 0.04, allowedMismatchedPixels: 5 } } },
           },
         },
       },

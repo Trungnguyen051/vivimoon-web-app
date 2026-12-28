@@ -71,13 +71,23 @@ failed=$(gh run view "$id" --json jobs --jq '.jobs[] | select(.name != "checks" 
 echo "failed ${failed//$'\n'/, }"
 # The failed jobs where every failure is a story with a new or different picture. Any other failure makes the two counts differ.
 # `Z ` ends a line's time: the log repeats each error in a note without one, which must not count twice.
-pictures=$({ gh run view "$id" --log-failed || true; } | awk -F'\t' '
+log=$(gh run view "$id" --log-failed) || true
+pictures=$(awk -F'\t' '
   / FAIL |Vitest caught/ { failures[$1]++ }
   /Z (No existing reference screenshot found|Screenshot does not match the stored reference)/ { shots[$1]++ }
-  END { for (job in failures) if (failures[job] == shots[job]) n++; print n + 0 }')
+  END { for (job in failures) if (failures[job] == shots[job]) n++; print n + 0 }' <<< "$log")
 if [ -n "$failed" ] && [ "$pictures" -eq "$(wc -l <<< "$failed")" ]; then
   echo "Only new or changed pictures. Next: scripts/accept-pictures.sh $id, then open every diff."
 else
+  # Each test that failed for another reason, by name: beside many pictures it is easily missed. Tests with the same error share
+  # one report, their FAIL lines one after the other. `gh` writes a colour's escape as `^[` when it is piped.
+  sed -E $'s/(\x1b|\\^\\[)\\[[0-9;]*m//g' <<< "$log" | awk '
+    function flush(  i) { if (!isPicture) for (i = 1; i <= n; i++) if (!seen[names[i]]++) print "  " names[i]; n = isPicture = hasBody = 0 }
+    !/Z / { next }
+    / FAIL / { if (hasBody) flush(); sub(/.* FAIL +/, ""); names[++n] = $0; next }
+    { hasBody = 1 }
+    /Z (No existing reference screenshot found|Screenshot does not match the stored reference)/ { isPicture = 1 }
+    END { flush() }'
   echo "Not only pictures. Next: gh run view $id --log-failed, narrowed with grep."
 fi
 exit 1

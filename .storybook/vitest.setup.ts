@@ -94,6 +94,28 @@ async function picturesDecoded() {
   await Promise.race([decoded, late]).finally(() => clearTimeout(timer));
 }
 
+/** The narrowest phone the shop is drawn for; no Figma frame and no picture shows it. */
+const NARROWEST = 320;
+
+/**
+ * What runs out of a pop-up or a card (rounded, with a button or link in it). A row that scrolls sideways holds its own content, so it never counts;
+ * a pop-up does count when it scrolls sideways: it is only meant to scroll down. A part placed over the edge on purpose
+ * (`absolute`, like a pop-up's round close button) is left out of the measure.
+ */
+function overfullBoxes() {
+  return [...document.body.querySelectorAll<HTMLElement>('*')].flatMap((el) => {
+    if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth + 1) return [];
+    const style = getComputedStyle(el);
+    const isCard = style.overflowX === 'visible' && parseFloat(style.borderTopLeftRadius) > 0 && !!el.querySelector('button, a');
+    if (!isCard && !el.matches('[role="dialog"], [role="alertdialog"]')) return [];
+    const placed = ([...el.children] as HTMLElement[]).filter((child) => getComputedStyle(child).position === 'absolute');
+    placed.forEach((child) => child.style.setProperty('display', 'none', 'important'));
+    const width = el.scrollWidth;
+    placed.forEach((child) => child.style.removeProperty('display'));
+    return width > el.clientWidth + 1 ? [`${el.getAttribute('role') ?? 'card'} "${el.textContent?.trim().slice(0, 40)}": ${width}px of content in ${el.clientWidth}px`] : [];
+  });
+}
+
 afterEach(async ({ task }) => {
   // The preview's decorator writes the selected viewport; a story named for a frame must select it (#336).
   const frame = document.querySelector('[data-viewport]')?.getAttribute('data-viewport');
@@ -112,4 +134,8 @@ afterEach(async ({ task }) => {
   // Content wider than a phone shows as horizontal overflow (chips running off the screen, #384).
   if (width < 1024) expect(document.documentElement.scrollWidth, `"${task.name}" overflows a ${width}px screen sideways`).toBeLessThanOrEqual(window.innerWidth);
   if (inject('matchPictures')) await expect.element(page.elementLocator(document.body)).toMatchScreenshot();
+  if (frame === 'mobile') {
+    await resizeAndSettle(NARROWEST, window.innerHeight);
+    expect(overfullBoxes(), `"${task.name}" on a ${NARROWEST}px screen`).toEqual([]);
+  }
 });
