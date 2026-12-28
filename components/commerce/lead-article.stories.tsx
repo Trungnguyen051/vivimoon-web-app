@@ -48,6 +48,6 @@ export const Desktop: Story = {
  */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile' } },
-  decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>],
+  decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>],
   play: play(true),
 };

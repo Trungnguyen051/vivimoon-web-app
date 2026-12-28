@@ -28,7 +28,7 @@ const coloured: Story['play'] = async ({ canvas }) => {
 };
 
 const desktop = { globals: { viewport: { value: 'desktop' } }, decorators: [(Story) => <div className="w-[437px]"><Story /></div>] } satisfies Partial<Story>;
-const mobile = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>] } satisfies Partial<Story>;
+const mobile = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>] } satisfies Partial<Story>;
 
 /**
  * Anywhere Articles are listed without a Search behind them: the title is one colour.

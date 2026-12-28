@@ -98,8 +98,9 @@ describe('account routes', () => {
   });
 
   it('lets an account keep its own email', async () => {
+    const { users } = await import('@/content/mock');
     signIn();
-    expect((await PATCH(patch({ email: 'mai@example.vn' }))).status).toBe(200);
+    expect((await PATCH(patch({ email: users[0].email }))).status).toBe(200);
   });
 
   it('400s a new password that breaks the password rule', async () => {

@@ -144,15 +144,18 @@ export const shippingSelectionSchema = z.object({
   optionId: z.string().min(1).optional(),
 });
 
+/** The most characters a voucher code has: a longer one is refused with the whole request, so no box may send it. */
+export const VOUCHER_CODE_MAX = 40;
+
 export const priceCartRequestSchema = z.object({
   lines: z.array(priceLineInputSchema).min(1),
   shipping: shippingSelectionSchema.optional(),
   // The Voucher the shopper picked or typed. Absent = the best valid one (GLOSSARY.md "Voucher").
-  voucherCode: z.string().trim().min(1).max(40).optional(),
+  voucherCode: z.string().trim().min(1).max(VOUCHER_CODE_MAX).optional(),
 });
 
 /** `POST /api/vouchers` (spec #425): the code to save into the wallet, trimmed and uppercased, 1 to 40 characters. */
-export const voucherSaveSchema = z.object({ code: z.string().trim().toUpperCase().min(1).max(40) });
+export const voucherSaveSchema = z.object({ code: z.string().trim().toUpperCase().min(1).max(VOUCHER_CODE_MAX) });
 
 /** Why a requested voucher code did not apply. The rest of the price is unaffected. */
 export const voucherErrorSchema = z.object({

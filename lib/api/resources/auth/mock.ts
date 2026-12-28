@@ -2,7 +2,7 @@ import { users as seedUsers, type MockUser } from '@/content/mock';
 // The mock itself, not the resource index: orders' mock reaches back here through account's, and an index evaluated mid-cycle reads its mock before it exists.
 import { mockOrders } from '@/lib/api/resources/orders/mock';
 import type { ApiErrorDetails, ErrorCode } from '@/lib/api/schemas/common';
-import { normalizePhone, passwordSchema, phoneKey, type LoginInput, type OtpChallenge, type OtpPurpose, type OtpRequestInput, type OtpVerifyInput, type OtpVerifyResult, type PasswordResetInput, type RegisterInput, type User } from '@/lib/api/schemas/auth';
+import { passwordSchema, phoneKey, type LoginInput, type OtpChallenge, type OtpPurpose, type OtpRequestInput, type OtpVerifyInput, type OtpVerifyResult, type PasswordResetInput, type RegisterInput, type User } from '@/lib/api/schemas/auth';
 
 /** Thrown by the mock so route handlers can map to an error code, with what the pop-up shows beside it. */
 export class AuthError extends Error {
@@ -52,7 +52,7 @@ export const LOOKUP_TTL_MS = 30 * 60 * 1000;
 export const MAX_TRIES = 5;
 export const LOCK_MS = 15 * 60 * 1000;
 
-const identityKey = (identifier: string) => normalizePhone(identifier.trim().toLowerCase());
+const identityKey = (identifier: string) => (identifier.includes('@') ? identifier.trim().toLowerCase() : phoneKey(identifier));
 
 /** Refuses while the phone is locked; a lock that has run out starts the count afresh. */
 function checkLock(tallies: Map<string, Tally>, key: string): void {
@@ -85,7 +85,7 @@ function publicUser(u: MockUser): User {
 
 function findByIdentifier(identifier: string): MockUser | undefined {
   const v = identityKey(identifier);
-  return store.find((u) => normalizePhone(u.phone) === v || u.email?.toLowerCase() === v);
+  return store.find((u) => phoneKey(u.phone) === v || u.email?.toLowerCase() === v);
 }
 
 /**
@@ -188,7 +188,7 @@ export const mockAuth = {
         throw new AuthError('That code is invalid or has expired', 'unauthorized');
       }
       const created: MockUser = {
-        id: randomId('u'), phone: normalizePhone(pending.phone), name: pending.name,
+        id: randomId('u'), phone: phoneKey(pending.phone), name: pending.name,
         createdAt: new Date().toISOString(), password: pending.password,
       };
       store.push(created);

@@ -14,4 +14,4 @@ We chose to let a guest order **join** an account once that account verifies the
 
 - Joining happens once and for good. If the member later changes phone, joined orders stay, and guest orders placed with the new phone join once that phone is verified.
 - Whoever verifies a phone gets every guest order placed with it. A guest who ships to a friend's number puts that order, including the guest's address, in the friend's history, and the friend can review it. We accept this, as ADR-0024 does for points. The later fix is asking at checkout whether the order is the shopper's own.
-- Phone numbers are matched in one normalised form (spaces, dots and dashes ignored, +84 read as 0), the same one Held Points use.
+- Phone numbers are matched in one normalised form (`phoneKey`: spaces, dots, dashes and brackets ignored, the country code read as 0), the same one Held Points use.

@@ -11,7 +11,7 @@ const meta = {
   title: 'Commerce/CartTotals',
   component: CartTotals,
   args: { subtotal: 608_000, subtotalCount: 3, saved: 30_000, shipping: 0, total: 578_000, currency: 'VND', locale: 'vi', dict },
-  decorators: [(Story) => <div className="w-[343px] lg:w-[456px]"><Story /></div>],
+  decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)] lg:w-[456px]"><Story /></div>],
 } satisfies Meta<typeof CartTotals>;
 
 export default meta;

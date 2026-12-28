@@ -247,7 +247,8 @@ describe('OrderDetailView actions', () => {
   });
 
   it('"Mua lại" puts the lines back in the cart and opens the cart page', async () => {
-    await renderView(order({ status: 'delivered', actions: ['return', 'buy-again'] }));
+    const read = order({ status: 'delivered', actions: ['return', 'buy-again'] });
+    await renderView({ ...read, lines: read.lines.map((l) => ({ ...l, purchaseUnit: 'single', rx: { sph: -2.5 } })) });
     await userEvent.click(screen.getByRole('button', { name: dict.orders.buyAgain }));
     expect(useCartStore.getState().lines.map((l) => l.variantId)).toEqual(['p-aqua-daily-30']);
     expect(push).toHaveBeenCalledWith('/vi/cart');

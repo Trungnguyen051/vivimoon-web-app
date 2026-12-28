@@ -11,8 +11,8 @@ import { fill } from '@/lib/i18n/fill';
 const dict = getDictionary('vi');
 const t = dict.orders;
 
-/** The seeded orders of member `u-001`: `order-seed-1` is waiting for confirmation, `-3` is shipping with two lines, `-4` is delivered, `-5` is cancelled. */
-type Args = { id: 'order-seed-1' | 'order-seed-3' | 'order-seed-4' | 'order-seed-5'; moreLines?: boolean };
+/** The seeded orders of member `u-001`: `order-seed-1` is waiting for confirmation, `-3` is shipping with two lines, `-4` is delivered, `-5` is cancelled. `-8`, of `u-002`, is returned and has a code as long as a real one. */
+type Args = { id: 'order-seed-1' | 'order-seed-3' | 'order-seed-4' | 'order-seed-5' | 'order-seed-8'; moreLines?: boolean };
 
 /**
  * One order of the history: code, status pill, date and count, the first two lines as checkout draws them, the total and the buttons its
@@ -111,6 +111,18 @@ export const PendingMobile: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(t.display.pending)).toBeVisible();
     await expect(canvas.getByRole('button', { name: t.cancel.action })).toBeVisible();
+  },
+};
+
+/** @summary Use to check a code as long as a real one on a phone: it stays whole, and the pill goes to a line of its own when both do not fit. No frame draws it. */
+export const LongCodeMobile: Story = {
+  args: { id: 'order-seed-8' }, ...mobile,
+  play: async ({ canvas }) => {
+    const code = document.createRange();
+    code.selectNodeContents(canvas.getByRole('link', { name: /VVM-/ }));
+    const pill = canvas.getByText(t.display.returned).getBoundingClientRect();
+    const words = code.getBoundingClientRect();
+    await expect(words.right <= pill.left || words.bottom <= pill.top).toBe(true);
   },
 };
 

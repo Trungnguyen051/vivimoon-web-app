@@ -18,9 +18,9 @@ import { ScrollAwayRow } from './scroll-away-row';
 
 /** The words a client order card reads, picked here on the server so the whole dictionary does not cross to the browser. */
 function orderCardDict({ orders, common, rx, collection, filters, cart }: Dictionary): OrderCardDict {
-  const { card, display, cancel, received, buyAgain, buyAgainLeftOut } = orders;
+  const { card, display, cancel, received, buyAgain, buyAgainLeftOut, buyAgainNeedsRx } = orders;
   return {
-    orders: { card, display, cancel, received, buyAgain, buyAgainLeftOut },
+    orders: { card, display, cancel, received, buyAgain, buyAgainLeftOut, buyAgainNeedsRx },
     common: { close: common.close },
     rx,
     collection: { card: { lines: collection.card.lines } },

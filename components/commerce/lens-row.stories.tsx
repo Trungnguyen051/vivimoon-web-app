@@ -36,7 +36,7 @@ export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, dec
  * On a phone the rows are stacked, each as wide as the screen's column.
  * @summary A best-selling lens on a phone.
  */
-export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>] };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>] };
 
 const coloured: Story['play'] = async ({ canvas }) => {
   await expect(canvas.getByText('Gray', { selector: 'mark' })).toHaveStyle({ color: 'rgb(153, 126, 79)', backgroundColor: 'rgba(0, 0, 0, 0)' });

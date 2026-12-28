@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { deviceStorage, visitStorage } from '@/lib/utils/browser-storage';
+import { VOUCHER_CODE_MAX } from '@/lib/api/schemas/cart';
 import { cartReducer, cartCount, readPersistedLine } from './cart-reducer';
 import type { CartLine, CartState } from './cart.types';
 
@@ -128,8 +129,9 @@ export const useCartStore = create<CartStore>()(
           ? stored.map(readPersistedLine).filter((line) => line !== null)
           : [];
         const unticked = Array.isArray(saved?.unticked) ? saved.unticked.filter((k): k is string => typeof k === 'string') : [];
-        // Device storage is untrusted: anything but a non-empty string is no pick.
-        const storedCode = typeof saved?.voucherCode === 'string' && saved.voucherCode ? saved.voucherCode : undefined;
+        // Device storage is untrusted: anything but a code the server can read is no pick. A longer one would refuse the whole price, at every visit.
+        const code = saved?.voucherCode;
+        const storedCode = typeof code === 'string' && code && code.length <= VOUCHER_CODE_MAX ? code : undefined;
         if (current.hydrated) return { ...current, lines: persistedLines, unticked, voucherCode: storedCode };
         return { ...current, ...mergeLines({ lines: persistedLines, unticked }, current.lines), voucherCode: current.voucherCode ?? storedCode };
       },

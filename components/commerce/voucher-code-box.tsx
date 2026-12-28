@@ -1,6 +1,6 @@
 'use client';
 import { useId, useRef, useState } from 'react';
-import type { VoucherError } from '@/lib/api/schemas/cart';
+import { VOUCHER_CODE_MAX, type VoucherError } from '@/lib/api/schemas/cart';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { Button } from '@/components/ui/button';
@@ -60,6 +60,7 @@ export function VoucherCodeBox({ dict, error, errorText, onApply, onType, varian
       ref={input}
       id={`${id}-code`}
       value={code}
+      maxLength={VOUCHER_CODE_MAX}
       onChange={(e) => {
         setCode(e.target.value);
         onType();

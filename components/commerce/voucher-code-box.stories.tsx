@@ -11,7 +11,7 @@ const meta = {
   title: 'Commerce/VoucherCodeBox',
   component: VoucherCodeBox,
   args: { dict, error: undefined, onApply: fn(), onType: fn() },
-  decorators: [(Story) => <div className="w-[311px] lg:w-[454px]"><Story /></div>],
+  decorators: [(Story) => <div className="w-[311px] max-w-full lg:w-[454px]"><Story /></div>],
 } satisfies Meta<typeof VoucherCodeBox>;
 
 export default meta;
@@ -86,10 +86,10 @@ const walletKept = (words: { placeholder: string; button: string }): Story => ({
 /** @summary Use `variant="wallet"` for the Voucher Wallet's code box on desktop: a grey box, "Nhập mã giảm giá" and "Lưu voucher", off until a code is typed. Frame 1296:29746. */
 export const WalletDesktop: Story = { parameters: walletA11y, ...at('desktop'), ...wallet(walletWords.desktop), decorators: [(Story) => <div className="w-[1000px]"><Story /></div>] };
 /** @summary The wallet's code box on a phone: a cream box, "Nhập mã voucher" and "Lưu". Frame 1355:27072. */
-export const WalletMobile: Story = { parameters: walletA11y, ...at('mobile'), ...wallet(walletWords.mobile), decorators: [(Story) => <div className="w-[343px]"><Story /></div>] };
+export const WalletMobile: Story = { parameters: walletA11y, ...at('mobile'), ...wallet(walletWords.mobile), decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>] };
 /** @summary Pass `errorText` to the wallet's box for a code the wallet refused: the line under the field in red and the field's red border. Frame 1296:29847. */
 export const WalletRefusedDesktop: Story = { parameters: walletA11y, ...at('desktop'), ...walletRefused(walletWords.desktop), decorators: [(Story) => <div className="w-[1000px]"><Story /></div>] };
 /** @summary The refused code in the wallet's box on a phone (its red line on the cream box is 4.36:1, the Figma colour): the line is 12px and the button sits level with the field's bottom. Frame 1355:26667. */
-export const WalletRefusedMobile: Story = { parameters: walletA11y, ...at('mobile'), ...walletRefused(walletWords.mobile), decorators: [(Story) => <div className="w-[343px]"><Story /></div>] };
+export const WalletRefusedMobile: Story = { parameters: walletA11y, ...at('mobile'), ...walletRefused(walletWords.mobile), decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>] };
 /** @summary Have `onApply` answer `true` when the wallet kept the code: the box empties and keeps the cursor. */
 export const WalletKept: Story = { ...at('desktop'), ...walletKept(walletWords.desktop), decorators: [(Story) => <div className="w-[1000px]"><Story /></div>] };

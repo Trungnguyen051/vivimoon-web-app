@@ -39,10 +39,10 @@ type Story = StoryObj<typeof meta>;
 /** Each place: its placement, its frame's width and the column the frame gives the buy box, beside the gallery on desktop. */
 const PLACES = {
   quickDesktop: { placement: 'quickDesktop', viewport: 'desktop', column: 'ml-[440px] w-[496px]' },
-  quickMobile: { placement: 'quickMobile', viewport: 'mobile', column: 'w-[343px]' },
+  quickMobile: { placement: 'quickMobile', viewport: 'mobile', column: 'w-[343px] max-w-[calc(100vw-2rem)]' },
   pageDesktop: { placement: 'page', viewport: 'desktop', column: 'ml-[700px] w-[680px]' },
-  pageMobile: { placement: 'page', viewport: 'mobile', column: 'w-[343px]' },
-  sheet: { placement: 'sheet', viewport: 'mobile', column: 'w-[343px]' },
+  pageMobile: { placement: 'page', viewport: 'mobile', column: 'w-[343px] max-w-[calc(100vw-2rem)]' },
+  sheet: { placement: 'sheet', viewport: 'mobile', column: 'w-[343px] max-w-[calc(100vw-2rem)]' },
 } as const satisfies Record<string, { placement: BuyBoxPlacement; viewport: 'desktop' | 'mobile'; column: string }>;
 
 const at = (place: keyof typeof PLACES, story: Story = {}): Story => {

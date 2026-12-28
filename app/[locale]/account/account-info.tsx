@@ -61,7 +61,7 @@ function ViewField({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 lg:gap-0">
       <dt className="text-body-14 text-neutral-3">{label}</dt>
-      <dd className="text-body-16 text-neutral-1">{value}</dd>
+      <dd className="text-body-16 wrap-break-word text-neutral-1">{value}</dd>
     </div>
   );
 }

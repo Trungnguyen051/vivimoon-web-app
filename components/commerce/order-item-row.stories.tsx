@@ -38,7 +38,7 @@ const meta = {
   title: 'Commerce/OrderItemRow',
   component: OrderItemRow,
   args: { line: pair, locale: 'vi', dict, lineTotal: 190_000, discountPercent: 28 },
-  decorators: [(Story) => <ul className="w-[343px] bg-white p-4 lg:w-[456px]"><Story /></ul>],
+  decorators: [(Story) => <ul className="w-[343px] max-w-[calc(100vw-2rem)] bg-white p-4 lg:w-[456px]"><Story /></ul>],
 } satisfies Meta<typeof OrderItemRow>;
 export default meta;
 

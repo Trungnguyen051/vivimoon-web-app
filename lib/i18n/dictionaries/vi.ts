@@ -486,6 +486,7 @@ export const vi: Dictionary = {
     },
     /** The toast of "Mua lại" when lines were left out. */
     buyAgainLeftOut: { one: '{count} sản phẩm đã hết hàng, chưa được thêm', other: '{count} sản phẩm đã hết hàng, chưa được thêm' },
+    buyAgainNeedsRx: { one: '{count} sản phẩm cần chọn độ, chưa được thêm', other: '{count} sản phẩm cần chọn độ, chưa được thêm' },
   },
   favorites: {
     title: 'Yêu thích', empty: 'Bạn chưa có sản phẩm yêu thích nào.',

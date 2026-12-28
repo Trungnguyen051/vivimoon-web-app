@@ -33,7 +33,7 @@ Never run the full `npm test`, `npm run test:visual` or `npm run test:full` here
 ## Pictures
 
 - A baseline is `__screenshots__/<story file>/<story>-chromium-linux.png`, drawn by CI's Linux runners and by nothing else.
-- When `pictures` fails on a play function, an accessibility rule or a layout check, fix the code. One layout check has no picture: each phone story is also laid out at 320px, where nothing may run out of a pop-up or a card (`.storybook/vitest.setup.ts`).
+- When `pictures` fails on a play function, an accessibility rule or a layout check, fix the code. One layout check has no picture: each phone story is also laid out at 320px, where nothing may run out of a pop-up or a card and the page may not move sideways (`.storybook/vitest.setup.ts`).
 - When it fails because a story looks different, or is new: `scripts/accept-pictures.sh <run id>` puts the pictures CI drew in place. Then `node scripts/picture-sheets.mjs` draws every changed one on sheets, before on the left and after on the right, cut to what changed: look at every sheet, and open the picture itself where its label says it was drawn small. Commit the pictures you meant to change and push; one you did not mean to change is a bug in your change.
 - Delete the baseline of a story you delete or rename: nothing removes it for you.
 - A new Playwright version moves the image tag in `ci.yml`, `sweep.yml` and `tap-repeat.yml` with it, in one PR, with the baselines it redraws.

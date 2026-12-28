@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { LOCK_MS, MAX_TRIES, mockAuth, resetMockAuthState } from './mock';
 import { mockOrders, resetMockOrdersState } from '@/lib/api/resources/orders/mock';
+import { users } from '@/content/mock';
 
 describe('mockAuth', () => {
   beforeEach(() => { resetMockAuthState(); });
@@ -11,7 +12,7 @@ describe('mockAuth', () => {
   });
 
   it('logs in by email as well as phone', async () => {
-    const user = await mockAuth.login({ identifier: 'mai@example.vn', password: 'vivimoon123' });
+    const user = await mockAuth.login({ identifier: users[0].email!, password: 'vivimoon123' });
     expect(user.id).toBe('u-001');
   });
 

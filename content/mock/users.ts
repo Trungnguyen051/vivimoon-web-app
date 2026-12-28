@@ -9,7 +9,7 @@ export const users: MockUser[] = [
   {
     id: 'u-001',
     phone: '0912345678',
-    email: 'mai@example.vn',
+    email: 'nguyenthimai.vivimoon98@mail.example.vn',
     name: 'Nguyễn Thị Mai',
     dob: '1998-04-12',
     dobLocked: true,

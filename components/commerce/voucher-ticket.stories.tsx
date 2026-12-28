@@ -180,7 +180,7 @@ const conditionsOpen: Story = {
 const wallet = (voucher: typeof WALLET_ACTIVE, extra: Partial<Story['args']> = {}): Story => ({
   args: { voucher, placement: 'wallet', onUse: fn(), usedHref: '/vi/account/orders/order-seed-4', ...extra },
   // A wallet card is a grid column: 343px on a phone, 490px on desktop.
-  decorators: [(Story) => <div className="w-[343px] lg:w-[490px]"><Story /></div>],
+  decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)] lg:w-[490px]"><Story /></div>],
 });
 
 const walletUsable: Story = {
