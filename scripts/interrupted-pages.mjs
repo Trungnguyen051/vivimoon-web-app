@@ -154,6 +154,26 @@ const STEPS = [
     }),
   },
   {
+    // The second tab changes the cookie, and this one is told nothing.
+    name: 'B4, another member signs in in a second tab, over a new address', member: MEMBER.identifier,
+    async run({ page, context, base }) {
+      const main = page.locator('main'), form = page.getByRole('dialog'), mark = 'Người của tab trước';
+      await page.goto(`${base}/vi/account/addresses`);
+      await tap(main.getByRole('button', { name: /^Thêm địa chỉ/ }), 'the button "Thêm địa chỉ"');
+      for (const [id, text] of [['recipient', mark], ['phone', MEMBER.identifier], ['line1', '1 Lê Lợi']]) await form.locator(`#book-${id}`).fill(text);
+      for (const [id, place] of [['province', 'Hồ Chí Minh'], ['ward', 'Bến Nghé']]) {
+        await until(`the choice of ${id}`, () => form.locator(`#book-${id}`).isEnabled());
+        await tap(form.locator(`#book-${id}`), `the ${id}`);
+        await tap(page.getByRole('option', { name: place, exact: true }), `"${place}"`);
+      }
+      await context.addCookies(await signIn(base, ENGINES.chromium.phone));
+      await tap(form.locator('button[type=submit]'), 'the save button');
+      await until("the second member's own page, without the form", async () => !await form.isVisible() && await isShown(main.getByText(new RegExp([...ENGINES.chromium.phone].join(' ?')))));
+      const { data } = await (await context.request.get(`${base}/api/account/addresses`)).json();
+      return data.addresses.some(({ recipient }) => recipient === mark) && "the first member's new address was saved in the second member's account";
+    },
+  },
+  {
     name: 'B5, a lens added in a second tab', cart: [SANDKISS],
     async run({ page, context, base }) {
       await page.goto(`${base}/vi/cart`);
