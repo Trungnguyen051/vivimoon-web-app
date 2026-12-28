@@ -180,7 +180,7 @@ export function OrderOutline({ heading, pill, hasSteps, lineCount, giftCount }: 
   return (
     <div aria-hidden className="flex flex-col gap-4 max-lg:pt-2 lg:gap-6">
       <Skeleton className="h-6 w-41 lg:h-7 lg:w-45" />
-      <div className="flex items-start justify-between gap-4 lg:items-center">
+      <div className="flex flex-wrap items-start justify-between gap-4 lg:items-center">
         {heading}
         {/* The pill's width decides where the code breaks on a phone. */}
         <Skeleton className="flex shrink-0 rounded-full *:invisible">{pill}</Skeleton>

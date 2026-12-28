@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isPhone } from '@/lib/api/schemas/auth';
+import { phoneSchema } from '@/lib/api/schemas/auth';
 import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
 
 /**
@@ -9,8 +9,8 @@ import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
  */
 export const checkoutSchema = z.object({
   recipient: z.string().trim().min(1),
-  phone: z.string().refine(isPhone, 'Enter a valid Vietnamese phone number'),
-  loyaltyPhone: z.string().refine(isPhone, 'Enter a valid Vietnamese phone number'),
+  phone: phoneSchema,
+  loyaltyPhone: phoneSchema,
   // An empty input is "no email", not an invalid one.
   email: z.union([z.literal(''), z.string().email()]).optional(),
   line1: z.string().trim().min(1),

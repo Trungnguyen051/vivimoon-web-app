@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { lineKey } from '@/lib/cart/line-key';
+import { VOUCHER_CODE_MAX } from '@/lib/api/schemas/cart';
 import type { RxInput } from '@/lib/api/schemas/rx';
 import type { CartLine } from './cart.types';
 
@@ -113,7 +114,8 @@ describe('useCartStore — persistence', () => {
     expect(store2.getState().voucherCode).toBe('NEW30');
   });
 
-  it.each([42, '', null, ['NEW30'], { code: 'NEW30' }])('reads stored junk %j as no pick', async (junk) => {
+  // The last: a pasted message saved before the box had a limit, which the server refuses the whole price for.
+  it.each([42, '', null, ['NEW30'], { code: 'NEW30' }, 'A'.repeat(VOUCHER_CODE_MAX + 1)])('reads stored junk %j as no pick', async (junk) => {
     localStorage.setItem(KEY, JSON.stringify({ state: { lines: [], voucherCode: junk }, version: 0 }));
     const store = await freshStore();
     await store.persist.rehydrate();

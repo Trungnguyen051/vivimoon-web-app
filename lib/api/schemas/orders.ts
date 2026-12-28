@@ -4,7 +4,7 @@ import { tabRecord } from '@/lib/orders/display-status';
 import { giftLineSchema, priceCartRequestSchema, priceLineInputSchema, pricedLineSchema, pricedCartSchema } from './cart';
 import { currencySchema } from './catalog';
 import { lineRxSchema, purchaseUnitSchema } from './rx';
-import { isPhone } from './auth';
+import { phoneSchema } from './auth';
 import { addressSchema } from './checkout';
 import { paymentIntentSchema, paymentMethodTypeSchema, paymentStatusSchema } from './payments';
 
@@ -33,7 +33,7 @@ export const placeOrderRequestSchema = z.object({
   lines: z.array(priceLineInputSchema).min(1),
   address: addressSchema,
   // The phone this order's total counts toward once it is delivered (ADR-0044).
-  loyaltyPhone: z.string().refine(isPhone, 'Enter a valid Vietnamese phone number'),
+  loyaltyPhone: phoneSchema,
   // The Shipping Option the shopper picked, from the shipping module's options read.
   shippingOptionId: z.string().min(1),
   email: z.string().email().optional(),

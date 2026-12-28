@@ -200,6 +200,18 @@ describe('the address page', () => {
     await waitFor(async () => expect(await emailOf()).toBeUndefined());
   });
 
+  it('takes the red off a field as soon as it is changed, and leaves the others red', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: t.add }));
+    await enter(screen.getByLabelText(dict.checkout.phone), '0912');
+    await userEvent.click(screen.getByRole('button', { name: t.addSubmit }));
+    expect(screen.getByLabelText(dict.checkout.phone)).toHaveAccessibleDescription(dict.checkout.errors.invalidPhone);
+    await userEvent.type(screen.getByLabelText(dict.checkout.phone), '3');
+    expect(screen.getByLabelText(dict.checkout.phone)).toBeValid();
+    expect(screen.queryByText(dict.checkout.errors.invalidPhone)).toBeNull();
+    expect(screen.getByLabelText(dict.checkout.recipient)).toBeInvalid();
+  });
+
   it('draws no email on a phone, and a save there keeps the one held', async () => {
     await mockAccount.patchAddress(WHO, 'addr-seed-2', { email: 'keep@example.vn' });
     atWidth(false);

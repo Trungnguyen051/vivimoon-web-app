@@ -1,10 +1,13 @@
 'use client';
-import { PHONE_DIGITS } from '@/lib/api/schemas/auth';
+import { PHONE_DIGITS, phoneKey } from '@/lib/api/schemas/auth';
 import { formatPhone } from '@/lib/utils/format';
 import { Input } from '@/components/ui/input';
 
-/** The phone as typed, kept to its digits. */
-export const digitsOf = (value: string) => value.replace(/\D/g, '').slice(0, PHONE_DIGITS);
+/** The phone as typed, kept to its digits and at most `PHONE_DIGITS`; one begun with 84 keeps two more, until it is whole and `phoneKey` turns the 84 into its 0. */
+export const digitsOf = (value: string) => {
+  const digits = phoneKey(value.replace(/\D/g, ''));
+  return digits.slice(0, PHONE_DIGITS + (digits.startsWith('84') ? 2 : 0));
+};
 
 /** Where the caret goes in `text` to sit just after its `count`th digit. */
 function afterDigit(text: string, count: number): number {

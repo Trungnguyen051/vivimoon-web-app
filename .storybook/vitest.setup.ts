@@ -137,5 +137,6 @@ afterEach(async ({ task }) => {
   if (frame === 'mobile') {
     await resizeAndSettle(NARROWEST, window.innerHeight);
     expect(overfullBoxes(), `"${task.name}" on a ${NARROWEST}px screen`).toEqual([]);
+    expect(document.documentElement.scrollWidth, `"${task.name}" overflows a ${NARROWEST}px screen sideways`).toBeLessThanOrEqual(window.innerWidth);
   }
 });
