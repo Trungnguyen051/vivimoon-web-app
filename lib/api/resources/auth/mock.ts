@@ -259,7 +259,7 @@ export const mockAuth = {
     if (patch.email !== undefined) {
       const email = patch.email.toLowerCase();
       if (store.some((u) => u.id !== id && u.email?.toLowerCase() === email)) {
-        throw new AuthError('That phone or email is already registered', 'conflict');
+        throw new AuthError('That email is already registered', 'conflict', { field: 'email' });
       }
     }
     // The birthday is saved once: the backend's rule, which the mock plays (a repeat of the saved day is no change).

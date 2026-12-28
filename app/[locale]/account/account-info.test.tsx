@@ -429,6 +429,22 @@ describe('saving', () => {
     expect(useSessionStore.getState().user?.name).toBe(member.name);
   });
 
+  it.each(locales)('says under the email that another account has it, goes to it, and raises no toast (B15), in %s', async (locale) => {
+    stubApi(vi.fn().mockResolvedValue(json({ ok: false, error: { code: 'conflict', message: 'x', field: 'email' } }, 409)));
+    const t = ui(member, { locale });
+    await enterEdit(t);
+    const email = screen.getByLabelText(t.emailOptional);
+    await userEvent.clear(email);
+    await userEvent.type(email, 'linh@example.vn');
+    await userEvent.click(saveButton(t));
+    await waitFor(() => expect(email).toHaveAccessibleDescription(locale === 'vi' ? 'Email này đã được dùng cho tài khoản khác' : 'This email is already used by another account'));
+    expect(email).toBeInvalid();
+    expect(email).toHaveFocus();
+    expect(screen.queryByText(t.saveFailed)).toBeNull();
+    await userEvent.type(email, 'x');
+    expect(email).toBeValid();
+  });
+
   it('shows a red toast when the network fails', async () => {
     stubApi(vi.fn().mockRejectedValue(new Error('offline')));
     const t = ui(member);

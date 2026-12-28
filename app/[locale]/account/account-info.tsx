@@ -150,7 +150,12 @@ export function AccountInfo({ user, dict, genders, edit }: {
     const result = await once(() => request<User>('/api/account', { method: 'PATCH', body: patch }));
     if (!result) return;
     if (!result.ok) {
-      // Worded from the code, never the API's own (English) text: the locked birthday has its line, anything else the general one.
+      // Worded from the code, never the API's own (English) text: a taken email and the locked birthday have their line, anything else the general one.
+      if (result.error.code === 'conflict' && result.error.field === 'email') {
+        setErrors({ email: dict.errors.emailTaken });
+        emailRef.current?.focus();
+        return;
+      }
       showToast('error', result.error.code === 'conflict' && result.error.field === 'dob' ? dict.birthdayLocked : dict.saveFailed);
       return;
     }

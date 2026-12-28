@@ -94,7 +94,7 @@ describe('account routes', () => {
     signIn();
     const res = await PATCH(patch({ email: 'linh@example.vn' }));
     expect(res.status).toBe(409);
-    expect((await res.json()).error.code).toBe('conflict');
+    expect((await res.json()).error).toMatchObject({ code: 'conflict', field: 'email' });
   });
 
   it('lets an account keep its own email', async () => {

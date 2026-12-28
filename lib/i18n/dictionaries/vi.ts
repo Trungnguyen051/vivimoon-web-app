@@ -417,6 +417,7 @@ export const vi: Dictionary = {
       nameRequired: 'Vui lòng nhập thông tin',
       nameLength: 'Họ và tên từ {min} đến {max} ký tự',
       email: 'Email không đúng định dạng',
+      emailTaken: 'Email này đã được dùng cho tài khoản khác',
       dobFuture: 'Ngày sinh không được sau hôm nay',
     },
   },
@@ -557,7 +558,7 @@ export const vi: Dictionary = {
     title: 'Đơn hàng', placedOn: 'Ngày đặt', status: 'Trạng thái đơn hàng',
     lineItems: 'Sản phẩm',
     delivery: 'Thông tin giao hàng', recipient: 'Người nhận', phone: 'Số điện thoại', address: 'Địa chỉ',
-    shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Giao hàng tiêu chuẩn', express: 'Giao hàng nhanh' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
+    shippingMethod: 'Phương thức vận chuyển', shippingMethods: { standard: 'Thường (2-3 ngày)', express: 'Hoả tốc (1-2 giờ)' }, carrierTrackingCode: 'Mã vận đơn của bên giao hàng',
     salesChannel: 'Nền tảng',
     /** `return`: "Hoàn hàng" opens the contact-support pop-up (spec #425, designer answer 7); no frame draws it, so its wording is the spec's. */
     return: {

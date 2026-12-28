@@ -414,6 +414,7 @@ export const en = {
       nameRequired: 'Please fill this in',
       nameLength: 'Full name must be {min} to {max} characters',
       email: 'The email format is not valid',
+      emailTaken: 'This email is already used by another account',
       dobFuture: 'Birthday cannot be after today',
     },
   },
@@ -543,7 +544,7 @@ export const en = {
     title: 'Order', placedOn: 'Placed on', status: 'Order status',
     lineItems: 'Items',
     delivery: 'Delivery details', recipient: 'Recipient', phone: 'Phone number', address: 'Address',
-    shippingMethod: 'Shipping method', shippingMethods: { standard: 'Standard delivery', express: 'Express delivery' }, carrierTrackingCode: 'Carrier tracking code',
+    shippingMethod: 'Shipping method', shippingMethods: { standard: 'Standard (2-3 days)', express: 'Express (1-2 hours)' }, carrierTrackingCode: 'Carrier tracking code',
     salesChannel: 'Platform',
     return: {
       action: 'Return', title: 'Return', text: 'Please contact Vivimoon support to arrange your return.',
