@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Trash01 } from '@untitledui/icons';
 import type { CartLine } from '@/features/cart/cart.types';
 import type { Accessory, Variant } from '@/lib/api/schemas/catalog';
@@ -13,13 +12,8 @@ import { cn } from '@/lib/utils/cn';
 import { Checkbox } from '@/components/ui/checkbox';
 import { QuantityStepper } from './quantity-stepper';
 import { LineSummary, lineTitle } from './line-summary';
-import { chipPower } from '@/lib/products/rx-ranges';
-import { editLens, powersOf, type Eye } from '@/lib/cart/edit-line';
-import { purchaseUnitOf, type PurchaseUnit } from '@/lib/api/schemas/rx';
+import { LensSelects } from './lens-selects';
 import { fill } from '@/lib/i18n/fill';
-
-/** The boxed select the line frames draw: the kit's field look, 28 tall on a phone (the kit gives 48 from `lg`). */
-const SELECT_CLASS = 'h-7 w-full rounded-xl px-3 py-1 lg:px-4';
 
 /**
  * One line of the cart page as the Finalize frames draw it (`1097:65109`, `1131:8099`): checkbox, picture, name and
@@ -174,73 +168,5 @@ function AccessoryOptionPicker({ line, accessory, dict, disabled, onVariant }: {
         {accessory.variants.map((v) => <SelectItem key={v.id} value={v.id}>{labelOf(v)}</SelectItem>)}
       </SelectContent>
     </Select>
-  );
-}
-
-/** A lens line's Purchase Unit and power select(s), each editable in place (GLOSSARY.md "Purchase Unit"). */
-function LensSelects({ line, dict, powers, onEdit }: {
-  line: CartLine; dict: Dictionary; powers: LensPower[] | null; onEdit: (line: CartLine) => void;
-}) {
-  const unit = purchaseUnitOf(line) ?? 'pair';
-  // What is picked so far for a line that carries no power: it gets its Rx, and with it its price, once every eye has one.
-  const [picked, setPicked] = useState<Partial<Record<Eye, number>>>({});
-  const current = line.rx ? powersOf(line) : picked;
-  const pick = (next: Partial<Record<Eye, number>>) => {
-    const edited = editLens(line, unit, next);
-    if (edited.rx) onEdit(edited);
-    else setPicked(next);
-  };
-  const unitItems = dict.pdp.unitOptions;
-  const powerSelect = (eye: Eye | undefined) => {
-    const sph = current[eye ?? 'left'];
-    // The line's own power is always an option, so a saved one the read no longer lists still shows.
-    const offered = powers ?? [];
-    const options = [...offered, ...(sph === undefined || offered.some((p) => p.sph === sph) ? [] : [{ sph, available: true }])];
-    const items = Object.fromEntries(options.map((p) => [String(p.sph), chipPower(p.sph)]));
-    return (
-      <Select
-        key={eye ?? 'single'}
-        value={sph === undefined ? null : String(sph)}
-        items={items}
-        disabled={powers === null}
-        onValueChange={(v) => { if (v !== null && Number(v) !== sph) pick(eye ? { ...current, [eye]: Number(v) } : { left: Number(v), right: Number(v) }); }}
-      >
-        <SelectTrigger aria-label={eye === 'left' ? dict.rx.leftEye : eye === 'right' ? dict.rx.rightEye : dict.rx.power} className={SELECT_CLASS}>
-          <SelectValue placeholder={dict.pdp.chooseRx} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((p) => (
-            <SelectItem key={p.sph} value={String(p.sph)} disabled={!p.available}>{chipPower(p.sph)}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
-  };
-  return (
-    <>
-      <div className="w-full lg:min-w-40 lg:flex-1 lg:basis-0">
-        <Select
-          value={unit}
-          items={unitItems}
-          onValueChange={(v) => { if (v !== null && v !== unit) onEdit(editLens(line, v as PurchaseUnit, current)); }}
-        >
-          <SelectTrigger aria-label={dict.pdp.buyAs} className={SELECT_CLASS}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {(['pair', 'single'] as const).map((u) => <SelectItem key={u} value={u}>{unitItems[u]}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex w-full flex-wrap gap-2 lg:contents">
-        {(unit === 'pair' ? (['left', 'right'] as const) : [undefined]).map((eye) => (
-          // Not picked yet, the box holds words and not a power: a row of its own on a phone, as wide as they are from `lg`.
-          <div
-            key={eye ?? 'single'}
-            className={cn('min-w-0 flex-1 lg:flex-none', current[eye ?? 'left'] === undefined ? 'basis-full' : 'lg:w-[110px]')}
-          >
-            {powerSelect(eye)}
-          </div>
-        ))}
-      </div>
-    </>
   );
 }
