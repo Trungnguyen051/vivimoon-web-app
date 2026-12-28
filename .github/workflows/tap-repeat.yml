@@ -1,0 +1,34 @@
+# The tap check of ci.yml's `pages`, all its moves, again and again on 8 machines: what proves a change to it (docs/agents/checks.md).
+# Started by hand only: `gh workflow run tap-repeat.yml --ref <branch>`. Nothing waits for it: `checks` in ci.yml is the only gate.
+# About 20 minutes and 35 rounds in WebKit; each machine's rounds and faults are in the run's summary, and one with a fault is red.
+name: Tap check, repeated
+
+on:
+  workflow_dispatch:
+
+jobs:
+  repeat:
+    runs-on: ubuntu-24.04
+    # Pinned as in ci.yml: the two move together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          flavour: playwright-container
+      - name: Build
+        run: npm run build
+      - name: The tap check, again and again
+        env:
+          MINUTES: 15
+        run: node scripts/tap-pages.mjs > tap.txt
+      - name: Show the rounds and the faults
+        if: always()
+        run: tee -a "$GITHUB_STEP_SUMMARY" < tap.txt
