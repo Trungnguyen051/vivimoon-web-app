@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { apiRequest, type ApiResult } from '@/lib/api/client';
-import { phoneSchema } from '@/lib/api/schemas/auth';
+import { isPhone, phoneKey } from '@/lib/api/schemas/auth';
 import { savedAddressSchema } from '@/lib/api/schemas/account';
 import type {
   AddressCreate,
@@ -115,9 +115,9 @@ export function AddressBookForm({
     const next: Partial<Record<AddressFieldName, string>> = {};
     for (const key of FIELDS)
       if (key !== 'email' && !values[key].trim()) next[key] = dict.checkout.errors.required;
-    const phone = phoneSchema.safeParse(values.phone);
-    if (!next.phone && !phone.success) next.phone = dict.checkout.errors.invalidPhone;
-    const { email = '', ...fields } = { ...values, phone: phone.data ?? values.phone };
+    const phone = phoneKey(values.phone);
+    if (!next.phone && !isPhone(phone)) next.phone = dict.checkout.errors.invalidPhone;
+    const { email = '', ...fields } = { ...values, phone };
     if (showEmail && email && !savedAddressSchema.shape.email.safeParse(email).success)
       next.email = dict.checkout.errors.invalidEmail;
     setErrors(next);

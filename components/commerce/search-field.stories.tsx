@@ -30,7 +30,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const desktop = { globals: { viewport: { value: 'desktop' } }, decorators: [(Story) => <div className="w-180"><Story /></div>] } satisfies Partial<Story>;
-const mobile = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>] } satisfies Partial<Story>;
+const mobile = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>] } satisfies Partial<Story>;
 
 /** The pill's border, once its colour change has run. */
 const borderIs = (form: HTMLElement, borderTopColor: string) => waitFor(() => expect(form).toHaveStyle({ borderTopColor }));

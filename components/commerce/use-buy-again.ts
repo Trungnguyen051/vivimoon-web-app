@@ -10,21 +10,21 @@ import type { HistoryLine } from './history-lines';
 
 /**
  * "Mua lại": puts every still-available line back in the cart at today's price with its Rx, then opens the cart page.
- * Lines whose variant is gone (ADR-0012) are left out, and a neutral toast says how many. A lens line without a power (an
- * old order) cannot be priced, so it never enters the cart: with nothing else to add, its product page opens to pick one.
- * `leftOut` is the counted string "{count} sản phẩm đã hết hàng, chưa được thêm".
+ * Lines whose variant is gone (ADR-0012) are left out, and a neutral toast says how many (`leftOut`). A lens line without an Rx
+ * (an old order) cannot be priced, so it never enters the cart: a toast of its own says how many (`needsRx`), and with nothing
+ * else to add, the first one's product page opens instead, to pick the powers there.
  */
-export function useBuyAgain(lines: HistoryLine[], locale: Locale, leftOut: { one: string; other: string }) {
+export function useBuyAgain(lines: HistoryLine[], locale: Locale, dict: Record<'leftOut' | 'needsRx', { one: string; other: string }>) {
   const router = useRouter();
   const { add } = useCart();
 
   return () => {
     let unavailable = 0;
     let added = false;
-    const withoutPower: string[] = [];
+    const slugsWithoutRx: string[] = [];
     for (const l of lines) {
       if (!l.product) { unavailable++; continue; }
-      if (l.product.requiresRx && !l.rx) { withoutPower.push(l.product.slug); continue; }
+      if (l.product.requiresRx && !l.rx) { slugsWithoutRx.push(l.product.slug); continue; }
       added = true;
       add({
         // The cart's own key, never the order's: a backend may number the lines of each order from the start.
@@ -33,7 +33,9 @@ export function useBuyAgain(lines: HistoryLine[], locale: Locale, leftOut: { one
         quantity: l.quantity, image: l.product.image, purchaseUnit: purchaseUnitOf(l), rx: l.rx,
       });
     }
-    router.push(!added && withoutPower.length > 0 ? `/${locale}/product/${withoutPower[0]}` : `/${locale}/cart`);
-    if (unavailable > 0) showToast('neutral', fillCount(leftOut, unavailable, locale));
+    const picksRx = !added && slugsWithoutRx.length > 0;
+    router.push(picksRx ? `/${locale}/product/${slugsWithoutRx[0]}` : `/${locale}/cart`);
+    if (unavailable > 0) showToast('neutral', fillCount(dict.leftOut, unavailable, locale));
+    if (!picksRx && slugsWithoutRx.length > 0) showToast('neutral', fillCount(dict.needsRx, slugsWithoutRx.length, locale));
   };
 }

@@ -13,7 +13,7 @@ const meta = {
   parameters: { nextjs: { appDirectory: true } },
   globals: { viewport: { value: 'mobile' } },
   /** The width a phone's 16px gutters leave. */
-  decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>],
+  decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>],
   args: { sort: 'newest', hrefs: { newest: '/vi/articles', oldest: '/vi/articles?sort=oldest' }, dict },
 } satisfies Meta<typeof ArticleSort>;
 export default meta;

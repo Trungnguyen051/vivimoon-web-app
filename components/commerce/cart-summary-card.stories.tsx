@@ -13,7 +13,7 @@ const meta = {
     subtotal: 608_000, subtotalCount: 3, saved: 30_000, shipping: 0, total: 578_000,
     failed: false, onRetry: fn(), unavailableNote: false, currency: 'VND', locale: 'vi', dict,
   },
-  decorators: [(Story) => <div className="w-[343px] p-4 lg:w-[456px]"><Story /></div>],
+  decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)] p-4 lg:w-[456px]"><Story /></div>],
 } satisfies Meta<typeof CartSummaryCard>;
 
 export default meta;

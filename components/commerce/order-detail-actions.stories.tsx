@@ -23,7 +23,7 @@ const meta = {
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true, navigation: { pathname: '/vi/account/orders/order-seed-4' } } },
   args: {
     order: { id: 'order-seed-4', code: 'VVM-DELIVERED', payment: { method: 'cod', status: 'paid' } }, onOrder: fn(), actions: ['return', 'buy-again'], lines: [], locale: 'vi',
-    dict: { buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close },
+    dict: { buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, needsRx: dict.orders.buyAgainNeedsRx, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close },
   },
   loaders: [async () => ({ lines: await withProducts((await mockOrders.get('order-seed-4'))!.lines) })],
   render: (args, { loaded }) => <div className="h-[420px] p-4 lg:p-10"><OrderDetailActions {...args} lines={loaded.lines} /></div>,

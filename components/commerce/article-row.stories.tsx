@@ -32,4 +32,4 @@ export const Desktop: Story = { globals: { viewport: { value: 'desktop' } }, dec
  * The same row in a phone's narrower column.
  * @summary An Article suggested on a phone.
  */
-export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>] };
+export const Mobile: Story = { globals: { viewport: { value: 'mobile' } }, decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>] };

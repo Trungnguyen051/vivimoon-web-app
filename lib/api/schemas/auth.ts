@@ -6,7 +6,8 @@ import { paymentMethodTypeSchema } from './payments';
 export const PHONE_DIGITS = 10;
 /** Vietnamese mobile: local 0-prefixed, or the same nine digits in +84 international form. */
 const VN_PHONE = new RegExp(`^(0|\\+84)\\d{${PHONE_DIGITS - 1}}$`);
-
+/** The country code in front of a whole number, with or without the 0 that stands in for it. */
+const COUNTRY_CODE = new RegExp(`^(?:\\+|00)?840?(?=[1-9]\\d{${PHONE_DIGITS - 2}}$)`);
 
 export const identifierSchema = z
   .string()
@@ -21,22 +22,12 @@ export function isPhone(identifier: string): boolean {
 }
 
 /**
- * Canonical form for phone comparisons — `+84912345678` and `0912345678` are
- * the same number, but a strict string match would treat them as different.
- * A no-op for anything that isn't `+84`-prefixed (emails included), so it's
- * safe to apply to either side of an identifier match unconditionally.
- */
-export function normalizePhone(identifier: string): string {
-  return identifier.startsWith('+84') ? `0${identifier.slice(3)}` : identifier;
-}
-
-/**
  * The one form a phone is kept, sent and matched in (ADR-0026, ADR-0044): spaces, dots, dashes, brackets, the unseen marks of a copied
- * contact (`\p{Cf}`) and `+84`, `84` or `+84 0` in front are how people write a number, not a different one. An unfinished number keeps its `84`.
+ * contact (`\p{Cf}`) and `+84`, `84`, `0084` or `+84 0` in front are how people write a number, not a different one. An unfinished number keeps its `84`.
  */
-export const phoneKey = (phone: string) => phone.replace(/[\s.()\p{Pd}\p{Cf}]/gu, '').replace(/^\+?840?(?=[1-9]\d{8}$)/, '0');
+export const phoneKey = (phone: string) => phone.replace(/[\s.()\p{Pd}\p{Cf}]/gu, '').replace(COUNTRY_CODE, '0');
 
-/** A phone alone, where no email will do, however it is written: every form and request that takes one. It gives the clean number. */
+/** A phone alone, where no email will do, however it is written, as the clean number: the forms, signing up, the Loyalty Lookup and an order's loyalty phone. An address read or sent keeps its phone as text (`addressSchema`). */
 export const phoneSchema = z.string().transform(phoneKey).refine(isPhone, 'Enter a valid phone number');
 
 /** A member's gender, in the order the forms offer it: Nữ first, as the complete-profile frames draw it. */

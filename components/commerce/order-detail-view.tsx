@@ -146,7 +146,7 @@ export function OrderDetailView(props: {
       {props.place === 'detail' ? (
         <OrderDetailActions
           order={props.order} actions={props.order.actions} lines={lines} locale={locale} onOrder={props.onOrder}
-          dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close }}
+          dict={{ buyAgain: dict.orders.buyAgain, leftOut: dict.orders.buyAgainLeftOut, needsRx: dict.orders.buyAgainNeedsRx, return: t.return, cancel: dict.orders.cancel, received: dict.orders.received, close: dict.common.close }}
         />
       ) : props.order.ownedByViewer ? (
         // Not read ahead: that would spend the tier-up notice, as in the Account Menu.

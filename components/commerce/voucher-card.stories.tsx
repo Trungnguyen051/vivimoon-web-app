@@ -23,7 +23,7 @@ const meta = {
     const [applied, setApplied] = useState(args.applied);
     return <VoucherCard {...args} applied={applied} onPick={(code) => { args.onPick(code); setApplied(code); }} />;
   },
-  decorators: [(Story) => <div className="w-[343px] lg:w-[502px]"><Story /></div>],
+  decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)] lg:w-[502px]"><Story /></div>],
 } satisfies Meta<typeof VoucherCard>;
 
 export default meta;

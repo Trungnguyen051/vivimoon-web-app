@@ -20,7 +20,7 @@ const meta = {
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   globals: { viewport: { value: 'mobile' } },
   /** The width a phone's 16px gutters leave. */
-  decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>],
+  decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>],
   args: { article: drawn, locale: 'vi', dict: getDictionary('vi') },
   play: async ({ args, canvas, canvasElement }) => {
     const { article } = args;

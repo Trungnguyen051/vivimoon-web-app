@@ -309,6 +309,16 @@ describe('saving a code', () => {
     expect(box()).toBeValid();
   });
 
+  it('says that a pasted message, cut to what a code may hold, is no code', async () => {
+    signIn('u-001');
+    answerWith();
+    await open('/vi/account/vouchers');
+    await userEvent.click(box());
+    await userEvent.paste('Nhập mã VIVIMOON50 để được giảm 50.000 đồng cho đơn đầu');
+    await userEvent.click(press());
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.code.errors.not_found);
+  });
+
   it('saves the code trimmed, empties the box, keeps the cursor there, toasts in green and re-reads the page; the voucher then leads "Có thể dùng" with its count up', async () => {
     signIn('u-001');
     answerWith();

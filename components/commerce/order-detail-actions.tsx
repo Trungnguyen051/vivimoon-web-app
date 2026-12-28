@@ -24,6 +24,7 @@ const ACTION_ORDER: OrderAction[] = ['cancel', 'received', 'return', 'buy-again'
 export type OrderDetailActionsDict = {
   buyAgain: string;
   leftOut: Dictionary['orders']['buyAgainLeftOut'];
+  needsRx: Dictionary['orders']['buyAgainNeedsRx'];
   return: Dictionary['orderDetail']['return'];
   cancel: CancelDict;
   received: ReceivedDict;
@@ -69,7 +70,7 @@ export function OrderDetailActions({ order, actions, lines, locale, dict, onOrde
   /** Gets the order a cancel or "Đã nhận được hàng" answered, so the view shows it where it is. */
   onOrder: (order: Order) => void;
 }) {
-  const buyAgain = useBuyAgain(lines, locale, dict.leftOut);
+  const buyAgain = useBuyAgain(lines, locale, dict);
   const [returning, setReturning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const bar = useRef<HTMLDivElement>(null);

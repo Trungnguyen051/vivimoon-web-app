@@ -12,7 +12,7 @@ const meta = {
   title: 'Commerce/FreeshipProgress',
   component: FreeshipProgress,
   args: { currency: 'VND', locale: 'vi', dict: dict.freeship },
-  decorators: [(Story) => <div className="w-[343px] lg:w-[454px]"><Story /></div>],
+  decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)] lg:w-[454px]"><Story /></div>],
 } satisfies Meta<typeof FreeshipProgress>;
 
 export default meta;

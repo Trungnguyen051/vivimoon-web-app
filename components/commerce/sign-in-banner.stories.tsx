@@ -10,7 +10,7 @@ const meta = {
   title: 'Commerce/SignInBanner',
   component: SignInBanner,
   args: { dict: dict.signInBanner, onSignIn: fn() },
-  decorators: [(Story) => <div className="w-[343px] lg:w-[454px]"><Story /></div>],
+  decorators: [(Story) => <div className="w-[343px] max-w-[calc(100vw-2rem)] lg:w-[454px]"><Story /></div>],
 } satisfies Meta<typeof SignInBanner>;
 
 export default meta;

@@ -480,6 +480,7 @@ export const en = {
       errors: { conflict: 'This order can no longer be confirmed. Please reload the page.', not_found: 'We could not find this order.', failed: 'Could not confirm. Please try again.' },
     },
     buyAgainLeftOut: { one: '{count} item is sold out and was not added', other: '{count} items are sold out and were not added' },
+    buyAgainNeedsRx: { one: '{count} item needs a power and was not added', other: '{count} items need a power and were not added' },
   },
   favorites: {
     title: 'Favorites', empty: 'You have no favorites yet.',

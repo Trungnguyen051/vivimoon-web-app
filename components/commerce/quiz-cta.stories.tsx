@@ -15,7 +15,7 @@ const meta = {
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, nextjs: { appDirectory: true } },
   globals: { viewport: { value: 'mobile' } },
   /** The width a phone's 16px gutters leave. */
-  decorators: [(Story) => <div className="-mx-2 w-[343px]"><Story /></div>],
+  decorators: [(Story) => <div className="-mx-2 w-[343px] max-w-[calc(100vw-2rem)]"><Story /></div>],
   args: { count: quiz.questions.length, locale: 'vi', dict },
 } satisfies Meta<typeof QuizCta>;
 export default meta;

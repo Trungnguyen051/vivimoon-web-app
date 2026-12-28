@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils/cn';
 
 /** Only the words the card reads cross to the client, not the whole dictionary: `orderCardDict` (orders-view) builds it. */
 export type OrderCardDict = OrderLineDict & {
-  orders: Pick<Dictionary['orders'], 'card' | 'display' | 'cancel' | 'received' | 'buyAgain' | 'buyAgainLeftOut'>;
+  orders: Pick<Dictionary['orders'], 'card' | 'display' | 'cancel' | 'received' | 'buyAgain' | 'buyAgainLeftOut' | 'buyAgainNeedsRx'>;
   common: Pick<Dictionary['common'], 'close'>;
 };
 
@@ -49,7 +49,7 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
   const revealedRef = useRef<HTMLUListElement>(null);
   // "Xem thêm" goes away once pressed, so focus moves to what it revealed.
   useEffect(() => { if (expanded) revealedRef.current?.focus(); }, [expanded]);
-  const buyAgain = useBuyAgain(lines, locale, t.buyAgainLeftOut);
+  const buyAgain = useBuyAgain(lines, locale, { leftOut: t.buyAgainLeftOut, needsRx: t.buyAgainNeedsRx });
 
   const shown = expanded ? lines : lines.slice(0, VISIBLE_LINES);
   const itemCount = order.lines.reduce((n, l) => n + l.quantity, 0);
@@ -74,8 +74,9 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
   return (
     <article className="overflow-clip rounded-3xl border border-neutral-5 bg-white shadow-card-1">
       <div className="flex flex-col gap-2 p-4 lg:px-6 lg:py-5">
-        <div className="flex items-start gap-1">
-          <Link href={detailHref} onClick={opened} className="min-w-0 flex-1 text-body-18 text-neutral-1 hover:underline lg:flex-none">
+        {/* The code stays whole: one too long to stand beside the pill sends it to a line of its own. */}
+        <div className="flex flex-wrap items-start gap-1">
+          <Link href={detailHref} onClick={opened} className="flex-1 text-body-18 text-neutral-1 hover:underline lg:flex-none">
             {fill(t.card.code, { code: order.code })}
           </Link>
           <OrderStatusPill status={status} label={t.display[status]} />

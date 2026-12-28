@@ -167,7 +167,7 @@ describe('OrderCard lines', () => {
 });
 
 describe('OrderCard "Mua lại"', () => {
-  const buyAgain = () => userEvent.click(screen.getByRole('button', { name: getDictionary('vi').orders.buyAgain }));
+  const buyAgain = (locale: 'vi' | 'en' = 'vi') => userEvent.click(screen.getByRole('button', { name: getDictionary(locale).orders.buyAgain }));
 
   it('adds every line with its Rx at today\'s price and opens the cart', async () => {
     renderCard(order('delivered', ['return', 'buy-again'], [line(1), line(2)]), [line(1), line(2)]);
@@ -195,6 +195,20 @@ describe('OrderCard "Mua lại"', () => {
     expect(lastToast()).toBeUndefined();
   });
 
+  it.each([
+    ['vi', 1, '1 sản phẩm cần chọn độ, chưa được thêm'],
+    ['vi', 2, '2 sản phẩm cần chọn độ, chưa được thêm'],
+    ['en', 1, '1 item needs a power and was not added'],
+    ['en', 2, '2 items need a power and were not added'],
+  ] as const)('adds the lines with a power, opens the cart and says in %s that %i without one stayed out', async (locale, count, message) => {
+    const mixed = [...[1, 2].slice(0, count).map((n) => line(n, { rx: undefined })), line(3)];
+    renderCard(order('delivered', ['buy-again'], mixed), mixed, locale);
+    await buyAgain(locale);
+    expect(useCartStore.getState().lines.map((l) => l.variantId)).toEqual(['v3']);
+    expect(push.mock.calls).toEqual([[`/${locale}/cart`]]);
+    expect(lastToast()).toMatchObject({ tone: 'neutral', message });
+  });
+
   it('puts an accessory in the cart, which has no power to pick', async () => {
     const accessory = [line(1, { rx: undefined, product: { ...product(1), requiresRx: false } })];
     renderCard(order('delivered', ['buy-again'], accessory), accessory);
@@ -206,7 +220,7 @@ describe('OrderCard "Mua lại"', () => {
   it('writes the toast in English with the singular form for one line', async () => {
     const mixed = [line(1), line(2, { product: null })];
     renderCard(order('cancelled', ['buy-again'], mixed), mixed, 'en');
-    await userEvent.click(screen.getByRole('button', { name: getDictionary('en').orders.buyAgain }));
+    await buyAgain('en');
     expect(lastToast()?.message).toBe('1 item is sold out and was not added');
   });
 });
@@ -230,7 +244,7 @@ describe('"Mua lại" on the sample orders', () => {
   it('keeps the lenses of two orders apart, though each order numbers its lines from the start', async () => {
     await buyAgain('order-seed-4');
     await buyAgain('order-seed-5');
-    expect(cart().map((l) => l.variantId)).toEqual(['p-mystic-daily-violet-30', 'p-torica-monthly-6']);
+    expect(cart().map((l) => l.variantId)).toEqual(['order-seed-4', 'order-seed-5'].flatMap((id) => orders.find((o) => o.id === id)!.lines.map((l) => l.variantId)));
   });
 });
 
