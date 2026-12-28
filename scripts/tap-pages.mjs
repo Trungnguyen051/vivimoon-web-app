@@ -239,7 +239,9 @@ async function changeFaults(browser, base, viewport, change, member, { isStill =
     if (change.isLonger) await page.evaluate(() => { window.staying = new Set(document.querySelectorAll('[data-arrive="each"] > *')); });
     await page.evaluate(watchList);
     const left = await page.evaluate(() => window.frames[0]);
-    await (link ? link.click() : change.tap(page, viewport.width < 1024));
+    // It stands in the middle already. When a first try is blocked, Playwright's next one scrolls it to the bottom edge, which reads as the
+    // page moving (from 1909 to 1521, run 52218618762).
+    await (link ? link.click({ scroll: 'none' }) : change.tap(page, viewport.width < 1024));
     await page.waitForFunction((param) => new URLSearchParams(location.search).has(param), change.param);
     // Two frames: the rise begins in the first one the new address is in.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
