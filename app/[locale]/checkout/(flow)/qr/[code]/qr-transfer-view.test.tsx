@@ -230,6 +230,15 @@ describe('QrTransferView', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('a new QR made in another tab already is the one shown, with no message', async () => {
+    refusedOver(order({ renewedAt: new Date(PLACED + 20 * 60_000).toISOString() }));
+    renderAt(20 * 60_000, order({ status: 'expired' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t.newQr }));
+    expect(await screen.findByRole('timer')).toHaveTextContent('15:00');
+    expect(screen.queryByText(t.failed)).toBeNull();
+    expect(screen.getByRole('button', { name: t.paid })).toBeEnabled();
+  });
+
   it('the order card: recipient, phone, address, the option on desktop, the lines and the figures', () => {
     renderAt(0);
     const card = within(screen.getByRole('region', { name: t.card }));

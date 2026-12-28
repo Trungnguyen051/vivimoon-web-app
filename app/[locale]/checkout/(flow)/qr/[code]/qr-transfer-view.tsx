@@ -67,11 +67,16 @@ export function QrTransferView({
     const result = await apiRequest<PaymentOrder>('/api/orders/payment', { method: 'POST', body: { code: order.code, action } });
     let done = action;
     if (!result.ok) {
-      // Refused: it may be paid or cancelled already, in another tab or by a press whose answer was lost. Then this page is over as well.
-      const now = result.error.code === 'conflict' ? await apiRequest<PaymentOrder>(`/api/orders/payment?code=${encodeURIComponent(order.code)}`) : result;
-      const isCancelled = now.ok && now.data.status === 'cancelled';
-      if (!isCancelled && !(now.ok && now.data.payment.status === 'paid')) {
-        setError(true);
+      // Refused: it may be paid, cancelled or renewed already, in another tab or by a press whose answer was lost. Paid or cancelled, this page is over as well.
+      const latest = result.error.code === 'conflict' ? await apiRequest<PaymentOrder>(`/api/orders/payment?code=${encodeURIComponent(order.code)}`) : result;
+      const isCancelled = latest.ok && latest.data.status === 'cancelled';
+      if (!isCancelled && !(latest.ok && latest.data.payment.status === 'paid')) {
+        if (latest.ok) {
+          setOrder(latest.data);
+          setNow(Date.now());
+        }
+        // Renewed already is what "Tạo mã QR mới" asked for.
+        setError(!(action === 'renew' && latest.ok && latest.data.payment.status === 'pending'));
         setBusy(false);
         return;
       }
