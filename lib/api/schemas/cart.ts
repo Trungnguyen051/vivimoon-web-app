@@ -175,14 +175,16 @@ export const pricedLineSchema = z.object({
 });
 
 /**
- * A requested line the catalogue can no longer price, because its `variantId`
- * names a variant that no longer exists (ADR-0012). Carries no money: an
- * unavailable line is excluded from every total, so there is nothing to
- * report but its identity.
+ * A requested line that cannot be priced (ADR-0012): with no `reason` its
+ * `variantId` names a variant that no longer exists; `needsRx` is a lens still
+ * sold whose line carries no power, which the shopper can put right. Carries no
+ * money: an unavailable line is excluded from every total, so there is nothing
+ * else to report but its identity.
  */
 export const unavailableLineSchema = z.object({
   lineKey: z.string(),
   variantId: z.string(),
+  reason: z.enum(['needsRx']).optional(),
 });
 
 /** What the Freeship bar draws: the threshold and the amount still missing, both positive. */

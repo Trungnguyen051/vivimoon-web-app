@@ -7,7 +7,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 ## Pricing a cart
 
 - The backend prices every line from its own catalogue and ignores any price the client posts. (ADR-0003; `lib/api/resources/pricing/mock.test.ts`, "ignores a posted unitPrice")
-- A line that cannot be priced is reported in `unavailableLines`, never dropped: every requested line comes back in exactly one of `lines` or `unavailableLines`. (ADR-0012; `pricing/mock.test.ts`, "every requested line comes back in exactly one of lines/unavailableLines")
+- A line that cannot be priced is reported in `unavailableLines`, never dropped: every requested line comes back in exactly one of `lines` or `unavailableLines`. A line there with no `reason` is no longer sold; `reason: "needsRx"` is a lens that is still sold whose line carries no Rx (a cart saved long ago may hold one): the rest of the cart keeps its price, and the cart must not call that lens sold out. (ADR-0012; `pricing/mock.test.ts`, "every requested line comes back in exactly one of lines/unavailableLines")
 - A lens is priced per single lens and each line carries a Purchase Unit: a pair costs two. An accessory has no Purchase Unit and no Rx. (ADR-0023; GLOSSARY "Purchase Unit", "Product Kind")
 - At most one Voucher applies per order. With no code sent, the best currently valid one is pre-selected; a picked or typed code replaces it. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "auto-applies the best applicable voucher and does not stack")
 - The response lists every currently valid Voucher, member-only ones only for a signed-in member; an expired or used one never applies. (GLOSSARY "Voucher"; `pricing/mock.test.ts`, "lists every currently valid Voucher for the radio list")
