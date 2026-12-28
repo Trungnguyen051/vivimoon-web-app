@@ -77,7 +77,7 @@ pictures=$(awk -F'\t' '
   /Z (No existing reference screenshot found|Screenshot does not match the stored reference)/ { shots[$1]++ }
   END { for (job in failures) if (failures[job] == shots[job]) n++; print n + 0 }' <<< "$log")
 if [ -n "$failed" ] && [ "$pictures" -eq "$(wc -l <<< "$failed")" ]; then
-  echo "Only new or changed pictures. Next: scripts/accept-pictures.sh $id, then open every diff."
+  echo "Only new or changed pictures. Next: scripts/accept-pictures.sh $id, then look at every sheet of node scripts/picture-sheets.mjs."
 else
   # Each test that failed for another reason, by name: beside many pictures it is easily missed. Tests with the same error share
   # one report, their FAIL lines one after the other. `gh` writes a colour's escape as `^[` when it is piped.

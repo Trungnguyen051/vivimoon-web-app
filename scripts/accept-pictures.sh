@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts the pictures a CI run drew for its failing and new stories in place as their baselines: nothing is shot twice, and
-# no machine but CI draws a baseline (docs/agents/checks.md). Open every diff it lists before you commit. A picture you
+# no machine but CI draws a baseline (docs/agents/checks.md). Look at every sheet of scripts/picture-sheets.mjs before you commit. A picture you
 # did not mean to change is a bug in your change, not a baseline to accept. It also turns auto-merge off for the branch's PR.
 # Usage: scripts/accept-pictures.sh <run id>, from the repo root.     Self-check: scripts/accept-pictures.test.sh
 set -euo pipefail
