@@ -107,26 +107,28 @@ const OWN_LINES = readFileSync(new URL(import.meta.url), 'utf8').split('\n');
 
 /** In the page: where things stand, for the line of a wait or tap that failed. `data-tap` marks the link it was about. */
 function standing() {
-  const isAwake = (element) => Object.keys(element ?? {}).some((key) => key.startsWith('__reactFiber'));
+  const isReacts = (element) => Object.keys(element ?? {}).some((key) => key.startsWith('__reactFiber'));
   const list = document.querySelector('[data-arrive="each"]'), link = document.querySelector('[data-tap]'), box = link?.getBoundingClientRect();
   const hit = box && document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
   return {
     address: location.pathname + location.search, y: Math.round(scrollY), h1: document.querySelector('main h1')?.textContent,
     isOutline: !!document.querySelector('main [data-slot="skeleton"]'), isRising: window.noteRise(),
-    list: list && { dim: getComputedStyle(list).opacity, cards: list.children.length, first: list.querySelector('a')?.pathname, isAwake: isAwake(list.firstElementChild) },
-    link: link && { box: [box.left, box.top, box.width, box.height].map(Math.round), isAwake: isAwake(link), isReported: window.reported.has(link), hit: link.contains(hit) ? 'itself' : hit?.outerHTML.slice(0, 80) ?? 'off the screen' },
-    dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.textContent.slice(0, 40)), // Without `watchList` the name is the browser's own.
+    list: list && { dim: getComputedStyle(list).opacity, cards: list.children.length, first: list.querySelector('a')?.pathname, isAwake: isReacts(list.firstElementChild) },
+    link: link && { box: [box.left, box.top, box.width, box.height].map(Math.round), isAwake: isReacts(link), isReported: window.reported.has(link), hit: link.contains(hit) ? 'itself' : hit?.outerHTML.slice(0, 80) ?? 'off the screen' },
+    dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.textContent.slice(0, 40)),
+    // Without `watchList` the name is the browser's own.
     frames: Array.isArray(window.frames) ? window.frames.slice(-3) : undefined,
   };
 }
 
-/** The one line of a wait or tap that failed: which one, by its line in this file, what Playwright last tried, where the page stood and its last requests. */
+/** The one line of a wait or tap that failed: which one, by its line in this file, what Playwright last tried, where the page stood and its last requests to Next. */
 async function stuck(context, error) {
-  const [what, ...tries] = error.message.split('\n').map((line) => line.trim());
+  // Without the colours Playwright puts in, and its empty lines.
+  const [what, ...tries] = error.message.replace(/\u001b\[\d+m/g, '').split('\n').map((line) => line.trim()).filter(Boolean);
   const at = Number(error.stack.match(/tap-pages\.mjs:(\d+)/)?.[1]);
   const page = context.pages()[0];
   const stood = await Promise.race([page?.evaluate(standing).catch((reason) => reason.message.split('\n')[0]), wait(5000).then(() => 'the page does not answer')]);
-  return `not checked to the end: ${what} At line ${at}: ${OWN_LINES[at - 1]?.trim().slice(0, 120)}${tries.length ? ` | tried: ${tries.slice(-4).join(' ')}` : ''} | stood: ${JSON.stringify(stood)} | requests: ${context.requests.slice(-16).join(', ')}`;
+  return `not checked to the end: ${what} At line ${at}: ${OWN_LINES[at - 1]?.trim().slice(0, 120)}${tries.length ? ` | tried: ${tries.slice(-8).join(' ')}` : ''} | stood: ${JSON.stringify(stood)} | requests: ${context.requests.slice(-16).join(', ')}`;
 }
 
 /** In the page, before its own scripts: `window.noteRise()` notes each marked part (`Arrive`) drawn faint or below its place now and tells whether there is one; `window.rose()` sums them up. */
@@ -365,6 +367,8 @@ async function menuFaults(browser, base, viewport, member) {
     await page.goto(`${base}/vi/products`);
     // The tier card's link stands in the same menu and comes after the rows: once it is read ahead, they would have been.
     const isCardRead = page.waitForRequest((request) => new URL(request.url()).pathname === '/vi/loyalty' && !!request.headers()['next-router-prefetch'], { timeout: 20000 });
+    // It is awaited below: should the menu fail first, its own failure must not end the whole check.
+    isCardRead.catch(() => {});
     await openMenu(page);
     await page.locator('[role="dialog"] a[href="/vi/account/orders"]').waitFor();
     await isCardRead;
@@ -510,6 +514,8 @@ async function faultsOf(browser, base, viewport, move, member, { isAhead = false
     });
     // React has taken the page over once a link of it is read ahead; before, it would find an added link the server never sent.
     const isTakenOver = move.isUnlinked && page.waitForRequest((request) => !!request.headers()['next-router-prefetch']);
+    // Awaited below, as in `menuFaults`.
+    if (isTakenOver) isTakenOver.catch(() => {});
     await page.goto(base + move.from);
     if (move.isInPhoneMenu && viewport.width < 1024) await openMenu(page);
     if (move.isUnlinked) {
@@ -522,8 +528,9 @@ async function faultsOf(browser, base, viewport, move, member, { isAhead = false
       await page.locator(move.opens).click();
     }
     const link = page.locator(`:is(main, [role="dialog"]) a[href="${move.to}"]:visible`).first();
-    // Not before the page knows that the link is off the screen. Told that and "on the screen" at once, Next takes the older one for the
+    // Not before the page has been told once where the link is. Told "off the screen" and "on it" at once, Next takes the older one for the
     // last word and never reads the link ahead (9 times in 281 Chromium rounds). An added link is read ahead without being looked at.
+    await link.evaluate((element) => { element.dataset.tap = ''; });
     if (!move.isUnlinked) await page.waitForFunction((element) => window.reported.has(element), await link.elementHandle());
     await link.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }); element.dataset.tap = ''; });
     if (!await Promise.race([isAhead ? isHeld.then(() => true) : isRead, wait(10000)])) throw new Error('the link was not read ahead');
@@ -580,6 +587,11 @@ const site = process.argv[2] ? { base: process.argv[2] } : await startSite(proce
 const failures = [], rounds = { chromium: 0, webkit: 0 };
 const until = Date.now() + Number(process.env.MINUTES ?? 0) * 60000;
 let visits = 0;
+/** Printed at once: a run that is cut off has still told what it found. */
+const note = (where, faults) => faults.forEach((fault) => {
+  failures.push(fault);
+  console.log(`${where}: ${fault}`);
+});
 try {
   const member = await signIn(site.base);
   await Promise.all(['chromium', 'webkit'].map(async (name) => {
@@ -588,7 +600,7 @@ try {
       rounds[name]++;
       await Promise.all(SIZES.map(async (viewport) => {
         visits++;
-        failures.push(...(await searchFaults(browser, site.base, viewport)).map((fault) => `Search to Search, ${name}, ${viewport.width}: ${fault}`));
+        note(`Search to Search, ${name}, ${viewport.width}`, await searchFaults(browser, site.base, viewport));
       }));
       const checkAt = async (move, viewport) => {
         const checks = {
@@ -602,7 +614,7 @@ try {
         const ways = Object.entries(checks).filter(([how]) => !move.isBrief || ['opened first', 'tapped from a little way down'].includes(how));
         await Promise.all(ways.map(async ([how, check]) => {
           visits++;
-          failures.push(...(await check()).map((fault) => `${move.name}, ${name}, ${viewport.width}, ${how}: ${fault}`));
+          note(`${move.name}, ${name}, ${viewport.width}, ${how}`, await check());
         }));
       };
       // A brief move at both widths at once: four pages a browser, fewer than a whole move opens at one width.
@@ -614,21 +626,21 @@ try {
       for (const viewport of SIZES) {
         const visit = async (change, how, options) => {
           visits++;
-          failures.push(...(await changeFaults(browser, site.base, viewport, change, member, options)).map((fault) => `${change.on ?? 'Listing'} to ${change.name}, ${name}, ${viewport.width}${how}: ${fault}`));
+          note(`${change.on ?? 'Listing'} to ${change.name}, ${name}, ${viewport.width}${how}`, await changeFaults(browser, site.base, viewport, change, member, options));
         };
         // The Listing's and Search's, then the rest: ten pages at once are too many for a browser.
         const isLater = ({ on }) => /account|articles/.test(on);
         await Promise.all([...CHANGES.filter((change) => !isLater(change)).map((change) => visit(change, '')), visit(CHANGES[0], ', under reduced motion', { isStill: true })]);
         await Promise.all(CHANGES.filter((change) => isLater(change) && (!change.isPhoneOnly || viewport.width < 1024)).map((change) => visit(change, '')));
       }
-      failures.push(...(await Promise.all(SIZES.map(async (viewport) => (await menuFaults(browser, site.base, viewport, member)).map((fault) => `Account Menu on Products Home, ${name}, ${viewport.width}: ${fault}`)))).flat());
-      failures.push(...(await barFaults(browser, site.base, member)).map((fault) => `Account Menu to the account form, ${name}, 375: ${fault}`));
+      await Promise.all(SIZES.map(async (viewport) => note(`Account Menu on Products Home, ${name}, ${viewport.width}`, await menuFaults(browser, site.base, viewport, member))));
+      note(`Account Menu to the account form, ${name}, 375`, await barFaults(browser, site.base, member));
     } while (Date.now() < until);
     await browser.close();
   }));
 } finally {
   site.server?.kill();
+  if (process.env.MINUTES) console.log(`${rounds.chromium} rounds in Chromium, ${rounds.webkit} in WebKit, ${failures.length} faults in ${visits} visits`);
 }
-if (process.env.MINUTES) console.log(`${rounds.chromium} rounds in Chromium, ${rounds.webkit} in WebKit, ${failures.length} faults in ${visits} visits`);
-console.log(failures.length ? failures.join('\n') : `${visits} visits: the outline, then the page, its first view rising, its pictures fading in or growing, and Back to the same place; a list changed in place dims, then its cards rise`);
+if (!failures.length) console.log(`${visits} visits: the outline, then the page, its first view rising, its pictures fading in or growing, and Back to the same place; a list changed in place dims, then its cards rise`);
 process.exitCode = failures.length ? 1 : 0;

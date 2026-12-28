@@ -1,6 +1,6 @@
 # The tap check of ci.yml's `pages`, all its moves, again and again on 8 machines: what proves a change to it (docs/agents/checks.md).
 # Started by hand only: `gh workflow run tap-repeat.yml --ref <branch>`. Nothing waits for it: `checks` in ci.yml is the only gate.
-# About 20 minutes and 35 rounds in WebKit; each machine's rounds and faults are in the run's summary, and one with a fault is red.
+# About 20 minutes; each machine's rounds and faults are in the run's summary, and one with a fault is red.
 name: Tap check, repeated
 
 on:
@@ -28,7 +28,11 @@ jobs:
       - name: The tap check, again and again
         env:
           MINUTES: 15
-        run: node scripts/tap-pages.mjs > tap.txt
+        # Shorter than the job's own limit, so that a check that hangs still shows what it found.
+        timeout-minutes: 30
+        run: node scripts/tap-pages.mjs > tap.txt 2>&1
       - name: Show the rounds and the faults
         if: always()
-        run: tee -a "$GITHUB_STEP_SUMMARY" < tap.txt
+        run: |
+          cat tap.txt
+          { echo '~~~'; cat tap.txt; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
