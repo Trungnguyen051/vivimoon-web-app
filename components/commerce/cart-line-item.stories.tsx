@@ -142,8 +142,8 @@ export const NeedsRxDesktop: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(dict.cart.needsRx)).toBeVisible();
     const right = canvas.getByRole('combobox', { name: dict.rx.rightEye });
-    await expect(right).toHaveTextContent(dict.cart.choosePower);
-    await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(dict.cart.choosePower);
+    await expect(right).toHaveTextContent(dict.cart.chooseRx);
+    await expect(canvas.getByRole('combobox', { name: dict.rx.leftEye })).toHaveTextContent(dict.cart.chooseRx);
     // The words are read whole, not cut by the box.
     const words = right.querySelector('[data-slot="select-value"]')!;
     await expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth);

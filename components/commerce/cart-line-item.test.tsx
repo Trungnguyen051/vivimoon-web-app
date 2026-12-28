@@ -219,7 +219,7 @@ describe('CartLineItem', () => {
         expect(screen.getByRole('button', { name: /^Xoá/ })).toBeEnabled();
       });
 
-      it('asks with one short word in English, which its narrow box holds', () => {
+      it('asks with one short word in English', () => {
         renderPair({ line: noPower, needsRx: true, locale: 'en', dict });
         expect(screen.getAllByRole('combobox').slice(1).map((e) => e.textContent)).toEqual(['Power', 'Power']);
       });

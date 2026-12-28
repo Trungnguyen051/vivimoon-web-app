@@ -47,8 +47,8 @@ export function useDefaultRx() {
 let lastSave: Promise<unknown> = Promise.resolve();
 
 /**
- * Saves a new Default Rx, and answers false only when that failed: when another member has signed in in a second tab, nothing is
- * saved and nothing failed (`useMemberRequest`).
+ * Saves a new Default Rx, and answers whether it did; `null` when nothing was sent because another member has signed in in a second
+ * tab (`useMemberRequest`).
  */
 export function useSaveDefaultRx() {
   const status = useSessionStore((s) => s.status);
@@ -56,13 +56,13 @@ export function useSaveDefaultRx() {
   const setUser = useSessionStore((s) => s.setUser);
   const request = useMemberRequest(memberId);
 
-  return async (rx: DefaultRx): Promise<boolean> => {
+  return async (rx: DefaultRx): Promise<boolean | null> => {
     if (status === 'authenticated') {
       const saving = lastSave.then(() => request<User>('/api/account', { method: 'PATCH', body: { defaultRx: rx } }));
       lastSave = saving;
       const result = await saving;
       if (result?.ok) setUser(result.data);
-      return result?.ok ?? true;
+      return result && result.ok;
     }
     deviceStorage.setItem(GUEST_RX_KEY, JSON.stringify(rx));
     useGuestRxStore.setState({ rx, loaded: true });

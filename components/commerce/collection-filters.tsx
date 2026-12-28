@@ -10,6 +10,7 @@ import {
   useSaveDefaultRx,
 } from '@/features/session/default-rx';
 import { sessionFlag, useSessionFlag } from '@/features/session/session-flag';
+import { useSessionStore } from '@/features/session/session-store';
 import { showToast } from '@/features/toast/toast-store';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import {
@@ -49,13 +50,26 @@ const isNoPower = (rx: DefaultRx) => rx.left === 0 && rx.right === 0;
 /** The power a set of params holds; none (0 / 0) when `rx=` is absent or malformed. */
 const powerIn = (params: URLSearchParams) => parseRxPair(params.get('rx') ?? '') ?? NO_POWER;
 
-/** Saves a chosen power as the Default Rx (the account for a member, the device for a guest), saying so if it fails. */
-function useSaveRx(dict: Dictionary) {
+/** The power the member signed in now has saved; none when they have none. */
+const ownPower = () => useSessionStore.getState().user?.defaultRx ?? NO_POWER;
+
+/**
+ * Saves a chosen power as the Default Rx (the account for a member, the device for a guest), saying so if it fails. When another
+ * member turns out to be signed in, the address gets their own power: the next pick would save the last one's other eye as theirs.
+ */
+function useSaveRx(dict: Dictionary, navigate: ReturnType<typeof useSetParams>['navigate']) {
+  // The answer may come after the address has changed, or after the shopper has left the list.
+  const navigateNow = useRef<typeof navigate | null>(null);
+  useEffect(() => {
+    navigateNow.current = navigate;
+    return () => { navigateNow.current = null; };
+  });
   const save = useSaveDefaultRx();
   return (rx: DefaultRx) => {
     rxFilterCleared.set(false);
-    void save(rx).then((ok) => {
-      if (!ok) showToast('error', dict.filters.sidebar.yourRx.saveFailed);
+    void save(rx).then((saved) => {
+      if (saved === null) navigateNow.current?.((latest) => setRx(latest, ownPower()), { replace: true });
+      else if (!saved) showToast('error', dict.filters.sidebar.yourRx.saveFailed);
     });
   };
 }
@@ -63,7 +77,7 @@ function useSaveRx(dict: Dictionary) {
 /** The power box on the address: a choice is saved and written to `rx=` at once, back on page 1. */
 function AddressPowerBox({ dict, powers, onClose }: { dict: Dictionary; powers: number[]; onClose?: () => void }) {
   const { params, navigate } = useSetParams();
-  const saveRx = useSaveRx(dict);
+  const saveRx = useSaveRx(dict, navigate);
   return (
     <PowerBox
       dict={dict}
@@ -421,10 +435,17 @@ export function CollectionFiltersSheet({ dict, locale, groups, powers }: {
   powers: number[];
 }) {
   const { params, navigate } = useSetParams();
-  const saveRx = useSaveRx(dict);
+  const saveRx = useSaveRx(dict, navigate);
   const [open, setOpen] = useState(false);
   // The held picks: the address as it would be. Kept through the closing slide, set afresh on each opening.
   const [held, setHeld] = useState(() => new URLSearchParams(params));
+  // A power held for one member is not the next one's.
+  const memberId = useSessionStore((s) => s.user?.id);
+  const [heldFor, setHeldFor] = useState(memberId);
+  if (memberId !== heldFor) {
+    setHeldFor(memberId);
+    if (heldFor && memberId) setHeld(setRx(held, ownPower()));
+  }
   const t = dict.filters.sidebar;
   return (
     <Drawer
