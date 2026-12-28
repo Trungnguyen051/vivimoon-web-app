@@ -1,5 +1,5 @@
 import { Suspense, isValidElement, use, useState } from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
@@ -18,7 +18,7 @@ import { DESKTOP_COOKIE, QUIZ_CLOSED_COOKIE, browserMarks, clearQuizClosed, list
 import { atWidth } from '@/tests/at-width';
 import { SESSION_COOKIE } from '@/lib/auth/session-cookie';
 import { ListingQuizCard } from '@/components/commerce/quiz-card';
-import { useGuestRxStore } from '@/features/session/default-rx';
+import { GUEST_RX_KEY, useGuestRxStore } from '@/features/session/default-rx';
 import { useSessionStore } from '@/features/session/session-store';
 
 let search = '';
@@ -697,6 +697,117 @@ describe('the list’s size, three rows on desktop (spec #526, answer 22)', () =
     await userEvent.click(screen.getByRole('button', { name: dict.filters.show }));
     expect(refresh).toHaveBeenCalledOnce();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  // The router is a stand-in, so nothing asked for lands: every choice after the first is made while the first is on its way (B2).
+  describe('a choice made before the last one has landed keeps both', () => {
+    const LIST = '/vi/collection/all-lenses';
+    const column = () => within(screen.getByRole('complementary'));
+    const pick = async (combobox: HTMLElement, name: string) => {
+      await userEvent.click(combobox);
+      await userEvent.click(await screen.findByRole('option', { name }));
+    };
+    const pickPower = (eye: 'leftEye' | 'rightEye', name: string) => pick(column().getByRole('combobox', { name: dict.rx[eye] }), name);
+    const pickSort = () => pick(screen.getAllByRole('combobox', { name: dict.filters.sort })[0], dict.filters.sorts['price-asc']);
+    const colour = (name: string) => userEvent.click(column().getByRole('button', { name }));
+    const view = () => userEvent.click(within(screen.getByRole('group', { name: dict.collection.imageView })).getByRole('button', { name: new RegExp(`^${dict.collection.views.face}$`) }));
+    const isDimmed = () => 'listAsked' in document.documentElement.dataset;
+    beforeEach(() => {
+      atWidth(true);
+      markDesktop(true);
+      useSessionStore.setState({ user: null, status: 'anonymous' });
+      useGuestRxStore.setState({ rx: null, loaded: true });
+    });
+    afterEach(() => {
+      localStorage.removeItem(GUEST_RX_KEY);
+      useGuestRxStore.setState({ rx: null });
+      useSessionStore.setState({ status: 'unknown' });
+    });
+    /** A Default Rx saved on this device, which is read only once `isRead`. */
+    const savedPower = () => {
+      localStorage.setItem(GUEST_RX_KEY, JSON.stringify({ left: -1, right: -1 }));
+      useSessionStore.setState({ status: 'unknown' });
+    };
+    const isRead = () => act(() => useSessionStore.setState({ status: 'anonymous' }));
+
+    it('one eye’s power, then the other’s, in the address and in the saved power', async () => {
+      await open(LIST);
+      await pickPower('leftEye', '2.0');
+      await pickPower('rightEye', '3.0');
+      expect(lastNavigation(push)).toBe(`${LIST}?rx=-2%2C-3`);
+      expect(useGuestRxStore.getState().rx).toEqual({ left: -2, right: -3 });
+    });
+
+    it('two filters, then a sort', async () => {
+      await open(LIST);
+      await colour('Nâu');
+      await colour('Xám');
+      await pickSort();
+      expect(lastNavigation(push)).toBe(`${LIST}?color=brown%2Cgray&sort=price-asc`);
+    });
+
+    it.each(['', '?color=brown'])('a second press on the same option asks for the same, and does not take it back (%s)', async (query) => {
+      await open(LIST + query);
+      await colour('Nâu');
+      const first = lastNavigation(push);
+      await colour('Nâu');
+      expect(lastNavigation(push)).toBe(first);
+    });
+
+    it('"Xoá lọc" takes off the filter on its way too, and keeps the sort on its way', async () => {
+      await open(`${LIST}?color=brown`);
+      await colour('Xám');
+      await pickSort();
+      await userEvent.click(screen.getByRole('button', { name: dict.filters.clearFilters }));
+      expect(lastNavigation(push)).toBe(`${LIST}?sort=price-asc`);
+    });
+
+    it('a filter, then a picture view: the filter’s list stays dimmed and is still a step for Back', async () => {
+      await open(LIST);
+      await colour('Nâu');
+      await view();
+      expect(lastNavigation(push)).toBe(`${LIST}?color=brown&view=face`);
+      expect(replace).not.toHaveBeenCalled();
+      expect(isDimmed()).toBe(true);
+    });
+
+    it('a picture view, then a filter', async () => {
+      await open(LIST);
+      await view();
+      expect(lastNavigation(replace)).toBe(`${LIST}?view=face`);
+      expect(isDimmed()).toBe(false);
+      await colour('Nâu');
+      expect(lastNavigation(push)).toBe(`${LIST}?view=face&color=brown`);
+    });
+
+    it('a sort, then the filter sheet', async () => {
+      await open(LIST);
+      await pickSort();
+      await userEvent.click(screen.getByRole('button', { name: dict.filters.sidebar.title }));
+      await userEvent.click(await screen.findByRole('button', { name: dict.filters.apply }));
+      expect(lastNavigation(push)).toBe(`${LIST}?sort=price-asc`);
+    });
+
+    it('a filter, then a saved power that is ready only now', async () => {
+      savedPower();
+      useGuestRxStore.setState({ loaded: false });
+      await open(LIST);
+      await colour('Nâu');
+      isRead();
+      expect(lastNavigation(push)).toBe(`${LIST}?color=brown&rx=-1%2C-1`);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('a power picked before the saved one is ready stays as picked', async () => {
+      savedPower();
+      useGuestRxStore.setState({ loaded: false });
+      await open(LIST);
+      await pickPower('leftEye', '2.0');
+      const picked = lastNavigation(push);
+      isRead();
+      expect(lastNavigation(push)).toBe(picked);
+      expect(replace).not.toHaveBeenCalled();
+    });
   });
 
   it('a filter that has landed is no longer on its way: the next press moves the page', async () => {

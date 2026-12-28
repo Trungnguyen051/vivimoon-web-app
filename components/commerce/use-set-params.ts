@@ -4,15 +4,16 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { setListAsked } from '@/components/layout/arrive';
 import { listingHref, readListing } from '@/lib/products/listing-url';
 
-/** The address `navigate` last asked for, until an address lands: the router says nothing of one on its way. */
-let asked: string | null = null;
+/** The address `navigate` last asked for, until an address lands: the router says nothing of one on its way. A push is a step for Back. */
+let asked: { search: string; isStep: boolean } | null = null;
 
 /** The params of a filter, a sort, a view or a saved power whose list has not arrived, or null. Another navigation now would drop it. */
-export const listingUnderWay = () => asked;
+export const listingUnderWay = () => asked?.search ?? null;
 
 /**
- * The Listing the URL holds (`lib/products/listing-url.ts`), and a way to go to an edited one, keeping the scroll. A push dims the list
- * until its answer lands; a replace (a picture view, a saved power put on) does not.
+ * The Listing the URL holds (`lib/products/listing-url.ts`), and a way to go to an edited one, keeping the scroll. An edit starts from the
+ * address on its way when there is one, not from the one on screen (`params`): the choice before it would be lost (B2). A push dims the
+ * list until its answer lands; a replace (a picture view, a saved power put on) does not, unless it goes along with a push on its way.
  */
 export function useSetParams() {
   const router = useRouter();
@@ -25,11 +26,13 @@ export function useSetParams() {
     params,
     pathname,
     listing: readListing(params),
-    navigate(next: URLSearchParams, { replace = false } = {}) {
+    navigate(edit: (latest: URLSearchParams) => URLSearchParams, { replace = false } = {}) {
+      const isStep = !replace || asked?.isStep === true;
+      const next = edit(new URLSearchParams(asked?.search ?? search));
       // The address on screen again asks for no list, and drops the one on its way.
-      asked = next.toString() === search ? null : next.toString();
-      setListAsked(asked !== null && !replace);
-      router[replace ? 'replace' : 'push'](listingHref(pathname, next), {
+      asked = next.toString() === search ? null : { search: next.toString(), isStep };
+      setListAsked(asked !== null && isStep);
+      router[isStep ? 'push' : 'replace'](listingHref(pathname, next), {
         scroll: false,
       });
     },

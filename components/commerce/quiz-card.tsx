@@ -196,7 +196,7 @@ export function ListingQuizCard({
   /** Signed in: the card then stays closed as long as a sign-in lasts, and for a guest until the browser is closed. */
   member: boolean;
 }) {
-  const { listing, navigate } = useSetParams();
+  const { navigate } = useSetParams();
   const marks = use(ListingMarksContext);
   if (marks?.shown.quizClosed) return null;
   return (
@@ -208,7 +208,7 @@ export function ListingQuizCard({
         labels={labels}
         onClose={() => marks?.press('quizClosed', true, () => markQuizClosed(member))}
         closing={marks?.busy === 'quizClosed'}
-        onDone={(filters) => navigate(setFilters(listing.params, filters))}
+        onDone={(filters) => navigate((latest) => setFilters(latest, filters))}
       />
     </div>
   );
