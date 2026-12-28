@@ -7,7 +7,7 @@
 // `MINUTES=15` repeats the whole check that long, which is how a change to it is proven (`tap-repeat.yml`, docs/agents/checks.md).
 import { readFileSync } from 'node:fs';
 import * as playwright from 'playwright';
-import { MEMBER, startSite } from './site-pages.mjs';
+import { signIn, startSite } from './site-pages.mjs';
 
 const CRUMB = 'main nav[aria-label] a';
 const HOME = 'header a[href="/vi/home"]';
@@ -349,16 +349,6 @@ const contextOf = async (browser, viewport, options, member) => {
 
 /** In the page: React has taken the cards over (or the parts, on a page without cards), so a rise would begin now and a tap is heard. */
 const isAwake = () => Object.keys(document.querySelector('[data-arrive="each"] > *') ?? document.querySelector('[data-arrive="true"]') ?? {}).some((key) => key.startsWith('__reactFiber'));
-
-/** The seeded member's cookies. */
-async function signIn(base) {
-  const answer = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(MEMBER) });
-  if (!answer.ok) throw new Error(`sign-in answered ${answer.status}`);
-  return answer.headers.getSetCookie().map((line) => {
-    const [name, value] = line.split(';')[0].split(/=(.*)/);
-    return { name, value, url: base };
-  });
-}
 
 /** Opens the phone's menu, once the site knows the member: before that the button does nothing or asks to sign in. */
 async function openMenu(page) {

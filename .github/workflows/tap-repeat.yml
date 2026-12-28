@@ -1,10 +1,17 @@
-# The tap check of ci.yml's `pages`, all its moves, again and again on 8 machines: what proves a change to it (docs/agents/checks.md).
-# Started by hand only: `gh workflow run tap-repeat.yml --ref <branch>`. Nothing waits for it: `checks` in ci.yml is the only gate.
+# A browser check of ci.yml, the whole of it, again and again on 8 machines: what proves a change to it (docs/agents/checks.md).
+# Started by hand only: `gh workflow run tap-repeat.yml --ref <branch>` for the tap check, with `-f check=interrupted-pages` for the interrupted shopper. Nothing waits for it: `checks` in ci.yml is the only gate.
 # About 20 minutes; each machine's rounds and faults are in the run's summary, and one with a fault is red.
-name: Tap check, repeated
+name: A browser check, repeated
+run-name: ${{ inputs.check }}, repeated on ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: The script in scripts/
+        type: choice
+        options: [tap-pages, interrupted-pages]
+        default: tap-pages
 
 jobs:
   repeat:
@@ -25,14 +32,14 @@ jobs:
           flavour: playwright-container
       - name: Build
         run: npm run build
-      - name: The tap check, again and again
+      - name: The check, again and again
         env:
           MINUTES: 15
         # Shorter than the job's own limit, so that a check that hangs still shows what it found.
         timeout-minutes: 30
-        run: node scripts/tap-pages.mjs > tap.txt 2>&1
+        run: node scripts/${{ inputs.check }}.mjs > check.txt 2>&1
       - name: Show the rounds and the faults
         if: always()
         run: |
-          cat tap.txt
-          { echo '~~~'; cat tap.txt; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+          cat check.txt
+          { echo '~~~'; cat check.txt; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
