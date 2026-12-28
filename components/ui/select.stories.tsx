@@ -8,7 +8,7 @@ import { Select, SelectTrigger, SelectValue, selectItemClass, selectListClass } 
  */
 function Frame() {
   return (
-    <div className="flex items-start gap-6 bg-neutral-6 p-6">
+    <div className="flex items-start gap-6 bg-neutral-6 p-6 max-[374px]:flex-wrap">
       <div className="flex flex-col gap-4">
         {/* Sort control: the underline look. */}
         <Select defaultValue="default" items={{ default: 'Mặc định' }}>

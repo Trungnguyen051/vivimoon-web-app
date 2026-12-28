@@ -13,7 +13,7 @@ const WORDS = 'Đã đạt tối đa 10 địa chỉ';
 const meta = {
   title: 'Kit/Tooltip',
   parameters: { layout: 'centered' },
-  decorators: [(Story) => <div className="flex h-40 w-80 items-end justify-center pb-6"><Story /></div>],
+  decorators: [(Story) => <div className="flex h-40 w-80 max-w-full items-end justify-center pb-6"><Story /></div>],
 } satisfies Meta;
 export default meta;
 
