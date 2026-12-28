@@ -781,6 +781,25 @@ describe('CartPage — the list (spec #399)', () => {
       expect(useCartStore.getState().lines).toMatchObject([{ quantity: 2, purchaseUnit: 'pair', rx: { left: { sph: -1 }, right: { sph: -1 } } }]);
     });
 
+    it('a lens without a power can still be put right once unticked: the order goes on without it, its line stays as it was', async () => {
+      realPricing();
+      useCartStore.setState({ hydrated: true, lines: [
+        makeLine({ lineKey: 'p-aqua-daily-30', productId: 'p-aqua-daily', variantId: 'p-aqua-daily-30', name: 'Aqua', purchaseUnit: 'pair' }),
+        { ...aquaLine(), name: 'Other' },
+      ] });
+      await renderCartPage();
+      expect(await screen.findByText(dict.cart.needsRx, {}, { timeout: 2000 })).toBeInTheDocument();
+      const right = () => screen.getByRole('combobox', { name: dict.rx.rightEye });
+      await waitFor(() => expect(right()).toBeEnabled(), { timeout: 2000 });
+      await userEvent.click(right());
+      await userEvent.click(await screen.findByRole('option', { name: '1.0' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: fill(dict.cart.selectLine, { name: 'Aqua' }) }));
+      expect(await screen.findByRole('link', { name: dict.cart.orderButton }, { timeout: 2000 })).toBeInTheDocument();
+      expect(screen.queryByText(dict.cart.needsRxNote)).not.toBeInTheDocument();
+      expect(screen.getByText(dict.cart.needsRx)).toBeInTheDocument();
+      expect(right()).toHaveTextContent('1.0');
+    });
+
     it('a lens without a power beside one no longer sold: the total says both', async () => {
       realPricing();
       useCartStore.setState({ hydrated: true, lines: [

@@ -209,17 +209,24 @@ export function CancelOrderDialog({ order, open, onOpenChange, onOrder, dict, cl
   finalFocus?: () => HTMLElement | null;
 }) {
   const router = useRouter();
-  const isOutdatedRef = useRef(false);
+  const refreshOnCloseRef = useRef(false);
+  // Read when an answer arrives, which may be after the shopper closed the pop-up.
+  const isOpenRef = useRef(open);
+  useEffect(() => { isOpenRef.current = open; }, [open]);
   const change = (next: boolean) => {
     onOpenChange(next);
-    if (next || !isOutdatedRef.current) return;
-    isOutdatedRef.current = false;
+    if (next || !refreshOnCloseRef.current) return;
+    refreshOnCloseRef.current = false;
     router.refresh();
+  };
+  const refreshOnceClosed = () => {
+    if (isOpenRef.current) refreshOnCloseRef.current = true;
+    else router.refresh();
   };
   return (
     <Dialog open={open} onOpenChange={change}>
       <DialogContent closeLabel={closeLabel} finalFocus={finalFocus}>
-        <CancelForm order={order} onClose={() => change(false)} onOutdated={() => { isOutdatedRef.current = true; }} onOrder={onOrder} dict={dict} />
+        <CancelForm order={order} onClose={() => change(false)} onOutdated={refreshOnceClosed} onOrder={onOrder} dict={dict} />
       </DialogContent>
     </Dialog>
   );

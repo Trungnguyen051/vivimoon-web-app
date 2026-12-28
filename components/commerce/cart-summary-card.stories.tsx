@@ -53,7 +53,7 @@ export const UnavailableLine: Story = {
 };
 
 /** @summary A ticked lens carries no power, beside a line no longer sold: each kind has its own pair of notes. */
-export const LineWithoutPower: Story = {
+export const LineNeedsRx: Story = {
   args: { unavailableNote: true, needsRxNote: true },
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas }) => {

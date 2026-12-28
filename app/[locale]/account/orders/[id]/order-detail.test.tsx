@@ -94,6 +94,23 @@ describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () =
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
+  it('asks for the page again too when the pop-up is closed before the order turns out unreadable', async () => {
+    let answerRead!: () => void;
+    const read = new Promise<void>((resolve) => { answerRead = resolve; });
+    stubOrderApi(async (path) => {
+      if (!path.endsWith('/cancel')) await read;
+      return { ok: false, error: { code: 'not_found', message: 'x' } };
+    });
+    await renderDetail('order-seed-1');
+    await refuseCancel();
+    expect(await screen.findByText(dict.orders.cancel.errors.not_found)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(refresh).not.toHaveBeenCalled();
+    answerRead();
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
   it('after a refused "Đã nhận được hàng", shows the order as it is by now, or asks for the page again when it cannot be read', async () => {
     movedOn({ ...(await mockOrders.get('order-seed-3'))!, status: 'delivered', actions: ['return', 'buy-again'] });
     const { ui } = await renderDetail('order-seed-3');

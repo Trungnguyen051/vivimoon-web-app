@@ -82,7 +82,10 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   // shopper put in their cart disappears without them seeing it.
   // One without a power is still sold: the shopper puts it right in its line.
   const unpriced = result?.unavailableLines ?? [];
-  const needsRxKeys = new Set(unpriced.filter((l) => l.reason === 'needsRx').map((l) => l.lineKey));
+  const unpricedRxKeys = unpriced.filter((l) => l.reason === 'needsRx').map((l) => l.lineKey);
+  // Kept while the cart is open: an unticked line is not asked about, and it still has no power. One put right has another key.
+  const [needsRxKeys, setNeedsRxKeys] = useState<string[]>([]);
+  if (unpricedRxKeys.some((key) => !needsRxKeys.includes(key))) setNeedsRxKeys([...new Set([...needsRxKeys, ...unpricedRxKeys])]);
   const unavailableKeys = new Set(unpriced.filter((l) => l.reason !== 'needsRx').map((l) => l.lineKey));
   const tickedKeys = new Set(tickedLines.map((l) => l.lineKey));
   const { track } = useAnalytics();
@@ -92,7 +95,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
   if (desktop && popupOpen) setPopupOpen(false);
   // One refusal reason for the card and the pop-up, so typing or picking in either clears both.
   const [shownError, clearShownError] = useShownError(result?.voucherError);
-  const powers = useLinePowers(lines.filter((l) => l.rx || needsRxKeys.has(l.lineKey)).map((l) => l.productId));
+  const powers = useLinePowers(lines.filter((l) => l.rx || needsRxKeys.includes(l.lineKey)).map((l) => l.productId));
 
   // `view_cart` fires exactly once per cart view, the moment the first server
   // price answers — not on every re-price, or a rapid `+` click would fire a
@@ -235,7 +238,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
                   gifts={giftsFor(l.lineKey)}
                   powers={powers.status === 'ready' ? powers.byProduct[l.productId] ?? null : null}
                   unavailable={unavailableKeys.has(l.lineKey)}
-                  needsRx={needsRxKeys.has(l.lineKey)}
+                  needsRx={needsRxKeys.includes(l.lineKey)}
                   onQty={(key, q) => (q < 1 ? handleRemove(key) : updateQty(key, q))}
                   onRemove={handleRemove}
                   onEdit={edit}
@@ -279,7 +282,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             subtotal={result?.subtotal ?? null} subtotalCount={tickedCount}
             saved={result ? result.saved ?? 0 : null}
             shipping={result?.shipping ?? null} total={result?.total ?? null}
-            failed={isError} onRetry={retry} unavailableNote={unavailableKeys.size > 0} needsRxNote={needsRxKeys.size > 0}
+            failed={isError} onRetry={retry} unavailableNote={unavailableKeys.size > 0} needsRxNote={unpricedRxKeys.length > 0}
             currency={result?.currency ?? currency} locale={locale} dict={dict}
           />
           </div>

@@ -124,15 +124,17 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
     if (a.email) setValue('email', a.email, opts);
   };
   const memberId = sessionUser?.id;
-  const memberRequest = useMemberRequest(memberId);
   // Whose form this is, from the first member it met: their session may end in between, and a guest's typing stays theirs.
-  const formOf = useRef(memberId);
+  const [formOwner, setFormOwner] = useState(memberId);
+  if (memberId && memberId !== formOwner) setFormOwner(memberId);
+  const memberRequest = useMemberRequest(formOwner);
+  const filledFor = useRef(memberId);
   // A member's form starts with the one Address the backend sends, never over anything already typed or used.
   useEffect(() => {
     if (!memberId) return;
     // Another member signed in over it: what stands there is the last one's (B4).
-    if (formOf.current && formOf.current !== memberId) reset();
-    formOf.current = memberId;
+    if (filledFor.current && filledFor.current !== memberId) reset();
+    filledFor.current = memberId;
     let stale = false;
     void apiRequest<unknown>('/api/checkout').then((read) => {
       const address = read.ok ? checkoutReadSchema.safeParse(read.data).data?.address : undefined;

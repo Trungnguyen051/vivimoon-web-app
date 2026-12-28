@@ -205,6 +205,18 @@ describe('Checkout form: another member signs in over it', () => {
     expect(f.mock.calls.map(([path]) => path)).not.toContain('/api/orders');
   });
 
+  it('places no order with the last member’s details either when their session had ended before', async () => {
+    const { server, f } = await openFilled();
+    await pickShipping('Express (1-2 hours)');
+    await userEvent.click(screen.getByRole('radio', { name: /Cash on delivery/ }));
+    act(() => useSessionStore.getState().clear());
+    server.signedIn = OTHER;
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await userEvent.click(pay());
+    await waitFor(() => expect(screen.getByLabelText(t.recipient)).toHaveValue(THEIRS.recipient));
+    expect(f.mock.calls.map(([path]) => path)).not.toContain('/api/orders');
+  });
+
   it('starts with their own details when they sign in in this tab, also after the last session ended', async () => {
     const { server } = await openFilled();
     act(() => useSessionStore.getState().clear());

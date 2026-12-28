@@ -16,7 +16,7 @@ export function useMemberRequest(memberId: string | undefined) {
       const session = await apiRequest<{ user: SessionUser | null }>('/api/auth/session');
       if (!session.ok) return session;
       const { user } = session.data;
-      // Nobody signed in: the request itself is refused, which opens the sign-in pop-up.
+      // Nobody signed in: a request for the account is refused, which opens the sign-in pop-up, and an order goes out as a guest's.
       if (user && user.id !== memberId) {
         useSessionStore.getState().setUser(user);
         router.refresh();

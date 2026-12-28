@@ -134,7 +134,7 @@ export const NoLongerSoldMobile: Story = {
   ...mobile, args: { unavailable: true, lineTotal: null, discountPercent: undefined } };
 
 /** @summary A lens whose line carries no power: "Chưa chọn độ cận", its unit and quantity kept, two empty power selects and "—"; the line gets its price once both are picked, on desktop (ADR 0012). */
-export const NoPowerYetDesktop: Story = {
+export const NeedsRxDesktop: Story = {
   // Contrast rule off until the owner rules on the Figma colour contrast (docs/reports/a11y-design-violations.md D3); remove it once fixed.
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } } },
   ...desktop,
@@ -154,8 +154,8 @@ export const NoPowerYetDesktop: Story = {
 };
 
 /** @summary A lens without a power on a phone. */
-export const NoPowerYetMobile: Story = {
-  ...NoPowerYetDesktop, ...mobile,
+export const NeedsRxMobile: Story = {
+  ...NeedsRxDesktop, ...mobile,
 };
 
 /** @summary Powers not loaded (the product read is pending or failed): the power selects are disabled on the line's current power, on desktop. */
