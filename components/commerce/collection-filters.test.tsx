@@ -10,6 +10,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { FILTER_GROUP_IDS } from '@/lib/api/schemas/catalog';
+import type { DefaultRx } from '@/lib/api/schemas/rx';
 import { readListing } from '@/lib/products/listing-url';
 import { chipPower } from '@/lib/products/rx-ranges';
 import { fill } from '@/lib/i18n/fill';
@@ -21,13 +22,14 @@ configure({ asyncUtilTimeout: 10_000 });
 
 const push = vi.fn();
 const replace = vi.fn();
+const refresh = vi.fn();
 let search = '';
 let pathname = '/vi/collection/all-lenses';
 
 vi.mock('next/headers', () => import('@/tests/browser-cookies'));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push, replace, prefetch: vi.fn() }),
+  useRouter: () => ({ push, replace, refresh, prefetch: vi.fn() }),
   usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(search),
 }));
@@ -76,6 +78,7 @@ beforeEach(() => {
   resetToasts();
   push.mockClear();
   replace.mockClear();
+  refresh.mockClear();
   search = '';
   localStorage.clear();
   sessionStorage.clear();
@@ -367,6 +370,90 @@ describe('the power box "Độ cận của bạn" (#373)', () => {
     const [, init] = fetchMock.mock.calls.find(([path]) => path === '/api/account')! as unknown as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toEqual({ defaultRx: { left: -1.5, right: powers[3] } });
     await waitFor(() => expect(useSessionStore.getState().user?.defaultRx).toEqual({ left: -1.5, right: powers[3] }));
+  });
+
+  describe('when the cookie and this tab may differ on who is signed in', () => {
+    const other = { ...member, id: 'u-002', phone: '0987654321', name: 'Bình', defaultRx: { left: -3, right: -3 } };
+    /** Two accounts behind one cookie, as the routes answer: whoever `signedIn` names is read, and is saved to. `hold` keeps the first session answer back. */
+    const twoAccounts = (signedIn: 'u-001' | 'u-002', hold?: Promise<void>) => {
+      const accounts: Record<'u-001' | 'u-002', Omit<typeof member, 'defaultRx'> & { defaultRx?: DefaultRx }> = { 'u-001': member, 'u-002': { ...other } };
+      let asked = 0;
+      vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+        if (path === '/api/auth/session') {
+          if (asked++ === 0) await hold;
+          return json({ ok: true, data: { user: accounts[signedIn] } });
+        }
+        if (path !== '/api/account') return json({ ok: true, data: [] });
+        accounts[signedIn] = { ...accounts[signedIn], ...JSON.parse(init!.body as string) };
+        return json({ ok: true, data: accounts[signedIn] });
+      }));
+      return accounts;
+    };
+    beforeEach(() => useSessionStore.setState({ user: member, status: 'authenticated' }));
+
+    const becomesTheOther = async (accounts: ReturnType<typeof twoAccounts>) => {
+      await waitFor(() => expect(useSessionStore.getState().user?.id).toBe('u-002'));
+      expect(accounts['u-002'].defaultRx).toEqual({ left: -3, right: -3 });
+      expect(accounts['u-001'].defaultRx).toEqual(member.defaultRx);
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(lastToast()).toBeUndefined();
+    };
+
+    it('on desktop saves nothing in the account of one who signed in in a second tab; the address gets their own power', async () => {
+      await open('/vi/collection/all-lenses?color=brown&rx=-1.5,-2');
+      const accounts = twoAccounts('u-002');
+      await pick(column(), dict.rx.rightEye, powers[3]);
+      await becomesTheOther(accounts);
+      expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown&rx=-3,-3');
+      // Their next pick is one eye of theirs, with nothing of the first member's.
+      await pick(column(), dict.rx.leftEye, powers[4]);
+      await waitFor(() => expect(accounts['u-002'].defaultRx).toEqual({ left: powers[4], right: -3 }));
+    });
+
+    it('takes the power off the address when they have none', async () => {
+      await open('/vi/collection/all-lenses?color=brown&rx=-1.5,-2');
+      twoAccounts('u-002')['u-002'].defaultRx = undefined;
+      await pick(column(), dict.rx.rightEye, powers[3]);
+      await waitFor(() => expect(lastUrl()).toBe('/vi/collection/all-lenses?color=brown'));
+    });
+
+    it('nor does "Áp dụng" in the sheet, whose other picks stay, also when the list came before the answer', async () => {
+      let answer = () => {};
+      const view = await open('/vi/collection/all-lenses?rx=-1.5,-2');
+      const accounts = twoAccounts('u-002', new Promise((r) => { answer = r; }));
+      const sheet = await openSheet();
+      await pick(within(sheet).getByRole('region', { name: y.title }), dict.rx.rightEye, powers[3]);
+      await userEvent.click(control(sheet, 'color', option('color')));
+      await userEvent.click(within(sheet).getByRole('button', { name: dict.filters.apply }));
+      const applied = `rx=-1.5,${powers[3]}&color=${option('color').id}`;
+      expect(lastUrl()).toBe(`/vi/collection/all-lenses?${applied}`);
+      search = `?${applied}`;
+      const page = await CollectionPage({ params: Promise.resolve({ locale: 'vi', slug: 'all-lenses' }), searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(search))) });
+      await act(async () => view.rerender(page));
+      // Opened again before the answer: what it holds is the first member's until then.
+      const again = await openSheet();
+      answer();
+      await becomesTheOther(accounts);
+      const box = within(again).getByRole('region', { name: y.title });
+      expect(within(box).getByRole('combobox', { name: dict.rx.rightEye })).toHaveTextContent('3.0');
+      const own = `/vi/collection/all-lenses?rx=-3,-3&color=${option('color').id}`;
+      expect(decodeURIComponent(replace.mock.lastCall![0] as string)).toBe(own);
+      await pick(box, dict.rx.leftEye, powers[4]);
+      await userEvent.click(within(again).getByRole('button', { name: dict.filters.apply }));
+      await waitFor(() => expect(accounts['u-002'].defaultRx).toEqual({ left: powers[4], right: -3 }));
+    });
+
+    it('keeps the last of two quick picks, also when the first one’s check answers late', async () => {
+      let answer = () => {};
+      await open('/vi/collection/all-lenses?rx=-1.5,-2');
+      const accounts = twoAccounts('u-001', new Promise((r) => { answer = r; }));
+      await pick(column(), dict.rx.rightEye, powers[3]);
+      await pick(column(), dict.rx.rightEye, powers[4]);
+      answer();
+      await waitFor(() => expect(accounts['u-001'].defaultRx).toEqual({ left: -1.5, right: powers[4] }));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(accounts['u-001'].defaultRx).toEqual({ left: -1.5, right: powers[4] });
+    });
   });
 
   it.each(locales)('says so when a member’s Default Rx could not be saved (%s)', async (locale) => {

@@ -205,7 +205,7 @@ export const en = {
     unavailable: 'No longer available',
     unavailableNote: 'Unavailable items are not included in the total.',
     unavailableBlocksCheckout: 'Remove unavailable items to continue.',
-    needsRx: 'No power chosen yet',
+    chooseRx: 'Power', needsRx: 'No power chosen yet',
     needsRxNote: 'Items without a power are not included in the total.',
     needsRxBlocksCheckout: 'Choose a power or remove the item to continue.',
     priceError: 'We couldn’t update your total. Please try again.',
