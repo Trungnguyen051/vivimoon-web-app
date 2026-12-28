@@ -16,16 +16,16 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: refreshMock }) 
 
 const ORDER = { id: 'order-seed-1', code: 'VVM-SEED0001', payment: { method: 'qr', status: 'paid' } } as const;
 
-function Harness({ onCancelled, locale = 'vi' }: { onCancelled: (order: Order) => void; locale?: Locale }) {
+function Harness({ onOrder, locale = 'vi' }: { onOrder: (order: Order) => void; locale?: Locale }) {
   const [open, setOpen] = useState(true);
   const dict = getDictionary(locale);
-  return <CancelOrderDialog order={ORDER} open={open} onOpenChange={setOpen} onCancelled={onCancelled} dict={dict.orders.cancel} closeLabel={dict.common.close} />;
+  return <CancelOrderDialog order={ORDER} open={open} onOpenChange={setOpen} onOrder={onOrder} dict={dict.orders.cancel} closeLabel={dict.common.close} />;
 }
 
 const open = (locale: Locale = 'vi') => {
-  const onCancelled = vi.fn();
-  render(<Harness onCancelled={onCancelled} locale={locale} />);
-  return { onCancelled, dialog: () => within(screen.getByRole('dialog')) };
+  const onOrder = vi.fn();
+  render(<Harness onOrder={onOrder} locale={locale} />);
+  return { onOrder, dialog: () => within(screen.getByRole('dialog')) };
 };
 
 beforeEach(() => resetToasts());
@@ -47,20 +47,20 @@ describe('CancelOrderDialog', () => {
 
   it.each(paymentMethodTypeSchema.options)('says how a refund works unless the order is paid in cash at the door (%s)', (method) => {
     const dict = getDictionary('vi');
-    render(<CancelOrderDialog order={{ ...ORDER, payment: { method, status: 'pending' } }} open onOpenChange={() => {}} onCancelled={() => {}} dict={dict.orders.cancel} closeLabel={dict.common.close} />);
+    render(<CancelOrderDialog order={{ ...ORDER, payment: { method, status: 'pending' } }} open onOpenChange={() => {}} onOrder={() => {}} dict={dict.orders.cancel} closeLabel={dict.common.close} />);
     expect(screen.queryByText(dict.orders.cancel.refund) !== null).toBe(method !== 'cod');
   });
 
   it.each(CANCEL_REASONS)('sends the reason %s to the cancel route and hands the cancelled order back', async (reason) => {
     const t = getDictionary('vi').orders.cancel;
     const fetchMock = stubOrderApi();
-    const { onCancelled, dialog } = open();
+    const { onOrder, dialog } = open();
     await userEvent.click(dialog().getByRole('radio', { name: t.reasons[reason] }));
     if (reason === 'other') await userEvent.type(dialog().getByRole('textbox', { name: t.noteLabel }), '  Không còn nhu cầu ');
     await userEvent.click(dialog().getByRole('button', { name: t.confirm }));
-    await vi.waitFor(() => expect(onCancelled).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(onOrder).toHaveBeenCalledTimes(1));
     expect(requests(fetchMock)).toEqual([[`/api/orders/${ORDER.id}/cancel`, reason === 'other' ? { reason, note: 'Không còn nhu cầu' } : { reason }]]);
-    expect(onCancelled.mock.calls[0][0]).toMatchObject({ id: ORDER.id, status: 'cancelled', actions: ['buy-again'] });
+    expect(onOrder.mock.calls[0][0]).toMatchObject({ id: ORDER.id, status: 'cancelled', actions: ['buy-again'] });
   });
 
   it('closes, and shows the neutral toast "Đã huỷ đơn hàng #{code}", once the cancel is answered', async () => {
@@ -75,11 +75,11 @@ describe('CancelOrderDialog', () => {
   it('"Bỏ qua" closes the pop-up and cancels nothing', async () => {
     const t = getDictionary('vi').orders.cancel;
     const fetchMock = stubOrderApi();
-    const { onCancelled, dialog } = open();
+    const { onOrder, dialog } = open();
     await userEvent.click(dialog().getByRole('button', { name: t.keep }));
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(onCancelled).not.toHaveBeenCalled();
+    expect(onOrder).not.toHaveBeenCalled();
     expect(lastToast()).toBeUndefined();
   });
 
@@ -131,7 +131,7 @@ describe('CancelOrderDialog', () => {
     it.each(['', '   '])('is required: a note of %j sends nothing and says "Vui lòng nhập thông tin" under the box', async (typed) => {
       const t = getDictionary('vi').orders.cancel;
       const fetchMock = stubOrderApi();
-      const { onCancelled, dialog } = open();
+      const { onOrder, dialog } = open();
       await userEvent.click(dialog().getByRole('radio', { name: t.reasons.other }));
       const note = dialog().getByRole('textbox', { name: t.noteLabel });
       if (typed) await userEvent.type(note, typed);
@@ -140,7 +140,7 @@ describe('CancelOrderDialog', () => {
       expect(note).toBeInvalid();
       expect(note).toHaveFocus();
       expect(fetchMock).not.toHaveBeenCalled();
-      expect(onCancelled).not.toHaveBeenCalled();
+      expect(onOrder).not.toHaveBeenCalled();
       await userEvent.type(note, 'x');
       expect(dialog().queryByText(t.noteRequired)).not.toBeInTheDocument();
     });
@@ -158,12 +158,12 @@ describe('CancelOrderDialog', () => {
     it('sends no note with another reason, though one was typed first', async () => {
       const t = getDictionary('vi').orders.cancel;
       const fetchMock = stubOrderApi();
-      const { onCancelled, dialog } = open();
+      const { onOrder, dialog } = open();
       await userEvent.click(dialog().getByRole('radio', { name: t.reasons.other }));
       await userEvent.type(dialog().getByRole('textbox', { name: t.noteLabel }), 'typed');
       await userEvent.click(dialog().getByRole('radio', { name: t.reasons['better-price'] }));
       await userEvent.click(dialog().getByRole('button', { name: t.confirm }));
-      await vi.waitFor(() => expect(onCancelled).toHaveBeenCalled());
+      await vi.waitFor(() => expect(onOrder).toHaveBeenCalled());
       expect(requests(fetchMock)[0][1]).toEqual({ reason: 'better-price' });
     });
   });
@@ -174,10 +174,10 @@ describe('CancelOrderDialog', () => {
       'for %s shows a red line in the pop-up, keeps the order and the pop-up, and shows no toast', async (code, line) => {
         const t = getDictionary('vi').orders.cancel;
         stubOrderApi(() => ({ ok: false, error: { code, message: 'x' } }));
-        const { onCancelled, dialog } = open();
+        const { onOrder, dialog } = open();
         await userEvent.click(dialog().getByRole('button', { name: t.confirm }));
         expect(await dialog().findByText(t.errors[line])).toHaveAttribute('role', 'alert');
-        expect(onCancelled).not.toHaveBeenCalled();
+        expect(onOrder).not.toHaveBeenCalled();
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(lastToast()).toBeUndefined();
         expect(dialog().getByRole('button', { name: t.confirm })).toBeEnabled();
@@ -188,12 +188,12 @@ describe('CancelOrderDialog', () => {
       const t = getDictionary('vi').orders.cancel;
       let refuse = true;
       stubOrderApi(() => (refuse ? { ok: false, error: { code: 'internal', message: 'x' } } : undefined));
-      const { onCancelled, dialog } = open();
+      const { onOrder, dialog } = open();
       await userEvent.click(dialog().getByRole('button', { name: t.confirm }));
       await dialog().findByText(t.errors.failed);
       refuse = false;
       await userEvent.click(dialog().getByRole('button', { name: t.confirm }));
-      await vi.waitFor(() => expect(onCancelled).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(onOrder).toHaveBeenCalledTimes(1));
     });
   });
 
@@ -203,13 +203,13 @@ describe('CancelOrderDialog', () => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => { release = resolve; });
     const fetchMock = stubOrderApi(async () => { await held; return undefined; });
-    const { onCancelled, dialog } = open();
+    const { onOrder, dialog } = open();
     const form = dialog().getByRole('button', { name: t.confirm }).closest('form')!;
     act(() => { fireEvent.submit(form); fireEvent.submit(form); });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(dialog().getByRole('button', { name: t.confirm })).toBeDisabled();
     release();
-    await vi.waitFor(() => expect(onCancelled).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(onOrder).toHaveBeenCalledTimes(1));
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

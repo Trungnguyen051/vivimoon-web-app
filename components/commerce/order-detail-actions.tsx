@@ -95,17 +95,18 @@ export function OrderDetailActions({ order, actions, lines, locale, dict, onOrde
     'buy-again': <Button key="buy-again" size="lg" onClick={buyAgain} className="flex-1 max-lg:h-12 lg:w-39 lg:flex-none">{dict.buyAgain}</Button>,
   };
   const drawn = ACTION_ORDER.filter((action) => actions.includes(action) && buttons[action] !== null);
-  if (drawn.length === 0) return null;
-
   return (
     <>
       {/* The frame's sticky bar on a phone; from desktop the same buttons sit at the right under the cards, so there is one set in the page. */}
-      <AccountStickyBar ref={bar} className="lg:static lg:z-auto lg:flex lg:h-auto lg:justify-end lg:gap-3 lg:bg-transparent lg:p-0 lg:shadow-none">
-        {drawn.map((action) => buttons[action])}
-      </AccountStickyBar>
+      {drawn.length > 0 ? (
+        <AccountStickyBar ref={bar} className="lg:static lg:z-auto lg:flex lg:h-auto lg:justify-end lg:gap-3 lg:bg-transparent lg:p-0 lg:shadow-none">
+          {drawn.map((action) => buttons[action])}
+        </AccountStickyBar>
+      ) : null}
+      {/* Not with the bar: an order that moved on may have no button left while the pop-up still says why the cancel was refused. */}
       <ReturnDialog open={returning} onOpenChange={setReturning} dict={dict} />
       <CancelOrderDialog
-        order={order} open={cancelling} onOpenChange={setCancelling} onCancelled={onOrder}
+        order={order} open={cancelling} onOpenChange={setCancelling} onOrder={onOrder}
         dict={dict.cancel} closeLabel={dict.close} finalFocus={() => bar.current?.querySelector('button') ?? null}
       />
     </>

@@ -24,7 +24,7 @@ const meta = {
   // Contrast rule off until the owner rules on the Figma colour contrast of "Bỏ qua", gold text on white (docs/reports/a11y-design-violations.md D1); remove it once fixed.
   parameters: { a11y: { config: { rules: [{ id: 'color-contrast', enabled: false }] } }, layout: 'fullscreen', nextjs: { appDirectory: true } },
   args: {
-    order: { id: 'order-seed-1', code: CODE, payment: { method: 'qr', status: 'paid' } }, open: true, onOpenChange: fn(), onCancelled: fn(), dict: t, closeLabel: dict.common.close,
+    order: { id: 'order-seed-1', code: CODE, payment: { method: 'qr', status: 'paid' } }, open: true, onOpenChange: fn(), onOrder: fn(), dict: t, closeLabel: dict.common.close,
   },
 } satisfies Meta<typeof CancelOrderDialog>;
 
@@ -110,7 +110,7 @@ const refused: Story['play'] = async ({ args, userEvent }) => {
   await popup();
   await userEvent.click(screen.getByRole('button', { name: t.confirm }));
   await expect(await screen.findByText(t.errors.conflict)).toHaveAttribute('role', 'alert');
-  await expect(args.onCancelled).not.toHaveBeenCalled();
+  await expect(args.onOrder).not.toHaveBeenCalled();
   await expect(screen.getByRole('button', { name: t.confirm })).toBeEnabled();
   // The frames draw no focus ring: move focus to the pop-up itself (a blur would let the focus trap put it back on the first radio, with a ring) and let it settle.
   screen.getByRole('dialog').focus();

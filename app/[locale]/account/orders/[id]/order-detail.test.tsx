@@ -3,13 +3,16 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { withProducts } from '@/components/commerce/history-lines';
 import { lastToast, resetToasts } from '@/tests/toasts';
+import { resetAnsweredActions } from '@/components/commerce/cancel-order-dialog';
+import type { Order } from '@/lib/api/schemas/orders';
 import { mockOrders } from '@/lib/api/resources/orders/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { fill } from '@/lib/i18n/fill';
 import { requests, stubOrderApi } from '@/tests/support/order-api';
 import { OrderDetail } from './order-detail';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }), usePathname: () => '/vi/account/orders/order-seed-1' }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh }), usePathname: () => '/vi/account/orders/order-seed-1' }));
 
 const dict = getDictionary('vi');
 
@@ -23,7 +26,7 @@ async function renderDetail(id: string) {
 const pill = () => document.querySelector('[data-status]')!;
 const barButtons = () => within(document.querySelector('[data-sticky-bar]') as HTMLElement).getAllByRole('button').map((b) => b.textContent);
 
-beforeEach(() => resetToasts());
+beforeEach(() => { resetToasts(); resetAnsweredActions(); refresh.mockClear(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () => {
@@ -58,6 +61,53 @@ describe('OrderDetail cancel and "Đã nhận được hàng" (spec #425)', () =
     expect(pill()).toHaveAttribute('data-status', 'packing');
     // The page behind the open pop-up is hidden from the accessibility tree: read the bar from the DOM.
     expect([...document.querySelectorAll('[data-sticky-bar] button')].map((b) => b.textContent)).toEqual([dict.orders.cancel.action, dict.orders.buyAgain]);
+  });
+
+  /** The order moved on after the page read it: an action is refused, and a new read says what it is now. */
+  const movedOn = (now: Order) => stubOrderApi((path) => (/(cancel|received)$/.test(path) ? { ok: false, error: { code: 'conflict', message: 'x' } } : { ok: true, data: now }));
+  const refuseCancel = async () => {
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.cancel.action }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: dict.orders.cancel.confirm }));
+  };
+
+  it.each([['shipped', 'shipping', ['received']], ['returned', 'returned', []]] as const)(
+    'after a cancel refused because the order is %s by now, shows it so behind the pop-up, whose line stays to be read', async (status, shown, actions) => {
+      movedOn({ ...(await mockOrders.get('order-seed-1'))!, status, actions: [...actions] });
+      await renderDetail('order-seed-1');
+      await refuseCancel();
+      await waitFor(() => expect(pill()).toHaveAttribute('data-status', shown));
+      expect(screen.getByText(dict.orders.cancel.errors.conflict)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: dict.orders.cancel.keep }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(screen.queryByRole('button', { name: dict.orders.cancel.action })).not.toBeInTheDocument();
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it('after a cancel refused because the order is not theirs, asks for the page again once the pop-up is closed', async () => {
+    stubOrderApi(() => ({ ok: false, error: { code: 'not_found', message: 'x' } }));
+    await renderDetail('order-seed-1');
+    await refuseCancel();
+    expect(await screen.findByText(dict.orders.cancel.errors.not_found)).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  });
+
+  it('after a refused "Đã nhận được hàng", shows the order as it is by now, or asks for the page again when it cannot be read', async () => {
+    movedOn({ ...(await mockOrders.get('order-seed-3'))!, status: 'delivered', actions: ['return', 'buy-again'] });
+    const { ui } = await renderDetail('order-seed-3');
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.received.action }));
+    await waitFor(() => expect(pill()).toHaveAttribute('data-status', 'delivered'));
+    expect(lastToast()).toMatchObject({ tone: 'error', message: dict.orders.received.errors.conflict });
+    expect(refresh).not.toHaveBeenCalled();
+    ui.unmount();
+
+    stubOrderApi(() => ({ ok: false, error: { code: 'not_found', message: 'x' } }));
+    await renderDetail('order-seed-3');
+    refresh.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: dict.orders.received.action }));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
 
   it('marks a shipping order delivered where it is: "Đã giao", "Hoàn hàng" and "Mua lại" in the bar, and no toast', async () => {

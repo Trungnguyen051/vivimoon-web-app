@@ -34,8 +34,17 @@ export function cancelRequestOf(reason: CancelReason, note: string): CancelReque
   return trimmed ? { reason, note: trimmed } : null;
 }
 
+/** The refusals that say the order is no longer what the page shows: it moved on, or it is not this member's. */
+const isOutdated = (code: string): code is 'conflict' | 'not_found' => code === 'conflict' || code === 'not_found';
 /** A refusal's words, branching on its error code; any other code is the general line. */
-const refusalLine = (errors: CancelDict['errors'], code: string) => (code === 'conflict' || code === 'not_found' ? errors[code] : errors.failed);
+const refusalLine = (errors: CancelDict['errors'], code: string) => (isOutdated(code) ? errors[code] : errors.failed);
+
+/** After such a refusal: gives the order as it is now to the view. `false` when it cannot be read, and the page is to be asked for again. */
+async function readAgain(id: string, onOrder: (order: Order) => void) {
+  const now = await apiRequest<Order>(`/api/orders/${encodeURIComponent(id)}`);
+  if (now.ok) onOrder(now.data);
+  return now.ok;
+}
 
 /** How many cancels and receives were answered since this page was loaded; module state, so it survives a client-side navigation and a reload clears it. */
 // shortcut: never reset in the app, so every list or detail mounted after the first action refreshes once; upgrade if a refresh per visit costs.
@@ -67,23 +76,27 @@ export function RefreshAfterActions() {
 
 /**
  * "Đã nhận được hàng": one request at a time; the answer goes to `onOrder` and the view shows it where it is, with no toast (none drawn).
- * A refusal is a red toast with the line for its error code.
+ * A refusal is a red toast with the line for its error code, and the view shows the order as it is by now.
  */
 export function useReceived(orderId: string, onOrder: (order: Order) => void, dict: ReceivedDict) {
   const { busy, once } = useOnce();
+  const router = useRouter();
   async function received() {
     const result = await once(() => receiveOrder(orderId));
     if (!result) return;
-    if (result.ok) onOrder(result.data);
-    else showToast('error', refusalLine(dict.errors, result.error.code));
+    if (result.ok) return onOrder(result.data);
+    showToast('error', refusalLine(dict.errors, result.error.code));
+    if (isOutdated(result.error.code) && !(await readAgain(orderId, onOrder))) router.refresh();
   }
   return { busy, received };
 }
 
-function CancelForm({ order, onClose, onCancelled, dict }: {
+function CancelForm({ order, onClose, onOutdated, onOrder, dict }: {
   order: CancellableOrder;
   onClose: () => void;
-  onCancelled: (order: Order) => void;
+  /** The page shows an order that is no more, and it could not be read. */
+  onOutdated: () => void;
+  onOrder: (order: Order) => void;
   dict: CancelDict;
 }) {
   const { busy, once } = useOnce();
@@ -113,9 +126,10 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
     if (!result) return;
     if (!result.ok) {
       setRefusal(refusalLine(dict.errors, result.error.code));
+      if (isOutdated(result.error.code) && !(await readAgain(order.id, onOrder))) onOutdated();
       return;
     }
-    onCancelled(result.data);
+    onOrder(result.data);
     onClose();
     showToast('neutral', fill(dict.done, { code: order.code }));
   }
@@ -177,26 +191,35 @@ function CancelForm({ order, onClose, onCancelled, dict }: {
 /**
  * The cancel pop-up (`1295:28995`, `1355:25985`): "Huỷ đơn hàng #{code}?", one of five reasons (the first picked), a note box for "Lý do khác"
  * with its counter, the refund line (not for cash on delivery) and "Bỏ qua" / "Huỷ đơn hàng". It is the confirm (designer answer 11): "Huỷ đơn hàng" sends the cancel,
- * and on success the pop-up closes, `onCancelled` gets the order the route answered and the neutral toast shows; a refusal is a red line in
- * the pop-up and the order stays. One pop-up for the card and the detail; the form is mounted per opening, so it always starts clean.
+ * and on success the pop-up closes, `onOrder` gets the order the route answered and the neutral toast shows. A refusal is a red line in
+ * the pop-up, which stays; when the order has moved on, `onOrder` gets it as it is now, and one that cannot be read has the page asked
+ * for again once the pop-up is closed: that may take the pop-up away. One pop-up for the card and the detail; the form is mounted per opening, so it always starts clean.
  *
  * @summary The cancel-order pop-up: five reasons, a note for "Lý do khác", the refund line, "Bỏ qua" and "Huỷ đơn hàng".
  */
-export function CancelOrderDialog({ order, open, onOpenChange, onCancelled, dict, closeLabel, finalFocus }: {
+export function CancelOrderDialog({ order, open, onOpenChange, onOrder, dict, closeLabel, finalFocus }: {
   order: CancellableOrder;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Gets the order the route answered. */
-  onCancelled: (order: Order) => void;
+  /** Gets the order the route answered, cancelled or, after a refusal, as it is now. Keep the pop-up mounted: its line is still to be read. */
+  onOrder: (order: Order) => void;
   dict: CancelDict;
   closeLabel: string;
   /** Where focus goes when it closes: the trigger is gone once the order is cancelled. */
   finalFocus?: () => HTMLElement | null;
 }) {
+  const router = useRouter();
+  const isOutdatedRef = useRef(false);
+  const change = (next: boolean) => {
+    onOpenChange(next);
+    if (next || !isOutdatedRef.current) return;
+    isOutdatedRef.current = false;
+    router.refresh();
+  };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogContent closeLabel={closeLabel} finalFocus={finalFocus}>
-        <CancelForm order={order} onClose={() => onOpenChange(false)} onCancelled={onCancelled} dict={dict} />
+        <CancelForm order={order} onClose={() => change(false)} onOutdated={() => { isOutdatedRef.current = true; }} onOrder={onOrder} dict={dict} />
       </DialogContent>
     </Dialog>
   );

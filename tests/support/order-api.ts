@@ -4,7 +4,7 @@ import { mockOrders, OrderError, resetMockOrdersState } from '@/lib/api/resource
 type Envelope = { ok: true; data: unknown } | { ok: false; error: { code: string; message: string } };
 
 /**
- * The browser's `fetch` for the order actions, answered by the house orders mock the way the cancel and received routes answer
+ * The browser's `fetch` for an order and its actions, answered by the house orders mock the way the order, cancel and received routes answer
  * (`{ ok, data }`, a refusal with its code). `answer` replaces an answer; a promise it returns holds the request until it settles,
  * so a test can press a button twice while the first request is in flight. Every call is in the returned mock.
  */
@@ -14,7 +14,8 @@ export function stubOrderApi(answer?: (path: string, body: unknown) => Envelope 
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     const forced = await answer?.(path, body);
     if (forced) return Response.json(forced);
-    const [, id, action] = /\/api\/orders\/([^/]+)\/(cancel|received)$/.exec(path)!;
+    const [, id, action] = /\/api\/orders\/([^/]+)(?:\/(cancel|received))?$/.exec(path)!;
+    if (!action) return Response.json({ ok: true, data: await mockOrders.get(id) });
     try {
       return Response.json({ ok: true, data: action === 'cancel' ? await mockOrders.cancel(id) : await mockOrders.received(id) });
     } catch (error) {

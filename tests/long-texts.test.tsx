@@ -51,7 +51,7 @@ describe('a text longer than the server takes', () => {
   });
 
   it('is cut to what it takes by the note of a cancel', async () => {
-    render(<CancelOrderDialog order={{ id: 'o1', code: 'VVM-AAA', payment: { method: 'qr', status: 'paid' } }} open onOpenChange={noop} onCancelled={noop} dict={dict.orders.cancel} closeLabel="x" />);
+    render(<CancelOrderDialog order={{ id: 'o1', code: 'VVM-AAA', payment: { method: 'qr', status: 'paid' } }} open onOpenChange={noop} onOrder={noop} dict={dict.orders.cancel} closeLabel="x" />);
     await userEvent.click(screen.getByRole('radio', { name: dict.orders.cancel.reasons.other }));
     const { maxLength } = screen.getByLabelText<HTMLInputElement>(dict.orders.cancel.noteLabel);
     const takes = (length: number) => cancelRequestSchema.safeParse({ reason: 'other', note: 'a'.repeat(length) }).success;

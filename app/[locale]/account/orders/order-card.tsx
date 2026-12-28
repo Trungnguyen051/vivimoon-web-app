@@ -122,7 +122,7 @@ export function OrderCard({ order: read, lines, locale, dict }: { order: Order; 
         </div>
       </div>
       <CancelOrderDialog
-        order={order} open={cancelling} onOpenChange={setCancelling} onCancelled={setOrder}
+        order={order} open={cancelling} onOpenChange={setCancelling} onOrder={setOrder}
         dict={t.cancel} closeLabel={dict.common.close} finalFocus={() => detailsRef.current}
       />
     </article>
