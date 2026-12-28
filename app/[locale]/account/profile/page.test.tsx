@@ -5,6 +5,7 @@ import { locales } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { User } from '@/lib/api/schemas/auth';
 import { AccountMenuPanel } from '@/features/account-menu/account-menu';
+import { useSessionStore } from '@/features/session/session-store';
 import { SessionEnded } from '../session-ended';
 import AccountPage from './page';
 
@@ -74,6 +75,20 @@ describe('the account info page', () => {
     rerender(await pageAt('vi', ''));
     expect(screen.queryByDisplayValue('Mai mới')).toBeNull();
     expect(screen.getByText('Bình')).toBeInTheDocument();
+  });
+
+  it("does not save the last member's form for another one who has signed in, before their page arrives (B4)", async () => {
+    const dict = getDictionary('vi');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    render(await pageAt('vi', ''));
+    await userEvent.click(screen.getByRole('button', { name: dict.account.edit }));
+    await userEvent.type(screen.getByLabelText(dict.account.name), ' mới');
+    useSessionStore.getState().setUser({ id: 'u-002', name: 'Bình', phone: '0987654321' });
+    await userEvent.click(screen.getByRole('button', { name: dict.account.save }));
+    expect(fetch).not.toHaveBeenCalled();
+    useSessionStore.setState({ user: null, status: 'unknown' });
+    vi.unstubAllGlobals();
   });
 
   it('reads the first of a repeated "edit"', async () => {
