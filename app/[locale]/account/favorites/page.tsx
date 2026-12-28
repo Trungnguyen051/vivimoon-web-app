@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
-import { Heart } from '@untitledui/icons';
 import { AccountTitle } from '@/components/layout/account-frame';
 import { isLocale, type Locale } from '@/lib/i18n/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { FavoritesGrid } from './favorites-grid';
 import type { Product } from '@/lib/api/schemas/catalog';
 import { Arrive } from '@/components/layout/arrive';
@@ -33,18 +31,7 @@ export default async function FavoritesPage({ params }: { params: Promise<{ loca
         <div className="flex flex-col gap-4 lg:gap-6">
           <AccountTitle>{dict.favorites.title}</AccountTitle>
 
-          {products.length === 0 ? (
-            <Empty data-arrive>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Heart />
-                </EmptyMedia>
-                <EmptyTitle>{dict.favorites.empty}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          ) : (
-            <FavoritesGrid products={products} locale={locale} dict={dict} listId="favorites" className="lg:grid-cols-3" firstEager />
-          )}
+          <FavoritesGrid products={products} locale={locale} dict={dict} listId="favorites" className="lg:grid-cols-3" firstEager />
         </div>
       </>
     </PageTransition>
