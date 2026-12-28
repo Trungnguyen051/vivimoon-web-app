@@ -6,7 +6,7 @@ import { listingHref, readListing } from '@/lib/products/listing-url';
 
 /** The address `navigate` last asked for, until an address lands: the router says nothing of one on its way. A push is a step for Back. */
 let asked: { search: string; isStep: boolean } | null = null;
-/** The parts on screen that read the address here. */
+/** The parts on screen that read the address here. They share the page's one Suspense boundary (`loading.tsx`), so an address lands in all of them at once; one under a boundary of its own would break that. */
 let parts = 0;
 
 /** The params of a filter, a sort, a view or a saved power whose list has not arrived, or null. Another navigation now would drop it. */
