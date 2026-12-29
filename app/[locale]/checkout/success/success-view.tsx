@@ -178,8 +178,7 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
                 <p className={cn(cardText, 'line-clamp-2')}>{loyalty.body}</p>
               </div>
               <Link href={`/${locale}/loyalty`} className={cn(buttonVariants({ variant: 'outline', tone: 'gold', size: 'lg' }), 'w-full max-lg:h-12')}>
-                <span className="max-lg:hidden">{t.loyalty.explorePoints}</span>
-                <span className="lg:hidden">{t.loyalty.exploreTiers}</span>
+                {t.loyalty.explore}
               </Link>
             </div>
           </section>

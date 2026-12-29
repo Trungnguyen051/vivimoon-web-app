@@ -11,7 +11,7 @@ export const en = {
   nav: {
     new: 'New', men: 'Men', women: 'Women', sport: 'Sport', accessories: 'Accessories', sale: 'Sale',
     about: 'About Vivimoon', products: 'Products', knowledge: 'Knowledge', support: 'Support', orderTracking: 'Track order',
-    lookup: 'Lookup', loyaltyLookup: 'Check loyalty points', seeAll: 'See all',
+    lookup: 'Lookup', loyaltyLookup: 'Check your member tier', seeAll: 'See all',
     // The four Lens Facets the Sản phẩm menu browses by. `expiry` says the same word
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
@@ -231,7 +231,7 @@ export const en = {
   // {amount} is a formatted price.
   freeship: { remaining: 'Spend {amount} more for free shipping', progress: 'Free shipping progress' },
   signInBanner: {
-    title: 'Don’t miss out', body: 'Sign in to earn points and use your vouchers right away', action: 'Sign in',
+    title: 'Don’t miss out', body: 'Sign in to build your member tier and use your vouchers right away', action: 'Sign in',
   },
   /** The order success page (#206, #411). */
   orderSuccess: {
@@ -243,7 +243,7 @@ export const en = {
       body: 'Wear your lenses with peace of mind, backed by the Vivimoon specialist team',
       channels: { zalo: 'Zalo', facebook: 'Facebook', tiktok: 'TikTok', instagram: 'Instagram' },
     },
-    loyalty: { explorePoints: 'Explore rewards', exploreTiers: 'Explore membership tiers' },
+    loyalty: { explore: 'Explore member tiers' },
     more: 'You may also like',
   },
   qrPayment: {
@@ -298,7 +298,7 @@ export const en = {
   auth: {
     signInTitle: 'Sign in',
     password: 'Password', name: 'Full name',
-    signInSubtitle: 'Sign in to earn points, track your orders and get offers just for Vivimoon members.',
+    signInSubtitle: 'Sign in to build your member tier, track your orders and get offers just for Vivimoon members.',
     phone: 'Phone', phonePlaceholder: 'Enter your phone number', passwordPlaceholder: 'Enter your password',
     forgotPassword: 'Forgot your password?',
     noAccount: "Don't have an account?", signUpNow: 'Sign up now',
@@ -317,7 +317,7 @@ export const en = {
     // The pop-up's sign-up step (frames 1219:27039, 1430:29144). The footer is as each width writes it (designer gap 3).
     signUp: {
       title: 'Sign up',
-      subtitle: 'Create a free account for a 50K voucher on your first order, points for life and a birthday gift every year.',
+      subtitle: 'Create a free account for a 50K voucher on your first order, a member tier for life and a birthday gift every year.',
       namePlaceholder: 'Enter your full name', passwordPlaceholder: 'Create a password',
       passwordRule: { one: 'At least {count} character, with letters and digits', other: 'At least {count} characters, with letters and digits' },
       submit: 'Sign up',
@@ -577,14 +577,14 @@ export const en = {
     updatedAt: 'Updated at {time} · {date}', reload: 'Reload',
     reloadFailed: "We couldn't reload this. Please try again.",
   },
-  // "Points" as in the frames' Vietnamese, until the designer renames them (#422).
+  // No points: spend moves a member up the tiers (designer answer 33).
   loyaltyClub: {
     reasons: {
       title: 'Why join Vivimoon Club?',
-      points: { title: 'Earn points automatically', body: 'You become a member as soon as an order is delivered — no sign-up needed' },
+      points: { title: 'Move up tiers automatically', body: 'You become a member as soon as an order is delivered — no sign-up needed' },
       discount: { title: 'A discount on every order', body: '5% – 15% off every order by member tier, taken off automatically at checkout' },
       birthday: { title: 'A birthday gift every year', body: 'A privilege on 01 pair of 6-month lenses: 20% off, 50% off or free' },
-      lifetime: { title: 'Yours for life', body: 'Points add up under your phone number for life' },
+      lifetime: { title: 'Yours for life', body: 'Your spend adds up under your phone number for life' },
     },
     tiers: {
       title: 'All member tiers', subtitle: 'Move up and enjoy a range of attractive privileges as you shop at Vivimoon',

@@ -55,10 +55,10 @@ describe('the member club on the Loyalty Lookup page', () => {
     await open();
     const section = within(screen.getByRole('region', { name: 'Tại sao nên tham gia Vivimoon Club?' }));
     expect(section.getAllByRole('listitem').map(plain)).toEqual([
-      'Tự động tích điểmTự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký',
+      'Tự động lên hạng thẻTự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký',
       'Giảm giá mỗi đơn hàngGiảm 5% – 15% trên mọi đơn theo hạng thẻ, tự động trừ khi thanh toán',
       'Quà sinh nhật hàng nămĐặc quyền cho 01 đôi lens 6 tháng: giảm 20%, 50% hoặc tặng miễn phí',
-      'Tích lũy trọn đờiCộng dồn điểm theo số điện thoại đến trọn đời',
+      'Tích lũy trọn đờiCộng dồn chi tiêu theo số điện thoại đến trọn đời',
     ]);
   });
 
