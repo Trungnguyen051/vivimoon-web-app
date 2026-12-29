@@ -30,7 +30,7 @@ Single-context — `GLOSSARY.md` + `docs/adr/` at repo root. See `docs/agents/do
 - **Then narrow:** `graphify explain "<name>"` for what uses one component or function, `graphify affected "<name>"` for what a change can reach.
 - **Tests, stories and old plans are not in it** (`.graphifyignore`): look beside the file, or grep.
 
-Skip the `graphify update` step of the home `CLAUDE.md`: the guard hook blocks it in the main folder, and in a worktree it rewrites tracked files that do not belong in your PR. To refresh the graph, when the owner asks: in a worktree of its own, delete `graph.json` and `manifest.json` from `graphify-out/`, run `graphify update .`, and open a PR with only that. Starting without the old graph is what leaves no leftovers.
+Do not run `graphify update` after changing code: the guard hook blocks it in the main folder, and in a worktree it rewrites tracked files that do not belong in your PR. To refresh the graph, when the owner asks: in a worktree of its own, delete `graph.json` and `manifest.json` from `graphify-out/`, run `graphify update .`, and open a PR with only that. Starting without the old graph is what leaves no leftovers.
 
 ### Feature workflow
 
