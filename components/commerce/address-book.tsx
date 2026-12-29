@@ -60,15 +60,15 @@ export function AddressBookForm({
   onChanged: (list: AddressList) => void;
   /**
    * Where the account page's frames (`1297:30926`, `1297:31072`, `1357:27166`, `1357:27320`) differ from checkout's (`1098:78433`,
-   * `1136:11153`): "Huỷ" and the button label on add, the delete confirm and no email on a phone; `onCancel` is its "Huỷ".
+   * `1136:11153`): "Huỷ" and the button label on add, and the delete confirm; `onCancel` is its "Huỷ".
    */
   account?: { onCancel: () => void };
 }) {
   const t = dict.addressBook;
   const desktop = useDesktop();
   const memberRequest = useMemberRequest(memberId);
-  // Drawn by every edit frame but the account's phone one; where it is not shown it is not sent, so a saved one stays.
-  const showEmail = Boolean(address && (desktop || !account));
+  // Every edit form has it, the account's phone one too (designer answer 48); an add form does not send one.
+  const showEmail = Boolean(address);
   const [confirming, setConfirming] = useState(false);
   const [values, setValues] = useState<AddressCreate>(
     address

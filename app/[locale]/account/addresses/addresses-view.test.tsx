@@ -261,15 +261,18 @@ describe('the address page', () => {
     expect(screen.getByLabelText(dict.checkout.recipient)).toBeInvalid();
   });
 
-  it('draws no email on a phone, and a save there keeps the one held', async () => {
+  it('draws the email on a phone too, and saves a change to it (designer answer 48)', async () => {
     await mockAccount.patchAddress(WHO, 'addr-seed-2', { email: 'keep@example.vn' });
     atWidth(false);
     await open();
     await userEvent.click(within(cards()[1]).getByRole('button', { name: t.edit }));
-    expect(screen.queryByLabelText(dict.checkout.email)).not.toBeInTheDocument();
+    const field = screen.getByLabelText(dict.checkout.email);
+    expect(field).toHaveValue('keep@example.vn');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'moi@example.vn');
     await userEvent.click(screen.getByRole('button', { name: book.saveEdit }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect((await mockAccount.listAddresses(WHO)).addresses[1].email).toBe('keep@example.vn');
+    expect((await mockAccount.listAddresses(WHO)).addresses[1].email).toBe('moi@example.vn');
   });
 
   it('does not close the pop-up on a press outside it', async () => {
