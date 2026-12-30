@@ -18,7 +18,7 @@ describe('mockSupport', () => {
       ['Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?', 'Đổi ngang giá: giữ nguyên. Đổi giá cao hơn: cộng phần chênh lệch. Trả hàng & hoàn tiền: khấu trừ số tiền hoàn và xét lại hạng ngay nếu xuống dưới mốc.'],
       ['Ưu đãi sinh nhật áp dụng thế nào? Tôi có sửa được ngày sinh không?', 'Mã được phát hành tự động trong tháng sinh nhật, áp dụng cho tối đa 01 đôi lens 6 tháng (hoặc 02 chiếc lẻ). Ngày sinh chỉ nhập 01 lần và không thể tự chỉnh sửa.'],
       ['Điều kiện để được Freeship là gì?', 'Đơn hàng có giá trị sau chiết khấu hạng thẻ từ 280.000đ được giảm tối đa 30.000đ phí vận chuyển.'],
-      ['Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?', 'Vào trang Tra cứu hạng thành viên, nhập số điện thoại đặt hàng và mã OTP để xem hạng, tổng tích lũy và lịch sử giao dịch.'],
+      ['Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?', 'Vào trang Tra cứu hạng thẻ, nhập số điện thoại đặt hàng và mã OTP để xem hạng, tổng tích lũy và lịch sử giao dịch.'],
     ]);
   });
 });

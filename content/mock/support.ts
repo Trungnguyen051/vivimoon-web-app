@@ -84,7 +84,7 @@ export const faqEntries: FaqEntry[] = [
     slug: 'tra-cuu-hang-the',
     question: { vi: 'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?', en: 'How do I look up my tier and what I have built up?' },
     answer: {
-      vi: [{ id: 'text', text: 'Vào trang Tra cứu hạng thành viên, nhập số điện thoại đặt hàng và mã OTP để xem hạng, tổng tích lũy và lịch sử giao dịch.' }],
+      vi: [{ id: 'text', text: 'Vào trang Tra cứu hạng thẻ, nhập số điện thoại đặt hàng và mã OTP để xem hạng, tổng tích lũy và lịch sử giao dịch.' }],
       en: [{ id: 'text', text: 'Go to the member tier lookup page and enter the phone number you order with and the OTP code to see your tier, your total and your transaction history.' }],
     },
     links: [],

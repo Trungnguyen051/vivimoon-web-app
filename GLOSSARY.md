@@ -108,7 +108,7 @@ The panel a signed-in shopper opens from the header's account icon: a greeting, 
 _Avoid_: Account hub, side menu (in code), account drawer
 
 **Loyalty Phone**:
-The phone number whose spend counts toward a tier: typed at checkout as "Số điện thoại tích điểm", apart from the recipient's phone. An order counts toward it once delivered (ADR-0044).
+The phone number whose spend counts toward a tier: typed at checkout as "Số điện thoại hạng thẻ", apart from the recipient's phone. An order counts toward it once delivered (ADR-0044).
 _Avoid_: Points phone, member phone
 
 **Shipping Option**:
