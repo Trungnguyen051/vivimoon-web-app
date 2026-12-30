@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, fn, screen, waitFor } from 'storybook/test';
+import { expect, fn, screen, waitFor, within } from 'storybook/test';
 import { mockCatalog } from '@/lib/api/resources/catalog/mock';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { useSessionStore } from '@/features/session/session-store';
 import { useGuestRxStore } from '@/features/session/default-rx';
 import { scrollsBeforeItCloses, swipeCloses } from '@/components/ui/drawer-play';
+import { useCartStore } from '@/features/cart/cart-store';
+import { ToastHost } from '@/features/toast/toast-host';
 import { hintLetsGo } from './power-hint-play';
 import { QuickAdd } from './quick-add';
 
@@ -55,7 +57,13 @@ const opened = async ({ canvas, userEvent }: Pick<PlayContext, 'canvas' | 'userE
   return quickAdd;
 };
 
-/** @summary Desktop quick-add as it opens: the gallery beside the buy box, a pair first, "Chi tiết" beside the name, "Mua ngay" and "Thêm vào giỏ" (1095:20870). */
+const noPowerChosen = async () => {
+  for (const name of [dict.rx.leftGrid, dict.rx.rightGrid]) {
+    await expect(within(screen.getByRole('group', { name })).queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+  }
+};
+
+/** @summary Desktop quick-add as it opens: the gallery beside the buy box, a pair first with no power chosen, "Chi tiết" beside the name, "Mua ngay" and "Thêm vào giỏ" (1095:20870). */
 export const DesktopPair: Story = {
   globals: { viewport: { value: 'desktop' } },
   play: async ({ canvas, userEvent, args }) => {
@@ -64,6 +72,7 @@ export const DesktopPair: Story = {
     await hintLetsGo(userEvent, quickAdd);
     await expect(args.onSelect).toHaveBeenCalled();
     await expect(screen.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
+    await noPowerChosen();
     await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
     await expect(screen.getByRole('button', { name: dict.common.buyNow }).nextElementSibling).toHaveTextContent(dict.common.addToCart);
   },
@@ -81,7 +90,7 @@ export const DesktopSingle: Story = {
   },
 };
 
-/** @summary Mobile quick-add as it opens: the small picture, "Chi tiết", a pair first, "Mua ngay" and "Thêm vào giỏ" pinned (1127:1444). */
+/** @summary Mobile quick-add as it opens: the small picture, "Chi tiết", a pair first with no power chosen, "Mua ngay" and "Thêm vào giỏ" pinned (1127:1444). */
 export const MobilePair: Story = {
   globals: { viewport: { value: 'mobile' } },
   play: async ({ canvas, userEvent }) => {
@@ -89,6 +98,7 @@ export const MobilePair: Story = {
     await expect(quickAdd).toHaveAttribute('data-slot', 'drawer-content');
     await escapeClosesOnlyTheHint({ userEvent }, quickAdd);
     await hintLetsGo(userEvent, quickAdd);
+    await noPowerChosen();
     await expect(screen.getByRole('link', { name: dict.collection.card.details })).toBeVisible();
     await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.buyNow })).toBeVisible());
   },
@@ -104,6 +114,27 @@ export const MobileSingle: Story = {
     await waitFor(async () => expect(screen.getByRole('button', { name: dict.common.addToCart })).toBeVisible());
   },
 };
+
+/** "Thêm vào giỏ" with no power chosen, with the site's toast host: quick-add stays open and nothing is added. */
+const powerMissing = {
+  // Waits for the toast: a test harness, not a use to copy.
+  tags: ['!manifest'],
+  decorators: [(Story) => <><Story /><ToastHost label={dict.common.notifications} closeLabel={dict.common.close} /></>],
+  beforeEach: () => { useCartStore.setState({ lines: [], buyNowLine: null, hydrated: true }); },
+  play: async ({ canvas, userEvent }) => {
+    const quickAdd = await opened({ canvas, userEvent });
+    await userEvent.click(within(quickAdd).getByRole('button', { name: dict.common.addToCart }));
+    await waitFor(() => expect(screen.getByText(dict.pdp.needsRx)).toBeVisible());
+    await expect(quickAdd).toBeVisible();
+    await expect(screen.getByRole('group', { name: dict.rx.leftGrid })).toBeVisible();
+    await expect(useCartStore.getState()).toMatchObject({ lines: [], buyNowLine: null });
+  },
+} satisfies Story;
+
+/** @summary Check desktop quick-add's "Thêm vào giỏ" with no power chosen: it stays open and a black-edged toast asks for the powers (designer answer 18). */
+export const PowerMissingDesktop: Story = { ...powerMissing, globals: { viewport: { value: 'desktop' } } };
+/** @summary Check the same press in mobile quick-add: the sheet stays open under the toast (designer answer 18). */
+export const PowerMissingMobile: Story = { ...powerMissing, globals: { viewport: { value: 'mobile' } } };
 
 /** @summary Check on a small phone that quick-add closes by a swipe down, and that its long body scrolls first. */
 export const SwipeClosesMobile: Story = {

@@ -29,7 +29,7 @@ A shopper's per-eye contact-lens prescription, captured at add-to-cart as line m
 _Avoid_: Prescription, power
 
 **Default Rx**:
-A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the power chips at add-to-cart, pair first, falling back to the first power the product offers when its own is not offered (ADR-0037), but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
+A per-eye `sph` a shopper keeps as their standing answer, shown to shoppers as "Độ cận của bạn". A member's lives on the account (collected by the welcome step, editable from the product list's power box); a guest's lives on their device. The product list sends it with every request; whether lenses without that power are hidden or ranked lower is the backend's answer (ADR-0036), and the mock hides a lens not stocked in both eyes' powers. It also pre-fills the power chips at add-to-cart, pair first, leaving an eye with nothing chosen when its own is not offered or it is 0 (ADR-0037), but it is not an Rx: it never travels with a Cart Line on its own. Myopia only; no `cyl`/`axis`/`add`. Which powers are offered is the backend's.
 _Avoid_: Eye power, độ cận (in code), saved prescription
 
 **Product Line**:

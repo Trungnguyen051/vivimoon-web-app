@@ -63,6 +63,9 @@ describe('with site storage blocked', () => {
     render(<CartHydrator />);
     await waitFor(() => expect(useCartStore.getState().hydrated).toBe(true));
     render(<AddToCart product={products.find((p) => p.variants.some((v) => v.stock > 0))!} locale="en" dict={dict} placement="page" />);
+    for (const name of [dict.rx.leftGrid, dict.rx.rightGrid]) {
+      await userEvent.click(within(screen.getByRole('group', { name })).getByRole('button', { name: '0' }));
+    }
     await userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
     expect(useCartStore.getState().lines).toHaveLength(1);
   });

@@ -13,25 +13,25 @@ import type { BuyBoxState } from './use-buy-box';
 
 /**
  * Which frame the buy box follows (spec #384): desktop quick-add (1095:20870), mobile quick-add
- * (1127:1444), the product page (1095:26210, 1129:2463) or the mobile "Chọn độ cận" sheet (1129:4497).
+ * (1127:1444) or the product page (1095:26210, 1129:2463).
  */
-export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page' | 'sheet';
+export type BuyBoxPlacement = 'quickDesktop' | 'quickMobile' | 'page';
 
 /**
  * What each placement changes, and only that (spec #384): the two grids side by side on desktop or
  * stacked on mobile, the chips per row, whether the quantity label names the unit, where the
- * two buttons sit (quick-add desktop: under the quantity, "Mua ngay" at its drawn width; the mobile
- * sheets: pinned to the bottom; the page: in the flow on desktop and in the sticky bar on a phone),
- * and whether the price heads the buy box (mobile quick-add and the sheet draw it beside the
- * picture instead, 1127:1444, 1129:4686).
+ * two buttons sit (quick-add desktop: under the quantity, "Mua ngay" at its drawn width; quick-add
+ * mobile: pinned to the bottom; the page: in the flow on desktop and in the sticky bar on a phone),
+ * and whether the price heads the buy box (mobile quick-add draws it beside the picture instead,
+ * 1127:1444).
  */
 export const PLACEMENTS: Record<BuyBoxPlacement, {
   eyes: string; chips: string; quantityPerUnit: boolean; buttons: 'dialog' | 'pinned' | 'inline'; showsPrice: boolean;
-  /** Classes for the rule over the quantity: the phone's product page draws none (1129:2463); the sheets and desktop do. */
+  /** Classes for the rule over the quantity: the phone's product page draws none (1129:2463); quick-add and desktop do. */
   quantityRule?: string;
 }> = {
   quickDesktop: { eyes: 'grid grid-cols-2 gap-4', chips: 'grid grid-cols-[repeat(4,44px)] gap-2', quantityPerUnit: true, buttons: 'dialog', showsPrice: true },
-  // On a phone the chips wrap with the drawn gap (4px in 1127:1444, 6px in 1129:2463 and 1129:4497), so the
+  // On a phone the chips wrap with the drawn gap (4px in 1127:1444, 6px in 1129:2463), so the
   // drawn seven or six fit a row at 375 and a narrower screen takes fewer, never spilling past its edge.
   quickMobile: {
     eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1', quantityPerUnit: true, buttons: 'pinned', showsPrice: false,
@@ -41,7 +41,6 @@ export const PLACEMENTS: Record<BuyBoxPlacement, {
     eyes: 'flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(min(304px,100%),1fr))]', chips: 'flex flex-wrap gap-1.5 lg:max-w-76 lg:gap-2',
     quantityPerUnit: false, buttons: 'inline', showsPrice: true, quantityRule: 'max-lg:hidden',
   },
-  sheet: { eyes: 'flex flex-col gap-4', chips: 'flex flex-wrap gap-1.5', quantityPerUnit: false, buttons: 'pinned', showsPrice: false },
 };
 
 const UNITS = [
@@ -50,7 +49,7 @@ const UNITS = [
 ] as const satisfies readonly { unit: PurchaseUnit; Icon: unknown }[];
 
 function PowerGrid({ title, powers, value, onPick, chips }: {
-  title: string; powers: LensPower[]; value: number; onPick: (sph: number) => void; chips: string;
+  title: string; powers: LensPower[]; value: number | null; onPick: (sph: number) => void; chips: string;
 }) {
   const titleId = useId();
   return (
@@ -174,7 +173,7 @@ export function RxSelector({ box, powers, placement, dict }: {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {/* The phone frames draw no rule under the switch (1129:2463, 1129:4497, 1127:1444); desktop's do. */}
+      {/* The phone frames draw no rule under the switch (1129:2463, 1127:1444); desktop's do. */}
       <Separator className="bg-neutral-5 max-lg:hidden" />
       {box.unit === 'pair' ? (
         <div className={eyes}>

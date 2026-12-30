@@ -79,6 +79,12 @@ async function checkTheCheck(context, base) {
   }
 }
 
+/** Chooses both eyes' powers on a product page, which opens with none chosen. */
+async function choosePowers(page) {
+  const eyes = page.getByRole('group', { name: /^Độ cận mắt/ });
+  for (const eye of [0, 1]) await eyes.nth(eye).getByRole('button', { name: '1.0', exact: true }).click();
+}
+
 /** The state of a signed-in member with a lens in the cart, so that cart and checkout are seen filled too. */
 async function memberState(browser, base) {
   const context = await browser.newContext();
@@ -86,6 +92,7 @@ async function memberState(browser, base) {
   if (!login.ok()) throw new Error(`sign-in answered ${login.status()}`);
   const page = await context.newPage();
   await page.goto(`${base}/vi/product/aqua-daily-clear`);
+  await choosePowers(page);
   await page.getByRole('button', { name: 'Thêm vào giỏ', exact: true }).first().click();
   await page.waitForFunction(() => localStorage.getItem('vivimoon-cart')?.includes('aqua-daily'));
   const state = await context.storageState();
@@ -228,6 +235,7 @@ async function slowJourneys(browser, base) {
   });
   await journey('Cart to order success', async (page, step) => {
     await step('the product', open(page, '/product/aqua-daily-clear'), page.getByRole('button', { name: 'Thêm vào giỏ', exact: true }));
+    await choosePowers(page);
     await step('in the cart', press(page, 'button', 'Thêm vào giỏ'), page.locator('header a[href="/vi/cart"]', { hasText: '1' }));
     await step('the cart', press(page, 'link', /^Giỏ hàng/), page.getByRole('checkbox', { name: /^Chọn Aqua/ }));
     await step('checkout', press(page, 'link', 'Đặt hàng'), page.locator('#recipient'));

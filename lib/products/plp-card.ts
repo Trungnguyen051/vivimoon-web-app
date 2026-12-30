@@ -42,7 +42,7 @@ export function specLine(product: Product, dict: Dictionary, dot: '•' | '·' =
 }
 
 /**
- * The spec line under the name in quick-add, the product page and its sheet (spec #384): the card's
+ * The spec line under the name in quick-add and on the product page (spec #384): the card's
  * spec line, then "Đã bán {n}" when the lens has a sold count.
  */
 export function buyBoxSpecLine(product: Product, dict: Dictionary, locale: Locale): string {

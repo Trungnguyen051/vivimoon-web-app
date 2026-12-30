@@ -3,7 +3,6 @@ import { MAX_LINE_QUANTITY } from '@/lib/api/schemas/cart';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddToCart } from './add-to-cart';
-import { useBuyBox } from './use-buy-box';
 import { PLACEMENTS, type BuyBoxPlacement } from './rx-selector';
 import { useCartStore } from '@/features/cart/cart-store';
 import { useSessionStore } from '@/features/session/session-store';
@@ -59,6 +58,11 @@ const grid = (name: string) => within(screen.getByRole('group', { name }));
 const chip = (gridName: string, label: string) => grid(gridName).getByRole('button', { name: label });
 const picked = (gridName: string) =>
   grid(gridName).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent);
+/** Chooses a pair's two powers, 0 and 0 unless told. */
+const pickPair = async (left = '0', right = '0') => {
+  await userEvent.click(chip(dict.rx.leftGrid, left));
+  await userEvent.click(chip(dict.rx.rightGrid, right));
+};
 const addButton = () => screen.getByRole('button', { name: dict.common.addToCart });
 const buyNowButton = () => screen.getByRole('button', { name: dict.common.buyNow });
 
@@ -106,13 +110,13 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
     renderBox();
     expect(chip(dict.rx.leftGrid, '3.5')).toBeDisabled();
     await userEvent.click(chip(dict.rx.leftGrid, '3.5'));
-    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
+    expect(picked(dict.rx.leftGrid)).toEqual([]);
   });
 
   it('moves along a grid by arrow keys, past the powers that cannot be bought, and picks with Enter or Space', async () => {
     renderBox(makeProduct({ powers: POWERS.map((p, i) => ({ ...p, available: i !== 1 })) }));
     const chips = grid(dict.rx.leftGrid).getAllByRole('button');
-    chips[0].focus();
+    await userEvent.click(chips[0]);
     await userEvent.keyboard('{ArrowRight}');
     expect(chips[2]).toHaveFocus();
     expect(picked(dict.rx.leftGrid)).toEqual([chips[0].textContent]);
@@ -150,6 +154,15 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
     expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
   });
 
+  it('leaves the right eye of a pair alone when the one lens\'s power is chosen', async () => {
+    renderBox();
+    await userEvent.click(unitButton('single'));
+    await userEvent.click(chip(dict.rx.power, '1.25'));
+    await userEvent.click(unitButton('pair'));
+    expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
+    expect(picked(dict.rx.rightGrid)).toEqual([]);
+  });
+
   it('has no dropdowns, no "same as left eye", no colour selector, no expiry row and no stock line', () => {
     renderBox(makeProduct({ variants: [{ id: 'v1', sku: 'A', color: '#a52', colorLabel: 'Brown', price: 110_000, currency: 'VND', stock: 9 }] }));
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -169,11 +182,20 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
   });
 });
 
-describe('AddToCart — the starting powers (spec #384)', () => {
-  it('starts both eyes on the first available power with no Default Rx', () => {
-    renderBox(makeProduct({ powers: [{ sph: 0, available: false }, ...POWERS.slice(1)] }));
-    expect(picked(dict.rx.leftGrid)).toEqual(['0.5']);
-    expect(picked(dict.rx.rightGrid)).toEqual(['0.5']);
+describe('AddToCart — the starting powers (spec #384, designer answer 18)', () => {
+  it('starts with no chip pressed in either grid, nor in the one grid, with no Default Rx', async () => {
+    renderBox();
+    expect(picked(dict.rx.leftGrid)).toEqual([]);
+    expect(picked(dict.rx.rightGrid)).toEqual([]);
+    await userEvent.click(unitButton('single'));
+    expect(picked(dict.rx.power)).toEqual([]);
+  });
+
+  it('starts an eye whose saved power is 0 with nothing chosen: 0 means none is saved', () => {
+    useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: 0, right: -3 } });
+    renderBox();
+    expect(picked(dict.rx.leftGrid)).toEqual([]);
+    expect(picked(dict.rx.rightGrid)).toEqual(['3.0']);
   });
 
   it("starts each eye on a member's saved power when the lens offers it, on the pair", () => {
@@ -184,10 +206,10 @@ describe('AddToCart — the starting powers (spec #384)', () => {
     expect(picked(dict.rx.rightGrid)).toEqual(['2.5']);
   });
 
-  it('starts an eye whose saved power is not an available chip on the first available power', () => {
+  it('starts an eye whose saved power is not an available chip with nothing chosen', () => {
     useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -3.5, right: -3 } });
     renderBox();
-    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
+    expect(picked(dict.rx.leftGrid)).toEqual([]);
     expect(picked(dict.rx.rightGrid)).toEqual(['3.0']);
   });
 
@@ -201,17 +223,18 @@ describe('AddToCart — the starting powers (spec #384)', () => {
 
   it('takes a Default Rx that loads late when the shopper has not picked', () => {
     renderBox();
-    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
+    expect(picked(dict.rx.leftGrid)).toEqual([]);
     act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
     expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
     expect(picked(dict.rx.rightGrid)).toEqual(['3.0']);
   });
 
   it('counts a press on the chosen power as a pick, so a Default Rx that loads late does not move it', async () => {
+    useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -2.5, right: -2.5 } });
     renderBox();
-    await userEvent.click(chip(dict.rx.leftGrid, '0'));
+    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
     act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
-    expect(picked(dict.rx.leftGrid)).toEqual(['0']);
+    expect(picked(dict.rx.leftGrid)).toEqual(['2.5']);
   });
 
   it('keeps what the shopper picked when a Default Rx loads late', async () => {
@@ -219,7 +242,7 @@ describe('AddToCart — the starting powers (spec #384)', () => {
     await userEvent.click(chip(dict.rx.leftGrid, '8.0'));
     act(() => useSessionStore.getState().setUser({ id: 'u1', name: 'Mai', phone: '0900000000', defaultRx: { left: -1.25, right: -3 } }));
     expect(picked(dict.rx.leftGrid)).toEqual(['8.0']);
-    expect(picked(dict.rx.rightGrid)).toEqual(['0']);
+    expect(picked(dict.rx.rightGrid)).toEqual([]);
   });
 });
 
@@ -236,6 +259,7 @@ describe('AddToCart — price, quantity and placement (spec #384)', () => {
 
   it('turns minus off at 1 and plus off at the most a line may hold, each keeping the focus', async () => {
     renderBox();
+    await pickPair();
     const [minus, plus] = [dict.common.decreaseQty, dict.common.increaseQty].map((name) => screen.getByRole('button', { name }));
     expect(minus).toHaveAttribute('aria-disabled', 'true');
     expect(plus).not.toHaveAttribute('aria-disabled', 'true');
@@ -253,6 +277,7 @@ describe('AddToCart — price, quantity and placement (spec #384)', () => {
 
   it('never lets the quantity go below 1', async () => {
     renderBox();
+    await pickPair();
     await userEvent.click(screen.getByRole('button', { name: dict.common.decreaseQty }));
     await userEvent.click(addButton());
     await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
@@ -268,15 +293,15 @@ describe('AddToCart — price, quantity and placement (spec #384)', () => {
     expect(screen.getByText(dict.pdp.quantityOf.single)).toBeInTheDocument();
   });
 
-  it.each(['page', 'sheet'] as const)('labels the quantity "Số lượng" in %s', async (placement) => {
-    renderBox(makeProduct(), placement);
+  it('labels the quantity "Số lượng" on the page', async () => {
+    renderBox(makeProduct(), 'page');
     expect(screen.getByText(dict.pdp.quantity)).toBeInTheDocument();
     await userEvent.click(unitButton('single'));
     expect(screen.getByText(dict.pdp.quantity)).toBeInTheDocument();
   });
 
-  it.each([['quickDesktop', true], ['quickMobile', false], ['page', true], ['sheet', false]] as const)(
-    'in %s heads the buy box with the price: %s (mobile quick-add and the sheet draw it beside the picture)',
+  it.each([['quickDesktop', true], ['quickMobile', false], ['page', true]] as const)(
+    'in %s heads the buy box with the price: %s (mobile quick-add draws it beside the picture)',
     (placement, shown) => {
       renderBox(makeProduct(), placement);
       expect(screen.queryByText('110.000₫') !== null).toBe(shown);
@@ -327,8 +352,9 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(useCartStore.getState().buyNowLine?.rx).toEqual({ sph: -1 });
   });
 
-  it('adds once for two clicks in the same task: the synchronous double-submit guard', () => {
+  it('adds once for two clicks in the same task: the synchronous double-submit guard', async () => {
     renderBox();
+    await pickPair();
     act(() => {
       fireEvent.click(addButton());
       fireEvent.click(addButton());
@@ -336,8 +362,9 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 1 })]);
   });
 
-  it('goes to checkout once for two clicks on "Mua ngay" in the same task', () => {
+  it('goes to checkout once for two clicks on "Mua ngay" in the same task', async () => {
     renderBox();
+    await pickPair();
     act(() => {
       fireEvent.click(buyNowButton());
       fireEvent.click(buyNowButton());
@@ -348,6 +375,7 @@ describe('AddToCart — the line (spec #384)', () => {
 
   it('adds again for a second, separate tap', async () => {
     renderBox();
+    await pickPair();
     await userEvent.click(addButton());
     await userEvent.click(addButton());
     expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ quantity: 2 })]);
@@ -355,6 +383,7 @@ describe('AddToCart — the line (spec #384)', () => {
 
   it('opens no drawer: the line is in the cart at the tap (spec #384, owner ruling of 20 Dec)', async () => {
     renderBox();
+    await pickPair();
     await userEvent.click(addButton());
     expect(useCartStore.getState().lines).toHaveLength(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -373,6 +402,7 @@ describe('AddToCart — the line (spec #384)', () => {
 
     it('plays on "Thêm vào giỏ" from the picture it is given, with the line already in the cart', async () => {
       render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await pickPair();
       await userEvent.click(addButton());
       expect(flight.animate).toHaveBeenCalled();
       expect(useCartStore.getState().lines).toHaveLength(1);
@@ -380,6 +410,7 @@ describe('AddToCart — the line (spec #384)', () => {
 
     it('never plays on "Mua ngay", which shows no toast', async () => {
       render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await pickPair();
       await userEvent.click(buyNowButton());
       expect(flight.animate).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);
@@ -387,6 +418,7 @@ describe('AddToCart — the line (spec #384)', () => {
 
     it('toasts each of two adds in the air, once the last has landed', async () => {
       render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement="page" flyFrom={flyFrom} />);
+      await pickPair();
       await userEvent.click(addButton());
       await userEvent.click(addButton());
       expect(toasts()).toEqual([]);
@@ -397,6 +429,7 @@ describe('AddToCart — the line (spec #384)', () => {
     it.each(Object.keys(PLACEMENTS) as BuyBoxPlacement[])('toasts the added lens once, when the badge shows it, in the %s placement', async (placement) => {
       const onDone = vi.fn();
       render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement={placement} flyFrom={flyFrom} onDone={onDone} />);
+      await pickPair();
       await userEvent.click(addButton());
       expect(onDone).toHaveBeenCalledTimes(1);
       expect(toasts()).toEqual([]);
@@ -408,7 +441,7 @@ describe('AddToCart — the line (spec #384)', () => {
 
   it('sets the buy-now line on Mua ngay and goes to checkout, leaving the cart alone', async () => {
     renderBox();
-    await userEvent.click(chip(dict.rx.leftGrid, '2.5'));
+    await pickPair('2.5');
     await userEvent.click(buyNowButton());
     expect(useCartStore.getState().lines).toEqual([]);
     expect(useCartStore.getState().buyNowLine).toMatchObject({ variantId: 'v1', purchaseUnit: 'pair', rx: { left: { sph: -2.5 } } });
@@ -419,6 +452,7 @@ describe('AddToCart — the line (spec #384)', () => {
   it('sends view_item on open and add_to_cart on each add, as before', async () => {
     renderBox();
     expect(track).toHaveBeenCalledWith({ name: 'view_item', params: { items: [VIEWED] } });
+    await pickPair();
     await userEvent.click(addButton());
     expect(track).toHaveBeenLastCalledWith({
       name: 'add_to_cart',
@@ -429,6 +463,7 @@ describe('AddToCart — the line (spec #384)', () => {
   it.each(['quickDesktop', 'quickMobile'] as const)('sends view_item as Quick Add opens, and one add_to_cart on "Mua ngay" (%s)', async (placement) => {
     renderBox(makeProduct(), placement);
     expect(track).toHaveBeenCalledExactlyOnceWith({ name: 'view_item', params: { items: [VIEWED] } });
+    await pickPair();
     await userEvent.click(buyNowButton());
     expect(track).toHaveBeenCalledTimes(2);
     expect(track).toHaveBeenLastCalledWith({
@@ -438,10 +473,67 @@ describe('AddToCart — the line (spec #384)', () => {
     expect(useCartStore.getState().lines).toEqual([]);
     expect(push).toHaveBeenCalledWith('/en/checkout');
   });
+});
 
-  it('sends no second view_item from the product page\'s sheet, whose page already sent one (#390)', () => {
-    renderBox(makeProduct(), 'sheet');
-    expect(track).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'view_item' }));
+describe('AddToCart — pressed with a power missing (designer answer 18)', () => {
+  /** Written out from the designer's answer, one for every locale. */
+  const asked: Record<Locale, string> = {
+    vi: 'Vui lòng chọn độ cận để thêm sản phẩm vào giỏ hàng',
+    en: 'Please choose your power to add this product to your cart',
+  };
+  const scrolled: Element[] = [];
+  beforeEach(() => {
+    scrolled.length = 0;
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) { scrolled.push(this); });
+  });
+  afterEach(() => { vi.mocked(Element.prototype.scrollIntoView).mockRestore(); });
+
+  const buttons = { 'Thêm vào giỏ': addButton, 'Mua ngay': buyNowButton };
+  const presses = (Object.keys(PLACEMENTS) as BuyBoxPlacement[]).flatMap((placement) => (['Thêm vào giỏ', 'Mua ngay'] as const).map((name) => [name, placement] as const));
+
+  it.each(presses)('"%s" in %s only scrolls to the grids and asks for the powers', async (name, placement) => {
+    const onDone = vi.fn();
+    render(<AddToCart product={makeProduct()} locale="en" dict={dict} placement={placement} onDone={onDone} />);
+    vi.mocked(track).mockClear();
+    expect(buttons[name]()).toBeEnabled();
+    await userEvent.click(buttons[name]());
+    expect(toasts()).toEqual([{ tone: 'neutral', message: asked.en }]);
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]).toContainElement(screen.getByRole('group', { name: dict.rx.leftGrid }));
+    expect(scrolled[0]).toContainElement(screen.getByRole('group', { name: dict.rx.rightGrid }));
+    expect(useCartStore.getState()).toMatchObject({ lines: [], buyNowLine: null });
+    expect(track).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it.each(['leftGrid', 'rightGrid'] as const)('asks while a pair has only its %s power, then adds once the other is chosen', async (first) => {
+    renderBox();
+    await userEvent.click(chip(dict.rx[first], '2.5'));
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines).toEqual([]);
+    expect(toasts()).toEqual([{ tone: 'neutral', message: asked.en }]);
+    await userEvent.click(chip(dict.rx[first === 'leftGrid' ? 'rightGrid' : 'leftGrid'], '2.5'));
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines).toHaveLength(1);
+  });
+
+  it('asks for the one power of "Mua theo chiếc", and needs no more than it', async () => {
+    renderBox();
+    await userEvent.click(unitButton('single'));
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines).toEqual([]);
+    expect(scrolled[0]).toContainElement(screen.getByRole('group', { name: dict.rx.power }));
+    await userEvent.click(chip(dict.rx.power, '2.5'));
+    await userEvent.click(addButton());
+    expect(useCartStore.getState().lines).toMatchObject([{ purchaseUnit: 'single', rx: { sph: -2.5 } }]);
+  });
+
+  it.each(locales)('asks in %s', async (locale) => {
+    const t = getDictionary(locale);
+    render(<AddToCart product={makeProduct()} locale={locale} dict={t} placement="page" />);
+    await userEvent.click(screen.getByRole('button', { name: t.common.addToCart }));
+    expect(toasts()).toEqual([{ tone: 'neutral', message: asked[locale] }]);
   });
 });
 
@@ -495,25 +587,6 @@ describe('AddToCart — the hint (spec #384)', () => {
     expect(lines()).toBeInTheDocument();
     await userEvent.pointer({ keys: '[TouchA]', target: hintButton() });
     expect(lines()).not.toBeInTheDocument();
-  });
-});
-
-describe('AddToCart — a shared state (spec #384)', () => {
-  it('lets a host pass one state to two buy boxes, which then show one choice', async () => {
-    const product = makeProduct();
-    function Host() {
-      const box = useBuyBox(product.powers);
-      return (
-        <>
-          <AddToCart product={product} locale="en" dict={dict} placement="page" box={box} />
-          <AddToCart product={product} locale="en" dict={dict} placement="sheet" box={box} />
-        </>
-      );
-    }
-    render(<Host />);
-    const [pageLeft, sheetLeft] = screen.getAllByRole('group', { name: dict.rx.leftGrid });
-    await userEvent.click(within(pageLeft).getByRole('button', { name: '2.5' }));
-    expect(within(sheetLeft).getByRole('button', { name: '2.5' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

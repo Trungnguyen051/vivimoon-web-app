@@ -1146,6 +1146,10 @@ describe('CartPage: the product row (#405)', () => {
     const dict = getDictionary('en');
     await userEvent.click(screen.getByRole('button', { name: `${dict.common.addToCart} ${row[0].name}` }));
     const dialog = await screen.findByRole('dialog', { name: dict.quickAdd.title });
+    const power = chipPower(row[0].powers.find((p) => p.available)!.sph);
+    for (const name of [dict.rx.leftGrid, dict.rx.rightGrid]) {
+      await userEvent.click(within(within(dialog).getByRole('group', { name })).getByRole('button', { name: power }));
+    }
     await userEvent.click(within(dialog).getByRole('button', { name: dict.common.addToCart }));
     await waitFor(() => expect(useCartStore.getState().lines).toEqual([expect.objectContaining({ productId: row[0].id })]));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

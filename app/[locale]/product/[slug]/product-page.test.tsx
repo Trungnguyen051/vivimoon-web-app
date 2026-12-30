@@ -43,6 +43,13 @@ const sixMonth = lens('savage-gray');
 /** A daily lens with badges, a subtitle and a sold count: it carries no Gift Box. */
 const daily = lens('aqua-daily-clear');
 
+/** Chooses the pair's two powers on the page, by their chips. */
+const pickPair = async (left: string, right: string, dict = getDictionary('en')) => {
+  for (const [name, power] of [[dict.rx.leftGrid, left], [dict.rx.rightGrid, right]]) {
+    await userEvent.click(within(screen.getByRole('group', { name })).getByRole('button', { name: power }));
+  }
+};
+
 beforeEach(() => {
   push.mockReset();
   useCartStore.setState({ lines: [] });
@@ -136,6 +143,7 @@ describe('the product page top', () => {
   it('takes "Mua ngay" to checkout', async () => {
     atWidth(true);
     await renderProduct(sixMonth.slug);
+    await pickPair('0', '0');
     await userEvent.click(screen.getByRole('button', { name: getDictionary('en').common.buyNow }));
     expect(push).toHaveBeenCalledWith('/en/checkout');
   });
@@ -143,6 +151,7 @@ describe('the product page top', () => {
   it('puts the lens in the cart with "Thêm vào giỏ"', async () => {
     atWidth(true);
     await renderProduct(sixMonth.slug);
+    await pickPair('0', '0');
     await userEvent.click(screen.getByRole('button', { name: getDictionary('en').common.addToCart }));
     expect(useCartStore.getState().lines).toMatchObject([{ productId: sixMonth.id, variantId: sixMonth.variants[0].id, purchaseUnit: 'pair', quantity: 1 }]);
   });
@@ -150,43 +159,14 @@ describe('the product page top', () => {
 });
 
 /**
- * Spec #384, "The product page on mobile: bar, sheet and toast" and "After Thêm vào giỏ: the
- * flight" (#390), with the owner's ruling of 20 Dec: the line is in the cart at the tap, and the
- * toast shows when the badge shows the new number (the flight lands; at once when nothing flies).
+ * Spec #384, "The product page on mobile: bar, sheet and toast" (the sheet is gone, designer
+ * answer 18) and "After Thêm vào giỏ: the flight" (#390), with the owner's ruling of 20 Dec: the
+ * line is in the cart at the tap, and the toast shows when the badge shows the new number (the flight lands; at once when nothing flies).
  */
 describe('buying from the product page', () => {
   const en = getDictionary('en');
-  /** The page's buy box measures its power grid at the tap; the test says whether it is on screen. */
-  let shown = false;
-  /** Where the grid's top sits when on screen: by default well above the bar. */
-  let shownTop = 100;
-  let gridDict = en;
-  beforeEach(() => {
-    shown = false;
-    shownTop = 100;
-    gridDict = en;
-    const real = HTMLElement.prototype.getBoundingClientRect;
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      // On screen: the grid's box sits in the window above the bar; off: it ends above the window.
-      // The page's first power grid: the left eye's for a pair, the one grid for a single lens.
-      const grid = screen.queryAllByRole('group', { name: (name) => name === gridDict.rx.leftGrid || name === gridDict.rx.power })[0];
-      if (!grid || !this.contains(grid)) return real.call(this);
-      return shown ? new DOMRect(0, shownTop, 375, 300) : new DOMRect(0, -400, 375, 300);
-    });
-  });
-  const gridOnScreen = (on: boolean, dict = en) => { shown = on; gridDict = dict; };
-  const sheet = (dict = en) => screen.getByRole('dialog', { name: dict.pdp.chooseRx });
-  const chipIn = (scope: HTMLElement, grid: string, label: string) =>
-    within(within(scope).getByRole('group', { name: grid })).getByRole('button', { name: label });
   const toast = lastToast;
-  const firstPower = chipPower(sixMonth.powers.find((p) => p.available)!.sph);
-  /** Two available powers past the first, so a pick differs from the start. */
-  const [p1, p2] = sixMonth.powers.filter((p) => p.available).slice(1, 3).map((p) => chipPower(p.sph));
-  const openSheet = async (dict = en) => {
-    gridOnScreen(false, dict);
-    await userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
-    return sheet(dict);
-  };
+  const [firstPower, p1, p2] = sixMonth.powers.filter((p) => p.available).map((p) => chipPower(p.sph));
 
   describe('on a phone', () => {
     beforeEach(() => atWidth(false));
@@ -200,149 +180,56 @@ describe('buying from the product page', () => {
       expect(bar).toHaveAttribute('data-buy-bar');
     });
 
-    it('acts on the page\'s buy box while its power grid is on screen', async () => {
+    // jsdom lays nothing out, so here the grids measure as off screen, which once opened a sheet.
+    it('acts at once with the powers chosen, the grids on screen or not', async () => {
       await renderProduct(sixMonth.slug);
-      gridOnScreen(true);
-      await userEvent.click(chipIn(document.body, en.rx.leftGrid, p1));
+      await pickPair(p1, p2);
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(useCartStore.getState().lines).toMatchObject([{ productId: sixMonth.id, purchaseUnit: 'pair', rx: { left: { sph: -Number(p1) } } }]);
+      expect(useCartStore.getState().lines).toMatchObject([
+        { productId: sixMonth.id, purchaseUnit: 'pair', rx: { left: { sph: -Number(p1) }, right: { sph: -Number(p2) } } },
+      ]);
 
       await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
       expect(push).toHaveBeenCalledWith('/en/checkout');
     });
 
-    it('acts on the page\'s buy box when tapped with the grid on screen before any scroll', async () => {
-      await renderProduct(sixMonth.slug);
-      gridOnScreen(true);
-      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      expect(useCartStore.getState().lines).toHaveLength(1);
-    });
-
-    it('opens the sheet when the grid\'s top shows only behind the bar, as tall as the bar measures', async () => {
-      await renderProduct(sixMonth.slug);
-      const bar = document.querySelector<HTMLElement>('[data-buy-bar]')!;
-      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this === bar ? 100 : 0; });
-      gridOnScreen(true);
-      shownTop = window.innerHeight - 90;
-      await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
-      expect(sheet()).toBeInTheDocument();
-      expect(useCartStore.getState().lines).toEqual([]);
-    });
-
     it.each([['Thêm vào giỏ', en.common.addToCart], ['Mua ngay', en.common.buyNow]])(
-      'opens the "Chọn độ cận" sheet from %s once the grid is scrolled past, adding nothing', async (_, name) => {
+      'asks for the powers from "%s" with none chosen, opening no sheet and adding nothing', async (_, name) => {
         await renderProduct(sixMonth.slug);
-        gridOnScreen(true);
-        gridOnScreen(false);
+        const scrolls = vi.spyOn(Element.prototype, 'scrollIntoView');
         await userEvent.click(screen.getByRole('button', { name }));
-        expect(sheet()).toBeInTheDocument();
+        expect(scrolls.mock.contexts).toHaveLength(1);
+        expect(scrolls.mock.contexts[0]).toContainElement(screen.getByRole('group', { name: en.rx.leftGrid }));
+        expect(toasts()).toEqual([{ tone: 'neutral', message: en.pdp.needsRx }]);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(useCartStore.getState().lines).toEqual([]);
         expect(push).not.toHaveBeenCalled();
       },
     );
 
-    it('Escape closes only the power hint open in the sheet, then the sheet', async () => {
-      await renderProduct(sixMonth.slug);
-      const dialog = await openSheet();
-      act(() => within(dialog).getByRole('button', { name: en.rx.hint.title }).focus());
-      expect(await screen.findByRole('tooltip')).toBeInTheDocument();
-
-      await userEvent.keyboard('{Escape}');
-
-      await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
-      expect(sheet()).toBeInTheDocument();
-      await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    });
-
-    it.each(locales)('draws the sheet with the picture, name, price, spec line and buy box, its buttons pinned, and no "Chi tiết", in %s', async (locale) => {
-      const dict = getDictionary(locale);
-      expect(dict.pdp.chooseRx.trim()).not.toBe('');
-      await renderProduct(sixMonth.slug, locale);
-      const body = within(await openSheet(dict));
-      expect(body.getByRole('heading', { name: dict.pdp.chooseRx })).toBeInTheDocument();
-      expect(body.getByText(sixMonth.name)).toBeInTheDocument();
-      const variant = sixMonth.variants[0];
-      expect(body.getByText(formatPrice(variant.price, variant.currency, locale))).toBeInTheDocument();
-      expect(body.getByText(dict.pdp.perUnit.single)).toBeInTheDocument();
-      expect(body.getByText(buyBoxSpecLine(sixMonth, dict, locale))).toBeInTheDocument();
-      expect(body.getByRole('group', { name: dict.pdp.buyAs })).toBeInTheDocument();
-      expect(body.getByRole('group', { name: dict.rx.leftGrid })).toBeInTheDocument();
-      expect(body.getByRole('group', { name: dict.rx.rightGrid })).toBeInTheDocument();
-      expect(body.getByText(dict.pdp.quantity)).toBeInTheDocument();
-      const buyNow = body.getByRole('button', { name: dict.common.buyNow });
-      expect(buyNow.parentElement).toContainElement(body.getByRole('button', { name: dict.common.addToCart }));
-      expect(buyNow.parentElement).toHaveClass('sticky', 'bottom-0');
-      expect(body.queryByRole('link', { name: dict.collection.card.details })).not.toBeInTheDocument();
-    });
-
-    // One choice, two tests (page to sheet, sheet to page and back), their queries kept in the page's
-    // buy box (the bar's parent) or the sheet: as one test of whole-page queries it ran near the 5s limit.
-    const pageBuyBox = () => document.querySelector<HTMLElement>('[data-buy-bar]')!.parentElement!;
-    const openFrom = async (page: HTMLElement) => {
-      gridOnScreen(false);
-      await userEvent.click(within(page).getByRole('button', { name: en.common.addToCart }));
-      return sheet();
-    };
-
-    it('shares one choice: a power or quantity picked on the page shows in the sheet', async () => {
-      await renderProduct(sixMonth.slug);
-      const page = pageBuyBox();
-      gridOnScreen(true);
-      await userEvent.click(chipIn(page, en.rx.leftGrid, p1));
-      await userEvent.click(within(page).getByRole('button', { name: en.common.increaseQty }));
-      const body = await openFrom(page);
-      expect(chipIn(body, en.rx.leftGrid, p1)).toHaveAttribute('aria-pressed', 'true');
-      expect(within(body).getByRole('button', { name: en.common.increaseQty }).previousElementSibling).toHaveTextContent('2');
-    });
-
-    it('shares one choice: a unit or power picked in the sheet shows on the page, and back', async () => {
-      await renderProduct(sixMonth.slug);
-      const page = pageBuyBox();
-      let body = await openFrom(page);
-      await userEvent.click(chipIn(body, en.rx.leftGrid, p1));
-      await userEvent.click(chipIn(body, en.rx.rightGrid, p2));
-      await userEvent.click(within(body).getByRole('button', { name: en.pdp.unitOptions.single }));
-      await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(within(page).getByRole('button', { name: en.pdp.unitOptions.single })).toHaveAttribute('aria-pressed', 'true');
-      expect(chipIn(page, en.rx.power, p1)).toHaveAttribute('aria-pressed', 'true');
-
-      await userEvent.click(within(page).getByRole('button', { name: en.pdp.unitOptions.pair }));
-      body = await openFrom(page);
-      expect(chipIn(body, en.rx.rightGrid, p2)).toHaveAttribute('aria-pressed', 'true');
-    });
-
-    it.each(locales)('closes the sheet after "Thêm vào giỏ", puts the line in the cart and toasts the pair, in %s', async (locale) => {
+    it.each(locales)('toasts the pair with both powers, from the bar, in %s', async (locale) => {
       const dict = getDictionary(locale);
       await renderProduct(sixMonth.slug, locale);
-      const body = await openSheet(dict);
-      await userEvent.click(chipIn(body, dict.rx.leftGrid, p1));
-      await userEvent.click(chipIn(body, dict.rx.rightGrid, p2));
-      await userEvent.click(within(body).getByRole('button', { name: dict.common.addToCart }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(useCartStore.getState().lines).toMatchObject([{ purchaseUnit: 'pair', rx: { left: { sph: -Number(p1) }, right: { sph: -Number(p2) } } }]);
+      await pickPair(p1, p2, dict);
+      await userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
       expect(toast()).toMatchObject({ tone: 'success', message: fill(dict.pdp.added.pair, { name: sixMonth.name, left: p1, right: p2 }) });
     });
 
     it.each(locales)('toasts one lens with its one power, from the bar, in %s', async (locale) => {
       const dict = getDictionary(locale);
       await renderProduct(sixMonth.slug, locale);
-      gridOnScreen(true, dict);
       await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
-      await userEvent.click(chipIn(document.body, dict.rx.power, p2));
+      await userEvent.click(within(screen.getByRole('group', { name: dict.rx.power })).getByRole('button', { name: p2 }));
       await userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
       expect(toast()).toMatchObject({ tone: 'success', message: fill(dict.pdp.added.single, { name: sixMonth.name, power: p2 }) });
     });
 
-    it('follows "Mua ngay" from the sheet to checkout, closing it, with no toast', async () => {
+    it('follows "Mua ngay" from the bar to checkout, with no toast', async () => {
       await renderProduct(sixMonth.slug);
-      const body = await openSheet();
-      await userEvent.click(within(body).getByRole('button', { name: en.common.buyNow }));
+      await pickPair(p1, p2);
+      await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
       expect(push).toHaveBeenCalledWith('/en/checkout');
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(useCartStore.getState().lines).toEqual([]);
       expect(toast()).toBeUndefined();
     });
@@ -358,7 +245,7 @@ describe('buying from the product page', () => {
     it('flies from the gallery\'s main picture on a phone, and toasts when it lands', async () => {
       atWidth(false);
       await renderProduct(sixMonth.slug);
-      gridOnScreen(true);
+      await pickPair(firstPower, firstPower);
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe(gallerySizes());
       expect(useCartStore.getState().lines).toHaveLength(1);
@@ -371,27 +258,16 @@ describe('buying from the product page', () => {
       atWidth(true);
       layOutSlides();
       await renderProduct(sixMonth.slug);
+      await pickPair(firstPower, firstPower);
       await userEvent.click(screen.getByRole('button', { name: `${en.common.image} 2: ${sixMonth.name}` }));
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect((flight.animate.mock.contexts[1] as HTMLElement).getAttribute('src')).toContain(encodeURIComponent(sixMonth.images[1]));
     });
 
-    it('flies from the sheet\'s picture when the add came from the sheet', async () => {
-      atWidth(false);
-      await renderProduct(sixMonth.slug);
-      const body = await openSheet();
-      // The sheet's picture is decorative (alt=""), beside the name: the only 88px picture in it.
-      expect(body.querySelector('img[sizes="88px"]')).not.toBeNull();
-      await userEvent.click(within(body).getByRole('button', { name: en.common.addToCart }));
-      expect(flewFrom()).toBe('88px');
-      expect(toasts()).toEqual([]);
-      flight.land();
-      await waitFor(() => expect(toasts()).toHaveLength(1));
-    });
-
     it('flies from the gallery\'s main picture on a desktop, and toasts when it lands', async () => {
       atWidth(true);
       await renderProduct(sixMonth.slug);
+      await pickPair(firstPower, firstPower);
       await userEvent.click(screen.getByRole('button', { name: en.common.addToCart }));
       expect(flewFrom()).toBe(gallerySizes());
       expect(toasts()).toEqual([]);
@@ -405,7 +281,7 @@ describe('buying from the product page', () => {
     it('plays no flight on "Mua ngay"', async () => {
       atWidth(false);
       await renderProduct(sixMonth.slug);
-      gridOnScreen(true);
+      await pickPair(firstPower, firstPower);
       await userEvent.click(screen.getByRole('button', { name: en.common.buyNow }));
       expect(flight.animate).not.toHaveBeenCalled();
       expect(toast()).toBeUndefined();
