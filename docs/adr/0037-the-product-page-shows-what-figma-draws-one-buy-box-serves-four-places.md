@@ -10,7 +10,7 @@ We considered:
 - Asking the backend for recently viewed products per account. It needs a new endpoint and does nothing for a guest.
 
 We chose:
-- **One buy box.** `AddToCart` is the purchase block in all four places. The product page and its mobile sheet share one state, so a power picked in one shows in the other.
+- **One buy box.** `AddToCart` is the purchase block in all four places. The product page and its mobile sheet share one state, so a power picked in one shows in the other (amended: the sheet is gone, three places).
 - **The buy box is as drawn.** "Mua theo đôi" / "Mua theo chiếc" with the pair first; power as a grid of chips, left and right for a pair, one grid for a single; the "Lưu ý khi chọn độ cận" hint in place of the power-guide link; quantity. No colour selector, no "Hạn sử dụng" row, no stock line: the page uses the product's first variant. The price always reads per lens ("/ chiếc"), as drawn; what the shopper pays still comes from pricing (ADR-0003, ADR-0023).
 - **Which powers can be bought is the backend's.** A power the product does not carry right now is a disabled chip. The Default Rx pre-fills the chips; when that power is not offered, the first available one is chosen (amended: nothing is chosen).
 - **Buttons follow each frame.** Desktop quick-add: "Xem chi tiết" and "Thêm vào giỏ" (amended: "Mua ngay" and "Thêm vào giỏ"). Mobile quick-add: "Mua ngay" and "Thêm vào giỏ", with a "Chi tiết" link. Product page: "Mua ngay" and "Thêm vào giỏ", in the buy box on desktop and in a sticky bar on mobile. While the power grid is on screen the bar acts on it; once it is scrolled past, the bar opens the "Chọn độ cận" sheet (amended: there is no sheet, the bar always acts on the page).
@@ -23,7 +23,7 @@ Consequences:
 - The Comparison Tray, Comparison Matrix and Helpful Vote leave the glossary. ADR-0027's "product comparison keeps its current layout" no longer applies: there is no comparison.
 - A Bundle can no longer be added from the storefront. The pricing rule for a Bundle is the backend's to keep or drop (ADR-0028).
 - A product with more than one variant shows only its first. The mock gives each lens one colour.
-- A saved Default Rx may be a power that is not a drawn chip (any 0.25 step to 10.00); the buy box then starts on the first available power, not on the shopper's own.
+- A saved Default Rx may be a power that is not a drawn chip (any 0.25 step to 10.00); the buy box then starts on the first available power, not on the shopper's own (amended: that eye starts with nothing chosen).
 - Ratings and review text are no longer shown anywhere on the product page; Reviews are no longer written on Vivimoon either (spec #425, ADR-0026 superseded in part).
 - The storefront is not live, so the deleted routes owe no redirect.
 - Amended 23 Dec 2026 (spec #526, #536, designer answer 16): desktop quick-add's buttons are "Mua ngay" and "Thêm vào giỏ", for a pair and for a single lens (`1095:20341`, `1095:23239`); "Xem chi tiết" is now a "Chi tiết" link on the name's row. "Mua ngay" does there what it does everywhere: straight to checkout, not into the cart, the dialog closes, nothing flies and no toast shows.

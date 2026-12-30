@@ -8,7 +8,7 @@ import { galleryPictureInView } from './lens-viewer';
 
 /**
  * The product page's buy box (spec #384, 1095:26210, 1129:4487, 1129:4827): after "Thêm vào giỏ" the
- * gallery's picture in view flies to the cart. The page renders on the server, which cannot pass that function itself.
+ * gallery's picture in view flies to the cart.
  *
  * @summary The product page's buy box; quick-add (`QuickAdd`) is the buy box of a card or a cart row.
  */

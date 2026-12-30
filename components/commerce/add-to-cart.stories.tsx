@@ -16,7 +16,7 @@ const kit = accessories[0];
 const accessory: Product = { ...lens, id: kit.id, name: kit.name, images: kit.images, variants: kit.variants, requiresRx: false, powers: [] };
 
 /**
- * The buy box in its four places, fed by the mock read's powers: desktop quick-add (`1095:20870`),
+ * The buy box in its four drawings, fed by the mock read's powers: desktop quick-add (`1095:20870`),
  * mobile quick-add (`1127:1444`) and the product page (`1095:26210`, `1129:2463`). It opens with no power
  * chosen, whatever the frames draw (designer answer 18). Each story is drawn at its frame's width and column.
  */

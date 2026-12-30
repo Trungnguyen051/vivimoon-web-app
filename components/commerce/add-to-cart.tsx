@@ -76,15 +76,17 @@ export function AddToCart({
   // Nothing on offer: every chip and both buttons are disabled (spec #384, not drawn).
   const blocked = product.requiresRx && !box.canBuy;
 
-  /** The chosen line; with a power missing none, and the shopper is taken to the grids and asked for it (designer answer 18). */
+  /** With a power missing a button only takes the shopper to the grids and asks for it (designer answer 18). */
+  const askForPower = () => {
+    // No `behavior`: the page and quick-add's bodies scroll smoothly by CSS, which reduced motion turns off.
+    grid.current?.scrollIntoView({ block: 'center' });
+    showToast('neutral', dict.pdp.needsRx);
+  };
+
+  /** The chosen line; none while a power it needs is missing. */
   const buildLine = (): CartLine | undefined => {
     const rx = unit ? lineRx(unit, box.left, box.right) : undefined;
-    if (unit && !rx) {
-      // No `behavior`: the page and quick-add's bodies scroll smoothly by CSS, which reduced motion turns off.
-      grid.current?.scrollIntoView({ block: 'center' });
-      showToast('neutral', dict.pdp.needsRx);
-      return undefined;
-    }
+    if (unit && !rx) return undefined;
     return {
       lineKey: lineKey(variant.id, rx),
       productId: product.id, variantId: variant.id, name: product.name, sku: variant.sku,
@@ -122,7 +124,7 @@ export function AddToCart({
   const onAdd = () => {
     if (pressedTwice()) return;
     const line = buildLine();
-    if (!line) return;
+    if (!line) return askForPower();
     // No mini cart opens (spec #384): the picture flies to the header's cart, before quick-add closes.
     const landed = flyToCart(flyFrom?.() ?? null, () => add(line));
     trackAddToCart(line);
@@ -137,7 +139,7 @@ export function AddToCart({
   const onBuyNow = () => {
     if (pressedTwice()) return;
     const line = buildLine();
-    if (!line) return;
+    if (!line) return askForPower();
     setBuyNowLine(line);
     trackAddToCart(line);
     router.push(`/${locale}/checkout`);

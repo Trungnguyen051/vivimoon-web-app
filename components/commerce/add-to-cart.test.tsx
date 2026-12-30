@@ -154,6 +154,15 @@ describe('AddToCart — the unit switch and the chips (spec #384)', () => {
     expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
   });
 
+  it('leaves the right eye of a pair alone when the one lens\'s power is chosen', async () => {
+    renderBox();
+    await userEvent.click(unitButton('single'));
+    await userEvent.click(chip(dict.rx.power, '1.25'));
+    await userEvent.click(unitButton('pair'));
+    expect(picked(dict.rx.leftGrid)).toEqual(['1.25']);
+    expect(picked(dict.rx.rightGrid)).toEqual([]);
+  });
+
   it('has no dropdowns, no "same as left eye", no colour selector, no expiry row and no stock line', () => {
     renderBox(makeProduct({ variants: [{ id: 'v1', sku: 'A', color: '#a52', colorLabel: 'Brown', price: 110_000, currency: 'VND', stock: 9 }] }));
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();

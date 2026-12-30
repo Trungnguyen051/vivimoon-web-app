@@ -41,8 +41,8 @@ export function useBuyBox(powers: LensPower[]) {
 
   const pick = (eye: 'left' | 'right', sph: number) => {
     picked.current = true;
-    // One lens is bought at the left eye's power, so its grid moves both: switching unit keeps it.
-    setEyes((e) => (unit === 'single' ? { left: sph, right: sph } : { ...e, [eye]: sph }));
+    // One lens is bought at the left eye's power: its grid is the left one, and the right eye stays as it was.
+    setEyes((e) => ({ ...e, [unit === 'single' ? 'left' : eye]: sph }));
   };
 
   return {

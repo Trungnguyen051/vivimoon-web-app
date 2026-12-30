@@ -6,7 +6,7 @@ import { swipeCloses } from './drawer-play';
 
 /**
  * A phone's bottom sheet (#276, #453): 20px top corners, a 36 by 4 handle, a Title/20 header and a 24px X, from the Finalize UI
- * Mobile frames `1129:4497` and `1135:9691`.
+ * Mobile frame `1135:9691`.
  */
 const meta = {
   title: 'Kit/Drawer',

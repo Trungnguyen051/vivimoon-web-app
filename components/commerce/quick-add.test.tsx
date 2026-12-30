@@ -162,6 +162,8 @@ describe.each([
       await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.addToCart }));
       await gone();
       expect(flight.animate).toHaveBeenCalled();
+      // From quick-add's own picture: the gallery's on desktop, the small one beside the name on a phone.
+      expect((flight.animate.mock.contexts[1] as HTMLElement).getAttribute('sizes')).toBe(desktop ? '400px' : '88px');
       expect(toasts()).toEqual([]);
       flight.land();
       await waitFor(() => expect(toasts()).toEqual([{ tone: 'success', message: 'Added Mocha Brown (L 0 · R 0) to your cart' }]));
@@ -247,7 +249,8 @@ describe('quick-add on mobile (1127:1444)', () => {
     renderCard();
     await open();
     expect(quickAdd()).toHaveAttribute('data-slot', 'drawer-content');
-    expect(within(quickAdd()).getByRole('button', { name: dict.common.buyNow })).toBeInTheDocument();
+    // Pinned to the bottom of the scrolling body.
+    expect(within(quickAdd()).getByRole('button', { name: dict.common.buyNow }).parentElement).toHaveClass('sticky', 'bottom-0');
     expect(within(quickAdd()).getByRole('button', { name: dict.common.addToCart })).toBeInTheDocument();
   });
 });
