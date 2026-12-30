@@ -153,6 +153,8 @@ const edit = (index: number, isDefault: boolean): Story => ({
   play: async ({ canvas, userEvent: user }) => {
     await user.click(cardOf(canvas, index).getByRole('button', { name: t.edit }));
     const dialog = await popUp(book.editTitle);
+    // On a phone as well: designer answer 48.
+    await expect(dialog.getByLabelText(dict.checkout.email)).toBeVisible();
     const box = dialog.getByRole('checkbox', { name: book.setDefault });
     if (isDefault) {
       await expect(box).toBeChecked();
@@ -233,7 +235,7 @@ export const AddWithErrorsDesktop: Story = { ...desktop, ...addErrors };
 export const AddWithErrorsMobile: Story = { ...mobile, ...addErrors };
 /** @summary Use to check the edit pop-up of a non-default Address at 1440: filled in, "Xoá địa chỉ" and "Lưu chỉnh sửa" (1297:31072). */
 export const EditNonDefaultDesktop: Story = { ...desktop, ...editNonDefault };
-/** @summary Use to check the edit pop-up of a non-default Address on a phone (1357:27320). */
+/** @summary Use to check the edit pop-up of a non-default Address on a phone, with the email the frame does not draw yet (1357:27320, designer answer 48). */
 export const EditNonDefaultMobile: Story = { ...mobile, ...editNonDefault };
 /** @summary Use to check the edit pop-up of the default Address at 1440: its box ticked and off, and no "Xoá địa chỉ". No frame draws this; note 1297:31609 says the delete is hidden. */
 export const EditDefaultDesktop: Story = { ...desktop, ...editDefault };

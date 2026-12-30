@@ -69,13 +69,12 @@ describe('SuccessView (#415)', () => {
     const card = screen.getByRole('region', { name: CARD.title });
     expect(within(card).getByText(CARD.body)).toBeInTheDocument();
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/vi/loyalty');
-    expect(within(card).getByText(t.loyalty.explorePoints)).toBeInTheDocument();
-    expect(within(card).getByText(t.loyalty.exploreTiers)).toBeInTheDocument();
+    expect(within(card).getByRole('link')).toHaveTextContent('Khám phá hạng thẻ');
   });
 
   it('leaves the loyalty card out when the read carries none', async () => {
     await renderView(order({ loyaltyCard: undefined }));
-    expect(screen.queryByText(t.loyalty.explorePoints)).toBeNull();
+    expect(screen.queryByText(t.loyalty.explore)).toBeNull();
     expect(screen.getByRole('region', { name: t.support.title })).toBeInTheDocument();
   });
 
@@ -96,7 +95,7 @@ describe('SuccessView (#415)', () => {
     expect(screen.getByRole('heading', { level: 1, name: t.title })).toBeInTheDocument();
     expect(screen.queryByText(/^#/)).toBeNull();
     expect(screen.queryByRole('button', { name: t.copyCode })).toBeNull();
-    expect(screen.queryByText(t.loyalty.explorePoints)).toBeNull();
+    expect(screen.queryByText(t.loyalty.explore)).toBeNull();
     expect(screen.getByRole('link', { name: t.track })).toHaveAttribute('href', '/vi/orders/track');
     expect(screen.getByRole('region', { name: t.support.title })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: t.more })).toBeInTheDocument();
