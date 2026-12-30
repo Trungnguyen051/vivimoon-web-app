@@ -150,8 +150,9 @@ export const en = {
     buyAs: 'Buy as',
     unitOptions: { single: 'Buy single lenses', pair: 'Buy in pairs' },
     perUnit: { single: '/ lens' },
-    // The phone's "Chọn độ cận" sheet and the toast after every "Thêm vào giỏ" (#390, #536); powers as the chips write them.
-    chooseRx: 'Choose your power',
+    /** The toast when "Mua ngay" or "Thêm vào giỏ" is pressed with a power missing (designer answer 18). */
+    needsRx: 'Please choose your power to add this product to your cart',
+    // The toast after every "Thêm vào giỏ" (#390, #536); powers as the chips write them.
     added: { pair: 'Added {name} (L {left} · R {right}) to your cart', single: 'Added {name} ({power}) to your cart', accessory: 'Added {name} to your cart' },
     sold: '{n} sold', allLenses: 'All lenses',
     faq: { title: 'Is this lens comfortable?' },

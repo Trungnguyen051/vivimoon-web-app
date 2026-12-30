@@ -17,8 +17,8 @@ const accessory: Product = { ...lens, id: kit.id, name: kit.name, images: kit.im
 
 /**
  * The buy box in its four places, fed by the mock read's powers: desktop quick-add (`1095:20870`),
- * mobile quick-add (`1127:1444`), the product page (`1095:26210`, `1129:2463`) and the mobile
- * "Chọn độ cận" sheet (`1129:4497`). Each story is drawn at its frame's width and column.
+ * mobile quick-add (`1127:1444`) and the product page (`1095:26210`, `1129:2463`). It opens with no power
+ * chosen, whatever the frames draw (designer answer 18). Each story is drawn at its frame's width and column.
  */
 const meta = {
   title: 'Commerce/AddToCart',
@@ -42,7 +42,6 @@ const PLACES = {
   quickMobile: { placement: 'quickMobile', viewport: 'mobile', column: 'w-[343px] max-w-[calc(100vw-2rem)]' },
   pageDesktop: { placement: 'page', viewport: 'desktop', column: 'ml-[700px] w-[680px]' },
   pageMobile: { placement: 'page', viewport: 'mobile', column: 'w-[343px] max-w-[calc(100vw-2rem)]' },
-  sheet: { placement: 'sheet', viewport: 'mobile', column: 'w-[343px] max-w-[calc(100vw-2rem)]' },
 } as const satisfies Record<string, { placement: BuyBoxPlacement; viewport: 'desktop' | 'mobile'; column: string }>;
 
 const at = (place: keyof typeof PLACES, story: Story = {}): Story => {
@@ -75,6 +74,9 @@ const pair: Story = {
     await expect(canvas.getByRole('button', { name: dict.pdp.unitOptions.pair })).toHaveAttribute('aria-pressed', 'true');
     await expect(canvas.getByRole('group', { name: dict.rx.leftGrid })).toBeVisible();
     await expect(canvas.getByRole('group', { name: dict.rx.rightGrid })).toBeVisible();
+    // The unit is the only thing chosen: no power is, and the buttons still wait to be pressed.
+    await expect(canvas.getAllByRole('button', { pressed: true })).toHaveLength(1);
+    await expect(canvas.getByRole('button', { name: dict.common.addToCart })).toBeEnabled();
     await tabsPastThePowers({ canvas, userEvent });
   },
 };
@@ -144,7 +146,7 @@ const accessoryStory: Story = {
   },
 };
 
-/** @summary Desktop quick-add as it opens from a product card: the pair, both eyes on the first power (1095:20870). */
+/** @summary Desktop quick-add as it opens from a product card: the pair, no power chosen (1095:20870). */
 export const PairQuickDesktop = at('quickDesktop', pair);
 /** @summary Check desktop quick-add after "Mua theo chiếc": one "Độ cận" grid and the label "Số lượng (chiếc)" (1095:22102). */
 export const SingleQuickDesktop = at('quickDesktop', single);
@@ -157,7 +159,7 @@ export const HintOpenQuickDesktop = at('quickDesktop', hintOpen);
 /** @summary Check desktop quick-add for a product with no Rx: price, quantity and both buttons, no unit and no chips. */
 export const AccessoryQuickDesktop = at('quickDesktop', accessoryStory);
 
-/** @summary Mobile quick-add as the bottom sheet opens: seven chips a row, grids stacked, buttons pinned (1127:1444). */
+/** @summary Mobile quick-add as the bottom sheet opens: no power chosen, seven chips a row, grids stacked, buttons pinned (1127:1444). */
 export const PairQuickMobile = at('quickMobile', pair);
 /** @summary Check mobile quick-add after "Mua theo chiếc": one grid and "Số lượng (chiếc)" (1127:1969). */
 export const SingleQuickMobile = at('quickMobile', single);
@@ -170,7 +172,7 @@ export const HintOpenQuickMobile = at('quickMobile', hintTapped);
 /** @summary Check mobile quick-add for a product with no Rx: quantity and the pinned buttons only. */
 export const AccessoryQuickMobile = at('quickMobile', accessoryStory);
 
-/** @summary The desktop product page's buy box beside the gallery: six chips a row, grids side by side, "Số lượng" (1095:26210). */
+/** @summary The desktop product page's buy box beside the gallery: no power chosen, six chips a row, grids side by side, "Số lượng" (1095:26210). */
 export const PairPageDesktop = at('pageDesktop', pairInEveryColumn);
 /** @summary Check the desktop page after "Mua theo chiếc": one six-a-row grid under the switch. */
 export const SinglePageDesktop = at('pageDesktop', single);
@@ -181,7 +183,7 @@ export const DisabledChipsPageDesktop = at('pageDesktop', disabledChips);
 /** @summary Check the hint centred over its icon on the desktop page, opened by a mouse pointer. */
 export const HintOpenPageDesktop = at('pageDesktop', hintOpen);
 
-/** @summary The mobile product page's buy box under the Gift Box: grids stacked, six a row (1129:2463). */
+/** @summary The mobile product page's buy box under the Gift Box: no power chosen, grids stacked, six a row (1129:2463). */
 export const PairPageMobile = at('pageMobile', pair);
 /** @summary Check the mobile page after "Mua theo chiếc": one grid, label stays "Số lượng". */
 export const SinglePageMobile = at('pageMobile', single);
@@ -191,14 +193,3 @@ export const SavedPowerPageMobile = at('pageMobile', savedPower);
 export const DisabledChipsPageMobile = at('pageMobile', disabledChips);
 /** @summary Check the hint a tap opens on the mobile page, left-aligned to the link. */
 export const HintOpenPageMobile = at('pageMobile', hintTapped);
-
-/** @summary The "Chọn độ cận" sheet the mobile bar opens: grids stacked, "Mua ngay" and "Thêm vào giỏ" pinned (1129:4497). */
-export const PairSheet = at('sheet', pair);
-/** @summary Check the sheet after "Mua theo chiếc", with the page's choice carried in. */
-export const SingleSheet = at('sheet', single);
-/** @summary Check the sheet for a returning shopper: the saved powers already picked. */
-export const SavedPowerSheet = at('sheet', savedPower);
-/** @summary Check how the sheet draws powers the read cannot sell now, above the pinned buttons. */
-export const DisabledChipsSheet = at('sheet', disabledChips);
-/** @summary Check the hint a tap opens inside the sheet. */
-export const HintOpenSheet = at('sheet', hintTapped);

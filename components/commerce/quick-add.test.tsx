@@ -40,6 +40,9 @@ const renderCard = (locale: Locale = 'en') =>
 const open = (locale: Locale = 'en') =>
   userEvent.click(screen.getByRole('button', { name: `${getDictionary(locale).common.addToCart} ${product.name}` }));
 const quickAdd = (locale: Locale = 'en') => screen.getByRole('dialog', { name: getDictionary(locale).quickAdd.title });
+/** Chooses one power, by its chip, in the open quick-add's grid of this name. */
+const pick = (grid: string, power: string) =>
+  userEvent.click(within(within(quickAdd()).getByRole('group', { name: grid })).getByRole('button', { name: power }));
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
 beforeEach(() => {
@@ -113,7 +116,8 @@ describe.each([
   it('adds the line at the tap, closes and opens no drawer', async () => {
     renderCard();
     await open();
-    await userEvent.click(within(screen.getByRole('group', { name: dict.rx.leftGrid })).getByRole('button', { name: '2.5' }));
+    await pick(dict.rx.leftGrid, '2.5');
+    await pick(dict.rx.rightGrid, '0');
     await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.addToCart }));
     expect(useCartStore.getState().lines).toEqual([
       expect.objectContaining({ variantId: 'v1', purchaseUnit: 'pair', rx: { sameBothEyes: false, left: { sph: -2.5 }, right: { sph: 0 } } }),
@@ -121,6 +125,17 @@ describe.each([
     await gone();
     // Nothing can fly here (no cart icon), so the badge and the toast show at once.
     expect(toasts()).toEqual([{ tone: 'success', message: 'Added Mocha Brown (L 2.5 · R 0) to your cart' }]);
+  });
+
+  it.each(['addToCart', 'buyNow'] as const)('stays open and asks for the powers when "%s" is pressed with none chosen', async (name) => {
+    renderCard();
+    await open();
+    expect(within(quickAdd()).queryAllByRole('button', { pressed: true }).map((b) => b.textContent)).not.toContain('0');
+    await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common[name] }));
+    expect(toasts()).toEqual([{ tone: 'neutral', message: dict.pdp.needsRx }]);
+    expect(quickAdd()).not.toHaveAttribute('data-closed');
+    expect(useCartStore.getState()).toMatchObject({ lines: [], buyNowLine: null });
+    expect(push).not.toHaveBeenCalled();
   });
 
   const detailsName = dict.collection.card.details;
@@ -142,6 +157,8 @@ describe.each([
     it('toasts the added lens once, when its picture has landed', async () => {
       renderCard();
       await open();
+      await pick(dict.rx.leftGrid, '0');
+      await pick(dict.rx.rightGrid, '0');
       await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.addToCart }));
       await gone();
       expect(flight.animate).toHaveBeenCalled();
@@ -157,8 +174,8 @@ describe.each([
       renderCard();
       await open();
       await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.pdp.unitOptions[unit] }));
-      const [grid] = within(quickAdd()).getAllByRole('group', { name: unit === 'pair' ? dict.rx.leftGrid : dict.rx.power });
-      await userEvent.click(within(grid).getByRole('button', { name: '2.5' }));
+      await pick(unit === 'pair' ? dict.rx.leftGrid : dict.rx.power, '2.5');
+      if (unit === 'pair') await pick(dict.rx.rightGrid, '0');
       await userEvent.click(within(quickAdd()).getByRole('button', { name: dict.common.buyNow }));
       expect(push.mock.calls).toEqual([['/en/checkout']]);
       expect(useCartStore.getState().buyNowLine).toMatchObject({

@@ -11,7 +11,6 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from 
 import { buttonVariants } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { AddToCart } from './add-to-cart';
-import type { BuyBoxState } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { useDesktop } from './use-desktop';
 import { cn } from '@/lib/utils/cn';
@@ -90,7 +89,7 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
   const step = (by: number) => setActive((i) => (i + by + images.length) % images.length);
 
   return (
-    <div className="flex max-h-[calc(100dvh-4rem)] gap-10 overflow-y-auto rounded-3xl p-8">
+    <div className="flex max-h-[calc(100dvh-4rem)] gap-10 overflow-y-auto scroll-smooth rounded-3xl p-8">
       <div className="flex w-[400px] shrink-0 flex-col gap-2">
         <div ref={picture} className="relative aspect-square overflow-hidden rounded-3xl bg-muted">
           {images[active] ? <FadeImage src={images[active]} alt={product.name} fill sizes="400px" className="object-cover" /> : null}
@@ -147,21 +146,12 @@ function DesktopBody({ product, locale, dict, onClose }: BodyProps) {
   );
 }
 
-/**
- * 1127:1444: a small picture beside the name, price, spec line and "Chi tiết"; then the buy box, its
- * buttons pinned. The product page's "Chọn độ cận" sheet (1129:4497) is the same body with the page's
- * shared choice and no "Chi tiết" (spec #384).
- *
- * @summary Mobile quick-add's body, and the "Chọn độ cận" sheet's with `box`; open it through `QuickAdd` or `ProductBuyBox`.
- */
-export function MobileBody({ product, locale, dict, onClose, box }: BodyProps & {
-  /** The product page's buy box state. With it this is that page's "Chọn độ cận" sheet; without it, quick-add. */
-  box?: BuyBoxState;
-}) {
+/** 1127:1444: a small picture beside the name, price, spec line and "Chi tiết"; then the buy box, its buttons pinned. */
+function MobileBody({ product, locale, dict, onClose }: BodyProps) {
   const picture = useRef<HTMLDivElement>(null);
   const variant = product.variants[0];
   return (
-    <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-4">
+    <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain scroll-smooth px-4">
       <div className="flex items-start gap-3">
         <div ref={picture} className="relative size-[88px] shrink-0 overflow-hidden rounded-xl bg-muted">
           {product.images[0] ? <FadeImage src={product.images[0]} alt="" fill sizes="88px" className="object-cover" /> : null}
@@ -173,18 +163,17 @@ export function MobileBody({ product, locale, dict, onClose, box }: BodyProps & 
             {product.requiresRx ? <span className="text-body-12 text-neutral-3">{dict.pdp.perUnit.single}</span> : null}
           </div>
           <p className="text-body-12 text-neutral-3">{buyBoxSpecLine(product, dict, locale)}</p>
-          {box ? null : <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
+          <Link href={`/${locale}/product/${product.slug}`} onClick={onClose} className="flex items-center gap-1 self-start text-body-14 text-blue">
             {dict.collection.card.details}
             <ChevronRight aria-hidden className="size-6" />
-          </Link>}
+          </Link>
         </div>
       </div>
       <AddToCart
         product={product}
         locale={locale}
         dict={dict}
-        placement={box ? 'sheet' : 'quickMobile'}
-        box={box}
+        placement="quickMobile"
         flyFrom={() => picture.current?.querySelector('img') ?? null}
         onDone={onClose}
       />

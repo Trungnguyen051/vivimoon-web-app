@@ -78,6 +78,8 @@ const DELETED_NAMES = [
   'knowledgeIndexLayout', 'articleDateline', 'ArticleCards', 'article-cards',
   // The designer's answers (#311): the Knowledge list's own Makeup Looks section, now the VIVIMOON TV carousel, and the "Đã thanh toán" step.
   'MakeupLooks', 'makeupLookSchema', 'paidStep',
+  // The phone's "Chọn độ cận" sheet (designer answer 18): the product page's bar acts on the page's own buy box everywhere.
+  'PowerSheet',
 ];
 
 /** Each answers 404: no `route.ts` resolves it. Sample values stand in for the dynamic segments. */

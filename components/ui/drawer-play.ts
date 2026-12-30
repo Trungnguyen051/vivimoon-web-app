@@ -4,7 +4,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * One finger on `target`, moved by `x` and `y` px in about `ms`, then lifted. The browser does not scroll for a finger made in a
- * script, so set `scrollTop` first to stand for a list that was scrolled.
+ * script, so scroll it first to stand for a list that was scrolled.
  */
 export async function dragFinger(target: Element, { x = 0, y = 0, ms = 160 }) {
   const box = target.getBoundingClientRect();
@@ -48,10 +48,11 @@ export async function scrollsBeforeItCloses(sheet: HTMLElement, opener: HTMLElem
   const scrolls = (el: Element) => getComputedStyle(el).overflowY === 'auto' && el.scrollHeight - el.clientHeight > 40;
   const list = [...sheet.querySelectorAll<HTMLElement>('*')].find(scrolls)!;
   await expect(list, 'the sheet has nothing to scroll').toBeDefined();
-  list.scrollTop = (list.scrollHeight - list.clientHeight) / 2;
+  // At once: a list may scroll smoothly (quick-add's).
+  list.scrollTo({ top: (list.scrollHeight - list.clientHeight) / 2, behavior: 'instant' });
   await dragFinger(list, { y: 240 });
   await staysOpen(sheet);
-  list.scrollTop = 0;
+  list.scrollTo({ top: 0, behavior: 'instant' });
   await dragFinger(list, { y: 240 });
   await waitFor(() => expect(sheet).not.toBeInTheDocument());
   await waitFor(() => expect(opener).toHaveFocus());

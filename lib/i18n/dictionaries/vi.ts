@@ -153,8 +153,9 @@ export const vi: Dictionary = {
     buyAs: 'Mua theo',
     unitOptions: { single: 'Mua theo chiếc', pair: 'Mua theo đôi' },
     perUnit: { single: '/ chiếc' },
-    // Sheet "Chọn độ cận" trên điện thoại và toast sau mỗi lần "Thêm vào giỏ" (#390, #536); độ cận viết như chip.
-    chooseRx: 'Chọn độ cận',
+    /** Toast khi bấm "Mua ngay" hoặc "Thêm vào giỏ" mà chưa chọn đủ độ cận (designer answer 18). */
+    needsRx: 'Vui lòng chọn độ cận để thêm sản phẩm vào giỏ hàng',
+    // Toast sau mỗi lần "Thêm vào giỏ" (#390, #536); độ cận viết như chip.
     added: { pair: 'Đã thêm {name} (L {left} · R {right}) vào giỏ', single: 'Đã thêm {name} ({power}) vào giỏ', accessory: 'Đã thêm {name} vào giỏ' },
     sold: 'Đã bán {n}', allLenses: 'Tất cả mẫu lens',
     faq: { title: 'Lens này có êm không?' },

@@ -93,6 +93,9 @@ it.each([
     expect.soft(sent('view_item').items[0]).not.toHaveProperty('item_variant');
     if (product === sandkiss) await userEvent.click(screen.getByRole('button', { name: dict.pdp.unitOptions.single }));
     else for (let n = 1; n < pairs; n++) await userEvent.click(screen.getByRole('button', { name: dict.common.increaseQty }));
+    for (const name of product === sandkiss ? [dict.rx.power] : [dict.rx.leftGrid, dict.rx.rightGrid]) {
+      await userEvent.click(within(screen.getByRole('group', { name })).getByRole('button', { name: '0' }));
+    }
     await userEvent.click(screen.getByRole('button', { name: dict.common.addToCart }));
     expect.soft(sent('add_to_cart')).toMatchObject({ value: bought[i].price * bought[i].quantity, items: [bought[i]] });
     cleanup();

@@ -23,8 +23,8 @@ export function DrawerTrigger(props: DrawerPrimitive.Trigger.Props) {
 }
 
 /**
- * The panel, its handle, its X and the dimmed page. The X sits 19px down; a sheet whose title sits elsewhere (1129:4497,
- * 1135:9691) moves it with `[--drawer-x-top:…]` in `className`.
+ * The panel, its handle, its X and the dimmed page. The X sits 19px down; a sheet whose title sits elsewhere
+ * (1135:9691) moves it with `[--drawer-x-top:…]` in `className`.
  *
  * @summary The bottom sheet's panel, with its handle and its X.
  */

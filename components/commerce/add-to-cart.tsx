@@ -6,7 +6,7 @@ import type { Locale } from '@/lib/i18n/config';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { Plus } from '@untitledui/icons';
 import { PLACEMENTS, RxSelector, type BuyBoxPlacement } from './rx-selector';
-import { lineRx, useBuyBox, type BuyBoxState } from './use-buy-box';
+import { lineRx, useBuyBox } from './use-buy-box';
 import { PriceTag } from './price-tag';
 import { QuantityStepper } from './quantity-stepper';
 import { Button } from '@/components/ui/button';
@@ -38,55 +38,33 @@ function addedMessage({ name, rx }: CartLine, added: Dictionary['pdp']['added'])
  * quantity and the buttons, drawn as `placement`'s frame draws them. The line always uses the
  * product's first variant. An accessory (no Rx) gets no unit switch and no chips. In every placement
  * "Thêm vào giỏ" ends with the success toast, once the badge shows the line (spec #526); the host sends none.
+ * With a power missing, both buttons only ask for it (designer answer 18).
  *
- * @summary The one purchase block of quick-add, the product page and its sheet; for the cart's own line edits use `CartLineItem`.
+ * @summary The one purchase block of quick-add and the product page; for the cart's own line edits use `CartLineItem`.
  */
 export function AddToCart({
-  product, locale, dict, placement, box: shared, children, flyFrom, onDone, offGrid,
+  product, locale, dict, placement, children, flyFrom, onDone,
 }: {
   product: Product; locale: Locale; dict: Dictionary;
   /** Which frame it follows: the quantity label, the chips per row and where the buttons sit. */
   placement: BuyBoxPlacement;
-  /** The state from `useBuyBox`, for a host that shares one choice (the product page with its sheet); absent, the buy box keeps its own. */
-  box?: BuyBoxState;
   /** What the frame draws between the price and the unit switch: desktop quick-add's spec line (1095:20870), the mobile product page's Gift Box. */
   children?: ReactNode;
   /** The picture "Thêm vào giỏ" flies to the cart from, read at the tap (spec #384); without one nothing flies. */
   flyFrom?: () => Element | null;
   /** Closes the dialog or sheet the buy box is in: called at the tap, after "Thêm vào giỏ" (its picture has taken off) and after "Mua ngay". */
   onDone?: () => void;
-  /**
-   * The phone's product page: what the sticky bar's buttons do while the power grid is not on
-   * screen (open the "Chọn độ cận" sheet, #390). Absent (desktop, quick-add, the sheet), the
-   * buttons always act on this buy box.
-   */
-  offGrid?: () => void;
 }) {
   const { add } = useCart();
   const { setBuyNowLine } = useBuyNow();
   const router = useRouter();
   const { track } = useAnalytics();
-  const own = useBuyBox(product.powers);
-  const box = shared ?? own;
+  const box = useBuyBox(product.powers);
   const variant = product.variants[0];
   const { quantityPerUnit, buttons, showsPrice, quantityRule } = PLACEMENTS[placement];
   const grid = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
-  /** Any part of the grid on screen counts (spec #384), above the bar fixed to the bottom (1129:4487). Measured at the tap. */
-  const gridOnScreen = () => {
-    const rect = grid.current?.getBoundingClientRect();
-    return !!rect && rect.bottom > 0 && rect.top < window.innerHeight - (bar.current?.offsetHeight ?? 0);
-  };
-  /** A bar button with the grid off screen opens the sheet instead of acting. */
-  const toSheet = () => {
-    if (!offGrid || !product.requiresRx || gridOnScreen()) return false;
-    offGrid();
-    return true;
-  };
 
   useEffect(() => {
-    // The sheet shows the page's lens again: the page's buy box has already reported the view.
-    if (placement === 'sheet') return;
     track({ name: 'view_item', params: { items: toGa4Items([{ product, price: product.variants[0].price }]) } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id]);
@@ -98,8 +76,15 @@ export function AddToCart({
   // Nothing on offer: every chip and both buttons are disabled (spec #384, not drawn).
   const blocked = product.requiresRx && !box.canBuy;
 
-  const buildLine = (): CartLine => {
+  /** The chosen line; with a power missing none, and the shopper is taken to the grids and asked for it (designer answer 18). */
+  const buildLine = (): CartLine | undefined => {
     const rx = unit ? lineRx(unit, box.left, box.right) : undefined;
+    if (unit && !rx) {
+      // No `behavior`: the page and quick-add's bodies scroll smoothly by CSS, which reduced motion turns off.
+      grid.current?.scrollIntoView({ block: 'center' });
+      showToast('neutral', dict.pdp.needsRx);
+      return undefined;
+    }
     return {
       lineKey: lineKey(variant.id, rx),
       productId: product.id, variantId: variant.id, name: product.name, sku: variant.sku,
@@ -135,8 +120,9 @@ export function AddToCart({
     return false;
   };
   const onAdd = () => {
-    if (pressedTwice() || toSheet()) return;
+    if (pressedTwice()) return;
     const line = buildLine();
+    if (!line) return;
     // No mini cart opens (spec #384): the picture flies to the header's cart, before quick-add closes.
     const landed = flyToCart(flyFrom?.() ?? null, () => add(line));
     trackAddToCart(line);
@@ -149,8 +135,9 @@ export function AddToCart({
   // touched, so it survives an abandoned or completed buy-now checkout
   // unchanged (app/[locale]/checkout/page.tsx). Nothing flies and no toast shows.
   const onBuyNow = () => {
-    if (pressedTwice() || toSheet()) return;
+    if (pressedTwice()) return;
     const line = buildLine();
+    if (!line) return;
     setBuyNowLine(line);
     trackAddToCart(line);
     router.push(`/${locale}/checkout`);
@@ -185,12 +172,11 @@ export function AddToCart({
           increaseLabel={dict.common.increaseQty}
         />
       </div>
-      {/* Mobile quick-add and the sheet pin their buttons to the bottom of the scrolling body; on the
+      {/* Mobile quick-add pins its buttons to the bottom of the scrolling body; on the
           phone's product page (the one `inline` placement) they are the bar fixed to the bottom,
           84px tall as 1129:4487 draws it plus the phone's safe area (`--buy-bar-height`), which the page
-          keeps free under its footer (`data-buy-bar`, app/globals.css) and `gridOnScreen` measures off the screen. */}
+          keeps free under its footer (`data-buy-bar`, app/globals.css). */}
       <div
-        ref={bar}
         data-buy-bar={buttons === 'inline' ? '' : undefined}
         className={cn(
           'flex gap-3.5',
