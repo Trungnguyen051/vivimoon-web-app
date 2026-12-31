@@ -5,6 +5,7 @@
 // number lands at the top of the list, and Back stands at the same place with nothing rising.
 // It asserts order and shape, never a time. `node scripts/tap-pages.mjs [address]` taps a site that already runs, a preview say.
 // `MINUTES=15` repeats the whole check that long, which is how a change to it is proven (`tap-repeat.yml`, docs/agents/checks.md).
+// `ONLY='Listing to page 2'` keeps the moves with that in their name, as a fault prints it before the browser.
 import { readFileSync } from 'node:fs';
 import * as playwright from 'playwright';
 import { signIn, startSite } from './site-pages.mjs';
@@ -594,16 +595,20 @@ const note = (where, faults) => faults.forEach((fault) => {
   failures.push(fault);
   console.log(`${where}: ${fault}`);
 });
+const only = process.env.ONLY ?? '';
+/** One visit, unless `ONLY` leaves its move out. */
+const visit = async (moveName, how, faultsIn) => {
+  if (!moveName.includes(only)) return;
+  visits++;
+  note(`${moveName}, ${how}`, await faultsIn());
+};
 try {
   const member = await signIn(site.base);
   await Promise.all(['chromium', 'webkit'].map(async (name) => {
     const browser = await playwright[name].launch();
     do {
       rounds[name]++;
-      await Promise.all(SIZES.map(async (viewport) => {
-        visits++;
-        note(`Search to Search, ${name}, ${viewport.width}`, await searchFaults(browser, site.base, viewport));
-      }));
+      await Promise.all(SIZES.map((viewport) => visit('Search to Search', `${name}, ${viewport.width}`, () => searchFaults(browser, site.base, viewport))));
       const checkAt = async (move, viewport) => {
         const checks = {
           'opened first': () => firstPageFaults(browser, site.base, viewport, move, member),
@@ -614,10 +619,7 @@ try {
           'tapped under reduced motion': () => faultsOf(browser, site.base, viewport, move, member, { isStill: true }),
         };
         const ways = Object.entries(checks).filter(([how]) => !move.isBrief || ['opened first', 'tapped from a little way down'].includes(how));
-        await Promise.all(ways.map(async ([how, check]) => {
-          visits++;
-          note(`${move.name}, ${name}, ${viewport.width}, ${how}`, await check());
-        }));
+        await Promise.all(ways.map(([how, check]) => visit(move.name, `${name}, ${viewport.width}, ${how}`, check)));
       };
       // A brief move at both widths at once: four pages a browser, fewer than a whole move opens at one width.
       for (const move of MOVES) {
@@ -626,17 +628,15 @@ try {
         else for (const viewport of sizes) await checkAt(move, viewport);
       }
       for (const viewport of SIZES) {
-        const visit = async (change, how, options) => {
-          visits++;
-          note(`${change.on ?? 'Listing'} to ${change.name}, ${name}, ${viewport.width}${how}`, await changeFaults(browser, site.base, viewport, change, member, options));
-        };
+        const visitChange = (change, how, options) => visit(`${change.on ?? 'Listing'} to ${change.name}`, `${name}, ${viewport.width}${how}`, () => changeFaults(browser, site.base, viewport, change, member, options));
         // The Listing's and Search's, then the rest: ten pages at once are too many for a browser.
         const isLater = ({ on }) => /account|articles/.test(on);
-        await Promise.all([...CHANGES.filter((change) => !isLater(change)).map((change) => visit(change, '')), visit(CHANGES[0], ', under reduced motion', { isStill: true })]);
-        await Promise.all(CHANGES.filter((change) => isLater(change) && (!change.isPhoneOnly || viewport.width < 1024)).map((change) => visit(change, '')));
+        await Promise.all([...CHANGES.filter((change) => !isLater(change)).map((change) => visitChange(change, '')), visitChange(CHANGES[0], ', under reduced motion', { isStill: true })]);
+        await Promise.all(CHANGES.filter((change) => isLater(change) && (!change.isPhoneOnly || viewport.width < 1024)).map((change) => visitChange(change, '')));
       }
-      await Promise.all(SIZES.map(async (viewport) => note(`Account Menu on Products Home, ${name}, ${viewport.width}`, await menuFaults(browser, site.base, viewport, member))));
-      note(`Account Menu to the account form, ${name}, 375`, await barFaults(browser, site.base, member));
+      await Promise.all(SIZES.map((viewport) => visit('Account Menu on Products Home', `${name}, ${viewport.width}`, () => menuFaults(browser, site.base, viewport, member))));
+      await visit('Account Menu to the account form', `${name}, 375`, () => barFaults(browser, site.base, member));
+      if (!visits) throw new Error(`ONLY='${only}' is in the name of no move`);
     } while (Date.now() < until);
     await browser.close();
   }));

@@ -38,6 +38,8 @@ const eslintConfig = defineConfig([
         { selector: "Property[key.value=/^\\(min-width:/]", message: "Use LG_UP from lib/utils/breakpoints." },
         { selector: "CallExpression[callee.property.name='matchMedia'] > Literal[value=/^\\(min-width:/]", message: "Use LG_UP from lib/utils/breakpoints." },
         { selector: "JSXAttribute[name.name='key'] > JSXExpressionContainer > MemberExpression[property.name=/^(href|title|label|text|question)$/]", message: "Key a repeated item on its id: content fields repeat." },
+        // `LinkCatcher` opens a click React did not hear as a page, which a file or an `/api` address is not (#623). Next's own rule does not see a file, nor an address with a variable in it.
+        { selector: "JSXOpeningElement[name.name='a']:has(JSXAttribute[name.name='href'] :matches(Literal[value=/^[/]/], TemplateElement:first-child[value.raw=/^[/]/])):not(:has(JSXAttribute[name.name='target']))", message: "Use Link; a file of ours needs target." },
       ],
     },
   },
