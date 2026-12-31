@@ -33,5 +33,5 @@ A front-end architecture choice the spec and ADRs leave open (a route, which pag
 
 - Make a worktree with `scripts/new-worktree.sh <branch>`: it gives the worktree its own copy of `node_modules`. A symlinked one fails the story tests ("Failed to fetch dynamically imported module").
 - Ports 3000, 6006 and 6007 are the owner's. A build uses ports made from its ticket number (ticket 329: 3329 and 6329).
-- One Storybook runs at a time across all sessions: start it through `scripts/suite-lock.sh`, with `SUITE_LOCK=$HOME/vivimoon-build-evidence/.suite.lock`.
+- One Storybook runs at a time across all sessions: start it through `scripts/suite-lock.sh`, with `SUITE_LOCK=$HOME/vivimoon-build-evidence/.suite.lock`. A build takes the same lock through `scripts/when-quiet.sh npm run build` ([checks](checks.md), "On this machine"), so stop your Storybook before you build.
 - Stop every server you started before you run tests, and again when you finish.

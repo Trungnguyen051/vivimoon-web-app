@@ -153,6 +153,7 @@ describe('guard-bash: the whole suites are CI’s', () => {
     'npm run test:visual -- --update',
     'npm run -s test:full',
     'SUITE_LOCK=/x scripts/suite-lock.sh npm run test:visual',
+    'scripts/when-quiet.sh npm run test:visual',
   ])('denies %s', (command) => {
     expect(check(command)).toMatch(/--project storybook <file>\.stories\.tsx/);
   });

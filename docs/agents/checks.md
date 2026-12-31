@@ -4,7 +4,7 @@ CI is the full gate. This machine runs little, so it stays free for builds. Deci
 
 ## On this machine
 
-Several sessions build here. Read `uptime` first: when the load is above the number of cores (`sysctl -n hw.ncpu`), run the checks one after another. A build never runs beside vitest (a load of 47 took three good tests over their 20 s limit).
+Several sessions build here. Read `uptime` first: when the load is above the number of cores (`sysctl -n hw.ncpu`), run the checks one after another. Below that, typecheck, lint and knip may run together; vitest starts after them. Start a build with `scripts/when-quiet.sh npm run build`: it waits until no vitest or other Next build runs, the load is below the number of cores and the suite lock is free (a running Storybook holds it). Start no vitest while a build runs either (a load of 47 took three good tests over their 20 s limit). After 5 minutes it exits 1 and prints "gave up" with the reason; you decide then.
 
 Run only:
 
