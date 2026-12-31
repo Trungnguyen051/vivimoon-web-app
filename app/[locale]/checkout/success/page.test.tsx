@@ -10,6 +10,7 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
 import { paymentMethodTypeSchema, paymentStatusSchema } from '@/lib/api/schemas/payments';
+import { dropSavedOrder, saveOrder } from '@/lib/checkout/saved-orders';
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/analytics/use-analytics', () => ({ useAnalytics: () => ({ track }) }));
@@ -147,6 +148,65 @@ describe.each(locales)('Success page (%s)', (locale) => {
       },
     });
     expect(JSON.stringify(track.mock.calls)).not.toMatch(new RegExp(`${CODE}|${voucher.code}`));
+  });
+
+  // The same lens in several orders of one tab: a line leaves the cart once, with the first of them whose success page shows (#569).
+  describe('with the same lens in an older order, unpaid', () => {
+    const other = { ...line, lineKey: 'l2', productId: 'p2', sku: 'S2' };
+    const place = (code: string, lines = [line], isBuyNow = false) =>
+      saveOrder({ orderId: code, order: { id: `id-${code}`, totals: TOTALS, lines: [] }, lines, isBuyNow, paymentMethod: 'qr' });
+    const pay = async (code: string) => {
+      cleanup();
+      order = { ...orderWith('qr', 'paid'), id: `id-${code}`, code };
+      render((await ask(`/${locale}/checkout/success?code=${code}`) as { page: React.ReactNode }).page);
+    };
+    const inCart = () => useCartStore.getState().lines.map((l) => l.lineKey);
+    const counted = () => track.mock.calls.map(([{ params }]) => [params.transaction_id, params.items.map((i: { item_id: string }) => i.item_id)]);
+    beforeEach(() => {
+      sessionStorage.clear();
+      useCartStore.setState({ lines: [line, other] });
+      place('VVM-A', [line, other]);
+    });
+
+    it.each([['VVM-B', 'VVM-A'], ['VVM-A', 'VVM-B']] as const)('keeps the lens added again after %s was paid when %s is paid too, and counts each with its own lines', async (first, second) => {
+      place('VVM-B');
+      await pay(first);
+      useCartStore.setState({ lines: [line] });
+      await pay(second);
+      expect(inCart()).toEqual(['l1']);
+      const items = { 'VVM-A': ['p1', 'p2'], 'VVM-B': ['p1'] };
+      expect(counted()).toEqual([first, second].map((code) => [`id-${code}`, items[code]]));
+      expect(sessionStorage.getItem('vivimoon-last-order')).toBeNull();
+    });
+
+    it('still takes out the lines no paid order took', async () => {
+      place('VVM-B');
+      await pay('VVM-B');
+      expect(inCart()).toEqual(['l2']);
+      await pay('VVM-A');
+      expect(inCart()).toEqual([]);
+    });
+
+    it('takes the lens added again with the order placed for it, though an older one is paid in between', async () => {
+      place('VVM-B');
+      await pay('VVM-B');
+      useCartStore.setState({ lines: [line] });
+      place('VVM-C');
+      await pay('VVM-A');
+      expect(inCart()).toEqual(['l1']);
+      await pay('VVM-C');
+      expect(inCart()).toEqual([]);
+    });
+
+    it.each([
+      ['a buy-now order is paid', async () => { place('VVM-B', [line], true); await pay('VVM-B'); }],
+      ['a newer order is cancelled', async () => { place('VVM-B'); dropSavedOrder('VVM-B'); }],
+    ])('takes them all out when %s: that took nothing from the cart', async (_, between) => {
+      await between();
+      expect(inCart()).toEqual(['l1', 'l2']);
+      await pay('VVM-A');
+      expect(inCart()).toEqual([]);
+    });
   });
 
   // Left in an open tab: checkout wrote the whole total, shipping included, as `value`.

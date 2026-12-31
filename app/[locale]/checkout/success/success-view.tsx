@@ -14,7 +14,7 @@ import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items, shippingPaid } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 import { productListPath } from '@/lib/products/listing-url';
-import { dropSavedOrder, savedOrders } from '@/lib/checkout/saved-orders';
+import { dropSavedOrder, markLinesTaken, savedOrders } from '@/lib/checkout/saved-orders';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import checkDesktop from '@/assets/success/check-desktop.svg';
@@ -88,9 +88,11 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
     }
     dropSavedOrder(placed.orderId);
     // A buy-now order never drew from the real cart (spec §10). Only the lines this order was placed with
-    // leave the cart; unticked ones stay (GLOSSARY.md "Cart Line").
+    // leave the cart; unticked ones stay (GLOSSARY.md "Cart Line"), and so does one another order already took.
     if (!placed.isBuyNow) {
-      removeLines(placed.lines.map((l) => l.lineKey));
+      const lineKeys = placed.lines.filter((l) => !l.taken).map((l) => l.lineKey);
+      removeLines(lineKeys);
+      markLinesTaken(lineKeys);
       setVoucherCode(undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
