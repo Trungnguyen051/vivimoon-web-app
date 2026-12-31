@@ -1,6 +1,6 @@
-// Interrupts a shopper of the built app (`npm run build` first): a reload, a second tab, another member, an answer that comes late.
-// Each step is a bug the test sweep of 28 Dec 2026 found (`B1` to `B21`), and looks at where things end up. It holds answers back on purpose
-// and never waits a fixed time. `node scripts/interrupted-pages.mjs [address]` checks a site that already runs.
+// Interrupts a shopper of the built app (`npm run build` first): a reload, a second tab, another member, an answer that comes late, a second tap.
+// Each step is a bug the test sweep of 28 Dec 2026 found (`B1` to `B21`) or an issue's, by its number, and looks at where things end up. It holds answers back on purpose
+// (or taps the moment the page asks for its picture) and never waits a fixed time. `node scripts/interrupted-pages.mjs [address]` checks a site that already runs.
 // `MINUTES=15` repeats it that long, which is how a change to it is proven (`tap-repeat.yml`, docs/agents/checks.md).
 import * as playwright from 'playwright';
 import { MEMBER, signIn, startSite } from './site-pages.mjs';
@@ -65,6 +65,34 @@ const settled = (page) => page.evaluate(async () => {
   await (await fetch('/api/auth/session')).json();
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 });
+
+/** Taps the second link in the gap after React has asked for the picture of the page and before it draws the next one. */
+async function tapTwice(page, first, second) {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await until('the second link', () => isShown(second));
+  const aim = await second.getAttribute('href');
+  await second.evaluate((link) => {
+    window.isSameDocument = true;
+    // From the first tap on: a page still arriving asks for a picture of its own.
+    addEventListener('click', () => {
+      const start = document.startViewTransition;
+      document.startViewTransition = function (change) {
+        document.startViewTransition = start;
+        // Once React has let go, and still before the browser calls it back.
+        queueMicrotask(() => { window.isTappedTwice = link.isConnected; if (link.isConnected) link.click(); });
+        return start.call(this, change);
+      };
+    }, { capture: true, once: true });
+  });
+  await tap(first, 'the first link');
+  await until('the second tap', () => page.evaluate(() => window.isTappedTwice || !window.isSameDocument));
+  await until('the page of the second tap', async () => new URL(page.url()).pathname === aim && await isShown(page.locator('main h1')));
+  await settled(page);
+  if (errors.length) return `page error: ${errors.join(', ')}`;
+  if (!await page.evaluate(() => window.isSameDocument)) return 'the browser loaded a whole new page';
+  return new URL(page.url()).pathname !== aim && `the visit ended on ${page.url()}`;
+}
 
 const heartOf = (page, lens) => page.locator('main').getByRole('button', { name: `Thêm ${lens} vào yêu thích` });
 const isRed = (page, lens) => shown(heartOf(page, lens)).evaluate((heart) => heart.ariaPressed === 'true', undefined, { timeout: 1000 });
@@ -269,6 +297,25 @@ const STEPS = [
       await settled(page);
       const stands = await row.evaluate((nav) => nav.scrollLeft);
       return stands !== swiped && `the row was swiped to ${swiped} and stands at ${stands}`;
+    },
+  },
+  {
+    // While the browser takes its picture of the old page, React hears no tap at all (#623).
+    name: '#623, a second row of the Account Menu tapped as the first page comes', member: MEMBER.identifier,
+    async run({ page, base }) {
+      await page.goto(`${base}/vi/account/profile`);
+      await tap(page.locator('header').getByRole('button', { name: 'Tài khoản của tôi' }), 'the account button');
+      const row = (name) => page.getByRole('dialog').locator(`a[href="/vi/account/${name}"]`);
+      return tapTwice(page, row('orders'), row('vouchers'));
+    },
+  },
+  {
+    // The second card leaves with the list, before anybody could tap it again.
+    name: '#623, a second lens tapped as the first one opens',
+    async run({ page, base }) {
+      await page.goto(base + LIST);
+      const lens = (slug) => page.locator(`main a[href="/vi/product/${slug}"]`).first();
+      return tapTwice(page, lens('savage-gray'), lens('sandkiss'));
     },
   },
 ];
