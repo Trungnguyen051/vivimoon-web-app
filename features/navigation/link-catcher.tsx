@@ -1,4 +1,5 @@
 'use client';
+// After a Next upgrade, take `LinkCatcher` out of the locale layout and run the `#623` steps (`ONLY`, docs/agents/checks.md): green means delete it.
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { isPlainClick } from '@/lib/utils/plain-click';

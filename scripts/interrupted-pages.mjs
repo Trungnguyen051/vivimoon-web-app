@@ -2,6 +2,7 @@
 // Each step is a bug the test sweep of 28 Dec 2026 found (`B1` to `B21`) or an issue's, by its number, and looks at where things end up. It holds answers back on purpose
 // (or taps the moment the page asks for its picture) and never waits a fixed time. `node scripts/interrupted-pages.mjs [address]` checks a site that already runs.
 // `MINUTES=15` repeats it that long, which is how a change to it is proven (`tap-repeat.yml`, docs/agents/checks.md).
+// `ONLY='#623'` keeps the steps with that in their name.
 import * as playwright from 'playwright';
 import { MEMBER, signIn, startSite } from './site-pages.mjs';
 
@@ -303,8 +304,16 @@ const STEPS = [
     // While the browser takes its picture of the old page, React hears no tap at all (#623).
     name: '#623, a second row of the Account Menu tapped as the first page comes', member: MEMBER.identifier,
     async run({ page, base }) {
+      const read = [];
+      page.on('requestfinished', (request) => { if (!request.headers()['next-router-segment-prefetch']) read.push(new URL(request.url()).pathname); });
       await page.goto(`${base}/vi/account/profile`);
+      // Before the site knows the member the button does nothing.
+      await until('the answer who is signed in', async () => read.includes('/api/auth/session'));
+      await settled(page);
       await tap(page.locator('header').getByRole('button', { name: 'Tài khoản của tôi' }), 'the account button');
+      // A page not read ahead comes after the menu has gone, and its rows with it: nothing is left to tap twice.
+      await until('the first page, read ahead', async () => read.includes('/vi/account/orders'));
+      await settled(page);
       const row = (name) => page.getByRole('dialog').locator(`a[href="/vi/account/${name}"]`);
       return tapTwice(page, row('orders'), row('vouchers'));
     },
@@ -342,6 +351,9 @@ async function faultOf(step, browser, engine, base) {
   }
 }
 
+const only = process.env.ONLY ?? '';
+const chosen = STEPS.filter(({ name }) => name.includes(only));
+if (!chosen.length) throw new Error(`ONLY='${only}' is in the name of no step`);
 const site = process.argv[2] ? { base: process.argv[2] } : await startSite(process.env.PORT ?? '3933');
 const rounds = { chromium: 0, webkit: 0 };
 const start = Date.now(), minutes = Number(process.env.MINUTES ?? 0);
@@ -349,11 +361,12 @@ let faults = 0, steps = 0;
 try {
   // One step at a time in each browser: a page that has to share its machine loads slowly.
   await Promise.all(Object.keys(ENGINES).map(async (engine) => {
+    const mine = chosen.filter((step) => !step.isChromiumOnly || engine === 'chromium');
+    if (!mine.length) return;
     const browser = await playwright[engine].launch();
     do {
       rounds[engine]++;
-      for (const step of STEPS) {
-        if (step.isChromiumOnly && engine !== 'chromium') continue;
+      for (const step of mine) {
         steps++;
         const fault = await faultOf(step, browser, engine, site.base);
         if (!fault) continue;
