@@ -597,10 +597,10 @@ const note = (where, faults) => faults.forEach((fault) => {
 });
 const only = process.env.ONLY ?? '';
 /** One visit, unless `ONLY` leaves its move out. */
-const visit = async (move, how, faultsIn) => {
-  if (!move.includes(only)) return;
+const visit = async (moveName, how, faultsIn) => {
+  if (!moveName.includes(only)) return;
   visits++;
-  note(`${move}, ${how}`, await faultsIn());
+  note(`${moveName}, ${how}`, await faultsIn());
 };
 try {
   const member = await signIn(site.base);
