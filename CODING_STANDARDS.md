@@ -15,6 +15,7 @@ The rules `mattpocock-skills:code-review` holds a diff to. Each rule is one line
 - Every cart line a caller asks about is rendered, from `lines` or from `unavailableLines`. (ADR-0012)
 - Cart mutations gate on the store's `hydrated` flag. (ADR-0008)
 - A field that feeds `lineKey()` ships in the schema before its UI does, so persisted carts keep their keys. (ADR-0004)
+- A line key names a lens and its powers, not one adding of it: a key kept outside the cart (a saved order, an open page) may meet a line added later. Code that acts on a kept key says how it knows the line is the same one. (#562, #569)
 
 ## Derived values
 
