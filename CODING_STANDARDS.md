@@ -84,6 +84,7 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 - A test's expectation covers every item its acceptance criterion names, the ones the code misses included. Work left to another ticket is named in that ticket's text. (#332, #338)
 - A test deleted with a removed feature takes only that feature's checks with it: an assertion about something that stays (a pinned button, a picture's size) moves to a test that stays. (#646)
 - A test that asserts a text is absent looks for a whole key or a planted value, long enough that a random id cannot hold it. (#564)
+- A test that something is left alone (a cart not emptied, an event not sent) gets its data from the code that writes it in the app, and goes red when the guard it names is removed. A change to a stored shape checks every such test that writes that shape by hand. (#651)
 
 ## TypeScript and schemas
 
@@ -108,3 +109,4 @@ Storybook's "Best practices for using Storybook with AI" (docs/ai/best-practices
 ## Vocabulary
 
 - Names in code, tests and copy use the `GLOSSARY.md` term. Wire names that mirror the upstream API keep the upstream spelling. (ADR-0017)
+- A comment that says what other code does is true of that code today: the reviewer opens it. (#658)

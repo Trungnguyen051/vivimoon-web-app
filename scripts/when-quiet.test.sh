@@ -50,5 +50,33 @@ wait "$pid"; pid=''
 lockf -k "$dir/lock" sleep 4 & sleep 1
 quiet echo never; [ $? -eq 1 ] || fail "a held lock should exit 1"
 wait
+
+# A waiter on a busy Mac leaves the lock free for the others.
+free() { lockf -s -k -t 0 "$dir/lock" true; }
+echo 8.00 > "$dir/load"
+WHEN_QUIET_TIMEOUT=3 quiet echo never & sleep 1
+free || fail "a waiter on a busy Mac holds the lock"
+wait
+# It was quiet when the waiter queued for the lock and busy when it got it: it lets go, and runs once it is quiet again.
+echo 7.99 > "$dir/load"
+lockf -k "$dir/lock" sleep 2 & sleep 1
+WHEN_QUIET_TIMEOUT=15 quiet echo ran > "$dir/out" & waiter=$!
+sleep 0.5; echo 8.00 > "$dir/load"; sleep 2
+[ ! -s "$dir/out" ] || fail "ran on a Mac that got busy while it queued"
+free || fail "kept the lock on a Mac that got busy while it queued"
+echo 7.99 > "$dir/load"
+wait "$waiter" || fail "gave up after it let go: $(cat "$dir/err")"
+[ "$(cat "$dir/out")" = ran ] || fail "did not run after it let go: $(cat "$dir/out")"
+# One that was stopped while it queued for the lock does not run its command later.
+echo 7.99 > "$dir/load"; rm -f "$dir/out"
+lockf -k "$dir/lock" sleep 3 & sleep 1
+WHEN_QUIET_TIMEOUT=15 "$here/when-quiet.sh" sh -c 'echo ran > "$1"' - "$dir/out" 2>/dev/null & waiter=$!
+sleep 1; { kill "$waiter"; wait; } 2>/dev/null; sleep 0.5
+[ ! -e "$dir/out" ] || fail "ran after it was stopped"
+# A command that ran is never run again, whatever it exits with.
+for code in 75 76; do
+  rm -f "$dir/out"; quiet sh -c 'echo ran >> "$1"; exit "$2"' - "$dir/out" "$code"; [ $? -eq "$code" ] || fail "exit code $code lost"
+  [ "$(cat "$dir/out")" = ran ] || fail "ran more than once after exit $code"
+done
 "$here/when-quiet.sh" 2>/dev/null; [ $? -eq 2 ] || fail "no command should exit 2"
 echo "when-quiet: ok"

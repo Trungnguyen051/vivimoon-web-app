@@ -18,6 +18,7 @@ export async function fetchViaSelf(path: string): Promise<Response> {
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `http://127.0.0.1:${process.env.PORT ?? 3000}`);
   const cookieHeader = (await cookies()).getAll().map((c) => `${c.name}=${c.value}`).join('; ');
 
+  // eslint-disable-next-line no-restricted-globals -- Runs on the server only: nobody types there.
   return fetch(`${origin}${path}`, {
     headers: { cookie: cookieHeader },
     cache: 'no-store',

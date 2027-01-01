@@ -37,6 +37,7 @@ export async function apiRequest<T>(
 ): Promise<ApiResult<T>> {
   const { body, headers, ...rest } = init;
   try {
+    // eslint-disable-next-line no-restricted-globals -- This is apiRequest, the browser's only fetch.
     const json: unknown = await fetch(path, {
       ...rest,
       credentials: 'same-origin', // the session cookie rides on this

@@ -1,8 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   // Storybook's stand-in for `node:crypto`: `.storybook/main.ts` aliases it by a path knip cannot follow.
-  // `picture-sheets.mjs` is started by hand (docs/agents/checks.md).
-  "entry": [".storybook/node-crypto.ts", "scripts/picture-sheets.mjs"],
+  // `picture-sheets.mjs` and `measure-656.mjs` are started by hand (docs/agents/checks.md).
+  "entry": [".storybook/node-crypto.ts", "scripts/picture-sheets.mjs", "scripts/measure-656.mjs"],
   // An `export` that only its own file uses is not dead code.
   "ignoreExportsUsedInFile": true,
   "ignoreIssues": {

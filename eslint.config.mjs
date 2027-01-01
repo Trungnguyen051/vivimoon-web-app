@@ -3,6 +3,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 const STORAGE = "Use deviceStorage or visitStorage from lib/utils/browser-storage, or sessionFlag from features/session.";
+const FETCH = "In the browser use apiRequest: an answer from a raw fetch can wipe what is being typed (#658). On the server use fetchViaSelf or upstreamFetch.";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -48,8 +49,8 @@ const eslintConfig = defineConfig([
     files: ["components/**", "features/**", "app/**", "lib/**"],
     ignores: ["lib/utils/browser-storage.ts", "**/*.test.{ts,tsx}", "**/*.stories.tsx"],
     rules: {
-      "no-restricted-globals": ["error", ...["localStorage", "sessionStorage"].map((name) => ({ name, message: STORAGE }))],
-      "no-restricted-properties": ["error", ...["window", "globalThis", "self"].flatMap((object) => ["localStorage", "sessionStorage"].map((property) => ({ object, property, message: STORAGE })))],
+      "no-restricted-globals": ["error", ...["localStorage", "sessionStorage"].map((name) => ({ name, message: STORAGE })), { name: "fetch", message: FETCH }],
+      "no-restricted-properties": ["error", ...["window", "globalThis", "self"].flatMap((object) => [...["localStorage", "sessionStorage"].map((property) => ({ object, property, message: STORAGE })), { object, property: "fetch", message: FETCH }])],
     },
   },
   {

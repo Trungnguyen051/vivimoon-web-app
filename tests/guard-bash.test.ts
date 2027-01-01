@@ -152,6 +152,8 @@ describe('guard-bash: the whole suites are CI’s', () => {
     'npm run test:visual',
     'npm run test:visual -- --update',
     'npm run -s test:full',
+    'npm --prefix /repo/.claude/worktrees/w test',
+    'npm test --prefix /repo/.claude/worktrees/w',
     'SUITE_LOCK=/x scripts/suite-lock.sh npm run test:visual',
     'scripts/when-quiet.sh npm run test:visual',
   ])('denies %s', (command) => {
@@ -166,8 +168,9 @@ describe('guard-bash: the whole suites are CI’s', () => {
     'npx vitest related --project unit lib/utils/format.ts',
     'npx vitest run --project unit --reporter dot components/kit',
     'npx vitest --version',
-    'npm test -- --changed origin/master',
     'npm test -- cart',
+    'npm --prefix /repo/.claude/worktrees/w test -- cart',
+    'npm --prefix /repo/.claude/worktrees/w run build',
     'npm test tests/motion.test.ts',
     'npm run test:contract',
     'npm run typecheck && npm run lint',
@@ -179,6 +182,34 @@ describe('guard-bash: the whole suites are CI’s', () => {
     'npm run test:visual -- --shard=1/4',
     'scripts/accept-pictures.sh 77',
     'scripts/ci-run.sh chore/x',
+  ])('passes %s', (command) => {
+    expect(check(command)).toBeNull();
+  });
+});
+
+describe('guard-bash: a unit run with --changed waits for a quiet Mac', () => {
+  it.each([
+    'npm test -- --changed origin/master',
+    'npm test -- --changed=origin/master > out.txt 2>&1',
+    'cd x && npm run test -- --changed',
+    'npx vitest run --project unit --changed origin/master',
+    'SUITE_LOCK=/x scripts/suite-lock.sh npm test -- --changed origin/master',
+    './scripts/suite-lock.sh npm test -- --changed origin/master',
+    "bash -c 'npm test -- --changed origin/master'",
+    'npm --prefix /repo/.claude/worktrees/w test -- --changed origin/master',
+    'npm -C /repo/.claude/worktrees/w run test -- --changed',
+    'scripts/when-quiet.sh npm run build && npm test -- --changed origin/master',
+  ])('denies %s', (command) => {
+    expect(check(command)).toContain('scripts/when-quiet.sh npm test -- --changed origin/master');
+  });
+
+  it.each([
+    'scripts/when-quiet.sh npm test -- --changed origin/master',
+    'WHEN_QUIET_TIMEOUT=2400 ./scripts/when-quiet.sh npx vitest run --project unit --changed origin/master > out.txt',
+    "scripts/when-quiet.sh sh -c 'npm run build && npm test -- --changed origin/master'",
+    'npx vitest run --project unit tests/guard-bash.test.ts',
+    // Counts the files and runs none.
+    'npx vitest list --project unit --filesOnly --changed origin/master | wc -l',
   ])('passes %s', (command) => {
     expect(check(command)).toBeNull();
   });
