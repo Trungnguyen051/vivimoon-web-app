@@ -218,7 +218,7 @@ describe('cartReducer — ticked lines (GLOSSARY.md "Cart Line")', () => {
   });
 
   it('removes only the given lines, and the rest start ticked as the next cart', () => {
-    const next = cartReducer(offA, { type: 'REMOVE_LINES', lineKeys: [atB.lineKey] });
+    const next = cartReducer(offA, { type: 'REMOVE_LINES', lines: [atB] });
     expect(next.lines.map((l) => l.lineKey)).toEqual([atA.lineKey]);
     expect(tickedLines(next).map((l) => l.lineKey)).toEqual([atA.lineKey]);
   });

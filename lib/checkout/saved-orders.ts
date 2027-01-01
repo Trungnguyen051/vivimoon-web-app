@@ -10,7 +10,7 @@ export type SavedOrder = {
   orderId: string;
   /** What the server answered, for the `purchase` event. Absent from an entry saved before checkout wrote it. */
   order?: Pick<PaymentOrder, 'id' | 'totals' | 'lines'>;
-  /** The lines as the cart had them: the order's own lack the display fields. `taken`: it left the cart with another order. */
+  /** The lines as the cart had them: the order's own lack the display fields. `taken`, only in an entry saved before lines had an `addId` (#651): it left the cart with another order. */
   lines: (CartLine & { taken?: true })[];
   isBuyNow?: boolean;
   /** The success page's only way to know a QR order when the server cannot name it. Absent from an entry saved before checkout wrote it. */
@@ -40,13 +40,4 @@ export function dropSavedOrder(code: string) {
   const rest = savedOrders().filter((o) => o.orderId !== code);
   if (rest.length) visitStorage.setItem(KEY, JSON.stringify(rest));
   else visitStorage.removeItem(KEY);
-}
-
-/** Marked, not deleted: the other orders still need these lines for their `purchase`, but a line with that key is now a lens added since (#569). */
-export function markLinesTaken(lineKeys: string[]) {
-  const orders = savedOrders();
-  if (!orders.length) return;
-  visitStorage.setItem(KEY, JSON.stringify(orders.map((o) => ({
-    ...o, lines: o.lines.map((l) => (lineKeys.includes(l?.lineKey) ? { ...l, taken: true } : l)),
-  }))));
 }

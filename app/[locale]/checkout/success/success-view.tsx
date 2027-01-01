@@ -9,12 +9,13 @@ import type { Dictionary } from '@/lib/i18n/dictionaries';
 import { normalizeOrderCode, type PaymentOrder } from '@/lib/api/schemas/orders';
 import { paymentMethodTypeSchema } from '@/lib/api/schemas/payments';
 import type { Product } from '@/lib/api/schemas/catalog';
+import { useCartStore } from '@/features/cart/cart-store';
 import { useCart } from '@/features/cart/use-cart';
 import { useAnalytics } from '@/lib/analytics/use-analytics';
 import { cartLinesToGa4Items, shippingPaid } from '@/lib/analytics/events';
 import { cn } from '@/lib/utils/cn';
 import { productListPath } from '@/lib/products/listing-url';
-import { dropSavedOrder, markLinesTaken, savedOrders } from '@/lib/checkout/saved-orders';
+import { dropSavedOrder, savedOrders } from '@/lib/checkout/saved-orders';
 import { CopyButton } from '@/components/commerce/copy-button';
 import { CollectionCarousel } from '@/components/commerce/collection-carousel';
 import checkDesktop from '@/assets/success/check-desktop.svg';
@@ -87,13 +88,15 @@ export function SuccessView({ order, savedCode, lenses = [], locale, dict }: Vie
       }
     }
     dropSavedOrder(placed.orderId);
-    // A buy-now order never drew from the real cart (spec §10). Only the lines this order was placed with
-    // leave the cart; unticked ones stay (GLOSSARY.md "Cart Line"), and so does one another order already took.
+    // A buy-now order never drew from the real cart (spec §10). Only what this order was placed with leaves the cart:
+    // unticked lines stay (GLOSSARY.md "Cart Line"), and so does a lens added since (#651).
     if (!placed.isBuyNow) {
-      const lineKeys = placed.lines.filter((l) => !l.taken).map((l) => l.lineKey);
-      removeLines(lineKeys);
-      markLinesTaken(lineKeys);
-      setVoucherCode(undefined);
+      removeLines(placed.lines.filter((l) => !l.taken));
+      // Another voucher was picked for the cart there is now (#653). Read here: the stored cart may have loaded after this render.
+      // An order that does not say which voucher it had clears any.
+      const picked = useCartStore.getState().voucherCode?.toUpperCase();
+      const applied = bought?.totals?.appliedVouchers;
+      if (!applied || applied.some((v) => v.code.toUpperCase() === picked)) setVoucherCode(undefined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

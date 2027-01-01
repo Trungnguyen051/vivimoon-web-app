@@ -69,7 +69,16 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
     case 'REMOVE_LINES':
       return {
         ...state,
-        lines: state.lines.filter((l) => !action.lineKeys.includes(l.lineKey)),
+        lines: state.lines.flatMap((l) => {
+          // A line with an id the order does not know was added after it. One without an id is from before ids: its key is all there is.
+          const ordered = action.lines.find((o) => o.lineKey === l.lineKey && (!l.addId || l.addId === o.addId));
+          if (!ordered) return [l];
+          // Counted from the first lens of this adding, so two orders for the same lens take it once, and a lens added to the line since stays.
+          const boughtCount = (ordered.boughtCount ?? 0) + ordered.quantity;
+          const left = (l.boughtCount ?? 0) + l.quantity - boughtCount;
+          if (left >= l.quantity) return [l];
+          return left > 0 ? [{ ...l, quantity: left, boughtCount }] : [];
+        }),
         // Only an order removes lines in bulk: what it leaves behind is the next cart, so it starts ticked
         // (otherwise the cart reopens with nothing selected and checkout blocked — review of #219).
         unticked: [],

@@ -26,6 +26,10 @@ const bundleTagSchema = z.string().min(1).optional();
  */
 export const cartLineSchema = z.object({
   lineKey: z.string().min(1),
+  // Which adding to the cart this line is: the key only names the lens and its powers (#651). Absent from a line saved before it existed.
+  addId: z.string().optional(),
+  // How many of this adding paid orders have already taken out of the cart. Absent = none.
+  boughtCount: z.number().int().nonnegative().optional(),
   productId: z.string(),
   variantId: z.string(),
   name: z.string(),

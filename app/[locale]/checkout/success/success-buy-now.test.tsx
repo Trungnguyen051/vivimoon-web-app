@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { SuccessView } from './success-view';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { tickedLines } from '@/features/cart/cart-reducer';
 import { useCartStore } from '@/features/cart/cart-store';
 import type { CartLine } from '@/features/cart/cart.types';
 
@@ -43,7 +44,7 @@ beforeEach(() => {
 describe('SuccessPage — Buy Now (Task 12)', () => {
   it('clears the real cart after a normal (non-buy-now) order', async () => {
     useCartStore.getState().add(makeLine());
-    seedLastOrder({ isBuyNow: false });
+    seedLastOrder({ isBuyNow: false, lines: tickedLines(useCartStore.getState()) }); // the cart's own, as checkout saves them
 
     await renderSuccessPage();
 
@@ -55,7 +56,7 @@ describe('SuccessPage — Buy Now (Task 12)', () => {
     useCartStore.getState().add(makeLine({ lineKey: 'later', variantId: 'v9' }));
     useCartStore.getState().tick('later', false);
     useCartStore.getState().setVoucherCode('NEW30');
-    seedLastOrder({ isBuyNow: false });
+    seedLastOrder({ isBuyNow: false, lines: tickedLines(useCartStore.getState()) }); // the cart's own, as checkout saves them
 
     await renderSuccessPage();
 
@@ -65,7 +66,7 @@ describe('SuccessPage — Buy Now (Task 12)', () => {
 
   it('does not clear the real cart after a buy-now order', async () => {
     useCartStore.getState().add(makeLine());
-    seedLastOrder({ isBuyNow: true });
+    seedLastOrder({ isBuyNow: true, lines: tickedLines(useCartStore.getState()) });
 
     await renderSuccessPage();
 
