@@ -34,6 +34,7 @@ export async function upstreamFetch<T extends z.ZodTypeAny>(
 
   let response: Response;
   try {
+    // eslint-disable-next-line no-restricted-globals -- Runs on the server only: nobody types there.
     response = await fetch(`${upstreamBaseUrl()}${path}`, {
       ...rest,
       signal: controller.signal,

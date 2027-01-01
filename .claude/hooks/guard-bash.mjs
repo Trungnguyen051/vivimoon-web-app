@@ -1,6 +1,6 @@
 // Claude Code PreToolUse hook on Bash: denies a recursive rm built from variables or globs,
 // checkout/switch/reset/restore in the repo's main folder, stash calls that can grab
-// another worktree's entry, gh editing or deleting "my last comment", graphify update in the main folder, and a whole test suite. A command it cannot read passes.
+// another worktree's entry, gh editing or deleting "my last comment", graphify update in the main folder, a whole test suite, and a wide unit run that does not wait for a quiet Mac. A command it cannot read passes.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -20,9 +20,13 @@ const GRAPHIFY =
   "graphify update in the repo's main folder is blocked: it rewrites tracked graphify-out/ files that cannot be restored there, and the next pull fails. Run it in your own worktree.";
 
 const SUITE =
-  'The whole suites run in CI, not here (docs/agents/checks.md). Stories: npx vitest run --project storybook <file>.stories.tsx, each path written out (zsh keeps $S as one word), without --update (CI draws the baselines). Unit tests: npm test -- --changed origin/master, or npx vitest run --project unit <files>. Everything: scripts/ci-run.sh <pushed branch>.';
+  'The whole suites run in CI, not here (docs/agents/checks.md). Stories: npx vitest run --project storybook <file>.stories.tsx, each path written out (zsh keeps $S as one word), without --update (CI draws the baselines). Unit tests: scripts/when-quiet.sh npm test -- --changed origin/master, or npx vitest run --project unit <files>. Everything: scripts/ci-run.sh <pushed branch>.';
 
-const PREFIXES = new Set(['scripts/suite-lock.sh', 'scripts/when-quiet.sh', 'do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
+const CHANGED =
+  'A unit run with --changed can pick a hundred files: it waits for a quiet Mac and takes the lock. Run it as scripts/when-quiet.sh npm test -- --changed origin/master. Runs of named files stay free.';
+
+const WHEN_QUIET = 'scripts/when-quiet.sh';
+const PREFIXES = new Set(['scripts/suite-lock.sh', './scripts/suite-lock.sh', WHEN_QUIET, `./${WHEN_QUIET}`, 'do', 'then', 'else', 'elif', 'if', 'while', 'until', '{', '!', 'time', 'sudo', 'command', 'exec', 'nohup', 'env']);
 const SHELLS = new Set(['bash', 'sh', 'zsh']);
 
 /**
@@ -185,8 +189,8 @@ function checkGraphify(args, cwd, isMainFolder) {
 // Vitest options whose value is the next word; that word is no file filter.
 const VALUE_OPTIONS = new Set(['--project', '--config', '-c', '--root', '-r', '--dir', '--outputFile', '--reporter', '--testNamePattern', '-t', '--exclude', '--bail', '--retry', '--maxWorkers', '--pool', '--environment', '--testTimeout']);
 
-/** Vitest's own arguments: denied when they redraw stories, or do not say which part of a suite to run. */
-function checkVitest(args) {
+/** Vitest's own arguments: denied when they redraw stories, or do not say which part of a suite to run, or start a wide unit run outside when-quiet.sh. */
+function checkVitest(args, waitsForQuiet) {
   const has = (option) => args.some((w) => w.value === option || w.value.startsWith(`${option}=`));
   const project = (name) => args.some((w, i) => w.value === `--project=${name}` || (w.value === name && args[i - 1]?.value === '--project'));
   const filters = args.filter((w, i) => !w.value.startsWith('-') && !VALUE_OPTIONS.has(args[i - 1]?.value) && !['run', 'watch', 'dev'].includes(w.value));
@@ -194,8 +198,13 @@ function checkVitest(args) {
   if ((project('storybook') || story) && (has('-u') || has('--update'))) return SUITE;
   // `--shard` is how CI asks for its batches.
   if (has('--shard') || has('--version') || has('--help')) return null;
+  // Names the files and runs none.
+  if (args[0]?.value === 'list' && has('--filesOnly')) return null;
   if (project('storybook')) return story ? null : SUITE;
-  if (project('unit')) return has('--changed') || filters.length > 0 ? null : SUITE;
+  if (project('unit')) {
+    if (has('--changed')) return waitsForQuiet ? null : CHANGED;
+    return filters.length > 0 ? null : SUITE;
+  }
   // With no project named, a folder, a word, `related` and `--changed` pick stories too: only a file is narrow.
   return story || filters.some((w) => w.value.includes('.test.')) ? null : SUITE;
 }
@@ -208,7 +217,10 @@ const withoutRedirects = (args) =>
 const UNIT = [{ value: '--project=unit' }];
 const TEST_SCRIPTS = { t: UNIT, test: UNIT, 'test:watch': UNIT, 'test:full': [], 'test:visual': [{ value: '--project=storybook' }] };
 
-function checkNpm(args) {
+function checkNpm(words, waitsForQuiet) {
+  // Up to `--`, the folder npm is told to run in is no script and no test file.
+  const end = words.findIndex((w) => w.value === '--');
+  const args = words.filter((w, i) => (end >= 0 && i > end) || !['--prefix', '-C'].includes(words[i - 1]?.value));
   let i = args.findIndex((w) => !w.value.startsWith('-'));
   if (['run', 'run-script'].includes(args[i]?.value)) i = args.findIndex((w, j) => j > i && !w.value.startsWith('-'));
   const script = args[i]?.value;
@@ -217,16 +229,16 @@ function checkNpm(args) {
   const rest = args.slice(i + 1);
   const dashes = rest.findIndex((w) => w.value === '--');
   const passed = rest.filter((w, j) => j !== dashes && ((dashes >= 0 && j > dashes) || !w.value.startsWith('-')));
-  return checkVitest([...TEST_SCRIPTS[script], ...passed]);
+  return checkVitest([...TEST_SCRIPTS[script], ...passed], waitsForQuiet);
 }
 
-function checkNpx(args) {
+function checkNpx(args, waitsForQuiet) {
   const i = args.findIndex((w) => !w.value.startsWith('-'));
-  return args[i]?.value === 'vitest' ? checkVitest(args.slice(i + 1)) : null;
+  return args[i]?.value === 'vitest' ? checkVitest(args.slice(i + 1), waitsForQuiet) : null;
 }
 
-/** The reason to deny `command` run from `cwd`, or null to let it through. */
-export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
+/** The reason to deny `command` run from `cwd`, or null to let it through. `waitsForQuiet`: it was started through when-quiet.sh. */
+export function denial(command, cwd, isMainFolder = gitIsMainFolder, waitsForQuiet = false) {
   try {
     let dir = cwd ?? null;
     const outer = [];
@@ -236,6 +248,7 @@ export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
       if (typeof item === 'string') continue;
       let start = 0;
       while (start < item.length && (PREFIXES.has(item[start].value) || /^[A-Za-z_]\w*=/.test(item[start].value))) start++;
+      const waits = waitsForQuiet || item.slice(0, start).some((w) => w.value.endsWith(WHEN_QUIET));
       const [first, ...args] = item.slice(start);
       if (!first) continue;
       const name = path.basename(first.value);
@@ -244,15 +257,15 @@ export function denial(command, cwd, isMainFolder = gitIsMainFolder) {
         dir = target ? resolveDir(dir, target) : homedir();
         continue;
       }
-      const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder) : null;
+      const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder, waits) : null;
       const checks = {
         rm: () => checkRm(args),
         git: () => checkGit(args, dir, isMainFolder),
         gh: () => checkGh(args),
         graphify: () => checkGraphify(args, dir, isMainFolder),
-        vitest: () => checkVitest(withoutRedirects(args)),
-        npx: () => checkNpx(withoutRedirects(args)),
-        npm: () => checkNpm(withoutRedirects(args)),
+        vitest: () => checkVitest(withoutRedirects(args), waits),
+        npx: () => checkNpx(withoutRedirects(args), waits),
+        npm: () => checkNpm(withoutRedirects(args), waits),
       };
       const reason = inner ?? (Object.hasOwn(checks, name) ? checks[name]() : null);
       if (reason) return reason;

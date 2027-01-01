@@ -4,6 +4,7 @@ import { ViewTransition } from 'react';
  * The page change (#310, spec #326): every page under the locale segment returns its content
  * inside this, so a change of page crossfades. The timing lives in `app/globals.css` under the
  * `page` class; the header is anchored out of the fade there too.
+ * While it runs, no button or link on the page or in the header takes a touch (#655): the owner's choice, the fade stays.
  *
  * At the page level, never round a layout's children: a layout persists across navigations, so a wrapper
  * there never enters or exits, and it would silence this one. What a layout draws beside its children
