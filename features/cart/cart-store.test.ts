@@ -128,7 +128,7 @@ describe('useCartStore — persistence', () => {
     store.getState().add(makeLine(rxA));
     store.getState().add(makeLine(rxB));
     store.getState().setVoucherCode('NEW30');
-    const take = (k: string) => (how === 'remove' ? store.getState().remove(k) : store.getState().removeLines([k]));
+    const take = (k: string) => (how === 'remove' ? store.getState().remove(k) : store.getState().removeLines(store.getState().lines.filter((l) => l.lineKey === k)));
     take(lineKey('v1', rxA));
     expect(store.getState().voucherCode).toBe('NEW30');
     take(lineKey('v1', rxB));
@@ -193,8 +193,40 @@ describe('useCartStore — persistence', () => {
     store.getState().add(makeLine(rxA));
     store.getState().add(makeLine(rxB));
     store.getState().tick(lineKey('v1', rxA), false);
-    store.getState().removeLines([lineKey('v1', rxB)]);
+    store.getState().removeLines(store.getState().lines.filter((l) => l.lineKey === lineKey('v1', rxB)));
     expect(store.getState().lines.map((l) => l.lineKey)).toEqual([lineKey('v1', rxA)]);
+  });
+});
+
+describe('useCartStore — one id for each adding of a line (#651)', () => {
+  it('gives a line added again another id, and keeps the id through a raise, an edit and a reload', async () => {
+    const store = await freshStore();
+    await store.persist.rehydrate();
+    const id = () => store.getState().lines[0].addId;
+    store.getState().add(makeLine(rxA));
+    const first = id();
+    expect(first).toEqual(expect.any(String));
+    store.getState().add(makeLine(rxA));
+    store.getState().edit(lineKey('v1', rxA), { ...store.getState().lines[0], rx: rxB as CartLine['rx'] });
+    const reloaded = await freshStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().lines).toEqual([expect.objectContaining({ lineKey: lineKey('v1', rxB), quantity: 2, addId: first })]);
+    store.getState().remove(lineKey('v1', rxB));
+    store.getState().add(makeLine(rxA));
+    expect(id()).not.toBe(first);
+  });
+
+  it('keeps a cart saved before lines had an id, whose order still takes it and never a line added since', async () => {
+    seed([makeLine(rxA, 2)]);
+    const store = await freshStore();
+    await store.persist.rehydrate();
+    const ordered = store.getState().lines;
+    expect(ordered).toEqual([expect.objectContaining({ lineKey: lineKey('v1', rxA), quantity: 2 })]);
+    store.getState().removeLines(ordered);
+    expect(store.getState().lines).toEqual([]);
+    store.getState().add(makeLine(rxA));
+    store.getState().removeLines(ordered);
+    expect(store.getState().lines).toHaveLength(1);
   });
 });
 

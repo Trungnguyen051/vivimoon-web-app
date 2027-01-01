@@ -6,6 +6,7 @@ import { getURLFromRedirectError } from 'next/dist/client/components/redirect';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { catalog } from '@/lib/api/resources/catalog';
 import { useCartStore } from '@/features/cart/cart-store';
+import type { CartLine } from '@/features/cart/cart.types';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { locales, type Locale } from '@/lib/i18n/config';
 import type { PaymentOrder } from '@/lib/api/schemas/orders';
@@ -150,16 +151,21 @@ describe.each(locales)('Success page (%s)', (locale) => {
     expect(JSON.stringify(track.mock.calls)).not.toMatch(new RegExp(`${CODE}|${voucher.code}`));
   });
 
+  /** One of several unpaid QR orders of this tab, saved as checkout does; `pay` opens its success page. */
+  const placeOrder = (code: string, lines: CartLine[] = [line], isBuyNow = false) =>
+    saveOrder({ orderId: code, order: { id: `id-${code}`, totals: TOTALS, lines: [] }, lines, isBuyNow, paymentMethod: 'qr' });
+  const pay = async (code: string) => {
+    cleanup();
+    order = { ...orderWith('qr', 'paid'), id: `id-${code}`, code };
+    render((await ask(`/${locale}/checkout/success?code=${code}`) as { page: React.ReactNode }).page);
+  };
+
   // The same lens in several orders of one tab: a line leaves the cart once, with the first of them whose success page shows (#569).
   describe('with the same lens in an older order, unpaid', () => {
     const other = { ...line, lineKey: 'l2', productId: 'p2', sku: 'S2' };
-    const place = (code: string, lines = [line], isBuyNow = false) =>
-      saveOrder({ orderId: code, order: { id: `id-${code}`, totals: TOTALS, lines: [] }, lines, isBuyNow, paymentMethod: 'qr' });
-    const pay = async (code: string) => {
-      cleanup();
-      order = { ...orderWith('qr', 'paid'), id: `id-${code}`, code };
-      render((await ask(`/${locale}/checkout/success?code=${code}`) as { page: React.ReactNode }).page);
-    };
+    const place = placeOrder;
+    const placeCart = (code: string) => place(code, useCartStore.getState().lines);
+    const addAgain = () => useCartStore.getState().add(line);
     const inCart = () => useCartStore.getState().lines.map((l) => l.lineKey);
     const counted = () => track.mock.calls.map(([{ params }]) => [params.transaction_id, params.items.map((i: { item_id: string }) => i.item_id)]);
     beforeEach(() => {
@@ -171,7 +177,7 @@ describe.each(locales)('Success page (%s)', (locale) => {
     it.each([['VVM-B', 'VVM-A'], ['VVM-A', 'VVM-B']] as const)('keeps the lens added again after %s was paid when %s is paid too, and counts each with its own lines', async (first, second) => {
       place('VVM-B');
       await pay(first);
-      useCartStore.setState({ lines: [line] });
+      addAgain();
       await pay(second);
       expect(inCart()).toEqual(['l1']);
       const items = { 'VVM-A': ['p1', 'p2'], 'VVM-B': ['p1'] };
@@ -190,8 +196,9 @@ describe.each(locales)('Success page (%s)', (locale) => {
     it('takes the lens added again with the order placed for it, though an older one is paid in between', async () => {
       place('VVM-B');
       await pay('VVM-B');
-      useCartStore.setState({ lines: [line] });
-      place('VVM-C');
+      useCartStore.setState({ lines: [] });
+      addAgain();
+      placeCart('VVM-C');
       await pay('VVM-A');
       expect(inCart()).toEqual(['l1']);
       await pay('VVM-C');
@@ -206,6 +213,123 @@ describe.each(locales)('Success page (%s)', (locale) => {
       expect(inCart()).toEqual(['l1', 'l2']);
       await pay('VVM-A');
       expect(inCart()).toEqual([]);
+    });
+
+    it('keeps the third lens when an entry saved before lines had an id marks its own as taken', async () => {
+      sessionStorage.clear();
+      useCartStore.setState({ lines: [line] });
+      place('VVM-A', [{ ...line, taken: true } as typeof line]);
+      await pay('VVM-A');
+      expect(inCart()).toEqual(['l1']);
+    });
+  });
+
+  // An order takes what it was placed with, not whatever stands under the same key when it is paid (#651, #652).
+  describe('with an order unpaid while its lens changes in the cart', () => {
+    const cart = () => useCartStore.getState();
+    const place = (code: string) => placeOrder(code, cart().lines);
+    const left = () => cart().lines.map((l) => [l.lineKey, l.quantity]);
+    const counted = () => track.mock.calls.map(([{ params }]) => [params.transaction_id, params.items.map((i: { quantity: number }) => i.quantity)]);
+    beforeEach(() => {
+      sessionStorage.clear();
+      useCartStore.setState({ lines: [] });
+      cart().add(line);
+      place('VVM-A');
+    });
+
+    it('keeps the lens deleted and added again', async () => {
+      cart().remove('l1');
+      cart().add(line);
+      await pay('VVM-A');
+      expect(left()).toEqual([['l1', 1]]);
+      expect(counted()).toEqual([['id-VVM-A', [1]]]);
+    });
+
+    it.each([
+      ['the stepper', () => cart().updateQty('l1', 2)],
+      ['adding it again', () => cart().add(line)],
+    ])('leaves the lens that was not bought when %s made it two', async (_, raise) => {
+      raise();
+      await pay('VVM-A');
+      expect(left()).toEqual([['l1', 1]]);
+      expect(counted()).toEqual([['id-VVM-A', [1]]]);
+    });
+
+    it('counts a cart and its orders saved before lines had an id the same way', async () => {
+      sessionStorage.clear();
+      useCartStore.setState({ lines: [line] });
+      place('VVM-A');
+      place('VVM-B');
+      cart().add(line);
+      expect(left()).toEqual([['l1', 2]]);
+      await pay('VVM-A');
+      await pay('VVM-B');
+      expect(left()).toEqual([['l1', 1]]);
+    });
+
+    it('takes the line whole when it was lowered below what was bought', async () => {
+      cart().updateQty('l1', 2);
+      place('VVM-B');
+      cart().updateQty('l1', 1);
+      await pay('VVM-B');
+      expect(left()).toEqual([]);
+    });
+
+    it('takes the first lens once, though two orders bought it, and then the one left', async () => {
+      place('VVM-B');
+      cart().updateQty('l1', 2);
+      await pay('VVM-A');
+      await pay('VVM-B');
+      expect(left()).toEqual([['l1', 1]]);
+      place('VVM-C');
+      await pay('VVM-C');
+      expect(left()).toEqual([]);
+    });
+
+    it.each([['VVM-A', 'VVM-B'], ['VVM-B', 'VVM-A']])('leaves nothing when an order of one and an order of both are paid, %s first', async (first, second) => {
+      cart().updateQty('l1', 2);
+      place('VVM-B');
+      await pay(first);
+      await pay(second);
+      expect(left()).toEqual([]);
+    });
+
+    it('keeps a third lens when the order that took the first was paid in another tab', async () => {
+      const thisTab = sessionStorage.getItem('vivimoon-last-order')!;
+      sessionStorage.clear();
+      place('VVM-B');
+      await pay('VVM-B');
+      sessionStorage.setItem('vivimoon-last-order', thisTab);
+      cart().add(line);
+      await pay('VVM-A');
+      expect(left()).toEqual([['l1', 1]]);
+      expect(counted()).toEqual([['id-VVM-B', [1]], ['id-VVM-A', [1]]]);
+    });
+  });
+
+  // The pick belongs to the cart the shopper has now (#653).
+  describe('with a voucher picked in the cart', () => {
+    const voucher = (code: string) => ({ code, title: '', description: '', type: 'fixed' as const, value: 20_000, expiresAt: '2099-01-01T00:00:00.000Z', status: 'active' as const });
+    const pick = () => useCartStore.getState().voucherCode;
+    const pay = async (code: string, lines: CartLine[] = [line, { ...line, lineKey: 'l2' }]) => {
+      useCartStore.setState({ lines, voucherCode: 'NEW30' });
+      order = { ...orderWith('qr', 'paid'), totals: { ...TOTALS, appliedVouchers: [voucher(code)] } };
+      render((await ask(successAt(locale)) as { page: React.ReactNode }).page);
+    };
+
+    it('keeps it when the order was placed with another one', async () => {
+      await pay('SUMMER10');
+      expect(pick()).toBe('NEW30');
+    });
+
+    it('keeps one picked for a cart that is still empty', async () => {
+      await pay('SUMMER10', []);
+      expect(pick()).toBe('NEW30');
+    });
+
+    it.each(['NEW30', 'new30'])('clears the one the order was placed with (%s)', async (code) => {
+      await pay(code);
+      expect(pick()).toBeUndefined();
     });
   });
 

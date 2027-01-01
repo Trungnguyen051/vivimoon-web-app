@@ -60,7 +60,7 @@ describe('checkout with nothing to buy (B9)', () => {
     await waitFor(() => expect(pay()).toBeEnabled());
     await userEvent.click(pay());
     await waitFor(() => expect(router.replace).toHaveBeenCalledExactlyOnceWith('/en/checkout/success?code=VVM-A'));
-    act(() => useCartStore.getState().removeLines(['a']));
+    act(() => useCartStore.getState().removeLines([LINE]));
     expect(router.replace).toHaveBeenCalledOnce();
     expect(document.querySelector('[data-action-bar]')).not.toBeNull();
   });

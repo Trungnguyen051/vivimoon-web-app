@@ -73,8 +73,10 @@ describe('with site storage blocked', () => {
   it('a second hydrate (StrictMode, a remount) keeps the cart of this visit as it is', async () => {
     await useCartStore.persist.rehydrate();
     useCartStore.getState().add(LINE);
+    const { lines } = useCartStore.getState();
     await useCartStore.persist.rehydrate();
-    expect(useCartStore.getState().lines).toEqual([LINE]);
+    expect(useCartStore.getState().lines).toEqual(lines);
+    expect(lines).toEqual([expect.objectContaining(LINE)]);
   });
 
   it('a placed order goes on to its success page, which takes its lines out of the cart', async () => {

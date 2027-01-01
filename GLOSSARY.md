@@ -37,7 +37,7 @@ Vivimoon's own lens technology/marketing category for a Product — trong suốt
 _Avoid_: Lens type, category
 
 **Cart Line**:
-A single entry in the cart, identified by its variant, its Purchase Unit and its Rx — not by variant alone. The same lens variant at two different prescriptions, or bought singly versus as a pair, is two distinct Cart Lines, each surviving a reload separately. Its quantity counts Purchase Units. A shopper may tick or untick each Cart Line; only ticked lines go to checkout, and unticked ones stay in the cart.
+A single entry in the cart, identified by its variant, its Purchase Unit and its Rx — not by variant alone. The same lens variant at two different prescriptions, or bought singly versus as a pair, is two distinct Cart Lines, each surviving a reload separately. Its quantity counts Purchase Units. A shopper may tick or untick each Cart Line; only ticked lines go to checkout, and unticked ones stay in the cart. A paid order takes out what it was placed with and nothing added since: a line raised from 1 to 2 after an order of 1 keeps 1. A line lowered and raised again counts as the same lenses; one deleted and added again does not.
 _Avoid_: Line item, SKU line
 
 **Purchase Unit**:

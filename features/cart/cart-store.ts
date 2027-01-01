@@ -4,7 +4,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { deviceStorage, visitStorage } from '@/lib/utils/browser-storage';
 import { VOUCHER_CODE_MAX } from '@/lib/api/schemas/cart';
 import { cartReducer, cartCount, readPersistedLine } from './cart-reducer';
-import type { CartLine, CartState } from './cart.types';
+import type { CartLine, CartState, OrderedLine } from './cart.types';
 
 /**
  * Single swap point for the persistence driver (spec §8).
@@ -30,8 +30,8 @@ export interface CartStore extends CartState {
   edit: (lineKey: string, line: CartLine) => void;
   tick: (lineKey: string, ticked: boolean) => void;
   tickAll: (ticked: boolean) => void;
-  /** Drops the lines an order was placed with, keeping the unticked ones. */
-  removeLines: (lineKeys: string[]) => void;
+  /** Takes out what an order was placed with, keeping the unticked lines and anything added since. */
+  removeLines: (lines: OrderedLine[]) => void;
   clear: () => void;
   /** The Voucher the shopper picked or typed in the cart; absent = the server's best (GLOSSARY.md "Voucher"). */
   voucherCode?: string;
@@ -71,13 +71,15 @@ export const useCartStore = create<CartStore>()(
     (set) => ({
       lines: [],
       hydrated: false,
-      add: (line) => set((s) => cartReducer(s, { type: 'ADD', line })),
+      // Only tells two addings of one key apart, so it need not be unguessable; `crypto.randomUUID` is missing on plain http.
+      add: (line) => set((s) => cartReducer(s, { type: 'ADD', line: { ...line, addId: Math.random().toString(36).slice(2) } })),
       updateQty: (lineKey, quantity) => set((s) => cartReducer(s, { type: 'UPDATE_QTY', lineKey, quantity })),
       remove: (lineKey) => set((s) => emptied(cartReducer(s, { type: 'REMOVE', lineKey }))),
       edit: (lineKey, line) => set((s) => cartReducer(s, { type: 'EDIT', lineKey, line })),
       tick: (lineKey, ticked) => set((s) => cartReducer(s, { type: 'TICK', lineKey, ticked })),
       tickAll: (ticked) => set((s) => cartReducer(s, { type: 'TICK_ALL', ticked })),
-      removeLines: (lineKeys) => set((s) => emptied(cartReducer(s, { type: 'REMOVE_LINES', lineKeys }))),
+      // An already empty cart may hold a voucher picked for the next one (#653).
+      removeLines: (lines) => set((s) => (s.lines.length === 0 ? s : emptied(cartReducer(s, { type: 'REMOVE_LINES', lines })))),
       clear: () => set((s) => ({ ...cartReducer(s, { type: 'CLEAR' }), voucherCode: undefined })),
       voucherCode: undefined,
       setVoucherCode: (voucherCode) => set({ voucherCode }),
