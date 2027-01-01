@@ -25,6 +25,7 @@ A route handler makes one resource call, so each behaviour here happens inside t
 - A failure in saving the payment method leaves the order placed and the response a success. (ADR-0028; `orders/mock.test.ts`, "still places the order when a follow-on step fails")
 - The Order Code is random and unguessable: it is the only credential Order Lookup asks for to show an order in full. (ADR-0022; GLOSSARY "Order Code")
 - A QR or e-wallet order carries a payment intent with either a `qrCode` or a `redirectUrl`; a COD order carries none. (ADR-0007, ADR-0025; `lib/api/resources/payments/mock.test.ts`)
+- The QR code carries the amount and the transfer note. On a phone the shopper takes a screenshot of it and scans that in a banking app, so the code alone must make them pay the right sum to the right order. (#311, designer answer 4; the mock's `qrCode` is a placeholder)
 - A QR order still unpaid when its hold runs out is expired, and can be renewed or cancelled. There is no switch to COD from the QR page. (`lib/api/resources/orders/mock-payment.test.ts`)
 
 ## Looking an order up
