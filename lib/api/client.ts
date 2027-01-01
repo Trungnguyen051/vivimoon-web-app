@@ -12,6 +12,20 @@ const INTERNAL: ApiError = {
 };
 
 /**
+ * An answer can land while the browser dispatches an `input` event, and React draws at once what is set within one. In the gap
+ * between a keystroke's write and React hearing of it, that puts the old value back over the typed text (#658). A task of its own is
+ * not within it. A message, not a timer: browsers slow the timers of a hidden tab.
+ */
+const ownTask = () => new Promise<void>((resolve) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => {
+    port1.close();
+    resolve();
+  };
+  port2.postMessage(null);
+});
+
+/**
  * Browser-side call to our own route handlers. Returns the envelope instead of
  * throwing, so forms branch on `result.ok` rather than wrapping every call in
  * try/catch. Server Components do not use this — they import the resource
@@ -23,14 +37,12 @@ export async function apiRequest<T>(
 ): Promise<ApiResult<T>> {
   const { body, headers, ...rest } = init;
   try {
-    const response = await fetch(path, {
+    const json: unknown = await fetch(path, {
       ...rest,
       credentials: 'same-origin', // the session cookie rides on this
       headers: { 'content-type': 'application/json', ...(headers as Record<string, string>) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-
-    const json: unknown = await response.json();
+    }).then((response) => response.json()).finally(ownTask);
     if (
       typeof json === 'object' && json !== null && 'ok' in json &&
       typeof (json as { ok: unknown }).ok === 'boolean'
