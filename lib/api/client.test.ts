@@ -40,6 +40,21 @@ describe('apiRequest', () => {
     if (!result.ok) expect(result.error.code).toBe('internal');
   });
 
+  // React draws at once what is set within an `input` event, which wrote the old value over what was just typed (#658).
+  it.each([
+    ['an answer', () => Promise.resolve({ json: () => Promise.resolve({ ok: true, data: null }) })],
+    ['a failure', () => Promise.reject(new Error('offline'))],
+  ])('hands over %s in a task of its own, never within the event it lands in', async (_, answer) => {
+    vi.stubGlobal('fetch', vi.fn(answer));
+    const handedOver = vi.fn();
+    const request = apiRequest('/api/x').then(handedOver);
+    // More promise turns than an answer needs, and no task: what can still run within the event.
+    for (let turn = 0; turn < 50; turn++) await Promise.resolve();
+    expect(handedOver).not.toHaveBeenCalled();
+    await request;
+    expect(handedOver).toHaveBeenCalledOnce();
+  });
+
   it('sends JSON and the same-origin credentials the session cookie needs', async () => {
     const spy = mockFetch({ ok: true, data: null });
     vi.stubGlobal('fetch', spy);

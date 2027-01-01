@@ -203,6 +203,31 @@ const STEPS = [
     },
   },
   {
+    // Between the browser's write and React hearing of it, a drawing of the form puts the old value back. `hold` cannot aim at that gap:
+    // what it lets go arrives in a task of its own, so the page itself holds the answer until the `input` event.
+    name: '#658, the province list lands as a name is typed', member: MEMBER.identifier,
+    async run({ page, base }) {
+      const form = page.getByRole('dialog'), recipient = form.locator('#book-recipient');
+      await page.addInitScript(() => {
+        const { json } = Response.prototype;
+        Response.prototype.json = async function () {
+          const body = await json.call(this);
+          if (!this.url.endsWith('/api/locations')) return body;
+          window.isListHeld = true;
+          await new Promise((resolve) => addEventListener('input', resolve, { capture: true, once: true }));
+          return body;
+        };
+      });
+      await page.goto(`${base}/vi/account/addresses`);
+      await tap(page.locator('main').getByRole('button', { name: /^Thêm địa chỉ/ }), 'the button "Thêm địa chỉ"');
+      await until('the province list, held back', () => page.evaluate(() => window.isListHeld));
+      await recipient.fill('Mai');
+      await until('the province list', () => form.locator('#book-province').isEnabled());
+      const name = await recipient.inputValue();
+      return name !== 'Mai' && `"Mai" was typed, and the field holds "${name}"`;
+    },
+  },
+  {
     name: 'B5, a lens added in a second tab', cart: [SANDKISS],
     async run({ page, context, base }) {
       await page.goto(`${base}/vi/cart`);
