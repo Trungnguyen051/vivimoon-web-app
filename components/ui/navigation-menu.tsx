@@ -108,6 +108,8 @@ function NavigationMenuTrigger({
  * never emits the attributes. No test can catch them, so a re-paste from the registry
  * brings them back — compare against the primitive's `*DataAttributes.d.ts` instead.
  *
+ * The popup's shadow (`504:1640`) is clipped at the top, where the popup meets the header.
+ *
  * The motion is the vocabulary's (spec #326): the popup fades in over base and out over
  * fast, and moving between two panels is a fast crossfade of their contents. The
  * directional slide, the popup's scale and the positioner's glide between triggers are
@@ -150,7 +152,7 @@ function NavigationMenuPositioner({
         )}
         {...props}
       >
-        <NavigationMenuPrimitive.Popup data-slot="navigation-menu-popup" className="relative h-(--popup-height) w-(--popup-width) rounded-b-3xl border-b bg-popover text-popover-foreground transition-opacity duration-base ease-out outline-none data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0">
+        <NavigationMenuPrimitive.Popup data-slot="navigation-menu-popup" className="relative h-(--popup-height) w-(--popup-width) rounded-b-3xl bg-popover shadow-[0_0_8px_#0000001f] [clip-path:inset(0_-0.75rem_-0.75rem)] text-popover-foreground transition-opacity duration-base ease-out outline-none data-ending-style:opacity-0 data-ending-style:duration-fast data-ending-style:ease-in-out data-starting-style:opacity-0">
           <NavigationMenuPrimitive.Viewport className="relative size-full overflow-hidden" />
         </NavigationMenuPrimitive.Popup>
       </NavigationMenuPrimitive.Positioner>

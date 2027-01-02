@@ -22,7 +22,7 @@ export const faqEntries: FaqEntry[] = [
   },
   {
     slug: 'tieu-chi-xet-hang',
-    question: { vi: 'Hạng thẻ được xét dựa trên tiêu chí nào?', en: 'What decides my member tier?' },
+    question: { vi: 'Hạng thành viên được xét dựa trên tiêu chí nào?', en: 'What decides my member tier?' },
     answer: {
       vi: [{ id: 'text', text: 'Dựa trên Tổng chi tiêu tích lũy chính thức (tổng tiền mua thành công) gắn với số điện thoại: từ 1.500.000đ Vilenser, 5.000.000đ Vip Vilenser, 10.000.000đ SVIP Vilenser.' }],
       en: [{ id: 'text', text: 'Your official total spend (the total of your successful purchases) under your phone number: from 1.500.000đ Vilenser, 5.000.000đ Vip Vilenser, 10.000.000đ SVIP Vilenser.' }],
@@ -40,7 +40,7 @@ export const faqEntries: FaqEntry[] = [
   },
   {
     slug: 'reset-hang-the',
-    question: { vi: 'Hạng thẻ có bị reset theo năm không?', en: 'Is my tier reset every year?' },
+    question: { vi: 'Hạng thành viên có bị reset theo năm không?', en: 'Is my tier reset every year?' },
     answer: {
       vi: [{ id: 'text', text: 'Không. Tích lũy được tính trọn đời theo số điện thoại.' }],
       en: [{ id: 'text', text: 'No. Your total adds up for life under your phone number.' }],
@@ -50,7 +50,7 @@ export const faqEntries: FaqEntry[] = [
   {
     slug: 'doi-tra-va-hang-the',
     question: {
-      vi: 'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?',
+      vi: 'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thành viên?',
       en: 'How does an exchange or a return affect my total and my tier?',
     },
     answer: {
@@ -75,16 +75,16 @@ export const faqEntries: FaqEntry[] = [
     slug: 'dieu-kien-freeship',
     question: { vi: 'Điều kiện để được Freeship là gì?', en: 'What do I need for free shipping?' },
     answer: {
-      vi: [{ id: 'text', text: 'Đơn hàng có giá trị sau chiết khấu hạng thẻ từ 280.000đ được giảm tối đa 30.000đ phí vận chuyển.' }],
+      vi: [{ id: 'text', text: 'Đơn hàng có giá trị sau chiết khấu hạng thành viên từ 280.000đ được giảm tối đa 30.000đ phí vận chuyển.' }],
       en: [{ id: 'text', text: 'An order worth 280.000đ or more after the member tier discount gets up to 30.000đ off its shipping fee.' }],
     },
     links: [],
   },
   {
     slug: 'tra-cuu-hang-the',
-    question: { vi: 'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?', en: 'How do I look up my tier and what I have built up?' },
+    question: { vi: 'Làm sao để tra cứu hạng thành viên và lịch sử tích lũy?', en: 'How do I look up my tier and what I have built up?' },
     answer: {
-      vi: [{ id: 'text', text: 'Vào trang Tra cứu hạng thẻ, nhập số điện thoại đặt hàng và mã OTP để xem hạng, tổng tích lũy và lịch sử giao dịch.' }],
+      vi: [{ id: 'text', text: 'Vào trang Tra cứu hạng thành viên, nhập số điện thoại đặt hàng và mã OTP để xem hạng, tổng tích lũy và lịch sử giao dịch.' }],
       en: [{ id: 'text', text: 'Go to the member tier lookup page and enter the phone number you order with and the OTP code to see your tier, your total and your transaction history.' }],
     },
     links: [],

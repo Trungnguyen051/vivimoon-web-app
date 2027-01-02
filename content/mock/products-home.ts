@@ -1,4 +1,4 @@
-import type { CountedTile, FeaturedLens, HeroSlide, PictureTile, Picture, TvItem } from '@/lib/api/schemas/discovery';
+import type { CountedTile, FeaturedLens, HeroSlide, PictureTile, Picture, TvItem, Vibe } from '@/lib/api/schemas/discovery';
 
 /**
  * PROVISIONAL — owner: Vivimoon. What the Products Home read returns in the mock (spec #365), as
@@ -25,6 +25,14 @@ export const heroSlides: HeroSlide[] = [
     href: '/collection/bestsellers',
   },
 ];
+
+/** The drawn seven of "Đổi lens, đổi vibe" (Figma `2788:70719`): one picture, then another six times. */
+export const vibes: Vibe[] = Array.from({ length: 7 }, (_, i) => ({
+  id: `vibe-${i + 1}`,
+  picture: i === 0
+    ? { src: `${P}/vibe-bride.jpg`, alt: { vi: 'Cô dâu đeo lens', en: 'A bride wearing lenses' } }
+    : { src: `${P}/vibe-school.jpg`, alt: { vi: 'Nữ sinh đeo lens', en: 'A student wearing lenses' } },
+}));
 
 /** The drawn four Occasions (Figma `1094:5687`), each an option of Dịp sử dụng. */
 export const occasions: PictureTile[] = ([

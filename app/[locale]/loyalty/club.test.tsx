@@ -55,8 +55,8 @@ describe('the member club on the Loyalty Lookup page', () => {
     await open();
     const section = within(screen.getByRole('region', { name: 'Tại sao nên tham gia Vivimoon Club?' }));
     expect(section.getAllByRole('listitem').map(plain)).toEqual([
-      'Tự động lên hạng thẻTự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký',
-      'Giảm giá mỗi đơn hàngGiảm 5% – 15% trên mọi đơn theo hạng thẻ, tự động trừ khi thanh toán',
+      'Tự động lên hạng thành viênTự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký',
+      'Giảm giá mỗi đơn hàngGiảm 5% – 15% trên mọi đơn theo hạng thành viên, tự động trừ khi thanh toán',
       'Quà sinh nhật hàng nămĐặc quyền cho 01 đôi lens 6 tháng: giảm 20%, 50% hoặc tặng miễn phí',
       'Tích lũy trọn đờiCộng dồn chi tiêu theo số điện thoại đến trọn đời',
     ]);
@@ -64,7 +64,7 @@ describe('the member club on the Loyalty Lookup page', () => {
 
   it('tables what every tier needs and gives, under its settled name', async () => {
     const { tiers } = await open();
-    const [header, ...rows] = within(screen.getByRole('table', { name: 'Tất cả hạng thẻ' })).getAllByRole('row');
+    const [header, ...rows] = within(screen.getByRole('table', { name: 'Tất cả hạng thành viên' })).getAllByRole('row');
     expect(within(header).getAllByRole('columnheader').map(plain)).toEqual(['Thường', 'Vilenser', 'Vip Vilenser', 'SVip Vilenser']);
     expect(TIERS.map((tier) => tiers[tier])).toEqual(['Thường', 'Vilenser', 'Vip Vilenser', 'SVip Vilenser']);
     expect(rows.map((row) => plain(within(row).getByRole('rowheader')))).toEqual([
@@ -75,7 +75,7 @@ describe('the member club on the Loyalty Lookup page', () => {
 
   it("says the same on the phone's cards, in a row the keyboard can reach", async () => {
     const { tiers } = await open();
-    const row = screen.getByRole('group', { name: 'Tất cả hạng thẻ' });
+    const row = screen.getByRole('group', { name: 'Tất cả hạng thành viên' });
     expect(row).toHaveAttribute('tabindex', '0');
     const cards = within(row).getAllByRole('heading', { level: 3 }).map((h) => h.parentElement!);
     expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual(TIERS.map((tier) => tiers[tier]));
@@ -122,13 +122,13 @@ describe('the member club on the Loyalty Lookup page', () => {
     expect(questions.map(plain)).toEqual({
       vi: [
         'Đăng ký hội viên có mất phí không? Cách tham gia như thế nào?',
-        'Hạng thẻ được xét dựa trên tiêu chí nào?',
+        'Hạng thành viên được xét dựa trên tiêu chí nào?',
         'Sau bao lâu thì hệ thống update tổng tiền mua hàng?',
-        'Hạng thẻ có bị reset theo năm không?',
-        'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?',
+        'Hạng thành viên có bị reset theo năm không?',
+        'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thành viên?',
         'Ưu đãi sinh nhật áp dụng thế nào? Tôi có sửa được ngày sinh không?',
         'Điều kiện để được Freeship là gì?',
-        'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?',
+        'Làm sao để tra cứu hạng thành viên và lịch sử tích lũy?',
       ],
       en: [
         'Does membership cost anything? How do I join?',

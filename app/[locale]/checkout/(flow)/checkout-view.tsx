@@ -262,7 +262,7 @@ export function CheckoutView({ locale, dict, shippingOptions }: { locale: Locale
       // The key gives the content an element of its own: it could not fade in on the skeleton's.
       <PageContainer key="skeleton" className="pt-5 pb-0 md:pb-0 lg:pt-10 lg:pb-20">
         {/* The boxes of a member's checkout with one line, before its price: nothing moves at the handover (#594). A guest's sign-in banner comes with it: the server draws this for both. */}
-        <Skeleton className="mb-2 h-7.5 w-40 lg:mb-6 lg:h-17 lg:w-64" />
+        <Skeleton className="mb-2 h-7.5 w-40 lg:mb-6 lg:h-14 lg:w-64" />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-10">
           <div className="flex flex-col gap-4 lg:gap-0">
             <Skeleton className="h-36.75 lg:hidden" />

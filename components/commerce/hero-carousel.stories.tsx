@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
+import { PHONE_HERO_PHOTO } from '@/.storybook/phone-hero-photo';
 import { heroSlides } from '@/content/mock/products-home';
 import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -53,4 +54,8 @@ const base: Story = {
 /** @summary Use to check the desktop hero against `1094:5677`, and as the example of a Products Home campaign row at 1440. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...base };
 /** @summary Use to check the hero on a phone, where the arrows and dots shrink, against the hero in `1122:169`. */
-export const DefaultMobile: Story = { ...at('mobile'), ...base };
+export const DefaultMobile: Story = {
+  ...at('mobile'),
+  ...base,
+  args: { slides: meta.args.slides.map((slide, i) => (i === 0 ? { ...slide, image: PHONE_HERO_PHOTO } : slide)) },
+};

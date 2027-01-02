@@ -41,7 +41,7 @@ export default async function SupportPage({ params }: { params: Promise<{ locale
   return (
     <PageTransition>
       <PageContainer className="flex flex-col gap-6 pt-6 pb-10 md:px-4 md:pt-6 md:pb-10 lg:gap-20 lg:px-10 lg:pt-14 lg:pb-18">
-        <h1 className="text-title-32 text-neutral-1 lg:text-title-64">{dict.nav.support}</h1>
+        <h1 className="text-title-32 text-neutral-1 lg:text-title-56">{dict.nav.support}</h1>
 
         {policies.length > 0 ? (
           <ul className="grid grid-cols-2 gap-2.75 lg:grid-cols-3 lg:gap-6">

@@ -83,10 +83,10 @@ export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
       en: 'It is free, and there is nothing to sign up for. Once your first order is delivered, your phone number becomes your member card automatically.',
     }),
     entry('tier', {
-      vi: 'Hạng thẻ được xét dựa trên tiêu chí nào?',
+      vi: 'Hạng thành viên được xét dựa trên tiêu chí nào?',
       en: 'What decides my member tier?',
     }, {
-      vi: `Hạng thẻ tính theo tổng chi tiêu các đơn “Đã giao” (không tính đơn huỷ hoặc hoàn), cộng dồn trọn đời theo số điện thoại. Mức chi tiêu tối thiểu: ${thresholds('vi')}.`,
+      vi: `Hạng thành viên tính theo tổng chi tiêu các đơn “Đã giao” (không tính đơn huỷ hoặc hoàn), cộng dồn trọn đời theo số điện thoại. Mức chi tiêu tối thiểu: ${thresholds('vi')}.`,
       en: `Your total spend on delivered orders (cancelled and returned orders do not count), added up for life under your phone number. Minimum spend: ${thresholds('en')}.`,
     }),
     entry('update', {
@@ -97,17 +97,17 @@ export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
       en: `An order counts toward your total once it is delivered. Your result says when it was updated; press “${reload('en')}” for the latest figures.`,
     }),
     entry('reset', {
-      vi: 'Hạng thẻ có bị reset theo năm không?',
+      vi: 'Hạng thành viên có bị reset theo năm không?',
       en: 'Is my tier reset every year?',
     }, {
       vi: 'Không. Tổng chi tiêu được cộng dồn trọn đời theo số điện thoại.',
       en: 'No. Your total spend adds up for life under your phone number.',
     }),
     entry('returns', {
-      vi: 'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?',
+      vi: 'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thành viên?',
       en: 'How does an exchange or a return affect my total and my tier?',
     }, {
-      vi: 'Đơn huỷ hoặc hoàn không được tính vào tổng chi tiêu, và hạng thẻ được xét theo tổng chi tiêu này.',
+      vi: 'Đơn huỷ hoặc hoàn không được tính vào tổng chi tiêu, và hạng thành viên được xét theo tổng chi tiêu này.',
       en: 'A cancelled or returned order does not count toward your total spend, and your tier follows that total.',
     }),
     entry('birthday', {
@@ -125,10 +125,10 @@ export function clubFaq(tiers: LoyaltyClub['tiers']): LoyaltyClub['faq'] {
       en: `Orders from ${money(freeFrom, 'en')} ship free.`,
     }),
     entry('lookup', {
-      vi: 'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?',
+      vi: 'Làm sao để tra cứu hạng thành viên và lịch sử tích lũy?',
       en: 'How do I look up my tier and what I have built up?',
     }, {
-      vi: 'Nhập số điện thoại ở đầu trang này và xác thực bằng mã OTP để xem tổng chi tiêu tích lũy và hạng thẻ hiện tại. Nếu đã đăng nhập, bạn thấy ngay kết quả của mình.',
+      vi: 'Nhập số điện thoại ở đầu trang này và xác thực bằng mã OTP để xem tổng chi tiêu tích lũy và hạng thành viên hiện tại. Nếu đã đăng nhập, bạn thấy ngay kết quả của mình.',
       en: 'Type your phone number at the top of this page and verify it with the OTP code to see your total spend and your current tier. If you are signed in, your own result is already there.',
     }),
   ];

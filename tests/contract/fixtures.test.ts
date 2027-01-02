@@ -162,10 +162,11 @@ describe('fixture conformance', () => {
   it('the mock Products Home read satisfies productsHomeSchema, tile and lens ids unique, lens pictures on disk', async () => {
     const home = await mockDiscovery.getProductsHome();
     expect(productsHomeSchema.safeParse(home).success).toBe(true);
-    for (const list of [home.heroSlides, home.occasions, home.makeupLooks, home.colorTiles, home.durationTiles, home.tvItems]) {
+    for (const list of [home.heroSlides, home.vibes, home.occasions, home.makeupLooks, home.colorTiles, home.durationTiles, home.tvItems]) {
       expect(new Set(list.map((item) => item.id)).size).toBe(list.length);
     }
     expect(new Set(home.featuredLenses.map((f) => f.product.id)).size).toBe(home.featuredLenses.length);
+    for (const { picture } of home.vibes) expect(existsSync(`public${picture.src}`), picture.src).toBe(true);
     for (const { lensImage } of home.featuredLenses) expect(existsSync(`public${lensImage}`), lensImage).toBe(true);
   });
 

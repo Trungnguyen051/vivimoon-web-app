@@ -68,8 +68,8 @@ export function ShopByFilter({
                         <FadeImage key={`${tile.id}-${i}`} src={src} alt="" width={56} height={56} className="-mr-3.25 size-10 last:mr-0 lg:size-14" />
                       ))}
                     </span>
-                    <span className="z-1 flex w-full flex-col gap-1 rounded-xl border border-neutral-5 bg-white px-5 pt-6 pb-5 shadow-1 lg:gap-2 lg:rounded-3xl">
-                      <span className="text-body-14 text-neutral-1 lg:text-body-28">{tile.label}</span>
+                    <span className="z-1 flex w-full flex-col gap-1 rounded-xl border border-neutral-5 bg-white px-5 pt-6 pb-5 shadow-1 lg:gap-3 lg:rounded-3xl">
+                      <span className="text-body-14 text-neutral-1 lg:text-body-24">{tile.label}</span>
                       <Count>{tile.count}</Count>
                     </span>
                   </Link>
@@ -89,9 +89,9 @@ export function ShopByFilter({
                 return (
                   <li key={tile.id} className={TILE_WIDTH}>
                     <Link href={tile.href} className="flex items-center gap-3 rounded-xl border border-neutral-5 bg-white p-3 shadow-card-2 lg:items-start lg:rounded-3xl lg:p-5">
-                      {unit.length > 0 ? <span className="text-title-28 text-primary-4 lg:text-title-64">{number}</span> : null}
+                      {unit.length > 0 ? <span className="text-title-28 text-primary-4 lg:text-title-56">{number}</span> : null}
                       <span className="flex min-w-0 flex-1 flex-col gap-1 lg:gap-2">
-                        <span className="text-body-14 text-neutral-1 lg:text-body-28">{unit.length > 0 ? unit.join(' ') : tile.label}</span>
+                        <span className="text-body-14 text-neutral-1 lg:text-body-24">{unit.length > 0 ? unit.join(' ') : tile.label}</span>
                         <Count>{tile.count}</Count>
                       </span>
                     </Link>

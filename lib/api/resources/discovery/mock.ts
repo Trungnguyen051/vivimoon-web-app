@@ -28,6 +28,7 @@ export const mockDiscovery = {
       })));
     return {
       heroSlides: home.heroSlides,
+      vibes: home.vibes,
       occasions: home.occasions,
       makeupLooks: home.makeupLooks,
       featuredLenses: await withProduct(home.featuredLenses),

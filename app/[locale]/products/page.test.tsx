@@ -153,6 +153,7 @@ describe('Products Home (spec #365, #370)', () => {
   });
 
   it.each([
+    ['vibes', () => getDictionary('vi').home.vibes.title],
     ['occasions', () => getDictionary('vi').home.moments.title],
     ['makeupLooks', () => getDictionary('vi').home.makeup.title],
   ] as const)('leaves the %s section out whole when the read returns none', async (key, title) => {
@@ -222,6 +223,7 @@ describe('Products Home (spec #365, #372)', () => {
     await openHome(locale);
     const marks = [
       ['hero carousel', screen.getByRole('link', { name: HOME.heroSlides[0].picture.alt[locale] })],
+      ['Đổi lens, đổi vibe', screen.getByRole('heading', { level: 2, name: dict.home.vibes.title })],
       ['Lens cho từng khoảnh khắc', screen.getByRole('heading', { level: 2, name: dict.home.moments.title })],
       ['Lens cho mọi make-up look', screen.getByRole('heading', { level: 2, name: dict.home.makeup.title })],
       ['featured lens carousel', screen.getByRole('region', { name: getDictionary(locale).home.featured.title })],
@@ -237,7 +239,7 @@ describe('Products Home (spec #365, #372)', () => {
     }
     // The page's section headings are these and no more: no Kiến thức, trust badges or brand story.
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      dict.home.moments.title, dict.home.makeup.title, ...HOME.featuredLenses.map((f) => f.product.name),
+      dict.home.vibes.title, dict.home.moments.title, dict.home.makeup.title, ...HOME.featuredLenses.map((f) => f.product.name),
       dict.quiz.title, dict.home.shopByFilter.title, dict.home.tv.title,
     ]);
     expect(screen.queryByText((await editorial.getAbout()).opening.title[0][locale])).not.toBeInTheDocument();

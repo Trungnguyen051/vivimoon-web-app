@@ -35,25 +35,25 @@ export const LinkedCards: Story = {
 /** @summary Use `label` when no card holds a link or button: the row itself takes focus, and the arrow keys scroll it. */
 export const NamedRow: Story = {
   globals: { viewport: { value: 'mobile' } },
-  args: { label: 'Tất cả hạng thẻ' },
+  args: { label: 'Tất cả hạng thành viên' },
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
-    await expect(canvas.getByRole('group', { name: 'Tất cả hạng thẻ' })).toHaveFocus();
+    await expect(canvas.getByRole('group', { name: 'Tất cả hạng thành viên' })).toHaveFocus();
   },
 };
 
 /** @summary Use `progress` for the drawn bar under the row on a phone (`1157:42065`); it goes from `lg` up. */
 export const WithProgress: Story = {
   globals: { viewport: { value: 'mobile' } },
-  args: { label: 'Tất cả hạng thẻ', progress: true },
+  args: { label: 'Tất cả hạng thành viên', progress: true },
 };
 
 /** @summary Use for a row wider than the page at 1440: it bleeds over the 40px gutter and scrolls, with no bar. */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop' } },
-  args: { label: 'Tất cả hạng thẻ', progress: true, children: [...CARDS, ...CARDS].map((name, i) => <div key={i} className={card}>{name}</div>) },
+  args: { label: 'Tất cả hạng thành viên', progress: true, children: [...CARDS, ...CARDS].map((name, i) => <div key={i} className={card}>{name}</div>) },
   play: async ({ canvas }) => {
-    const row = canvas.getByRole('group', { name: 'Tất cả hạng thẻ' });
+    const row = canvas.getByRole('group', { name: 'Tất cả hạng thành viên' });
     await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },

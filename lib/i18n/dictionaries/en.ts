@@ -40,6 +40,7 @@ export const en = {
     hero: { title: 'Featured campaigns' },
     viewAll: 'VIEW ALL',
     seeLenses: 'See lenses',
+    vibes: { title: 'New lenses, new vibe' },
     moments: {
       title: 'Lens for every moment',
       body: 'Vivimoon has lenses for whatever you need them for: parties, photo shoots, weddings and more.',
@@ -232,7 +233,7 @@ export const en = {
   // {amount} is a formatted price.
   freeship: { remaining: 'Spend {amount} more for free shipping', progress: 'Free shipping progress' },
   signInBanner: {
-    title: 'Don’t miss out', body: 'Sign in to build your member tier and use your vouchers right away', action: 'Sign in',
+    title: 'Don’t miss out', body: 'Sign in to see your member tier and use your vouchers right away', action: 'Sign in',
   },
   /** The order success page (#206, #411). */
   orderSuccess: {
@@ -431,7 +432,7 @@ export const en = {
     toNextTier: 'Spend {amount} more to reach {tier}',
     topTier: 'You are {tier}',
     birthdayTitle: 'Birthday treat',
-    birthdayBody: 'Add your birthday to get a birthday gift for your tier – up to 50% off or a free pair of lenses.',
+    birthdayBody: 'Add your birthday for a member treat – up to 50% off or a free pair of lenses',
     addBirthday: 'Add now',
     // One name per Account Menu row (features/account-menu/rows.ts).
     rows: {
@@ -442,7 +443,7 @@ export const en = {
     retry: 'Try again',
     signOut: {
       title: 'Sign out?',
-      body: 'You will need to sign in again to see your orders, voucher wallet and tier benefits',
+      body: 'You will need to sign in again to see your orders, voucher wallet and member benefits',
       cancel: 'Cancel',
       confirm: 'Sign out',
       done: 'Signed out',

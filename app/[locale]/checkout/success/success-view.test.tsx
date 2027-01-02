@@ -69,7 +69,7 @@ describe('SuccessView (#415)', () => {
     const card = screen.getByRole('region', { name: CARD.title });
     expect(within(card).getByText(CARD.body)).toBeInTheDocument();
     expect(within(card).getByRole('link')).toHaveAttribute('href', '/vi/loyalty');
-    expect(within(card).getByRole('link')).toHaveTextContent('Khám phá hạng thẻ');
+    expect(within(card).getByRole('link')).toHaveTextContent('Khám phá hạng thành viên');
   });
 
   it('leaves the loyalty card out when the read carries none', async () => {

@@ -41,12 +41,12 @@ function currentSection(items: NavItem[], pathname: string, locale: Locale): str
 }
 
 /**
- * Where the panel opens: flush under the header, which sits 21.5px below the items. The 80px row
- * centres a 37px item (28 line + 8 padding + 1 underline), so (80 - 37) / 2 = 21.5 (Figma 1094:5676:
- * row at y 21.5; panel 1095:10791 at y 80). Sản phẩm's panel is drawn starting 78px left of the
+ * Where the panel opens: flush under the header, which sits 17.5px below the items. The 72px row
+ * centres a 37px item (28 line + 8 padding + 1 underline), so (72 - 37) / 2 = 17.5 (Figma 504:1619:
+ * row at y 17.5; panel 504:1640 at y 72). Sản phẩm's panel is drawn starting 78px left of the
  * item, Tra cứu's 74px (1408:94451).
  */
-const SIDE_OFFSET = 21.5;
+const SIDE_OFFSET = 17.5;
 const PANEL_ALIGN = {
   products: { align: 'start', alignOffset: -78 },
   lookup: { align: 'start', alignOffset: -74 },

@@ -96,7 +96,7 @@ The shipping carrier's own waybill number for an Order (e.g. `SPX…`), present 
 _Avoid_: Tracking number, mã vận đơn (in code)
 
 **Loyalty**:
-A member tier (hạng thẻ: Thường, Vilenser, Vip Vilenser, SVip Vilenser), earned by the total spend kept per Loyalty Phone: the totals of delivered orders, added up for life, cancelled and returned orders left out. A member's tier is the tier of their account's phone. There are no points (ADR-0044). The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart.
+A member tier (hạng thành viên: Thường, Vilenser, Vip Vilenser, SVip Vilenser), earned by the total spend kept per Loyalty Phone: the totals of delivered orders, added up for life, cancelled and returned orders left out. A member's tier is the tier of their account's phone. There are no points (ADR-0044). The tier, the total spend and what each tier grants are supplied by the backend. A member tier is not a Spend Tier, which is about one cart.
 _Avoid_: Rewards, points, points program
 
 **Loyalty Lookup**:
@@ -108,7 +108,7 @@ The panel a signed-in shopper opens from the header's account icon: a greeting, 
 _Avoid_: Account hub, side menu (in code), account drawer
 
 **Loyalty Phone**:
-The phone number whose spend counts toward a tier: typed at checkout as "Số điện thoại hạng thẻ", apart from the recipient's phone. An order counts toward it once delivered (ADR-0044).
+The phone number whose spend counts toward a tier: typed at checkout as "Số điện thoại tích hạng thành viên", apart from the recipient's phone. An order counts toward it once delivered (ADR-0044).
 _Avoid_: Points phone, member phone
 
 **Shipping Option**:

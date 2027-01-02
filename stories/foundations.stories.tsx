@@ -31,8 +31,8 @@ const colors = {
 } as const;
 
 const titles = [
-  ['Title/64', 'text-title-64', '64/88'],
-  ['Title/48', 'text-title-48', '48/68'],
+  ['Title/56', 'text-title-56', '56/64'],
+  ['Title/48', 'text-title-48', '48/56'],
   ['Title/32', 'text-title-32', '32/48'],
   ['Title/28', 'text-title-28', '28/40'],
   ['Title/24', 'text-title-24', '24/36'],
@@ -41,6 +41,7 @@ const titles = [
 
 const bodies = [
   ['Body/28', 'text-body-28', '28/40'],
+  ['Body/24', 'text-body-24', '24/36'],
   ['Body/20', 'text-body-20', '20/30'],
   ['Body/18', 'text-body-18', '18/28'],
   ['Body/16', 'text-body-16', '16/24'],

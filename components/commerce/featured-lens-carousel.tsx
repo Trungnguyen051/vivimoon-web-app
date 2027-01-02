@@ -49,7 +49,7 @@ function FeaturedSlides({ slides, dotLabel, ctaLabel }: { slides: FeaturedSlide[
           <CarouselItem key={s.id} ref={i === selected ? inView : undefined} aria-label={s.name} inert={i !== selected} className="row-span-full grid grid-rows-subgrid justify-items-center min-[1328px]:grid-cols-[1fr_auto] min-[1328px]:items-start min-[1328px]:justify-items-start min-[1328px]:gap-x-10">
             <div className="flex flex-col items-center gap-2 self-end text-center min-[1328px]:col-start-1 min-[1328px]:row-start-2 min-[1328px]:items-start min-[1328px]:text-left">
               <p className="text-body-14 text-primary-4 min-[1328px]:text-body-18">{s.eyebrow}</p>
-              <h2 className="text-title-32 text-neutral-1 min-[1328px]:w-116 min-[1328px]:text-title-64">{s.name}</h2>
+              <h2 className="text-title-32 text-neutral-1 min-[1328px]:w-116 min-[1328px]:text-title-56">{s.name}</h2>
               <p className="text-body-14 text-neutral-2 min-[1328px]:mt-3 min-[1328px]:w-116 min-[1328px]:text-body-20 min-[1328px]:text-primary-5">{s.text}</p>
             </div>
 

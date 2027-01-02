@@ -155,7 +155,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
       // The key gives the content an element of its own: it could not fade in on the skeleton's.
       <PageContainer key="skeleton" className="lg:pb-20">
         {/* The boxes of a member's cart with one line, before its price: nothing moves at the handover (#594). A guest's sign-in banner comes with it: the server draws this for both. */}
-        <Skeleton className="mb-6 h-7.5 w-48 lg:h-17 lg:w-80" />
+        <Skeleton className="mb-6 h-7.5 w-48 lg:h-14 lg:w-80" />
         <div className="grid gap-10 lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px]">
           <div>
             <Skeleton className="mb-4 h-10.25" />
@@ -166,7 +166,7 @@ export function CartView({ locale, dict, accessories = [], lenses = [] }: {
             <Skeleton className="h-50.25 lg:h-75.75" />
           </div>
         </div>
-        <Skeleton className="mt-10 mb-4 h-7.5 w-48 lg:mt-20 lg:mb-10 lg:h-17 lg:w-80" />
+        <Skeleton className="mt-10 mb-4 h-7.5 w-48 lg:mt-20 lg:mb-10 lg:h-14 lg:w-80" />
         <Skeleton className="h-88.5 lg:h-122.5" />
       </PageContainer>
     );
