@@ -1,6 +1,7 @@
 # A browser check of ci.yml, the whole of it, again and again on 8 machines: what proves a change to it (docs/agents/checks.md).
 # Started by hand only: `gh workflow run tap-repeat.yml --ref <branch>` for the tap check, with `-f check=interrupted-pages` for the interrupted shopper. Nothing waits for it: `checks` in ci.yml is the only gate.
-# About 20 minutes; each machine's rounds and faults are in the run's summary, and one with a fault is red.
+# With `-f check=pictures -f stories="<story files>"` it draws those stories' pictures instead, alone and inside their whole batch, and is red when one came out in more than one way.
+# About 20 minutes (pictures: about 12); each machine's rounds and faults are in the run's summary, and one with a fault is red.
 name: A browser check, repeated
 run-name: ${{ inputs.check }}, repeated on ${{ github.ref_name }}
 
@@ -8,13 +9,17 @@ on:
   workflow_dispatch:
     inputs:
       check:
-        description: The script in scripts/
+        description: The script in scripts/, or `pictures`
         type: choice
-        options: [tap-pages, interrupted-pages]
+        options: [tap-pages, interrupted-pages, pictures]
         default: tap-pages
+      stories:
+        description: For `pictures`, the story files, with spaces between
+        type: string
 
 jobs:
   repeat:
+    if: inputs.check != 'pictures'
     runs-on: ubuntu-24.04
     # Pinned as in ci.yml: the two move together.
     container:
@@ -43,3 +48,60 @@ jobs:
         run: |
           cat check.txt
           { echo '~~~'; cat check.txt; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+
+  pictures:
+    if: inputs.check == 'pictures'
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4]
+        # The story files alone, and each batch of ci.yml's `pictures`.
+        shard: ['', 1/4, 2/4, 3/4, 4/4]
+        exclude:
+          - { machine: 3, shard: 1/4 }
+          - { machine: 3, shard: 2/4 }
+          - { machine: 3, shard: 3/4 }
+          - { machine: 3, shard: 4/4 }
+          - { machine: 4, shard: 1/4 }
+          - { machine: 4, shard: 2/4 }
+          - { machine: 4, shard: 3/4 }
+          - { machine: 4, shard: 4/4 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install
+        with:
+          flavour: playwright-container
+      - name: Draw them, again and again
+        env:
+          STORIES: ${{ inputs.stories }}
+          SHARD: ${{ matrix.shard }}
+          MACHINE: ${{ strategy.job-index }}
+        run: node scripts/repeat-pictures.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drawings-${{ strategy.job-index }}
+          path: drawings/
+          if-no-files-found: ignore
+
+  drawings:
+    needs: pictures
+    if: ${{ !cancelled() && inputs.check == 'pictures' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: drawings-*
+          path: drawings
+          merge-multiple: true
+      - name: One drawing for each story
+        run: |
+          sort drawings/*.txt | uniq -c | tee counts.txt
+          { echo 'times drawn, drawing, story'; echo '~~~'; cat counts.txt; echo '~~~'; } >> "$GITHUB_STEP_SUMMARY"
+          cut -f2 counts.txt | sort | uniq -d | sed 's/^/drawn in more than one way: /' | tee unsteady.txt
+          [ -s counts.txt ] && [ ! -s unsteady.txt ]

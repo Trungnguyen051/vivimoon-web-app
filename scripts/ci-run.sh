@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Waits for the full CI check of a pushed branch and prints `HEAD <sha>`, the run's link and its result; exits non-zero
-# unless every check passed. A red run also names its failed jobs and says when only pictures are new or changed;
+# unless every check passed. A red run also names its failed jobs, and its pictures when ten or fewer failed, and says when only pictures are new or changed;
 # a cancelled one says whether a newer push replaced it, and names no jobs. When GitHub starts two runs for one push and
 # cancels the first, it waits for the second.
 # The output is the branch's proof that the full suites ran (docs/agents/checks.md).
@@ -76,18 +76,22 @@ pictures=$(awk -F'\t' '
   / FAIL |Vitest caught/ { failures[$1]++ }
   /Z (No existing reference screenshot found|Screenshot does not match the stored reference)/ { shots[$1]++ }
   END { for (job in failures) if (failures[job] == shots[job]) n++; print n + 0 }' <<< "$log")
+# Each failed test by name, `picture` or `other` before it. Tests with the same error share one report, their FAIL lines one
+# after the other. `gh` writes a colour's escape as `^[` when it is piped.
+tests=$(sed -E $'s/(\x1b|\\^\\[)\\[[0-9;]*m//g' <<< "$log" | awk '
+  function flush(  i) { for (i = 1; i <= n; i++) if (!seen[names[i]]++) print (isPicture ? "picture  " : "other  ") names[i]; n = isPicture = hasBody = 0 }
+  !/Z / { next }
+  / FAIL / { if (hasBody) flush(); sub(/.* FAIL +/, ""); names[++n] = $0; next }
+  { hasBody = 1 }
+  /Z (No existing reference screenshot found|Screenshot does not match the stored reference)/ { isPicture = 1 }
+  END { flush() }')
+# A changed picture looks the same as an unstable one, so a few are named; many are a redesign, and accept-pictures.sh lists them.
+awk '/^picture / { names[++n] = $0 } END { if (n <= 10) for (i = 1; i <= n; i++) print names[i] }' <<< "$tests"
 if [ -n "$failed" ] && [ "$pictures" -eq "$(wc -l <<< "$failed")" ]; then
   echo "Only new or changed pictures. Next: scripts/accept-pictures.sh $id, then look at every sheet of node scripts/picture-sheets.mjs."
 else
-  # Each test that failed for another reason, by name: beside many pictures it is easily missed. Tests with the same error share
-  # one report, their FAIL lines one after the other. `gh` writes a colour's escape as `^[` when it is piped.
-  sed -E $'s/(\x1b|\\^\\[)\\[[0-9;]*m//g' <<< "$log" | awk '
-    function flush(  i) { if (!isPicture) for (i = 1; i <= n; i++) if (!seen[names[i]]++) print "  " names[i]; n = isPicture = hasBody = 0 }
-    !/Z / { next }
-    / FAIL / { if (hasBody) flush(); sub(/.* FAIL +/, ""); names[++n] = $0; next }
-    { hasBody = 1 }
-    /Z (No existing reference screenshot found|Screenshot does not match the stored reference)/ { isPicture = 1 }
-    END { flush() }'
+  # By name: beside many pictures it is easily missed.
+  sed -n 's/^other  /  /p' <<< "$tests"
   echo "Not only pictures. Next: gh run view $id --log-failed, narrowed with grep."
 fi
 exit 1
