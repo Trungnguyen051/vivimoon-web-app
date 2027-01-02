@@ -57,6 +57,6 @@ export const DefaultMobile: Story = {
   ...at('mobile'),
   ...base,
   // The test's Chromium shrinks the 2881px photo to a phone in one of two ways, sharp or soft, and the picture differed from run to run.
-  // The same photo at 1440px is drawn one way. The shop itself serves a phone a small copy.
-  args: { slides: meta.args.slides.map((slide, i) => (i === 0 ? { ...slide, image: '/hero-eyessence-1440.jpg' } : slide)) },
+  // At 750px, twice the phone's width, it is drawn one way (26 of 26 runs; at 1440px it was not). The shop itself serves a phone a small copy.
+  args: { slides: meta.args.slides.map((slide, i) => (i === 0 ? { ...slide, image: '/hero-eyessence-750.jpg' } : slide)) },
 };
