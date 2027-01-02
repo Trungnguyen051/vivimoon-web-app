@@ -53,4 +53,10 @@ const base: Story = {
 /** @summary Use to check the desktop hero against `1094:5677`, and as the example of a Products Home campaign row at 1440. */
 export const DefaultDesktop: Story = { ...at('desktop'), ...base };
 /** @summary Use to check the hero on a phone, where the arrows and dots shrink, against the hero in `1122:169`. */
-export const DefaultMobile: Story = { ...at('mobile'), ...base };
+export const DefaultMobile: Story = {
+  ...at('mobile'),
+  ...base,
+  // The test's Chromium shrinks the 2881px photo to a phone in one of two ways, sharp or soft, and the picture differed from run to run.
+  // The same photo at 1440px is drawn one way. The shop itself serves a phone a small copy.
+  args: { slides: meta.args.slides.map((slide, i) => (i === 0 ? { ...slide, image: '/hero-eyessence-1440.jpg' } : slide)) },
+};
