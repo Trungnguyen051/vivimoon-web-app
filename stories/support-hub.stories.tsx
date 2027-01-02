@@ -32,7 +32,7 @@ const at = (viewport: 'desktop' | 'mobile', play?: (canvas: ReturnType<typeof wi
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const phone = viewport === 'mobile';
-    await expect(canvas.getByRole('heading', { level: 1, name: 'Hỗ trợ' })).toHaveStyle({ fontSize: phone ? '32px' : '64px', color: DARK });
+    await expect(canvas.getByRole('heading', { level: 1, name: 'Hỗ trợ' })).toHaveStyle({ fontSize: phone ? '32px' : '56px', color: DARK });
 
     // Two cards to a row on a phone, three on desktop with an arrow beside the title.
     const cards = canvas.getAllByRole('link', { name: /^(Đổi trả|Vận chuyển|Thanh toán|Bảo mật|Thành viên|Điều khoản)/ });
