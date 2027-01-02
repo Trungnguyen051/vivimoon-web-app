@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect } from 'storybook/test';
+import { PHONE_HERO_PHOTO } from '@/.storybook/phone-hero-photo';
 import { heroSlides } from '@/content/mock/products-home';
 import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
@@ -56,7 +57,5 @@ export const DefaultDesktop: Story = { ...at('desktop'), ...base };
 export const DefaultMobile: Story = {
   ...at('mobile'),
   ...base,
-  // The test's Chromium shrinks the 2881px photo to a phone in one of two ways, sharp or soft, and the picture differed from run to run.
-  // At 750px, twice the phone's width, it is drawn one way (26 of 26 runs; at 1440px it was not). The shop itself serves a phone a small copy.
-  args: { slides: meta.args.slides.map((slide, i) => (i === 0 ? { ...slide, image: '/hero-eyessence-750.jpg' } : slide)) },
+  args: { slides: meta.args.slides.map((slide, i) => (i === 0 ? { ...slide, image: PHONE_HERO_PHOTO } : slide)) },
 };
