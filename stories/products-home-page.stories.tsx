@@ -7,7 +7,7 @@ import { heroSlides, returnsBanner } from '@/content/mock/products-home';
 const dict = getDictionary('vi');
 
 /**
- * Products Home as the server renders it from the mock read: hero, Lens cho từng khoảnh khắc,
+ * Products Home as the server renders it from the mock read: hero, Đổi lens đổi vibe, Lens cho từng khoảnh khắc,
  * Lens cho mọi make-up look, Sản phẩm mới, the quiz, Bạn đang tìm lens..., VIVIMOON TV and the
  * returns banner. Desktop `1094:5673`, mobile `1122:169`. The quiz is the card's section look, on
  * its first question.
@@ -24,6 +24,7 @@ const meta = {
     // Each section by something only it holds, in the drawn order.
     const marks = [
       canvas.getByRole('link', { name: heroSlides[0].picture.alt.vi }),
+      canvas.getByRole('region', { name: dict.home.vibes.title }),
       canvas.getByRole('heading', { level: 2, name: dict.home.moments.title }),
       canvas.getByRole('heading', { level: 2, name: dict.home.makeup.title }),
       canvas.getByRole('region', { name: dict.home.featured.title }),

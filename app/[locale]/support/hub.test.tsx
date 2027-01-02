@@ -25,13 +25,13 @@ const renderHub = async (locale: string) => render(await SupportPage({ params: P
 const CARDS = ['Đổi trả & bảo hành', 'Vận chuyển', 'Thanh toán', 'Bảo mật thông tin', 'Thành viên Vivimoon', 'Điều khoản điều kiện'];
 const QUESTIONS = [
   'Đăng ký hội viên có mất phí không? Cách tham gia như thế nào?',
-  'Hạng thẻ được xét dựa trên tiêu chí nào?',
+  'Hạng thành viên được xét dựa trên tiêu chí nào?',
   'Sau bao lâu thì hệ thống update tổng tiền mua hàng?',
-  'Hạng thẻ có bị reset theo năm không?',
-  'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thẻ?',
+  'Hạng thành viên có bị reset theo năm không?',
+  'Đổi hàng hoặc trả hàng ảnh hưởng thế nào đến tích lũy và hạng thành viên?',
   'Ưu đãi sinh nhật áp dụng thế nào? Tôi có sửa được ngày sinh không?',
   'Điều kiện để được Freeship là gì?',
-  'Làm sao để tra cứu hạng thẻ và lịch sử tích lũy?',
+  'Làm sao để tra cứu hạng thành viên và lịch sử tích lũy?',
 ];
 
 describe('the Support hub', () => {

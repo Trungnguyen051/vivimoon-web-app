@@ -9,7 +9,7 @@ export const vi: Dictionary = {
   nav: {
     new: 'Mới', men: 'Nam', women: 'Nữ', sport: 'Thể thao', accessories: 'Phụ kiện', sale: 'Giảm giá',
     about: 'Về Vivimoon', products: 'Sản phẩm', knowledge: 'Kiến thức', support: 'Hỗ trợ', orderTracking: 'Tra cứu đơn hàng',
-    lookup: 'Tra cứu', loyaltyLookup: 'Tra cứu hạng thẻ', seeAll: 'Xem tất cả',
+    lookup: 'Tra cứu', loyaltyLookup: 'Tra cứu hạng thành viên', seeAll: 'Xem tất cả',
     // The four Lens Facets the Sản phẩm menu browses by. `expiry` says the same words
     // as `filters.replacement` on purpose — one axis, one name (ADR-0017).
     facets: {
@@ -40,6 +40,7 @@ export const vi: Dictionary = {
     viewAll: 'XEM TẤT CẢ',
     /** Under an Occasion or makeup look tile: it opens the product list with that one filter on. */
     seeLenses: 'Xem lens',
+    vibes: { title: 'Đổi lens, đổi vibe' },
     moments: {
       title: 'Lens cho từng khoảnh khắc',
       body: 'Vivimoon có nhiều mẫu lens phù hợp cho mọi nhu cầu của bạn như: dự tiệc, chụp ảnh, đám cưới,...',
@@ -234,7 +235,7 @@ export const vi: Dictionary = {
   // The cart's Freeship bar and sign-in banner (frames 1097:65896 / 1097:65897, 1131:8457 / 1131:8468).
   freeship: { remaining: 'Mua thêm {amount} để được Freeship', progress: 'Tiến độ Freeship' },
   signInBanner: {
-    title: 'Đừng bỏ lỡ ưu đãi', body: 'Đăng nhập để tích lũy hạng thẻ và dùng mã giảm giá của bạn ngay', action: 'Đăng nhập',
+    title: 'Đừng bỏ lỡ ưu đãi', body: 'Đăng nhập để xem hạng thành viên và dùng mã giảm giá của bạn ngay', action: 'Đăng nhập',
   },
   /** Trang đặt hàng thành công (#206, #411). */
   orderSuccess: {
@@ -246,7 +247,7 @@ export const vi: Dictionary = {
       body: 'An tâm sử dụng lens với sự đồng hành của đội ngũ chuyên viên Vivimoon',
       channels: { zalo: 'Zalo', facebook: 'Facebook', tiktok: 'TikTok', instagram: 'Instagram' },
     },
-    loyalty: { explore: 'Khám phá hạng thẻ' },
+    loyalty: { explore: 'Khám phá hạng thành viên' },
     more: 'Có thể bạn cũng thích',
   },
   qrPayment: {
@@ -261,7 +262,7 @@ export const vi: Dictionary = {
   },
   checkout: {
     title: 'Đặt hàng', recipient: 'Họ và tên người nhận', phone: 'Số điện thoại người nhận',
-    loyaltyPhone: 'Số điện thoại hạng thẻ', email: 'Email (không bắt buộc)', line1: 'Địa chỉ cụ thể',
+    loyaltyPhone: 'Số điện thoại tích hạng thành viên', email: 'Email (không bắt buộc)', line1: 'Địa chỉ cụ thể',
     ward: 'Phường/ Xã', province: 'Tỉnh/ Thành phố',
     locations: {
       selectProvince: 'Chọn tỉnh/ thành phố', selectWard: 'Chọn phường/ xã',
@@ -272,7 +273,7 @@ export const vi: Dictionary = {
     contact: {
       title: 'Thông tin nhận hàng',
       recipientPlaceholder: 'Nhập tên người nhận', phonePlaceholder: 'Nhập số điện thoại người nhận',
-      loyaltyPhonePlaceholder: 'Nhập số điện thoại hạng thẻ', emailPlaceholder: 'Nhận thông tin đơn hàng qua email',
+      loyaltyPhonePlaceholder: 'Nhập số điện thoại tích hạng thành viên', emailPlaceholder: 'Nhận thông tin đơn hàng qua email',
       line1Placeholder: 'Số nhà, tên đường',
       note: 'Ghi chú đơn hàng (không bắt buộc)', notePlaceholder: 'VD: Giao giờ hành chính',
       // Read by the success page's confirmation line until the success ticket (#415) removes it.
@@ -301,7 +302,7 @@ export const vi: Dictionary = {
   auth: {
     signInTitle: 'Đăng nhập',
     password: 'Mật khẩu', name: 'Họ và tên',
-    signInSubtitle: 'Đăng nhập để tích lũy hạng thẻ, theo dõi đơn hàng và nhận ưu đãi dành riêng cho thành viên Vivimoon.',
+    signInSubtitle: 'Đăng nhập để tích lũy hạng thành viên, theo dõi đơn hàng và nhận ưu đãi dành riêng cho thành viên Vivimoon.',
     phone: 'Số điện thoại', phonePlaceholder: 'Nhập số điện thoại', passwordPlaceholder: 'Nhập mật khẩu',
     forgotPassword: 'Quên mật khẩu?',
     noAccount: 'Chưa có tài khoản?', signUpNow: 'Đăng ký ngay',
@@ -320,7 +321,7 @@ export const vi: Dictionary = {
     // The pop-up's sign-up step (frames 1219:27039, 1430:29144). The footer is as each width writes it (designer gap 3).
     signUp: {
       title: 'Đăng ký',
-      subtitle: 'Tạo tài khoản miễn phí để nhận voucher 50K cho đơn đầu tiên, tích lũy hạng thẻ trọn đời và quà sinh nhật mỗi năm.',
+      subtitle: 'Tạo tài khoản miễn phí để nhận voucher 50K cho đơn đầu tiên, tích lũy hạng thành viên trọn đời và quà sinh nhật mỗi năm.',
       namePlaceholder: 'Nhập họ và tên', passwordPlaceholder: 'Tạo mật khẩu',
       passwordRule: { one: 'Tối thiểu {count} ký tự, gồm chữ và số', other: 'Tối thiểu {count} ký tự, gồm chữ và số' },
       submit: 'Đăng ký',
@@ -359,10 +360,10 @@ export const vi: Dictionary = {
     welcome: {
       title: 'Chào mừng {name} đến với Vivimoon!',
       intro: 'Tài khoản của bạn đã sẵn sàng. Quà chào mừng đã được thêm vào ví voucher:',
-      tier: 'Hạng thẻ hiện tại:',
+      tier: 'Hạng thành viên hiện tại:',
       benefits: 'Xem quyền lợi', shop: 'Mua sắm ngay',
       // A failed wallet or tier read; no frame draws it.
-      readFailed: 'Chưa tải được quà và hạng thẻ lúc này.', wallet: 'Xem ví voucher',
+      readFailed: 'Chưa tải được quà và hạng thành viên lúc này.', wallet: 'Xem ví voucher',
     },
     // Forgot password (frames 1219:27743, 1421:27442; not registered 1421:27768), then the code step, then a new password
     // (1219:28076, 1421:28417; mismatch 1421:28744). "Same as the old password" has no frame (designer gap 7).
@@ -433,17 +434,17 @@ export const vi: Dictionary = {
     toNextTier: 'Cần thêm {amount} để lên hạng {tier}',
     topTier: 'Bạn đang là {tier}',
     birthdayTitle: 'Ưu đãi sinh nhật',
-    birthdayBody: 'Thêm ngày sinh để nhận quà sinh nhật theo hạng thẻ – tới 50% hoặc 1 đôi lens miễn phí.',
+    birthdayBody: 'Thêm ngày sinh để nhận ưu đãi thành viên – giảm tới 50% hoặc nhận 1 đôi lens miễn phí',
     addBirthday: 'Thêm ngay',
     rows: {
       'account-info': 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', vouchers: 'Ví Voucher', addresses: 'Sổ địa chỉ', favorites: 'Yêu thích',
       'change-password': 'Đổi mật khẩu', 'sign-out': 'Đăng xuất',
     },
-    failed: 'Chưa tải được hạng thẻ và voucher của bạn.',
+    failed: 'Chưa tải được hạng thành viên và voucher của bạn.',
     retry: 'Thử lại',
     signOut: {
       title: 'Đăng xuất?',
-      body: 'Bạn cần đăng nhập lại để xem đơn hàng, ví voucher và quyền lợi hạng thẻ',
+      body: 'Bạn cần đăng nhập lại để xem đơn hàng, ví voucher và quyền lợi thành viên',
       cancel: 'Bỏ qua',
       confirm: 'Đăng xuất',
       done: 'Đăng xuất thành công',
@@ -553,7 +554,7 @@ export const vi: Dictionary = {
     saved: 'Đã lưu mã {code} vào Ví Voucher', saveFailed: 'Chưa lưu được mã. Vui lòng thử lại.',
     empty: {
       title: 'Ví Voucher đang trống', desktopText: 'Bạn chưa có voucher nào',
-      mobileText: 'Voucher chào mừng, ưu đãi hạng thẻ và quà sinh nhật sẽ tự động vào ví.', shop: 'Mua sắm ngay',
+      mobileText: 'Voucher chào mừng, ưu đãi hạng thành viên và quà sinh nhật sẽ tự động vào ví.', shop: 'Mua sắm ngay',
     },
     /** "Dùng" with an empty cart: the toast on the product list. */
     pickedLater: 'Voucher sẽ được chọn sẵn khi thanh toán',
@@ -584,8 +585,8 @@ export const vi: Dictionary = {
   },
   /** The Loyalty Lookup (frames 972:5076, 1007:3305; phone 1139:11805, 1140:12757). The phone field and the code step are `auth`'s words. */
   loyaltyLookup: {
-    eyebrow: 'Thành viên vivimoon', title: 'Tra cứu hạng thẻ',
-    subtitle: 'Nhập số điện thoại để xem tổng chi tiêu tích lũy, hạng thẻ hiện tại và những đặc quyền đang chờ bạn',
+    eyebrow: 'Thành viên vivimoon', title: 'Tra cứu hạng thành viên',
+    subtitle: 'Nhập số điện thoại để xem tổng chi tiêu tích lũy, hạng thành viên hiện tại và những đặc quyền đang chờ bạn',
     submit: 'Tra cứu', helper: 'Mã OTP sẽ được gửi tới số điện thoại để xác thực',
     // No frame draws a failed lookup: one sentence in the red line.
     failed: 'Chưa tra cứu được. Vui lòng thử lại.',
@@ -596,17 +597,17 @@ export const vi: Dictionary = {
     // No frame draws a failed reload: the old figures stay and one red line says so.
     reloadFailed: 'Chưa tải lại được. Vui lòng thử lại.',
   },
-  /** The Loyalty Lookup page's member club, in the designer's words of 29 Dec (answer 33): "hạng thẻ" everywhere, no points. */
+  /** The Loyalty Lookup page's member club, in the designer's words of 2 Jan (comment on `972:5076`): "hạng thành viên" everywhere, no points. */
   loyaltyClub: {
     reasons: {
       title: 'Tại sao nên tham gia Vivimoon Club?',
-      points: { title: 'Tự động lên hạng thẻ', body: 'Tự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký' },
-      discount: { title: 'Giảm giá mỗi đơn hàng', body: 'Giảm 5% – 15% trên mọi đơn theo hạng thẻ, tự động trừ khi thanh toán' },
+      points: { title: 'Tự động lên hạng thành viên', body: 'Tự động trở thành hội viên ngay khi có đơn giao thành công — không cần đăng ký' },
+      discount: { title: 'Giảm giá mỗi đơn hàng', body: 'Giảm 5% – 15% trên mọi đơn theo hạng thành viên, tự động trừ khi thanh toán' },
       birthday: { title: 'Quà sinh nhật hàng năm', body: 'Đặc quyền cho 01 đôi lens 6 tháng: giảm 20%, 50% hoặc tặng miễn phí' },
       lifetime: { title: 'Tích lũy trọn đời', body: 'Cộng dồn chi tiêu theo số điện thoại đến trọn đời' },
     },
     tiers: {
-      title: 'Tất cả hạng thẻ', subtitle: 'Thăng hạng và tận hưởng hàng loạt đặc quyền hấp dẫn ngay khi mua sắm tại Vivimoon',
+      title: 'Tất cả hạng thành viên', subtitle: 'Thăng hạng và tận hưởng hàng loạt đặc quyền hấp dẫn ngay khi mua sắm tại Vivimoon',
       minSpend: 'Mức chi tiêu tối thiểu (*)', footnote: '(*) Tổng chi tiêu tích luỹ theo số điện thoại',
       discount: 'Giảm giá mọi đơn hàng', discountNote: 'Tự động trừ tại giỏ hàng',
       birthday: 'Ưu đãi sinh nhật', birthdayNote: 'Áp dụng cho 01 đôi lens 6 tháng',

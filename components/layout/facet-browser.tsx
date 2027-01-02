@@ -15,10 +15,6 @@ import { cn } from '@/lib/utils/cn';
 
 /** The space between values: colours sit closer, as the panel frames draw them. */
 const VALUE_GAP: Record<ProductMenuGroup['id'], string> = { color: 'gap-4', expiry: 'gap-6', diameter: 'gap-6', accessories: 'gap-6' };
-// Colours are drawn at 16px beside their swatches, every other value at 18px.
-const VALUE_TEXT: Record<ProductMenuGroup['id'], string> = {
-  color: 'text-body-16', expiry: 'text-body-18', diameter: 'text-body-18', accessories: 'text-body-18',
-};
 
 /**
  * Sản phẩm, as the design draws it: four Lens Facets down the left, the active facet's
@@ -89,7 +85,7 @@ export function FacetBrowser({ locale, dict, menu, seeAllHref }: { locale: Local
       const swatch = swatchOf(value);
       return (
         <li key={menuValueId(value)}>
-          <Link href={menuValueHref(value, locale)} className={cn('flex items-center gap-2 text-foreground', VALUE_TEXT[facet.id])}>
+          <Link href={menuValueHref(value, locale)} className="flex items-center gap-2 text-body-16 text-foreground">
             {value.label[locale]}
             {swatch ? <Swatch src={swatch} /> : null}
           </Link>

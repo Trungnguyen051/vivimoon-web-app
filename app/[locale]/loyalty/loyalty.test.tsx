@@ -123,7 +123,7 @@ describe('the Loyalty Lookup page', () => {
     const { t } = await open(locale);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t.title);
     expect(await generateMetadata({ params: Promise.resolve({ locale }) })).toEqual({ title: t.title });
-    expect(getDictionary('vi').loyaltyLookup.title).toBe('Tra cứu hạng thẻ');
+    expect(getDictionary('vi').loyaltyLookup.title).toBe('Tra cứu hạng thành viên');
   });
 
   it('is not found under a locale that does not exist', async () => {

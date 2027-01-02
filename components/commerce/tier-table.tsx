@@ -19,7 +19,7 @@ const fills: Record<Tier, { cell: string; card: string }> = {
 };
 
 /**
- * "Tất cả hạng thẻ" on the Loyalty Lookup page: what each member tier needs and gives. A table on desktop (`1007:3034`), a
+ * "Tất cả hạng thành viên" on the Loyalty Lookup page: what each member tier needs and gives. A table on desktop (`1007:3034`), a
  * swiping row of cards on a phone (`1139:11891`), which alone draws the "(*)" footnote. For one member's own tier use `MemberCard`.
  *
  * @summary All four member tiers side by side: minimum spend, discount and birthday offer.

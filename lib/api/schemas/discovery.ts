@@ -57,6 +57,12 @@ export const heroSlideSchema = z.object({
   href: z.string().startsWith('/'),
 });
 
+/** A round picture of "Đổi lens, đổi vibe" (`2788:70719`). It opens nothing yet: the designer has still to draw what it opens. */
+export const vibeSchema = z.object({
+  id: z.string().min(1),
+  picture: pictureSchema,
+});
+
 /** An Occasion or a makeup look: a picture that opens the product list with one filter on. */
 export const pictureTileSchema = z.object({
   id: z.string().min(1),
@@ -104,6 +110,7 @@ export const tvItemSchema = z.object({
 
 export const productsHomeSchema = z.object({
   heroSlides: z.array(heroSlideSchema),
+  vibes: z.array(vibeSchema),
   occasions: z.array(pictureTileSchema),
   makeupLooks: z.array(pictureTileSchema),
   featuredLenses: z.array(featuredLensSchema),
@@ -119,6 +126,7 @@ export type QuizDefinition = z.infer<typeof quizDefinitionSchema>;
 export type Picture = z.infer<typeof pictureSchema>;
 export type TileFilter = z.infer<typeof tileFilterSchema>;
 export type HeroSlide = z.infer<typeof heroSlideSchema>;
+export type Vibe = z.infer<typeof vibeSchema>;
 export type PictureTile = z.infer<typeof pictureTileSchema>;
 export type CountedTile = z.infer<typeof countedTileSchema>;
 export type FeaturedLens = z.infer<typeof featuredLensSchema>;

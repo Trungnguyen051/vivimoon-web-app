@@ -104,9 +104,9 @@ export function AccountMenuPanel({ open, onOpenChange, name, hasBirthday, reads,
                 </span>
                 <h3 className="text-title-20 lg:text-title-24">{t.birthdayTitle}</h3>
               </div>
-              <p className="text-body-14">{t.birthdayBody}</p>
+              <p className="text-body-12 lg:text-body-14">{t.birthdayBody}</p>
             </div>
-            <Link href={birthdayHref(locale)} prefetch={prefetch} onClick={close} className={buttonVariants({ variant: 'outline', tone: 'white', size: 'lg' })}>
+            <Link href={birthdayHref(locale)} prefetch={prefetch} onClick={close} className={buttonVariants({ variant: 'outline', tone: 'white' })}>
               {t.addBirthday}
             </Link>
           </section>
@@ -198,7 +198,7 @@ function TierCard({ member, locale, dict, onNavigate }: { member: LoyaltyMember;
             {fill(t.toNextTier, { amount: formatPrice(member.next.remaining, 'VND', locale), tier: dict.tiers[member.next.tier] })}
           </span>
         ) : (
-          <span className="flex-1 text-body-16 text-primary-5 lg:text-body-18">{fill(t.topTier, { tier: dict.tiers[member.tier] })}</span>
+          <span className="flex-1 text-body-14 text-primary-5 lg:text-body-18">{fill(t.topTier, { tier: dict.tiers[member.tier] })}</span>
         )}
         <ChevronRight className="size-6 text-neutral-1" />
       </span>

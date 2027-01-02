@@ -2,6 +2,7 @@ import { isLocale, type Locale } from '@/lib/i18n/config';
 import { carouselLabels } from '@/lib/i18n/carousel-labels';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { HeroCarousel } from '@/components/commerce/hero-carousel';
+import { VibeCarousel } from '@/components/commerce/vibe-carousel';
 import { CategoryGrid } from '@/components/commerce/category-grid';
 import { QuizCard } from '@/components/commerce/quiz-card';
 import { ShopByFilter } from '@/components/commerce/shop-by-filter';
@@ -54,6 +55,14 @@ export default async function ProductsHomePage({ params }: { params: Promise<{ l
             slides={home.heroSlides.map((slide) => ({
               id: slide.id, image: slide.picture.src, alt: slide.picture.alt[l], href: `/${l}${slide.href}`,
             }))}
+          />
+        ) : null}
+
+        {home.vibes.length > 0 ? (
+          <VibeCarousel
+            title={dict.home.vibes.title}
+            labels={labels}
+            items={home.vibes.map(({ id, picture }) => ({ id, image: picture.src, alt: picture.alt[l] }))}
           />
         ) : null}
 

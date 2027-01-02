@@ -71,7 +71,7 @@ export function Header({ locale, dict, menu, opening }: {
   // On a phone it is `--site-header-height` tall: the order history's tabs stick at that offset (app/globals.css).
   return (
     <header ref={header} data-site-header className="sticky top-0 z-40 border-b bg-background [view-transition-name:site-header] max-lg:h-(--site-header-height) lg:border-b-0">
-      <div className="relative flex items-center px-2 py-2 lg:px-8 lg:py-4">
+      <div className="relative flex items-center px-2 py-2 lg:px-8 lg:py-3">
         <Link href={homePath(locale)} className="ml-2 hidden lg:block">
           <Logo className="h-12" priority />
         </Link>
@@ -111,7 +111,7 @@ export function Header({ locale, dict, menu, opening }: {
           <span
             data-handle={CART_BADGE_HANDLE}
             hidden={count === 0}
-            className="absolute top-0 left-[21px] flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs leading-4 text-white lg:-top-2.5 lg:left-[25px] lg:min-h-8 lg:min-w-8 lg:text-base lg:leading-6"
+            className="absolute top-0 left-[21px] flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs leading-4 text-white lg:-top-1.5 lg:left-[25px] lg:min-h-8 lg:min-w-8 lg:text-base lg:leading-6"
           >
             {count}
           </span>

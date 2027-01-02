@@ -111,13 +111,14 @@
 /* Text styles: Title/* is DFVN Mighty Wings, Body/* is UTM Avo, all weight 400, letter-spacing 0.
    They name the font variables directly: `--font-heading` / `--font-sans` live in `@theme inline`,
    which inlines them into utilities and never defines them as variables, so var() on them is empty. */
-@utility text-title-64 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 64px; line-height: 88px; font-weight: 400; letter-spacing: 0; }
-@utility text-title-48 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 48px; line-height: 68px; font-weight: 400; letter-spacing: 0; }
+@utility text-title-56 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 56px; line-height: 64px; font-weight: 400; letter-spacing: 0; }
+@utility text-title-48 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 48px; line-height: 56px; font-weight: 400; letter-spacing: 0; }
 @utility text-title-32 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 32px; line-height: 48px; font-weight: 400; letter-spacing: 0; }
 @utility text-title-28 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 28px; line-height: 40px; font-weight: 400; letter-spacing: 0; }
 @utility text-title-24 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 24px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
 @utility text-title-20 { font-family: var(--font-mighty-wings), Georgia, serif; font-size: 20px; line-height: 30px; font-weight: 400; letter-spacing: 0; }
 @utility text-body-28 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 28px; line-height: 40px; font-weight: 400; letter-spacing: 0; }
+@utility text-body-24 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 24px; line-height: 36px; font-weight: 400; letter-spacing: 0; }
 @utility text-body-20 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 20px; line-height: 30px; font-weight: 400; letter-spacing: 0; }
 @utility text-body-18 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 18px; line-height: 28px; font-weight: 400; letter-spacing: 0; }
 @utility text-body-16 { font-family: var(--font-utm-avo), system-ui, sans-serif; font-size: 16px; line-height: 24px; font-weight: 400; letter-spacing: 0; }
