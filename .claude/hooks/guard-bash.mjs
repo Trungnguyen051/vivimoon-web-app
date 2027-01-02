@@ -1,8 +1,9 @@
 // Claude Code PreToolUse hook on Bash: denies a recursive rm built from variables or globs,
 // checkout/switch/reset/restore in the repo's main folder, stash calls that can grab
-// another worktree's entry, gh editing or deleting "my last comment", graphify update in the main folder, a whole test suite, and a wide unit run that does not wait for a quiet Mac. A command it cannot read passes.
+// another worktree's entry, gh editing or deleting "my last comment", graphify update in the main folder, a whole test suite, a wide unit run that does not wait for a quiet Mac,
+// a push that skips the repo-wide guards, and a git grep that finds nothing on macOS. A command it cannot read passes.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,6 +19,12 @@ const LAST_COMMENT =
 
 const GRAPHIFY =
   "graphify update in the repo's main folder is blocked: it rewrites tracked graphify-out/ files that cannot be restored there, and the next pull fails. Run it in your own worktree.";
+
+const PUSH =
+  'Push with scripts/push.sh <what git push takes>: it runs the repo-wide guards (tests/) first and pushes only when they pass.';
+
+const GREP =
+  'On macOS git grep -E finds nothing, without an error, for \\b, \\d, \\w and \\s: use -P in place of -E, or -w for a whole word.';
 
 const SUITE =
   'The whole suites run in CI, not here (docs/agents/checks.md). Stories: npx vitest run --project storybook <file>.stories.tsx, each path written out (zsh keeps $S as one word), without --update (CI draws the baselines). Unit tests: scripts/when-quiet.sh npm test -- --changed origin/master, or npx vitest run --project unit <files>. Everything: scripts/ci-run.sh <pushed branch>.';
@@ -143,6 +150,27 @@ export function gitIsMainFolder(dir) {
   }
 }
 
+/** False outside this repo and on a branch older than the script, where a plain push is all there is. */
+export function hasPushScript(dir) {
+  try {
+    const top = execFileSync('git', ['-C', dir, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return existsSync(path.join(top, 'scripts/push.sh'));
+  } catch {
+    return false;
+  }
+}
+
+function checkPush(rest) {
+  // Nothing of ours goes up with these.
+  const sendsNoCode = rest.some((a) => ['--delete', '-d', '--dry-run', '-n', '--help'].includes(a) || a.startsWith(':'));
+  return sendsNoCode ? null : PUSH;
+}
+
+function checkGrep(rest) {
+  const extended = rest.some((a) => a === '--extended-regexp' || /^-[a-zA-Z]*E/.test(a));
+  return extended && rest.some((a) => /\\[bBdDwWsS]/.test(a)) ? GREP : null;
+}
+
 function checkRm(args) {
   const end = args.findIndex((w) => w.value === '--');
   const options = (end < 0 ? args : args.slice(0, end)).filter((w) => w.value.startsWith('-'));
@@ -151,7 +179,7 @@ function checkRm(args) {
   return recursive && paths.some((w) => w.expands || w.glob) ? RM : null;
 }
 
-function checkGit(args, cwd, isMainFolder) {
+function checkGit(args, cwd, isMainFolder, hasPush) {
   let dir = cwd;
   let i = 0;
   for (; i < args.length && args[i].value.startsWith('-'); i++) {
@@ -165,6 +193,8 @@ function checkGit(args, cwd, isMainFolder) {
   if (['checkout', 'switch', 'reset', 'restore'].includes(sub)) {
     return dir !== null && isMainFolder(dir) ? GIT(sub) : null;
   }
+  if (sub === 'push') return dir !== null && hasPush(dir) ? checkPush(rest) : null;
+  if (sub === 'grep') return checkGrep(rest);
   if (sub !== 'stash') return null;
   const action = rest[0];
   if (action === undefined || action === 'pop') return STASH;
@@ -238,7 +268,7 @@ function checkNpx(args, waitsForQuiet) {
 }
 
 /** The reason to deny `command` run from `cwd`, or null to let it through. `waitsForQuiet`: it was started through when-quiet.sh. */
-export function denial(command, cwd, isMainFolder = gitIsMainFolder, waitsForQuiet = false) {
+export function denial(command, cwd, isMainFolder = gitIsMainFolder, waitsForQuiet = false, hasPush = hasPushScript) {
   try {
     let dir = cwd ?? null;
     const outer = [];
@@ -257,10 +287,10 @@ export function denial(command, cwd, isMainFolder = gitIsMainFolder, waitsForQui
         dir = target ? resolveDir(dir, target) : homedir();
         continue;
       }
-      const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder, waits) : null;
+      const inner = SHELLS.has(name) && args[0]?.value === '-c' && args[1] ? denial(args[1].value, dir, isMainFolder, waits, hasPush) : null;
       const checks = {
         rm: () => checkRm(args),
-        git: () => checkGit(args, dir, isMainFolder),
+        git: () => checkGit(args, dir, isMainFolder, hasPush),
         gh: () => checkGh(args),
         graphify: () => checkGraphify(args, dir, isMainFolder),
         vitest: () => checkVitest(withoutRedirects(args), waits),

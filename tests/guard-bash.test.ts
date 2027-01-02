@@ -9,7 +9,7 @@ const { denial } = hook;
 
 // The main folder is /repo; /repo/.claude/worktrees/w is a linked worktree.
 const isMainFolder = (dir: string) => dir === '/repo';
-const check = (command: string, cwd = '/repo/.claude/worktrees/w') => denial(command, cwd, isMainFolder);
+const check = (command: string, cwd = '/repo/.claude/worktrees/w') => denial(command, cwd, isMainFolder, false, (dir: string) => dir.startsWith('/repo'));
 
 describe('guard-bash: recursive rm', () => {
   it.each([
@@ -211,6 +211,26 @@ describe('guard-bash: a unit run with --changed waits for a quiet Mac', () => {
     // Counts the files and runs none.
     'npx vitest list --project unit --filesOnly --changed origin/master | wc -l',
   ])('passes %s', (command) => {
+    expect(check(command)).toBeNull();
+  });
+});
+
+describe('guard-bash: a push runs the repo-wide guards first', () => {
+  it.each(['git push', 'git push -q -u origin x 2>&1 | tail -1', 'git commit -m x && git push', 'git -C /repo/.claude/worktrees/w push', 'bash -c "git push"'])('denies %s', (command) => {
+    expect(check(command)).toContain('scripts/push.sh');
+  });
+
+  it.each(['scripts/push.sh -u origin x', 'git push origin --delete x', 'git push origin :x', 'git push --dry-run', 'cd /other && git push', 'git stash list'])('passes %s', (command) => {
+    expect(check(command)).toBeNull();
+  });
+});
+
+describe('guard-bash: a git grep that finds nothing on macOS', () => {
+  it.each(["git grep -E '\\blg:h-14\\b'", 'git grep -nE "h-\\d+" -- app', "git grep --extended-regexp 'a\\sb'"])('denies %s', (command) => {
+    expect(check(command)).toContain('use -P');
+  });
+
+  it.each(["git grep -P '\\blg:h-14\\b'", "git grep -nE 'a|b'", 'git grep -w lg:h-14', "git grep '\\bword'", "grep -E '\\bword' f"])('passes %s', (command) => {
     expect(check(command)).toBeNull();
   });
 });

@@ -50,6 +50,12 @@ expect "the watch drops once, the run then passes" 0 "conclusion success"
 DROPS=0
 CONCLUSION=failure JOBS='pictures (1)\npictures (2)\n' LOG=$new$changed
 expect "new and changed pictures only" 1 "Only new or changed pictures. Next: scripts/accept-pictures.sh 77"
+[ "$(grep '^picture' <<< "$out")" = $'picture  a.stories.tsx > A\npicture  b.stories.tsx > B' ] || { echo "FAIL: names a few failed pictures"; echo "$out"; exit 1; }
+many=; for i in $(seq 11); do many+=${new//> A/> A$i}; done
+JOBS='pictures (1)\n' LOG=$many
+expect "many changed pictures" 1 "Only new or changed pictures"
+! grep -q '^picture' <<< "$out" || { echo "FAIL: many pictures are not named"; echo "$out"; exit 1; }
+JOBS='pictures (1)\npictures (2)\n'
 LOG=$new$changed$play
 expect "a play function failed beside the pictures" 1 "Not only pictures"
 [ "$(grep '^  ' <<< "$out")" = "  b.stories.tsx > C" ] || { echo "FAIL: names the one story that failed for another reason"; echo "$out"; exit 1; }
